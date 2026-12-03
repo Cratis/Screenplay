@@ -35,10 +35,10 @@ A value follows the apostrophe quoting of ICU MessageFormat 1, so a consumer tha
 
 | Write | Meaning |
 | --- | --- |
-| `{number}` | A placeholder named `number`. Names use letters, digits and underscores. A name of digits only is a number from `0` to `32767` without leading zeros: `{0}` is valid, `{00}`, `{01}` and `{32768}` are not. Spaces and tabs inside the braces are ignored; a no-break space is not. |
+| `{number}` | A placeholder named `number`. Names use letters, digits and underscores. A name of digits only is a number from `0` to `32767` without leading zeros: `{0}` is valid, `{00}`, `{01}` and `{32768}` are not. Spaces, tabs and line breaks around the name are ignored; a no-break space or a direction mark is not, and nothing may appear inside the name. |
 | `'{'` and `'}'` | A literal brace. An apostrophe directly before a brace starts literal text that runs to the next single apostrophe, so `'{number}'` is the text `{number}`. |
 | `''` | A literal apostrophe, inside or outside quoted text. |
-| `'` directly before `<` or `>` | Not allowed, because formatters disagree on whether it starts quoted text. Write `''<` for an apostrophe followed by `<`. |
+| `'` directly before `<` or `>` | Not allowed, because formatters disagree on whether it starts quoted text. Write `''<` for an apostrophe followed by `<`. The apostrophe that closes quoted text may come before `<`, as in `'{'<`. |
 | `'` anywhere else | A literal apostrophe, as in `Don't`. |
 
 ```text

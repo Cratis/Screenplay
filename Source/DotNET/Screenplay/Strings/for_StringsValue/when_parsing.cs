@@ -17,6 +17,7 @@ public class when_parsing : Specification
     [InlineData("{\t number\u2028}", "<number>")]
     [InlineData("It''s <{name}>", "It's <|<name>|>")]
     [InlineData("'{'<", "{<")]
+    [InlineData("''<", "'<")]
     [InlineData("Use '{'name'}' here", "Use {name} here")]
     [InlineData("Use '{name}' for {name}", "Use {name} for |<name>")]
     [InlineData("Don't stop", "Don't stop")]

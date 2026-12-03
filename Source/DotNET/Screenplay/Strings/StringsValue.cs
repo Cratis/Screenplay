@@ -14,7 +14,7 @@ namespace Cratis.Screenplay.Strings;
 /// literal text that runs to the next single apostrophe, or to the end of the value when there is none.
 /// Any other apostrophe is literal, except directly before <c>&lt;</c> or <c>&gt;</c>, which is refused
 /// because ICU and the formatter Arc uses read it differently. A placeholder is a name, or a number
-/// from 0 to 32767 without leading zeros, padded only by ICU pattern white space. A value is therefore
+/// from 0 to 32767 without leading zeros, padded around the name only by ICU pattern white space other than the direction marks. A value is therefore
 /// already a valid message, with the same meaning, for consumers that format with ICU MessageFormat 1.
 /// </remarks>
 public static class StringsValue
@@ -22,8 +22,9 @@ public static class StringsValue
     const char Apostrophe = '\'';
     const int MaximumArgumentNumber = 32767;
 
-    // ICU Pattern_White_Space; other spaces, such as a no-break space, are not skipped by ICU formatters.
-    static readonly char[] _patternWhiteSpace = ['\t', '\n', '\v', '\f', '\r', ' ', '\u0085', '\u200E', '\u200F', '\u2028', '\u2029'];
+    // ICU Pattern_White_Space without the left-to-right and right-to-left marks (U+200E, U+200F), which the
+    // formatter Arc uses reads as part of the name; other spaces, such as a no-break space, are not skipped.
+    static readonly char[] _patternWhiteSpace = ['\t', '\n', '\v', '\f', '\r', ' ', '\u0085', '\u2028', '\u2029'];
 
     /// <summary>
     /// Parses a value into its parts, in the order they appear.

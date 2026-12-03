@@ -15,6 +15,8 @@ public class when_parsing_a_malformed_value : Specification
     [InlineData("'<{name}'", 0)]
     [InlineData("{name} '> next", 7)]
     [InlineData("{\u00A0name\u00A0}", 0)]
+    [InlineData("{name\u200E}", 0)]
+    [InlineData("{name\u200F}", 0)]
     [InlineData("{00}", 0)]
     [InlineData("{01}", 0)]
     [InlineData("{32768}", 0)]
