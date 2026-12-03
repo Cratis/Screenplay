@@ -19,6 +19,11 @@ design system AcmeDesign
       primary        "primary action"
       primary-strong "primary action, hovered or pressed"
       on-primary     "text on a primary action"
+      text-muted     "secondary text: hints, captions, footers"
+      border         "lines around cards and under the top bar"
+      hover          "background of a menu item under the pointer"
+      selected       "background of the selected menu item"
+      on-selected    "text on the selected menu item"
     space
       sm             "tight gap between related elements"
       md             "default gap between elements"
@@ -46,11 +51,50 @@ design system AcmeDesign
         radius     = radius.control
         padding    = space.md
     Card
-      parts background, radius, padding
+      parts background, border, radius, padding
       variant default
         background = color.surface-card
+        border     = color.border
         radius     = radius.control
         padding    = space.md
+    Shell
+      parts background
+      variant default
+        background = color.surface
+    Text
+      parts text
+      variant default
+        text = color.text
+      variant muted
+        text = color.text-muted
+    Menu
+      parts background, text
+      variant default
+        background = color.surface
+        text       = color.text
+        state hover
+          background = color.hover
+        state selected
+          background = color.selected
+          text       = color.on-selected
+    Popover
+      parts background
+      variant default
+        background = color.surface-card
+    Sidebar
+      parts background, text
+      variant default
+        background = color.surface
+        text       = color.text
+    Topbar
+      parts background, border
+      variant default
+        background = color.surface
+        border     = color.border
+    Footer
+      parts text
+      variant default
+        text = color.text-muted
 
   words
     voice
