@@ -29,6 +29,30 @@ invoices.registered = "Invoice {number} registered"
 
 Blank lines and lines beginning with `//` are allowed. Keys start with a letter or underscore; dots separate subsequent key segments. Values cannot contain an embedded double quote. `{number}` in the example remains part of the stored text until the consumer substitutes an invoice number.
 
+## Placeholders and literal braces
+
+A value follows the apostrophe quoting of ICU MessageFormat 1, so a consumer that formats with ICU can use it unchanged.
+
+| Write | Meaning |
+| --- | --- |
+| `{number}` | A placeholder named `number`. Names use letters, digits and underscores; spaces inside the braces are ignored. |
+| `'{'` and `'}'` | A literal brace. An apostrophe directly before a brace starts literal text that runs to the next single apostrophe, so `'{number}'` is the text `{number}`. |
+| `''` | A literal apostrophe, inside or outside quoted text. |
+| `'` anywhere else | A literal apostrophe, as in `Don't`. |
+
+```text
+invoices.registered = "Invoice {number} registered"
+invoices.hint       = "Write '{'number'}' where the customer''s invoice number goes"
+```
+
+The first value has one placeholder. The second has none: it reads `Write {number} where the customer's invoice number goes`.
+
+Give a key the same placeholder names in every locale. A placeholder carries a name only; plural, select and typed forms such as `{count, number}` are not part of the `.strings` format.
+
+`StringsValue.Parse`, or `Parts()` on a `StringsEntry`, returns a value as ordered `StringsText` and `StringsPlaceholder` parts with the quoting removed. Both throw `InvalidStringsValue`, naming the position of the brace, for a `{` without a `}`, a `}` without a `{`, or braces around anything other than a single name. A quote left open runs to the end of the value, as it does in ICU. `StringsFile.Parse` does not apply these rules; it keeps each value verbatim.
+
+## Reading strings files
+
 `StringsFile.Parse` reads these assignments. `Write` aligns them on the longest key to produce canonical output. `StringsFiles` discovers files beneath a root using `**/*.strings`; their references expose the base name and locale from `<base>.<locale>.strings` so a consumer can pair them with the model.
 
 ## Referencing strings with `$strings`
@@ -65,6 +89,10 @@ The executable semantic model (ESM) retains message references on command and co
 When a localized rule rejects an operation, the reference evaluator returns the original key in `SemanticRejected.Details` with `MessageIsStringKey = true`. The application implementing the model must resolve that key through its active locale's paired `.strings` file before displaying the message. Otherwise the user would see the key itself. Literal messages and generated default messages have `MessageIsStringKey = false`.
 
 The reference evaluator does not load string tables, choose a locale or substitute placeholders. Those responsibilities remain with the consumer; do not assume a locale fallback or missing-key policy from the Screenplay declaration.
+
+## Rendered applications
+
+Turning a model's strings into application files belongs to [Stage](https://github.com/Cratis/Stage), not to the compiler. The target for a rendered Cratis application is the [Arc localization catalogs](https://github.com/Cratis/Arc/blob/main/Documentation/frontend/core/localization.md): flat message IDs with ICU MessageFormat 1 values. Because `.strings` values already use that quoting, they carry over without rewriting.
 
 For specifications, write `then error "$strings.invoices.validation.reasonRequired"` to assert a localized rejection key. The `then error` grammar accepts quoted messages only; it does not accept an unquoted `$strings` token. See [Specifications](specifications.md#rejections).
 
