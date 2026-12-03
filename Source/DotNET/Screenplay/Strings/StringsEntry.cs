@@ -14,6 +14,6 @@ public record StringsEntry(string Key, string Value)
     /// Reads the value into its ordered parts - literal text and <c>{name}</c> placeholders.
     /// </summary>
     /// <returns>The parts of the value; see <see cref="StringsValue.Parse"/>.</returns>
-    /// <exception cref="InvalidStringsValue">A brace is unbalanced, or a placeholder is not a single name.</exception>
+    /// <exception cref="InvalidStringsValue">A brace is unbalanced, a placeholder is not a single name or number, or an apostrophe is directly before an angle bracket.</exception>
     public IReadOnlyList<StringsPart> Parts() => StringsValue.Parse(Value);
 }

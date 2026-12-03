@@ -12,19 +12,25 @@ namespace Cratis.Screenplay.Strings;
 /// A value follows the apostrophe quoting of ICU MessageFormat 1: <c>{name}</c> is a placeholder, two
 /// apostrophes are one literal apostrophe, and an apostrophe directly before <c>{</c> or <c>}</c> starts
 /// literal text that runs to the next single apostrophe, or to the end of the value when there is none.
-/// Any other apostrophe is literal. A value is therefore already a valid message for a consumer that
-/// formats with ICU MessageFormat 1.
+/// Any other apostrophe is literal, except directly before <c>&lt;</c> or <c>&gt;</c>, which is refused
+/// because ICU and the formatter Arc uses read it differently. A placeholder is a name, or a number
+/// from 0 to 32767 without leading zeros, padded only by ICU pattern white space. A value is therefore
+/// already a valid message, with the same meaning, for consumers that format with ICU MessageFormat 1.
 /// </remarks>
 public static class StringsValue
 {
     const char Apostrophe = '\'';
+    const int MaximumArgumentNumber = 32767;
+
+    // ICU Pattern_White_Space; other spaces, such as a no-break space, are not skipped by ICU formatters.
+    static readonly char[] _patternWhiteSpace = ['\t', '\n', '\v', '\f', '\r', ' ', '\u0085', '\u200E', '\u200F', '\u2028', '\u2029'];
 
     /// <summary>
     /// Parses a value into its parts, in the order they appear.
     /// </summary>
     /// <param name="value">The value to parse.</param>
     /// <returns>The parts of the value; adjacent literal text is one part.</returns>
-    /// <exception cref="InvalidStringsValue">A brace is unbalanced, or a placeholder is not a single name.</exception>
+    /// <exception cref="InvalidStringsValue">A brace is unbalanced, a placeholder is not a single name or number, or an apostrophe is directly before an angle bracket.</exception>
     public static IReadOnlyList<StringsPart> Parse(string value)
     {
         var parts = new List<StringsPart>();
@@ -66,6 +72,11 @@ public static class StringsValue
             return index + 2;
         }
 
+        if (next is '<' or '>')
+        {
+            throw new InvalidStringsValue(value, index, $"an apostrophe directly before '{next}' is read differently by different formatters; write two apostrophes for a literal apostrophe");
+        }
+
         if (next is not ('{' or '}'))
         {
             text.Append(Apostrophe);
@@ -105,17 +116,21 @@ public static class StringsValue
             throw new InvalidStringsValue(value, open, "'{' has no matching '}'");
         }
 
-        var name = value[(open + 1)..close].Trim();
+        var name = value[(open + 1)..close].Trim(_patternWhiteSpace);
         if (!IsName(name))
         {
-            throw new InvalidStringsValue(value, open, $"'{value[open..(close + 1)]}' is not a placeholder; a placeholder is a single name such as '{{number}}'");
+            throw new InvalidStringsValue(value, open, $"'{value[open..(close + 1)]}' is not a placeholder; a placeholder is a single name such as '{{number}}', or a number from 0 to {MaximumArgumentNumber} without leading zeros");
         }
 
         parts.Add(new StringsPlaceholder(name));
         return close + 1;
     }
 
-    static bool IsName(string name) => name.Length > 0 && name.All(IsNameCharacter);
+    static bool IsName(string name) =>
+        name.Length > 0 && name.All(IsNameCharacter) && (!name.All(char.IsAsciiDigit) || IsArgumentNumber(name));
+
+    static bool IsArgumentNumber(string digits) =>
+        (digits == "0" || digits[0] != '0') && digits.Length <= 5 && int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) <= MaximumArgumentNumber;
 
     static bool IsNameCharacter(char character) => char.IsAsciiLetterOrDigit(character) || character == '_';
 
