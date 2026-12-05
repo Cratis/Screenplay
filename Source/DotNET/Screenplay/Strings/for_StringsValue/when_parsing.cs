@@ -21,6 +21,7 @@ public class when_parsing : Specification
     [InlineData("Use '{'name'}' here", "Use {name} here")]
     [InlineData("Use '{name}' for {name}", "Use {name} for |<name>")]
     [InlineData("Don't stop", "Don't stop")]
+    [InlineData("Reference '#' {number}", "Reference '#' |<number>")]
     [InlineData("It''s {name}''s", "It's |<name>|'s")]
     [InlineData("'{it''s}'", "{it's}")]
     [InlineData("open '{ to the end", "open { to the end")]

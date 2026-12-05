@@ -37,6 +37,7 @@ A value follows the apostrophe quoting of ICU MessageFormat 1, so a consumer tha
 | --- | --- |
 | `{number}` | A placeholder named `number`. Names use letters, digits and underscores. A name of digits only is a number from `0` to `32767` without leading zeros: `{0}` is valid, `{00}`, `{01}` and `{32768}` are not. Spaces, tabs and line breaks around the name are ignored; a no-break space or a direction mark is not, and nothing may appear inside the name. |
 | `'{'` and `'}'` | A literal brace. An apostrophe directly before a brace starts literal text that runs to the next single apostrophe, so `'{number}'` is the text `{number}`. |
+| `'#'` in a plural or ordinal branch | A literal `#` instead of the branch's number. |
 | `''` | A literal apostrophe, inside or outside quoted text. |
 | `'` directly before `<` or `>` | Not allowed, because formatters disagree on whether it starts quoted text. Write `''<` for an apostrophe followed by `<`. The apostrophe that closes quoted text may come before `<`, as in `'{'<`. |
 | `'` anywhere else | A literal apostrophe, as in `Don't`. |
@@ -48,9 +49,17 @@ invoices.hint       = "Write '{'number'}' where the customer''s invoice number g
 
 The first value has one placeholder. The second has none: it reads `Write {number} where the customer's invoice number goes`.
 
-Give a key the same placeholder names in every locale. A placeholder carries a name only; plural, select and typed forms such as `{count, number}` are not part of the `.strings` format.
+Use `{name, plural, ...}` for cardinal numbers, `{name, selectordinal, ...}` for ordinal numbers, and `{name, select, ...}` to match a value by name. Each choice requires an `other` branch as a fallback. Branch messages go in braces and can contain placeholders or more choices.
 
-`StringsValue.Parse`, or `Parts()` on a `StringsEntry`, returns a value as ordered `StringsText` and `StringsPlaceholder` parts with the quoting removed. Both throw `InvalidStringsValue`, naming the position of the brace or apostrophe, for a `{` without a `}`, a `}` without a `{`, braces around anything other than a single name or number, or an apostrophe directly before `<` or `>`. A quote left open runs to the end of the value, as it does in ICU. `StringsFile.Parse` does not apply these rules; it keeps each value verbatim.
+```text
+invoices = "{count, plural, one {# invoice} other {# invoices}}"
+```
+
+Plural and ordinal selectors can be `zero`, `one`, `two`, `few`, `many`, `other`, or an exact integer such as `=0`. Use only the categories you need; Screenplay does not require a complete set for the locale. In a plural or ordinal branch, `#` inserts the number and `'#'` writes a literal `#`. In other text, `#` is already literal. Select selectors use letters, digits, and underscores. Other argument types, such as `{count, number}`, are not supported.
+
+Give a key the same argument names in every locale, including the names of choice arguments and arguments nested in branches.
+
+`StringsValue.Parse`, or `Parts()` on a `StringsEntry`, returns ordered parts with the quoting removed: `StringsText`, `StringsPlaceholder`, `StringsChoice` (with parsed branches), and `StringsPluralNumber`. `StringsValue.GetPlaceholderNames` collects the names from those parts for locale comparison. Parsing throws `InvalidStringsValue` with a zero-based position for errors such as unbalanced braces, a missing `other` branch, or an apostrophe directly before `<` or `>`. An open quote runs to the end of the value; quote a literal brace or `#` inside a branch without consuming the branch's closing brace. `StringsFile.Parse` does not apply these rules; it keeps each value verbatim.
 
 ## Reading strings files
 
