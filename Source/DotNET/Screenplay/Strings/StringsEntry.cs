@@ -11,9 +11,9 @@ namespace Cratis.Screenplay.Strings;
 public record StringsEntry(string Key, string Value)
 {
     /// <summary>
-    /// Reads the value into its ordered parts - literal text and <c>{name}</c> placeholders.
+    /// Reads the value into its ordered message parts.
     /// </summary>
     /// <returns>The parts of the value; see <see cref="StringsValue.Parse"/>.</returns>
-    /// <exception cref="InvalidStringsValue">A brace is unbalanced, a placeholder is not a single name or number, or an apostrophe is directly before an angle bracket.</exception>
+    /// <exception cref="InvalidStringsValue">The value has unbalanced braces, an invalid argument, or an apostrophe directly before an angle bracket.</exception>
     public IReadOnlyList<StringsPart> Parts() => StringsValue.Parse(Value);
 }

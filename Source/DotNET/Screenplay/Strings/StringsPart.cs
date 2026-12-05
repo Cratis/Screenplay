@@ -4,6 +4,6 @@
 namespace Cratis.Screenplay.Strings;
 
 /// <summary>
-/// Represents one part of a strings value - either <see cref="StringsText">literal text</see> or a <see cref="StringsPlaceholder">placeholder</see>.
+/// Represents one part of a strings value: literal text, a placeholder, a choice argument, or a plural number.
 /// </summary>
 public abstract record StringsPart;
