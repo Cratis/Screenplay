@@ -61,4 +61,11 @@ describe('when Monarch tokenizes application context', () => {
         typeAt(tokens[1], 2).should.equal('identifier.play');
         typeAt(tokens[4], 0).should.not.equal('keyword.play');
     });
+
+    it('should highlight the two keywords of the root default locale declaration', () => {
+        const [tokens] = tokenize(['default locale nb-NO']);
+        typeAt(tokens, 0).should.equal('keyword.play');
+        typeAt(tokens, 8).should.equal('keyword.play');
+        typeAt(tokens, 15).should.not.equal('keyword.play');
+    });
 });
