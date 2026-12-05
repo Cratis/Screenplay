@@ -41,9 +41,8 @@ to.
 ## Decision
 
 1. **The model owns its default locale.** An application root may declare `default locale <tag>` once, alongside
-   `time zone`, `command reads protected` and `reaction batches atomic`. The tag is an unquoted BCP 47 language tag: a
-   language subtag of two to eight letters, then hyphen separated subtags of two to eight letters or digits. That is
-   the shape Stage already accepts for a catalog locale, and the spelling a `.strings` file name carries.
+   `time zone`, `command reads protected` and `reaction batches atomic`. Use unquoted, well-formed BCP 47 language tags;
+   grandfathered tags are not accepted. The declaration has no indented body.
 2. **The declaration is optional.** A model without it parses, prints, serializes and renders exactly as before. Its
    syntax JSON writes no `defaultLocale` member, so no published syntax bytes change. No language, semantic or ESM
    version is allocated: the default locale is rendering policy, and the executable semantic model does not carry it.
@@ -51,13 +50,14 @@ to.
    differs from the declaration is refused with a diagnostic, never silently replaced in either direction. Tags compare
    without regard to letter case.
 4. **The declared locale must be one the model carries.** A declaration naming a locale with no `.strings` file is a
-   diagnostic at the declaration.
+   diagnostic at the declaration. Use the spelling of an exact catalog match if one exists. Otherwise select the first
+   case-insensitive match in ordinal order, independent of file discovery order.
 5. **English stays the source catalog** whatever the default is. The declaration changes which language a user meets
    first, not which file must be complete. The rendered fallback chain is the requested tag, its parents, the default
    locale, its parents, then the built-in `en`.
 6. **Three diagnostics**, all errors, all located at the declaration:
    - `PLAY1173` — repeated or malformed at the application root, including repeats across files in a folder merge.
-     Both compilers use this code for a quoted, missing or invalid tag.
+     Both compilers use this code for a quoted, missing or invalid tag or an indented body.
    - `PLAY1174` — no `.strings` file carries the declared locale.
    - `PLAY1175` — a host default differs from the declaration.
 7. **Where each check runs.** The compilers check the shape and uniqueness at the application root (`PLAY1173`).

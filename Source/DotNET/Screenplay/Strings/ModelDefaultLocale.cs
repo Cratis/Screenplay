@@ -41,9 +41,10 @@ public static class ModelDefaultLocale
             return new(hostDefault, []);
         }
 
-        var available = locales.ToArray();
-        var locale = available.FirstOrDefault(candidate => string.Equals(candidate, declared.Tag, StringComparison.Ordinal))
-            ?? available.FirstOrDefault(candidate => string.Equals(candidate, declared.Tag, StringComparison.OrdinalIgnoreCase));
+        var locale = locales.Where(candidate => string.Equals(candidate, declared.Tag, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(candidate => string.Equals(candidate, declared.Tag, StringComparison.Ordinal))
+            .ThenBy(candidate => candidate, StringComparer.Ordinal)
+            .FirstOrDefault();
         if (locale is null)
         {
             return new(null, [Diagnostic.Error(

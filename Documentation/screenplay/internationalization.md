@@ -37,9 +37,9 @@ The default locale is the language an application uses when a user has not chose
 default locale nb
 ```
 
-The tag is a language subtag of two to eight letters, optionally followed by hyphen-separated subtags such as `en-GB` or `zh-Hant-TW`. The compiler reports `PLAY1173` for a missing, quoted, or invalid tag at the application root, or a repeated root declaration, even across files. A declaration in a module or feature body receives the normal body diagnostic (`PLAY0022` or `PLAY0024`).
+Use unquoted, well-formed BCP 47 language tags such as `en-GB`, `zh-Hant-TW`, `en-US-u-ca-gregory`, or `x-internal`. Grandfathered tags such as `i-klingon` are not accepted. The compiler reports `PLAY1173` for a missing, quoted, or invalid tag, an indented body, or a repeated root declaration, even across files. A declaration in a module or feature body receives the normal body diagnostic (`PLAY0022` or `PLAY0024`).
 
-One of the model's `.strings` files must carry the declared locale. `default locale nb` beside `invoicing.en.strings` alone is `PLAY1174`; add `invoicing.nb.strings`. The match ignores letter case, and the default is spelled as the file name spells it.
+One of the model's `.strings` files must carry the declared locale. `default locale nb` beside `invoicing.en.strings` alone is `PLAY1174`; add `invoicing.nb.strings`. The default uses the spelling in the file name. An exact match wins; otherwise, among matches that differ only by case, the first spelling in ordinal order wins.
 
 | The model | The host supplies | The default locale |
 | --- | --- | --- |

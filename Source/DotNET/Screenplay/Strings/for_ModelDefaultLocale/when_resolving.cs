@@ -44,6 +44,18 @@ public class when_resolving : Specification
     }
 
     [Theory]
+    [InlineData("nb-no", "nb-NO", "NB-no", "NB-no")]
+    [InlineData("nb-no", "NB-no", "nb-NO", "NB-no")]
+    [InlineData("nb-NO", "NB-no", "nb-NO", "nb-NO")]
+    [InlineData("nb-NO", "nb-NO", "NB-no", "nb-NO")]
+    public void should_prefer_an_exact_match_then_ordinal_spelling_in_either_order(string declared, string first, string second, string expected)
+    {
+        var resolved = ModelDefaultLocale.Resolve(Model($"default locale {declared}\n"), new[] { first, second });
+        resolved.Success.ShouldBeTrue();
+        resolved.Locale.ShouldEqual(expected);
+    }
+
+    [Theory]
     [InlineData("fr", null)]
     [InlineData("nb-NO", null)]
     [InlineData("fr", "fr")]
