@@ -35,7 +35,7 @@ import { SinkSyntax } from '../Syntax/Sinks';
 import { parseSinkDeclaration, resolveSinks, sinkKeyword } from './Sinks';
 import { ConceptSyntax, DomainSyntax, ImportSyntax, TypeSyntax } from '../Syntax/Declarations';
 import { SpecificationExampleSyntax } from '../Syntax/Specifications';
-import { TimeZoneSyntax } from '../Syntax/Calendar';
+import { DefaultLocaleSyntax, TimeZoneSyntax } from '../Syntax/Calendar';
 import { ApplicationContextSyntax, ApplicationSyntax, FeatureSyntax, FileImportSyntax, ModuleSyntax } from '../Syntax/Structure';
 import { parseTriggerDeclaration } from './TriggerDataParser';
 import { pattern } from '../Text/patterns';
@@ -81,6 +81,7 @@ import { locationOf, SourceLine, startOf } from './SourceLine';
 
 const domainPattern = pattern('^domain\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)$');
 const timeZonePattern = pattern(`^time\\s+zone\\s+(configurable\\s+default\\s+)?"(${stringBodyPattern})"$`);
+const defaultLocalePattern = pattern('^default\\s+locale\\s+([A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*)$');
 const importPattern = pattern(`^import\\s+([\\w.]+)(?:\\s+from\\s+"(?<origin>${stringBodyPattern})")?$`);
 const conceptPattern = pattern('^concept\\s+(\\w+)\\s*:\\s*(\\w+)((?:\\s+@?\\w+)*)$');
 const enumValuePattern = pattern('^@?[a-z_]\\w*$');
@@ -128,6 +129,8 @@ interface RootState {
     commandReadMode: CommandReadMode | null;
     timeZone: TimeZoneSyntax | null;
     sawTimeZone: boolean;
+    defaultLocale: DefaultLocaleSyntax | null;
+    sawDefaultLocale: boolean;
     sawCommandReads: boolean;
     domain: DomainSyntax | null;
     sawOtherConstruct: boolean;
@@ -177,7 +180,7 @@ function createRootState(placement: PlayPlacement): RootState {
     return {
         placement, moduleBody, featureBody, placedBody: moduleBody ?? featureBody,
         identity: null, applicationContext: null, reactionProductionMode: null, sawReactionBatches: false, commandReadMode: null,
-        timeZone: null, sawTimeZone: false, sawCommandReads: false, domain: null, sawOtherConstruct: false,
+        timeZone: null, sawTimeZone: false, defaultLocale: null, sawDefaultLocale: false, sawCommandReads: false, domain: null, sawOtherConstruct: false,
         imports: [], fileImports: [], concepts: [], types: [], systems: [], secrets: [], stateMachines: [], workflows: [], eventSources: [], modules: [],
         personas: [], users: [], storylines: [], shapes: [], screens: [], agents: null, sinks: [], stickyNotes: [], policies: [], purposes: [], provides: [], audiences: [], availabilities: [], seeds: [], examples: [], declaredTriggers: [], exposures: [], instanceContributions: [],
         themes: [], designSystems: [], designProfiles: [], behaviors: [], layouts: []
@@ -190,6 +193,7 @@ const isKeyword = (name: string) => (keyword: string): boolean => keyword === na
 const preambleRules: readonly RootRule[] = [
     { matches: (keyword, line) => keyword === 'command' && /^command\s+reads(?:\s|$)/.test(line.content), parse: parseRootCommandReads },
     { matches: (keyword, line) => keyword === 'time' && /^time\s+zone(?:\s|$)/.test(line.content), parse: parseRootTimeZone },
+    { matches: (keyword, line, state) => keyword === 'default' && isDocumentPlacement(state.placement) && /^default\s+locale(?:\s|$)/.test(line.content), parse: parseRootDefaultLocale },
     { matches: isKeyword('reaction'), parse: parseRootReactionBatches },
     { matches: isKeyword('runs'), parse: (context, line) => { misplacedReactionIdentity(context, line); } },
     { matches: isKeyword('domain'), parse: parseRootDomain }
@@ -291,6 +295,17 @@ function parseRootTimeZone(context: ParserContext, line: SourceLine, state: Root
         state.timeZone = { kind: 'TimeZoneSyntax', id: unescapeString(match[2]), configurable: match[1] !== undefined, location: locationOf(line) };
     }
     state.sawTimeZone = true;
+}
+
+function parseRootDefaultLocale(context: ParserContext, line: SourceLine, state: RootState): void {
+    const match = defaultLocalePattern.exec(line.content);
+    context.skipBlock(line.indent);
+    if (state.sawDefaultLocale || match === null) {
+        context.error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, "Declare 'default locale <tag>' once at the application root, using an unquoted BCP 47 tag such as 'nb'.", locationOf(line));
+    } else {
+        state.defaultLocale = { kind: 'DefaultLocaleSyntax', tag: match[1], location: locationOf(line) };
+    }
+    state.sawDefaultLocale = true;
 }
 
 function parseRootReactionBatches(context: ParserContext, line: SourceLine, state: RootState): void {
@@ -400,7 +415,7 @@ function buildApplication(context: ParserContext, state: RootState): Application
         modules.unshift(place(placement, featureBody.build(context.start, true), context.start));
     }
     const { commandReadMode, timeZone, applicationContext, reactionProductionMode, identity, domain, imports, concepts, types, systems, stateMachines, workflows, eventSources, examples, personas, users, storylines, shapes, screens, sinks, policies, purposes, provides, seeds, declaredTriggers, fileImports, exposures, stickyNotes, instanceContributions, themes, designSystems, designProfiles } = state;
-    const root: ApplicationSyntax = resolveSinks({ kind: 'ApplicationSyntax', ...presentOnly('agents', state.agents), ...presentOnly('commandReadMode', commandReadMode), ...presentOnly('timeZone', timeZone), ...presentOnly('context', applicationContext), ...presentOnly('reactionProductionMode', reactionProductionMode), ...presentOnly('identity', identity), sourceOptions: context.sourceOptions, domain, imports, concepts, types, systems, ...nonEmptyOnly('stateMachines', stateMachines), ...nonEmptyOnly('workflows', workflows), eventSources, examples, modules, personas, policies, purposes, ...nonEmptyOnly('provides', provides), ...nonEmptyOnly('audiences', state.audiences), ...nonEmptyOnly('availabilities', state.availabilities), seeds, declaredTriggers, fileImports, ...nonEmptyOnly('exposures', exposures), ...nonEmptyOnly('users', users), ...nonEmptyOnly('storylines', storylines), ...nonEmptyOnly('shapes', shapes), ...nonEmptyOnly('screens', screens), ...nonEmptyOnly('behaviors', state.behaviors), ...nonEmptyOnly('layouts', state.layouts), ...nonEmptyOnly('sinks', sinks), ...nonEmptyOnly('secrets', state.secrets), ...nonEmptyOnly('stickyNotes', stickyNotes), ...nonEmptyOnly('instanceContributions', instanceContributions), ...nonEmptyOnly('themes', themes), ...nonEmptyOnly('designSystems', designSystems), ...nonEmptyOnly('designProfiles', designProfiles), location: context.start }, context);
+    const root: ApplicationSyntax = resolveSinks({ kind: 'ApplicationSyntax', ...presentOnly('agents', state.agents), ...presentOnly('commandReadMode', commandReadMode), ...presentOnly('timeZone', timeZone), ...presentOnly('defaultLocale', state.defaultLocale), ...presentOnly('context', applicationContext), ...presentOnly('reactionProductionMode', reactionProductionMode), ...presentOnly('identity', identity), sourceOptions: context.sourceOptions, domain, imports, concepts, types, systems, ...nonEmptyOnly('stateMachines', stateMachines), ...nonEmptyOnly('workflows', workflows), eventSources, examples, modules, personas, policies, purposes, ...nonEmptyOnly('provides', provides), ...nonEmptyOnly('audiences', state.audiences), ...nonEmptyOnly('availabilities', state.availabilities), seeds, declaredTriggers, fileImports, ...nonEmptyOnly('exposures', exposures), ...nonEmptyOnly('users', users), ...nonEmptyOnly('storylines', storylines), ...nonEmptyOnly('shapes', shapes), ...nonEmptyOnly('screens', screens), ...nonEmptyOnly('behaviors', state.behaviors), ...nonEmptyOnly('layouts', state.layouts), ...nonEmptyOnly('sinks', sinks), ...nonEmptyOnly('secrets', state.secrets), ...nonEmptyOnly('stickyNotes', stickyNotes), ...nonEmptyOnly('instanceContributions', instanceContributions), ...nonEmptyOnly('themes', themes), ...nonEmptyOnly('designSystems', designSystems), ...nonEmptyOnly('designProfiles', designProfiles), location: context.start }, context);
     if (context.authoredDeclarations) recordAuthoredDocument(root);
     return root;
 }

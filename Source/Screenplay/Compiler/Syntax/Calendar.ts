@@ -10,6 +10,12 @@ export interface TimeZoneSyntax extends SyntaxNode {
     readonly configurable: boolean;
 }
 
+// 'default locale <tag>' at the application root (decision 0172).
+export interface DefaultLocaleSyntax extends SyntaxNode {
+    readonly kind: 'DefaultLocaleSyntax';
+    readonly tag: string;
+}
+
 // 'calendar "<id>"' or 'calendar from $context.<member>' in a command.
 export interface CommandCalendarSyntax extends SyntaxNode {
     readonly kind: 'CommandCalendarSyntax';

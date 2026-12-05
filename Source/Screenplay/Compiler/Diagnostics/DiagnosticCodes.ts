@@ -789,4 +789,7 @@ export const DiagnosticCodes = {
     UnknownNavigationScreen: 'PLAY1168',
     AmbiguousNavigationScreen: 'PLAY1169',
     NonPageNavigationScreen: 'PLAY1170',
+    InvalidDefaultLocaleDeclaration: 'PLAY1173',
+    UnknownDefaultLocale: 'PLAY1174', // C# only: a host resolves the default against the .strings files.
+    ConflictingDefaultLocale: 'PLAY1175', // C# only: a host default disagrees with the declaration.
 } as const;

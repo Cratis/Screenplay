@@ -76,6 +76,7 @@ public abstract partial class ScreenplaySyntaxWalker
         }
 
         if (syntax.TimeZone is not null) VisitTimeZone(syntax.TimeZone);
+        if (syntax.DefaultLocale is not null) VisitDefaultLocale(syntax.DefaultLocale);
         if (syntax.Context is not null) VisitApplicationContext(syntax.Context);
         foreach (var system in syntax.Systems) VisitSystem(system);
         foreach (var machine in syntax.StateMachines) VisitStateMachine(machine);
@@ -212,6 +213,12 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The <see cref="TimeZoneSyntax"/> to visit.</param>
     public virtual void VisitTimeZone(TimeZoneSyntax syntax) => VisitNode(syntax);
+
+    /// <summary>
+    /// Visits a <see cref="DefaultLocaleSyntax"/> node.
+    /// </summary>
+    /// <param name="syntax">The <see cref="DefaultLocaleSyntax"/> to visit.</param>
+    public virtual void VisitDefaultLocale(DefaultLocaleSyntax syntax) => VisitNode(syntax);
 
     /// <summary>
     /// Visits a <see cref="DomainSyntax"/> node.

@@ -20,6 +20,7 @@ internal static partial class ScreenplayParser
     [
         new("command", (line, _) => CommandReadsParser.IsDeclaration(line.Content), ParseRootCommandReads),
         new("time", (line, _) => TimeZoneParser.IsDeclaration(line.Content), ParseRootTimeZone),
+        new("default", (line, state) => state.Placement.IsDocument && DefaultLocaleParser.IsDeclaration(line.Content), ParseRootDefaultLocale),
         new("reaction", null, ParseRootReactionBatches),
         new("domain", null, ParseRootDomain),
         new("import", (line, _) => FileImportParser.IsFileImport(line.Content), ParseRootFileImport),
@@ -113,6 +114,20 @@ internal static partial class ScreenplayParser
         }
 
         state.SawTimeZone = true;
+    }
+
+    static void ParseRootDefaultLocale(ParserContext context, SourceLine line, RootBodyState state)
+    {
+        if (state.SawDefaultLocale || DefaultLocaleParser.Parse(context, line) is not { } declared)
+        {
+            context.Error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, "Declare 'default locale <tag>' once at the application root, using an unquoted BCP 47 tag such as 'nb'.", line.Location);
+        }
+        else
+        {
+            state.DefaultLocale = declared;
+        }
+
+        state.SawDefaultLocale = true;
     }
 
     static void ParseRootReactionBatches(ParserContext context, SourceLine line, RootBodyState state)
@@ -265,6 +280,10 @@ internal static partial class ScreenplayParser
 
         public bool SawTimeZone { get; set; }
 
+        public DefaultLocaleSyntax? DefaultLocale { get; set; }
+
+        public bool SawDefaultLocale { get; set; }
+
         public List<ImportSyntax> Imports { get; } = [];
 
         public List<ConceptSyntax> Concepts { get; } = [];
@@ -373,6 +392,7 @@ internal static partial class ScreenplayParser
                 ReactionProductionMode = ReactionProductionMode,
                 CommandReadMode = CommandReadMode,
                 TimeZone = TimeZone,
+                DefaultLocale = DefaultLocale,
                 Context = ApplicationContext,
                 SourceOptions = context.SourceOptions,
                 Purposes = Purposes,

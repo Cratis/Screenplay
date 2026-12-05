@@ -70,6 +70,9 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
     const zones = applications.filter(application => application.timeZone != null);
     for (const extra of zones.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidTimeZoneDeclaration,
         "Declare 'time zone' once at the application root.", extra.location));
+    const defaultLocales = applications.map(application => application.defaultLocale).filter(locale => locale != null);
+    for (const extra of defaultLocales.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidDefaultLocaleDeclaration,
+        "Declare 'default locale' only once across all application-root files.", extra.location));
     const modes = applications.filter(application => application.reactionProductionMode != null);
     for (const extra of modes.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidReactionBatchesDeclaration,
         "Declare 'reaction batches atomic' once at the application root.", extra.location));
@@ -95,6 +98,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
         ...(modes.length === 0 ? {} : { reactionProductionMode: modes[0].reactionProductionMode }),
         ...(readModes.length === 0 ? {} : { commandReadMode: readModes[0].commandReadMode }),
         ...(zones.length === 0 ? {} : { timeZone: zones[0].timeZone }),
+        ...(defaultLocales.length === 0 ? {} : { defaultLocale: defaultLocales[0] }),
         ...(identities.length === 0 ? {} : { identity: identities[0] }),
         ...(contexts.length === 0 ? {} : { context: contexts[0] }),
         ...(agents.length === 0 ? {} : { agents: agents[0] }),

@@ -1,0 +1,4 @@
+// The application default locale: the language a user meets first (decision 0172).
+default locale nb-NO
+
+concept Title : String

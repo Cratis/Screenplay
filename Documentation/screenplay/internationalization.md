@@ -7,7 +7,7 @@ description: "Reference localized text by key in Cratis Screenplay and supply co
 
 Cratis Screenplay separates user-facing text from behavior through `$strings.<key>` references in a `.play` file and companion `.strings` files for each locale. Use the same key for a label or validation message across translations so changing its wording does not require changing the modeled behavior.
 
-The compiler preserves the reference. The consuming application chooses a locale, loads the matching strings and substitutes any placeholders; a `.strings` file alone does not activate localization.
+The compiler preserves the reference. The consuming application chooses a locale, loads the matching strings and substitutes any placeholders; a `.strings` file alone does not activate localization. The model can name the [default locale](#default-locale) that choice starts from.
 
 ## Strings files
 
@@ -28,6 +28,43 @@ invoices.registered = "Invoice {number} registered"
 ```
 
 Blank lines and lines beginning with `//` are allowed. Keys start with a letter or underscore; dots separate subsequent key segments. Values cannot contain an embedded double quote. `{number}` in the example remains part of the stored text until the consumer substitutes an invoice number.
+
+## Default locale
+
+The default locale is the language an application uses when a user has not chosen one. The model owns it. Declare it once at the application root with an unquoted BCP 47 tag:
+
+```screenplay
+default locale nb
+```
+
+The tag is a language subtag of two to eight letters, optionally followed by hyphen-separated subtags such as `en-GB` or `zh-Hant-TW`. The compiler reports `PLAY1173` for a missing, quoted, or invalid tag at the application root, or a repeated root declaration, even across files. A declaration in a module or feature body receives the normal body diagnostic (`PLAY0022` or `PLAY0024`).
+
+One of the model's `.strings` files must carry the declared locale. `default locale nb` beside `invoicing.en.strings` alone is `PLAY1174`; add `invoicing.nb.strings`. The match ignores letter case, and the default is spelled as the file name spells it.
+
+| The model | The host supplies | The default locale |
+| --- | --- | --- |
+| declares `default locale nb` | nothing, or `nb` | `nb` |
+| declares `default locale nb` | `en` | none: `PLAY1175` refuses the conflict |
+| declares nothing | `en` | `en`, as before the declaration existed |
+| declares nothing | nothing | none: the host decides whether it can continue |
+
+A host is anything that turns the model into a running or previewed application, such as Stage, Studio or an MCP tool. Because the declaration decides, every host arrives at the same default for the same model. A host may still accept a default of its own for models that declare none, but it never overrides a declaration: a host value that disagrees is refused, not silently replaced. A model without the declaration compiles and renders exactly as it did.
+
+English remains the source language whatever the default is. An application whose default is `nb` still supplies the `en` file: it is the catalog Arc falls back to and the one platform tools read. The declaration changes which language a user meets first, not which file is complete.
+
+The compiler checks the shape of the declaration. It compiles source text and does not read `.strings` files, so the checks that need them are made by `ModelDefaultLocale.Resolve` in the `Cratis.Screenplay.Strings` namespace. A .NET host passes the compiled application, the discovered `.strings` files and its own default, if it has one:
+
+```csharp
+var resolved = ModelDefaultLocale.Resolve(application, new StringsFiles().FindIn(modelRoot), hostDefault);
+if (!resolved.Success)
+{
+    return resolved.Diagnostics;
+}
+
+var defaultLocale = resolved.Locale;
+```
+
+`Locale` is `null` when neither the model nor the host names a default.
 
 ## Placeholders and literal braces
 
@@ -98,11 +135,23 @@ The executable semantic model (ESM) retains message references on command and co
 
 When a localized rule rejects an operation, the reference evaluator returns the original key in `SemanticRejected.Details` with `MessageIsStringKey = true`. The application implementing the model must resolve that key through its active locale's paired `.strings` file before displaying the message. Otherwise the user would see the key itself. Literal messages and generated default messages have `MessageIsStringKey = false`.
 
-The reference evaluator does not load string tables, choose a locale or substitute placeholders. Those responsibilities remain with the consumer; do not assume a locale fallback or missing-key policy from the Screenplay declaration.
+The reference evaluator does not load string tables, choose a locale or substitute placeholders. Those responsibilities remain with the consumer. The [default locale](#default-locale) is the one part of the policy the model states; the fallback order and the handling of a missing key belong to the consumer, and a [rendered application](#rendered-applications) documents its own.
 
 ## Rendered applications
 
 Turning a model's strings into application files belongs to [Stage](https://github.com/Cratis/Stage), not to the compiler. The target for a rendered Cratis application is the [Arc localization catalogs](https://github.com/Cratis/Arc/blob/main/Documentation/frontend/core/localization.md): flat message IDs with ICU MessageFormat 1 values. Because `.strings` values already use that quoting, they carry over without rewriting.
+
+### Fallback chain
+
+A rendered application looks a message up in this order and shows the first text it finds:
+
+1. the requested language tag, such as `nb-NO`,
+2. its parents, from most to least specific: `nb`,
+3. the default locale: the model's `default locale`, or the default the host supplied when the model declares none,
+4. the parents of the default locale,
+5. the built-in `en`.
+
+A tag that appears twice is tried once. With `default locale nb`, a user who asks for `sv-SE` reads `sv-SE`, then `sv`, then `nb`, then `en`. The final step is why the English file stays required: it is the one catalog every chain ends in.
 
 For specifications, write `then error "$strings.invoices.validation.reasonRequired"` to assert a localized rejection key. The `then error` grammar accepts quoted messages only; it does not accept an unquoted `$strings` token. See [Specifications](specifications.md#rejections).
 

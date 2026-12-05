@@ -89,6 +89,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "work-orders-sample",
         "bookings-sample",
         "clock-operands",
+        "default-locale",
         "event-source-capture-keys",
         "then-invokes",
         "lifecycles",

@@ -84,6 +84,11 @@ public record ApplicationSyntax(
     public TimeZoneSyntax? TimeZone { get; init; }
 
     /// <summary>
+    /// Gets the application <c>default locale</c> declaration (decision 0172); absence leaves the default to the host.
+    /// </summary>
+    public DefaultLocaleSyntax? DefaultLocale { get; init; }
+
+    /// <summary>
     /// Gets the application's named time-zone context members.
     /// </summary>
     public ApplicationContextSyntax? Context { get; init; }

@@ -270,6 +270,7 @@ static class ContractAdmission
         new("layout", "layout Shell\n  content\n"),
         new("module", Slice),
         new("numbers", "numbers exact\n"),
+        new("default", "default locale nb\n", Baseline: string.Empty),
         new("context", "context\n  businessTimeZone time zone\n"),
         new("time", "time zone \"Europe/Oslo\"\n", ["time zone configurable default \"Europe/Oslo\"\n"]),
         new("audience", "audience Plus\n", Baseline: string.Empty),

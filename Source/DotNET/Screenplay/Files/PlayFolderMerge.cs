@@ -77,6 +77,7 @@ internal static partial class PlayFolderMerge
             ReactionProductionMode = MergeReactionProductionMode(applications, context),
             CommandReadMode = MergeCommandReadMode(applications, context),
             TimeZone = MergeTimeZone(applications, context),
+            DefaultLocale = MergeDefaultLocale(applications, context),
             Context = OnlyOne(applications.Select(application => application.Context), value => value.Location, "context block", context),
             Identity = OnlyOne(applications.Select(application => application.Identity), identity => identity.Location, "identity block", context),
             DesignSystems = OnlyOne(applications.SelectMany(application => application.DesignSystems), designSystem => designSystem.Location, "design system", context) is { } designSystem ? [designSystem] : [],
@@ -131,6 +132,17 @@ internal static partial class PlayFolderMerge
         }
 
         return declared.FirstOrDefault()?.TimeZone;
+    }
+
+    static DefaultLocaleSyntax? MergeDefaultLocale(IReadOnlyList<ApplicationSyntax> applications, ParserContext context)
+    {
+        var declared = applications.Where(application => application.DefaultLocale is not null).ToArray();
+        foreach (var extra in declared.Skip(1))
+        {
+            context.Error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, "Declare 'default locale' only once across all application-root files.", extra.DefaultLocale!.Location);
+        }
+
+        return declared.FirstOrDefault()?.DefaultLocale;
     }
 
     static ReactionProductionMode? MergeReactionProductionMode(IReadOnlyList<ApplicationSyntax> applications, ParserContext context)

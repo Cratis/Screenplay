@@ -4,7 +4,7 @@
 import { StorylineSyntax } from './Storylines';
 import type { AgentsSyntax } from './Agents';
 import type { AudienceSyntax, AvailabilitySyntax, AvailableSyntax } from './Availability';
-import type { TimeZoneSyntax } from './Calendar';
+import type { DefaultLocaleSyntax, TimeZoneSyntax } from './Calendar';
 import { CommandReadMode } from './CommandReadMode';
 import type { DesignProfileFacts, DesignSystemSyntax, ThemeSyntax } from './DesignSystemSyntax';
 import { ReactionProductionMode } from './ReactionProductionMode';
@@ -168,6 +168,7 @@ export interface ApplicationSyntax extends SyntaxNode {
     readonly reactionProductionMode?: ReactionProductionMode | null;
     readonly commandReadMode?: CommandReadMode | null;
     readonly timeZone?: TimeZoneSyntax | null;
+    readonly defaultLocale?: DefaultLocaleSyntax | null;
     readonly context?: ApplicationContextSyntax | null;
     readonly identity?: IdentitySyntax | null;
     readonly purposes?: readonly PurposeSyntax[];

@@ -57,6 +57,7 @@ internal static class SyntaxKinds
         typeof(ClockOffsetExpressionSyntax),
         typeof(CommandCalendarSyntax),
         typeof(DateOfExpressionSyntax),
+        typeof(DefaultLocaleSyntax),
         typeof(SpecificationTimeZoneSyntax),
         typeof(TimeZoneSyntax),
         typeof(CaseValueExpressionSyntax),

@@ -12,6 +12,7 @@ internal static class SyntaxJsonDefaults
         InvocationSyntaxDefaults.Omit(node, member, value) ||
         CompositionDefaults.Omit(node, member, value) ||
         OmitScreenDefaults(node, member, value) ||
+        OmitAbsentDefaultLocale(node, member, value) ||
         OmitTagExpectations(node, member, value);
 
     static bool OmitScreenDefaults(SyntaxNode node, string member, object? value) =>
@@ -28,6 +29,10 @@ internal static class SyntaxJsonDefaults
         value is null && (node, member) is
             (ScreenActionSyntax or ScreenGuardedActionSyntax or ToolbarItemSyntax, "subject") or
             (NavigationTargetSyntax, "screen");
+
+    // An application with no default locale writes no member, so every syntax that predates decision 0172 keeps its bytes.
+    static bool OmitAbsentDefaultLocale(SyntaxNode node, string member, object? value) =>
+        value is null && node is ApplicationSyntax && member == "defaultLocale";
 
     static bool OmitInputs(SyntaxNode node, string member, object? value) =>
         node is ScreenActionSyntax && member == "inputs" && value is IEnumerable<InteractionArgumentSyntax> inputs && !inputs.Any();
