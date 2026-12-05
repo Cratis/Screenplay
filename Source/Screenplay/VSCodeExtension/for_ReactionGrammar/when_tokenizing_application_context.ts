@@ -55,4 +55,11 @@ describe('when TextMate tokenizes application context', () => {
         tokens[3](4).should.contain('meta.embedded.block.csharp');
         tokens[3](4).should.not.contain('keyword.control.screenplay');
     });
+
+    it('should highlight the root default locale declaration and leave a locale property alone', () => {
+        const tokens = scopes(['default locale nb-NO', 'readmodel Invoice', '  locale String']);
+        tokens[0](0).should.contain('keyword.control.screenplay');
+        tokens[0](8).should.contain('keyword.other.screenplay');
+        tokens[2](2).should.not.contain('keyword.other.screenplay');
+    });
 });
