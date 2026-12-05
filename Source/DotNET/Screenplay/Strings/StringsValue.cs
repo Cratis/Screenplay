@@ -238,6 +238,11 @@ public static class StringsValue
     {
         var start = index;
         var selector = ReadToken(value, ref index);
+        if (plural && selector.StartsWith("offset:", StringComparison.Ordinal))
+        {
+            throw new InvalidStringsValue(value, start, "a plural offset is not supported");
+        }
+
         if (!IsSelector(selector, plural))
         {
             throw new InvalidStringsValue(value, start, $"'{selector}' is not a valid selector");
@@ -268,8 +273,12 @@ public static class StringsValue
             return false;
         }
 
-        var start = selector.StartsWith("=-", StringComparison.Ordinal) ? 2 : 1;
-        return start < selector.Length && selector[start..].All(char.IsAsciiDigit);
+        // One spelling per number keeps duplicate detection exact: no leading zeros and no negative zero.
+        var negative = selector.StartsWith("=-", StringComparison.Ordinal);
+        var digits = selector[(negative ? 2 : 1)..];
+        return digits.Length > 0 &&
+            digits.All(char.IsAsciiDigit) &&
+            (digits == "0" ? !negative : digits[0] != '0');
     }
 
     static string ReadToken(string value, ref int index)
