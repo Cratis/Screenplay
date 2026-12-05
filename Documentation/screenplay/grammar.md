@@ -56,14 +56,14 @@ TimeZoneDecl = "time", "zone", [ "configurable", "default" ], StringLiteral, NL 
    0106/0107. Zone ids are canonical IANA ids; no machine-local time zone is inferred. *)
 
 DefaultLocaleDecl = "default", "locale", LanguageTag, NL ;
-LanguageTag       = Letter, Letter, { Letter }, { "-", Alphanumeric, Alphanumeric, { Alphanumeric } } ;
-(* At most once across composed application-root documents, decision 0172.
-   A repeated declaration or a missing, quoted, or invalid tag is PLAY1173.
-   A language subtag has two to eight letters, followed by optional hyphen-separated
-   subtags of two to eight letters or digits. A module or feature body rejects the
-   declaration with its normal body diagnostic (PLAY0022 or PLAY0024).
-   One of the model's .strings files must carry the locale (PLAY1174, checked where
-   the files are known). Absence leaves the default to the host. *)
+LanguageTag       = ? RFC 5646 langtag or privateuse, except grandfathered tags ? ;
+(* Unquoted, well-formed BCP 47 language tags; grandfathered tags are not accepted.
+   Variant subtags and extension singletons cannot repeat, ignoring letter case.
+   At most once across composed application-root documents, decision 0172.
+   A repeated declaration, missing, quoted, or invalid tag, or indented body is PLAY1173.
+   A module or feature body rejects the declaration with its normal body diagnostic
+   (PLAY0022 or PLAY0024). One of the model's .strings files must carry the locale
+   (PLAY1174, checked where the files are known). Absence leaves the default to the host. *)
 
 NumericPreamble = "numbers", "exact", NL ;
 

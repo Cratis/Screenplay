@@ -1954,7 +1954,7 @@ Decision 0172 lets a model declare `default locale <tag>` at the application roo
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1173` | Error | An application-root `default locale <tag>` declaration is repeated, including across files in a folder merge, or its tag is missing, quoted, or invalid. Use an unquoted BCP 47 language tag such as `nb` or `en-GB`. Both compilers report the error at the declaration. |
+| `PLAY1173` | Error | An application-root `default locale <tag>` declaration is repeated, including across files in a folder merge, has an indented body, or has a missing, quoted, or invalid tag. Use an unquoted, well-formed BCP 47 language tag such as `nb` or `en-GB`. Grandfathered tags are not accepted. Both compilers report the error at the declaration. |
 | `PLAY1174` | Error | The declared default locale has no `.strings` file in the model. Add `<base>.<tag>.strings` or declare a locale the model carries. Reported at the declaration by `ModelDefaultLocale.Resolve`, where the files are known; a compilation of source text alone does not report it. |
 | `PLAY1175` | Error | A host supplied a default locale that differs from the declaration. The declaration decides: omit the host default or make it match. Reported at the declaration by `ModelDefaultLocale.Resolve`. |
 

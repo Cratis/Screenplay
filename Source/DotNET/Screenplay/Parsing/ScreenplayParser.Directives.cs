@@ -73,7 +73,8 @@ internal static partial class ScreenplayParser
 
     static void DispatchRoot(ParserContext context, SourceLine line, RootBodyState state)
     {
-        var keyword = LineText.FirstWord(line.Content);
+        // FirstWord only splits on space; the default locale declaration also permits other .NET whitespace.
+        var keyword = DefaultLocaleParser.IsDeclaration(line.Content) ? "default" : LineText.FirstWord(line.Content);
         foreach (var rule in _rootRules)
         {
             if (rule.Matches(keyword, line, state))
@@ -118,9 +119,15 @@ internal static partial class ScreenplayParser
 
     static void ParseRootDefaultLocale(ParserContext context, SourceLine line, RootBodyState state)
     {
-        if (state.SawDefaultLocale || DefaultLocaleParser.Parse(context, line) is not { } declared)
+        var hasBody = context.TryPeekChild(line.Indent, out _);
+        context.SkipBlock(line.Indent);
+        var declared = hasBody || state.SawDefaultLocale ? null : DefaultLocaleParser.Parse(line);
+        if (declared is null)
         {
-            context.Error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, "Declare 'default locale <tag>' once at the application root, using an unquoted BCP 47 tag such as 'nb'.", line.Location);
+            var message = hasBody
+                ? "A 'default locale' declaration cannot have an indented body."
+                : "Declare 'default locale <tag>' once at the application root, using an unquoted BCP 47 tag such as 'nb'.";
+            context.Error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, message, line.Location);
         }
         else
         {

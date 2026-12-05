@@ -74,6 +74,7 @@ import { parseExposure, parseInstance } from './CompositionParser';
 import { ExposureSyntax, InstanceContributionsSyntax } from '../Syntax/CompositionSyntax';
 import { parseExample } from './SpecificationExampleParser';
 import { parseUiProfile } from './UiProfileLegacyLayout';
+import { defaultLocalePrefix, parseDefaultLocaleTag } from './DefaultLocaleParser';
 import { parseDesignSystem } from './DesignSystemParser';
 import { parseTheme } from './ThemeParser';
 import type { DesignProfileFacts, DesignSystemSyntax, ThemeSyntax } from '../Syntax/DesignSystemSyntax';
@@ -81,7 +82,6 @@ import { locationOf, SourceLine, startOf } from './SourceLine';
 
 const domainPattern = pattern('^domain\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)$');
 const timeZonePattern = pattern(`^time\\s+zone\\s+(configurable\\s+default\\s+)?"(${stringBodyPattern})"$`);
-const defaultLocalePattern = pattern('^default\\s+locale\\s+([A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*)$');
 const importPattern = pattern(`^import\\s+([\\w.]+)(?:\\s+from\\s+"(?<origin>${stringBodyPattern})")?$`);
 const conceptPattern = pattern('^concept\\s+(\\w+)\\s*:\\s*(\\w+)((?:\\s+@?\\w+)*)$');
 const enumValuePattern = pattern('^@?[a-z_]\\w*$');
@@ -193,7 +193,7 @@ const isKeyword = (name: string) => (keyword: string): boolean => keyword === na
 const preambleRules: readonly RootRule[] = [
     { matches: (keyword, line) => keyword === 'command' && /^command\s+reads(?:\s|$)/.test(line.content), parse: parseRootCommandReads },
     { matches: (keyword, line) => keyword === 'time' && /^time\s+zone(?:\s|$)/.test(line.content), parse: parseRootTimeZone },
-    { matches: (keyword, line, state) => keyword === 'default' && isDocumentPlacement(state.placement) && /^default\s+locale(?:\s|$)/.test(line.content), parse: parseRootDefaultLocale },
+    { matches: (_, line, state) => isDocumentPlacement(state.placement) && defaultLocalePrefix.test(line.content), parse: parseRootDefaultLocale },
     { matches: isKeyword('reaction'), parse: parseRootReactionBatches },
     { matches: isKeyword('runs'), parse: (context, line) => { misplacedReactionIdentity(context, line); } },
     { matches: isKeyword('domain'), parse: parseRootDomain }
@@ -298,12 +298,16 @@ function parseRootTimeZone(context: ParserContext, line: SourceLine, state: Root
 }
 
 function parseRootDefaultLocale(context: ParserContext, line: SourceLine, state: RootState): void {
-    const match = defaultLocalePattern.exec(line.content);
+    const hasBody = context.peekChild(line.indent) !== undefined;
     context.skipBlock(line.indent);
-    if (state.sawDefaultLocale || match === null) {
-        context.error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, "Declare 'default locale <tag>' once at the application root, using an unquoted BCP 47 tag such as 'nb'.", locationOf(line));
+    const tag = hasBody || state.sawDefaultLocale ? undefined : parseDefaultLocaleTag(line.content);
+    if (tag === undefined) {
+        const message = hasBody
+            ? "A 'default locale' declaration cannot have an indented body."
+            : "Declare 'default locale <tag>' once at the application root, using an unquoted BCP 47 tag such as 'nb'.";
+        context.error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, message, locationOf(line));
     } else {
-        state.defaultLocale = { kind: 'DefaultLocaleSyntax', tag: match[1], location: locationOf(line) };
+        state.defaultLocale = { kind: 'DefaultLocaleSyntax', tag, location: locationOf(line) };
     }
     state.sawDefaultLocale = true;
 }
