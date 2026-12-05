@@ -95,10 +95,13 @@ public class when_parsing_a_default_locale : Specification
         parsed.Value!.DefaultLocale.ShouldBeNull();
     }
 
-    [Fact]
-    void should_refuse_an_indented_body_without_consuming_the_next_declaration()
+    [Theory]
+    [InlineData("  unexpected")]
+    [InlineData("\u0085unexpected")]
+    [InlineData(" \uFEFF")]
+    public void should_refuse_an_indented_body_without_consuming_the_next_declaration(string body)
     {
-        var parsed = new ScreenplayCompiler().Parse("default locale nb\n  unexpected\nconcept Title : String\n");
+        var parsed = new ScreenplayCompiler().Parse($"default locale nb\n{body}\nconcept Title : String\n");
         var diagnostic = parsed.Diagnostics.Single();
         diagnostic.Code.ShouldEqual(DiagnosticCodes.InvalidDefaultLocaleDeclaration);
         diagnostic.Location.Line.ShouldEqual(1);

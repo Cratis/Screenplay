@@ -69,8 +69,8 @@ describe('when parsing a default locale', () => {
         expect(result.value.defaultLocale).toBeUndefined();
     });
 
-    it('should refuse an indented body without consuming the next declaration', () => {
-        const result = parse('default locale nb\n  unexpected\nconcept Title : String\n');
+    it.each(['  unexpected', '\u0085unexpected', ' \uFEFF'])('should refuse the indented body %j without consuming the next declaration', body => {
+        const result = parse(`default locale nb\n${body}\nconcept Title : String\n`);
         expect(result.diagnostics).toHaveLength(1);
         expect(result.diagnostics[0]).toMatchObject({ code: 'PLAY1173', location: { line: 1 } });
         expect(result.value.defaultLocale).toBeUndefined();

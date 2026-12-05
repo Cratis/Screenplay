@@ -74,7 +74,7 @@ import { parseExposure, parseInstance } from './CompositionParser';
 import { ExposureSyntax, InstanceContributionsSyntax } from '../Syntax/CompositionSyntax';
 import { parseExample } from './SpecificationExampleParser';
 import { parseUiProfile } from './UiProfileLegacyLayout';
-import { defaultLocalePrefix, parseDefaultLocaleTag } from './DefaultLocaleParser';
+import { parseDefaultLocaleTag, readDefaultLocaleDeclaration, skipDefaultLocaleBody } from './DefaultLocaleParser';
 import { parseDesignSystem } from './DesignSystemParser';
 import { parseTheme } from './ThemeParser';
 import type { DesignProfileFacts, DesignSystemSyntax, ThemeSyntax } from '../Syntax/DesignSystemSyntax';
@@ -193,7 +193,6 @@ const isKeyword = (name: string) => (keyword: string): boolean => keyword === na
 const preambleRules: readonly RootRule[] = [
     { matches: (keyword, line) => keyword === 'command' && /^command\s+reads(?:\s|$)/.test(line.content), parse: parseRootCommandReads },
     { matches: (keyword, line) => keyword === 'time' && /^time\s+zone(?:\s|$)/.test(line.content), parse: parseRootTimeZone },
-    { matches: (_, line, state) => isDocumentPlacement(state.placement) && defaultLocalePrefix.test(line.content), parse: parseRootDefaultLocale },
     { matches: isKeyword('reaction'), parse: parseRootReactionBatches },
     { matches: isKeyword('runs'), parse: (context, line) => { misplacedReactionIdentity(context, line); } },
     { matches: isKeyword('domain'), parse: parseRootDomain }
@@ -255,6 +254,11 @@ const bodyRules: readonly RootRule[] = [
 ];
 
 function dispatchRoot(context: ParserContext, line: SourceLine, state: RootState): void {
+    const defaultLocale = isDocumentPlacement(state.placement) ? readDefaultLocaleDeclaration(line) : undefined;
+    if (defaultLocale !== undefined) {
+        parseRootDefaultLocale(context, defaultLocale, state);
+        return;
+    }
     const keyword = firstWord(line.content);
     const preamble = preambleRules.find(rule => rule.matches(keyword, line, state));
     if (preamble !== undefined) {
@@ -298,8 +302,7 @@ function parseRootTimeZone(context: ParserContext, line: SourceLine, state: Root
 }
 
 function parseRootDefaultLocale(context: ParserContext, line: SourceLine, state: RootState): void {
-    const hasBody = context.peekChild(line.indent) !== undefined;
-    context.skipBlock(line.indent);
+    const hasBody = skipDefaultLocaleBody(context.reader, line.indent);
     const tag = hasBody || state.sawDefaultLocale ? undefined : parseDefaultLocaleTag(line.content);
     if (tag === undefined) {
         const message = hasBody

@@ -284,6 +284,8 @@
         { "name": "Default locale with NEL between the keywords and before the tag", "source": ["default\u0085locale\u0085nb"], "diagnostics": [] },
         { "name": "Default locale with FEFF instead of whitespace", "source": ["default locale\uFEFFnb"], "diagnostics": ["PLAY0001@1"] },
         { "name": "Default locale with an indented body", "source": ["default locale nb", "  unexpected", "concept Title : String"], "diagnostics": ["PLAY1173@1"] },
+        { "name": "Default locale with a body indented by NEL", "source": ["default locale nb", "\u0085unexpected"], "diagnostics": ["PLAY1173@1"] },
+        { "name": "Default locale with an indented FEFF character as its body", "source": ["default locale nb", " \uFEFF"], "diagnostics": ["PLAY1173@1"] },
         { "name": "Repeated application default locale", "source": ["default locale nb", "default locale en"], "diagnostics": ["PLAY1173@2"] },
         { "name": "Quoted application default locale", "source": ["default locale \"nb\""], "diagnostics": ["PLAY1173@1"] },
         { "name": "Malformed application default locale", "source": ["default locale nb_NO"], "diagnostics": ["PLAY1173@1"] },
