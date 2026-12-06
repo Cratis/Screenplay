@@ -1,0 +1,24 @@
+{
+  "kind": "ApplicationSyntax",
+  "concepts": [
+    {
+      "kind": "ConceptSyntax",
+      "attributes": [],
+      "name": "Title",
+      "type": "String",
+      "values": []
+    }
+  ],
+  "defaultLocale": {
+    "kind": "DefaultLocaleSyntax",
+    "tag": "nb-NO"
+  },
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [],
+  "personas": [],
+  "systems": [],
+  "types": []
+}

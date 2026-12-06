@@ -31,6 +31,13 @@ describe('when parsing layouts templates and contributions', () => {
         layout.outlets!.flatMap(outlet => outlet.items).every(item => item.isDefault).should.be.true;
         layout.outlets![4].logo!.title.should.equal('Workshop');
     });
+    it('retains a default outlet item named locale after FEFF indentation', () => {
+        const model = parseForAuthoring('layout L\n  slot main of page primary\n  outlet a of actions\n    \uFEFFdefault locale title "Locale"');
+        model.success.should.be.true;
+        model.value.layouts![0].outlets![0].items.map(item => [item.id, item.title, item.isDefault]).should.deep.equal([
+            ['locale', 'Locale', true]
+        ]);
+    });
     it('retains templates metadata and content', () => {
         const template = module.screenTemplates![0];
         template.fitsSlot!.should.equal('main');

@@ -20,6 +20,7 @@ internal static partial class ScreenplayParser
     [
         new("command", (line, _) => CommandReadsParser.IsDeclaration(line.Content), ParseRootCommandReads),
         new("time", (line, _) => TimeZoneParser.IsDeclaration(line.Content), ParseRootTimeZone),
+        new("default", (line, state) => state.Placement.IsDocument && DefaultLocaleParser.IsDeclaration(line.Content), ParseRootDefaultLocale),
         new("reaction", null, ParseRootReactionBatches),
         new("domain", null, ParseRootDomain),
         new("import", (line, _) => FileImportParser.IsFileImport(line.Content), ParseRootFileImport),
@@ -72,7 +73,8 @@ internal static partial class ScreenplayParser
 
     static void DispatchRoot(ParserContext context, SourceLine line, RootBodyState state)
     {
-        var keyword = LineText.FirstWord(line.Content);
+        // FirstWord only splits on space; the default locale declaration also permits other .NET whitespace.
+        var keyword = DefaultLocaleParser.IsDeclaration(line.Content) ? "default" : LineText.FirstWord(line.Content);
         foreach (var rule in _rootRules)
         {
             if (rule.Matches(keyword, line, state))
@@ -113,6 +115,26 @@ internal static partial class ScreenplayParser
         }
 
         state.SawTimeZone = true;
+    }
+
+    static void ParseRootDefaultLocale(ParserContext context, SourceLine line, RootBodyState state)
+    {
+        var hasBody = context.TryPeekChild(line.Indent, out _);
+        context.SkipBlock(line.Indent);
+        var declared = hasBody || state.SawDefaultLocale ? null : DefaultLocaleParser.Parse(line);
+        if (declared is null)
+        {
+            var message = hasBody
+                ? "A 'default locale' declaration cannot have an indented body."
+                : "Declare 'default locale <tag>' once at the application root, using an unquoted BCP 47 tag such as 'nb'.";
+            context.Error(DiagnosticCodes.InvalidDefaultLocaleDeclaration, message, line.Location);
+        }
+        else
+        {
+            state.DefaultLocale = declared;
+        }
+
+        state.SawDefaultLocale = true;
     }
 
     static void ParseRootReactionBatches(ParserContext context, SourceLine line, RootBodyState state)
@@ -265,6 +287,10 @@ internal static partial class ScreenplayParser
 
         public bool SawTimeZone { get; set; }
 
+        public DefaultLocaleSyntax? DefaultLocale { get; set; }
+
+        public bool SawDefaultLocale { get; set; }
+
         public List<ImportSyntax> Imports { get; } = [];
 
         public List<ConceptSyntax> Concepts { get; } = [];
@@ -373,6 +399,7 @@ internal static partial class ScreenplayParser
                 ReactionProductionMode = ReactionProductionMode,
                 CommandReadMode = CommandReadMode,
                 TimeZone = TimeZone,
+                DefaultLocale = DefaultLocale,
                 Context = ApplicationContext,
                 SourceOptions = context.SourceOptions,
                 Purposes = Purposes,

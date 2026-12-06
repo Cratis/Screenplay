@@ -7,7 +7,7 @@ import { InteractionSyntaxWalker } from './InteractionSyntaxWalker';
 import type { ScreenProvisionSyntax, ShapeSyntax, UsesScreenSyntax } from './Shapes';
 import { AgentOperationSyntax, AgentsSyntax, AgentTokensSyntax } from './Agents';
 import { GraphHandlerSyntax, GraphEdgeBlockSyntax, GraphNodeBlockSyntax, GraphProjectionSyntax, GraphQuerySyntax, GraphSyntax, SpecificationGraphEdgeSyntax, SpecificationGraphElementSyntax, SpecificationGraphSyntax } from './Graphs';
-import { CommandCalendarSyntax, TimeZoneSyntax } from './Calendar';
+import { CommandCalendarSyntax, DefaultLocaleSyntax, TimeZoneSyntax } from './Calendar';
 import { ApplicationContextSyntax, ContextMemberSyntax } from './Structure';
 import type { OutletItemSyntax, OutletSyntax } from './Outlets';
 import { IdentitySyntax } from './IdentitySyntax';
@@ -66,6 +66,7 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
         this.visitNode(syntax);
         if (syntax.domain !== null) this.visitDomain(syntax.domain);
         if (syntax.timeZone != null) this.visitTimeZone(syntax.timeZone);
+        if (syntax.defaultLocale != null) this.visitDefaultLocale(syntax.defaultLocale);
         if (syntax.context != null) this.visitApplicationContext(syntax.context);
         syntax.imports.forEach(node => this.visitImport(node));
         syntax.fileImports.forEach(node => this.visitFileImport(node));
@@ -459,6 +460,7 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
     visitContextMember(syntax: ContextMemberSyntax): void { this.visitNode(syntax); }
 
     visitTimeZone(syntax: TimeZoneSyntax): void { this.visitNode(syntax); }
+    visitDefaultLocale(syntax: DefaultLocaleSyntax): void { this.visitNode(syntax); }
 
     visitCommandCalendar(syntax: CommandCalendarSyntax): void { this.visitNode(syntax); }
 

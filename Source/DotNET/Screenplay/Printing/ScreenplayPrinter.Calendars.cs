@@ -15,6 +15,13 @@ public sealed partial class ScreenplayPrinter
         writer.Blank();
     }
 
+    static void WriteDefaultLocale(ScreenplayWriter writer, DefaultLocaleSyntax? locale)
+    {
+        if (locale is null) return;
+        writer.Line($"default locale {locale.Tag}");
+        writer.Blank();
+    }
+
     static void WriteCalendar(ScreenplayWriter writer, CommandCalendarSyntax? calendar)
     {
         if (calendar is null) return;

@@ -161,3 +161,4 @@
 | [0169](0169-availability-not-suspension-screen-elements-and-engine-in-arc.md) | Availability part two: `not`, suspension, screen elements and the engine in Arc | accepted | none | 2026-11-24 | Einar Ingebrigtsen (direct request in a design session, Cratis/Screenplay#1377) |
 | [0170](0170-graph-projection-declaring-slice.md) | Graph projections name their declaring slice by semantic identity (ESM v60) | accepted | none | 2026-11-24 | Sindre Alstad Wilting (direct implementation request, Cratis/Screenplay#1375) |
 | [0171](0171-protected-read-refusals-omit-keys.md) | Protected-read refusals omit keys | accepted | none | 2026-11-24 | Sindre Wilting (delegated to the L0 coordinator) |
+| [0172](0172-a-model-declares-its-default-locale.md) | A model declares its default locale | proposed | none | 2026-12-05 | Pending - records the recommended outcome for Cratis/Screenplay#1408; a maintainer accepts or amends it |

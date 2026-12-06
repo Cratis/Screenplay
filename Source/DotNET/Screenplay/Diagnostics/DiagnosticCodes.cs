@@ -4723,4 +4723,19 @@ public static class DiagnosticCodes
 
     /// <summary>Navigation selects a screen that cannot fit a page.</summary>
     public const string NonPageNavigationScreen = "PLAY1170";
+
+    /// <summary>
+    /// A <c>default locale</c> declaration at the application root is repeated or malformed.
+    /// </summary>
+    public const string InvalidDefaultLocaleDeclaration = "PLAY1173";
+
+    /// <summary>
+    /// A <c>default locale</c> declaration names a locale that no <c>.strings</c> file of the model carries.
+    /// </summary>
+    public const string UnknownDefaultLocale = "PLAY1174";
+
+    /// <summary>
+    /// A host supplies a default locale that differs from the model's <c>default locale</c> declaration.
+    /// </summary>
+    public const string ConflictingDefaultLocale = "PLAY1175";
 }

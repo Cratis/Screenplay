@@ -24,7 +24,7 @@ Declarations and body directives can appear in any order unless a rule below sta
 (* Screenplay DSL — Full EBNF                                    *)
 (* ============================================================ *)
 
-Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], { Import | ConceptDecl | TypeDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | PurposeDecl | ProvideDecl
+Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | PurposeDecl | ProvideDecl
                | PersonaDecl | UserDecl | StorylineDecl | ShapeDecl | ScreenDecl | SinkDecl | StickyNoteDecl | AuthenticationDecl | OnboardingDecl | IdentityDecl | ContextDecl | TriggerDecl | DesignSystemDecl | ThemeDecl
                | LayoutDecl | UiProfileDecl | BehaviorDecl | ExposureDecl | InstanceDecl
                | SystemDecl | SecretDecl | StateMachineDecl | WorkflowDecl | EventSourceDecl | ExampleDecl | Module | SeedDecl } ;
@@ -54,6 +54,16 @@ CommandReadsPreamble = "command", "reads", "protected", NL ;
 TimeZoneDecl = "time", "zone", [ "configurable", "default" ], StringLiteral, NL ;
 (* At most once across composed application-root documents. ESM v37, decisions
    0106/0107. Zone ids are canonical IANA ids; no machine-local time zone is inferred. *)
+
+DefaultLocaleDecl = "default", "locale", LanguageTag, NL ;
+LanguageTag       = ? RFC 5646 langtag or privateuse, except grandfathered tags ? ;
+(* Unquoted, well-formed BCP 47 language tags; grandfathered tags are not accepted.
+   Variant subtags and extension singletons cannot repeat, ignoring letter case.
+   At most once across composed application-root documents, decision 0172.
+   A repeated declaration, missing, quoted, or invalid tag, or indented body is PLAY1173.
+   A module or feature body rejects the declaration with its normal body diagnostic
+   (PLAY0022 or PLAY0024). One of the model's .strings files must carry the locale
+   (PLAY1174, checked where the files are known). Absence leaves the default to the host. *)
 
 NumericPreamble = "numbers", "exact", NL ;
 

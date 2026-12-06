@@ -1948,6 +1948,18 @@ The `button` lines of a screen `toolbar` and of an actions outlet. See [Screens]
 | `PLAY0765` | Error | Two buttons, or a button and an item, of one toolbar share an id. |
 | `PLAY0809` | Error | A capture declares `is event source` on its key but is not a `source events` capture with a single property key. |
 
+## Default locale
+
+Decision 0172 lets a model declare `default locale <tag>` at the application root. See [Internationalization](internationalization.md#default-locale).
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1173` | Error | An application-root `default locale <tag>` declaration is repeated, including across files in a folder merge, has an indented body, or has a missing, quoted, or invalid tag. Use an unquoted, well-formed BCP 47 language tag such as `nb` or `en-GB`. Grandfathered tags are not accepted. Both compilers report the error at the declaration. |
+| `PLAY1174` | Error | The declared default locale has no `.strings` file in the model. Add `<base>.<tag>.strings` or declare a locale the model carries. Reported at the declaration by `ModelDefaultLocale.Resolve`, where the files are known; a compilation of source text alone does not report it. |
+| `PLAY1175` | Error | A host supplied a default locale that differs from the declaration. The declaration decides: omit the host default or make it match. Reported at the declaration by `ModelDefaultLocale.Resolve`. |
+
+A declaration in a module or feature body receives the normal body diagnostic (`PLAY0022` or `PLAY0024`). The top level of a file imported into one of those bodies receives `PLAY0460` instead.
+
 ## Application calendar and clock operands
 
 Decisions 0106 and 0107 add the application calendar and clock operands. A model that uses them binds to ESM v37. Clock operands outside command conditions and `validate` comparison rules, a clock compared with another clock, and a `today` offset in hours or minutes report `PLAY0268`.

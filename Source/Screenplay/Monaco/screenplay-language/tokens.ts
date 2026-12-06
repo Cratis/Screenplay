@@ -14,6 +14,7 @@ import { MonarchTokenRules, SubLanguage } from './sub-language-registry';
 import { bmpWordCharacters } from './bmp-word-characters';
 
 const clockRules: MonarchTokenRules = [
+    [/^(default)(\s+)(locale)(?=\s+[A-Za-z])/, ['keyword', 'white', 'keyword']],
     [/^(time)(\s+)(zone)(\s+)(configurable\s+default\s+)?(?=")/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
     [/^(\s*)(calendar)(\s+)(?="|from\s+\$context\.)/, ['white', 'keyword', 'white']],
     [/^(\s*)(given)(\s+)(time)(\s+)(zone)(?=\s+")/, ['white', 'keyword', 'white', 'keyword', 'white', 'keyword']],
