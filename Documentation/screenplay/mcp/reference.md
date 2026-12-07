@@ -294,7 +294,7 @@ Ambiguous route/property syntax remains blocking; readiness never selects a rout
 | `list-storylines` | Optional storyline `name` | Every storyline with its title, description and steps in order; each step has its kind, reference, note and status `resolved` (with the element's kind, address and location), `ambiguous` (with candidates) or `missing`. See [storylines](../storylines.md). |
 | `ui-profiles` | Optional profile `name` | Each ui profile's root template, shell options, appearance, selected theme and the theme and mode it resolves to, new screens default and shell diagnostics (PLAY0790-PLAY0799), the own templates applicable as root or new screens default, and the accepted appearance values; also the application's [design system](../design-system.md), every theme with its values and its resolved tokens and components per mode, and the design diagnostics (PLAY0916-PLAY0930) |
 | `recommend-layout` | None | Size-admissible layout choices and recommendation |
-| `syntax-schema` | Optional concrete `kind` | Kind list or exact typed JSON schema |
+| `syntax-schema` | Optional concrete `kind`; otherwise `offset` / `limit` | Paged names or a summary and typed schema fragment for one kind |
 | `semantic-diff` | Each of `before`/`after` selects active workspace, path or export; legacy `beforeWorkspaceJson`/`afterWorkspaceJson` supported; optional offset/limit/expectedSourceRevision/includeAgentExposure | Paged authoring-structure comparison (or opt-in agent-exposure-diff/1) without rebinding the workspace |
 
 Names and kinds are case-sensitive. Logical address example:
@@ -341,6 +341,24 @@ is reported as `unclassified` incomplete evidence with owner, location and `reas
 properties in unrelated declarations do not affect completeness. External code contents and
 external registrations remain outside coverage; results state their coverage. Declaration dependency graphs retain their explicit
 declaration-reference coverage; property links do not add inferred slice edges.
+
+### Discover typed syntax
+
+Call `syntax-schema` without `kind` to page the concrete kind names. Pass an exact
+name such as `ApplicationSyntax` to get that kind's summary, property types,
+defaults and required fields. The fragment leaves out the full `$defs` catalog;
+when a member references `#/$defs/ModuleSyntax`, call `syntax-schema` with
+`kind: "ModuleSyntax"`. `offset` and `limit` apply only to the kind list. The
+fragments are for authoring discovery, not standalone validators. The .NET
+[`SyntaxSchema.For(kind)` API](../ast-authoring.md#typed-syntax-json) still returns
+all definitions for validation.
+
+A typed AST can describe source the executable semantic model (ESM) does not
+admit. Use `read-workspace` with `view: "executable-diagnostics"` to inspect
+binding refusals such as `PLAY0268`; see the [versioned ESM schemas](../executable-model-schema.md)
+and the construct guides for admission details, including [commands and clock
+operands](../commands.md#calendar-and-clock-operands), [concepts](../concepts.md),
+[reactions](../reactions.md), [graphs](../graphs.md) and [screens](../screens.md).
 
 ### Specification obligations
 

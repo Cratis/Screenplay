@@ -1,0 +1,33 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using System.Text.Json;
+using Cratis.Screenplay.Syntax.Serialization;
+
+namespace Cratis.Screenplay.Mcp.for_McpConnection;
+
+public class when_discovering_syntax_schemas : given.a_connection
+{
+    Dictionary<string, JsonElement> _results = null!;
+
+    void Establish() => Initialize();
+
+    void Because() => _results = SyntaxSchema.Kinds.ToDictionary(kind => kind, kind => Call("syntax-schema", new { kind }).GetProperty("result"));
+
+    [Fact]
+    void should_fit_every_kind_within_the_client_budget() => _results
+        .Where(entry => entry.Value.GetProperty("isError").GetBoolean() || entry.Value.GetRawText().Length >= 40_000)
+        .Select(entry => $"{entry.Key}: {entry.Value.GetRawText().Length} characters")
+        .ShouldBeEmpty();
+
+    [Fact]
+    void should_describe_a_referenced_child_kind_in_its_own_result()
+    {
+        var application = _results["ApplicationSyntax"].GetProperty("structuredContent");
+        var moduleReference = application.GetProperty("properties").GetProperty("modules").GetProperty("items").GetProperty("oneOf")[0];
+        moduleReference.GetProperty("$ref").GetString().ShouldEqual("#/$defs/ModuleSyntax");
+        application.TryGetProperty("$defs", out _).ShouldBeFalse();
+        var module = _results["ModuleSyntax"].GetProperty("structuredContent");
+        module.GetProperty("properties").GetProperty("kind").GetProperty("const").GetString().ShouldEqual("ModuleSyntax");
+    }
+}

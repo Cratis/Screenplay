@@ -110,9 +110,19 @@ sealed class McpTools
         }
     }
 
-    static object Schema(JsonElement arguments) => McpJson.ToolResult(McpJson.OptionalString(arguments, "kind") is { } kind
-        ? SyntaxSchema.For(kind)
-        : McpPaging.Page(SyntaxSchema.Kinds, arguments, $"syntax:{typeof(SyntaxJson).Assembly.GetName().Version}"));
+    static object Schema(JsonElement arguments)
+    {
+        if (McpJson.OptionalString(arguments, "kind") is not { } kind)
+            return McpJson.ToolResult(McpPaging.Page(SyntaxSchema.Kinds, arguments, $"syntax:{typeof(SyntaxJson).Assembly.GetName().Version}"));
+
+        var schema = new Dictionary<string, object?>
+        {
+            ["description"] = $"Typed members for {kind} only. For each #/$defs/<Kind> reference, call syntax-schema with that kind. Syntax discovery does not establish executable admission (PLAY0268)."
+        };
+        foreach (var (name, value) in SyntaxSchema.ForKind(kind))
+            schema.Add(name, value);
+        return McpJson.ToolResult(schema);
+    }
 
     object Refactor(string name, JsonElement arguments) => name switch
     {
