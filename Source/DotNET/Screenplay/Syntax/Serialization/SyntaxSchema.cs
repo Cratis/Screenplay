@@ -23,14 +23,19 @@ public static class SyntaxSchema
     /// <exception cref="InvalidSyntaxJson">The kind is not supported by this compiler.</exception>
     public static JsonElement For(string kind)
     {
-        var descriptor = SyntaxKinds.For(kind);
-        var schema = SyntaxSchemaWriter.For(descriptor);
-        schema["$schema"] = "https://json-schema.org/draft/2020-12/schema";
+        var schema = ForKind(kind);
         schema["$defs"] = SyntaxKinds.All.ToDictionary(
             candidate => candidate.Type.Name,
             SyntaxSchemaWriter.For,
             StringComparer.Ordinal);
 
         return JsonSerializer.SerializeToElement(schema);
+    }
+
+    internal static Dictionary<string, object?> ForKind(string kind)
+    {
+        var schema = SyntaxSchemaWriter.For(SyntaxKinds.For(kind));
+        schema["$schema"] = "https://json-schema.org/draft/2020-12/schema";
+        return schema;
     }
 }

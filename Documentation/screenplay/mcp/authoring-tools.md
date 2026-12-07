@@ -255,8 +255,10 @@ Use `read-ast includeContent`, `syntax-schema` and ordinary typed `propose-ast` 
 
 ## Create the first typed document
 
-Call `syntax-schema` for `ApplicationSyntax`, `ModuleSyntax`, `FeatureSyntax`,
-`SliceSyntax` and `EventSyntax` to inspect their member contracts.
+Call `syntax-schema` separately for `ApplicationSyntax`, `ModuleSyntax`,
+`FeatureSyntax`, `SliceSyntax` and `EventSyntax` to inspect their member contracts.
+For each `#/$defs/<Kind>` reference you need, look up that child kind; the result
+only includes the requested kind.
 
 Use the following complete value for the `documents` argument of `propose-ast`:
 

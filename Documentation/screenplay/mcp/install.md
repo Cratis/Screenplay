@@ -531,6 +531,9 @@ Ask the client:
 List the tools the screenplay MCP server offers.
 ```
 
+The tool list gives brief calling guidance. See the [tool reference](reference.md)
+for detailed contracts, including how to [look up AST kinds](reference.md#discover-typed-syntax).
+
 Then ask it to look at an existing model:
 
 ```text
