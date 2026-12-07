@@ -1627,6 +1627,7 @@ module Invoicing
           InvoiceRefundRequested
             for invoiceId
             requestedAt   = $context.occurred
+            refundDueBy   = today + 14 days
             refundAccount = refundAccount
 
         // A scalar response tells the caller which invoice was cancelled.
@@ -1640,6 +1641,7 @@ module Invoicing
 
       event InvoiceRefundRequested
         requestedAt   DateTime
+        refundDueBy   Date
         refundAccount BankAccount
 
       // A destructive command asks before it runs - the named behavior carries the
@@ -1681,6 +1683,7 @@ module Invoicing
         then InvoiceRefundRequested
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           requestedAt   = "2026-10-02T09:00:00Z"
+          refundDueBy   = "2026-10-16"
           refundAccount = "NO9386011117947"
         then returns "9c858901-8a57-4791-81fe-4c455b099bc9"
 

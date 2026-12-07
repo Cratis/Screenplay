@@ -5090,6 +5090,16 @@
                         },
                         {
                           "kind": "PropertyMappingSyntax",
+                          "property": "refundDueBy",
+                          "source": {
+                            "kind": "ClockOffsetExpressionSyntax",
+                            "amount": 14,
+                            "clock": "today",
+                            "unit": "days"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
                           "property": "refundAccount",
                           "source": {
                             "kind": "PathExpressionSyntax",
@@ -5286,6 +5296,18 @@
                       "kind": "PropertySyntax",
                       "isGenerated": false,
                       "isIdentifier": false,
+                      "name": "refundDueBy",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
                       "name": "refundAccount",
                       "type": {
                         "kind": "TypeRefSyntax",
@@ -5476,6 +5498,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "2026-10-02T09:00:00Z"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "refundDueBy",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-16"
                           }
                         },
                         {
