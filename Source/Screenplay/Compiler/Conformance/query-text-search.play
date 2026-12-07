@@ -11,6 +11,6 @@ module Catalog
       screen Books
         data Book[] via query SearchBooks
         table Book
-          search sets SearchBooks.search label "Search books"
+          search sets SearchBooks.search label $strings.books.search
           column title
           column author

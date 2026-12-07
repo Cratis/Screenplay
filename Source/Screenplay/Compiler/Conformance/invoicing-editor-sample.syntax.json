@@ -8943,7 +8943,7 @@
                               },
                               "search": {
                                 "kind": "ScreenTableSearchSyntax",
-                                "label": "Search invoices",
+                                "label": "$strings.invoices.search",
                                 "parameter": "search",
                                 "query": "ListInvoices"
                               },

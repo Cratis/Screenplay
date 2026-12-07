@@ -23,9 +23,9 @@ public class when_round_tripping_table_search : Specification
               query SearchBooks => Book[]
                 filter search String optional matching title contains search or author starts with search
               screen Books
-                data Book[] via query SearchBooks
+                data Book[] via query Catalog.Browsing.Browse.SearchBooks
                 table Book
-                  search sets SearchBooks.search label "Search books"
+                  search sets Catalog.Browsing.Browse.SearchBooks.search label $strings.books.search
                   column title
         """;
 
@@ -40,10 +40,12 @@ public class when_round_tripping_table_search : Specification
             SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Catalog")));
         Assert.True(workspace.Compilation.Success, string.Join('\n', workspace.Compilation.Diagnostics.Select(diagnostic => diagnostic.Message)));
         var contract = UiContractJson.Read(UiContractJson.Write(UiContractBuilder.For(workspace)));
-        var search = Assert.Single(contract.Screens.Single().Layout.Regions.Where(region => region.Kind == "list")).Search!;
+        var screen = contract.Screens.Single();
+        var search = Assert.Single(screen.Layout.Regions.Where(region => region.Kind == "list")).Search!;
+        search.Query.ShouldEqual(screen.Data.Single().Query);
         search.Query.ShouldEqual("SearchBooks");
         search.Argument.ShouldEqual("search");
         Assert.Equal(new[] { "title", "author" }, search.Fields);
-        search.Label.ShouldEqual("Search books");
+        search.Label.ShouldEqual("$strings.books.search");
     }
 }

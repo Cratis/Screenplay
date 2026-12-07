@@ -8,6 +8,7 @@ invoices.confirm.cancel             = "Kansellere denne fakturaen? En kansellert
 invoices.fields.number              = "Fakturanr."
 invoices.notifications.overdue      = "En faktura har nettopp forfalt"
 invoices.register.title             = "Registrer faktura"
+invoices.search                     = "Søk i fakturaer"
 invoices.title                      = "Fakturaer"
 invoices.validation.numberTaken     = "Fakturanummeret er allerede i bruk"
 invoices.validation.reasonRequired  = "Du må oppgi en grunn for kanselleringen"

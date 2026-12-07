@@ -163,7 +163,7 @@ Widgets:
 | Widget | Contents |
 | --- | --- |
 | `table <name>` | `column <property> [label "<text>"]` rows and `on row-click navigate to <Screen> [by <param>]` |
-| `search sets <Query>.<filter> [label "<text>"]` | Inside a `table`, sends search text to a [matching filter](queries.md#search-filters) of the query supplying its rows. Declare at most one. |
+| `search sets <Query>.<filter> [label <text>]` | Inside a `table`, sends search text to a [matching filter](queries.md#search-filters) of the query supplying its rows. Declare at most one. |
 | `summary <ReadModel>` | `field <property> label "<text>"` rows |
 | `title "<text>"` | A section title |
 | `toolbar <name>` | `item` actions, navigation entries and dialog entries with labels, icons, parameters and presentation hints, and `button` lines that invoke a State Change slice - see [Toolbar buttons](#toolbar-buttons) |
@@ -183,7 +183,7 @@ screen Books
     column author
 ```
 
-`SearchBooks` must declare `search` as a [matching filter](queries.md#search-filters). The label is optional.
+`SearchBooks` must declare `search` as a [matching filter](queries.md#search-filters). Give the optional label as quoted text or as a `$strings.<key>` reference, just like a column label.
 
 ## Toolbar buttons
 

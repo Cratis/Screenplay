@@ -2301,7 +2301,7 @@ module Invoicing
             show InvoiceDetails by invoiceId from InvoiceListReadModel.selection
           items
             table InvoiceListReadModel
-              search sets ListInvoices.search label "Search invoices"
+              search sets ListInvoices.search label $strings.invoices.search
               column invoiceNumber label $strings.invoices.fields.number
               column status        label "Status"
               column dueDate       label "Due"

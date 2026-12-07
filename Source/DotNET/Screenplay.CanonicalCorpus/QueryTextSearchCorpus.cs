@@ -15,7 +15,7 @@ namespace Cratis.Screenplay.CanonicalCorpus;
 public static class QueryTextSearchCorpus
 {
     const string Prefix = "Cratis.Screenplay.CanonicalCorpus.Corpus.QueryTextSearch.v61";
-    static readonly string[] _specificationNames = ["TitleMatch", "AuthorMatch", "NonMatch", "EmptySearch", "OmittedSearch", "EqualityIsCaseSensitive", "PolicyIsCaseSensitive"];
+    static readonly string[] _specificationNames = ["TitleMatch", "AuthorMatch", "NonMatch", "DottedIIsNotAsciiI", "EmptySearch", "OmittedSearch", "EqualityIsCaseSensitive", "PolicyIsCaseSensitive"];
 
     /// <summary>
     /// Gets equivalent single-file, folder, reordered and relocated sources.

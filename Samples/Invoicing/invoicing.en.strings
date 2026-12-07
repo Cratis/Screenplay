@@ -8,6 +8,7 @@ invoices.confirm.cancel             = "Cancel this invoice? A cancelled invoice 
 invoices.fields.number              = "Invoice #"
 invoices.notifications.overdue      = "An invoice just became overdue"
 invoices.register.title             = "Register invoice"
+invoices.search                     = "Search invoices"
 invoices.title                      = "Invoices"
 invoices.validation.numberTaken     = "That invoice number is already in use"
 invoices.validation.reasonRequired  = "A cancellation reason is required"

@@ -73,12 +73,14 @@ sealed class UiModelIndex
     internal (string Slice, QuerySyntax Query)? Query(string slice, string name, bool nearest = false) =>
         Find(slice, candidate => candidate.Queries.FirstOrDefault(query => query.Name == name), nearest);
 
-    internal QuerySyntax? SearchQuery(string slice, string name)
+    internal (string Slice, QuerySyntax Query)? ResolveQuery(string slice, string name)
     {
-        var queries = _slices.SelectMany(entry => entry.Slice.Queries.Select(query => (Query: query, Scope: new DeclarationScope(entry.Path.Split('.')))))
-            .Select(entry => (entry.Query, Declaration: new Declaration(entry.Query.Name, entry.Scope))).ToArray();
+        var queries = _slices.SelectMany(entry => entry.Slice.Queries.Select(query => (entry.Path, Query: query, Declaration: new Declaration(query.Name, new(entry.Path.Split('.')))))).ToArray();
         var resolved = ReferenceResolver.Resolve(name, new(slice.Length == 0 ? [] : slice.Split('.')), [.. queries.Select(entry => entry.Declaration)]).Resolved;
-        return resolved is null ? null : queries.Single(entry => ReferenceEquals(entry.Declaration, resolved)).Query;
+        if (resolved is null) return null;
+
+        var entry = queries.Single(entry => ReferenceEquals(entry.Declaration, resolved));
+        return (entry.Path, entry.Query);
     }
 
     /// <summary>

@@ -268,7 +268,7 @@ public partial class ScreenplayPrinter
         {
             if (table.Search is { } search)
             {
-                var label = search.Label is null ? string.Empty : $" label {StringLiteral.Quote(search.Label)}";
+                var label = search.Label is null ? string.Empty : $" label {ScreenplaySyntaxText.LocalizableString(search.Label)}";
                 writer.Line($"search sets {search.Query}.{search.Parameter}{label}", search);
             }
 

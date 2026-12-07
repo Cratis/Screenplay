@@ -135,8 +135,9 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
     UiTableSearch? Search(ScreenTableSearchSyntax? search)
     {
         if (search is null) return null;
-        var matching = index.SearchQuery(declaredAt ?? slice, search.Query)?.Filters.FirstOrDefault(filter => filter.Name == search.Parameter)?.Matching;
-        return matching is null ? null : new(search.Query, search.Parameter, [.. SearchFields(matching).Distinct(StringComparer.Ordinal)], search.Label);
+        if (index.ResolveQuery(declaredAt ?? slice, search.Query) is not { } resolved) return null;
+        var matching = resolved.Query.Filters.FirstOrDefault(filter => filter.Name == search.Parameter)?.Matching;
+        return matching is null ? null : new(resolved.Query.Name, search.Parameter, [.. SearchFields(matching).Distinct(StringComparer.Ordinal)], search.Label);
     }
 
     UiRegion Container(string kind, string name, IEnumerable<ScreenDirectiveSyntax> directives)
@@ -153,10 +154,12 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
 
     void Data(ScreenDataSyntax data)
     {
-        var found = declaredAt is null ? index.Query(slice, data.Query) : index.Query(declaredAt, data.Query, true);
+        var found = data.Query.Contains('.', StringComparison.Ordinal)
+            ? index.ResolveQuery(declaredAt ?? slice, data.Query)
+            : index.Query(declaredAt ?? slice, data.Query, nearest: declaredAt is not null);
         var operation = found is { } query ? index.Operation(query.Slice, query.Query.Name) : null;
         var readModel = found?.Query.ReturnType.Name ?? data.Type.Name;
-        _data.Add(new(data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])
+        _data.Add(new(found?.Query.Name ?? data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])
         {
             By = data.By,
             Available = [.. data.Available],

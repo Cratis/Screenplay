@@ -547,7 +547,7 @@ export const actionArgumentItems: CompletionEntry[] = [
 ];
 
 export const tableItems: CompletionEntry[] = [
-    { label: 'search sets', insertText: 'search sets ${1:Query}.${2:filter} label "${3:Search}"', documentation: 'Binds a table search box to a matching filter of the query supplying the rows.' },
+    { label: 'search sets', insertText: 'search sets ${1:Query}.${2:filter} label "${3:Search}"', documentation: 'Binds a table search box to a matching filter of the query supplying the rows. An optional label accepts quoted text or `$strings.<key>`.' },
     { label: 'column', insertText: 'column ${1:property} label "${2:text}"', documentation: 'A column bound to a property.' },
     { label: 'on row-click', insertText: 'on row-click navigate to ${1:ScreenName} by ${2:param}', documentation: 'Navigates when a row is clicked.' },
 ];

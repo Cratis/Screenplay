@@ -77,7 +77,7 @@ const fitRoles: Record<string, ScreenFit> = { dialog: 'Dialog', drawer: 'Drawer'
 const toolbarSlicePath = pattern('^[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*$');
 const slot = pattern('^[a-z_]\\w*$');
 const title = pattern(`^title\\s+${operand}$`);
-const tableSearch = pattern(`^search\\s+sets\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)\\.([a-z_]\\w*)(?:\\s+label\\s+"(${stringBodyPattern})")?$`);
+const tableSearch = pattern(`^search\\s+sets\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)\\.([a-z_]\\w*)(?:\\s+label\\s+${operand})?$`);
 const column = pattern(`^column\\s+([\\w.]+)(?:\\s+label\\s+${operand})?$`);
 const rowClick = pattern('^on\\s+row-click\\s+(navigate\\s+to\\s+.+)$');
 const field = pattern(`^field\\s+([\\w.]+)\\s+label\\s+${operand}$`);
@@ -371,9 +371,10 @@ function parseTable(context: ParserContext, line: SourceLine): ScreenTableSyntax
             if (search !== undefined) {
                 context.error(DiagnosticCodes.DuplicateTableSearch, "A table declares at most one 'search' binding", locationOf(child));
             } else if (binding === null) {
-                context.error(DiagnosticCodes.UnknownTableDirective, 'Expected \'search sets <Query>.<filter> [label "<text>"]\'', locationOf(child));
+                context.error(DiagnosticCodes.UnknownTableDirective, 'Expected \'search sets <Query>.<filter> [label "<text>" or $strings.<key>]\'', locationOf(child));
             } else {
-                search = { kind: 'ScreenTableSearchSyntax', query: binding[1], parameter: binding[2], label: binding[3] === undefined ? null : unescapeString(binding[3]), location: locationOf(child) };
+                const labelled = binding[3] !== undefined || binding[4] !== undefined;
+                search = { kind: 'ScreenTableSearchSyntax', query: binding[1], parameter: binding[2], label: labelled ? operandText(binding, 3) : null, location: locationOf(child) };
             }
             continue;
         }

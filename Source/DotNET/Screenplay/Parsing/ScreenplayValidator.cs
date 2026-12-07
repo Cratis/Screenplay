@@ -248,6 +248,7 @@ internal static partial class ScreenplayValidator
         var references = new InteractionReferences(knownCommandDeclarations, knownScreenDeclarations, knownQueries, _noNames, names.Events, _noNames);
         ValidateScreenReferences(scopedSlices, references, context);
         ValidateFreeScreenReferences(scopedScreens, references, context);
+        MatchingQueryFilterValidator.Validate(application.Concepts, scopedSlices, declarations, context);
         ValidateTableSearches(scopedScreens, declarations, references.Queries, context);
         ScreenAdoptionValidator.Validate(application, declarations, scopedScreens, context);
         GuardedActionValidator.Validate(application, declarations, context);

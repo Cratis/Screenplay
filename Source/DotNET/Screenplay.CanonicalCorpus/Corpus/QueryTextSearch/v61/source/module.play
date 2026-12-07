@@ -63,6 +63,19 @@ module Catalog
         when query SearchBooks
           search = "zzz"
         then no result
+      specification DottedIIsNotAsciiI
+        given readmodel Book
+          id = "a"
+          title = "İpek"
+          author = "Elsewhere"
+        given readmodel Book
+          id = "b"
+          title = "Ipek"
+          author = "Elsewhere"
+        when query SearchBooks
+          search = "i"
+        then result
+          id = "b"
       specification EmptySearch
         given readmodel Book
           id = "a"

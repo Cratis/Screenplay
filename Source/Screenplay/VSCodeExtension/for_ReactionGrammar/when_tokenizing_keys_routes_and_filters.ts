@@ -54,6 +54,7 @@ describe('when tokenizing read-model keys, production routes and observer filter
     it.each([
         ['query SearchBooks => Book[]\n  filter search String optional matching title contains search', 'matching'],
         ['table Book\n  search sets SearchBooks.search label "Search books"', 'search'],
+        ['table Book\n  search sets SearchBooks.search label $strings.books.search', 'label'],
     ])('should highlight a search binding in %s', (source, keyword) => {
         expect(scopes(source, keyword)).toContain('keyword.other.screenplay');
     });

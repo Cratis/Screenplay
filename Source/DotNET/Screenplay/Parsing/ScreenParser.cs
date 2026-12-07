@@ -418,11 +418,12 @@ internal static partial class ScreenParser
                 }
                 else if (!binding.Success)
                 {
-                    context.Error(DiagnosticCodes.UnknownTableDirective, "Expected 'search sets <Query>.<filter> [label \"<text>\"]'", child.Location);
+                    context.Error(DiagnosticCodes.UnknownTableDirective, "Expected 'search sets <Query>.<filter> [label \"<text>\" or $strings.<key>]'", child.Location);
                 }
                 else
                 {
-                    search = new(binding.Groups[1].Value, binding.Groups[2].Value, binding.Groups[3].Success ? StringLiteral.Unescape(binding.Groups[3].Value) : null, child.Location);
+                    var labelled = binding.Groups[3].Success || binding.Groups[4].Success;
+                    search = new(binding.Groups[1].Value, binding.Groups[2].Value, labelled ? OperandText(binding, 3) : null, child.Location);
                 }
                 continue;
             }
@@ -747,7 +748,7 @@ internal static partial class ScreenParser
     [GeneratedRegex("^column\\s+([\\w.]+)(?:\\s+label\\s+(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\w+(?:\\.\\w+)*)))?$", RegexOptions.NonBacktracking)]
     private static partial Regex ColumnRegex();
 
-    [GeneratedRegex("^search\\s+sets\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)\\.([a-z_]\\w*)(?:\\s+label\\s+\"(" + StringLiteral.BodyPattern + ")\")?$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex("^search\\s+sets\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)\\.([a-z_]\\w*)(?:\\s+label\\s+(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\w+(?:\\.\\w+)*)))?$", RegexOptions.NonBacktracking)]
     private static partial Regex TableSearchRegex();
 
     [GeneratedRegex(@"^on\s+row-click\s+(navigate\s+to\s+.+)$", RegexOptions.NonBacktracking)]

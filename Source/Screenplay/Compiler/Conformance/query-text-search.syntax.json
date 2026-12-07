@@ -155,7 +155,7 @@
                       "rowClick": null,
                       "search": {
                         "kind": "ScreenTableSearchSyntax",
-                        "label": "Search books",
+                        "label": "$strings.books.search",
                         "parameter": "search",
                         "query": "SearchBooks"
                       },

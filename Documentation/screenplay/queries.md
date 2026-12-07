@@ -162,7 +162,7 @@ query ListInvoices => observable InvoiceListReadModel[]
   filter search String optional matching invoiceNumber contains search
 ```
 
-Each comparison has a read-model property on the left and this filter's name on the right. Both must be scalar `String` or concepts based on `String`. Use `contains` or `starts with`, and combine comparisons with `and`, `or`, or parentheses. A property that is absent or null does not match. The evaluator folds both text operands with invariant lower-case mapping before ordinal comparison. Plain equality filters and policy conditions remain case-sensitive.
+Each comparison has a read-model property on the left and this filter's name on the right. Both must be scalar `String` or concepts based on `String`. Use `contains` or `starts with`, and combine comparisons with `and`, `or`, or parentheses. A property that is absent or null does not match. The evaluator lowercases each Unicode code point independently before ordinal comparison. The mapping is invariant: it does not expand characters or use locale rules, and it leaves `İ` unchanged. Plain equality filters and policy conditions remain case-sensitive.
 
 Omit the optional argument or pass `""` to leave the rows unfiltered. A supplied `null` is refused, and the query does not trim whitespace. Matching filters combine with `by` and other filters with AND. Matching requires a declarative read-model collection query. It is not admitted with `from`, on single-result queries, or on graph or performer queries (`PLAY0268`). A query using `matching` selects ESM v61. See [table search](screens.md#table-search) for wiring a table input to the argument.
 
