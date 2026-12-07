@@ -397,7 +397,8 @@ export function planCompletions(
         const qualifier = target.includes('.') ? target.slice(0, target.lastIndexOf('.')).split('.').at(-1) : null;
         const queries = symbols.queries.filter(query => query.matchingFilters?.length && (qualifier === null || query.name === qualifier));
         const names = new Set(qualifier === null ? queries.map(query => query.name) : queries.flatMap(query => query.matchingFilters ?? []));
-        return { kind: 'entries', entries: [...names].map(name => ({ label: name, insertText: name, detail: qualifier === null ? 'query' : 'matching filter' })) };
+        const documentation = qualifier === null ? 'Query that declares a matching filter.' : 'Matching filter set by the table search.';
+        return { kind: 'entries', entries: [...names].map(name => ({ label: name, insertText: name, detail: qualifier === null ? 'query' : 'matching filter', documentation })) };
     }
     if (chain[0] === 'specification') {
         if (/^\s*when\s+query\s+[\w.]*$/.test(textBefore)) return { kind: 'queries' };
