@@ -2141,6 +2141,7 @@ module Invoicing
 
       // 'from' fills a parameter from the query context instead of the caller.
       query ListInvoices => observable InvoiceListReadModel[]
+        filter search String optional matching invoiceNumber contains search
         description "Every invoice the caller may see, narrowed by status and customer"
         filter status     InvoiceStatus optional
         filter customerId CustomerId optional
@@ -2187,6 +2188,43 @@ module Invoicing
       uses screen InvoiceInbox
         data InvoiceSummary via query ListInvoices
           number from invoiceNumber
+
+      specification FindInvoiceByNumber
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceNumber = "INV-MIX-1042"
+        when query ListInvoices
+          search = "mIx"
+        then result
+          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceNumber = "INV-MIX-1042"
+
+      specification ListInvoicesWithEmptySearch
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceNumber = "INV-MIX-1042"
+        when query ListInvoices
+          search = ""
+        then result
+          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceNumber = "INV-MIX-1042"
+
+      specification ExcludeInvoicesThatDoNotMatch
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceNumber = "INV-MIX-1042"
+        when query ListInvoices
+          search = "zzz"
+        then no result
 
       screen InvoiceList
         sketch Screens/invoice-list.sketch.svg
@@ -2263,6 +2301,7 @@ module Invoicing
             show InvoiceDetails by invoiceId from InvoiceListReadModel.selection
           items
             table InvoiceListReadModel
+              search sets ListInvoices.search label "Search invoices"
               column invoiceNumber label $strings.invoices.fields.number
               column status        label "Status"
               column dueDate       label "Due"

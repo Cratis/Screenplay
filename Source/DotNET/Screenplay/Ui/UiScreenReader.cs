@@ -57,6 +57,13 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             : fields;
     }
 
+    static IEnumerable<string> SearchFields(ConditionSyntax condition) => condition switch
+    {
+        ComparisonConditionSyntax comparison => [comparison.Left],
+        LogicalConditionSyntax logical => SearchFields(logical.Left).Concat(SearchFields(logical.Right)),
+        _ => []
+    };
+
     List<UiRegion> Regions(IEnumerable<ScreenDirectiveSyntax> directives, bool top)
     {
         var regions = new List<UiRegion>();
@@ -102,7 +109,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
                 Fields(table.Target, table.Columns.Select(column => new UiField(column.Property, column.Label)));
                 if (table.RowClick is { } row) _navigation.Add(UiScreenText.Navigation(row, "row"));
                 Behaviors(table.Behaviors, ScreenActionSubjectKind.Item);
-                return new("list", []) { Shows = table.Target };
+                return new("list", []) { Shows = table.Target, Search = Search(table.Search) };
             case ScreenBehaviorSyntax behavior:
                 Behaviors([behavior.Behavior], null);
                 return null;
@@ -123,6 +130,13 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             default:
                 return null;
         }
+    }
+
+    UiTableSearch? Search(ScreenTableSearchSyntax? search)
+    {
+        if (search is null) return null;
+        var matching = index.SearchQuery(declaredAt ?? slice, search.Query)?.Filters.FirstOrDefault(filter => filter.Name == search.Parameter)?.Matching;
+        return matching is null ? null : new(search.Query, search.Parameter, [.. SearchFields(matching).Distinct(StringComparer.Ordinal)], search.Label);
     }
 
     UiRegion Container(string kind, string name, IEnumerable<ScreenDirectiveSyntax> directives)

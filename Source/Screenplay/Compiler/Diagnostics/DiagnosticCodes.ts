@@ -792,4 +792,9 @@ export const DiagnosticCodes = {
     InvalidDefaultLocaleDeclaration: 'PLAY1173',
     UnknownDefaultLocale: 'PLAY1174', // C# only: a host resolves the default against the .strings files.
     ConflictingDefaultLocale: 'PLAY1175', // C# only: a host default disagrees with the declaration.
+    MatchingFilterNeedsText: 'PLAY1176',
+    MatchingFilterComparisonUnsupported: 'PLAY1177',
+    TableSearchFilterUnknown: 'PLAY1178',
+    TableSearchQueryMismatch: 'PLAY1179',
+    DuplicateTableSearch: 'PLAY1180',
 } as const;

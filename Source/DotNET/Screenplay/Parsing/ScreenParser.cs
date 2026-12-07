@@ -404,10 +404,29 @@ internal static partial class ScreenParser
         var behaviors = new List<BehaviorSyntax>();
         var usedBehaviors = new List<UsesBehaviorSyntax>();
         ScreenNavigateSyntax? rowClick = null;
+        ScreenTableSearchSyntax? search = null;
 
         while (context.TryPeekChild(line.Indent, out var child))
         {
             context.Reader.TakeSignificant();
+            if (LineText.FirstWord(child.Content) == "search")
+            {
+                var binding = TableSearchRegex().Match(child.Content);
+                if (search is not null)
+                {
+                    context.Error(DiagnosticCodes.DuplicateTableSearch, "A table declares at most one 'search' binding", child.Location);
+                }
+                else if (!binding.Success)
+                {
+                    context.Error(DiagnosticCodes.UnknownTableDirective, "Expected 'search sets <Query>.<filter> [label \"<text>\"]'", child.Location);
+                }
+                else
+                {
+                    search = new(binding.Groups[1].Value, binding.Groups[2].Value, binding.Groups[3].Success ? StringLiteral.Unescape(binding.Groups[3].Value) : null, child.Location);
+                }
+                continue;
+            }
+
             var column = ColumnRegex().Match(child.Content);
             if (column.Success)
             {
@@ -431,10 +450,10 @@ internal static partial class ScreenParser
                 continue;
             }
 
-            context.Error(DiagnosticCodes.UnknownTableDirective, $"Unexpected '{child.Content}' in table - expected 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'", child.Location);
+            context.Error(DiagnosticCodes.UnknownTableDirective, $"Unexpected '{child.Content}' in table - expected 'search sets ...', 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'", child.Location);
         }
 
-        return new(target, columns, rowClick, line.Location) { Behaviors = behaviors, UsedBehaviors = usedBehaviors };
+        return new(target, columns, rowClick, line.Location) { Search = search, Behaviors = behaviors, UsedBehaviors = usedBehaviors };
     }
 
     static ScreenSummarySyntax ParseSummary(ParserContext context, SourceLine line)
@@ -727,6 +746,9 @@ internal static partial class ScreenParser
 
     [GeneratedRegex("^column\\s+([\\w.]+)(?:\\s+label\\s+(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\w+(?:\\.\\w+)*)))?$", RegexOptions.NonBacktracking)]
     private static partial Regex ColumnRegex();
+
+    [GeneratedRegex("^search\\s+sets\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)\\.([a-z_]\\w*)(?:\\s+label\\s+\"(" + StringLiteral.BodyPattern + ")\")?$", RegexOptions.NonBacktracking)]
+    private static partial Regex TableSearchRegex();
 
     [GeneratedRegex(@"^on\s+row-click\s+(navigate\s+to\s+.+)$", RegexOptions.NonBacktracking)]
     private static partial Regex RowClickRegex();

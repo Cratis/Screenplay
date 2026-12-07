@@ -1960,6 +1960,21 @@ Decision 0172 lets a model declare `default locale <tag>` at the application roo
 
 A declaration in a module or feature body receives the normal body diagnostic (`PLAY0022` or `PLAY0024`). The top level of a file imported into one of those bodies receives `PLAY0460` instead.
 
+## Query text search
+
+```screenplay
+query SearchBooks => Book[]
+  filter search String optional matching title contains search
+```
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1176` | Error | A matching filter needs a scalar `String` or a String concept. |
+| `PLAY1177` | Error | Each comparison must use `contains` or `starts with` on a read-model text property and refer to this filter argument on the right. |
+| `PLAY1178` | Error | Table search must name a matching filter, not an equality filter or a missing parameter. |
+| `PLAY1179` | Warning | The search binding names a different query from the one supplying the table's rows. |
+| `PLAY1180` | Error | A table can declare only one search binding. |
+
 ## Application calendar and clock operands
 
 Decisions 0106 and 0107 add the application calendar and clock operands. A model that uses them binds to ESM v37. Clock operands outside command conditions and `validate` comparison rules, a clock compared with another clock, and a `today` offset in hours or minutes report `PLAY0268`.

@@ -66,6 +66,12 @@ internal static partial class ScreenplaySyntaxText
         return parameter.Source is null ? declaration : $"{declaration} from {ExpressionCore(parameter.Source)}";
     }
 
+    /// <summary>Prints a query filter, including its optional matching condition.</summary>
+    /// <param name="filter">The query filter.</param>
+    /// <returns>The filter's expression text.</returns>
+    public static string QueryFilter(QueryParameterSyntax filter) =>
+        QueryParameter(filter) + (filter.Matching is { } match ? $" matching {Condition(match)}" : string.Empty);
+
     /// <summary>
     /// Renders a <see cref="TriggerSourceSyntax"/> - the line a reaction's trigger clause opens with.
     /// </summary>

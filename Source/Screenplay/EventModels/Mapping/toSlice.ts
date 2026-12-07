@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { dependencySourcesOf, eventDeclarations, CommandSyntax, EventVisibility, QueryParameterSyntax, SliceSyntax } from '@cratis/screenplay-compiler';
+import { dependencySourcesOf, eventDeclarations, CommandSyntax, ConditionSyntax, EventVisibility, QueryParameterSyntax, SliceSyntax } from '@cratis/screenplay-compiler';
 import {
     CommandItemDocument, EventItemDocument, EventItemVisibility, QueryItemDocument, QueryParameterType, ReadModelItemDocument, SliceAnnotationDocument, SliceDocument, SliceStatus, SliceType,
 } from '../Document/EventModelDocument';
@@ -184,5 +184,10 @@ function parameterOf(parameter: QueryParameterSyntax, owners: EventOwners): { na
             : schema.type === 'integer' || schema.type === 'number' ? QueryParameterType.number
                 : schema.type === 'boolean' ? QueryParameterType.boolean
                     : QueryParameterType.text;
-    return { name: parameter.name, type };
+    const fields = parameter.matching === undefined ? [] : [...new Set(matchFields(parameter.matching))];
+    return { name: fields.length === 0 ? parameter.name : `${parameter.name} ⊃ ${fields.join('|')}`, type };
+}
+
+function matchFields(condition: ConditionSyntax): string[] {
+    return condition.kind === 'LogicalConditionSyntax' ? [...matchFields(condition.left), ...matchFields(condition.right)] : [condition.left];
 }

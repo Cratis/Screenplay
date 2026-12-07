@@ -392,6 +392,13 @@ export function planCompletions(
     if (/\bnavigate\s+to\s+\w*$/.test(textBefore)) {
         return { kind: 'screens' };
     }
+    if (chain[0] === 'table' && /^\s*search\s+sets\s+[\w.]*$/.test(textBefore)) {
+        const target = textBefore.trimStart().split(/\s+/)[2];
+        const qualifier = target.includes('.') ? target.slice(0, target.lastIndexOf('.')).split('.').at(-1) : null;
+        const queries = symbols.queries.filter(query => query.matchingFilters?.length && (qualifier === null || query.name === qualifier));
+        const names = new Set(qualifier === null ? queries.map(query => query.name) : queries.flatMap(query => query.matchingFilters ?? []));
+        return { kind: 'entries', entries: [...names].map(name => ({ label: name, insertText: name, detail: qualifier === null ? 'query' : 'matching filter' })) };
+    }
     if (chain[0] === 'specification') {
         if (/^\s*when\s+query\s+[\w.]*$/.test(textBefore)) return { kind: 'queries' };
         const step = textBefore.match(/^\s*(given|when|then)\s+\w*$/);

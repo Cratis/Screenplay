@@ -141,6 +141,8 @@ export const keywordDocs: Record<string, string> = {
     navigate: 'Navigates to a screen, optionally passing a parameter with `by`.',
     section: 'A named structural section of a screen.',
     table: 'A table widget over a read model or child collection.',
+    matching: 'A query filter condition over row text. Search comparisons ignore case; an empty argument does not narrow the rows.',
+    search: 'In a table, `search sets Query.filter` sends the search text to the query that supplies its rows.',
     summary: 'A summary widget showing labeled fields.',
     column: 'A table column bound to a property.',
     field: 'A summary field bound to a property.',

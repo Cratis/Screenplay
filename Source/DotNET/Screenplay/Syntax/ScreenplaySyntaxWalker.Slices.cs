@@ -62,6 +62,11 @@ public abstract partial class ScreenplaySyntaxWalker
         {
             VisitExpression(syntax.Source);
         }
+
+        if (syntax.Matching is not null)
+        {
+            VisitCondition(syntax.Matching);
+        }
     }
 
     /// <summary>

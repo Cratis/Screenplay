@@ -76,6 +76,13 @@ internal static class SemanticStringClassification
             return SemanticStringKind.Requirement;
         }
 
+        // Matching query filters carry their property references in the condition instead.
+        if (scoped == "filters/property" && container.TryGetProperty("match", out var match) && match.ValueKind == JsonValueKind.Object &&
+            SemanticSiblingSegments.StringProperty(container, "property") is { Length: 0 })
+        {
+            return SemanticStringKind.Literal;
+        }
+
         if (IsIdentity(container, owner, property))
         {
             return SemanticStringKind.Identity;

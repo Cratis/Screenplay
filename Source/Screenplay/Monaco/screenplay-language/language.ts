@@ -318,6 +318,8 @@ export const clauseKeywords = [
     'compute',
     'returned',
     'contains',
+    'matching',
+    'search',
     'ends',
     'with',
     'provider',

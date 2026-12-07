@@ -183,7 +183,7 @@ public partial class ScreenplayPrinter
     {
         foreach (var filter in query.Filters)
         {
-            writer.Line($"filter {ScreenplaySyntaxText.QueryParameter(filter)}", filter);
+            writer.Line($"filter {ScreenplaySyntaxText.QueryFilter(filter)}", filter);
         }
 
         // The shape of the answer comes before who may ask for it.

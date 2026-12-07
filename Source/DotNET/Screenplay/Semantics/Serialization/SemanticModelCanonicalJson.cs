@@ -592,6 +592,11 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteStartObject();
         WriteQueryParameter(writer, filter.Id, filter.Name, filter.Type);
         writer.WriteString("property", filter.Property.ToString());
+        if (filter.Match is { } match)
+        {
+            writer.WritePropertyName("match");
+            WriteCondition(writer, match);
+        }
         writer.WriteEndObject();
     }
 

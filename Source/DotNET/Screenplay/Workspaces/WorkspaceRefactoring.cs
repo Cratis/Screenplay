@@ -92,8 +92,11 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     {
         foreach (var entry in index.Entries)
         {
+            var typedPath = target.Node is EventStreamIdPartSyntax ||
+                (target.Node is QueryParameterSyntax { Matching: not null } && entry.Node is PathExpressionSyntax or ComparisonConditionSyntax &&
+                 Ancestors(entry, index).Any(ancestor => ancestor.Node is QueryParameterSyntax { Matching: not null }));
             var named = WorkspaceOpaqueText.Named(entry.Node, request.ExpectedName, request.NewName) ??
-                (target.Node is EventStreamIdPartSyntax ? null : PossibleReferencePaths(entry.Node).SelectMany(path => path.Split('.')).FirstOrDefault(segment => segment == request.ExpectedName || segment == request.NewName));
+                (typedPath ? null : PossibleReferencePaths(entry.Node).SelectMany(path => path.Split('.')).FirstOrDefault(segment => segment == request.ExpectedName || segment == request.NewName));
             if (named is not null)
             {
                 throw new InvalidWorkspaceAuthoring($"Cannot prove reference safety through {entry.Kind} at '{Position(documents, entry)}' ({entry.Handle.Path}), which names '{named}'. Use explicit coordinated typed edits; canonical formatting does not make opaque references safe.");
@@ -261,7 +264,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
 
         if (target is null || (target.Address is null && target.Node is not (SpecificationExampleSyntax or EventSourceSyntax or EventStreamSyntax or EventStreamIdPartSyntax or PersonaSyntax or AudienceSyntax or AvailabilitySyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or SpecificationSyntax or ProvideSyntax)) ||
-            (!compositeProperty && target.Node is not (ConceptSyntax or TypeSyntax or CommandSyntax or EventSyntax or ReadModelSyntax or QuerySyntax or ModuleSyntax or FeatureSyntax or SliceSyntax or SpecificationExampleSyntax or SpecificationSyntax or ReactionSyntax or EventSourceSyntax or EventStreamSyntax or PersonaSyntax or AudienceSyntax or AvailabilitySyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or EventStreamIdPartSyntax or ProvideSyntax)))
+            (!compositeProperty && target.Node is not (ConceptSyntax or TypeSyntax or CommandSyntax or EventSyntax or ReadModelSyntax or QuerySyntax or QueryParameterSyntax { Matching: not null } or ModuleSyntax or FeatureSyntax or SliceSyntax or SpecificationExampleSyntax or SpecificationSyntax or ReactionSyntax or EventSourceSyntax or EventStreamSyntax or PersonaSyntax or AudienceSyntax or AvailabilitySyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or EventStreamIdPartSyntax or ProvideSyntax)))
         {
             throw new InvalidWorkspaceAuthoring("The target must be a current concept, type, composite-type property (not a read-model property or key part), command, event, read model, query, module, feature, slice, example, specification, reaction, event source, stream, stream id part, sink, secret or provide declaration handle.");
         }
@@ -269,6 +272,12 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         if (WorkspaceReferenceBindings.Name(target.Node) != request.ExpectedName || !Identifier(request.NewName))
         {
             throw new InvalidWorkspaceAuthoring("The expected name must match exactly and the new name must be one unqualified identifier (letters, digits, underscore).");
+        }
+
+        if (target.Node is QueryParameterSyntax && index.Entries.Any(entry => entry.Handle != target.Handle && entry.Parent == target.Parent &&
+            entry.Node is QueryParameterSyntax argument && argument.Name == request.NewName))
+        {
+            throw new InvalidWorkspaceAuthoring($"The query already declares argument '{request.NewName}'.");
         }
 
         if (target.Node is ProvideSyntax)

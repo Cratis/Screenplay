@@ -516,6 +516,8 @@ specification LookingUpTheEuroRate
 
 The lines under `when query` are its arguments, each a `by` or `filter` parameter of the query (`PLAY0468` otherwise). Repeat `then result` for a query that returns several rows: their order does not matter, but each read-model/key pair and the exact row count must match. Add `exactly` to compare every property. `then no result` asserts a valid query returns nothing, `then denied` that the caller may not perform it, and `then error` that its concept argument rules reject it with Validation (ESM v18). A `when query` must assert an outcome (`PLAY0465`); a query rejection cannot accompany results, `then no result`, denial or other outcomes.
 
+Pass a [matching filter](queries.md#search-filters) by name under `when query`, like any other filter. To specify an unfiltered search, omit the optional argument or pass `""`; both should return the full result set.
+
 This says the same thing as `then query` with `arguments` and `result` blocks, and binds to the same executable model - choose whichever reads better. `when query` is the Given/When/Then reading: given this state, when someone asks, then this is what they get.
 
 ## Query validation rejections

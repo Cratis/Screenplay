@@ -163,11 +163,27 @@ Widgets:
 | Widget | Contents |
 | --- | --- |
 | `table <name>` | `column <property> [label "<text>"]` rows and `on row-click navigate to <Screen> [by <param>]` |
+| `search sets <Query>.<filter> [label "<text>"]` | Inside a `table`, sends search text to a [matching filter](queries.md#search-filters) of the query supplying its rows. Declare at most one. |
 | `summary <ReadModel>` | `field <property> label "<text>"` rows |
 | `title "<text>"` | A section title |
 | `toolbar <name>` | `item` actions, navigation entries and dialog entries with labels, icons, parameters and presentation hints, and `button` lines that invoke a State Change slice - see [Toolbar buttons](#toolbar-buttons) |
 | `outlet <name> inherits\|extends\|overrides` | Changes an [outlet](outlets.md) the screen's template declares |
 | `component <Package.Component> <name>` | A package component instance with typed bindings, literal properties, presentation hints, outputs and recursive slots (`slot <name>`) |
+
+### Table search
+
+To search the full list before paging, bind the search box to the query that supplies the table. For example:
+
+```screenplay
+screen Books
+  data Book[] via query SearchBooks
+  table Book
+    search sets SearchBooks.search label "Search books"
+    column title
+    column author
+```
+
+`SearchBooks` must declare `search` as a [matching filter](queries.md#search-filters). The label is optional.
 
 ## Toolbar buttons
 

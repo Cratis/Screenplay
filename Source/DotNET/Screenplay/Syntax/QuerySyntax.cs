@@ -87,7 +87,13 @@ public record QueryParameterSyntax(
     string Name,
     TypeRefSyntax Type,
     SourceLocation Location,
-    ExpressionSyntax? Source = null) : SyntaxNode(Location);
+    ExpressionSyntax? Source = null) : SyntaxNode(Location)
+{
+    /// <summary>
+    /// Gets the optional text matching condition instead of same-name equality.
+    /// </summary>
+    public ConditionSyntax? Matching { get; init; }
+}
 
 /// <summary>
 /// Represents a <c>performer</c> declaration - the code that performs a query, as an external file or an

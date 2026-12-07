@@ -170,10 +170,12 @@ internal static partial class QueryParser
     {
         var parameter = line.Content[keyword.Length..];
         var leading = parameter.Length - parameter.TrimStart().Length;
-        var match = ParameterRegex().Match(parameter.Trim());
-        if (!match.Success)
+        var matching = MatchingParameter(parameter);
+        var match = ParameterRegex().Match((matching < 0 ? parameter : parameter[..matching]).Trim());
+        if (!match.Success || (matching >= 0 && keyword != "filter"))
         {
-            context.Error(DiagnosticCodes.InvalidQueryParameter, $"Invalid '{keyword}' parameter '{line.Content}' - expected '{keyword} <name> <Type> [from <source>]'", line.Location);
+            var form = keyword == "filter" ? "filter <name> <Type> [from <source>] [matching <condition>]" : $"{keyword} <name> <Type> [from <source>]";
+            context.Error(DiagnosticCodes.InvalidQueryParameter, $"Invalid '{keyword}' parameter '{line.Content}' - expected '{form}'", line.Location);
             return null;
         }
 
@@ -184,7 +186,34 @@ internal static partial class QueryParser
         var type = PropertyLineParser.ParseTypeRef(match.Groups[2].Value, line.LocationAt(keyword.Length + leading + match.Groups[2].Index));
         PropertyLineParser.ReportLegacyOptionalSuffix(context, type, line);
 
-        return new(match.Groups[1].Value, type, line.Location, source);
+        return new(match.Groups[1].Value, type, line.Location, source)
+        {
+            Matching = matching < 0 ? null : ParseMatching(context, parameter[(matching + " matching".Length)..].Trim(), line.Location)
+        };
+    }
+
+    static int MatchingParameter(string parameter)
+    {
+        var offset = 0;
+        foreach (var token in LineText.SplitTopLevel(parameter, ' '))
+        {
+            if (token == "matching" && offset > 0 && ParameterRegex().IsMatch(parameter[..(offset - 1)].Trim())) return offset - 1;
+            offset += token.Length + 1;
+        }
+
+        return -1;
+    }
+
+    static ConditionSyntax? ParseMatching(ParserContext context, string text, SourceLocation location)
+    {
+        var matchingContext = ParserContext.ForDiagnostics();
+        matchingContext.SourceOptions = context.SourceOptions;
+        matchingContext.DeferIdentityValidation = true;
+        var condition = ConditionParser.Parse(matchingContext, text, location, strict: true);
+        if (condition is not null && matchingContext.Diagnostics.Count == 0) return condition;
+
+        context.Error(DiagnosticCodes.MatchingFilterComparisonUnsupported, "Expected a matching condition comparing a read-model text property to the filter argument with 'contains' or 'starts with'", location);
+        return null;
     }
 
     [GeneratedRegex(@"^narrow\s+([A-Z]\w*)$", RegexOptions.NonBacktracking)]

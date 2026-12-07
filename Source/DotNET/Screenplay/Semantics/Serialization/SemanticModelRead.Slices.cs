@@ -296,7 +296,7 @@ internal static partial class SemanticModelRead
             .Add("argument", (ref Utf8JsonReader reader, QueryState state, string property) => state.Argument = Nested(ref reader, QueryArgument, property))
             .Add("keyProperty", (ref Utf8JsonReader reader, QueryState state, string property) => state.KeyProperty = Identifier(ref reader, property))
             .Add("keyParts", CompositeReadModelKeyVersion.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.KeyParts = Array(ref reader, QueryKeyPart, property))
-            .Add("filters", LanguageVersion.V14.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Filters = Array(ref reader, QueryFilter, property))
+            .Add("filters", LanguageVersion.V14.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Filters = Array(ref reader, (ref Utf8JsonReader item) => QueryFilter(ref item, state.SchemaVersion), property))
             .Add("cardinality", (ref Utf8JsonReader reader, QueryState state, string property) => state.Cardinality = ParseQueryCardinality(String(ref reader, property)))
             .Add("delivery", (ref Utf8JsonReader reader, QueryState state, string property) => state.Delivery = ParseQueryDelivery(String(ref reader, property)))
             .Add("authorization", (ref Utf8JsonReader reader, QueryState state, string property) => state.Authorization = Nested(ref reader, SemanticModelRead.Authorization, property))

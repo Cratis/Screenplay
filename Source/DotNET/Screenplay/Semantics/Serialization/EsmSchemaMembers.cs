@@ -68,7 +68,7 @@ internal static class EsmSchemaMembers
         ["Query"] = "id:s name:s readModel:s argument:1 keyProperty:s keyParts:[] filters:[] cardinality:s delivery:s authorization:1 narrowing:1 available:[]",
         ["QueryArgument"] = "id:s name:s type:1",
         ["QueryKeyPart"] = "id:s name:s type:1 keyProperty:s",
-        ["QueryFilter"] = "id:s name:s type:1 property:s",
+        ["QueryFilter"] = "id:s name:s type:1 property:s match:1",
         ["QueryFilterValue"] = "filter:s value:1",
         ["Specification"] = "id:s name:s givenEvents:[] givenReadModels:[] givenCaller:1 when:1 whenAppended:1 whenRedelivered:1 thenEvents:[] thenNoEvents:b thenEventsInAnyOrder:b thenReadModels:[] thenAbsentReadModels:[] thenQueries:[] thenErrors:[] thenDenied:b thenReturns:1 givenClock:s givenCaptures:[] givenGenerated:[] whenClock:s whenTrigger:1 whenCapture:1 thenInvocations:[] givenTimeZone:s givenAbilityAnswers:[]",
         ["SpecificationEvent"] = "eventContract:s values:[] eventSource:1 route:1 unrouted:b expectedTags:s[]",

@@ -1600,7 +1600,7 @@ ByClause       = "by", Ident, TypeRef, [ FromClause ], NL
 QueryKeyPart   = Ident, TypeRef, [ FromClause ], NL ;
 (* Single and block by forms are mutually exclusive. Single-instance queries
    supply every declared key part; collection queries may filter by a subset. *)
-FilterClause   = "filter", Ident, TypeRef, [ FromClause ], NL ;
+FilterClause   = "filter", Ident, TypeRef, [ FromClause ], [ "matching", Condition ], NL ;
 
 (* "from" fills a parameter from the query context instead of the caller.     *)
 
@@ -2159,7 +2159,9 @@ WidgetDecl     = ( "table" | "summary" ) , ( TypeRef | Ident ), NL,
 
 WidgetOption   = "column", Ident, [ "label", LocalizableString ], NL
                | "field",  Ident, "label", LocalizableString, NL
-               | "on", "row-click", NavigateDecl ;
+               | "on", "row-click", NavigateDecl
+               | TableSearch ; (* table only *)
+TableSearch    = "search", "sets", Path, ".", Ident, [ "label", StringLiteral ], NL ;
 
 (* -------------------------------------------------------------- *)
 (* Shared                                                          *)

@@ -3,6 +3,7 @@
 
 using Cratis.Screenplay.Api;
 using Cratis.Screenplay.Extensions;
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 
@@ -71,6 +72,14 @@ sealed class UiModelIndex
     /// <returns>The declaring slice path and the query, or null when no slice declares it.</returns>
     internal (string Slice, QuerySyntax Query)? Query(string slice, string name, bool nearest = false) =>
         Find(slice, candidate => candidate.Queries.FirstOrDefault(query => query.Name == name), nearest);
+
+    internal QuerySyntax? SearchQuery(string slice, string name)
+    {
+        var queries = _slices.SelectMany(entry => entry.Slice.Queries.Select(query => (Query: query, Scope: new DeclarationScope(entry.Path.Split('.')))))
+            .Select(entry => (entry.Query, Declaration: new Declaration(entry.Query.Name, entry.Scope))).ToArray();
+        var resolved = ReferenceResolver.Resolve(name, new(slice.Length == 0 ? [] : slice.Split('.')), [.. queries.Select(entry => entry.Declaration)]).Resolved;
+        return resolved is null ? null : queries.Single(entry => ReferenceEquals(entry.Declaration, resolved)).Query;
+    }
 
     /// <summary>
     /// Finds the only command of a slice named by its slice name.

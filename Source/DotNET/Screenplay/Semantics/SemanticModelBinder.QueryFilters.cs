@@ -17,6 +17,7 @@ public sealed partial class SemanticModelBinder
             if (filter.Source is not null) return "uses 'from', which is not admitted into the executable model.";
             if (!names.Add(filter.Name)) return "has a repeated name.";
             if (filter.Name == query.By?.Name) return "duplicates the 'by' argument name.";
+            if (filter.Matching is not null) return null;
             if (property is null) return "has no same-named read-model property.";
             if (property.Type.IsCollection || type.IsCollection || property.Type.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept)) return "requires a primitive, concept or enum scalar property.";
             if (type.Kind != property.Type.Kind || type.Primitive != property.Type.Primitive || type.Target != property.Type.Target) return "must have the same type as its read-model property, ignoring optionality.";
@@ -40,10 +41,68 @@ public sealed partial class SemanticModelBinder
                 }
 
                 var id = Resolve(SemanticAddress.ForQueryArgument(address, filter.Name), filter.Location);
-                filters.Add(new(id, filter.Name, type, property!.Id));
+                if (filter.Matching is not { } matching)
+                {
+                    filters.Add(new(id, filter.Name, type, property!.Id));
+                }
+                else if (BindMatchingFilter(filter.Name, id, type, readModel, matching) is { } bound)
+                {
+                    filters.Add(bound);
+                }
             }
 
             return filters.ToImmutable();
+        }
+
+        bool RefuseOpaqueMatchingFilters(IEnumerable<QueryParameterSyntax> filters, string query, string kind)
+        {
+            var matching = filters.Where(filter => filter.Matching is not null).ToArray();
+            foreach (var filter in matching)
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Matching filter '{filter.Name}' of {kind} query '{query}' is not admitted into the executable model.", filter.Location);
+            return matching.Length > 0;
+        }
+
+        SemanticQueryFilter? BindMatchingFilter(string name, SemanticId id, SemanticTypeReference type, BoundReadModel readModel, ConditionSyntax matching)
+        {
+            if (!IsMatchingText(name, type))
+            {
+                Error(DiagnosticCodes.MatchingFilterNeedsText, $"Matching filter '{name}' requires a String or String concept", matching.Location);
+                return null;
+            }
+
+            return BindFilterMatch(name, id, readModel, matching) is { } match ? new(id, name, type, default) { Match = match } : null;
+        }
+
+        SemanticCondition? BindFilterMatch(string name, SemanticId id, BoundReadModel readModel, ConditionSyntax condition)
+        {
+            if (condition is LogicalConditionSyntax logical)
+            {
+                var left = BindFilterMatch(name, id, readModel, logical.Left);
+                var right = BindFilterMatch(name, id, readModel, logical.Right);
+                return left is not null && right is not null
+                    ? new SemanticLogicalCondition(left, logical.Operator == LogicalOperator.And ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or, right)
+                    : null;
+            }
+
+            if (condition is ComparisonConditionSyntax comparison && BindTextComparison(name, id, readModel, comparison) is { } match) return match;
+
+            Error(DiagnosticCodes.MatchingFilterComparisonUnsupported, "Expected a matching condition comparing a read-model text property to the filter argument with 'contains' or 'starts with'", condition.Location);
+            return null;
+        }
+
+        SemanticComparison? BindTextComparison(string name, SemanticId id, BoundReadModel readModel, ComparisonConditionSyntax comparison)
+        {
+            if (comparison is not { LeftExpression: null, Right: PathExpressionSyntax argument, Operator: ComparisonOperator.Contains or ComparisonOperator.StartsWith } || argument.Path != name) return null;
+            if (!readModel.Properties.TryGetValue(comparison.Left, out var property) || !IsMatchingText(property.Name, property.Type)) return null;
+
+            var op = comparison.Operator == ComparisonOperator.Contains ? SemanticComparisonOperator.Contains : SemanticComparisonOperator.StartsWith;
+            return new(new(property.Id, null), op, new(id, null));
+        }
+
+        bool IsMatchingText(string name, SemanticTypeReference type)
+        {
+            var subject = CommandValidationSubject(name, type);
+            return !subject.IsCollection && subject.Primitive == SemanticPrimitiveType.Text && subject.Values.IsDefaultOrEmpty;
         }
     }
 }

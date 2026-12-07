@@ -61,6 +61,10 @@ absent and the CLI says so on standard error.
 | `navigation` | Where the screen leads and what leads there: a `link`, a table `row`, an `action`, a toolbar `button` or a behavior trigger such as `click`, with the value passed `by` and how the target `opens` |
 | `layout` | Where the screen `fits` (`page`, `dialog`, `drawer`, `pane`, `panel`), the screen shape (`template`) it follows, and its regions: `template`, `slot`, `section`, `list`, `details`, `embed`, `component` and `toolbar`, with the actions placed in each |
 
+A `list` region with a table search includes `search` with `query`, `argument`, `fields`, and an optional `label`. A list with no search omits the member. The fields are the read-model properties compared in the matching filter, in authored order without duplicates.
+
+In Components, pass `fields` as `globalFilterFields` and `label` as `globalSearchAriaLabel` in server mode. The consuming renderer chooses the argument name in `toArguments`; Components does not infer it. Use `toArguments: ({ globalFilter }) => ({ [argument]: globalFilter.trim() === '' ? undefined : globalFilter.trim() })` so the query filters the full result before paging rather than filtering only the current page.
+
 Nothing in these members needs Scene to interpret: a `component` region names
 the component instance and nothing else.
 

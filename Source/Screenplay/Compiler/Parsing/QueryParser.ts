@@ -10,7 +10,8 @@ import { pattern } from '../Text/patterns';
 import { combineAuthorize, parseAuthorize } from './AuthorizeParser';
 import { parseDescription } from './DescriptionParser';
 import { parseMappingSource } from './ExpressionParser';
-import { firstWord } from './LineText';
+import { firstWord, splitTopLevel } from './LineText';
+import { parseCondition } from './ConditionParser';
 import { ParserContext } from './ParserContext';
 import { parseTypeRef, reportLegacyOptionalSuffix } from './PropertyLineParser';
 import { locationOf, SourceLine } from './SourceLine';
@@ -139,15 +140,39 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
 export const parseQueryParameter = (context: ParserContext, line: SourceLine, keyword: string): QueryParameterSyntax | undefined => parseParameter(context, line, keyword);
 
 function parseParameter(context: ParserContext, line: SourceLine, keyword: string): QueryParameterSyntax | undefined {
-    const match = parameterPattern.exec(line.content.substring(keyword.length).trim());
-    if (match === null) {
-        context.error(DiagnosticCodes.InvalidQueryParameter, `Invalid '${keyword}' parameter '${line.content}' - expected '${keyword} <name> <Type> [from <source>]'`, locationOf(line));
+    const parameter = line.content.substring(keyword.length).trimStart();
+    const matchingAt = matchingParameter(parameter);
+    const match = parameterPattern.exec((matchingAt < 0 ? parameter : parameter.slice(0, matchingAt)).trim());
+    if (match === null || (matchingAt >= 0 && keyword !== 'filter')) {
+        const form = keyword === 'filter' ? 'filter <name> <Type> [from <source>] [matching <condition>]' : `${keyword} <name> <Type> [from <source>]`;
+        context.error(DiagnosticCodes.InvalidQueryParameter, `Invalid '${keyword}' parameter '${line.content}' - expected '${form}'`, locationOf(line));
         return undefined;
     }
     const nameOffset = line.content.indexOf(match[1], keyword.length);
     const type = parseTypeRef(match[2], { ...locationOf(line), column: line.indent + 1 + line.content.indexOf(match[2], nameOffset + match[1].length) });
     reportLegacyOptionalSuffix(context, type, line);
-    return { kind: 'QueryParameterSyntax', name: match[1], type, source: match[3] === undefined ? null : parseMappingSource(match[3], locationOf(line), context.valueContext), location: locationOf(line) };
+    const matching = matchingAt < 0 ? null : parseMatching(context, parameter.slice(matchingAt + ' matching'.length).trim(), line);
+    return { kind: 'QueryParameterSyntax', name: match[1], type, source: match[3] === undefined ? null : parseMappingSource(match[3], locationOf(line), context.valueContext),
+        ...(matching === null ? {} : { matching }), location: locationOf(line) };
+}
+
+function matchingParameter(parameter: string): number {
+    let offset = 0;
+    for (const token of splitTopLevel(parameter, ' ')) {
+        if (token === 'matching' && offset > 0 && parameterPattern.test(parameter.slice(0, offset - 1).trim())) return offset - 1;
+        offset += token.length + 1;
+    }
+    return -1;
+}
+
+function parseMatching(context: ParserContext, text: string, line: SourceLine) {
+    const temporary = new ParserContext(context.reader, context.path, context.languages);
+    temporary.sourceOptions = context.sourceOptions;
+    temporary.deferIdentityValidation = true;
+    const condition = parseCondition(temporary, text, locationOf(line), true);
+    if (condition !== null && temporary.diagnostics.length === 0) return condition;
+    context.error(DiagnosticCodes.MatchingFilterComparisonUnsupported, 'Expected a matching condition comparing a read-model text property to the filter argument with \'contains\' or \'starts with\'', locationOf(line));
+    return null;
 }
 
 function parseScope(context: ParserContext, line: SourceLine, existing: string | null, queryName: string): string | undefined {

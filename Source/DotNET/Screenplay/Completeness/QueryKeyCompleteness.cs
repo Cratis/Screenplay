@@ -35,7 +35,7 @@ static class QueryKeyCompleteness
                     }
                 }
 
-                foreach (var filter in query.Filters.Where(filter => !Tenant(filter)))
+                foreach (var filter in query.Filters.Where(filter => filter.Matching is null && !Tenant(filter)))
                 {
                     var held = model.Properties.Concat(parts).Where(property => property.Name == filter.Name).ToArray();
                     if (held.Length == 0 || held.All(property => declarations.Compatible(filter.Type with { IsOptional = false }, property.Type) == false))

@@ -4738,4 +4738,19 @@ public static class DiagnosticCodes
     /// A host supplies a default locale that differs from the model's <c>default locale</c> declaration.
     /// </summary>
     public const string ConflictingDefaultLocale = "PLAY1175";
+
+    /// <summary>A matching query filter needs a scalar String or String concept.</summary>
+    public const string MatchingFilterNeedsText = "PLAY1176";
+
+    /// <summary>A matching filter comparison is not a row text property compared to the filter argument.</summary>
+    public const string MatchingFilterComparisonUnsupported = "PLAY1177";
+
+    /// <summary>A table search names a parameter that is not a matching filter.</summary>
+    public const string TableSearchFilterUnknown = "PLAY1178";
+
+    /// <summary>A table search names a different query than the one supplying the table's rows.</summary>
+    public const string TableSearchQueryMismatch = "PLAY1179";
+
+    /// <summary>A table declares search more than once.</summary>
+    public const string DuplicateTableSearch = "PLAY1180";
 }

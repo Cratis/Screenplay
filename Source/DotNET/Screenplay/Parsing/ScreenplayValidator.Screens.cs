@@ -92,6 +92,42 @@ internal static partial class ScreenplayValidator
         }
     }
 
+    static void ValidateTableSearches(
+        IReadOnlyList<ScopedScreen> screens,
+        ConsistencyDeclarations declarations,
+        IReadOnlyList<Declaration> queries,
+        ParserContext context)
+    {
+        foreach (var (screen, scope, _) in screens)
+        {
+            var directives = AllDirectives(screen.Directives.Concat(screen.Contributions.SelectMany(contribution => contribution.Directives))).ToList();
+            var data = directives.OfType<ScreenDataSyntax>().ToLookup(source => source.Type.Name, StringComparer.Ordinal);
+            foreach (var table in directives.OfType<ScreenTableSyntax>().Where(table => table.Search is not null))
+            {
+                var search = table.Search!;
+                if (!ValidateSearchBinding(search, scope, declarations, queries, context)) continue;
+                var sources = data[table.Target];
+                var resolved = ReferenceResolver.Resolve(search.Query, scope, queries).Resolved;
+                if (sources.Any() && !sources.Any(source => ReferenceResolver.Resolve(source.Query, scope, queries).Resolved == resolved))
+                    context.Warning(DiagnosticCodes.TableSearchQueryMismatch, $"Search sets a filter of query '{search.Query}', which does not supply the rows of table '{table.Target}'", search.Location);
+            }
+        }
+    }
+
+    static bool ValidateSearchBinding(ScreenTableSearchSyntax search, DeclarationScope scope, ConsistencyDeclarations declarations, IReadOnlyList<Declaration> queries, ParserContext context)
+    {
+        var query = declarations.Resolve(search.Query, scope, slice => slice.Queries, query => query.Name);
+        if (query is null)
+        {
+            Report(search.Query, scope, queries, DiagnosticCodes.UnknownQuery, "query", search.Location, context);
+            return false;
+        }
+
+        if (!query.Value.Node.Filters.Any(filter => filter.Name == search.Parameter && filter.Matching is not null))
+            context.Error(DiagnosticCodes.TableSearchFilterUnknown, $"Search sets '{search.Query}.{search.Parameter}', but query '{search.Query}' has no matching filter '{search.Parameter}'", search.Location);
+        return true;
+    }
+
     static void ValidateDirectiveReferences(ScreenDirectiveSyntax directive, DeclarationScope scope, InteractionReferences references, ParserContext context)
     {
         switch (directive)

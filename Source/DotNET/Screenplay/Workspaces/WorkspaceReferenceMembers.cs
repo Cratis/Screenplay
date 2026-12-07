@@ -16,6 +16,7 @@ enum WorkspaceReferenceDomain
     Command,
     View,
     Query,
+    QueryFilter,
     Screen,
     DialogTemplate,
     Policy,
@@ -63,6 +64,7 @@ static class WorkspaceReferenceMembers
                     var owner = domain switch
                     {
                         WorkspaceReferenceDomain.EventStreamIdPart => StreamPartOwner(entry, index),
+                        WorkspaceReferenceDomain.QueryFilter => QueryFilterOwner(entry, index),
                         WorkspaceReferenceDomain.Property => WorkspaceStructuredReferences.Owner(entry, index),
                         WorkspaceReferenceDomain.SpecificationParameter => TableOwner(entry, index),
                         WorkspaceReferenceDomain.EventStream when entry.Node is CommandStreamSyntax route => route.EventSource,
@@ -183,6 +185,33 @@ static class WorkspaceReferenceMembers
     // The syntax index recursively visits additional constraint rules, projection children/nested/variants,
     // reaction productions, capture appends, specification occurrences and screen/behavior interactions.
     // Policies have no typed event member; their code/files (like imports) go through WorkspaceOpaqueText.
+    static string? QueryFilterOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
+    {
+        if (entry.Node is PathExpressionSyntax && Parents(entry, index).FirstOrDefault(ancestor => ancestor.Node is QuerySyntax) is { } query)
+            return WorkspaceReferenceBindings.Key(query);
+
+        if (entry.Node is ScreenTableSearchSyntax search)
+            return WorkspaceReferenceBindings.ResolveQuery(search.Query, entry, index) is { } target ? WorkspaceReferenceBindings.Key(target) : null;
+
+        return MatchingArgumentQuery(entry, index) is { } owner ? WorkspaceReferenceBindings.Key(owner) : null;
+    }
+
+    static WorkspaceSyntaxEntry? MatchingArgumentQuery(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
+    {
+        if (entry.Node is not PropertyMappingSyntax mapping || QueryArgumentOwner(entry, index) is not { } name) return null;
+        var query = WorkspaceReferenceBindings.ResolveQuery(name, entry, index);
+        return query?.Node is QuerySyntax syntax && syntax.Filters.Any(filter => filter.Name == mapping.Property && filter.Matching is not null) ? query : null;
+    }
+
+    static string? QueryArgumentOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) => entry.Member == "arguments" && entry.Parent is { } parent
+        ? index.Find(parent)?.Node switch
+        {
+            SpecificationWhenQuerySyntax whenQuery => whenQuery.Query,
+            SpecificationQuerySyntax thenQuery => thenQuery.Query,
+            _ => null
+        }
+        : null;
+
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> EventMembers(SyntaxNode node) => node switch
     {
         UniquePropertyConstraintSyntax or UniqueEventConstraintSyntax => [("event", WorkspaceReferenceDomain.Event), ("releasedBy", WorkspaceReferenceDomain.Event)],
@@ -254,7 +283,11 @@ static class WorkspaceReferenceMembers
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? TypeMembers(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) => entry.Node switch
     {
         ObjectMemberSyntax => [("name", WorkspaceReferenceDomain.Property)],
+        PropertyMappingSyntax when MatchingArgumentQuery(entry, index) is not null
+            => [("property", WorkspaceReferenceDomain.QueryFilter)],
         PropertyMappingSyntax => [("property", WorkspaceReferenceDomain.Property)],
+        PathExpressionSyntax when Parents(entry, index).Any(ancestor => ancestor.Node is QueryParameterSyntax { Matching: not null }) && entry.Member == "right"
+            => [("path", WorkspaceReferenceDomain.QueryFilter)],
         TypeRefSyntax when entry.Parent is { } needParent && index.Find(needParent)?.Node is ScreenNeedSyntax => [],
         TypeRefSyntax => [("name", TypeDomain(entry, index))],
         CompositeKeySyntax => [("type", WorkspaceReferenceDomain.Type)],
@@ -275,7 +308,8 @@ static class WorkspaceReferenceMembers
         SlicePlacementSyntax { Kind: SlicePlacementKind.ReadModel } => [("name", WorkspaceReferenceDomain.View)],
         ReadModelSyntax or GraphSyntax => [("sink", WorkspaceReferenceDomain.Sink)],
         SystemSettingSyntax => [("secret", WorkspaceReferenceDomain.Secret)],
-        ScreenDataSyntax or FormPopulateViaQuerySyntax or SpecificationQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
+        ScreenTableSearchSyntax => [("query", WorkspaceReferenceDomain.Query), ("parameter", WorkspaceReferenceDomain.QueryFilter)],
+        ScreenDataSyntax or FormPopulateViaQuerySyntax or SpecificationQuerySyntax or SpecificationWhenQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
         _ => null
     };
 

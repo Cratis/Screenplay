@@ -55,6 +55,14 @@ sealed class WorkspaceReferenceBindings
         return new(names);
     }
 
+    internal static WorkspaceSyntaxEntry? ResolveQuery(string reference, WorkspaceSyntaxEntry use, WorkspaceSyntaxIndex index)
+    {
+        var queries = index.Entries.Where(entry => entry.Node is QuerySyntax)
+            .Select(entry => (Entry: entry, Declaration: new Declaration(((QuerySyntax)entry.Node).Name, Scope(entry, index)))).ToArray();
+        var resolved = ReferenceResolver.Resolve(reference, Scope(use, index), [.. queries.Select(query => query.Declaration)]).Resolved;
+        return resolved is null ? null : queries.Single(query => ReferenceEquals(query.Declaration, resolved)).Entry;
+    }
+
     internal static string? Name(SyntaxNode node) => node.GetType().GetProperty("Name")?.GetValue(node) as string;
 
     internal static string Key(WorkspaceSyntaxEntry entry) => $"{entry.Handle.Document}:{entry.Handle.Path}";
@@ -115,6 +123,7 @@ sealed class WorkspaceReferenceBindings
                 CommandSyntax => WorkspaceReferenceDomain.Command,
                 ReadModelSyntax => WorkspaceReferenceDomain.View,
                 QuerySyntax => WorkspaceReferenceDomain.Query,
+                QueryParameterSyntax { Matching: not null } when entry.Member == "filters" => WorkspaceReferenceDomain.QueryFilter,
                 ScreenSyntax => WorkspaceReferenceDomain.Screen,
                 DialogTemplateSyntax => WorkspaceReferenceDomain.DialogTemplate,
                 PolicySyntax => WorkspaceReferenceDomain.Policy,
@@ -137,6 +146,7 @@ sealed class WorkspaceReferenceBindings
                 var owner = actual switch
                 {
                     WorkspaceReferenceDomain.Property => index.Find(entry.Parent!)!.Node is TypeSyntax type ? type.Name : Key(index.Find(entry.Parent!)!),
+                    WorkspaceReferenceDomain.QueryFilter => Key(index.Find(entry.Parent!)!),
                     WorkspaceReferenceDomain.SpecificationParameter => WorkspaceReferenceMembers.TableOwner(entry, index),
                     WorkspaceReferenceDomain.EventStreamIdPart when entry.Parent is { } streamParent => Key(index.Find(streamParent)!),
                     WorkspaceReferenceDomain.EventStream when entry.Parent is { } parent && index.Find(parent)?.Node is EventSourceSyntax source => source.Name,
@@ -214,7 +224,7 @@ sealed class WorkspaceReferenceBindings
             return new(reference, target, target is not null ? "resolved" : outcome);
         }
 
-        if (domain is WorkspaceReferenceDomain.Property or WorkspaceReferenceDomain.SpecificationParameter or WorkspaceReferenceDomain.EventStreamIdPart)
+        if (domain is WorkspaceReferenceDomain.Property or WorkspaceReferenceDomain.SpecificationParameter or WorkspaceReferenceDomain.EventStreamIdPart or WorkspaceReferenceDomain.QueryFilter)
         {
             var properties = (_byName.GetValueOrDefault((domain, reference.Text)) ?? [])
                 .Where(declaration => declaration.Owner == reference.Owner).ToArray();

@@ -145,6 +145,7 @@ export abstract class InteractionSyntaxWalker {
 
     visitScreenTable(syntax: ScreenTableSyntax): void {
         this.visitNode(syntax);
+        if (syntax.search != null) this.visitNode(syntax.search);
         syntax.columns.forEach(column => this.visitNode(column));
         if (syntax.rowClick !== null) this.visitScreenDirective(syntax.rowClick);
         this.visitAttachments(syntax.behaviors ?? [], syntax.usedBehaviors ?? []);

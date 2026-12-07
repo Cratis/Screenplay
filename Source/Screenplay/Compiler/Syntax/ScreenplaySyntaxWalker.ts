@@ -803,6 +803,7 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
         this.visitNode(syntax);
         this.visitTypeRef(syntax.type);
         if (syntax.source != null) this.visitExpression(syntax.source);
+        if (syntax.matching != null) this.visitCondition(syntax.matching);
     }
 
     visitKey(syntax: KeySyntax): void {

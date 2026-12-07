@@ -17,7 +17,7 @@ For a query over projected state, start without a `performer`. Attach one when t
 query <Name> => [observable] <ReturnType>[[]] [optional]
   [description "<text>"]
   [by <paramName> <Type> [from <source>]]
-  [filter <paramName> <Type> [optional] [from <source>]]
+  [filter <paramName> <Type> [optional] [from <source>] [matching <Condition>]]
   [scoped to <scope>]
   [authorize <PolicyName> [or <PolicyName>]*]
   [performer
@@ -152,6 +152,19 @@ In ESM v14 each supplied filter matches the read-model property with the same na
 `by` and every supplied filter combine with AND. An instance missing the filtered property does not match. A required filter must be supplied; an optional filter may be omitted and then does not narrow. Supplied `null` is refused, even for an optional filter. `T optional` is the canonical spelling; `T?` is legacy.
 
 Query specifications name `by` and filters in their arguments. Unknown, repeated or missing required arguments report `PLAY0468`. Collection rows compare without regard to order, matched by read model and instance key, with exact row count. See [Query results](specifications.md#query-results).
+
+### Search filters
+
+Use `matching` to search one or more text properties with one query argument. For example, the [Invoicing sample](../../Samples/Invoicing/invoicing.play) searches a list by invoice number:
+
+```screenplay
+query ListInvoices => observable InvoiceListReadModel[]
+  filter search String optional matching invoiceNumber contains search
+```
+
+Each comparison has a read-model property on the left and this filter's name on the right. Both must be scalar `String` or concepts based on `String`. Use `contains` or `starts with`, and combine comparisons with `and`, `or`, or parentheses. A property that is absent or null does not match. The evaluator folds both text operands with invariant lower-case mapping before ordinal comparison. Plain equality filters and policy conditions remain case-sensitive.
+
+Omit the optional argument or pass `""` to leave the rows unfiltered. A supplied `null` is refused, and the query does not trim whitespace. Matching filters combine with `by` and other filters with AND. Matching requires a declarative read-model collection query. It is not admitted with `from`, on single-result queries, or on graph or performer queries (`PLAY0268`). A query using `matching` selects ESM v61. See [table search](screens.md#table-search) for wiring a table input to the argument.
 
 ## Examples
 

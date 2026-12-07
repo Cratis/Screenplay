@@ -1,0 +1,16 @@
+concept BookTitle : String
+
+module Catalog
+  feature Browsing
+    slice StateView BrowseBooks
+      readmodel Book
+        title BookTitle
+        author String
+      query SearchBooks => Book[]
+        filter search String optional matching title contains search or (author starts with search)
+      screen Books
+        data Book[] via query SearchBooks
+        table Book
+          search sets SearchBooks.search label "Search books"
+          column title
+          column author

@@ -360,6 +360,8 @@ and the construct guides for admission details, including [commands and clock
 operands](../commands.md#calendar-and-clock-operands), [concepts](../concepts.md),
 [reactions](../reactions.md), [graphs](../graphs.md) and [screens](../screens.md).
 
+The syntax schema describes `QueryParameterSyntax.matching` and `ScreenTableSearchSyntax`. A matching filter requires ESM v61. Property dependencies include the read-model properties on the left of its comparisons.
+
 ### Specification obligations
 
 `find-specification-obligations` derives authored obligations, not runtime coverage. A **met** obligation says that a matching specification exists, not that behavior is fully covered or that the specification passes. Items carry a stable `ruleId`, resolvable `declaration` owner (address/kind), rule `location`, `subject`, `description`, `severity`, nullable `reason`, `status`, and matching `specifications`. The list is capped at 20 with `specificationCount` and `specificationsTruncated`; inspect the relevant slice's specification details for the complete inventory. Pages enforce both item and serialized-byte budgets.

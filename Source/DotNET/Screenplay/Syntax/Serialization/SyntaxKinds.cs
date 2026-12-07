@@ -304,6 +304,7 @@ internal static class SyntaxKinds
         typeof(ScreenSummarySyntax),
         typeof(ScreenSyntax),
         typeof(ScreenTableSyntax),
+        typeof(ScreenTableSearchSyntax),
         typeof(ScreenTemplateReferenceSyntax),
         typeof(ScreenTemplateSyntax),
         typeof(ScreenTitleSyntax),

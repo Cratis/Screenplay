@@ -1,0 +1,3 @@
+policy TitleCaseMatches
+  reads Book as book by id
+  require book.title contains "moby"

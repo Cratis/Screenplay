@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { AuthorizeSyntax } from './Authorization';
+import { ConditionSyntax } from './Conditions';
 import type { AvailableSyntax } from './Availability';
 import { TypeRefSyntax } from './Declarations';
 import { ExpressionSyntax } from './Expressions';
@@ -11,6 +12,7 @@ export interface QueryParameterSyntax extends SyntaxNode {
     readonly kind: 'QueryParameterSyntax';
     readonly name: string;
     readonly source?: ExpressionSyntax | null;
+    readonly matching?: ConditionSyntax;
     readonly type: TypeRefSyntax;
 }
 

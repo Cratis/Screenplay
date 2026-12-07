@@ -1,0 +1,145 @@
+concept BookTitle : String
+
+module Catalog
+  feature Browsing
+    slice StateView Browse
+      readmodel Book
+        id String key
+        title BookTitle
+        author String
+      query SearchBooks => Book[]
+        filter search String optional matching title contains search or author contains search
+      query ExactTitle => Book[]
+        filter title BookTitle optional
+      specification TitleMatch
+        given readmodel Book
+          id = "a"
+          title = "Moby Dick"
+          author = "Herman Melville"
+        given readmodel Book
+          id = "b"
+          title = "Dune"
+          author = "Frank Herbert"
+        given readmodel Book
+          id = "c"
+          title = "Emma"
+          author = "Jane Austen"
+        when query SearchBooks
+          search = "mOBy"
+        then result
+          id = "a"
+          title = "Moby Dick"
+      specification AuthorMatch
+        given readmodel Book
+          id = "a"
+          title = "Moby Dick"
+          author = "Herman Melville"
+        given readmodel Book
+          id = "b"
+          title = "Dune"
+          author = "Frank Herbert"
+        given readmodel Book
+          id = "c"
+          title = "Emma"
+          author = "Jane Austen"
+        when query SearchBooks
+          search = "AUSTEN"
+        then result
+          id = "c"
+          title = "Emma"
+      specification NonMatch
+        given readmodel Book
+          id = "a"
+          title = "Moby Dick"
+          author = "Herman Melville"
+        given readmodel Book
+          id = "b"
+          title = "Dune"
+          author = "Frank Herbert"
+        given readmodel Book
+          id = "c"
+          title = "Emma"
+          author = "Jane Austen"
+        when query SearchBooks
+          search = "zzz"
+        then no result
+      specification EmptySearch
+        given readmodel Book
+          id = "a"
+          title = "Moby Dick"
+          author = "Herman Melville"
+        given readmodel Book
+          id = "b"
+          title = "Dune"
+          author = "Frank Herbert"
+        given readmodel Book
+          id = "c"
+          title = "Emma"
+          author = "Jane Austen"
+        when query SearchBooks
+          search = ""
+        then result
+          id = "a"
+          title = "Moby Dick"
+        then result
+          id = "b"
+          title = "Dune"
+        then result
+          id = "c"
+          title = "Emma"
+      specification OmittedSearch
+        given readmodel Book
+          id = "a"
+          title = "Moby Dick"
+          author = "Herman Melville"
+        given readmodel Book
+          id = "b"
+          title = "Dune"
+          author = "Frank Herbert"
+        given readmodel Book
+          id = "c"
+          title = "Emma"
+          author = "Jane Austen"
+        when query SearchBooks
+        then result
+          id = "a"
+          title = "Moby Dick"
+        then result
+          id = "b"
+          title = "Dune"
+        then result
+          id = "c"
+          title = "Emma"
+      specification EqualityIsCaseSensitive
+        given readmodel Book
+          id = "a"
+          title = "Moby Dick"
+          author = "Herman Melville"
+        given readmodel Book
+          id = "b"
+          title = "Dune"
+          author = "Frank Herbert"
+        given readmodel Book
+          id = "c"
+          title = "Emma"
+          author = "Jane Austen"
+        when query ExactTitle
+          title = "moby dick"
+        then no result
+      query SearchVisibleBooks => Book[]
+        narrow TitleCaseMatches
+      specification PolicyIsCaseSensitive
+        given caller
+          authenticated
+        given readmodel Book
+          id = "a"
+          title = "Moby Dick"
+          author = "Herman Melville"
+        given readmodel Book
+          id = "b"
+          title = "moby again"
+          author = "Another Author"
+        when query SearchVisibleBooks
+        then result
+          id = "b"
+          title = "moby again"
