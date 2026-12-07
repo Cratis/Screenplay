@@ -218,6 +218,11 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
     }
 }
 
+function clockMappingEntries(chain: readonly string[], text: string): CompletionEntry[] | undefined {
+    if (chain[0] !== 'produces' || !chain.includes('command') || !/^\s*[a-z_]\w*(?:\s+[\w.[\]?]+)?\s+=\s+[a-z ]*$/.test(text)) return undefined;
+    return /\bdate\s+of\s+\w*$/.test(text) ? items.clockMappingItems.filter(item => item.label === 'now') : items.clockMappingItems;
+}
+
 // Decides what to complete at a position, without any editor dependency — the
 // Monaco service and the VSCode extension both materialize the plan into items.
 export function planCompletions(
@@ -276,6 +281,8 @@ export function planCompletions(
         const prefix = textBefore.match(/\$[\w.]*$/)?.[0];
         return { kind: 'entries', entries: items.calendarContextEntries(lines, prefix) };
     }
+    const clockMapping = clockMappingEntries(clockChain, textBefore);
+    if (clockMapping !== undefined) return { kind: 'entries', entries: clockMapping };
     if (clockChain.includes('command') && (clockChain[0] === 'validate' || (clockChain[0] === 'command' && /^\s*produces\s+when\b/.test(textBefore))) &&
         /^\s*(?:require\s+|produces\s+when\s+)?[a-z_]\w*(?:\.\w+)*\s*(?:==|!=|>=|<=|>|<)\s+(?:[a-z ]*)$/.test(textBefore)) {
         const afterDateOf = /\bdate\s+of\s+\w*$/.test(textBefore);

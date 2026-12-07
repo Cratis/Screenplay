@@ -258,7 +258,7 @@ export const keywordDocs: Record<string, string> = {
     min: 'Minimum length or value.',
     length: 'Constrains the exact length of a value.',
     today: 'ESM v37 calendar date. Supports integral day offsets such as today - 7 days, not hours or minutes. A property named today remains a path. Specifications using it need given clock and given time zone.',
-    now: 'ESM v37 instant, with integral day/hour/minute offsets. date of now + 2 hours applies the duration before converting to the selected calendar date. Only command conditions and command property rules admit clock operands; not concepts, reactions, read paths or arbitrary context paths.',
+    now: 'ESM v37 instant, with integral day/hour/minute offsets. date of now + 2 hours applies the duration before converting to the selected calendar date. Command conditions and property rules admit clock operands from ESM v37; command produces mappings admit them from v62. They do not apply to concepts, reactions or arbitrary context paths.',
     date: 'date of converts a DateTime command property or a clock operand to the selected calendar date. ESM v37 command conditions; property rules accept date of today or date of now, not date of a property.',
     of: 'date of converts to the selected calendar date after applying a clock offset (ESM v37).',
     calendar: 'ESM v37 command calendar: calendar "<IANA id>" or calendar from $context.timeZone or a member declared in the context block; other context paths remain refused. Selection order: command calendar, scenario zone, execution-context zone, application default. A property named calendar remains a property.',

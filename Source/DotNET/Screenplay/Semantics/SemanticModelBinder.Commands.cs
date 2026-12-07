@@ -255,6 +255,8 @@ public sealed partial class SemanticModelBinder
                 {
                     ContextExpressionSyntax context => BindOccurrence(context, target.Type),
                     IdentityExpressionSyntax identity => BindOccurrence(identity, target.Type),
+                    ClockOffsetExpressionSyntax or DateOfExpressionSyntax => BindClockMapping(mapping, commandProperties, target),
+                    PathExpressionSyntax clockPath when IsBareClock(clockPath, commandProperties) => BindClockMapping(mapping, commandProperties, target),
                     _ => BindExpression(mapping.Source, commandProperties, SemanticExpressionRootKind.Command, "produced event mapping", allowReadPaths: true)
                 };
                 if (source is not null)

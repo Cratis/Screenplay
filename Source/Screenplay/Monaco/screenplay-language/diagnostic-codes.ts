@@ -172,6 +172,7 @@ export const diagnosticCodes = {
     invalidSubjectModifierOrder: 'PLAY0595',
     // Supplied compiler diagnostics are preserved, even for checks only the C# tool can run.
     // See Documentation/screenplay/editor-diagnostics.md for the validation boundary.
+    clockMappingTypeMismatch: 'PLAY1181',
     conflictingScreenDataBinding: 'PLAY0530',
     screenDataQueryMismatch: 'PLAY0531',
     actionWithoutInputSurface: 'PLAY0532',

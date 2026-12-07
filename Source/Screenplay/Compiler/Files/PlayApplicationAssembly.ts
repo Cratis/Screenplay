@@ -11,6 +11,7 @@ import { validateConstraintProperties } from '../Parsing/ConstraintPropertyValid
 import { validateDependencyDeclarations } from '../Dependencies/DeclaredDependencyTargets';
 import { DeclaredDependencies } from '../Dependencies/DeclaredDependencies';
 import { validateInlineEvents } from '../Parsing/InlineEventValidator';
+import { validateClockMappings } from '../Parsing/ClockMappingValidator';
 import { LineReader } from '../Parsing/LineReader';
 import { CommandStreamCandidates } from '../Parsing/CommandStreamCandidates';
 import { validateEventSources } from '../Parsing/EventSourceValidator';
@@ -110,6 +111,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateInvocationMappings(merged.value, context);
     validatePublicEventUsage(merged.value, context);
     validateInlineEvents(merged.value, context);
+    validateClockMappings(merged.value, context);
     validateConstraintProperties(merged.value, context);
     validateResponses(effective, context, parsed.flatMap(document => document.inputUses));
     validateProjectionTargets(merged.value, context);

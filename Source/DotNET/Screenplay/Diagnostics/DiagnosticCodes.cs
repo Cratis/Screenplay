@@ -4753,4 +4753,8 @@ public static class DiagnosticCodes
 
     /// <summary>A table declares search more than once.</summary>
     public const string DuplicateTableSearch = "PLAY1180";
+
+    /// <summary>A clock mapping does not match the produced property's type.</summary>
+    [DiagnosticArgumentDefinitions("property:text;The mapped event property.", "clock:text;The authored clock form.", "expected:text;The required scalar primitive.")]
+    public const string ClockMappingTypeMismatch = "PLAY1181";
 }

@@ -163,3 +163,4 @@
 | [0171](0171-protected-read-refusals-omit-keys.md) | Protected-read refusals omit keys | accepted | none | 2026-11-24 | Sindre Wilting (delegated to the L0 coordinator) |
 | [0172](0172-a-model-declares-its-default-locale.md) | A model declares its default locale | proposed | none | 2026-12-05 | Pending - records the recommended outcome for Cratis/Screenplay#1408; a maintainer accepts or amends it |
 | [0173](0173-query-search-filters-esm-v61.md) | Query search filters in ESM v61 | accepted | none | 2026-12-07 | Cratis/Screenplay#1416 |
+| [0174](0174-a-clock-expression-is-a-produces-mapping-source.md) | A clock expression is a produces mapping source (ESM v62) | accepted | none | 2026-12-07 | Cratis/Screenplay#1419 |

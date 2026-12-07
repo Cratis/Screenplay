@@ -14,7 +14,8 @@ internal static partial class SemanticModelValidator
             Dictionary<SemanticId, SemanticProperty> targets,
             SemanticExpressionRootKind root,
             Dictionary<SemanticId, SemanticProperty> sources,
-            HashSet<SemanticId>? routedInputs = null)
+            HashSet<SemanticId>? routedInputs = null,
+            bool allowClock = false)
         {
             RequireObjects(mappings, nameof(mappings), "property mapping");
             var mapped = new HashSet<SemanticId>();
@@ -30,7 +31,7 @@ internal static partial class SemanticModelValidator
                     throw new InvalidSemanticContract($"Mapping target property '{mapping.TargetProperty}' is unresolved.");
                 }
 
-                ValidateMappingSource(mapping, target, root, sources, routedInputs?.Contains(target.Id) == true);
+                ValidateMappingSource(mapping, target, root, sources, routedInputs?.Contains(target.Id) == true, allowClock);
             }
         }
 
@@ -39,8 +40,15 @@ internal static partial class SemanticModelValidator
             SemanticProperty target,
             SemanticExpressionRootKind root,
             Dictionary<SemanticId, SemanticProperty> sources,
-            bool routeInput)
+            bool routeInput,
+            bool allowClock)
         {
+            if (allowClock && mapping.Source is SemanticClockExpression { Kind: SemanticExpressionKind.Clock } clock)
+            {
+                ValidateClockMapping(clock, target.Type);
+                return;
+            }
+
             if (mapping.Source is SemanticValueExpression { Kind: SemanticExpressionKind.Value } value)
             {
                 ValidateValue(value.Value, target.Type, "property mapping", routeInput);
@@ -53,6 +61,16 @@ internal static partial class SemanticModelValidator
                 return;
             }
             RequireCompatible(sourceType, target.Type, "property mapping");
+        }
+
+        void ValidateClockMapping(SemanticClockExpression clock, SemanticTypeReference target)
+        {
+            if (!_semanticVersion.IsAtLeast(SemanticVersion.V62)) throw new InvalidSemanticContract("Clock mappings require ESM v62 or later.");
+            RejectNull(clock.Operand, "clock operand");
+            ValidateClockOperand(clock.Operand);
+            ValidateTypeReference(clock.Type);
+            if (clock.Type != target || target.IsCollection || UnderlyingPrimitive(target) != Primitive(clock.Operand))
+                throw new InvalidSemanticContract("The clock mapping source must have the same Date or DateTime type as the scalar target.");
         }
 
         SemanticTypeReference? ResolveExpression(

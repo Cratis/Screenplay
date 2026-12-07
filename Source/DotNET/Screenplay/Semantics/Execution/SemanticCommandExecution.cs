@@ -74,6 +74,11 @@ internal sealed partial class SemanticCommandExecution(
     static bool NeedsCallerIdentity(SemanticProducedEvent produced) =>
         produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: not SemanticEventContextValueKind.Occurred });
 
+    static bool IsComputedMapping(SemanticExpression source) => source is SemanticEventContextExpression or SemanticClockExpression;
+
+    static bool NeedsMappingValidation(SemanticProducedEvent produced, ImmutableArray<SemanticPropertyValue>? handlerValues) =>
+        handlerValues is null && produced.Mappings.Any(mapping => IsComputedMapping(mapping.Source));
+
     SemanticRejected Contract(string message) =>
         new(world, SemanticRejectionCategory.Contract, null, message);
 
@@ -243,7 +248,7 @@ internal sealed partial class SemanticCommandExecution(
     SemanticValue Evaluate(SemanticExpression expression, SemanticCommandOccurrence? occurrence = null) =>
         expression is SemanticReadPathExpression read
             ? _reads[read.Read].GetValueOrDefault(read.PropertyId, SemanticValue.Null)
-            : SemanticEvaluator.Evaluate(expression, SemanticExpressionRootKind.Command, _commandValues, occurrence);
+            : SemanticEvaluator.Evaluate(expression, SemanticExpressionRootKind.Command, _commandValues, occurrence, clock: _clock);
 
     bool IsSkipped(SemanticProducedEvent produced) =>
         (produced.When is not null && !SemanticConditionEvaluator.Evaluate(produced.When, new(_commandValues, _dateTypes, Clock: _clock))) ||
@@ -277,15 +282,29 @@ internal sealed partial class SemanticCommandExecution(
             return Contract("A v2 allocated event source requires its declared scalar identity type.");
         }
 
-        var values = handlerValues ?? [.. produced.Mappings
-            .Select(mapping => new SemanticPropertyValue(mapping.TargetProperty, Evaluate(mapping.Source, request.Occurrence)))];
-        if (handlerValues is null && HasContextMapping(produced) && ValidateContextMappings(produced, values) is { } mappingRefusal)
+        if (MaterializeMappings(produced, handlerValues, out var values) is { } mappingRefusal)
         {
             return mappingRefusal;
         }
 
         _facts.Add(CreateFact(produced, destinationExpression, destination, values));
         return null;
+    }
+
+    SemanticRejected? MaterializeMappings(SemanticProducedEvent produced, ImmutableArray<SemanticPropertyValue>? handlerValues, out ImmutableArray<SemanticPropertyValue> values)
+    {
+        values = [];
+        try
+        {
+            values = handlerValues ?? [.. produced.Mappings
+                .Select(mapping => new SemanticPropertyValue(mapping.TargetProperty, Evaluate(mapping.Source, request.Occurrence)))];
+        }
+        catch (ArgumentOutOfRangeException) when (produced.Mappings.Any(mapping => mapping.Source is SemanticClockExpression))
+        {
+            return Contract("A clock mapping result is outside the supported date range.");
+        }
+
+        return NeedsMappingValidation(produced, handlerValues) ? ValidateContextMappings(produced, values) : null;
     }
 
     SemanticExecutionResult? RefuseOccurrence(SemanticProducedEvent produced)
@@ -307,11 +326,11 @@ internal sealed partial class SemanticCommandExecution(
             plan.Model.Application.Concepts.ToDictionary(concept => concept.Id),
             plan.Model.Application.Types.ToDictionary(type => type.Id));
         var properties = plan.Events[produced.EventContract].Properties.ToDictionary(property => property.Id);
-        foreach (var mapped in produced.Mappings.Zip(values).Where(pair => pair.First.Source is SemanticEventContextExpression))
+        foreach (var mapped in produced.Mappings.Zip(values).Where(pair => IsComputedMapping(pair.First.Source)))
         {
             try
             {
-                validator.Validate(mapped.Second.Value, properties[mapped.Second.TargetProperty].Type, "event occurrence mapping");
+                validator.Validate(mapped.Second.Value, properties[mapped.Second.TargetProperty].Type, mapped.First.Source is SemanticClockExpression ? "event clock mapping" : "event occurrence mapping");
             }
             catch (InvalidSemanticContract exception)
             {

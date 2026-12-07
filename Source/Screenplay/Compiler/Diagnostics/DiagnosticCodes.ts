@@ -797,4 +797,5 @@ export const DiagnosticCodes = {
     TableSearchFilterUnknown: 'PLAY1178',
     TableSearchQueryMismatch: 'PLAY1179',
     DuplicateTableSearch: 'PLAY1180',
+    ClockMappingTypeMismatch: 'PLAY1181',
 } as const;

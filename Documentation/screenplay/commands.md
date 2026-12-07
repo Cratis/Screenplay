@@ -736,6 +736,7 @@ The mapping is admitted when all of these hold: both concepts are over the same 
 | --- | --- | --- |
 | Command property | `= <propertyName>` | Direct copy from command |
 | Command context | `= $context.occurred` | Timestamp of the command |
+| Clock | `= today + 14 days`, `= now`, `= date of now` | Date or timestamp derived from the command occurrence (ESM v62) |
 | Tenant | `= $context.tenant` | The tenant the command executes for |
 | Calling identity | `= $context.causedBy.subject` | Subject of the identity that caused the command |
 | Causation | `= $context.causation.type` | What caused the command — a command, reactor, schedule |
@@ -747,6 +748,12 @@ The mapping is admitted when all of these hold: both concepts are over the same 
 | Expression | `= lines.sum(l => l.quantity * l.unitPrice)` | Computed value |
 
 Every `$context.` path names a member of the `CommandContext` an inline handler compiles against — see [Contexts](context.md). The ESM v2 `produces` subset is narrower: occurrence time and the three audit identity fields (`identity.id`/`causedBy.subject`, `name`, `userName`). Other entries above remain syntax-only for portable produces mappings and report `PLAY0268`. Explicit `for <command-identifier>` binds a typed state-change destination separately from event properties. When the event does not duplicate that identifier as a payload property, it selects ESM v2; historical v1 models that copy it into both places retain their canonical v1 bytes. Produced v2 facts carry the identity in event context even when the payload has no ID.
+
+#### Mapping a clock value
+
+A clock source is available on an event property assignment in a command's `produces` block (including inline event properties). It does not add a command input. Bare `today` and `now` still copy a command property if one has that name. `today` and `date of now` map to a scalar `Date`; `now` maps to a scalar `DateTime`. Offsets follow the [calendar rules](#calendar-and-clock-operands); `date of now + 2 hours` applies the duration before taking the local date. An incompatible target reports `PLAY1181`.
+
+Every mapping uses the same command occurrence as `$context.occurred`. The calendar resolves from the command, scenario, execution context or application, in that order. [Pin the occurrence in a specification](specifications.md#pinning-a-clock-mapped-value). For deadlines configurable by a user, see [provided values](context.md#provided-values) instead of baking a duration into a mapping.
 
 ### Where an event lands
 
@@ -978,6 +985,8 @@ The RequirementId and ESM payload do not change when a pending intent becomes at
 `implementation` and `hint` are contextual, not globally reserved property names. Intent authoring does not execute, confirm or regenerate code. Unconstrained or unresolved file/inline handlers retain `PLAY0800`; both pending and attached command-handler admission require consumers to explicitly admit v23. There is no lock, drift checker, confirmation or AI action in this slice. See [AST authoring](ast-authoring.md#handler-intent-edits) and [MCP inventory](mcp/reference.md#handler-intent-inventory).
 
 ## Calendar and clock operands
+
+[Command `produces` mappings](#mapping-a-clock-value) can use these operands starting in ESM v62.
 
 Decisions 0106, 0107 and 0132 admit application-root `time zone "Europe/Oslo"` (or
 `time zone configurable default "Europe/Oslo"`), command `calendar "Europe/Oslo"`

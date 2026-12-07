@@ -28,6 +28,7 @@ import { sourceContext } from './Parsing/SourceOptionsParser';
 import { parseExtensionContractDocument } from './Parsing/ExtensionContractParser';
 import { ExtensionContract } from './Syntax/ExtensionContract';
 import { validateInlineEvents } from './Parsing/InlineEventValidator';
+import { validateClockMappings } from './Parsing/ClockMappingValidator';
 import { validateOperations } from './Parsing/OperationValidator';
 import { validateInvocations } from './Parsing/InvocationValidator';
 import { validateInvocationMappings } from './Parsing/InvocationMappingValidator';
@@ -123,6 +124,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validatePurposes(value, context);
     validateSlicePlacements(value, context);
     validateInlineEvents(value, context);
+    validateClockMappings(value, context);
     validateConstraintProperties(value, context);
     validateOperations(value, context);
     validateInvocations(value, context);

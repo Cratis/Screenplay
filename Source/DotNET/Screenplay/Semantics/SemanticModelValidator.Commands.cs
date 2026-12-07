@@ -230,7 +230,7 @@ internal static partial class SemanticModelValidator
 
             ValidateEventDestination(produced, command, sources, possibleEvent);
 
-            WithDecisionReadPaths(() => ValidateMappings(produced.Mappings, Properties(eventContract.Properties), SemanticExpressionRootKind.Command, sources));
+            WithDecisionReadPaths(() => ValidateMappings(produced.Mappings, Properties(eventContract.Properties), SemanticExpressionRootKind.Command, sources, allowClock: !possibleEvent));
             var mapped = produced.Mappings.Select(_ => _.TargetProperty).ToHashSet();
             if (command.Handler is null && eventContract.Properties.Any(_ => !_.Type.IsOptional && !mapped.Contains(_.Id)))
             {

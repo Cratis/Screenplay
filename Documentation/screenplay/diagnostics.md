@@ -1974,6 +1974,7 @@ query SearchBooks => Book[]
 | `PLAY1178` | Error | Table search must name a matching filter, not an equality filter or a missing parameter. |
 | `PLAY1179` | Warning | The search binding names a different query from the one supplying the table's rows. |
 | `PLAY1180` | Error | A table can declare only one search binding. |
+| `PLAY1181` | Error | A clock mapping requires a compatible scalar `Date` or `DateTime` event property. A bare name may instead refer to a command property. |
 
 ## Application calendar and clock operands
 

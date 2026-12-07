@@ -222,6 +222,7 @@ internal static partial class ScreenplayValidator
         var eventDeclarations = slices.SelectMany(EventDeclarations.In).ToLookup(@event => @event.Name, StringComparer.Ordinal);
         var productionResolver = new AuthoringProductionResolver(application);
         InlineEventValidator.Validate(application, slices, context);
+        ClockMappingValidator.Validate(application, slices, productionResolver, context);
         foreach (var slice in slices)
         {
             ValidateEventGenerations(slice, context);

@@ -30,6 +30,8 @@ describe('when TextMate tokenizes clock operands', () => {
     it('should highlight clocks, conversions and duration units', () => {
         for (const [line, words] of [
             ['given clock "2026-10-29T23:30:00Z"', ['clock']],
+            ['dueBy = today + 14 days', ['today', 'days']],
+            ['dueBy Date = date of now', ['date', 'of', 'now']],
             ['require dueDate > today - 7 days', ['today', 'days']],
             ['require dueDate > date of now + 2 hours', ['date', 'of', 'now', 'hours']],
             ['require instant > now + 30 minutes', ['now', 'minutes']],

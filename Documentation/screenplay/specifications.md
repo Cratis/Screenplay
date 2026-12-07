@@ -563,7 +563,7 @@ specification ChasingAnOverdueInvoiceEveryMorning
 
 | Form | Means |
 | --- | --- |
-| `given clock "<instant>"` | The scenario happens at this instant. Everything mapped from `$context.occurred` takes this value, so an event property mapped from it can be asserted. At most once. |
+| `given clock "<instant>"` | The scenario happens at this instant. `$context.occurred` and command `produces` clock mappings use it. At most once. |
 | `when clock "<instant>"` | The clock reaches this instant, so every reaction scheduled with `every` or `at` that is due by then runs. |
 | `when trigger <Trigger>` | A declared or registered application trigger fires, carrying the values beneath it. A value the trigger does not carry is a warning (`PLAY0466`). |
 | `given capture <Capture>` | The last-seen record of a non-event capture's source for its typed key, so field changes and transitions have previous state to compare. Repeatable for different keys. |
@@ -606,6 +606,22 @@ The compiler's command-outcome check follows the event reactions, invoked comman
 In v6, projection arithmetic outside the reference numeric range returns `SemanticUnsupported`, not a contract rejection. The overflowing append contributes no fact or partial projection state, earlier accepted facts remain, and an overflowing command contributes none of its transaction. An unsupported result never satisfies `then error`.
 
 Default `Startup` and `Shutdown` signals carry no values. If a host registration overrides either with values or an unknown shape, semantic binding rejects its use until a typed trigger declaration supplies an admitted shape; a matching name alone does not make it an empty built-in.
+
+### Pinning a clock-mapped value
+
+If `BorrowBook` maps `dueDate = today + 14 days`, pin the occurrence and assert the derived date:
+
+```play
+specification BorrowingABook
+  given clock "2026-03-01T09:00:00Z"
+  when BorrowBook
+    for "00112233-4455-7677-8899-aabbccddeeff"
+    bookId = "first-edition"
+  then BookBorrowed
+    dueDate = "2026-03-15"
+```
+
+See the [complete clock mapping fixture](fixtures/clock-mapping.play). No `dueDate` is passed to the command.
 
 ## Redelivery specifications
 

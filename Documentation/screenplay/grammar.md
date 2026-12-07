@@ -1472,6 +1472,8 @@ ConditionOperand = ( Path | ClockOffset | DateOf ), CompOp, ( Value | ClockOffse
 ClockOffset    = ( "today" | "now" ), ( "+" | "-" ), Integer, ClockUnit ;
 ClockUnit      = "day" | "days" | "hour" | "hours" | "minute" | "minutes" ;
 DateOf         = "date", "of", ( Path | ClockOffset ) ;
+ClockOperand   = "today", [ ( "+" | "-" ), Integer, ( "day" | "days" ) ]
+               | [ "date", "of" ], "now", [ ( "+" | "-" ), Integer, ClockUnit ] ;
 (* Clock offsets and date-of are admitted in command conditions and validate
    comparison rules (ESM v37, decisions 0106/0107); elsewhere they report PLAY0268.
    Integer is nonnegative and at most 2147483647. Bare today/now remain paths;
@@ -1488,6 +1490,7 @@ PropertyMapping = [ "@" ], Ident, "=", MappingSource, NL
                 | [ "@" ], Ident, StructuredBlock ;
 
 MappingSource  = Ident                         (* command property   *)
+               | ClockOperand                  (* command produces event property only; ESM v62, PLAY1181, decision 0174 *)
                | ContextPath
                | IdentityPath
                | "$env.", Ident

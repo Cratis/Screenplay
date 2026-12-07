@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Specifications;
 
@@ -71,6 +72,26 @@ public sealed partial class SemanticModelBinder
             }
 
             return new(new(default, null) { Clock = new SemanticClockOperand(kind, offset.Amount, unit) { DateOf = dateOf } }, ClockPrimitive(kind, dateOf));
+        }
+
+        SemanticClockExpression? BindClockMapping(PropertyMappingSyntax mapping, Dictionary<string, SemanticProperty> properties, SemanticProperty target)
+        {
+            if (ClockMappingSource.Read(mapping.Source, properties.ContainsKey) is not { } source)
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A clock mapping accepts 'today', 'now', an offset of them, or 'date of' a 'now' operand.", mapping.Source.Location);
+                return null;
+            }
+
+            if (ClockOperandSide(source.Offset, source.DateOf) is not { } side) return null;
+            var subject = CommandValidationSubject(target.Name, target.Type);
+            if (subject.IsCollection || subject.Primitive != side.Primitive)
+            {
+                var mismatch = ClockMappingValidator.TypeMismatch(mapping, source);
+                Error(DiagnosticCodes.ClockMappingTypeMismatch, mismatch.Message, mismatch.Location, mismatch.Arguments);
+                return null;
+            }
+
+            return new(side.Operand.Clock!, target.Type);
         }
 
         // The clock binding of a condition the clock-free path declined, or null when it is not a clock comparison.

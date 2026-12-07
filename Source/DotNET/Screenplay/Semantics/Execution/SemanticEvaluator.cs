@@ -270,8 +270,10 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         SemanticExpressionRootKind expectedRoot,
         Dictionary<SemanticId, SemanticValue> values,
         SemanticCommandOccurrence? occurrence = null,
-        SemanticFact? cause = null) => expression switch
+        SemanticFact? cause = null,
+        SemanticClockContext? clock = null) => expression switch
         {
+            SemanticClockExpression expressionClock when clock is not null => clock.Value(expressionClock.Operand),
             SemanticEventContextExpression { Value: SemanticEventContextValueKind.EventSourceIdentity } when expectedRoot == SemanticExpressionRootKind.Event && cause is not null => cause.Destination,
             SemanticEventContextExpression context when occurrence is not null => context.Value switch
             {

@@ -284,6 +284,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>Gets language v61, with matching query filters.</summary>
     public static readonly LanguageVersion V61 = new(61, 0);
 
+    /// <summary>The language version that admits clock mapping sources.</summary>
+    public static readonly LanguageVersion V62 = new(62, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -590,6 +593,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>Gets semantic v61, with matching query filters.</summary>
     public static readonly SemanticVersion V61 = new(61, 0);
+
+    /// <summary>The semantic version that admits clock mapping sources.</summary>
+    public static readonly SemanticVersion V62 = new(62, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1410,7 +1416,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV61Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV62Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1423,7 +1429,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV61Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV62Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

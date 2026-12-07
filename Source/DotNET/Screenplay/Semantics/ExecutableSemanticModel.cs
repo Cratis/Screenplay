@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV61Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV62Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -161,6 +161,12 @@ internal static partial class SemanticModelValidator
         ValidateGenerationVersion(application, semanticVersion, assessmentYear);
         ValidateComplianceVersion(application, semanticVersion);
         ValidateQueryFilterVersion(application, semanticVersion);
+        ValidateFeatureVersion(
+            SemanticClockUsage.UsesMappings(application),
+            semanticVersion,
+            SemanticVersion.V62,
+            "An ESM v62 model must use a clock mapping source.",
+            "Clock mappings require ESM v62 or later.");
         ValidateEnumMemberNumbersVersion(application, semanticVersion);
         ValidateEventRoutesVersion(application, semanticVersion);
         ValidatePublicEventsVersion(application, semanticVersion);

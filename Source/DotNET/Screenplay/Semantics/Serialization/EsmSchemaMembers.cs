@@ -84,7 +84,7 @@ internal static class EsmSchemaMembers
         ["Validation"] = "property:s? kind:s operand:1? message:s? severity:s name:s requirementId:s clock:1",
         ["Constraint"] = "name:s kind:s scope:s targets:[] releasedBy:s[] ignoreCasing:b message:s?",
         ["ConstraintTarget"] = "eventContract:s properties:s[]",
-        ["Expression"] = "kind:s value:1 contextValue:s type:1 member:s read:s property:s root:s source:s target:s",
+        ["Expression"] = "kind:s value:1 contextValue:s type:1 member:s read:s property:s root:s source:s target:s clock:1",
         ["Value"] = "kind:s value:scalar properties:[] values:[]",
         ["PropertyValue"] = "targetProperty:s value:1",
         ["Requirement"] = "condition:1 message:s? severity:s",

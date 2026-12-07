@@ -561,6 +561,11 @@ export const clockOperandItems: CompletionEntry[] = [
     { label: 'date of now + hours', insertText: 'date of now + ${1:2} hours', documentation: 'Apply the duration before calendar date conversion (ESM v37).' },
 ];
 
+export const clockMappingItems: CompletionEntry[] = clockOperandItems.map(item => ({
+    ...item,
+    documentation: `ESM v62 command produces mapping source. Requires a scalar ${item.label.startsWith('now') ? 'DateTime' : 'Date'} target. Reads the command occurrence and calendar, not a command input.`,
+}));
+
 export const contextVariableItems: CompletionEntry[] = [
     ...identityProperties.map(property => ({
         label: `$identity.${property}${property === 'claims' ? '.' : ''}`,

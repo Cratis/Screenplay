@@ -358,8 +358,13 @@ static class ContractAdmission
         new("graph", Slice + Event + Graph, [Slice + Event + Graph + GraphProjection]),
         new("readmodel", Slice + Event + ReadModel + Projection + KeyedQuery, [Slice + ReadModel, CompositeReadModelKeys]),
         new("reducer", Slice + Event + ReadModel + KeyedQuery + "      reducer View => View\n        on Recorded\n          ```csharp\n          return context.State;\n          ```\n", [Slice + Event + ReadModel + "      reducer View => View\n        on Recorded\n"]),
-        new("matching query filter", Slice + "      readmodel Book\n        bookId String key\n        title String\n      query SearchBooks => Book[]\n        filter search String optional matching title contains search\n",
+        new(
+            "matching query filter",
+            Slice + "      readmodel Book\n        bookId String key\n        title String\n      query SearchBooks => Book[]\n        filter search String optional matching title contains search\n",
             Baseline: Slice + "      readmodel Book\n        bookId String key\n        title String\n      query SearchBooks => Book[]\n"),
+        new(
+            "clock mapping source",
+            Slice + "      command Borrow\n        id String identifier\n        produces Borrowed\n          for id\n          dueBy = today + 14 days\n      event Borrowed\n        dueBy Date\n"),
         new("screen", Slice + "      screen Screen\n", [Slice + "      screen Screen\n        description \"Screen intent\"\n"]),
         new(
             "specification",
