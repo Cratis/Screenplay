@@ -30,6 +30,6 @@ public class when_refusing_command_reads_by_parts : given.a_flat_key_model
         result.Value.ShouldBeNull();
         var errors = result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
         errors.Select(diagnostic => diagnostic.Code).ShouldContainOnly(expected);
-        if (protect && identifier) errors.Single().Message.ShouldContain("ByParts");
+        if (protect && identifier) errors.Single().Arguments["reason"].ShouldEqual(DiagnosticArgument.Keyword("by-parts"));
     }
 }

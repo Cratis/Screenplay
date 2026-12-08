@@ -54,8 +54,8 @@ public class when_only_command_reads_are_admissible : Specification
         var result = WorkspaceDiagnosticRepairs.ProposeRepair(workspace, DiagnosticCodes.LegacyCommandReadsRepairAvailable, subject, given.legacy_command_reads.Request(workspace));
         result.Accepted.ShouldBeFalse();
         result.Conflicts.Single().Message.ShouldContain("PLAY0781");
-        result.Conflicts.Single().Message.ShouldContain("NoRemoval");
-        result.Conflicts.Single().Message.ShouldNotContain("scoped to");
+        result.Conflicts.Single().Message.ShouldContain("no-removal");
+        result.Conflicts.Single().Message.ShouldNotContain("PLAY0268");
         index.RepairableDiagnostics.SelectMany(diagnostic => WorkspaceDiagnosticRepairs.Find(index, workspace.Revision, diagnostic)).ShouldBeEmpty();
     }
 

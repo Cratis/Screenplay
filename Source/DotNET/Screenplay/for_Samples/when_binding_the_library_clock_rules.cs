@@ -48,7 +48,11 @@ public class when_binding_the_library_clock_rules : Semantics.for_SemanticModelB
     [Fact] void should_report_legacy_borrowing_reads() => _legacy.ShouldContain(diagnostic => diagnostic.Code == "PLAY0271" && diagnostic.Message.Contains("Command 'BorrowBook' reads 'CatalogEntry'", StringComparison.Ordinal));
     [Fact] void should_refuse_the_legacy_available_path() => _legacy.ShouldContain(diagnostic => diagnostic.Code == "PLAY0268" && diagnostic.Message.Contains("book.available", StringComparison.Ordinal));
     [Fact] void should_not_report_protected_admission_without_the_preamble() => _legacy.Any(diagnostic => diagnostic.Code == "PLAY0781").ShouldBeFalse();
-    [Fact] void should_report_no_removal_after_opting_into_protected_reads() => _protected.ShouldContain(diagnostic => diagnostic.Code == "PLAY0781" && diagnostic.Message.Contains("NoRemoval", StringComparison.Ordinal) && diagnostic.Message.Contains("CatalogEntry", StringComparison.Ordinal));
+    [Fact]
+    void should_report_no_removal_after_opting_into_protected_reads() => _protected.ShouldContain(diagnostic =>
+        diagnostic.Code == DiagnosticCodes.UnprotectableDecisionRead &&
+        diagnostic.Arguments["readModel"] == DiagnosticArgument.Declaration("readmodel", ["Lending", "Catalog", "BookCatalog", "CatalogEntry"]) &&
+        diagnostic.Arguments["reason"] == DiagnosticArgument.Keyword("no-removal"));
     [Fact] void should_round_trip_the_sample() => SyntaxJson.Serialize(_restored).GetRawText().ShouldEqual(SyntaxJson.Serialize(_application).GetRawText());
 
     // Bind the sample's clock rule and fixtures independently of its legacy reads; never execute this excerpt.

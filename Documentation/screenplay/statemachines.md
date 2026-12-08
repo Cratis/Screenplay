@@ -96,7 +96,7 @@ specification AReturnWithoutAReasonIsIgnored
   then is Paid
 ```
 
-Here, `ParcelReturned` has an empty reason, so it does not move the paid order to Refunded. The reference evaluator replays the facts, updates the followed read model after each one and applies the transition rule above. `screenplay test` runs these specifications with the others.
+Here, `ParcelReturned` has an empty reason, so it does not move the paid order to Refunded. The reference evaluator replays the facts, updates the followed read model after each one and applies the transition rule above. `screenplay specs` runs these specifications with the others.
 
 ## Checks
 

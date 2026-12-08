@@ -27,7 +27,7 @@ An order is placed, picked, shipped and delivered. Every screen fills one of the
 
 ```bash
 screenplay --warnaserror Samples/Orders
-screenplay test Samples/Orders
+screenplay specs Samples/Orders
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Orders
 ```

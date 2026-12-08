@@ -22,7 +22,7 @@ Catalog/
 
 ```bash
 screenplay --warnaserror Samples/Catalog
-screenplay test Samples/Catalog
+screenplay specs Samples/Catalog
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Catalog
 ```

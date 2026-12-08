@@ -32,4 +32,29 @@ public static class SemanticDecisionReadRefusalKeywords
         SemanticDecisionReadRefusal.CollectionKey => "collection-key",
         _ => throw new InvalidSemanticContract($"Decision read refusal '{refusal}' has no published keyword.")
     };
+
+    /// <summary>
+    /// Gets the meaning of a refusal reason followed by the documented fix, as quoted in the PLAY0781 message.
+    /// </summary>
+    /// <param name="refusal">The <see cref="SemanticDecisionReadRefusal"/> to explain.</param>
+    /// <returns>The meaning and the fix, taken from the PLAY0781 reason table in the diagnostics documentation.</returns>
+    /// <exception cref="InvalidSemanticContract">Thrown when the refusal has no published remedy.</exception>
+    public static string Remedy(this SemanticDecisionReadRefusal refusal) => refusal switch
+    {
+        SemanticDecisionReadRefusal.Reducer => "A reducer builds the view. Build the view with a projection, or read a different view.",
+        SemanticDecisionReadRefusal.Join => "The projection joins, including a removal join. Fill the view from the events of its own instance only; remove 'join' and 'remove via join'.",
+        SemanticDecisionReadRefusal.Children => "The projection has children or nested scopes. Read a flat view; keep the nested shape in a separate read model.",
+        SemanticDecisionReadRefusal.OpenSubscription => "The projection declares 'every' or 'all'. Replace it with explicit 'from <Event>' subscriptions.",
+        SemanticDecisionReadRefusal.PayloadKey => "An instance is routed by event payload instead of event-source identity. Key the view by '$eventSourceId'.",
+        SemanticDecisionReadRefusal.ByParts => "The lookup or projection uses composite key parts. Use one single-part key.",
+        SemanticDecisionReadRefusal.NoRemoval => "No removal event is declared for the view. Add 'remove with <Event>'.",
+        SemanticDecisionReadRefusal.EmptyHandledSet => "The view handles no finite, nonempty set of events. Declare at least one 'from <Event>'.",
+        SemanticDecisionReadRefusal.NamedSourceOrStream => "The projection or a handled event is routed through a named source, stream or sequence, or the reading command declares its own 'stream' route. Remove the routing, and the command's own 'stream' route, so events reach the view by event-source identity.",
+        SemanticDecisionReadRefusal.Singleton => "The view has no event-source instance key. Give the view a 'key' property.",
+        SemanticDecisionReadRefusal.KeyType => "The lookup key is not text or a canonical UUID identity, does not match the command input, or the view's own key is optional or a collection. Use a 'String', a String concept or a canonical 'Uuid' key of a compatible type.",
+        SemanticDecisionReadRefusal.GeneratedKey => "The key is generated after reads must run. Take the key as a caller-supplied input, not a 'generated' one.",
+        SemanticDecisionReadRefusal.OptionalKey => "The lookup key is optional. Make the key required.",
+        SemanticDecisionReadRefusal.CollectionKey => "The lookup key is a collection. Use a scalar key.",
+        _ => throw new InvalidSemanticContract($"Decision read refusal '{refusal}' has no published remedy.")
+    };
 }

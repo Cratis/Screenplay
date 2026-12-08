@@ -31,7 +31,7 @@ Projects hold tasks and tasks move from to do to done. Every screen fills one of
 
 ```bash
 screenplay --warnaserror Samples/Projects
-screenplay test Samples/Projects
+screenplay specs Samples/Projects
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Projects
 ```

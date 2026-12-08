@@ -48,6 +48,6 @@ public class with_routes_and_protected_reads : given.a_possible_events_binder
     static void Refusal(CompilationResult<SemanticCompilation> result)
     {
         result.Success.ShouldBeFalse();
-        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnprotectableDecisionRead && diagnostic.Message.Contains(nameof(SemanticDecisionReadRefusal.NamedSourceOrStream), StringComparison.Ordinal));
+        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnprotectableDecisionRead && diagnostic.Message.Contains("(named-source-or-stream):", StringComparison.Ordinal));
     }
 }

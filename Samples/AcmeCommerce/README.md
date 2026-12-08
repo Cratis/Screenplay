@@ -16,7 +16,7 @@ here, in text. Nothing lives only in Studio (rule REN2).
 
 ```bash
 screenplay --warnaserror Samples/AcmeCommerce      # the whole application: 0 errors, 0 warnings
-screenplay test Samples/AcmeCommerce               # every specification
+screenplay specs Samples/AcmeCommerce               # every specification
 ```
 
 ## Layout

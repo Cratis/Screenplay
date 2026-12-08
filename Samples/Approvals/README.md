@@ -30,7 +30,7 @@ Approvals/
 
 ```bash
 screenplay --warnaserror Samples/Approvals
-screenplay test Samples/Approvals
+screenplay specs Samples/Approvals
 ```
 
 The blueprint itself is documented in

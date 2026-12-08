@@ -89,38 +89,26 @@ internal sealed partial class McpWorkspaces
 
         Root.Verify(workspace);
         var index = McpWorkspaceAnalysis.For(workspace).Syntax;
-        (ImmutableArray<WorkspaceAstOperation> Nodes, ImmutableArray<WorkspaceOperation> Documents) edits = ([], []);
-        if (layout)
-        {
-            edits = LayoutOperations(workspace, index, McpJson.OptionalString(arguments, "layout") ?? "slice");
-        }
-        else if (!source)
-        {
-            edits = (McpAstOperations.Read(arguments, index), McpAstOperations.Documents(arguments));
-        }
-
         if (source)
         {
-            var parsed = McpSourceDocuments.Parse(workspace, McpSourceDocuments.Read(arguments));
-            if (parsed.Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
-            {
-                return McpJson.ToolResult(new { success = false, failureKind = "SourceParseFailed", authoringDiagnostics = parsed.Diagnostics }, true);
-            }
-
-            edits.Documents = parsed.Documents;
+            return ProposeSourceDocuments(workspace, request, McpSourceDocuments.Read(arguments), arguments);
         }
-        request = request with
-        {
-            Operations = edits.Nodes,
-            Documents = edits.Documents,
-            SemanticRenames = McpIdentityChanges.SemanticRenames(arguments),
-            EventRenames = McpIdentityChanges.EventRenames(arguments),
-            RetiredSemanticAddresses = McpIdentityChanges.RetiredSemanticAddresses(arguments),
-            RetiredEventAddresses = McpIdentityChanges.RetiredEventAddresses(arguments)
-        };
-        var result = WithExactSourceGuidance(workspace.ProposeAuthoring(request), request.Formatting, source);
+
+        var edits = layout
+            ? LayoutOperations(workspace, index, McpJson.OptionalString(arguments, "layout") ?? "slice")
+            : (McpAstOperations.Read(arguments, index), McpAstOperations.Documents(arguments));
+        request = WithIdentityChanges(request with { Operations = edits.Item1, Documents = edits.Item2 }, arguments);
+        var result = workspace.ProposeAuthoring(request);
         return result.Accepted ? Store(new McpAuthoringProposal(workspace, result, request.Validation, request.ReferencePolicy), arguments, layout) : Rejected(result);
     }
+
+    static WorkspaceAuthoringRequest WithIdentityChanges(WorkspaceAuthoringRequest request, JsonElement arguments) => request with
+    {
+        SemanticRenames = McpIdentityChanges.SemanticRenames(arguments),
+        EventRenames = McpIdentityChanges.EventRenames(arguments),
+        RetiredSemanticAddresses = McpIdentityChanges.RetiredSemanticAddresses(arguments),
+        RetiredEventAddresses = McpIdentityChanges.RetiredEventAddresses(arguments)
+    };
 
     static object Rejected(WorkspaceAuthoringResult result)
     {
@@ -204,4 +192,28 @@ internal sealed partial class McpWorkspaces
                 ? conflict with { Message = $"{conflict.Message} Use PreserveExactSource to keep the supplied source text." }
                 : conflict)]
         };
+
+    object ProposeSourceDocuments(
+        ScreenplayWorkspace workspace,
+        WorkspaceAuthoringRequest request,
+        ImmutableArray<WorkspaceOperation> documents,
+        JsonElement arguments,
+        Func<ScreenplayWorkspace, object?>? refuseCandidate = null)
+    {
+        var parsed = McpSourceDocuments.Parse(workspace, documents);
+        if (parsed.Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+        {
+            return McpJson.ToolResult(new { success = false, failureKind = "SourceParseFailed", authoringDiagnostics = parsed.Diagnostics }, true);
+        }
+
+        request = WithIdentityChanges(request with { Documents = parsed.Documents }, arguments);
+        var result = WithExactSourceGuidance(workspace.ProposeAuthoring(request), request.Formatting, source: true);
+        if (!result.Accepted)
+        {
+            return Rejected(result);
+        }
+
+        var proposal = new McpAuthoringProposal(workspace, result, request.Validation, request.ReferencePolicy);
+        return refuseCandidate?.Invoke(proposal.Workspace) ?? Store(proposal, arguments);
+    }
 }

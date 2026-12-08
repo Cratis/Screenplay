@@ -31,7 +31,7 @@ Employees sit in an org chart, ask for time off and are onboarded when they join
 
 ```bash
 screenplay --warnaserror Samples/Hr
-screenplay test Samples/Hr
+screenplay specs Samples/Hr
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Hr
 ```

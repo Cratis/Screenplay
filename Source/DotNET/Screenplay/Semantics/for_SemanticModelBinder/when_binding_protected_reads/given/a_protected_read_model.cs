@@ -79,7 +79,7 @@ public class a_protected_read_model : for_SemanticModelBinder.given.a_semantic_b
     protected static void Refusal(CompilationResult<SemanticCompilation> result, SemanticDecisionReadRefusal reason)
     {
         result.Success.ShouldBeFalse();
-        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == Diagnostics.DiagnosticCodes.UnprotectableDecisionRead && diagnostic.Message.Contains(reason.ToString(), StringComparison.Ordinal));
+        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == Diagnostics.DiagnosticCodes.UnprotectableDecisionRead && diagnostic.Message.Contains($"({reason.Keyword()}):", StringComparison.Ordinal));
     }
 
     protected static SemanticCommand Command(ExecutableSemanticModel model) =>

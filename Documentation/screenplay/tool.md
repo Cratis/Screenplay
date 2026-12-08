@@ -481,12 +481,12 @@ Impact uses the same explicit source-reference index as MCP `dependencies`. It d
 Run scenarios without rendering an application or starting services:
 
 ```bash
-screenplay test path/to/screenplays
-screenplay test path/to/screenplays --verbose
-screenplay test path/to/invoicing.play --filter Billing.Invoices.Send.SendingAnInvoice --format json
+screenplay specs path/to/screenplays
+screenplay specs path/to/screenplays --verbose
+screenplay specs path/to/invoicing.play --filter Billing.Invoices.Send.SendingAnInvoice --format json
 ```
 
-`PATH` defaults to the current directory. The run includes the specifications written inside [state machines](statemachines.md) and [workflows](workflows.md), addressed `<Name>.<Specification>`, and the [graph](graphs.md) specifications of a slice, addressed `<Slice>.<Specification>`. A folder is one application; a file includes only that file and its imports, not unimported siblings. `--filter` takes one exact, case-sensitive dotted specification address (module, nested features, slice, specification). A table address selects every named case; a derived `<Specification>_<Case>` address selects one case. Unknown selections are usage errors, not empty passes. Without a filter, every discovered specification is selected. `--format` defaults to `text`; `json` writes one camel-case JSON report to stdout.
+`PATH` defaults to the current directory. `screenplay test` is an alias for `screenplay specs` with the same arguments, report and exit codes. The run includes the specifications written inside [state machines](statemachines.md) and [workflows](workflows.md), addressed `<Name>.<Specification>`, and the [graph](graphs.md) specifications of a slice, addressed `<Slice>.<Specification>`. A folder is one application; a file includes only that file and its imports, not unimported siblings. `--filter` takes one exact, case-sensitive dotted specification address (module, nested features, slice, specification). A table address selects every named case; a derived `<Specification>_<Case>` address selects one case. Unknown selections are usage errors, not empty passes. Without a filter, every discovered specification is selected. `--format` defaults to `text`; `json` writes one camel-case JSON report to stdout.
 
 When `PATH` is a folder holding `.screenplay/identities.json`, the printed semantic ids are the persisted identities the MCP server uses, so they survive renames made through MCP or `screenplay rename`. A single file, a folder without identities, and a folder whose sources no longer match its identity file (a hand edit or file rename) run with ids derived from addresses instead; a specification run never refuses because of identity state. Any printed semantic id is also accepted by `--filter`.
 
@@ -604,7 +604,7 @@ A `provide` declaration is addressed by the module, feature or slice it is decla
 
 The address is the dotted path to the declaration, and the folder defaults to the current directory. Pass `--kind` (`Command`, `EventContract`, `ReadModel`, ...) when the address names more than one declaration. The rename repairs references across files, keeps the declaration's semantic identity, pins a renamed event's stored type name with `id`, and writes `.screenplay/identities.json` exactly as an MCP apply does, creating it on the first rename. It exits `0` when renamed, `1` when the rename was refused and `2` when it could not run.
 
-`test`, `export`, `diff` and `rename` open a folder the way the MCP server does: with `.screenplay/identities.json` when it is present, so the CLI and MCP report the same identities for the same model. `export` and `diff` refuse a folder whose sources no longer match its identity file (`IdentityReconciliationRequired`, `IdentityMappingConflict`) rather than inventing new identities; restore the previous names, then rename through `screenplay rename` or MCP.
+`specs`, `export`, `diff` and `rename` open a folder the way the MCP server does: with `.screenplay/identities.json` when it is present, so the CLI and MCP report the same identities for the same model. `export` and `diff` refuse a folder whose sources no longer match its identity file (`IdentityReconciliationRequired`, `IdentityMappingConflict`) rather than inventing new identities; restore the previous names, then rename through `screenplay rename` or MCP.
 
 ## Export the language and tool contract
 
