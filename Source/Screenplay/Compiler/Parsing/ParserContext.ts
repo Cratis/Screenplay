@@ -3,6 +3,7 @@
 
 import { DiagnosticArgument } from '../Diagnostics/DiagnosticArgument';
 import { Diagnostic } from '../Diagnostics/Diagnostic';
+import { guidanceFor } from '../Diagnostics/DiagnosticGuidance';
 import { CommandStreamCandidates } from './CommandStreamCandidates';
 import { SourceLocation, sourceLocation } from '../Diagnostics/SourceLocation';
 import { PropertySyntax } from '../Syntax/Declarations';
@@ -68,15 +69,20 @@ export class ParserContext {
     }
 
     information(code: string, message: string, location: SourceLocation, arguments_: Readonly<Record<string, DiagnosticArgument>> = {}): void {
-        this.#diagnostics.push({ severity: 'information', code, message, location, arguments: arguments_ });
+        this.report({ severity: 'information', code, message, location, arguments: arguments_ });
     }
 
     error(code: string, message: string, location: SourceLocation, arguments_: Readonly<Record<string, DiagnosticArgument>> = {}): void {
-        this.#diagnostics.push({ severity: 'error', code, message, location, arguments: arguments_ });
+        this.report({ severity: 'error', code, message, location, arguments: arguments_ });
     }
 
     warning(code: string, message: string, location: SourceLocation, arguments_: Readonly<Record<string, DiagnosticArgument>> = {}): void {
-        this.#diagnostics.push({ severity: 'warning', code, message, location, arguments: arguments_ });
+        this.report({ severity: 'warning', code, message, location, arguments: arguments_ });
+    }
+
+    private report(diagnostic: Diagnostic): void {
+        const guidance = guidanceFor(diagnostic.code);
+        this.#diagnostics.push(guidance === undefined ? diagnostic : { ...diagnostic, guidance });
     }
 
     // Withdraws the diagnostics of a code reported at a location, once a later check knows the report was premature.

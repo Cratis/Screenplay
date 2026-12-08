@@ -50,9 +50,10 @@ describe('when validating read-model member types in VS Code', () => {
     it('should expose the native local error at the member', () => {
         refresh(source);
         const diagnostics = editor.diagnostics.filter(diagnostic => diagnostic.range.start.line === 4);
-        diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity, diagnostic.message, diagnostic.range.start.character]).should.deep.equal([
-            ['PLAY0273', vscode.DiagnosticSeverity.Error, message, 14],
+        diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity, diagnostic.range.start.character]).should.deep.equal([
+            ['PLAY0273', vscode.DiagnosticSeverity.Error, 14],
         ]);
+        diagnostics[0].message.should.contain('Example: returned Bool').and.contain('Hint: Primitive types');
     });
     it('should not reject an undeclared member type', () => {
         refresh(source.split('\n').slice(0, 5).join('\n'));
@@ -74,7 +75,9 @@ describe('when validating read-model member types in VS Code', () => {
             ['PLAY0273', 'error', message, { line: 5, column: 15, path: 'model.play' }],
         ]);
         refresh(source, application);
-        editor.diagnostics.filter(diagnostic => diagnostic.range.start.line === 4).map(diagnostic => [diagnostic.code, diagnostic.message]).should.deep.equal([['PLAY0273', message]]);
+        const diagnostics = editor.diagnostics.filter(diagnostic => diagnostic.range.start.line === 4);
+        diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0273']);
+        diagnostics[0].message.should.contain('Example: returned Bool');
     });
     it('should resolve reusable types from the assembled workspace', () => {
         const application = new WorkspaceApplication();

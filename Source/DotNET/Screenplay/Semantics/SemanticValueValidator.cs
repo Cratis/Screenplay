@@ -71,6 +71,13 @@ sealed class SemanticValueValidator(
 
     public void ValidateVariant(SemanticValue value) => ValidateVariant(value, 0);
 
+    public string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(type,
+        id => concepts.GetValueOrDefault(id)?.Name, id => types.GetValueOrDefault(id)?.Name);
+
+    public string EventSourceTypeRequirement(SemanticTypeReference? requiredType) => requiredType is null
+        ? "A specification event source must have the required scalar destination type."
+        : $"A specification event source must be a single '{DescribeType(requiredType)}' value; write 'for' with one value of that type.";
+
     public SemanticTypeReference? TypeOf(SemanticValue value)
     {
         ValidateVariant(value);
@@ -142,7 +149,9 @@ sealed class SemanticValueValidator(
         };
         if (!compatible)
         {
-            throw new InvalidSemanticContract($"A {description} is incompatible with its target type.");
+            throw new InvalidSemanticContract(description == "specification event source"
+                ? EventSourceTypeRequirement(target)
+                : $"A {description} is incompatible with its target type.");
         }
 
         if (target.Kind == SemanticTypeReferenceKind.Concept &&

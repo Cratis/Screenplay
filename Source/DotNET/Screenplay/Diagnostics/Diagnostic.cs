@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json.Serialization;
+
 namespace Cratis.Screenplay.Diagnostics;
 
 /// <summary>
@@ -20,6 +22,12 @@ public record Diagnostic(DiagnosticSeverity Severity, string Code, string Messag
     /// Gets the named, typed subjects declared by this diagnostic's code.
     /// </summary>
     public DiagnosticArguments Arguments { get; init; } = DiagnosticArguments.Empty;
+
+    /// <summary>
+    /// Gets the valid form or hint published for this diagnostic code, when available.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DiagnosticGuidance? Guidance => DiagnosticGuidance.For(Code);
 
     /// <summary>
     /// Creates an error with declared subjects.

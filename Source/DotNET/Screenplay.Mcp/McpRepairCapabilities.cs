@@ -7,7 +7,7 @@ namespace Cratis.Screenplay.Mcp;
 
 static class McpRepairCapabilities
 {
-    static readonly string[] _actions = ["PLAY0166", "PLAY0469", "PLAY0478", "PLAY0516", "PLAY0563", "PLAY0564", "PLAY0614", "PLAY0653", "PLAY0661", "PLAY0664", "PLAY0683", "PLAY0684", "PLAY0688", "PLAY0701", "PLAY0786", "PLAY0787", "PLAY0824", "PLAY0825"];
+    static readonly string[] _actions = ["PLAY0008", "PLAY0165", "PLAY0166", "PLAY0273", "PLAY0469", "PLAY0478", "PLAY0516", "PLAY0563", "PLAY0564", "PLAY0614", "PLAY0653", "PLAY0661", "PLAY0664", "PLAY0683", "PLAY0684", "PLAY0688", "PLAY0701", "PLAY0786", "PLAY0787", "PLAY0824", "PLAY0825"];
 
     internal static object Read() => McpJson.ToolResult(new
     {

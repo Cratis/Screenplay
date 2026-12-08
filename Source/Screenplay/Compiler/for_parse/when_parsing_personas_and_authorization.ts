@@ -33,7 +33,7 @@ describe('when parsing personas and authorization', () => {
             '      command Register',
             '        authorize (IsAccountant or IsClerk) CanManageInvoice',
             '        authorize IsAuditor',
-            '        invoiceId Guid',
+            '        invoiceId Uuid',
             '    slice StateView Invoices',
             '      query AllInvoices => Invoice[]',
             '        authorize IsAccountant',

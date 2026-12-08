@@ -239,6 +239,8 @@ canonical names. Notes are null when not evaluated. A refused gate has `gate: nu
 rather than a misleading partial effective gate; its refusal includes kind, path,
 line, column and reason.
 
+Diagnostics with [guidance](diagnostics.md#valid-forms) include a `guidance` object with `example`, `hint`, or both. Text output prints the example or hint beneath the first diagnostic for each code; repeated diagnostics still retain their own locations.
+
 Malformed JSON, duplicate members, unknown keys, unknown check names and wrong
 types refuse with `Invalid`. A directory, symlink/reparse point or unreadable file
 at the gate path refuses with `Unreadable`. The tool never treats these as a missing

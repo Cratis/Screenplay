@@ -57,7 +57,7 @@ internal static partial class SemanticModelValidator
         {
             if (source.Type.IsCollection || source.Type.IsOptional || (requiredType is not null && source.Type != requiredType))
             {
-                throw new InvalidSemanticContract("A specification event source must have the required scalar destination type.");
+                throw new InvalidSemanticContract(_valueValidator.EventSourceTypeRequirement(requiredType));
             }
 
             ValidateValue(source.Value, source.Type, "specification event source");

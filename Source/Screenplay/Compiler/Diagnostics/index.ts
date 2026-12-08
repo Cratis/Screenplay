@@ -6,3 +6,5 @@ export * from './Diagnostic';
 export * from './DiagnosticArgument';
 export * from './DiagnosticArgumentKind';
 export * from './DiagnosticCodes';
+export * from './DiagnosticGuidance';
+export * from './NameSuggestions';

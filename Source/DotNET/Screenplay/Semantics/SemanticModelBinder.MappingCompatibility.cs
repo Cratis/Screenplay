@@ -39,26 +39,8 @@ public sealed partial class SemanticModelBinder
 
         string Article(SemanticTypeReference type) => type.IsOptional ? "an optional" : "a required";
 
-        string DescribeType(SemanticTypeReference type)
-        {
-            var name = type.Kind switch
-            {
-                SemanticTypeReferenceKind.Concept => _concepts.FirstOrDefault(entry => entry.Value.Id == type.Target).Key,
-                SemanticTypeReferenceKind.CompositeType => _types.FirstOrDefault(entry => entry.Value.Id == type.Target).Key,
-                _ => type.Primitive switch
-                {
-                    SemanticPrimitiveType.Uuid => "Uuid",
-                    SemanticPrimitiveType.Text => "String",
-                    SemanticPrimitiveType.WholeNumber => "Int",
-                    SemanticPrimitiveType.DecimalNumber => "Decimal",
-                    SemanticPrimitiveType.Boolean => "Bool",
-                    SemanticPrimitiveType.Date => "Date",
-                    SemanticPrimitiveType.DateTime => "DateTime",
-                    _ => type.Primitive.ToString()
-                }
-            };
-
-            return type.IsCollection ? $"{name}[]" : name ?? "unknown";
-        }
+        string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(type,
+            id => _concepts.FirstOrDefault(entry => entry.Value.Id == id).Key,
+            id => _types.FirstOrDefault(entry => entry.Value.Id == id).Key);
     }
 }

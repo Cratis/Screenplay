@@ -27,7 +27,7 @@ internal static partial class ScreenplayParser
 
         if (type != "Enum" && !ConceptSyntax.PrimitiveTypes.Contains(type))
         {
-            context.Error(DiagnosticCodes.UnknownPrimitiveType, $"Unknown primitive type '{type}' - expected {string.Join(", ", ConceptSyntax.PrimitiveTypes)} or Enum", line.Location);
+            context.Error(DiagnosticCodes.UnknownPrimitiveType, $"Unknown primitive type '{type}' - expected {string.Join(", ", ConceptSyntax.PrimitiveTypes)} or Enum{NameSuggestions.Suffix(type, ConceptSyntax.PrimitiveTypes)}", line.Location);
         }
 
         var body = new ConceptBodyState(name, type, attributes);

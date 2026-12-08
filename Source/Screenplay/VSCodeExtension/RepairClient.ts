@@ -182,7 +182,8 @@ export class RepairClient {
 }
 
 export const pinnedRepairs = ['PLAY0166', 'PLAY0478'];
-const unpinnedRepairs = ['PLAY0469', 'PLAY0516', 'PLAY0661', 'PLAY0664'];
+export const suggestedTypeRepairs = ['PLAY0008', 'PLAY0165', 'PLAY0273'];
+const unpinnedRepairs = [...suggestedTypeRepairs, 'PLAY0469', 'PLAY0516', 'PLAY0661', 'PLAY0664'];
 
 // The code's advertised contract must be exactly what the editor implements; anything else is not offered.
 function acceptsAdvertisedAction(action: Record<string, unknown>, pinned: boolean): boolean {

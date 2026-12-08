@@ -5847,6 +5847,94 @@
         {"name": "matching filter comparison is scoped to its argument", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        bookId String key", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains \"x\""], "diagnostics": ["PLAY1177@8"], "severities": ["error"], "validate": true},
         {"name": "search binding needs a matching filter", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter title String optional", "      screen Books", "        data Book[] via query SearchBooks", "        table Book", "          search sets SearchBooks.title"], "diagnostics": ["PLAY1178@11"], "severities": ["error"], "validate": true},
         {"name": "search binding targets the query supplying the rows", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains search", "      query AllBooks => Book[]", "      screen Books", "        data Book[] via query AllBooks", "        table Book", "          search sets SearchBooks.search"], "diagnostics": ["PLAY1179@12"], "severities": ["warning"], "validate": true},
-        {"name": "only one search binding per table", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains search", "      screen Books", "        data Book[] via query SearchBooks", "        table Book", "          search sets SearchBooks.search", "          search sets SearchBooks.search"], "diagnostics": ["PLAY1180@12"], "severities": ["error"]}
+        {"name": "only one search binding per table", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains search", "      screen Books", "        data Book[] via query SearchBooks", "        table Book", "          search sets SearchBooks.search", "          search sets SearchBooks.search"], "diagnostics": ["PLAY1180@12"], "severities": ["error"]},
+    {
+      "name": "unknown concept primitive suggests its alias",
+      "source": [
+        "concept Flag : Boolean"
+      ],
+      "diagnostics": [
+        "PLAY0008@1"
+      ],
+      "messages": [
+        "Unknown primitive type 'Boolean' - expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum; did you mean 'Bool'?"
+      ],
+      "arguments": [
+        {}
+      ],
+      "severities": [
+        "error"
+      ]
+    },
+    {
+      "name": "unknown read model member type suggests its alias",
+      "validate": true,
+      "source": [
+        "module Library",
+        "  feature Loans",
+        "    slice StateView Viewing",
+        "      readmodel LoanView",
+        "        returned Boolean"
+      ],
+      "diagnostics": [
+        "PLAY0273@5"
+      ],
+      "messages": [
+        "Read model 'LoanView' member 'returned' references unsupported type 'Boolean'; did you mean 'Bool'? Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types."
+      ],
+      "arguments": [
+        {}
+      ],
+      "severities": [
+        "error"
+      ]
+    },
+    {
+      "name": "unknown command property type suggests its alias",
+      "validate": true,
+      "source": [
+        "module Library",
+        "  feature Loans",
+        "    slice StateChange Lending",
+        "      command LendBook",
+        "        paid Boolean"
+      ],
+      "diagnostics": [
+        "PLAY0165@5"
+      ],
+      "messages": [
+        "Unknown type 'Boolean' on 'paid' of command 'LendBook' - declare it with 'concept Boolean : <Primitive>' or 'type Boolean'; did you mean 'Bool'?"
+      ],
+      "arguments": [
+        {}
+      ],
+      "severities": [
+        "warning"
+      ]
+    },
+    {
+      "name": "message belongs on its own line after require",
+      "source": [
+        "module Library",
+        "  feature Loans",
+        "    slice StateChange Lending",
+        "      command LendBook",
+        "        quantity Int",
+        "        validate",
+        "          require quantity > 0 message \"Quantity must be positive\""
+      ],
+      "diagnostics": [
+        "PLAY0158@7"
+      ],
+      "messages": [
+        "Unexpected 'message' in condition"
+      ],
+      "arguments": [
+        {}
+      ],
+      "severities": [
+        "error"
+      ]
+    }
     ]
 }

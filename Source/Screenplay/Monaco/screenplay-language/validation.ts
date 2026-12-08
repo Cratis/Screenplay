@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { DiagnosticCodes, legacyOptionalTypeLength } from '@cratis/screenplay-compiler';
+import { DiagnosticCodes, legacyOptionalTypeLength, nameSuggestionSuffix } from '@cratis/screenplay-compiler';
 import { AnalysisDiagnostic, responseAnalysis } from './response-analysis';
 import { validateInlineEvents } from './inline-event-validation';
 import { causedByProperties, contextRoots, identityProperties, primitiveTypes, sliceTypes } from './language';
@@ -89,7 +89,7 @@ function validateDeclarations(lines: string[], symbols: DocumentSymbols, applica
                     property.sourceType!.text.length,
                     bare === 'optional'
                         ? `Unknown type 'optional' on '${property.name}' of ${owner} — did you forget the type before 'optional'?`
-                        : `Unknown type '${bare}' on '${property.name}' of ${owner} — declare it with 'concept ${bare} : <Primitive>' or 'type ${bare}'.`,
+                        : `Unknown type '${bare}' on '${property.name}' of ${owner} — declare it with 'concept ${bare} : <Primitive>' or 'type ${bare}'${nameSuggestionSuffix(bare, types) || '.'}`,
                     diagnosticCodes.unknownType,
                 ),
             );
@@ -348,7 +348,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                     index,
                     line,
                     concept[1],
-                    `Unknown primitive type '${concept[1]}' — expected ${primitiveTypes.join(', ')} or Enum.`,
+                    `Unknown primitive type '${concept[1]}' — expected ${primitiveTypes.join(', ')} or Enum${nameSuggestionSuffix(concept[1], primitiveTypes) || '.'}`,
                     diagnosticCodes.unknownPrimitiveType,
                 ),
             );

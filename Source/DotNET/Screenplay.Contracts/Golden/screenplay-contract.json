@@ -83527,7 +83527,8 @@
           "optional": false,
           "meaning": "The authored mapping line or concrete value that could not be read."
         }
-      ]
+      ],
+      "example": "name = \u0022Ada Lovelace\u0022\nquantity = 3"
     },
     {
       "code": "PLAY0102",
@@ -83560,7 +83561,8 @@
       ],
       "title": "A data line is not data \u003CReadModel\u003E via query \u003CQuery\u003E [by \u003Cparam\u003E].",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "example": "data LoanView[] via query ListLoans\ndata LoanView via query GetLoan by loanId"
     },
     {
       "code": "PLAY0105",
@@ -83967,7 +83969,8 @@
       ],
       "title": "A validation rule is not one the language can read.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "example": "name not empty message \u0022Name is required\u0022\nquantity \u003E 0 message \u0022Quantity must be positive\u0022"
     },
     {
       "code": "PLAY0142",
@@ -84154,7 +84157,8 @@
       ],
       "title": "A condition holds a token the language has no reading for.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "example": "require quantity \u003E 0\n  message \u0022Quantity must be positive\u0022"
     },
     {
       "code": "PLAY0159",
@@ -85383,7 +85387,8 @@
           "optional": true,
           "meaning": "The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one."
         }
-      ]
+      ],
+      "hint": "The notation is valid but the executable model cannot run it yet; use the alternative the message names, or a command property for a computed value."
     },
     {
       "code": "PLAY0269",
@@ -85438,7 +85443,9 @@
       ],
       "title": "A read-model member references an unsupported value type, or the source syntax and identity catalog could not produce a coherent semantic compilation.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "example": "returned Bool",
+      "hint": "Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with \u0027concept \u003CName\u003E : \u003CPrimitive\u003E\u0027 or a top-level \u0027type\u0027."
     },
     {
       "code": "PLAY0274",
@@ -86266,7 +86273,8 @@
           "optional": false,
           "meaning": "The missing identifier or key-part property."
         }
-      ]
+      ],
+      "example": "then readmodel LoanView\n  loanId = \u00229c858901-8a57-4791-81fe-4c455b099bc9\u0022"
     },
     {
       "code": "PLAY0352",
@@ -87220,7 +87228,9 @@
       ],
       "title": "A generated property is not a required scalar generatable concept.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "example": "loanId LoanId generated",
+      "hint": "A generated property needs a Uuid concept or a concept with a \u0027generate\u0027 strategy; take dates and computed values as command properties."
     },
     {
       "code": "PLAY0484",
@@ -87770,7 +87780,8 @@
           "optional": true,
           "meaning": "The invalid property when the failure concerns a property."
         }
-      ]
+      ],
+      "example": "example AdaLoan : LendBook\n  name = \u0022Ada Lovelace\u0022"
     },
     {
       "code": "PLAY0524",

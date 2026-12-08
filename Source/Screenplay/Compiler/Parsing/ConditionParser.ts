@@ -96,7 +96,9 @@ export function parseCondition(context: ParserContext, text: string, location: S
         return left;
     };
     const condition = or();
-    if (!budget.exceeded && (strict || context.sourceOptions.numericMode === 'exact')) {
+    if (!budget.exceeded && condition !== null && tokens[position] === 'message') {
+        budgetContext.error(DiagnosticCodes.UnexpectedTokenInCondition, "Unexpected 'message' in condition", location);
+    } else if (!budget.exceeded && (strict || context.sourceOptions.numericMode === 'exact')) {
         if (condition === null && !strict) context.error(DiagnosticCodes.ExpectedCondition, 'Expected a condition', location);
         else if (condition !== null && position < tokens.length) context.error(DiagnosticCodes.UnexpectedTokenInCondition, `Unexpected '${tokens[position]}' in condition`, location);
     }

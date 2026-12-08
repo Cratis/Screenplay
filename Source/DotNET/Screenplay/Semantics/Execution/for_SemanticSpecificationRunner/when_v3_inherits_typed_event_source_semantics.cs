@@ -97,7 +97,7 @@ public class when_v3_inherits_typed_event_source_semantics : Specification
 
         var error = Catch.Exception(() => ExecutableSemanticModel.Create(LanguageVersion.V3, SemanticVersion.V3, application));
         error.ShouldBeOfExactType<InvalidSemanticContract>();
-        error.Message.ShouldEqual("A specification event source must have the required scalar destination type.");
+        error.Message.ShouldContain("must be a single 'Uuid' value");
     }
 
     [Theory]

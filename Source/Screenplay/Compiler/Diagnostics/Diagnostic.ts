@@ -3,6 +3,7 @@
 
 import { DiagnosticArgument } from './DiagnosticArgument';
 import { SourceLocation } from './SourceLocation';
+import { DiagnosticGuidance } from './DiagnosticGuidance';
 
 export type DiagnosticSeverity = 'error' | 'warning' | 'information';
 
@@ -13,5 +14,6 @@ export interface Diagnostic {
     readonly code: string;
     readonly message: string;
     readonly location: SourceLocation;
+    readonly guidance?: DiagnosticGuidance;
     readonly arguments?: Readonly<Record<string, DiagnosticArgument>>;
 }

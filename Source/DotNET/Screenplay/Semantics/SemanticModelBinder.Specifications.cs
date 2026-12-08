@@ -180,9 +180,9 @@ public sealed partial class SemanticModelBinder
             }
 
             var message = when.CommandType.Contains('.', StringComparison.Ordinal)
-                ? $"Specification '{specification.Name}' command '{when.CommandType}' is unresolved in its slice."
-                : $"Specification '{specification.Name}' command is unresolved in its slice.";
-            Error(DiagnosticCodes.InvalidSemanticBinding, message, when.Location);
+                ? $"Specification '{specification.Name}' command '{when.CommandType}' is unresolved in its slice"
+                : $"Specification '{specification.Name}' command is unresolved in its slice";
+            Error(DiagnosticCodes.InvalidSemanticBinding, $"{message}; declare the command in this slice or name a command this slice owns.", when.Location);
             return false;
         }
 

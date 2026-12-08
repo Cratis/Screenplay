@@ -145,11 +145,13 @@ static class ModelCheck
         var sources = report.Snapshot.Sources;
         var fallbackFile = sources.Keys.First();
         var formatter = new DiagnosticFormatter();
+        var explained = new HashSet<string>(StringComparer.Ordinal);
         foreach (var diagnostic in report.Diagnostics.OrderBy(diagnostic => diagnostic.Location.Path ?? fallbackFile, StringComparer.Ordinal)
             .ThenBy(diagnostic => diagnostic.Location.Line).ThenBy(diagnostic => diagnostic.Location.Column))
         {
             var file = diagnostic.Location.Path ?? fallbackFile;
             output.WriteLine(formatter.Format(file, diagnostic, sources.TryGetValue(file, out var source) ? source : string.Empty, report.UseColors));
+            if (explained.Add(diagnostic.Code) && formatter.FormatGuidance(diagnostic) is { } guidance) output.WriteLine(guidance);
         }
     }
 

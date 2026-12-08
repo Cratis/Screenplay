@@ -71,7 +71,10 @@ public sealed partial class SemanticModelBinder
         SemanticExpression? UnsupportedExpression(ExpressionSyntax expression, string description)
         {
             var hint = expression is PathExpressionSyntax && description == "produced event mapping" && syntax.CommandReadMode is null
-                ? " Read-model paths require the 'command reads protected' preamble (#129)." : string.Empty;
+                ? " Read-model paths require the 'command reads protected' preamble (#129)."
+                : expression is RawExpressionSyntax && description == "produced event mapping"
+                    ? " Computed values are not supported here; take the value as a command property (for example 'dueDate Date'). For a clock-relative date, use 'dueDate = today + 14 days'."
+                    : string.Empty;
             Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"The {description} expression '{expression.GetType().Name}' is not admitted by ESM v1.{hint}", expression.Location);
             return null;
         }

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { editor } from 'monaco-editor';
+import { guidanceFor, withGuidance } from '@cratis/screenplay-compiler';
 import { Monaco, languageId } from './language';
 import { validateLines } from './validation';
 import { CompletionOptions } from './completions';
@@ -21,7 +22,7 @@ export function validate(monaco: Monaco, model: editor.ITextModel, options: Comp
                     ? monaco.MarkerSeverity.Info
                     : monaco.MarkerSeverity.Warning,
         tags: (issue.code === 'PLAY0479' || issue.code === 'PLAY0565') ? [monaco.MarkerTag.Deprecated] : undefined,
-        message: issue.message,
+        message: withGuidance(issue.message, issue.code === undefined ? undefined : guidanceFor(issue.code)),
         code: issue.code,
         startLineNumber: issue.line + 1,
         startColumn: issue.startColumn,

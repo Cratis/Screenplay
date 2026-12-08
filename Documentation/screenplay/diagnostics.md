@@ -9,6 +9,72 @@ Every problem the compiler finds is reported as a **diagnostic**: a severity, a 
 
 A message is written for a person and gets reworded whenever a clearer wording is found. A **code never changes**. So a code is what you match on, suppress on, and group by - anything reading the message text breaks the next time the message is improved.
 
+## Valid forms
+
+Some diagnostics include a form you can adapt to your declarations, an explanatory hint, or both. The examples below are excerpts: names such as `LoanView` and `LoanId` refer to declarations in the surrounding model. When a diagnostic says “did you mean”, the editors can offer the type replacement as a quick fix.
+
+### PLAY0101
+
+```play
+name = "Ada Lovelace"
+quantity = 3
+```
+
+### PLAY0104
+
+```play
+data LoanView[] via query ListLoans
+data LoanView via query GetLoan by loanId
+```
+
+### PLAY0141
+
+```play
+name not empty message "Name is required"
+quantity > 0 message "Quantity must be positive"
+```
+
+### PLAY0158
+
+```play
+require quantity > 0
+  message "Quantity must be positive"
+```
+
+### PLAY0268
+
+The notation is valid but the executable model cannot run it yet; use the alternative the message names, or a command property for a computed value.
+
+### PLAY0273
+
+```play
+returned Bool
+```
+
+Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with `concept <Name> : <Primitive>` or a top-level `type`.
+
+### PLAY0351
+
+```play
+then readmodel LoanView
+  loanId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+```
+
+### PLAY0483
+
+```play
+loanId LoanId generated
+```
+
+A generated property needs a Uuid concept or a concept with a `generate` strategy; take dates and computed values as command properties.
+
+### PLAY0523
+
+```play
+example AdaLoan : LendBook
+  name = "Ada Lovelace"
+```
+
 ## Action subject diagnostics
 
 Decision 0110 adds the following catalog entries:
@@ -275,6 +341,9 @@ For `PLAY0268`, `subject` is attached by the binder after it finishes, from sour
 | `PLAY0810` | `argument` | text | no | The context-sourced argument that cannot be supplied to the performer. | — |
 | `PLAY1167` | `count` | text | no | The number of distinct resolved exposed operations, in decimal. | — |
 | `PLAY1167` | `recommendedMaximum` | text | no | The recommended maximum number of exposed operations, in decimal. | — |
+| `PLAY1181` | `property` | text | no | The mapped event property. | — |
+| `PLAY1181` | `clock` | text | no | The authored clock form. | — |
+| `PLAY1181` | `expected` | text | no | The required scalar primitive. | — |
 
 ## The catalogue
 

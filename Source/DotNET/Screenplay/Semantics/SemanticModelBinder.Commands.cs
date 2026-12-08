@@ -294,7 +294,10 @@ public sealed partial class SemanticModelBinder
             };
             if (kind == SemanticEventContextValueKind.Unknown)
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"{authored} has no scalar counterpart on Chronicle EventContext (tenant is not namespace; causation, roles and claims are collections or unbounded).", location);
+                var message = path.StartsWith("occurred ", StringComparison.Ordinal)
+                    ? "Date arithmetic on $context.occurred is not supported; map 'occurredAt = $context.occurred' for a DateTime target, use 'dueDate = today + 14 days' for a clock-relative date, or take the value as a command property."
+                    : $"{authored} has no scalar counterpart on Chronicle EventContext (tenant is not namespace; causation, roles and claims are collections or unbounded).";
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, message, location);
                 return null;
             }
 

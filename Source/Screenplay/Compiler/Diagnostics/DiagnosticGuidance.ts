@@ -1,0 +1,30 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+/** A valid form or a hint that helps an author resolve a diagnostic. */
+export interface DiagnosticGuidance {
+    readonly example?: string;
+    readonly hint?: string;
+}
+
+export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = {
+    PLAY0101: {"example": "name = \"Ada Lovelace\"\nquantity = 3"},
+    PLAY0104: {"example": "data LoanView[] via query ListLoans\ndata LoanView via query GetLoan by loanId"},
+    PLAY0141: {"example": "name not empty message \"Name is required\"\nquantity > 0 message \"Quantity must be positive\""},
+    PLAY0158: {"example": "require quantity > 0\n  message \"Quantity must be positive\""},
+    PLAY0268: {"hint": "The notation is valid but the executable model cannot run it yet; use the alternative the message names, or a command property for a computed value."},
+    PLAY0273: {"example": "returned Bool", "hint": "Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with 'concept <Name> : <Primitive>' or a top-level 'type'."},
+    PLAY0351: {"example": "then readmodel LoanView\n  loanId = \"9c858901-8a57-4791-81fe-4c455b099bc9\""},
+    PLAY0483: {"example": "loanId LoanId generated", "hint": "A generated property needs a Uuid concept or a concept with a 'generate' strategy; take dates and computed values as command properties."},
+    PLAY0523: {"example": "example AdaLoan : LendBook\n  name = \"Ada Lovelace\""},
+};
+
+export function guidanceFor(code: string): DiagnosticGuidance | undefined {
+    return Object.hasOwn(diagnosticGuidance, code) ? diagnosticGuidance[code] : undefined;
+}
+
+export function withGuidance(message: string, guidance: DiagnosticGuidance | undefined): string {
+    const example = guidance?.example === undefined ? '' : `\nExample: ${guidance.example}`;
+    const hint = guidance?.hint === undefined ? '' : `\nHint: ${guidance.hint}`;
+    return message + example + hint;
+}

@@ -149,7 +149,7 @@ public sealed partial class SemanticEvaluator
     {
         if (context.EventSource.Type != requiredType)
         {
-            throw new InvalidSemanticContract("A specification event source must have the required scalar destination type.");
+            throw new InvalidSemanticContract(validator.EventSourceTypeRequirement(requiredType));
         }
 
         validator.Validate(context.EventSource.Value, requiredType, "event source identity");

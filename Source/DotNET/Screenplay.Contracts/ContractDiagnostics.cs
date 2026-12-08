@@ -35,6 +35,8 @@ internal static class ContractDiagnostics
                     return (JsonNode?)definition;
                 })]);
             }
+            if (fact.Example is not null) diagnostic["example"] = fact.Example;
+            if (fact.Hint is not null) diagnostic["hint"] = fact.Hint;
             result.Add(diagnostic);
         }
 
