@@ -6,6 +6,7 @@ using Cratis.Screenplay.Tool.for_ModelCheck.given;
 
 namespace Cratis.Screenplay.Tool.for_ModelCheck;
 
+[PerFactSpecificationLifecycle]
 public class when_reporting_diagnostic_guidance : a_model
 {
     const string Example = "require quantity > 0\n  message \"Quantity must be positive\"";
@@ -30,6 +31,9 @@ public class when_reporting_diagnostic_guidance : a_model
                 slice StateView Viewing
                   readmodel LoanView
                     returned Boolean
+                slice StateView Flags
+                  readmodel Boolean
+                    flag Bool
             """);
         using var text = new StringWriter();
         using var json = new StringWriter();
