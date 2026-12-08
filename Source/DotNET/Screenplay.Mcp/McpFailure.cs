@@ -23,4 +23,6 @@ public sealed class McpFailure(string message, int code = 0) : Exception(message
     };
 
     internal int Code { get; } = code;
+
+    internal bool IsTransportFailure { get; init; }
 }

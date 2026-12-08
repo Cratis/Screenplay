@@ -1646,7 +1646,9 @@ The server can request client roots during workspace discovery. On a root list
 change, a workspace opened through discovery keeps its binding and proposals only
 if the same physical project directory is still offered and the model directory
 is unchanged. Missing directories match only at the same exact admitted path.
-An explicitly opened path is independent of the client's root list.
+An explicitly opened path is independent of the client's root list. A frame
+exceeding the transport limit closes the connection, including a frame received
+while waiting for a client roots response.
 
 HTTP, cancellation,
 progress and prompts are not implemented. Tools do not execute external realization

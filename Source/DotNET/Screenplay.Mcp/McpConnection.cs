@@ -108,19 +108,19 @@ sealed class McpConnection(McpTools tools, McpAppResources apps)
         {
             return Error(null, -32700, "Invalid JSON.", "InvalidJson");
         }
-        catch (McpFailure failure) when (notification)
+        catch (McpFailure failure) when (notification && !failure.IsTransportFailure)
         {
             return Unanswered(failure.Message);
         }
-        catch (McpFailure failure)
+        catch (McpFailure failure) when (!failure.IsTransportFailure)
         {
             return Error(id, failure.Code == 0 ? -32603 : failure.Code, failure.Message, failure.FailureKind);
         }
-        catch (Exception exception) when (notification)
+        catch (Exception exception) when (notification && exception is not McpFailure)
         {
             return Unanswered(exception.Message);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not McpFailure)
         {
             // Protocol errors remain protocol messages; a failed request never terminates as a success.
             return Error(id, -32603, $"Request failed: {exception.Message}", "RequestFailed");
@@ -143,7 +143,7 @@ sealed class McpConnection(McpTools tools, McpAppResources apps)
             if (text.Length >= MaximumRequestCharacters)
             {
                 // Terminate rather than buffer or drain an unbounded hostile stream.
-                throw new McpFailure($"MCP request exceeds the {MaximumRequestCharacters}-character limit.");
+                throw new McpFailure($"MCP request exceeds the {MaximumRequestCharacters}-character limit.") { IsTransportFailure = true };
             }
 
             text.Append((char)character);
@@ -250,7 +250,7 @@ sealed class McpConnection(McpTools tools, McpAppResources apps)
                 JsonElement response;
                 while (true)
                 {
-                    var line = ReadLine(input) ?? throw new McpFailure("The client closed the connection while answering roots/list.");
+                    var line = ReadLine(input) ?? throw new McpFailure("The client closed the connection while answering roots/list.") { IsTransportFailure = true };
                     using var document = JsonDocument.Parse(line);
                     var candidate = document.RootElement.Clone();
                     if (candidate.ValueKind == JsonValueKind.Object &&
