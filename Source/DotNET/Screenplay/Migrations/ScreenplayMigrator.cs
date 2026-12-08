@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Security.Cryptography;
+using System.Text;
 using Cratis.Screenplay.Completeness;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Files;
@@ -46,14 +48,27 @@ public sealed class ScreenplayMigrator(IEnumerable<IScreenplayMigration> steps)
     /// <param name="path">A <c>.play</c> file or a folder.</param>
     /// <param name="plan">The <see cref="MigrationPlan"/> to run.</param>
     /// <returns>The <see cref="MigrationReport"/>; nothing is written.</returns>
-    public MigrationReport MigratePath(string path, MigrationPlan plan)
+    public MigrationReport MigratePath(string path, MigrationPlan plan) => MigratePathWithRevisions(path, plan).Report;
+
+    internal (MigrationReport Report, string Root, IReadOnlyDictionary<string, (byte[] Hash, Encoding Encoding)> Revisions) MigratePathWithRevisions(string path, MigrationPlan plan)
     {
-        var isFile = File.Exists(path);
-        var root = isFile ? System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))! : path;
-        var playFiles = new PlayFiles();
-        var documents = playFiles.FindIn(root).Select(file => new PlayFileContent(file.RelativePath, playFiles.ReadContent(file))).ToArray();
-        var only = isFile ? PlayGlob.Normalize(System.IO.Path.GetRelativePath(root, System.IO.Path.GetFullPath(path))) : null;
-        return Migrate(documents, plan, only is null ? null : relative => string.Equals(relative, only, StringComparison.Ordinal));
+        var fullPath = System.IO.Path.GetFullPath(path);
+        var isFile = File.Exists(fullPath);
+        var root = isFile ? System.IO.Path.GetDirectoryName(fullPath)! : fullPath;
+        var documents = new List<PlayFileContent>();
+        var revisions = new Dictionary<string, (byte[] Hash, Encoding Encoding)>(StringComparer.Ordinal);
+        foreach (var file in new PlayFiles().FindIn(root))
+        {
+            var bytes = File.ReadAllBytes(file.Path);
+            using var stream = new MemoryStream(bytes);
+            using var reader = new StreamReader(stream);
+            documents.Add(new(file.RelativePath, reader.ReadToEnd()));
+            revisions.Add(file.RelativePath, (SHA256.HashData(bytes), reader.CurrentEncoding));
+        }
+
+        var only = isFile ? PlayGlob.Normalize(System.IO.Path.GetRelativePath(root, fullPath)) : null;
+        var report = Migrate(documents, plan, only is null ? null : relative => string.Equals(relative, only, StringComparison.Ordinal));
+        return (report, root, revisions);
     }
 
     /// <summary>

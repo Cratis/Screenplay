@@ -50,8 +50,9 @@ A file does not say which version it was written for, so `--from` is required. M
 
 A rewritten file keeps its encoding, a byte order mark included, and its line endings, so the diff shows only the
 lines the migration changed. Each file is written beside itself first and then replaces the original, so a failed
-write never leaves half a file. If a file cannot be written, the command stops there, exits `1` and says which files it
-had already written and which it did not write.
+write never leaves half a file. Before replacing a source, the command checks that its bytes still match what it
+read, including the byte order mark. If the source changed or the replacement fails, the command stops there, exits
+`1` and says which files it had already written and which it did not write.
 
 Run it on a clean working tree and read the diff before committing, as with any generated change.
 

@@ -25,15 +25,13 @@ public class when_a_file_cannot_be_written : given.a_screenplay_5_model
         File.WriteAllText(Path.Combine(Root, "c.play"), Toolbar("Customers"));
     }
 
-    void Because() => _exitCode = MigrateCommand.Run([Root, "--from", "5"], Output, Error, (path, text) =>
+    void Because() => _exitCode = MigrateCommand.Run([Root, "--from", "5"], Output, Error, path =>
     {
         _attempted.Add(Path.GetFileName(path));
         if (Path.GetFileName(path) == "b.play")
         {
             throw new IOException("The disk is full.");
         }
-
-        File.WriteAllText(path, text);
     });
 
     [Fact] void should_fail() => _exitCode.ShouldEqual(1);
