@@ -79,6 +79,7 @@ static class ApiOperationFactory
         return new(ApiOperationKind.Query, query.Id, query.Name, slice, "GET", route, parameters.ToImmutable(), ApiAuthorizationText.For(application, query.Authorization))
         {
             ReadModel = readModel,
+            DerivedResultFields = query.Tones is { } tone ? [tone.WordsProperty(query.Id), tone.ToneProperty(query.Id)] : [],
             Cardinality = query.Cardinality,
             Live = query.Delivery == SemanticQueryDelivery.Live
         };

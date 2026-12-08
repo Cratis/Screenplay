@@ -11,6 +11,8 @@ Start with a query and the commands the user needs. Add a template when you need
 
 To build the user interface on a stack that does not read Scene, export the [UI contract](ui-contract.md): every screen's data, actions, navigation and layout as stack-neutral JSON. The same members can be [admitted to the executable model](ui-contract.md#screens-in-the-executable-model) as ESM v42, keyed to the identities of the queries, commands and screens they reference.
 
+[Query row tones](queries.md#row-tone) add status words to query results. Show the words with `column <name>` to get a status cell and the query-supplied row tint. Omitting the words reports PLAY1185. The optional `toneField` in `screenplay-ui/1` points to `<name>Tone`; the status field carries `kind: status` and its words-to-tone map. No clock or guard runs in the browser.
+
 ## The structure a screen fills
 
 A template gives screens a shared structure. It declares named slots, such as `sidebar` and `main`, and each screen supplies the content for those slots. Declare the [screen template or dialog template](templates.md) on the module:

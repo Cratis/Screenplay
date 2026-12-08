@@ -186,11 +186,27 @@ public partial class ScreenplayPrinter
             writer.Line($"filter {ScreenplaySyntaxText.QueryFilter(filter)}", filter);
         }
 
+        foreach (var tone in query.Tones) WriteQueryTone(writer, tone);
+
         // The shape of the answer comes before who may ask for it.
         if (query.Scope is not null)
         {
             writer.DirectiveLine($"scoped to {query.Scope}", query, "scoped to");
         }
+    }
+
+    static void WriteQueryTone(ScreenplayWriter writer, QueryToneSyntax tone)
+    {
+        writer.Line($"tone {tone.Field}", tone);
+        using var indent = writer.Indent();
+        foreach (var @case in tone.Cases)
+        {
+            writer.Line($"{Words(@case)} when {ScreenplaySyntaxText.Condition(@case.Condition!)}", @case);
+        }
+
+        if (tone.Otherwise is { } otherwise) writer.Line($"otherwise {Words(otherwise)}", otherwise);
+
+        static string Words(QueryToneCaseSyntax @case) => $"{@case.Tone.ToString().ToLowerInvariant()} {ScreenplaySyntaxText.LocalizableString(@case.Label)}";
     }
 
     void WriteQueryAccess(ScreenplayWriter writer, QuerySyntax query)

@@ -365,6 +365,9 @@ static class ContractAdmission
         new(
             "clock mapping source",
             Slice + "      command Borrow\n        id String identifier\n        produces Borrowed\n          for id\n          dueBy = today + 14 days\n      event Borrowed\n        dueBy Date\n"),
+        new(
+            "query tone",
+            Slice + "      readmodel Book\n        dueBy Date\n      query List => Book[]\n        tone dueState\n          danger \"Overdue\" when dueBy < today\n"),
         new("screen", Slice + "      screen Screen\n", [Slice + "      screen Screen\n        description \"Screen intent\"\n"]),
         new(
             "specification",

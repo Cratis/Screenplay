@@ -224,7 +224,12 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
                 SemanticReducerBodyExecution.For(evaluator),
                 SemanticReducerBodyExecution.TokenFor(evaluator),
                 SemanticPolicyBodyExecution.For(evaluator))
-            : evaluator.Execute(plan, world, request with { Caller = expected.GivenCaller });
+            : evaluator.Execute(plan, world, request with
+            {
+                Caller = expected.GivenCaller,
+                Occurrence = expected.GivenClock is { } given ? new(SemanticScenario.GivenInstant(given), string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null,
+                ScenarioTimeZone = expected.GivenTimeZone
+            });
         var failures = Compare(plan, expected, execution);
         return new(specification, failures.IsEmpty, execution, failures);
     }

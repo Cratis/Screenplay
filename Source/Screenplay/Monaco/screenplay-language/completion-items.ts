@@ -296,6 +296,7 @@ export const handlerItems: CompletionEntry[] = [
 ];
 
 export const queryItems: CompletionEntry[] = [
+    { label: 'tone', insertText: 'tone ${1:dueState}\n    danger "${2:Overdue}" when ${3:dueDate} < today\n    otherwise success "${4:Not due}"', documentation: 'Compute status words and a companion Tone field on the server. Show the words as a table column. ESM v63.' },
     ...availableItems,
     { label: 'description', insertText: 'description "${1:what this query is trying to accomplish}"', documentation: 'What the query is for, in prose — what a generator or reviewer works from.' },
     { label: 'by', insertText: 'by ${1:param} ${2:Type}', documentation: 'Declares the identifying parameter of the query.' },
@@ -305,6 +306,13 @@ export const queryItems: CompletionEntry[] = [
     { label: 'filter from context', insertText: 'filter ${1:param} ${2:Type} from $context.${3|tenant,causedBy.subject,occurred|}', documentation: 'Declares a parameter filled from the query context instead of the caller.' },
     { label: 'authorize', insertText: 'authorize ${1:PolicyName}', documentation: 'References the policies that must pass for the query to execute.' },
     { label: 'performer', insertText: 'performer\n    ', documentation: 'The code that performs the query — a file reference or an inline csharp/sql block.' },
+];
+
+export const queryToneItems: CompletionEntry[] = [
+    { label: 'danger', insertText: 'danger "${1:Overdue}" when ${2:dueDate} < today', documentation: 'Critical status when the row condition matches.' },
+    { label: 'warning', insertText: 'warning "${1:Due today}" when ${2:dueDate} == today', documentation: 'Caution status when the row condition matches.' },
+    { label: 'success', insertText: 'success "${1:Settled}" when ${2:status} == "settled"', documentation: 'Positive status when the row condition matches.' },
+    { label: 'otherwise', insertText: 'otherwise ${1|success,warning,danger|} "${2:Not due}"', documentation: 'Optional last outcome, used when no case matches.' },
 ];
 
 export const performerItems: CompletionEntry[] = [
@@ -553,7 +561,7 @@ export const tableItems: CompletionEntry[] = [
 ];
 
 export const clockOperandItems: CompletionEntry[] = [
-    { label: 'today', insertText: 'today', documentation: 'ESM v37 calendar date; only integral day offsets. Command conditions and property rules only.' },
+    { label: 'today', insertText: 'today', documentation: 'ESM v37 calendar date; only integral day offsets. Command conditions, property rules and query tones.' },
     { label: 'now', insertText: 'now', documentation: 'ESM v37 instant; integral day/hour/minute offsets. Command conditions and property rules only.' },
     { label: 'today - days', insertText: 'today - ${1:7} days', documentation: 'Subtract integral calendar days, not hours or minutes (ESM v37).' },
     { label: 'now + hours', insertText: 'now + ${1:2} hours', documentation: 'Add an integral duration to the instant (ESM v37).' },

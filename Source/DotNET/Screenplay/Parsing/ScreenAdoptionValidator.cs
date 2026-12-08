@@ -283,7 +283,17 @@ internal static class ScreenAdoptionValidator
             return;
         }
 
+        if (query.Tones.SingleOrDefault() is { } status)
+        {
+            foreach (var table in ScreenplayValidator.AllDirectives(screen.Directives).OfType<ScreenTableSyntax>().Where(table => table.Target == need.Name))
+            {
+                QueryToneValidator.RequireStatusColumn(table, status.Field, context,
+                    name => provision.Mappings.FirstOrDefault(mapping => mapping.Field == name)?.Path ?? name);
+            }
+        }
+
         var providingProperties = properties.ToList();
+        providingProperties.AddRange(query.Tones.SelectMany(QueryToneValidator.Fields));
         foreach (var field in fields)
         {
             var mapping = provision.Mappings.FirstOrDefault(candidate => candidate.Field == field);

@@ -53,6 +53,8 @@
     "typescript.tsdk": "./node_modules/typescript/lib",
     "npm.packageManager": "yarn",
     "cSpell.words": [
+        "dueState",
+        "dueStateTone",
         "statemachine",
         "workflow",
         "foreach",

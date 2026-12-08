@@ -166,7 +166,8 @@ public sealed partial class SemanticModelBinder
             {
                 Filters = BindQueryFilters(address, query, readModel),
                 KeyParts = BindQueryKeyParts(address, query, readModel),
-                Narrowing = narrowing
+                Narrowing = narrowing,
+                Tones = BindQueryTone(query, readModel)
             };
         }
 

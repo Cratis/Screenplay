@@ -243,14 +243,16 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         SemanticPolicyBodyExecution? policies = null,
         string? tenant = null,
         DateTimeOffset? occurred = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? configuredTimeZone = null,
+        string? scenarioTimeZone = null)
     {
         if (queries.IsDefault)
         {
             return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "Execution request query collection cannot be default.");
         }
 
-        var run = new SemanticQueryRun(plan, original, tentative, caller, reducers, policies ?? SemanticPolicyBodyExecution.None, tenant, occurred, cancellationToken);
+        var run = new SemanticQueryRun(plan, original, tentative, caller, reducers, policies ?? SemanticPolicyBodyExecution.None, tenant, occurred, cancellationToken, configuredTimeZone, scenarioTimeZone);
         var queryResults = ImmutableArray.CreateBuilder<SemanticQueryResult>();
         foreach (var queryRequest in queries)
         {
@@ -336,6 +338,6 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
             return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, "A read-only request cannot carry command values or allocated identities.");
         }
 
-        return ExecuteQueries(plan, world, world, [], request.Queries, request.Caller, ReducerBodies, PolicyBodies, request.Tenant, request.Occurrence?.Occurred, cancellationToken);
+        return ExecuteQueries(plan, world, world, [], request.Queries, request.Caller, ReducerBodies, PolicyBodies, request.Tenant, request.Occurrence?.Occurred, cancellationToken, request.ConfiguredTimeZone, request.ScenarioTimeZone);
     }
 }

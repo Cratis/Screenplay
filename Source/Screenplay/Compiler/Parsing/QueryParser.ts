@@ -6,6 +6,8 @@ import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
 import { addAvailabilityGate, isAvailabilityGate } from './AvailabilityParser';
 import { NarrowSyntax, QueryParameterSyntax, QuerySyntax } from '../Syntax/Queries';
+import type { QueryToneSyntax } from '../Syntax/QueryTones';
+import { parseQueryTone, rejectDuplicateQueryTone } from './QueryToneParser';
 import { pattern } from '../Text/patterns';
 import { combineAuthorize, parseAuthorize } from './AuthorizeParser';
 import { parseDescription } from './DescriptionParser';
@@ -52,6 +54,8 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
     let description: string | null = null;
     let scope: string | null = null;
     let narrow: NarrowSyntax | undefined;
+    let tone: QueryToneSyntax | undefined;
+    let sawTone = false;
     let authorize: AuthorizeSyntax | null = null;
     const available: AvailableSyntax[] = [];
     let authorizationDepthExceeded = false;
@@ -85,6 +89,10 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
                     hasBy = true;
                 }
             }
+        } else if (keyword === 'tone') {
+            if (sawTone) rejectDuplicateQueryTone(context, child);
+            else tone = parseQueryTone(context, child);
+            sawTone = true;
         } else if (keyword === 'filter') {
             const filter = parseParameter(context, child, 'filter');
             if (filter !== undefined) {
@@ -131,6 +139,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
         authorize,
         ...(available.length > 0 ? { available } : {}),
         ...(narrow === undefined ? {} : { narrow }),
+        ...(tone === undefined ? {} : { tones: [tone] }),
         location: locationOf(line),
     };
     if (performed) performedQueries.add(query);

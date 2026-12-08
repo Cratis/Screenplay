@@ -178,6 +178,8 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             return [{ label: 'by parts', insertText: 'by\n  ${1:part} = ${2:source}\n  ${3:part} = ${4:source}', documentation: 'Supply every composite read-model key part by name.' }];
         case 'query':
             return items.queryItems;
+        case 'tone':
+            return chain[1] === 'query' ? items.queryToneItems : [];
         case 'performer':
             return items.performerItems;
         case 'constraint':

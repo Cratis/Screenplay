@@ -88,6 +88,11 @@ public sealed partial class SemanticModelBinder
         {
         }
 
+        // The syntax-level query tone validator covers every comparison in this one position, including refusals.
+        public override void VisitQueryTone(QueryToneSyntax syntax)
+        {
+        }
+
         public override void VisitClockOffsetExpression(ClockOffsetExpressionSyntax syntax) => Nodes.Add(syntax);
 
         public override void VisitDateOfExpression(DateOfExpressionSyntax syntax) => Nodes.Add(syntax);

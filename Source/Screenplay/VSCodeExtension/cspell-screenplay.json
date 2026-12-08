@@ -169,6 +169,8 @@
     "profile",
     "projection",
     "provider",
+    "dueState",
+    "dueStateTone",
     "query",
     "raise",
     "reaction",

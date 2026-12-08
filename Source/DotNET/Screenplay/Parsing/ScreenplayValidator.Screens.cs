@@ -102,11 +102,16 @@ internal static partial class ScreenplayValidator
         {
             var directives = AllDirectives(screen.Directives.Concat(screen.Contributions.SelectMany(contribution => contribution.Directives))).ToList();
             var data = directives.OfType<ScreenDataSyntax>().ToLookup(source => source.Type.Name, StringComparer.Ordinal);
-            foreach (var table in directives.OfType<ScreenTableSyntax>().Where(table => table.Search is not null))
+            foreach (var table in directives.OfType<ScreenTableSyntax>())
             {
-                var search = table.Search!;
-                if (!ValidateSearchBinding(search, scope, declarations, queries, context)) continue;
                 var sources = data[table.Target];
+                foreach (var status in sources.Select(source => declarations.Resolve(source.Query, scope, slice => slice.Queries, query => query.Name)?.Node)
+                    .OfType<QuerySyntax>().SelectMany(query => query.Tones).Select(tone => tone.Field).Distinct(StringComparer.Ordinal))
+                {
+                    QueryToneValidator.RequireStatusColumn(table, status, context);
+                }
+
+                if (table.Search is not { } search || !ValidateSearchBinding(search, scope, declarations, queries, context)) continue;
                 var resolved = ReferenceResolver.Resolve(search.Query, scope, queries).Resolved;
                 if (sources.Any() && !sources.Any(source => ReferenceResolver.Resolve(source.Query, scope, queries).Resolved == resolved))
                     context.Warning(DiagnosticCodes.TableSearchQueryMismatch, $"Search sets a filter of query '{search.Query}', which does not supply the rows of table '{table.Target}'", search.Location);

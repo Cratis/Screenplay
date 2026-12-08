@@ -6,6 +6,7 @@ import { ConditionSyntax } from './Conditions';
 import type { AvailableSyntax } from './Availability';
 import { TypeRefSyntax } from './Declarations';
 import { ExpressionSyntax } from './Expressions';
+import type { QueryToneSyntax } from './QueryTones';
 import { SyntaxNode } from './SyntaxNode';
 
 export interface QueryParameterSyntax extends SyntaxNode {
@@ -30,6 +31,7 @@ export interface QuerySyntax extends SyntaxNode {
     readonly scope: string | null;
     readonly authorize: AuthorizeSyntax | null;
     readonly narrow?: NarrowSyntax;
+    readonly tones?: readonly QueryToneSyntax[];
 }
 
 // 'narrow <Policy>' on a collection query: only the rows the policy allows are returned.

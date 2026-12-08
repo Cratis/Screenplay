@@ -63,7 +63,7 @@ sealed class WorkspaceReferenceBindings
         return resolved is null ? null : queries.Single(query => ReferenceEquals(query.Declaration, resolved)).Entry;
     }
 
-    internal static string? Name(SyntaxNode node) => node.GetType().GetProperty("Name")?.GetValue(node) as string;
+    internal static string? Name(SyntaxNode node) => node is QueryToneSyntax tone ? tone.Field : node.GetType().GetProperty("Name")?.GetValue(node) as string;
 
     internal static string Key(WorkspaceSyntaxEntry entry) => $"{entry.Handle.Document}:{entry.Handle.Path}";
 

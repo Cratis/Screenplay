@@ -106,4 +106,11 @@ public sealed record UiData(string Query, string ReadModel, bool Many, IReadOnly
 /// </summary>
 /// <param name="Property">The property name.</param>
 /// <param name="Label">The label shown with it, when the model gives one.</param>
-public sealed record UiField(string Property, string? Label);
+public sealed record UiField(string Property, string? Label)
+{
+    /// <summary>Gets the optional presentation kind, such as status.</summary>
+    public string? Kind { get; init; }
+
+    /// <summary>Gets the mapping from visible status words to row tones.</summary>
+    public IReadOnlyDictionary<string, string>? Tones { get; init; }
+}

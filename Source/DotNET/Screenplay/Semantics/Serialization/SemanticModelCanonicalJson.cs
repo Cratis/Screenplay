@@ -120,6 +120,8 @@ public static partial class SemanticModelCanonicalJson
         SemanticApplication application)
     {
         RefuseUnpublishedClock(application, semanticVersion);
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V63) && EsmSchemaV63Support.UsesQueryTones(application))
+            throw new InvalidSemanticContract("Query tones require ESM v63 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V62) && SemanticClockUsage.UsesMappings(application))
             throw new InvalidSemanticContract("Clock mappings require ESM v62 or later.");
         try
@@ -579,6 +581,7 @@ public static partial class SemanticModelCanonicalJson
             WriteAuthorization(writer, query.Narrowing);
         }
         WriteAvailable(writer, query.Available, version);
+        if (query.Tones is { } tone) WriteQueryTones(writer, tone);
         writer.WriteEndObject();
     }
 

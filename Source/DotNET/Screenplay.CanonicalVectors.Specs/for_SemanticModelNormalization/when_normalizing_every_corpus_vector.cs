@@ -8,6 +8,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Cratis.Screenplay.CanonicalCorpus;
 using Cratis.Screenplay.Conformance;
+using Cratis.Screenplay.Semantics;
+
 
 namespace Cratis.Screenplay.CanonicalVectors.Specs.for_SemanticModelNormalization;
 
@@ -73,6 +75,18 @@ public class when_normalizing_every_corpus_vector : Specification
         var replacements = definitions.GroupBy(id => id.Split(':')[0], StringComparer.Ordinal)
             .SelectMany(group => group.Order(StringComparer.Ordinal).Zip(group.OrderDescending(StringComparer.Ordinal)))
             .ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
+        // Query tones derive virtual field identities from the query identity rather than serializing them.
+        foreach (var node in Descendants(root).OfType<JsonObject>())
+        {
+            if (node["tones"] is not JsonObject tone || node["id"]?.GetValue<string>() is not { } id) continue;
+            var query = SemanticId.Parse(id);
+            var replacement = SemanticId.Parse(replacements[id]);
+            var name = tone["field"]!.GetValue<string>();
+            foreach (var field in new[] { name, name + "Tone" })
+            {
+                replacements.Add(SemanticQueryTone.ResultFieldId(query, field).ToString(), SemanticQueryTone.ResultFieldId(replacement, field).ToString());
+            }
+        }
         return Replace(bytes, replacements);
     }
 

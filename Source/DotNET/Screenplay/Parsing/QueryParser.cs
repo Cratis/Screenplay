@@ -52,6 +52,8 @@ internal static partial class QueryParser
         string? description = null;
         string? scope = null;
         NarrowSyntax? narrow = null;
+        QueryToneSyntax? tone = null;
+        var sawTone = false;
         var directiveLocations = new Dictionary<string, SourceLocation>();
 
         while (context.TryPeekChild(header.Indent, out var line))
@@ -109,6 +111,11 @@ internal static partial class QueryParser
                 case "available" when AvailabilityParser.IsGate(line.Content):
                     AvailabilityParser.AddGate(context, line, available);
                     break;
+                case "tone":
+                    if (sawTone) QueryToneParser.Duplicate(context, line);
+                    else tone = QueryToneParser.Parse(context, line);
+                    sawTone = true;
+                    break;
                 case "filter":
                     if (ParseParameter(context, line, "filter") is { } filter)
                     {
@@ -161,6 +168,7 @@ internal static partial class QueryParser
             Scope = scope,
             Narrow = narrow,
             ByParts = byParts,
+            Tones = tone is null ? [] : [tone],
             DirectiveLocations = directiveLocations,
             Available = available
         };

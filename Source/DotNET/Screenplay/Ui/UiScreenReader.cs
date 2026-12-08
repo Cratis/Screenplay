@@ -16,6 +16,7 @@ namespace Cratis.Screenplay.Ui;
 internal sealed partial class UiScreenReader(UiModelIndex index, string slice, UsesScreenSyntax? adoption = null, string? declaredAt = null)
 {
     readonly List<UiData> _data = [];
+    readonly Dictionary<string, QueryToneSyntax> _tones = new(StringComparer.Ordinal);
     readonly List<string> _dataTargets = [];
     readonly Dictionary<string, Dictionary<string, string>> _provisionMappings = new(StringComparer.Ordinal);
     readonly List<UiAction> _actions = [];
@@ -35,7 +36,9 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
     /// <returns>The screen in the contract.</returns>
     internal UiScreen Read(ScreenSyntax screen)
     {
-        var regions = Regions(screen.Directives.Concat(screen.Contributions.SelectMany(contribution => contribution.Directives)), true);
+        var directives = screen.Directives.Concat(screen.Contributions.SelectMany(contribution => contribution.Directives)).ToArray();
+        FindTones(directives);
+        var regions = Regions(directives, true);
         _title ??= UiScreenText.FirstTitle(screen.Directives);
         foreach (var outlet in screen.Outlets) _scene.Outlet(outlet, Button);
         var data = _data.Select((entry, position) => entry with { Fields = FieldsOf(_dataTargets[position], entry.ReadModel) }).ToArray();
@@ -106,10 +109,11 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             case ScreenSectionSyntax section:
                 return Container("section", section.Name, section.Directives);
             case ScreenTableSyntax table:
-                Fields(table.Target, table.Columns.Select(column => new UiField(column.Property, column.Label)));
+                var tone = _tones.GetValueOrDefault(table.Target);
+                Fields(table.Target, table.Columns.Select(column => TableField(table.Target, column, tone)));
                 if (table.RowClick is { } row) _navigation.Add(UiScreenText.Navigation(row, "row"));
                 Behaviors(table.Behaviors, ScreenActionSubjectKind.Item);
-                return new("list", []) { Shows = table.Target, Search = Search(table.Search) };
+                return new("list", []) { Shows = table.Target, Search = Search(table.Search), ToneField = tone?.ToneField };
             case ScreenBehaviorSyntax behavior:
                 Behaviors([behavior.Behavior], null);
                 return null;
@@ -154,9 +158,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
 
     void Data(ScreenDataSyntax data)
     {
-        var found = data.Query.Contains('.', StringComparison.Ordinal)
-            ? index.ResolveQuery(declaredAt ?? slice, data.Query)
-            : index.Query(declaredAt ?? slice, data.Query, nearest: declaredAt is not null);
+        var found = DataQuery(data);
         var operation = found is { } query ? index.Operation(query.Slice, query.Query.Name) : null;
         var readModel = found?.Query.ReturnType.Name ?? data.Type.Name;
         _data.Add(new(found?.Query.Name ?? data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])

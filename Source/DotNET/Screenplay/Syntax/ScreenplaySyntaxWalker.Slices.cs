@@ -38,6 +38,8 @@ public abstract partial class ScreenplaySyntaxWalker
             VisitAuthorize(syntax.Authorize);
         }
 
+        foreach (var tone in syntax.Tones) VisitQueryTone(tone);
+
         if (syntax.Narrow is not null)
         {
             VisitNode(syntax.Narrow);
@@ -47,6 +49,23 @@ public abstract partial class ScreenplaySyntaxWalker
         {
             VisitPerformer(syntax.Performer);
         }
+    }
+
+    /// <summary>Visits a query tone and its cases.</summary>
+    /// <param name="syntax">The tone declaration.</param>
+    public virtual void VisitQueryTone(QueryToneSyntax syntax)
+    {
+        VisitNode(syntax);
+        foreach (var @case in syntax.Cases) VisitQueryToneCase(@case);
+        if (syntax.Otherwise is { } fallback) VisitQueryToneCase(fallback);
+    }
+
+    /// <summary>Visits a query tone case and its condition.</summary>
+    /// <param name="syntax">The tone case.</param>
+    public virtual void VisitQueryToneCase(QueryToneCaseSyntax syntax)
+    {
+        VisitNode(syntax);
+        if (syntax.Condition is { } condition) VisitCondition(condition);
     }
 
     /// <summary>

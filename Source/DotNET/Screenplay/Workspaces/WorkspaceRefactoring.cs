@@ -256,6 +256,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     {
         var index = WorkspaceSyntaxIndex.Create(workspace);
         var target = request.Target is null ? null : index.Find(request.Target);
+        if (target?.Node is QueryToneSyntax) return WorkspaceQueryToneRename.Propose(workspace, index, target, request);
         RejectSelectedScreenRename(index, target);
         var compositeProperty = target?.Node is PropertySyntax && target.Parent is { } parent && index.Find(parent)?.Node is TypeSyntax;
         if (target?.Node is ConstraintSyntax)

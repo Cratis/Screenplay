@@ -99,7 +99,7 @@ public static class SemanticDateComparisons
         return invalid is null ? null : new SemanticValidationFailure($"DateTime command property '{invalid.Name}' requires an explicit offset or Z.", SemanticValidationSeverity.Error);
     }
 
-    static SemanticPrimitiveType Primitive(SemanticApplication application, SemanticTypeReference type) => type.Kind switch
+    internal static SemanticPrimitiveType Primitive(SemanticApplication application, SemanticTypeReference type) => type.Kind switch
     {
         SemanticTypeReferenceKind.Primitive => type.Primitive,
         SemanticTypeReferenceKind.Concept => application.Concepts.FirstOrDefault(concept => concept.Id == type.Target)?.Primitive ?? SemanticPrimitiveType.Unknown,

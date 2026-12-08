@@ -21,7 +21,9 @@ sealed class SemanticQueryRun(
     SemanticPolicyBodyExecution policies,
     string? tenant,
     DateTimeOffset? occurred,
-    CancellationToken cancellationToken)
+    CancellationToken cancellationToken,
+    string? configuredTimeZone,
+    string? scenarioTimeZone)
 {
     /// <summary>
     /// Answers one query request.
@@ -69,6 +71,28 @@ sealed class SemanticQueryRun(
             var narrowed = Narrow(query, results);
             if (narrowed.Refusal is not null) return narrowed.Refusal;
             results = narrowed.Rows;
+        }
+
+        if (query.Tones is { } tone)
+        {
+            SemanticClockContext? clock = null;
+            if (tone.UsesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, occurred, configuredTimeZone, scenarioTimeZone, out var failure)) is null)
+            {
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, failure!);
+            }
+
+            try
+            {
+                results = new SemanticQueryToneEvaluation(query, tone, plan, clock).Decorate(results);
+            }
+            catch (InvalidSemanticContract exception)
+            {
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, exception.Message);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "Query tone clock offset is outside the supported calendar range.");
+            }
         }
 
         result = new(query.Id, queryRequest.Key, results)

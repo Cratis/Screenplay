@@ -4757,4 +4757,10 @@ public static class DiagnosticCodes
     /// <summary>A clock mapping does not match the produced property's type.</summary>
     [DiagnosticArgumentDefinitions("property:text;The mapped event property.", "clock:text;The authored clock form.", "expected:text;The required scalar primitive.")]
     public const string ClockMappingTypeMismatch = "PLAY1181";
+
+    /// <summary>A query tone declaration or case is invalid.</summary>
+    public const string InvalidQueryTone = "PLAY1184";
+
+    /// <summary>A table over a toned query does not show its status words.</summary>
+    public const string TonedTableWithoutStatusColumn = "PLAY1185";
 }

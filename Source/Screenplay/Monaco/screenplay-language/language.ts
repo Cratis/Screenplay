@@ -106,6 +106,7 @@ export const designKeywords = [
 export const typeModifierKeywords = ['optional'];
 
 export const clauseKeywords = [
+    'tone',
     'goal',
     'colour',
     'position',

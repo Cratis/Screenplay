@@ -63,18 +63,21 @@ internal static partial class SemanticModelValidator
             ValidateValue(source.Value, source.Type, "specification event source");
         }
 
-        void ValidateSpecificationReadModel(SemanticSpecificationReadModel state, bool requireExact, bool requireIdentifier)
+        void ValidateSpecificationReadModel(SemanticSpecificationReadModel state, bool requireExact, bool requireIdentifier, SemanticKeyedQuery? query = null)
         {
             if (!_readModels.TryGetValue(state.ReadModel, out var readModel))
             {
                 throw new InvalidSemanticContract($"Specification read model '{state.ReadModel}' is unresolved.");
             }
 
+            var properties = query?.Tones is { } tone
+                ? readModel.Properties.Add(tone.WordsProperty(query.Id)).Add(tone.ToneProperty(query.Id))
+                : readModel.Properties;
             var keys = ReadModelKeyProperties(readModel);
             if (keys.Length > 1)
             {
                 ValidateReadModelKeyValue(readModel, state.Key, "specification read model key");
-                ValidatePropertyValues(state.Values, readModel.Properties, requireExact);
+                ValidatePropertyValues(state.Values, properties, requireExact);
                 foreach (var part in SemanticKeyPartValues.Require(state.Key, keys.Select(property => property.Id)))
                 {
                     var value = state.Values.SingleOrDefault(value => value.TargetProperty == part.TargetProperty)?.Value;
@@ -87,7 +90,7 @@ internal static partial class SemanticModelValidator
             }
             var identifier = keys[0];
             ValidateValue(state.Key, identifier.Type, "specification read model key");
-            ValidatePropertyValues(state.Values, readModel.Properties, requireExact);
+            ValidatePropertyValues(state.Values, properties, requireExact);
             var identifierValue = state.Values.SingleOrDefault(_ => _.TargetProperty == identifier.Id)?.Value;
             if (IsInconsistentIdentifier(state.Key, identifierValue, requireIdentifier))
             {
@@ -144,7 +147,7 @@ internal static partial class SemanticModelValidator
                 throw new InvalidSemanticContract("A specification query result uses the wrong read model or key.");
             }
 
-            ValidateSpecificationReadModel(state, false, false);
+            ValidateSpecificationReadModel(state, false, false, query);
             if (keyProperty is null)
             {
                 return;

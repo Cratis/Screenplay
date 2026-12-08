@@ -301,7 +301,10 @@ internal static partial class SemanticModelRead
             .Add("delivery", (ref Utf8JsonReader reader, QueryState state, string property) => state.Delivery = ParseQueryDelivery(String(ref reader, property)))
             .Add("authorization", (ref Utf8JsonReader reader, QueryState state, string property) => state.Authorization = Nested(ref reader, SemanticModelRead.Authorization, property))
             .Add("narrowing", LanguageVersion.V47.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Narrowing = Nested(ref reader, SemanticModelRead.Authorization, property) as SemanticPolicyReference ?? throw Malformed("narrowing", "a policy reference"))
-            .Add("available", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Available = Array(ref reader, AvailabilityRequirement, property));
+            .Add("available", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Available = Array(ref reader, AvailabilityRequirement, property))
+            .Add("tones", LanguageVersion.V63.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Tones = Nested(ref reader, QueryTones, property));
+
+        public SemanticQueryTone? Tones { get; set; }
 
         public SemanticPolicyReference? Narrowing { get; set; }
 
@@ -327,7 +330,7 @@ internal static partial class SemanticModelRead
         {
             Required(HasIdentity && ReadModel.IsSet && Cardinality is not null && Delivery is not null, "query");
             Required((Argument is null) == (KeyProperty is null), "query");
-            return new(Id, Name!, Argument, ReadModel, KeyProperty, Cardinality!.Value, Delivery!.Value) { Authorization = Authorization, Filters = Filters, KeyParts = KeyParts, Narrowing = Narrowing, Available = Available };
+            return new(Id, Name!, Argument, ReadModel, KeyProperty, Cardinality!.Value, Delivery!.Value) { Authorization = Authorization, Filters = Filters, KeyParts = KeyParts, Narrowing = Narrowing, Available = Available, Tones = Tones };
         }
     }
 

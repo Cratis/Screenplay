@@ -1976,6 +1976,13 @@ query SearchBooks => Book[]
 | `PLAY1180` | Error | A table can declare only one search binding. |
 | `PLAY1181` | Error | A clock mapping requires a compatible scalar `Date` or `DateTime` event property. A bare name may instead refer to a command property. |
 
+## Query row tones
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1184` | Error | Invalid query tone declaration or case: use at most one block, visible labels with no conflicting tones, supported conditions and non-colliding field names. |
+| `PLAY1185` | Warning | A table over a toned query must include the status words column; tint alone is not a sufficient cue. |
+
 ## Application calendar and clock operands
 
 Decisions 0106 and 0107 add the application calendar and clock operands. A model that uses them binds to ESM v37. Clock operands outside command conditions and `validate` comparison rules, a clock compared with another clock, and a `today` offset in hours or minutes report `PLAY0268`.

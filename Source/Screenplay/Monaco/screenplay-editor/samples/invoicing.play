@@ -952,6 +952,7 @@ shape InvoiceSummary
   number InvoiceNumber
   status InvoiceStatus
   dueDate Date
+  dueState String
 
 // A screen at the top of the document belongs to no module and no slice. 'data <Shape>[]' without a
 // query is a need; 'as' tells apart two needs of the same shape.
@@ -963,9 +964,11 @@ screen InvoiceOverview
   table open
     column number label "Open"
     column dueDate
+    column dueState
   table overdue
     column number label "Overdue"
     column dueDate
+    column dueState
 
 // ============================================================
 // The module
@@ -1175,6 +1178,7 @@ module Invoicing
     table InvoiceSummary
       column number
       column status
+      column dueState
 
   // ==========================================================
   // Invoice management - staff only
@@ -1194,6 +1198,7 @@ module Invoicing
       data InvoiceSummary[]
       table InvoiceSummary
         column number
+        column dueState
         on row-click navigate to InvoiceDetails by number
 
     // The invoice list's buttons, filters and counters, for every screen of the feature.
@@ -2145,6 +2150,11 @@ module Invoicing
       // 'from' fills a parameter from the query context instead of the caller.
       query ListInvoices => observable InvoiceListReadModel[]
         filter search String optional matching invoiceNumber contains search
+        tone dueState
+          success "Paid" when status == "paid"
+          danger "Overdue" when dueDate < today
+          warning "Due today" when dueDate < today + 1 days
+          otherwise success "Not due"
         description "Every invoice the caller may see, narrowed by status and customer"
         filter status     InvoiceStatus optional
         filter customerId CustomerId optional
@@ -2191,6 +2201,36 @@ module Invoicing
       uses screen InvoiceInbox
         data InvoiceSummary via query ListInvoices
           number from invoiceNumber
+
+      specification ClassifyAnInvoiceOnItsDueDate
+        given clock "2026-11-14T10:00:00Z"
+        given time zone "Europe/Oslo"
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
+          dueDate = "2026-11-14"
+        then query ListInvoices
+          result
+            invoiceId = "018f0000-0000-7000-8000-000000000001"
+            dueState = "Due today"
+            dueStateTone = "warning"
+
+      specification ReclassifyAnInvoiceAtLocalMidnight
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "Europe/Oslo"
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
+          dueDate = "2026-11-14"
+        then query ListInvoices
+          result
+            invoiceId = "018f0000-0000-7000-8000-000000000001"
+            dueState = "Overdue"
+            dueStateTone = "danger"
 
       specification FindInvoiceByNumber
         given caller
@@ -2308,6 +2348,7 @@ module Invoicing
               column invoiceNumber label $strings.invoices.fields.number
               column status        label "Status"
               column dueDate       label "Due"
+              column dueState      label "Due status"
               on row-click navigate to InvoiceDetails by invoiceId
               on select
                 set selectedInvoice to item.invoiceId

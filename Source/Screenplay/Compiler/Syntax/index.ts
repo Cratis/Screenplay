@@ -32,6 +32,7 @@ export * from './Purposes';
 export * from './Seeds';
 export * from './Implementations';
 export * from './Queries';
+export * from './QueryTones';
 export * from './Projections';
 export * from './Reactions';
 export * from './ReactionIdentitySyntax';

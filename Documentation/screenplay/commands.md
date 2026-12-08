@@ -986,6 +986,8 @@ The RequirementId and ESM payload do not change when a pending intent becomes at
 
 ## Calendar and clock operands
 
+[Query tone cases](queries.md#row-tone) admit `today` and whole-day offsets against a `Date` field from ESM v63.
+
 [Command `produces` mappings](#mapping-a-clock-value) can use these operands starting in ESM v62.
 
 Decisions 0106, 0107 and 0132 admit application-root `time zone "Europe/Oslo"` (or

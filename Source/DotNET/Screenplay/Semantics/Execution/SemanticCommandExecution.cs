@@ -412,7 +412,7 @@ internal sealed partial class SemanticCommandExecution(
         }
 
         var tentative = world.Commit(facts, state.ReadModels, state.PendingChildren);
-        var execution = SemanticEvaluator.ExecuteQueries(plan, world, tentative, facts, request.Queries, request.Caller, reducerExecution, policyExecution, request.Tenant, request.Occurrence?.Occurred, cancellationToken);
+        var execution = SemanticEvaluator.ExecuteQueries(plan, world, tentative, facts, request.Queries, request.Caller, reducerExecution, policyExecution, request.Tenant, request.Occurrence?.Occurred, cancellationToken, request.ConfiguredTimeZone, request.ScenarioTimeZone);
         return execution is SemanticAccepted accepted ? accepted with { Response = response } : execution;
     }
 }

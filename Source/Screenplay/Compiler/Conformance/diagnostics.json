@@ -2,6 +2,82 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "A query tone case must use the supported vocabulary and provide a condition",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          info \"Upcoming\" when dueDate >= today", "          warning \"Due\" dueDate == today", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@8", "PLAY1184@9"]
+        },
+        {
+            "name": "A query admits only one tone block even when the names differ",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today", "        tone urgency", "          warning \"Due\" when dueDate == today"],
+            "diagnostics": ["PLAY1184@9"]
+        },
+        {
+            "name": "A status label can repeat only with the same tone",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Blocked\" when dueDate < today", "          danger \"Blocked\" when dueDate == today", "          otherwise warning \"Blocked\""],
+            "diagnostics": ["PLAY1184@10"]
+        },
+        {
+            "name": "A query tone needs a name",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@7"]
+        },
+        {
+            "name": "A fallback is not a substitute for a conditional case",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          otherwise success \"OK\""],
+            "diagnostics": ["PLAY1184@7"]
+        },
+        {
+            "name": "A query tone distinguishes missing words from a malformed comparison",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"\" when dueDate < today", "          danger \"Overdue\" when dueDate <", "          success \"OK\" when dueDate == null", "            note \"Not a body\""],
+            "diagnostics": ["PLAY1184@8", "PLAY1184@9", "PLAY1184@11"]
+        },
+        {
+            "name": "A query tone fallback can only appear last",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          warning $strings.due when dueDate < today", "          otherwise success \"Future\"", "          danger \"Past\" when dueDate < today - 1 day"],
+            "diagnostics": ["PLAY1184@10"]
+        },
+        {
+            "name": "A query tone only compares scalar row fields to literals or today",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Past\" when dueDate < today and missing > 0", "          warning \"Some\" when dueDate == other", "          warning \"Nonempty\" when dueDate != null"],
+            "diagnostics": ["PLAY1184@8", "PLAY1184@9", "PLAY1184@10"]
+        },
+        {
+            "name": "A query tone cannot use date of or hourly offsets",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Past\" when dueDate < date of now", "          warning \"Today\" when dueDate < today + 1 hour"],
+            "diagnostics": ["PLAY0268@8", "PLAY0268@9"]
+        },
+        {
+            "name": "A query tone must compare today to a Date field",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate String", "      query List => Row[]", "        tone state", "          warning \"Due\" when dueDate == today"],
+            "diagnostics": ["PLAY1184@8"]
+        },
+        {
+            "name": "Query tone cases do not admit now",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < now"],
+            "diagnostics": ["PLAY0268@8"]
+        },
+        {
+            "name": "Inline row tone is not table syntax, and filters and guarded actions do not gain clock operands",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        filter dueDate < today", "      screen Table", "        data Row[] via query List", "        table Row", "          row tone danger when item.dueDate < today", "        template CommandDialog", "          actions", "            action \"Pay\"", "              when item.dueDate < today execute Pay", "              otherwise hidden"],
+            "diagnostics": ["PLAY0049@7", "PLAY0110@11", "PLAY0344@15"]
+        },
+        {
+            "name": "Query tone fields cannot replace either read-model field",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "        stateTone String", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@8"]
+        },
+        {
+            "name": "A table over a toned query must show the status words",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today", "      screen Table", "        data Row[] via query List", "        table Row", "          column dueDate"],
+            "diagnostics": ["PLAY1185@11"]
+        },
+        {
             "name": "Clock mapping cannot produce text or a timestamp from today",
             "validate": true,
             "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        produces Done", "          text = today + 14 days", "          instant = today + 14 days", "      event Done", "        text String", "        instant DateTime"],

@@ -91,6 +91,9 @@ public sealed record UiRegion(string Kind, IReadOnlyList<UiRegion> Regions)
     /// </summary>
     public UiTableSearch? Search { get; init; }
 
+    /// <summary>Gets the optional field containing the server-computed row tone.</summary>
+    public string? ToneField { get; init; }
+
     /// <summary>
     /// Gets the region name, when it has one.
     /// </summary>

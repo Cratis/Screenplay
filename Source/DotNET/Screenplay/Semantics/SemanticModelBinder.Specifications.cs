@@ -577,9 +577,10 @@ public sealed partial class SemanticModelBinder
             BoundReadModel readModel,
             IEnumerable<PropertyMappingSyntax> values,
             SourceLocation location,
-            SemanticValue? inferredKey)
+            SemanticValue? inferredKey,
+            Dictionary<string, SemanticProperty>? resultProperties = null)
         {
-            var bound = BindPropertyValues(values, readModel.Properties, "specification read model");
+            var bound = BindPropertyValues(values, resultProperties ?? readModel.Properties, "specification read model");
             if (readModel.Model.Properties.Count(property => property.IsIdentifier) > 1)
             {
                 var parts = BindReadModelStateKey(readModel, bound, location, inferredKey);
@@ -699,7 +700,14 @@ public sealed partial class SemanticModelBinder
             var readModel = _readModels.Values.Single(_ => _.Model.Id == query.ReadModel);
             var identifiers = readModel.Model.Properties.Where(property => property.IsIdentifier).ToArray();
             var inferredResultKey = !query.KeyParts.IsEmpty || (identifiers.Length == 1 && query.KeyProperty == identifiers[0].Id) ? key : null;
-            return value.Results.Select(result => BindReadModelState(readModel, result.Properties, result.Location, inferredResultKey))
+            Dictionary<string, SemanticProperty>? resultProperties = null;
+            if (query.Tones is { } tone)
+            {
+                var words = tone.WordsProperty(query.Id);
+                var severity = tone.ToneProperty(query.Id);
+                resultProperties = new(readModel.Properties, StringComparer.Ordinal) { [words.Name] = words, [severity.Name] = severity };
+            }
+            return value.Results.Select(result => BindReadModelState(readModel, result.Properties, result.Location, inferredResultKey, resultProperties))
                 .OfType<SemanticSpecificationReadModel>().ToImmutableArray();
         }
     }

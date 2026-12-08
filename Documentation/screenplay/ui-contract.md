@@ -132,6 +132,10 @@ File.WriteAllBytes("screens.json", UiContractJson.Write(contract));
 `UiContractBuilder.Select(contract, scope)` keeps the screens of one module,
 feature or slice.
 
+## Query status columns
+
+A list region over a [toned query](queries.md#row-tone) carries `toneField`, the result field containing row emphasis. The status `UiField` has `kind: status` and a `tones` map from shown text to `success`, `warning` or `danger`. With no match and no fallback, there are no words or tint. Lists and fields unrelated to a tone omit the added members.
+
 ## Screens in the executable model
 
 A [free screen](screens.md#free-screens-declare-a-screen-first-let-a-slice-adopt-it) reaches the contract once per slice that

@@ -46,6 +46,8 @@ internal static partial class WorkspaceIdentifierSpans
             (EventSyntax, "name") => keyword == "event" || keyword == "public" || (keyword == "produces" && line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) == "event"),
             (ReadModelSyntax, "name") => keyword == "readmodel",
             (QuerySyntax, "name") => keyword == "query",
+            (QueryToneSyntax, "field") => keyword == "tone",
+            (ScreenColumnSyntax, "property") => keyword == "column",
             (QueryParameterSyntax { Matching: not null }, "name") => keyword == "filter",
             (ScreenTableSearchSyntax, "query" or "parameter") => keyword == "search",
             (ReactionSyntax, "name") => keyword == "reaction",

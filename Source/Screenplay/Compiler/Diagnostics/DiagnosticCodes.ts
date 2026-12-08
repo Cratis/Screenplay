@@ -798,4 +798,7 @@ export const DiagnosticCodes = {
     TableSearchQueryMismatch: 'PLAY1179',
     DuplicateTableSearch: 'PLAY1180',
     ClockMappingTypeMismatch: 'PLAY1181',
+    UnsupportedSemanticSyntax: 'PLAY0268',
+    InvalidQueryTone: 'PLAY1184',
+    TonedTableWithoutStatusColumn: 'PLAY1185',
 } as const;

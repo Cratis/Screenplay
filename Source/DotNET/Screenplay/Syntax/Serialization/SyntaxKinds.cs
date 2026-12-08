@@ -251,6 +251,8 @@ internal static class SyntaxKinds
         typeof(RecordSpecificationReturnSyntax),
         typeof(QueryParameterSyntax),
         typeof(QuerySyntax),
+        typeof(QueryToneSyntax),
+        typeof(QueryToneCaseSyntax),
         typeof(RaiseTriggerActionSyntax),
         typeof(RawExpressionSyntax),
         typeof(ReactionIdentitySyntax),

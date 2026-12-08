@@ -546,6 +546,9 @@ public sealed record SemanticKeyedQuery(
     /// Gets the policy that narrows the rows of a collection result (ESM v47), <see langword="null"/> when every row is returned.
     /// </summary>
     public SemanticPolicyReference? Narrowing { get; init; }
+
+    /// <summary>Gets the optional server-computed row status (ESM v63).</summary>
+    public SemanticQueryTone? Tones { get; init; }
 }
 
 /// <summary>

@@ -78,6 +78,34 @@ The result `=> observable optional` means an observable result whose type is nam
 
 A one-shot query returning an optional scalar type named `observable` must keep `query Q => observable?`. This is the one place the `?` spelling remains canonical: replacing it with `optional` changes the meaning. It produces no `PLAY0479`, and quick fixes and document migrations leave it unchanged. Collections (`=> observable[] optional`) and live queries (`=> observable observable optional`) still use the keyword.
 
+## Row tone
+
+Add a `tone` block to compute status words and row emphasis on the server:
+
+```screenplay
+query ListOpenInvoices => observable InvoiceSummary[]
+  tone dueState
+    danger "Overdue" when dueDate < today
+    warning "Due today" when dueDate < today + 1 days
+    otherwise success "Not due"
+```
+
+The first matching case wins. Each result row gets `dueState` (the words) and `dueStateTone` (`success`, `warning` or `danger`). Neither field is stored in the read model. Use quoted text or `$strings.<key>` for the words. If no case matches and `otherwise` is absent, both fields are null. Place `otherwise` last.
+
+There is at most one `tone` block because Scene accepts one row `toneField`. A label can repeat only with the same tone because Scene's icon lookup is keyed by the displayed text. Both violations report PLAY1184. A future renderer contract can widen these limits additively.
+
+Compare scalar row fields to literals, combining comparisons with `and` or `or`. Null or missing values do not match except with `== null`. A scalar `Date` field can also be compared to `today` or `today ± N days`. `now`, `date of`, timestamps with clock operands and non-day offsets are not admitted (PLAY0268, #1229). This does not admit clock operands in query filters, keys, or screen actions.
+
+`today` means today in the application's configured `time zone`, or UTC when none is declared. A snapshot query evaluates once per call; an observable query re-evaluates on data changes and at the next local date change. An Arc host uses `IClockBoundaries.Begin` and `ReevaluateAtBoundaries` with `LocalDateChanges.NextLocalDateChange`. The specification runner uses `given clock` and, when supplied, `given time zone`. The browser never computes these values.
+
+| Query and Scene tone | Components theme |
+| --- | --- |
+| `success` | positive |
+| `warning` | caution |
+| `danger` | critical |
+
+Show `column dueState` in the query's [table](screens.md). The words and icon provide a cue beyond row colour. Query tones require ESM v63; models without them keep their previous version and bytes.
+
 ## What the caller sees
 
 `authorize` says *who may call* a query. In the executable semantic model, declarative gates on optional keyed lookups, unkeyed list queries and keyed list queries run before the lookup. A keyed query compares a supplied caller against the `by` argument; an unkeyed list query has no query-key artifact. A missing caller or failed gate yields `Unauthorized`; module and feature gates also apply by AND. If evaluation reaches an opaque ESM v3 policy predicate, the reference evaluator returns `SemanticUnsupported` instead of guessing a decision. Caller-supplied equality filters on collection queries are admitted by ESM v14. Policies still see only the `by` argument, not filters. A policy that names a query filter reports `PLAY0273`; declare that argument with `by` instead to authorize by it. Explicit scopes and context-sourced filters remain authoring syntax and are not admitted into the reference evaluator. A performer-backed query is an opaque read (see [below](#a-query-a-performer-answers-is-an-opaque-read)). It says nothing about *what they get back* — and in a real application those are different questions. `All` and `Mine` may admit exactly the same callers and return entirely different rows, and that difference is the access model a reader needs.

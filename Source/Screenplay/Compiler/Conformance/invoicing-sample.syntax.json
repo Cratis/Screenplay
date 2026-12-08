@@ -2563,6 +2563,11 @@
                       "kind": "ScreenColumnSyntax",
                       "label": null,
                       "property": "number"
+                    },
+                    {
+                      "kind": "ScreenColumnSyntax",
+                      "label": null,
+                      "property": "dueState"
                     }
                   ],
                   "rowClick": {
@@ -8456,7 +8461,65 @@
                     "isOptional": false,
                     "name": "InvoiceListReadModel"
                   },
-                  "scope": null
+                  "scope": null,
+                  "tones": [
+                    {
+                      "kind": "QueryToneSyntax",
+                      "cases": [
+                        {
+                          "kind": "QueryToneCaseSyntax",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "status",
+                            "operator": "Equal",
+                            "right": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": "paid"
+                            }
+                          },
+                          "label": "Paid",
+                          "tone": "Success"
+                        },
+                        {
+                          "kind": "QueryToneCaseSyntax",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "dueDate",
+                            "operator": "LessThan",
+                            "right": {
+                              "kind": "PathExpressionSyntax",
+                              "path": "today"
+                            }
+                          },
+                          "label": "Overdue",
+                          "tone": "Danger"
+                        },
+                        {
+                          "kind": "QueryToneCaseSyntax",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "dueDate",
+                            "operator": "LessThan",
+                            "right": {
+                              "kind": "ClockOffsetExpressionSyntax",
+                              "amount": 1,
+                              "clock": "today",
+                              "unit": "days"
+                            }
+                          },
+                          "label": "Due today",
+                          "tone": "Warning"
+                        }
+                      ],
+                      "field": "dueState",
+                      "otherwise": {
+                        "kind": "QueryToneCaseSyntax",
+                        "condition": null,
+                        "label": "Not due",
+                        "tone": "Success"
+                      }
+                    }
+                  ]
                 }
               ],
               "reactions": [],
@@ -8963,6 +9026,11 @@
                                   "kind": "ScreenColumnSyntax",
                                   "label": "Due",
                                   "property": "dueDate"
+                                },
+                                {
+                                  "kind": "ScreenColumnSyntax",
+                                  "label": "Due status",
+                                  "property": "dueState"
                                 }
                               ],
                               "rowClick": {
@@ -9050,6 +9118,134 @@
                 }
               ],
               "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-14T10:00:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "InvoiceListReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "dueDate",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-14"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenTimeZone": {
+                    "kind": "SpecificationTimeZoneSyntax",
+                    "id": "Europe/Oslo"
+                  },
+                  "name": "ClassifyAnInvoiceOnItsDueDate",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-14T23:30:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "InvoiceListReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "dueDate",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-14"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenTimeZone": {
+                    "kind": "SpecificationTimeZoneSyntax",
+                    "id": "Europe/Oslo"
+                  },
+                  "name": "ReclassifyAnInvoiceAtLocalMidnight",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
                 {
                   "kind": "SpecificationSyntax",
                   "given": [],
@@ -21126,6 +21322,11 @@
                   "kind": "ScreenColumnSyntax",
                   "label": null,
                   "property": "status"
+                },
+                {
+                  "kind": "ScreenColumnSyntax",
+                  "label": null,
+                  "property": "dueState"
                 }
               ],
               "rowClick": null,
@@ -21568,6 +21769,11 @@
               "kind": "ScreenColumnSyntax",
               "label": null,
               "property": "dueDate"
+            },
+            {
+              "kind": "ScreenColumnSyntax",
+              "label": null,
+              "property": "dueState"
             }
           ],
           "rowClick": null,
@@ -21585,6 +21791,11 @@
               "kind": "ScreenColumnSyntax",
               "label": null,
               "property": "dueDate"
+            },
+            {
+              "kind": "ScreenColumnSyntax",
+              "label": null,
+              "property": "dueState"
             }
           ],
           "rowClick": null,
@@ -21641,6 +21852,18 @@
             "isCollection": false,
             "isOptional": false,
             "name": "Date"
+          }
+        },
+        {
+          "kind": "PropertySyntax",
+          "isGenerated": false,
+          "isIdentifier": false,
+          "name": "dueState",
+          "type": {
+            "kind": "TypeRefSyntax",
+            "isCollection": false,
+            "isOptional": false,
+            "name": "String"
           }
         }
       ]
