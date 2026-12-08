@@ -74,15 +74,13 @@ public class when_binding_the_invoicing_sample : Specification
     void should_keep_the_explicit_single_key_out_of_identity_ambiguity_dispositions() => _diagnostics.Any(diagnostic =>
         diagnostic.Message.Contains("Read model 'InvoiceListReadModel' must have one unambiguous keyed query", StringComparison.Ordinal)).ShouldBeFalse();
 
-    [Fact]
-    void should_pin_the_payload_key_read_refusal() => _diagnostics.Any(diagnostic =>
-        diagnostic.Code == DiagnosticCodes.UnprotectableDecisionRead && diagnostic.Message.Contains("InvoiceBalanceReadModel", StringComparison.Ordinal) &&
-        diagnostic.Message.Contains("PayloadKey", StringComparison.Ordinal)).ShouldBeTrue();
-
-    [Fact]
-    void should_pin_the_composite_read_refusal() => _diagnostics.Any(diagnostic =>
-        diagnostic.Code == DiagnosticCodes.UnprotectableDecisionRead && diagnostic.Message.Contains("InvoicePaymentMethodTotals", StringComparison.Ordinal) &&
-        diagnostic.Message.Contains("ByParts", StringComparison.Ordinal)).ShouldBeTrue();
+    [Theory]
+    [InlineData("InvoiceBalances", "InvoiceBalanceReadModel", "payload-key")]
+    [InlineData("RecordPayment", "InvoicePaymentMethodTotals", "by-parts")]
+    void should_pin_the_protected_read_refusal(string slice, string readModel, string reason) => _diagnostics.ShouldContain(diagnostic =>
+        diagnostic.Code == DiagnosticCodes.UnprotectableDecisionRead &&
+        diagnostic.Arguments["readModel"] == DiagnosticArgument.Declaration("readmodel", ["Invoicing", "Payments", slice, readModel]) &&
+        diagnostic.Arguments["reason"] == DiagnosticArgument.Keyword(reason));
 
     [Fact]
     void should_pin_the_path_of_the_refused_read() => _diagnostics.Any(diagnostic =>

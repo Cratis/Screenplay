@@ -101,8 +101,13 @@ public class when_protecting_command_reads : given.an_authoring_connection
             subject = Node("ReadsSyntax", revision).GetProperty("handle"),
             formatting = "CanonicalizeTouchedDocuments"
         });
-        response.GetRawText().ShouldContain("PLAY0781");
-        response.GetRawText().ShouldContain("NoRemoval");
+        var result = response.GetProperty("result");
+        result.GetProperty("isError").GetBoolean().ShouldBeTrue();
+        var diagnostic = result.GetProperty("structuredContent").GetProperty("executableDiagnostics").EnumerateArray()
+            .Single(item => item.GetProperty("code").GetString() == "PLAY0781");
+        var reason = diagnostic.GetProperty("arguments").GetProperty("reason");
+        reason.GetProperty("kind").GetString().ShouldEqual("keyword");
+        reason.GetProperty("value").GetString().ShouldEqual("no-removal");
     }
 
     [Fact]

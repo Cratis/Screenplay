@@ -9,19 +9,21 @@ namespace Cratis.Screenplay.Workspaces.for_WorkspaceRepairVerification;
 public class when_a_command_read_cannot_be_protected : Specification
 {
     [Theory]
-    [InlineData("                remove with Removed", "", "NoRemoval")]
-    [InlineData("id String identifier", "id Id generated", "GeneratedKey")]
+    [InlineData("                remove with Removed", "", "no-removal")]
+    [InlineData("id String identifier", "id Id generated", "generated-key")]
     void should_refuse_with_the_admission_reason(string before, string after, string reason)
     {
         var source = given.legacy_command_reads.Source.Replace(before.TrimStart(), after.TrimStart(), StringComparison.Ordinal);
-        if (reason == "GeneratedKey") source = "concept Id : Uuid\n" + source.Replace("id String", "id Id", StringComparison.Ordinal);
+        if (reason == "generated-key") source = "concept Id : Uuid\n" + source.Replace("id String", "id Id", StringComparison.Ordinal);
         var workspace = given.legacy_command_reads.Create(("source.play", source));
         var index = WorkspaceSyntaxIndex.Create(workspace);
         index.RepairableDiagnostics.ShouldNotContain(diagnostic => diagnostic.Code == DiagnosticCodes.LegacyCommandReadsRepairAvailable);
         var subject = index.Entries.Single(entry => entry.Node is ReadsSyntax).Handle;
         var result = WorkspaceDiagnosticRepairs.ProposeRepair(workspace, DiagnosticCodes.LegacyCommandReadsRepairAvailable, subject, given.legacy_command_reads.Request(workspace));
         result.Accepted.ShouldBeFalse();
-        result.Conflicts.ShouldContain(conflict => conflict.Message.Contains("PLAY0781", StringComparison.Ordinal) && conflict.Message.Contains(reason, StringComparison.Ordinal));
+        result.Conflicts.ShouldContain(conflict => conflict.Message.Contains("PLAY0781", StringComparison.Ordinal));
+        result.ExecutableDiagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnprotectableDecisionRead &&
+            diagnostic.Arguments["reason"] == DiagnosticArgument.Keyword(reason));
         result.WritePlan.ShouldBeNull();
     }
 
