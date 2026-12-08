@@ -77,11 +77,17 @@ static class RenameCommand
             expectedRevision = workspace.Revision.ToString(),
             expectedCatalogRevision = workspace.IdentityCatalog.Revision.ToString(),
             target = JsonSerializer.SerializeToElement(McpAstHandles.Describe(target.Handle), McpJson.Options),
-            expectedName = target.Node is ProvideSyntax provided ? provided.Name : target.Address!.Name,
+            expectedName = target.Node switch
+            {
+                ProvideSyntax provided => provided.Name,
+                SystemSyntax system => system.Name,
+                AbilitySyntax ability => ability.Name,
+                _ => target.Address!.Name
+            },
             newName
         })));
 
-    static string Kind(WorkspaceSyntaxEntry entry) => entry.Address?.Kind.ToString() ?? "Provide";
+    static string Kind(WorkspaceSyntaxEntry entry) => entry.Address?.Kind.ToString() ?? entry.Kind.Replace("Syntax", string.Empty, StringComparison.Ordinal);
 
     static JsonElement Arguments(object value) => JsonSerializer.SerializeToElement(value, McpJson.Options);
 
@@ -108,17 +114,32 @@ static class RenameTargets
     internal static WorkspaceSyntaxEntry[] Find(ScreenplayWorkspace workspace, string address, string? kind)
     {
         var index = WorkspaceSyntaxIndex.Create(workspace);
-        return
+        WorkspaceSyntaxEntry[] matches =
         [
-            .. index.Entries.Where(entry =>
-                entry.Address is { } candidate &&
-                candidate.Parts.All(part => part.Kind is SemanticAddressPartKind.Application or SemanticAddressPartKind.Module or
-                    SemanticAddressPartKind.Feature or SemanticAddressPartKind.Slice or SemanticAddressPartKind.Declaration) &&
-                string.Join('.', candidate.Parts.Skip(1).Select(part => part.Key)) == address &&
-                (kind is null || string.Equals(candidate.Kind.ToString(), kind, StringComparison.OrdinalIgnoreCase))),
-            .. index.Entries.Where(entry => entry.Node is ProvideSyntax && (kind is null || string.Equals(kind, "Provide", StringComparison.OrdinalIgnoreCase)) && ProvideAddress(index, entry) == address)
+            .. index.Entries.Where(entry => MatchesSemanticAddress(entry.Address, address, kind)),
+            .. index.Entries.Where(entry => entry.Node is ProvideSyntax && MatchesKind(kind, "Provide") && ProvideAddress(index, entry) == address)
         ];
+
+        // Send otherwise unmatched systems and abilities through the workspace's explicit refusal.
+        return matches.Length > 0 ? matches : [.. index.Entries.Where(entry => MatchesAbilityAddress(index, entry, address, kind))];
     }
+
+    static bool MatchesSemanticAddress(SemanticAddress? candidate, string address, string? kind) =>
+        candidate is not null && MatchesKind(kind, candidate.Kind.ToString()) &&
+        candidate.Parts.All(part => part.Kind is SemanticAddressPartKind.Application or SemanticAddressPartKind.Module or
+            SemanticAddressPartKind.Feature or SemanticAddressPartKind.Slice or SemanticAddressPartKind.Declaration) &&
+        string.Join('.', candidate.Parts.Skip(1).Select(part => part.Key)) == address;
+
+    static bool MatchesAbilityAddress(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry entry, string address, string? kind) => entry.Node switch
+    {
+        SystemSyntax system => MatchesKind(kind, "System") && system.Name == address,
+        AbilitySyntax ability when entry.Parent is { } parent && index.Find(parent)?.Node is SystemSyntax system =>
+            MatchesKind(kind, "Ability") && $"{system.Name}.{ability.Name}" == address,
+        _ => false
+    };
+
+    static bool MatchesKind(string? requested, string actual) =>
+        requested is null || string.Equals(actual, requested, StringComparison.OrdinalIgnoreCase);
 
     // A provided value has no semantic identity; it is addressed by the Module[.Feature][.Slice] it is declared at plus its name (just the name at the application level).
     static string ProvideAddress(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry provide)

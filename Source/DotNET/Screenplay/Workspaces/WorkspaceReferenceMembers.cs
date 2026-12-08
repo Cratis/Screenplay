@@ -25,6 +25,7 @@ enum WorkspaceReferenceDomain
     Property,
     Operation,
     System,
+    Ability,
     EventSource,
     EventStream,
     EventStreamIdPart,
@@ -324,6 +325,7 @@ static class WorkspaceReferenceMembers
 
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? AccessMembers(SyntaxNode node) => node switch
     {
+        InvokesSyntax { IsAbility: true } => [("command", WorkspaceReferenceDomain.Ability)],
         InvokesSyntax or SpecificationInvocationSyntax or ScreenActionSyntax or ScreenActionAlternativeSyntax or ScreenActionOtherwiseSyntax or ExecuteCommandActionSyntax => [("command", WorkspaceReferenceDomain.Command)],
         FormSyntax => [("for", WorkspaceReferenceDomain.Command)],
         _ => AuthorizationMembers(node)

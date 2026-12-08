@@ -39,6 +39,29 @@ describe('when highlighting a strings file', () => {
     it('does not take text after a closing quote for the value', () => scopesOf('a.b = "x" // why', 'why').should.not.include('string.quoted.double.screenplay-strings'));
 });
 
+describe('when highlighting plural and select arguments', () => {
+    const plural = 'items = "{count, plural, =0 {none} one {# item, {name}} other {# items}} done"';
+    const select = 'who = "{kind, select, admin {Admin {name}} other {User}} done"';
+    const scoped = (line: string, text: string, scope: string) => scopesOf(line, text).should.include(`${scope}.screenplay-strings`);
+
+    it('scopes the argument name', () => scoped(plural, 'count', 'variable.parameter.placeholder'));
+    it('scopes the plural kind', () => scoped(plural, 'plural', 'keyword.other.choice-kind'));
+    it('scopes the select kind', () => scoped(select, 'select', 'keyword.other.choice-kind'));
+    it('scopes a named selector', () => scoped(plural, 'one {', 'entity.name.tag.selector'));
+    it('scopes an exact selector', () => scoped(plural, '=0', 'entity.name.tag.selector'));
+    it('scopes a select key', () => scoped(select, 'admin', 'entity.name.tag.selector'));
+    it('scopes the number placeholder in a branch', () => scoped(plural, '#', 'constant.other.plural-number'));
+    it('scopes a nested placeholder in a plural branch', () => scoped(plural, '{name}', 'variable.parameter.placeholder'));
+    it('scopes a nested placeholder in a select branch', () => scoped(select, '{name}', 'variable.parameter.placeholder'));
+    it('scopes branch text as a string', () => scoped(plural, 'none', 'string.quoted.double'));
+    it('returns to ordinary string text after the argument', () => {
+        scopesOf(plural, 'done').should.include('string.quoted.double.screenplay-strings');
+        scopesOf(plural, 'done').should.not.include('entity.name.tag.selector.screenplay-strings');
+        scopesOf(select, 'done').should.not.include('entity.name.tag.selector.screenplay-strings');
+    });
+    it('does not take a # outside a branch for a placeholder', () => scopesOf('a = "No. # 5"', '#').should.not.include('constant.other.plural-number.screenplay-strings'));
+});
+
 describe('when contributing the strings language', () => {
     const language = manifest.contributes.languages.find((entry: { id: string }) => entry.id === 'screenplay-strings');
     it('claims the strings extension', () => language.extensions.should.deep.equal(['.strings']));

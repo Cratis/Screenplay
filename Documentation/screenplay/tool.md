@@ -448,7 +448,7 @@ Do not parse the file's JSON yourself.
 
 ## Restore extensions
 
-`screenplay restore [<folder>] [--locked] [--update] [--source <directory>] [--vendor]` pins the extensions a model's systems reference in [`screenplay.lock`](extension-contracts.md#the-lock) and restores their contracts into the cache. Without a flag it resolves the references the lock does not pin yet and restores everything the lock pins. `--update` re-resolves every reference to the newest release in its range. `--locked` is for CI: it never resolves a range and exits 1 on a reference the lock does not pin. `--source` names a directory of packages laid out `<full reference>/<version>/contract.play`, or set `SCREENPLAY_EXTENSION_SOURCE`; OCI and npm sources come from Stage and the Cratis CLI. `--vendor` also copies the restored contracts into the model's `extensions` folder so they can be committed. Exit codes: 0 restored, 1 a reference could not be resolved or restored, 2 could not run.
+`screenplay restore [<folder>] [--locked] [--update] [--source <directory>] [--vendor]` pins the extensions a model's systems reference in [`screenplay.lock`](extension-contracts.md#the-lock) and restores their contracts into the cache. Without a flag it resolves the references the lock does not pin yet and restores everything the lock pins. `--update` re-resolves every reference to the newest release in its range. `--locked` is for CI: it never resolves a range and exits 1 on a reference the lock does not pin. `--source` names a directory of packages laid out `<full reference>/<version>/contract.play`, or set `SCREENPLAY_EXTENSION_SOURCE`; OCI and npm sources come from Stage and the Cratis CLI. `screenplay.lock` is replaced the same way. `--vendor` also copies the restored contracts into the model's `extensions` folder so they can be committed. Exit codes: 0 restored, 1 a reference could not be resolved or restored or the model has syntax errors (a hidden reference would otherwise be dropped from the lock, so the lock is left untouched), 2 could not run.
 
 Every other command that compiles a model is strict about extensions: a reference missing from the lock, or whose contract is not restored, is an error (`PLAY1107`, `PLAY1108`). `screenplay mcp` restores unresolved references on opening a model root and reports them as warnings until it has.
 
@@ -512,7 +512,7 @@ screenplay export path/to/screenplays --output model.esm.json
 screenplay export path/to/screenplays --scope Billing.Invoices.Send
 ```
 
-The bytes are exactly what `SemanticModelSerializer.Serialize` writes for the same model, including `schemaVersion` and `revision`. Validate them, or generate types for them, with the [JSON Schema](executable-model-schema.md) published for their version. `PATH` defaults to the current directory and `--format` to `esm`. Without `--output` the JSON goes to standard output; with it the file gets the exact bytes, and an identical file is left untouched so incremental builds are not invalidated.
+The bytes are exactly what `SemanticModelSerializer.Serialize` writes for the same model, including `schemaVersion` and `revision`. Validate them, or generate types for them, with the [JSON Schema](executable-model-schema.md) published for their version. `PATH` defaults to the current directory and `--format` to `esm`. Without `--output` the JSON goes to standard output; with it the file gets the exact bytes, written to a temporary sibling and moved into place so a failed write never leaves half a file, and an identical file is left untouched so incremental builds are not invalidated. `--output` cannot name a directory, the model file or a `.play` file in the model folder: that is refused (exit `2`) before anything is written.
 
 `--scope <Module>[.<Feature>...][.<Slice>]` keeps one module, feature or slice and drops every other module, feature and slice. Application-wide declarations (concepts, types, policies, triggers, event sources, lifecycles and graphs) stay, so references from the selected slices still resolve. The excerpt's `revision` identifies the excerpt, not the whole model. From .NET, use `ExecutableSemanticModelScope.Select(model, scope)`.
 
@@ -533,8 +533,8 @@ No block or any compilation error exits `1` without a manifest; an explicitly em
 operations array. Descriptions over 1024 Unicode code points also refuse emission, naming the operation.
 There is no truncation. Descriptions are untrusted; ASCII escaping does not protect against prompt injection.
 `approvalRequired: false` is not authorization. `--scope` and `--screens` are rejected (exit `2`).
-Without `--output` stdout contains only the JSON. With it, failed exports delete an existing stale target and
-report the deletion on stderr; successful writes are atomic and leave byte-identical files untouched.
+Without `--output` stdout contains only the JSON. With it, an export the model refuses (exit `1`) deletes an existing stale
+target and reports the deletion on stderr; an argument or read failure (exit `2`) leaves it alone; successful writes are atomic and leave byte-identical files untouched.
 
 Two more formats describe the same model for builders on any stack:
 
@@ -603,6 +603,8 @@ screenplay rename Billing.Invoices.vessel ship
 A `provide` declaration is addressed by the module, feature or slice it is declared at plus its name (just the name at the application level). Renaming it also rewrites its overrides and the `$context.<name>` reads that resolve to it; it has no semantic identity to keep.
 
 The address is the dotted path to the declaration, and the folder defaults to the current directory. Pass `--kind` (`Command`, `EventContract`, `ReadModel`, ...) when the address names more than one declaration. The rename repairs references across files, keeps the declaration's semantic identity, pins a renamed event's stored type name with `id`, and writes `.screenplay/identities.json` exactly as an MCP apply does, creating it on the first rename. It exits `0` when renamed, `1` when the rename was refused and `2` when it could not run.
+
+An `invokes System.Ability` reference does not block an unrelated rename. `rename` refuses system and ability targets; edit the declaration and its references together instead.
 
 `specs`, `export`, `diff` and `rename` open a folder the way the MCP server does: with `.screenplay/identities.json` when it is present, so the CLI and MCP report the same identities for the same model. `export` and `diff` refuse a folder whose sources no longer match its identity file (`IdentityReconciliationRequired`, `IdentityMappingConflict`) rather than inventing new identities; restore the previous names, then rename through `screenplay rename` or MCP.
 

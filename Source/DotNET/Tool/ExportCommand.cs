@@ -21,7 +21,7 @@ static class ExportCommand
     {
         var arguments = CommandArguments.Parse(args, CliCommandCatalog.Export);
         var exitCode = Export(arguments, output, error);
-        if (exitCode != 0 && arguments?.Option(CliCommandCatalog.ExportFormat) == "capability-manifest" && arguments.Option(CliCommandCatalog.Output) is { } path)
+        if (exitCode == 1 && arguments?.Option(CliCommandCatalog.ExportFormat) == "capability-manifest" && arguments.Option(CliCommandCatalog.Output) is { } path)
         {
             try
             {
@@ -39,6 +39,18 @@ static class ExportCommand
         }
 
         return exitCode;
+    }
+
+    // An export must never replace the sources it reads: the model file, a .play file in the model folder or a directory.
+    static bool ProtectedInput(string target, string outputPath)
+    {
+        var comparer = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var full = Path.GetFullPath(outputPath);
+        if (Directory.Exists(full)) return true;
+        var inputs = Directory.Exists(target)
+            ? Directory.EnumerateFiles(target, "*.play", SearchOption.AllDirectories).Select(Path.GetFullPath)
+            : [Path.GetFullPath(target)];
+        return inputs.Contains(full, comparer);
     }
 
     static int Export(CommandArguments? arguments, TextWriter output, TextWriter error)
@@ -61,6 +73,12 @@ static class ExportCommand
 
         try
         {
+            if (arguments.Option(CliCommandCatalog.Output) is { } outputPath && ProtectedInput(target, outputPath))
+            {
+                error.WriteLine($"--output '{outputPath}' is a model input or a directory; choose a different file.");
+                return 2;
+            }
+
             var workspace = ModelSource.Load(target).Workspace;
             var scope = arguments.Option(CliCommandCatalog.Scope);
             if (format == "capability-manifest") return ExportManifest(workspace, target, arguments.Option(CliCommandCatalog.Output), output, error);
@@ -133,17 +151,7 @@ static class ExportCommand
             return;
         }
 
-        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) return;
-        var temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
-        try
-        {
-            File.WriteAllBytes(temporary, bytes);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+        ArtifactFile.Replace(path, bytes);
     }
 
     // Screens need only the sources; identities and routes are added when the model also has an executable model.
@@ -169,7 +177,6 @@ static class ExportCommand
             return;
         }
 
-        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) return;
-        File.WriteAllBytes(path, bytes);
+        ArtifactFile.Replace(path, bytes);
     }
 }

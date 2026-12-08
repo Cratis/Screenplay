@@ -15,6 +15,7 @@ invoices.validation.reasonRequired  = "A cancellation reason is required"
 navigation.collections              = "Collections"
 navigation.invoices                 = "Invoices"
 navigation.myInvoices               = "My invoices"
+// {number} is the invoice number; keep the placeholder unchanged.
 notifications.invoiceRegistered     = "Invoice {number} from Acme"
 portal.overdueNotice                = "One of your invoices is overdue"
 portal.title                        = "My invoices"

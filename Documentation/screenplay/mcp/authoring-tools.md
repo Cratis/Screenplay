@@ -494,6 +494,8 @@ For a supported declaration, call `propose-rename` with its handle, exact
 is `PreserveTrivia`: verified identifier patches leave comments, line endings,
 BOM and unrelated text intact. Event renames update typed consumers, including
 constraint `released by` references and screen/behavior `on event` triggers.
+`invokes System.Ability` does not block an unrelated rename. `propose-rename`
+refuses a system or ability rename; edit the declaration and its references together.
 
 Event pins are carried as `storedName` by ESM v16; consumers must explicitly admit that version. The compatibility `eventPinWarnings` array is empty. See the [rename reference](reference.md) and review the candidate's binding diagnostics.
 

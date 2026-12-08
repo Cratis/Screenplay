@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text;
 using Cratis.Screenplay.Contracts;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Extensions;
@@ -20,7 +21,10 @@ static class RestoreCommand
     /// <param name="arguments">The process arguments.</param>
     internal static void UseModelRoot(string[] arguments)
     {
-        var target = arguments.Skip(1).FirstOrDefault(argument => !argument.StartsWith("--", StringComparison.Ordinal) && (Directory.Exists(argument) || File.Exists(argument)));
+        var command = CliCommandCatalog.Resolve(arguments);
+        var operands = command == CliCommandCatalog.Check ? arguments : arguments.Skip(1).ToArray();
+        if (CommandArguments.Parse(operands, command) is not { } parsed) return;
+        var target = parsed.Positional.FirstOrDefault(argument => Directory.Exists(argument) || File.Exists(argument));
         if (target is null) return;
         var root = Directory.Exists(target) ? target : Path.GetDirectoryName(Path.GetFullPath(target));
         ExtensionContractResolver.Current = new(ExtensionCache.Default, ExtensionResolutionMode.Strict, root: root);
@@ -88,6 +92,14 @@ static class RestoreCommand
             return 2;
         }
 
+        // A syntax error can hide a system and with it a reference, which would then be pruned from the lock.
+        if (parsed.Result.Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+        {
+            error.WriteLine($"'{root}' has syntax errors; fix them before restoring so no pinned extension is dropped from {ExtensionLock.FileName}.");
+            foreach (var diagnostic in parsed.Result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)) error.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
+            return 1;
+        }
+
         var references = syntax.Systems.Where(system => system.Extension is not null).Select(system => system.Extension!).ToArray();
         var lockPath = Path.Combine(root, ExtensionLock.FileName);
         var current = ExtensionLock.Empty;
@@ -137,7 +149,7 @@ static class RestoreCommand
 
         if (!locked && next.Format() != current.Format())
         {
-            File.WriteAllText(lockPath, next.Format());
+            ArtifactFile.Replace(lockPath, new UTF8Encoding(false).GetBytes(next.Format()));
             output.WriteLine($"Wrote {lockPath}.");
         }
 

@@ -16,4 +16,9 @@ public class InvalidStringsValue(string value, int position, string reason)
     /// Gets the 0-based position of the error in the value.
     /// </summary>
     public int Position { get; } = position;
+
+    /// <summary>
+    /// Gets what is wrong at <see cref="Position"/>.
+    /// </summary>
+    public string Reason { get; } = reason;
 }

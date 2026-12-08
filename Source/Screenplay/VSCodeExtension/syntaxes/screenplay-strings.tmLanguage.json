@@ -25,7 +25,75 @@
             "contentName": "string.quoted.double.screenplay-strings",
             "patterns": [
                 { "name": "constant.character.escape.screenplay-strings", "match": "\\\\(?:[\"\\\\/bfnrt]|u[0-9A-Fa-f]{4})" },
-                { "name": "variable.parameter.placeholder.screenplay-strings", "match": "\\{[A-Za-z_][\\w.]*\\}" }
+                { "include": "#choice" },
+                { "include": "#placeholder" }
+            ]
+        },
+        "placeholder": {
+            "name": "variable.parameter.placeholder.screenplay-strings",
+            "match": "\\{[A-Za-z_][\\w.]*\\}"
+        },
+        "choice": {
+            "patterns": [
+                { "include": "#countChoice" },
+                { "include": "#selectChoice" }
+            ]
+        },
+        "countChoice": {
+            "begin": "(\\{)\\s*([A-Za-z_][\\w.]*)\\s*(,)\\s*(plural|selectordinal)\\s*(,)",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.choice.begin.screenplay-strings" },
+                "2": { "name": "variable.parameter.placeholder.screenplay-strings" },
+                "3": { "name": "punctuation.separator.choice.screenplay-strings" },
+                "4": { "name": "keyword.other.choice-kind.screenplay-strings" },
+                "5": { "name": "punctuation.separator.choice.screenplay-strings" }
+            },
+            "end": "(\\})|(?=\")|$",
+            "endCaptures": { "1": { "name": "punctuation.definition.choice.end.screenplay-strings" } },
+            "patterns": [
+                {
+                    "begin": "(=\\d+|[A-Za-z_]\\w*)\\s*(\\{)",
+                    "beginCaptures": {
+                        "1": { "name": "entity.name.tag.selector.screenplay-strings" },
+                        "2": { "name": "punctuation.definition.branch.begin.screenplay-strings" }
+                    },
+                    "end": "(\\})|(?=\")|$",
+                    "endCaptures": { "1": { "name": "punctuation.definition.branch.end.screenplay-strings" } },
+                    "patterns": [
+                        { "name": "constant.character.escape.screenplay-strings", "match": "\\\\(?:[\"\\\\/bfnrt]|u[0-9A-Fa-f]{4})" },
+                        { "name": "constant.other.plural-number.screenplay-strings", "match": "#" },
+                        { "include": "#choice" },
+                        { "include": "#placeholder" }
+                    ]
+                }
+            ]
+        },
+        "selectChoice": {
+            "begin": "(\\{)\\s*([A-Za-z_][\\w.]*)\\s*(,)\\s*(select)\\s*(,)",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.choice.begin.screenplay-strings" },
+                "2": { "name": "variable.parameter.placeholder.screenplay-strings" },
+                "3": { "name": "punctuation.separator.choice.screenplay-strings" },
+                "4": { "name": "keyword.other.choice-kind.screenplay-strings" },
+                "5": { "name": "punctuation.separator.choice.screenplay-strings" }
+            },
+            "end": "(\\})|(?=\")|$",
+            "endCaptures": { "1": { "name": "punctuation.definition.choice.end.screenplay-strings" } },
+            "patterns": [
+                {
+                    "begin": "(\\w+)\\s*(\\{)",
+                    "beginCaptures": {
+                        "1": { "name": "entity.name.tag.selector.screenplay-strings" },
+                        "2": { "name": "punctuation.definition.branch.begin.screenplay-strings" }
+                    },
+                    "end": "(\\})|(?=\")|$",
+                    "endCaptures": { "1": { "name": "punctuation.definition.branch.end.screenplay-strings" } },
+                    "patterns": [
+                        { "name": "constant.character.escape.screenplay-strings", "match": "\\\\(?:[\"\\\\/bfnrt]|u[0-9A-Fa-f]{4})" },
+                        { "include": "#choice" },
+                        { "include": "#placeholder" }
+                    ]
+                }
             ]
         }
     }

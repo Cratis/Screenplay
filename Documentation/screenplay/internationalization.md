@@ -27,7 +27,7 @@ invoices.title      = "Invoices"
 invoices.registered = "Invoice {number} registered"
 ```
 
-Blank lines and lines beginning with `//` are allowed. Keys start with a letter or underscore; dots separate subsequent key segments. Values cannot contain an embedded double quote. `{number}` in the example remains part of the stored text until the consumer substitutes an invoice number.
+Blank lines and full-line `//` comments are allowed; a comment after an assignment is not. When `StringsFile.Write` formats a catalog containing comments, it keeps the comments and the blank lines that separate groups. Keys start with a letter or underscore; dots separate subsequent key segments. Values cannot contain an embedded double quote. `{number}` in the example remains part of the stored text until the consumer substitutes an invoice number.
 
 ## Default locale
 
@@ -100,7 +100,28 @@ Give a key the same argument names in every locale, including the names of choic
 
 ## Reading strings files
 
-`StringsFile.Parse` reads these assignments. `Write` aligns them on the longest key to produce canonical output. `StringsFiles` discovers files beneath a root using `**/*.strings`; their references expose the base name and locale from `<base>.<locale>.strings` so a consumer can pair them with the model.
+`StringsFile.Parse` reads assignments, full-line comments and blank lines in source order. Use `Lines` to read them in that order (`StringsEntry`, `StringsComment`, and `StringsBlankLine`), or `Entries` to read just the assignments. Use `StringsFile.FromLines` to build a catalog with notes in specific positions.
+
+`Write` aligns assignments on the longest key, retains the order of comments, and keeps one blank line between groups in a catalog with comments. The result is stable: parsing and writing it again gives the same text. Catalogs without comments still write only aligned assignments.
+
+## Validating catalogs across locales
+
+Use `StringsCatalogValidator.Validate` in .NET to check companion catalogs before publishing translations. It takes path and content pairs, so it also works on unsaved editor content. For catalogs on disk, `StringsFiles` discovers `**/*.strings` under a root:
+
+```csharp
+using Cratis.Screenplay.Strings;
+
+var reader = new StringsFiles();
+var files = reader.FindIn(modelRoot);
+var diagnostics = StringsCatalogValidator.Validate(
+    files.Select(file => new StringsCatalog(file.RelativePath, reader.ReadContent(file))));
+```
+
+A family contains the localized catalogs in the same relative directory with the same base name before `.<locale>.strings`. For example, `mail/invoicing.en.strings` and `mail/invoicing.nb.strings` are compared with each other, but not with `screens/invoicing.en.strings`. A catalog without a locale segment is checked on its own.
+
+A key missing from any locale in its family is a warning (`PLAY1187`). For each key, placeholder names are compared with the `en` catalog when it has a valid value for that key, or with the first locale in ordinal order that has a valid value. A difference is an error (`PLAY1188`), as are invalid message syntax (`PLAY1189`) and malformed assignment lines (`PLAY1190`). Diagnostics include the catalog path and source location plus [structured arguments](diagnostics.md#strings-catalogs).
+
+This validation is a .NET host API, not part of `.play` compilation. The TypeScript compiler, editors, MCP server, and CLI do not run these catalog checks.
 
 ## Referencing strings with `$strings`
 

@@ -67,21 +67,26 @@ sealed class WorkspaceReferenceBindings
 
     internal static string Key(WorkspaceSyntaxEntry entry) => $"{entry.Handle.Document}:{entry.Handle.Path}";
 
-    internal void RequireNoCollisions()
+    internal void RequireNoCollisions(Func<WorkspaceSyntaxEntry, bool>? isTarget = null, string? newName = null)
     {
-        if (Bindings.Any(binding => binding.Outcome == "compiler-resolution-disagreement"))
+        var blocker = Bindings.FirstOrDefault(binding => binding.Outcome == "compiler-resolution-disagreement" &&
+            (isTarget is null || CouldTouch(binding.Reference, isTarget, newName)));
+        if (blocker is not null)
         {
-            throw new InvalidWorkspaceAuthoring("Cannot prove a rename where syntax validation and executable binding use different reference resolution domains.");
+            var reference = blocker.Reference;
+            var location = reference.Entry.Location;
+            var path = _index.Workspace.Documents.Single(document => document.Id == reference.Entry.Handle.Document).Path.Value;
+            throw new InvalidWorkspaceAuthoring($"Cannot prove a rename: {reference.Entry.Kind} reference '{reference.Text}' at '{path}({location.Line},{location.Column})' resolves differently in syntax validation and executable binding.");
         }
 
-        foreach (var group in _declarations.GroupBy(declaration => (declaration.Domain, declaration.Name)))
+        foreach (var (key, declarations) in _byName)
         {
             // ESM uses global short-name dictionaries for these domains. Accepting a local winner here
             // would claim safety the executable binder cannot provide.
-            if (group.Select(declaration => declaration.Key).Distinct(StringComparer.Ordinal).Count() > 1 &&
-                group.Key.Domain is WorkspaceReferenceDomain.Type or WorkspaceReferenceDomain.Event or WorkspaceReferenceDomain.Command or WorkspaceReferenceDomain.View or WorkspaceReferenceDomain.Query)
+            if (key.Domain is WorkspaceReferenceDomain.Type or WorkspaceReferenceDomain.Event or WorkspaceReferenceDomain.Command or WorkspaceReferenceDomain.View or WorkspaceReferenceDomain.Query &&
+                declarations.Select(declaration => declaration.Key).Distinct(StringComparer.Ordinal).Count() > 1)
             {
-                throw new InvalidWorkspaceAuthoring($"Cannot prove a safe rename: colliding {group.Key.Domain} name '{group.Key.Name}' across compiler resolution domains.");
+                throw new InvalidWorkspaceAuthoring($"Cannot prove a safe rename: colliding {key.Domain} name '{key.Name}' across compiler resolution domains.");
             }
         }
     }
@@ -108,6 +113,8 @@ sealed class WorkspaceReferenceBindings
             {
                 yield return new(Key(entry), Name(entry.Node)!, Scope(entry, index), WorkspaceReferenceDomain.Fixture, entry);
             }
+
+            if (AbilityDeclaration(entry, index) is { } ability) yield return ability;
 
             WorkspaceReferenceDomain? domain = entry.Node switch
             {
@@ -179,6 +186,11 @@ sealed class WorkspaceReferenceBindings
         }
     }
 
+    static WorkspaceReferenceDeclaration? AbilityDeclaration(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) =>
+        entry.Node is AbilitySyntax ability && entry.Parent is { } parent && index.Find(parent)?.Node is SystemSyntax system
+            ? new(Key(entry), ability.Name, new([system.Name]), WorkspaceReferenceDomain.Ability, entry)
+            : null;
+
     static bool AdmitsImports(WorkspaceReferenceMember reference) => reference.Domain switch
     {
         WorkspaceReferenceDomain.Type or WorkspaceReferenceDomain.Event or WorkspaceReferenceDomain.View or WorkspaceReferenceDomain.Fixture or WorkspaceReferenceDomain.Reaction or WorkspaceReferenceDomain.Constraint => true,
@@ -187,9 +199,55 @@ sealed class WorkspaceReferenceBindings
         _ => false
     };
 
+    bool CouldTouch(WorkspaceReferenceMember reference, Func<WorkspaceSyntaxEntry, bool> isTarget, string? newName)
+    {
+        if (CouldReclassifyCommandStream(reference, isTarget, newName)) return true;
+
+        var dot = reference.Text.LastIndexOf('.');
+        var name = reference.Text[(dot + 1)..];
+        var declarations = _byName.GetValueOrDefault((reference.Domain, name)) ?? [];
+        if (reference.Entry.Node is NamedTriggerSourceSyntax)
+        {
+            declarations = [.. declarations, .. _byName.GetValueOrDefault((WorkspaceReferenceDomain.Event, name)) ?? []];
+        }
+
+        // Either resolver can consider the short name. A qualified use can also name a parent being renamed.
+        return declarations.Any(declaration => declaration.Entry is { } entry &&
+            (isTarget(entry) || (dot >= 0 && WorkspaceReferenceMembers.Parents(entry, _index).Any(isTarget))));
+    }
+
+    bool CouldReclassifyCommandStream(WorkspaceReferenceMember reference, Func<WorkspaceSyntaxEntry, bool> isTarget, string? newName)
+    {
+        // With no matching source, `stream Source.Name` can parse as a command property of type Source.Name.
+        if (reference.Domain != WorkspaceReferenceDomain.Type || newName is null) return false;
+        var parts = reference.Text.Split('.');
+        if (parts.Length != 2 || parts[0] != newName || !IsCommandStreamProperty(reference.Entry)) return false;
+        return _declarations.Any(declaration => declaration.Domain == WorkspaceReferenceDomain.EventSource && isTarget(declaration.Entry!));
+    }
+
+    bool IsCommandStreamProperty(WorkspaceSyntaxEntry entry) =>
+        entry.Parent is { } parent && _index.Find(parent)?.Node is PropertySyntax property && string.Equals(property.Name, "stream", StringComparison.Ordinal) &&
+        WorkspaceReferenceMembers.Parents(entry, _index).Any(ancestor => ancestor.Node is CommandSyntax);
+
+    WorkspaceReferenceBinding BindAbility(WorkspaceReferenceMember reference)
+    {
+        var dot = reference.Text.IndexOf('.');
+        var system = reference.Text[..dot];
+        var abilities = (_byName.GetValueOrDefault((WorkspaceReferenceDomain.Ability, reference.Text[(dot + 1)..])) ?? [])
+            .Where(declaration => declaration.Scope.Segments[0] == system).Take(2).ToArray();
+        return abilities.Length switch
+        {
+            0 => new(reference, null, "unresolved"),
+            1 => new(reference, abilities[0], "resolved"),
+            _ => new(reference, null, "ambiguous")
+        };
+    }
+
     WorkspaceReferenceBinding Bind(WorkspaceReferenceMember reference)
     {
         var domain = reference.Domain;
+
+        if (domain == WorkspaceReferenceDomain.Ability) return BindAbility(reference);
 
         // A storyline step resolves like the compiler resolves it (StorylineDeclarations), not as a sibling dependency.
         if (domain == WorkspaceReferenceDomain.Container && reference.Entry.Node is not StorylineStepSyntax)
@@ -236,7 +294,7 @@ sealed class WorkspaceReferenceBindings
         if (reference.Text.Contains('.') && (domain is WorkspaceReferenceDomain.Type or WorkspaceReferenceDomain.Policy or WorkspaceReferenceDomain.Trigger ||
             (domain == WorkspaceReferenceDomain.Event && reference.Entry.Node is not (SpecificationEventSyntax or SpecificationRedeliverySyntax) &&
                 !(reference.Entry.Node is ProducesSyntax && reference.Entry.Parent is { } productionParent && _index.Find(productionParent)?.Node is InvocationRefusalSyntax)) ||
-            reference.Entry.Node is InvokesSyntax or ReadsSyntax or ProjectionSyntax or ReducerSyntax))
+            reference.Entry.Node is ReadsSyntax or ProjectionSyntax or ReducerSyntax))
         {
             return new(reference, null, "compiler-resolution-disagreement");
         }
