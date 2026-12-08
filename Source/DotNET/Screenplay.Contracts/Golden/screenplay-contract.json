@@ -100463,14 +100463,16 @@
       "aliases": []
     },
     {
-      "name": "test",
-      "usage": "screenplay test [\u003Cfile.play|folder\u003E] [--filter \u003Cspecification-address\u003E] [--format text|json] [--verbose]",
+      "name": "specs",
+      "usage": "screenplay specs [\u003Cfile.play|folder\u003E] [--filter \u003Cspecification-address\u003E] [--format text|json] [--verbose]",
       "options": [
         "--filter",
         "--format",
         "--verbose"
       ],
-      "aliases": []
+      "aliases": [
+        "test"
+      ]
     },
     {
       "name": "mcp",

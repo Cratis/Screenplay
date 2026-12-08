@@ -30,7 +30,7 @@ Ticketing/
 
 ```bash
 screenplay --warnaserror Samples/Ticketing
-screenplay test Samples/Ticketing
+screenplay specs Samples/Ticketing
 ```
 
 The blueprint itself is documented in

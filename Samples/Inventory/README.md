@@ -30,7 +30,7 @@ Items are kept in locations, move in and out as movements and come from supplier
 
 ```bash
 screenplay --warnaserror Samples/Inventory
-screenplay test Samples/Inventory
+screenplay specs Samples/Inventory
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Inventory
 ```

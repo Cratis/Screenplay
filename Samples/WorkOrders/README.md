@@ -22,7 +22,7 @@ WorkOrders/
 
 ```bash
 screenplay --warnaserror Samples/WorkOrders
-screenplay test Samples/WorkOrders
+screenplay specs Samples/WorkOrders
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/WorkOrders
 ```

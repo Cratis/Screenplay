@@ -12,7 +12,7 @@
 //   <Domain>/translation/  Translate slices: outbound publication and inbound anti-corruption
 //
 // Verify it with:  screenplay --warnaserror Samples/AcmeCommerce
-//                  screenplay test Samples/AcmeCommerce
+//                  screenplay specs Samples/AcmeCommerce
 // See README.md for the layout, the naming rules and the tooling (domain-package.sh, render-variant.sh).
 // ============================================================
 

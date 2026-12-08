@@ -130,7 +130,7 @@ Unknown type 'InvoiceLine' on 'lines' of event 'InvoiceRegistered' -
 declare it with 'concept InvoiceLine : <Primitive>' or 'type InvoiceLine'
 ```
 
-Read-model members have a further restriction: their types must be value types, not other read models. A type name that resolves only to a read model produces compile error `PLAY0273`. An undeclared name is not rejected at compile time, but fails binding for execution (`screenplay test`) with `PLAY0273`. A slice-local `type` is skipped with warning `PLAY0029`, so a member referencing it also fails binding. See [Member value types](readmodels.md#member-value-types).
+Read-model members have a further restriction: their types must be value types, not other read models. A type name that resolves only to a read model produces compile error `PLAY0273`. An undeclared name is not rejected at compile time, but fails binding for execution (`screenplay specs`) with `PLAY0273`. A slice-local `type` is skipped with warning `PLAY0029`, so a member referencing it also fails binding. See [Member value types](readmodels.md#member-value-types).
 
 Concept and type names share one namespace — declaring both a `concept InvoiceLine` and a `type InvoiceLine` is an error.
 

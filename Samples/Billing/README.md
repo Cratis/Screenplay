@@ -22,7 +22,7 @@ Billing/
 
 ```bash
 screenplay --warnaserror Samples/Billing
-screenplay test Samples/Billing
+screenplay specs Samples/Billing
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Billing
 ```

@@ -38,8 +38,8 @@ static class CommandLineInformation
         Invalid or unreadable gate files exit 2 with their path, line and column.
         Scoped exit codes follow the reported set; a separate line shows whole-application defects.
         Exit codes: 0 clean, 1 defects (including warnings with --warnaserror), 2 could not run.
-        test runs the deterministic in-memory reference evaluator, without external services.
-        test exit codes: 0 all selected specifications passed, 1 failed, 2 could not run, 3 unsupported or unbound.
+        specs (alias test) runs the deterministic in-memory reference evaluator, without external services.
+        specs exit codes: 0 all selected specifications passed, 1 failed, 2 could not run, 3 unsupported or unbound.
         environment lists the keys a model needs from the environment it runs in, and marks which are secrets.
         environment exit codes: 0 listed, 1 the model has errors, 2 could not run.
         restore pins the extensions a model's systems reference in screenplay.lock and restores their contracts into the cache.

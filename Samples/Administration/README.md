@@ -30,7 +30,7 @@ Users hold roles, roles hold permissions and every change is written to an audit
 
 ```bash
 screenplay --warnaserror Samples/Administration
-screenplay test Samples/Administration
+screenplay specs Samples/Administration
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Administration
 ```

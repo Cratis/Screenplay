@@ -76,7 +76,7 @@ public static class CliCommandCatalog
     /// <summary>
     /// Gets the reference-evaluator command.
     /// </summary>
-    public static CliCommand Test { get; } = new("test", "[<file.play|folder>]", [Filter, Format, Verbose]);
+    public static CliCommand Test { get; } = new("specs", "[<file.play|folder>]", [Filter, Format, Verbose], ["test"]);
 
     /// <summary>
     /// Gets the MCP command, which also accepts rootless startup.
@@ -210,7 +210,7 @@ public static class CliCommandCatalog
 /// <param name="Name">The dispatch token.</param>
 /// <param name="Arguments">The positional-argument syntax.</param>
 /// <param name="Options">The recognized options.</param>
-/// <param name="InformationAliases">The aliases for an information command.</param>
+/// <param name="InformationAliases">The alternative dispatch tokens.</param>
 public sealed record CliCommand(string Name, string Arguments, IReadOnlyList<CliOption> Options, IReadOnlyList<string>? InformationAliases = null)
 {
     /// <summary>

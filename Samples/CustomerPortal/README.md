@@ -22,7 +22,7 @@ CustomerPortal/
 
 ```bash
 screenplay --warnaserror Samples/CustomerPortal
-screenplay test Samples/CustomerPortal
+screenplay specs Samples/CustomerPortal
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/CustomerPortal
 ```

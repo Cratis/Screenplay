@@ -22,7 +22,7 @@ Contracts/
 
 ```bash
 screenplay --warnaserror Samples/Contracts
-screenplay test Samples/Contracts
+screenplay specs Samples/Contracts
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Contracts
 ```

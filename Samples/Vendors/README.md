@@ -22,7 +22,7 @@ Vendors/
 
 ```bash
 screenplay --warnaserror Samples/Vendors
-screenplay test Samples/Vendors
+screenplay specs Samples/Vendors
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Vendors
 ```

@@ -22,7 +22,7 @@ Bookings/
 
 ```bash
 screenplay --warnaserror Samples/Bookings
-screenplay test Samples/Bookings
+screenplay specs Samples/Bookings
 # or, from a clone of this repository
 dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Bookings
 ```

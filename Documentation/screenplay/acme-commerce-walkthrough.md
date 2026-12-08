@@ -646,10 +646,10 @@ Run these commands from the repository root with the [Screenplay CLI](tool.md) i
 screenplay --warnaserror Samples/AcmeCommerce
 
 # every specification
-screenplay test Samples/AcmeCommerce
+screenplay specs Samples/AcmeCommerce
 ```
 
-`--warnaserror` makes warnings fail compilation. Read its diagnostics before moving on to `screenplay test`, whose output
+`--warnaserror` makes warnings fail compilation. Read its diagnostics before moving on to `screenplay specs`, whose output
 separates passed, failed and unsupported scenarios. Unsupported means the runner could not execute the scenario; it is not a
 pass. Use the current report rather than a specification count copied from this page. The [CLI guide](tool.md) explains exit
 codes and the difference between validation and specification execution.
