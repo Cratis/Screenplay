@@ -167,3 +167,4 @@
 | [0175](0175-server-computed-query-row-tones.md) | Compute query row status on the server (ESM v63) | accepted | none | 2026-12-08 | Cratis/Screenplay#1417 |
 | [0176](0176-record-scaffolding-is-shared-by-the-cli-and-mcp.md) | Record scaffolding is shared by the CLI and MCP | accepted | none | 2026-12-08 | Cratis/Screenplay#1424 |
 | [0177](0177-strings-catalogs-are-validated-across-locales.md) | Strings catalogs are validated across locales | accepted | none | 2026-12-08 | Cratis/Screenplay#1412 |
+| [0178](0178-the-page-canvas-is-the-design-systems-shell.md) | The page canvas is the design system's Shell | accepted | none | 2026-12-09 | Cratis/Screenplay#1406 |
