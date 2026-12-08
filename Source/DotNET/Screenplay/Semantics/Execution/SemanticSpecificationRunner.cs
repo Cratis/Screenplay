@@ -523,9 +523,14 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         if (expected.Length != actual.Length)
         {
             failures.Add($"Expected {expected.Length} fact(s), got {actual.Length}.");
-            if (differences is not null && !expected.IsEmpty)
+            if (differences is not null)
             {
-                failures.Add($"Expected facts: {string.Join(", ", expected.Select(fact => plan.Events[fact.EventContract].Name))}.");
+                if (!expected.IsEmpty)
+                {
+                    failures.Add($"Expected facts: {string.Join(", ", expected.Select(fact => plan.Events[fact.EventContract].Name))}.");
+                }
+
+                failures.Add($"Actual facts: {string.Join(", ", actual.Select(fact => plan.Events[fact.EventContract].Name).DefaultIfEmpty("none"))}.");
             }
             return;
         }
@@ -622,9 +627,14 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         if (expected.Length != actual.Length)
         {
             failures.Add($"Expected {expected.Length} query result(s), got {actual.Length}.");
-            if (differences is not null && !expected.IsEmpty)
+            if (differences is not null)
             {
-                failures.Add($"Expected queries: {string.Join(", ", expected.Select(query => plan.Queries[query.Query].Name))}.");
+                if (!expected.IsEmpty)
+                {
+                    failures.Add($"Expected queries: {string.Join(", ", expected.Select(query => plan.Queries[query.Query].Name))}.");
+                }
+
+                failures.Add($"Actual queries: {string.Join(", ", actual.Select(query => plan.Queries[query.Query].Name).DefaultIfEmpty("none"))}.");
             }
             return;
         }
@@ -635,9 +645,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
             if (expected[index].Query != actual[index].Query || !SemanticValueRules.AreEqual(expected[index].Key, actual[index].Key) ||
                 !SemanticQueryFilterRules.SameValues(expected[index].Filters, actual[index].Filters))
             {
-                failures.Add(differences is null
-                    ? $"Query result at index {index} identifies the wrong query or key."
-                    : $"Query '{plan.Queries[expected[index].Query].Name}' (result {index + 1}): query, key or filters do not match.");
+                failures.Add(differences?.Query(expected[index], actual[index], index) ?? $"Query result at index {index} identifies the wrong query or key.");
                 continue;
             }
 

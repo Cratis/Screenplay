@@ -33,11 +33,32 @@ internal static partial class McpSpecificationExecution
             : run.Failures;
         return new(assignment.Address, assignment.Id.ToString(), outcome, run.Execution.Kind.ToString())
         {
-            Failures = [.. failures.Distinct(StringComparer.Ordinal)],
+            Failures = [.. NumberRepeatedLines(failures)],
             Capability = unsupported?.Capability.ToString(),
             Reason = unsupported?.Details,
             Members = run.Execution.Members.IsEmpty ? null : [.. run.Execution.Members]
         };
+    }
+
+    static IEnumerable<string> NumberRepeatedLines(IEnumerable<string> failures)
+    {
+        var lines = failures.ToArray();
+        var totals = lines.CountBy(line => line, StringComparer.Ordinal).ToDictionary();
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var line in lines)
+        {
+            var total = totals[line];
+            if (total == 1)
+            {
+                yield return line;
+                continue;
+            }
+
+            // Matching display text can refer to different rows once their keys are withheld.
+            var number = seen.GetValueOrDefault(line) + 1;
+            seen[line] = number;
+            yield return $"{line} ({number} of {total})";
+        }
     }
 
     static IEnumerable<string> Comparison(SemanticExecutionPlan plan, SemanticSpecification expected, SemanticAccepted accepted, SemanticSpecificationValues values)

@@ -10,7 +10,7 @@ internal sealed class SemanticSpecificationDifferences(SemanticExecutionPlan pla
 {
     readonly SemanticSpecificationValues _values = new(plan.Model.Application);
 
-    internal string Fact(SemanticSpecificationEvent expected, SemanticFact? actual, int index)
+    internal string? Fact(SemanticSpecificationEvent expected, SemanticFact? actual, int index)
     {
         var declaration = plan.Events[expected.EventContract];
         var label = $"Fact {index + 1} ({declaration.Name})";
@@ -33,7 +33,16 @@ internal sealed class SemanticSpecificationDifferences(SemanticExecutionPlan pla
             changes.Add("route does not match");
         }
 
-        return Describe(label, changes);
+        return changes.Count == 0 ? null : Describe(label, changes);
+    }
+
+    internal string Query(SemanticSpecificationQueryResult expected, SemanticQueryResult actual, int index)
+    {
+        List<string> mismatches = [];
+        if (expected.Query != actual.Query) mismatches.Add("query name");
+        if (!SemanticValueRules.AreEqual(expected.Key, actual.Key)) mismatches.Add("key");
+        if (!SemanticQueryFilterRules.SameValues(expected.Filters, actual.Filters)) mismatches.Add("filters");
+        return $"Query '{plan.Queries[expected.Query].Name}' (result {index + 1}) differs in {string.Join(", ", mismatches)} (actual query '{plan.Queries[actual.Query].Name}').";
     }
 
     internal string State(SemanticSpecificationReadModel expected, SemanticReadModelInstance? actual, string description, bool exactly)

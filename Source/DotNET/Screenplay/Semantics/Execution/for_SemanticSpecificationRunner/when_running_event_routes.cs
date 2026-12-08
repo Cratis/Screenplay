@@ -24,6 +24,18 @@ public class when_running_event_routes : event_route_models
     }
 
     [Fact]
+    void should_fall_back_to_the_contract_mismatch_when_an_extra_value_has_no_declared_property()
+    {
+        var specification = Specification();
+        var plan = Plan(specifications: [specification]);
+        var fact = Fact(null) with { Values = [new(Identity.Id, SemanticValue.Text("unexpected"))] };
+        var runner = new SemanticSpecificationRunner(new supplied_facts([fact]));
+        var report = runner.RunCore(plan, specification.Id, new SemanticSpecificationDifferences(plan));
+        report.Passed.ShouldBeFalse();
+        report.Failures.ShouldEqual(runner.Run(plan, specification.Id).Failures.ToArray());
+    }
+
+    [Fact]
     void should_place_given_and_when_append_routes_and_preserve_unrouted_append_behavior()
     {
         var specification = Specification() with

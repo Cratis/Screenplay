@@ -10,7 +10,7 @@ public class when_protected_read_model_properties_differ : given.a_model
     [InlineData("pii", true)]
     [InlineData("secret", false)]
     [InlineData("secret", true)]
-    void should_withhold_both_values_and_report_identical_lines_once(string protection, bool verbose)
+    void should_withhold_keys_and_values_without_merging_distinct_rows(string protection, bool verbose)
     {
         File.WriteAllText(Path.Combine(RootPath, "application.play"), $$"""
             concept Protected : String {{protection}}
@@ -39,10 +39,21 @@ public class when_protected_read_model_properties_differ : given.a_model
         var report = Call("run-specifications", new { verbose }).GetProperty("result").GetProperty("structuredContent");
         report.GetProperty("outcome").GetString().ShouldEqual("failed");
         var failures = report.GetProperty("page").GetProperty("items")[0].GetProperty("failures").EnumerateArray().Select(value => value.GetString()!).ToArray();
-        failures.Count(value => value.Contains("label: expected <withheld>, actual <withheld>", StringComparison.Ordinal)).ShouldEqual(1);
+        var rows = failures.Where(value => value.Contains("label: expected <withheld>, actual <withheld>", StringComparison.Ordinal)).ToArray();
+        rows.Length.ShouldEqual(2);
+        rows[0].ShouldContain("(1 of 2)");
+        rows[1].ShouldContain("(2 of 2)");
+        foreach (var row in rows)
+        {
+            row.ShouldContain("key <withheld>");
+            row.ShouldNotContain("first");
+            row.ShouldNotContain("second");
+        }
+
+        var output = report.GetRawText();
         foreach (var literal in new[] { "actual-first", "actual-second", "expected-first", "expected-second" })
         {
-            string.Join('\n', failures).ShouldNotContain(literal);
+            output.ShouldNotContain(literal);
         }
     }
 }

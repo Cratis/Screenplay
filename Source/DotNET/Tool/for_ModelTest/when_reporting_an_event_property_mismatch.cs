@@ -5,7 +5,9 @@ namespace Cratis.Screenplay.Tool.for_ModelTest;
 
 public class when_reporting_an_event_property_mismatch : given.a_model
 {
-    void Establish() => File.WriteAllText(Path.Combine(Root, "application.play"), """
+    const string UnsafeCharacters = "\u202E\u00A0\u2028\u2029";
+
+    void Establish() => File.WriteAllText(Path.Combine(Root, "application.play"), $$"""
         module M
           feature F
             slice Translate S
@@ -23,7 +25,7 @@ public class when_reporting_an_event_property_mismatch : given.a_model
               specification Wrong
                 when capture Records
                   id = "root"
-                  code = "3333"
+                  code = "Bjørn\t{{UnsafeCharacters}}"
                   count = 3
                 then Registered
                   code = "4444"
@@ -38,7 +40,11 @@ public class when_reporting_an_event_property_mismatch : given.a_model
         ModelTest.Run(verbose ? [Root, "--verbose"] : [Root], Output, Error).ShouldEqual(1);
         var text = Output.ToString();
         text.ShouldContain("Registered");
-        text.ShouldContain("code: expected \"4444\", actual \"3333\"");
+        text.ShouldContain("code: expected \"4444\", actual \"Bjørn\\u0009\\u202E\\u00A0\\u2028\\u2029\"");
+        foreach (var character in "\t" + UnsafeCharacters)
+        {
+            text.Contains(character).ShouldBeFalse();
+        }
         text.ShouldNotContain("SemanticTextValue");
         var lines = text.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         lines.Distinct(StringComparer.Ordinal).Count().ShouldEqual(lines.Length);
