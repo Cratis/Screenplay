@@ -36,9 +36,9 @@ internal static partial class SemanticModelRead
     sealed class QueryToneState() : ReadState(LanguageVersion.V63.Major)
     {
         public static readonly FieldTable<QueryToneState> Fields = new FieldTable<QueryToneState>("query tones")
-            .Add("field", (ref Utf8JsonReader reader, QueryToneState state, string property) => state.Field = String(ref reader, property))
-            .Add("cases", (ref Utf8JsonReader reader, QueryToneState state, string property) => state.Cases = Array(ref reader, QueryToneCase, property))
-            .Add("otherwise", (ref Utf8JsonReader reader, QueryToneState state, string property) => state.Otherwise = Nested(ref reader, QueryToneOtherwise, property));
+            .Add("field", (ref reader, state, property) => state.Field = String(ref reader, property))
+            .Add("cases", (ref reader, state, property) => state.Cases = Array(ref reader, QueryToneCase, property))
+            .Add("otherwise", (ref reader, state, property) => state.Otherwise = Nested(ref reader, QueryToneOtherwise, property));
 
         public string? Field { get; set; }
 
@@ -52,7 +52,7 @@ internal static partial class SemanticModelRead
         public static readonly FieldTable<QueryToneOutcomeState> OutcomeFields = Outcome("query tone fallback");
 
         public static readonly FieldTable<QueryToneOutcomeState> CaseFields = Outcome("query tone case")
-            .Add("condition", (ref Utf8JsonReader reader, QueryToneOutcomeState state, string property) => state.Condition = Nested(ref reader, ToneCondition, property));
+            .Add("condition", (ref reader, state, property) => state.Condition = Nested(ref reader, ToneCondition, property));
 
         public string? Tone { get; set; }
 
@@ -67,7 +67,7 @@ internal static partial class SemanticModelRead
         }
 
         static FieldTable<QueryToneOutcomeState> Outcome(string label) => new FieldTable<QueryToneOutcomeState>(label)
-            .Add("tone", (ref Utf8JsonReader reader, QueryToneOutcomeState state, string property) => state.Tone = String(ref reader, property))
-            .Add("label", (ref Utf8JsonReader reader, QueryToneOutcomeState state, string property) => state.Label = String(ref reader, property));
+            .Add("tone", (ref reader, state, property) => state.Tone = String(ref reader, property))
+            .Add("label", (ref reader, state, property) => state.Label = String(ref reader, property));
     }
 }

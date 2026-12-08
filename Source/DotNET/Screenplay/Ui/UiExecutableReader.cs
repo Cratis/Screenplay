@@ -56,6 +56,16 @@ sealed class UiExecutableReader
         return new(UiContract.Version, _model.Application.Name, screens) { ModelRevision = _model.Revision.ToString() };
     }
 
+    static UiField Field(string property, string? label, SemanticQueryTone? tone)
+    {
+        var field = new UiField(property, label);
+        if (tone is null || tone.Field != property) return field;
+        var tones = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var @case in tone.Cases) tones.TryAdd(@case.Outcome.Label, @case.Outcome.Tone);
+        if (tone.Otherwise is { } fallback) tones.TryAdd(fallback.Label, fallback.Tone);
+        return field with { Kind = "status", Tones = tones };
+    }
+
     UiRegion Region(SemanticScreenRegion region, ILookup<string, SemanticId> sources) =>
         new(region.Kind, [.. region.Regions.Select(child => Region(child, sources))])
         {
@@ -145,16 +155,6 @@ sealed class UiExecutableReader
             Route = operation?.Route,
             Live = operation?.Live ?? false
         };
-    }
-
-    static UiField Field(string property, string? label, SemanticQueryTone? tone)
-    {
-        var field = new UiField(property, label);
-        if (tone is null || tone.Field != property) return field;
-        var tones = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var @case in tone.Cases) tones.TryAdd(@case.Outcome.Label, @case.Outcome.Tone);
-        if (tone.Otherwise is { } fallback) tones.TryAdd(fallback.Label, fallback.Tone);
-        return field with { Kind = "status", Tones = tones };
     }
 
     UiAction Action(SemanticScreenAction action)

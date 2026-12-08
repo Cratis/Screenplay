@@ -14,13 +14,17 @@ public sealed record SemanticQueryTone(string Field, ImmutableArray<SemanticQuer
     /// <summary>Gets the name of the tone value returned with the status words.</summary>
     public string ToneField => Field + "Tone";
 
+    internal bool UsesClock => Cases.Any(@case => UsesClockIn(@case.Condition));
+
     /// <summary>Derives the result property identity without adding a field to the read model.</summary>
     /// <param name="query">The query identity.</param>
     /// <param name="field">The words field or its companion tone field.</param>
     /// <returns>The query result property identity.</returns>
     public static SemanticId ResultFieldId(SemanticId query, string field) => SemanticId.Create(SemanticKind.Property, $"query-tone:{query}:{field}");
 
-    internal bool UsesClock => Cases.Any(@case => UsesClockIn(@case.Condition));
+    internal SemanticProperty WordsProperty(SemanticId query) => ResultProperty(query, Field);
+
+    internal SemanticProperty ToneProperty(SemanticId query) => ResultProperty(query, ToneField);
 
     static bool UsesClockIn(SemanticCondition condition) => condition switch
     {
@@ -28,10 +32,6 @@ public sealed record SemanticQueryTone(string Field, ImmutableArray<SemanticQuer
         SemanticComparison comparison => comparison.Right.Clock is not null,
         _ => false
     };
-
-    internal SemanticProperty WordsProperty(SemanticId query) => ResultProperty(query, Field);
-
-    internal SemanticProperty ToneProperty(SemanticId query) => ResultProperty(query, ToneField);
 
     SemanticProperty ResultProperty(SemanticId query, string name) => new(
         ResultFieldId(query, name),

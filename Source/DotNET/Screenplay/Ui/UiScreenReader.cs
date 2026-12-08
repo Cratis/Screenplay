@@ -16,7 +16,6 @@ namespace Cratis.Screenplay.Ui;
 internal sealed partial class UiScreenReader(UiModelIndex index, string slice, UsesScreenSyntax? adoption = null, string? declaredAt = null)
 {
     readonly List<UiData> _data = [];
-    ILookup<string, QuerySyntax?> _tableQueries = null!;
     readonly List<string> _dataTargets = [];
     readonly Dictionary<string, Dictionary<string, string>> _provisionMappings = new(StringComparer.Ordinal);
     readonly List<UiAction> _actions = [];
@@ -24,6 +23,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
     readonly Dictionary<string, List<UiField>> _fields = new(StringComparer.Ordinal);
     readonly UiSceneReader _scene = new();
     readonly Dictionary<string, UiExtensionNeed> _extensions = new(StringComparer.Ordinal);
+    ILookup<string, QuerySyntax?> _tableQueries = null!;
     string? _title;
     string? _template;
 

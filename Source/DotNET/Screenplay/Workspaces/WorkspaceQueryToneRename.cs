@@ -51,7 +51,7 @@ internal static class WorkspaceQueryToneRename
         return owner;
     }
 
-    static bool IsToneIdentifier(string name) => WorkspaceRefactoring.Identifier(name) && name[0] is >= 'a' and <= 'z' or '_';
+    static bool IsToneIdentifier(string name) => WorkspaceRefactoring.Identifier(name) && (name[0] == '_' || char.IsAsciiLetterLower(name[0]));
 
     static WorkspaceSyntaxEntry? ColumnsQuery(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry column, QueryToneSyntax tone)
     {
@@ -74,5 +74,10 @@ internal static class WorkspaceQueryToneRename
         return null;
     }
 
-    static string? Replacement(QueryToneSyntax tone, string property, string name) => property == tone.Field ? name : property == tone.ToneField ? name + "Tone" : null;
+    static string? Replacement(QueryToneSyntax tone, string property, string name)
+    {
+        if (property == tone.Field) return name;
+
+        return property == tone.ToneField ? name + "Tone" : null;
+    }
 }

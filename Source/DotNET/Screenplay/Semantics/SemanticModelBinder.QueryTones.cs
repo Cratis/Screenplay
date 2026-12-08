@@ -28,11 +28,14 @@ public sealed partial class SemanticModelBinder
             {
                 var first = BindToneCondition(logical.Left, row);
                 var second = BindToneCondition(logical.Right, row);
-                return first is null || second is null ? null : new SemanticLogicalCondition(first,
-                    logical.Operator == LogicalOperator.And ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or, second);
+                return first is null || second is null ? null : new SemanticLogicalCondition(
+                    first,
+                    logical.Operator == LogicalOperator.And ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or,
+                    second);
             }
 
             if (condition is not ComparisonConditionSyntax comparison || !row.TryGetValue(comparison.Left, out var property)) return null;
+
             // Command comparisons assume required operands. Query tones check for null before using the same comparator.
             var scalar = new Dictionary<string, SemanticProperty>(StringComparer.Ordinal)
             {

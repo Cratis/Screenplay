@@ -35,7 +35,12 @@ internal static class QueryToneValidator
         return [new(tone.Field, type, tone.Location), new(tone.ToneField, type, tone.Location)];
     }
 
-    internal static bool IsToday(ExpressionSyntax expression) => expression is PathExpressionSyntax { Path: "today" } or ClockOffsetExpressionSyntax { Clock: "today", Unit: "day" or "days" };
+    internal static bool IsToday(ExpressionSyntax expression) => expression switch
+    {
+        PathExpressionSyntax path => path.Path == "today",
+        ClockOffsetExpressionSyntax offset => offset.Clock == "today" && (offset.Unit == "day" || offset.Unit == "days"),
+        _ => false
+    };
 
     internal static void RequireStatusColumn(ScreenTableSyntax table, string status, ParserContext context, Func<string, string>? path = null)
     {
@@ -88,7 +93,7 @@ internal static class QueryToneValidator
             context.Error(DiagnosticCodes.UnsupportedSemanticSyntax, "Query tone cases admit only a Date field compared with 'today' or 'today' offset in days; other clock forms are not admitted (#1229)", comparison.Location);
             return null;
         }
-        if (type is null || type.IsCollection)
+        if (type?.IsCollection != false)
             return $"Query tone condition requires a scalar row field, not '{comparison.Left}'";
         if (!SupportsComparison(comparison, today))
             return "Query tone condition expects a row field compared with a literal or 'today' using ==, !=, <, <=, > or >=";
@@ -105,7 +110,7 @@ internal static class QueryToneValidator
     static bool UsesRefusedClock(ComparisonConditionSyntax comparison, bool today, TypeRefSyntax? type, string? primitive)
     {
         if (comparison.LeftExpression is not null) return true;
-        if (type is null && (comparison.Left is "today" or "now")) return true;
+        if (type is null && (comparison.Left == "today" || comparison.Left == "now")) return true;
         return comparison.Right switch
         {
             DateOfExpressionSyntax => true,

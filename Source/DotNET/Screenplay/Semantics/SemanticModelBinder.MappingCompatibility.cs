@@ -39,7 +39,8 @@ public sealed partial class SemanticModelBinder
 
         string Article(SemanticTypeReference type) => type.IsOptional ? "an optional" : "a required";
 
-        string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(type,
+        string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(
+            type,
             id => _concepts.FirstOrDefault(entry => entry.Value.Id == id).Key,
             id => _types.FirstOrDefault(entry => entry.Value.Id == id).Key);
     }

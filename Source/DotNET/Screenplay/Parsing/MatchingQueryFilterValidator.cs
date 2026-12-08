@@ -52,7 +52,7 @@ internal static class MatchingQueryFilterValidator
             return [condition];
         }
 
-        var isTextProperty = properties is null || properties.Any(property => property.Name == comparison.Left && IsText(property.Type, textTypes));
+        var isTextProperty = properties?.Any(property => property.Name == comparison.Left && IsText(property.Type, textTypes)) ?? true;
         return isTextProperty ? [] : [condition];
     }
 

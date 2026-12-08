@@ -10,7 +10,8 @@ namespace Cratis.Screenplay.Workspaces;
 
 internal static class WorkspaceTypeNameRepairs
 {
-    internal static bool Handles(string code) => code is DiagnosticCodes.UnknownPrimitiveType or DiagnosticCodes.UnknownType or DiagnosticCodes.InvalidSemanticBinding;
+    internal static bool Handles(string code) =>
+        code == DiagnosticCodes.UnknownPrimitiveType || code == DiagnosticCodes.UnknownType || code == DiagnosticCodes.InvalidSemanticBinding;
 
     internal static bool CanRetain(Diagnostic diagnostic) => Handles(diagnostic.Code) &&
         diagnostic.Message.Contains("; did you mean '", StringComparison.Ordinal);
@@ -25,7 +26,10 @@ internal static class WorkspaceTypeNameRepairs
         var subject = subjects[0];
         var (replacement, changed) = Replacement(index, subject.Node);
         if (replacement is null || changed is null ||
-            !diagnostic.Message.Contains($"; did you mean '{replacement}'?", StringComparison.Ordinal)) return [];
+            !diagnostic.Message.Contains($"; did you mean '{replacement}'?", StringComparison.Ordinal))
+        {
+            return [];
+        }
         var repair = new WorkspaceDiagnosticRepair(diagnostic.Code, subject.Handle, [new ReplaceWorkspaceNode(subject.Handle, subject.Node, changed)])
         {
             Title = $"Use type '{replacement}'"

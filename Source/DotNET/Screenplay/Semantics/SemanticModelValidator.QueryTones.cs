@@ -11,7 +11,7 @@ internal static partial class SemanticModelValidator
             readModel.Properties.Any(property => property.Name == tone.Field || property.Name == tone.ToneField);
 
         static bool IsToneField(string name) => !string.IsNullOrEmpty(name) &&
-            (name[0] is >= 'a' and <= 'z' or '_') && name.All(character => char.IsLetterOrDigit(character) || character == '_');
+            (name[0] == '_' || char.IsAsciiLetterLower(name[0])) && name.All(character => char.IsLetterOrDigit(character) || character == '_');
 
         static void ValidateOutcome(SemanticQueryToneOutcome outcome, Dictionary<string, string> labels)
         {
@@ -21,6 +21,12 @@ internal static partial class SemanticModelValidator
                 throw new InvalidSemanticContract("A query tone label cannot represent different tones.");
             labels[outcome.Label] = outcome.Tone;
         }
+
+        static bool IsRowComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties) =>
+            comparison.Left is { Property.IsSet: true, Value: null, Clock: null, DateOf: false, Read: null, CallerId: false } &&
+            properties.TryGetValue(comparison.Left.Property, out var property) && !property.Type.IsCollection &&
+            comparison.Right is { Property.IsSet: false, DateOf: false, Read: null, CallerId: false } &&
+            Enum.IsDefined(comparison.Operator) && comparison.Operator is not (SemanticComparisonOperator.Contains or SemanticComparisonOperator.StartsWith);
 
         void ValidateQueryTone(SemanticKeyedQuery query, SemanticReadModel readModel)
         {
@@ -57,12 +63,6 @@ internal static partial class SemanticModelValidator
             }
             ValidateToneComparison(comparison, properties);
         }
-
-        static bool IsRowComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties) =>
-            comparison.Left is { Property.IsSet: true, Value: null, Clock: null, DateOf: false, Read: null, CallerId: false } &&
-            properties.TryGetValue(comparison.Left.Property, out var property) && !property.Type.IsCollection &&
-            comparison.Right is { Property.IsSet: false, DateOf: false, Read: null, CallerId: false } &&
-            Enum.IsDefined(comparison.Operator) && comparison.Operator is not (SemanticComparisonOperator.Contains or SemanticComparisonOperator.StartsWith);
 
         void ValidateToneComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties)
         {

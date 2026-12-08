@@ -287,7 +287,10 @@ internal static class ScreenAdoptionValidator
         {
             foreach (var table in ScreenplayValidator.AllDirectives(screen.Directives).OfType<ScreenTableSyntax>().Where(table => table.Target == need.Name))
             {
-                QueryToneValidator.RequireStatusColumn(table, status.Field, context,
+                QueryToneValidator.RequireStatusColumn(
+                    table,
+                    status.Field,
+                    context,
                     name => provision.Mappings.FirstOrDefault(mapping => mapping.Field == name)?.Path ?? name);
             }
         }

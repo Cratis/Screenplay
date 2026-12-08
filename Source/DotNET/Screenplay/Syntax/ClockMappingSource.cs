@@ -5,7 +5,7 @@ namespace Cratis.Screenplay.Syntax;
 
 internal sealed record ClockMappingSource(ClockOffsetExpressionSyntax Offset, bool DateOf)
 {
-    internal bool HasSupportedUnit => Offset.Clock != "today" || Offset.Unit is "day" or "days";
+    internal bool HasSupportedUnit => Offset.Clock != "today" || Offset.Unit == "day" || Offset.Unit == "days";
 
     internal string ExpectedType => Offset.Clock == "today" || DateOf ? "Date" : "DateTime";
 
@@ -13,7 +13,7 @@ internal sealed record ClockMappingSource(ClockOffsetExpressionSyntax Offset, bo
     {
         if (expression is DateOfExpressionSyntax date)
         {
-            return OffsetOf(date.Operand, hasProperty) is { Clock: "now" } instant ? new(instant, true) : null;
+            return OffsetOf(date.Operand, hasProperty) is { } instant && instant.Clock == "now" ? new(instant, true) : null;
         }
         return OffsetOf(expression, hasProperty) is { } offset ? new(offset, false) : null;
     }

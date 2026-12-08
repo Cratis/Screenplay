@@ -229,6 +229,9 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         return new(specification, failures.IsEmpty, execution, failures);
     }
 
+    internal SemanticSpecificationRunner WithCancellation(CancellationToken cancellationToken) =>
+        cancellationToken.CanBeCanceled ? new(new SemanticCancellationEvaluator(evaluator, cancellationToken)) : this;
+
     static SemanticExecutionRequest WithQueryFixtures(SemanticExecutionPlan plan, SemanticSpecification expected, SemanticExecutionRequest request)
     {
         request = request with { Caller = expected.GivenCaller };
@@ -243,9 +246,6 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
             : query).ToImmutableArray();
         return request with { Queries = queries, ScenarioTimeZone = queries.Any(query => query.ToneClock is not null) ? expected.GivenTimeZone : null };
     }
-
-    internal SemanticSpecificationRunner WithCancellation(CancellationToken cancellationToken) =>
-        cancellationToken.CanBeCanceled ? new(new SemanticCancellationEvaluator(evaluator, cancellationToken)) : this;
 
     static SemanticRejected? GivenFacts(SemanticExecutionPlan plan, SemanticSpecification specification, out ImmutableArray<SemanticFact> facts)
     {

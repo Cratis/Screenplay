@@ -96,6 +96,20 @@ public partial class ScreenplayPrinter
         }
     }
 
+    static void WriteQueryTone(ScreenplayWriter writer, QueryToneSyntax tone)
+    {
+        writer.Line($"tone {tone.Field}", tone);
+        using var indent = writer.Indent();
+        foreach (var @case in tone.Cases)
+        {
+            writer.Line($"{Words(@case)} when {ScreenplaySyntaxText.Condition(@case.Condition!)}", @case);
+        }
+
+        if (tone.Otherwise is { } otherwise) writer.Line($"otherwise {Words(otherwise)}", otherwise);
+
+        static string Words(QueryToneCaseSyntax @case) => $"{@case.Tone.ToString().ToLowerInvariant()} {StringLiteral.Quote(@case.Label)}";
+    }
+
     void WriteCommand(ScreenplayWriter writer, CommandSyntax command)
     {
         EventSourceInvariants.Validate(command);
@@ -193,20 +207,6 @@ public partial class ScreenplayPrinter
         {
             writer.DirectiveLine($"scoped to {query.Scope}", query, "scoped to");
         }
-    }
-
-    static void WriteQueryTone(ScreenplayWriter writer, QueryToneSyntax tone)
-    {
-        writer.Line($"tone {tone.Field}", tone);
-        using var indent = writer.Indent();
-        foreach (var @case in tone.Cases)
-        {
-            writer.Line($"{Words(@case)} when {ScreenplaySyntaxText.Condition(@case.Condition!)}", @case);
-        }
-
-        if (tone.Otherwise is { } otherwise) writer.Line($"otherwise {Words(otherwise)}", otherwise);
-
-        static string Words(QueryToneCaseSyntax @case) => $"{@case.Tone.ToString().ToLowerInvariant()} {StringLiteral.Quote(@case.Label)}";
     }
 
     void WriteQueryAccess(ScreenplayWriter writer, QuerySyntax query)

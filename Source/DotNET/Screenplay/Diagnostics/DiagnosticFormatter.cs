@@ -80,6 +80,8 @@ public class DiagnosticFormatter : IDiagnosticFormatter
 
         var example = guidance.Example is { } form ? "   = example: " + form.Replace("\n", "\n              ", StringComparison.Ordinal) : null;
         var hint = guidance.Hint is { } text ? $"   = hint: {text}" : null;
-        return example is null ? hint : hint is null ? example : $"{example}\n{hint}";
+        if (example is null) return hint;
+
+        return hint is null ? example : $"{example}\n{hint}";
     }
 }

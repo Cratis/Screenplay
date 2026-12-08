@@ -21,9 +21,9 @@ sealed class SemanticQueryRun(
     SemanticPolicyBodyExecution policies,
     string? tenant,
     DateTimeOffset? occurred,
-    CancellationToken cancellationToken,
     string? configuredTimeZone,
-    string? scenarioTimeZone)
+    string? scenarioTimeZone,
+    CancellationToken cancellationToken)
 {
     /// <summary>
     /// Answers one query request.

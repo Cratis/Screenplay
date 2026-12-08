@@ -71,8 +71,10 @@ sealed class SemanticValueValidator(
 
     public void ValidateVariant(SemanticValue value) => ValidateVariant(value, 0);
 
-    public string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(type,
-        id => concepts.GetValueOrDefault(id)?.Name, id => types.GetValueOrDefault(id)?.Name);
+    public string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(
+        type,
+        id => concepts.GetValueOrDefault(id)?.Name,
+        id => types.GetValueOrDefault(id)?.Name);
 
     public string EventSourceTypeRequirement(SemanticTypeReference? requiredType) => requiredType is null
         ? "A specification event source must have the required scalar destination type."

@@ -75,6 +75,7 @@ public class when_normalizing_every_corpus_vector : Specification
         var replacements = definitions.GroupBy(id => id.Split(':')[0], StringComparer.Ordinal)
             .SelectMany(group => group.Order(StringComparer.Ordinal).Zip(group.OrderDescending(StringComparer.Ordinal)))
             .ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
+
         // Query tones derive virtual field identities from the query identity rather than serializing them.
         foreach (var node in Descendants(root).OfType<JsonObject>())
         {
