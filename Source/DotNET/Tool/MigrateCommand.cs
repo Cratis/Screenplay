@@ -39,6 +39,12 @@ static class MigrateCommand
             return Failure;
         }
 
+        if (options.Report is not null && IsSource(options.Target, options.Report))
+        {
+            error.WriteLine($"--report '{options.Report}' is a source file of the migration; choose a different file.");
+            return Failure;
+        }
+
         var migrator = new ScreenplayMigrator();
         MigrationPlan plan;
         try
@@ -89,6 +95,18 @@ static class MigrateCommand
             error.WriteLine($"Could not migrate '{options.Target}': {exception.Message}");
             return Failure;
         }
+    }
+
+    // The report is written beside the migrated files and must never replace one of the files it describes.
+    static bool IsSource(string target, string report)
+    {
+        var comparer = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var full = Path.GetFullPath(report);
+        if (Directory.Exists(full)) return true;
+        var sources = Directory.Exists(target)
+            ? Directory.EnumerateFiles(target, "*.play", SearchOption.AllDirectories).Select(Path.GetFullPath)
+            : [Path.GetFullPath(target)];
+        return sources.Contains(full, comparer);
     }
 
     // A document that does not compile after the migration is still written, so the rest can be fixed by hand; a
@@ -187,7 +205,8 @@ static class MigrateCommand
         output.WriteLine(McpMigration.Summary(report));
         if (options.DryRun)
         {
-            output.WriteLine("Dry run: nothing was written. Run again without --dry-run to write.");
+            var reported = options.Report is null ? string.Empty : $" The report was written to '{options.Report}'.";
+            output.WriteLine($"Dry run: no source file was written.{reported} Run again without --dry-run to write.");
         }
 
         if (report.Outcome == MigrationOutcome.NeedsReview)

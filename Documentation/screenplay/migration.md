@@ -39,14 +39,14 @@ A file does not say which version it was written for, so `--from` is required. M
 | `<file.play\|folder>` | A folder migrates every `.play` file beneath it as one application. A file migrates that file; the other files of its folder give it its place in the application and are compiled with it, unchanged. |
 | `--from <version>` | The version the files are written in, as a major: `5`, `5.11` or `v5.11.0` all mean 5. A model written for Screenplay 4 or earlier uses `--from 5`: no step starts before 5, and such a model writes slots, outlets, navigation regions and toolbars in the forms the 5 → 6 step reads. `--from 4` is refused with a message that says so. |
 | `--to <version>` | The version to end at. Defaults to the version the compiler reads. |
-| `--dry-run` | Print what would change and write nothing. |
-| `--report <file>` | Also write the result as JSON: the steps, and for every file its outcome, changes, reviews and the compiler's remaining errors and warnings, each with its line. |
+| `--dry-run` | Print what would change and write no source file; a `--report` file is still written. |
+| `--report <file>` | Also write the result as JSON: the steps, and for every file its outcome, changes, reviews and the compiler's remaining errors and warnings, each with its line. The report cannot be one of the migrated `.play` files or a directory: that is refused before anything is written. |
 
 | Exit code | Meaning |
 | --- | --- |
 | `0` | Every file was migrated and compiles with the target version without errors. |
 | `2` | A file needs review: the migration left something for you to decide, or the result still has compiler errors. Every change it could make is written. |
-| `1` | The migration could not run: an invalid argument, no `.play` files, no chain of steps between the versions, or a file a step could not rewrite. A file that could not be rewritten is left as it was. |
+| `1` | The migration could not run: an invalid argument (a `--report` that names a source file included), no `.play` files, no chain of steps between the versions, or a file a step could not rewrite. A file that could not be rewritten is left as it was. |
 
 A rewritten file keeps its encoding, a byte order mark included, and its line endings, so the diff shows only the
 lines the migration changed. Each file is written beside itself first and then replaces the original, so a failed
