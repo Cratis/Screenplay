@@ -1632,7 +1632,12 @@ restart does not require manual export to retain identities. Initialize instruct
 likewise distinguish `read-proposal` review and source acceptance from executable
 readiness before `apply`.
 
-A pending journal precedes source mutation. Stage files are published only after
+A pending journal precedes source mutation. On macOS and Linux, apply flushes
+its directory before changing source, and apply and rollback flush the changed
+directories before removing it. Windows flushes the journal file but not the
+directory entries. See [workspace recovery](recovery.md).
+
+Stage files are published only after
 writing and flushing an operation-owned scratch file. Rollback can discard
 incomplete scratch files; it still validates live files, published stages and
 backups against the journal. Interrupted or uncertain

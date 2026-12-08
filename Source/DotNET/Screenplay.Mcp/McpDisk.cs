@@ -5,7 +5,7 @@ using Cratis.Screenplay.Workspaces;
 
 namespace Cratis.Screenplay.Mcp;
 
-internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move = null, Action<string, byte[]>? writeStage = null)
+internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move = null, Action<string, byte[]>? writeStage = null, Action<string>? syncDirectory = null)
 {
     readonly Action<string, string> _move = move ?? ((source, destination) => File.Move(source, destination));
 
@@ -33,7 +33,7 @@ internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move
         }
 
         CheckDestinations(proposal);
-        var journal = McpRecoveryJournal.Prepare(root, proposal, state, operationId);
+        var journal = McpRecoveryJournal.Prepare(root, proposal, state, operationId, syncDirectory);
         var changes = journal.Changes;
         try
         {

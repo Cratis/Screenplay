@@ -13,12 +13,14 @@ internal sealed partial class McpRecoveryJournal
     readonly McpRoot _root;
     readonly McpManagedFiles _files;
     readonly byte[] _bytes;
+    readonly Action<string>? _syncDirectory;
 
-    McpRecoveryJournal(McpRoot root, McpRecoveryRecord record, byte[] bytes, IMcpProposal? known = null)
+    McpRecoveryJournal(McpRoot root, McpRecoveryRecord record, byte[] bytes, IMcpProposal? known = null, Action<string>? syncDirectory = null)
     {
         _root = root;
         _files = new(root);
         _bytes = bytes;
+        _syncDirectory = syncDirectory ?? McpDirectorySync.PlatformFlush;
         Record = record;
         RequireJournalVersion(record);
         if (!Guid.TryParseExact(record.OperationId, "N", out _))
@@ -101,7 +103,7 @@ internal sealed partial class McpRecoveryJournal
         }
     }
 
-    internal static McpRecoveryJournal Prepare(McpRoot root, IMcpProposal proposal, McpStatePlan state, string? operationId = null)
+    internal static McpRecoveryJournal Prepare(McpRoot root, IMcpProposal proposal, McpStatePlan state, string? operationId = null, Action<string>? syncDirectory = null)
     {
         RefusePending(root);
         var files = new McpManagedFiles(root);
@@ -122,7 +124,7 @@ internal sealed partial class McpRecoveryJournal
             throw new McpFailure("Recovery journal exceeds the bounded 64 MiB operation envelope; choose a smaller workspace.");
         }
 
-        var journal = new McpRecoveryJournal(root, record, bytes, proposal);
+        var journal = new McpRecoveryJournal(root, record, bytes, proposal, syncDirectory);
         files.Verify(McpState.FileName, state.Before);
         journal.VerifyNotes(applied: false);
         journal.VerifyReleaseBaseline(applied: false);
@@ -136,10 +138,7 @@ internal sealed partial class McpRecoveryJournal
             }
         }
 
-        var temporary = OperationPath(root, record.OperationId, "journal", create: true);
-        McpManagedFiles.WritePrivate(temporary, bytes);
-        File.Move(temporary, files.PathFor(FileName));
-        journal.VerifyMarker();
+        journal.PublishMarker();
         return journal;
     }
 
@@ -213,7 +212,9 @@ internal sealed partial class McpRecoveryJournal
             VerifyOriginalAccess();
         }
 
+        var marker = _files.PathFor(FileName);
+        SyncCompletedDirectories(marker);
         VerifyMarker();
-        File.Delete(_files.PathFor(FileName));
+        File.Delete(marker);
     }
 }
