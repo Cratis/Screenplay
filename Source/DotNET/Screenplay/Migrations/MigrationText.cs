@@ -23,7 +23,8 @@ internal static class MigrationText
     public static string Apply(string source, IEnumerable<MigrationEdit> edits, ScreenplayPrinter printer)
     {
         var newline = source.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var lines = SourceLineSplitter.Split(source).Select(line => line.Raw).ToArray();
+        var parsed = SourceLineSplitter.Split(source);
+        var lines = parsed.Select(line => line.Raw).ToArray();
         var replaced = new Dictionary<int, IReadOnlyList<string>>();
         var removed = new HashSet<int>();
         var appended = new Dictionary<int, List<string>>();
@@ -65,18 +66,23 @@ internal static class MigrationText
                 case InsertAfterBlock insert:
                     Exists(insert.Line);
                     var insertIndent = IndentText(lines[insert.Line - 1]);
-                    Append(BlockEnd(lines, insert.Line), printer.PrintFragment(insert.Node).Select(line => insertIndent + line));
+                    Append(BlockEnd(parsed, insert.Line), printer.PrintFragment(insert.Node).Select(line => insertIndent + line));
                     break;
 
                 case MoveBlock move:
                     Exists(move.After);
                     var start = CommentsAbove(lines, move.Line);
-                    var end = BlockEnd(lines, move.Line);
-                    var target = Indent(lines[move.After - 1]) + Indent(lines[move.Line - 1]) - Indent(lines[Parent(lines, move.Line) - 1]);
+                    var end = BlockEnd(parsed, move.Line);
+                    var target = Indent(lines[move.After - 1]) + Indent(lines[move.Line - 1]) - parsed[Parent(parsed, move.Line) - 1].Indent;
                     var delta = target - Indent(lines[move.Line - 1]);
                     var moved = new List<string>();
                     for (var line = start; line <= end; line++)
                     {
+                        if (parsed[line - 1].IsBlank && parsed[line - 1].Indent < parsed[move.Line - 1].Indent && IsComment(lines[line - 1]))
+                        {
+                            continue;
+                        }
+
                         Claim(line);
                         removed.Add(line);
                         moved.Add(line == move.Line
@@ -84,7 +90,7 @@ internal static class MigrationText
                             : Reindent(lines[line - 1], delta));
                     }
 
-                    Append(BlockEnd(lines, move.After), moved);
+                    Append(BlockEnd(parsed, move.After), moved);
                     break;
 
                 case RemoveLine remove:
@@ -123,41 +129,41 @@ internal static class MigrationText
     }
 
     /// <summary>
-    /// Finds the last line of the block that starts at a line - the line and every deeper indented line after it.
+    /// Finds the end of a parser indentation block: blank lines and comments do not close it, even when dedented.
     /// </summary>
-    /// <param name="lines">The raw lines.</param>
+    /// <param name="lines">The source split as the parser reads it.</param>
     /// <param name="line">The 1-based line the block starts at.</param>
-    /// <returns>The 1-based last line of the block.</returns>
-    internal static int BlockEnd(string[] lines, int line)
+    /// <returns>The 1-based last significant line of the block.</returns>
+    internal static int BlockEnd(IReadOnlyList<SourceLine> lines, int line)
     {
-        var indent = Indent(lines[line - 1]);
+        var indent = lines[line - 1].Indent;
         var last = line;
-        for (var next = line + 1; next <= lines.Length; next++)
+        for (var next = line; next < lines.Count; next++)
         {
-            var raw = lines[next - 1];
-            if (raw.Trim().Length == 0)
+            var child = lines[next];
+            if (child.IsBlank)
             {
                 continue;
             }
 
-            if (Indent(raw) <= indent)
+            if (child.Indent <= indent)
             {
                 break;
             }
 
-            last = next;
+            last = child.Number;
         }
 
         return last;
     }
 
-    static int Parent(string[] lines, int line)
+    static int Parent(IReadOnlyList<SourceLine> lines, int line)
     {
-        var indent = Indent(lines[line - 1]);
+        var indent = lines[line - 1].Indent;
         for (var previous = line - 1; previous >= 1; previous--)
         {
-            var raw = lines[previous - 1];
-            if (raw.Trim().Length > 0 && !IsComment(raw) && Indent(raw) < indent)
+            var candidate = lines[previous - 1];
+            if (!candidate.IsBlank && candidate.Indent < indent)
             {
                 return previous;
             }

@@ -52,7 +52,8 @@ A rewritten file keeps its encoding, a byte order mark included, and its line en
 lines the migration changed. Each file is written beside itself first and then replaces the original, so a failed
 write never leaves half a file. Before replacing a source, the command checks that its bytes still match what it
 read, including the byte order mark. If the source changed or the replacement fails, the command stops there, exits
-`1` and says which files it had already written and which it did not write.
+`1` and says which files it had already written and which it did not write. A dedented comment inside a slot or
+region does not end the block; a new outlet goes after the block's last child.
 
 Run it on a clean working tree and read the diff before committing, as with any generated change.
 
