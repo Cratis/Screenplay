@@ -67,7 +67,7 @@ public sealed partial class SemanticModelBinder
                 }
                 if (DecisionReadRefusal(command, read, view, key, scope) is { } refusal)
                 {
-                    Error(DiagnosticCodes.UnprotectableDecisionRead, $"Read '{read.ReadModel}' cannot be protected: {refusal}.", read.Location, DiagnosticArguments.Empty
+                    Error(DiagnosticCodes.UnprotectableDecisionRead, $"Read '{read.ReadModel}' cannot be protected ({refusal.Keyword()}): {refusal.Remedy()}", read.Location, DiagnosticArguments.Empty
                         .With("command", commandArgument)
                         .With("read", DiagnosticArgument.Text(read.Alias ?? read.ReadModel))
                         .With("readModel", DiagnosticArgument.Declaration("readmodel", _readModelPaths[read.ReadModel]))

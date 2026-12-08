@@ -815,7 +815,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 
 `PLAY0781` reasons are `reducer`, `join` (including removal joins), `children` (including nested scopes), `open-subscription`, `payload-key`, `by-parts`, `no-removal`, `empty-handled-set`, `named-source-or-stream`, `singleton`, `key-type`, `generated-key`, `optional-key` and `collection-key`. Both `every` and `all` map to `open-subscription`. There is no derivative construct or reserved derivative reason. `reads … via query` retains its parser refusal, `PLAY0175`; it has no binder refusal enum value.
 
-Hosts read the refusal from the `PLAY0781` `reason` argument instead of the message text. Its values are the lowercase, hyphenated keywords above, which are published and never change; they are not the names of the C# `SemanticDecisionReadRefusal` enum. A host must tolerate values it does not know. `PLAY0784` and `PLAY0785` always carry the `command` that declares the read path. The `read` argument is the alias when the command gives one, otherwise the read model name.
+The `PLAY0781` message names the reason keyword and quotes its meaning and fix from the table below. Hosts read the refusal from the `reason` argument instead of the message text. Its values are the lowercase, hyphenated keywords above, which are published and never change; they are not the names of the C# `SemanticDecisionReadRefusal` enum. A host must tolerate values it does not know. `PLAY0784` and `PLAY0785` always carry the `command` that declares the read path. The `read` argument is the alias when the command gives one, otherwise the read model name.
 
 | Reason | Meaning | How to fix |
 |---|---|---|
