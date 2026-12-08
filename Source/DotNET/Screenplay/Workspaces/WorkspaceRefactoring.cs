@@ -252,11 +252,29 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
     }
 
+    void RefuseAbilityRename(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target)
+    {
+        var name = target.Node switch
+        {
+            SystemSyntax system => system.Name,
+            AbilitySyntax ability when target.Parent is { } parent && index.Find(parent)?.Node is SystemSyntax owner => $"{owner.Name}.{ability.Name}",
+            _ => WorkspaceReferenceBindings.Name(target.Node)
+        };
+        var invocation = WorkspaceReferenceMembers.All(index).FirstOrDefault(reference => reference.Domain == WorkspaceReferenceDomain.Ability &&
+            (target.Node is SystemSyntax ? reference.Text.StartsWith($"{name}.", StringComparison.Ordinal) : reference.Text == name));
+        var kind = target.Node is SystemSyntax ? "system" : "ability";
+        var reason = invocation is null
+            ? "its references are not rewritten by safe rename"
+            : $"'invokes {invocation.Text}' at '{Position(workspace.Documents, invocation.Entry)}' would still name it";
+        throw new InvalidWorkspaceAuthoring($"Cannot rename {kind} '{name}': {reason}. Rename the declaration and its references together with explicit edits.");
+    }
+
     WorkspaceAuthoringResult RenameCore(WorkspaceRenameRequest request)
     {
         var index = WorkspaceSyntaxIndex.Create(workspace);
         var target = request.Target is null ? null : index.Find(request.Target);
         if (target?.Node is QueryToneSyntax) return WorkspaceQueryToneRename.Propose(workspace, index, target, request);
+        if (target?.Node is SystemSyntax or AbilitySyntax) RefuseAbilityRename(index, target);
         RejectSelectedScreenRename(index, target);
         var compositeProperty = target?.Node is PropertySyntax && target.Parent is { } parent && index.Find(parent)?.Node is TypeSyntax;
         if (target?.Node is ConstraintSyntax)
@@ -347,7 +365,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
         if (target.Node is not (SpecificationParameterSyntax or SpecificationCaseSyntax)) RejectOpaque(workspace.Documents, index, target, request);
         var bindings = new WorkspaceReferenceBindings(index, includeStreamIdParts: true);
-        bindings.RequireNoCollisions();
+        bindings.RequireNoCollisions(IsTarget, request.NewName);
         if (target.Node is EventStreamIdPartSyntax && bindings.Bindings.FirstOrDefault(binding => binding.Reference.Domain == WorkspaceReferenceDomain.EventStreamIdPart && binding.Target is null) is { } unprovenPart)
         {
             throw new InvalidWorkspaceAuthoring($"Cannot prove a stream id part rename while mapping '{unprovenPart.Reference.Text}' at '{Position(workspace.Documents, unprovenPart.Reference.Entry)}' is {unprovenPart.Outcome}. Repair the route with a typed edit first.");
@@ -410,6 +428,8 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
         foreach (var binding in bindings.Bindings.Where(binding => binding.Target?.Entry is not null))
         {
+            // System/ability declarations are application-scoped and explicitly refused as rename targets.
+            if (binding.Reference.Domain == WorkspaceReferenceDomain.Ability) continue;
             var declaration = binding.Target!;
             var entry = declaration.Entry!;
             var scope = WorkspaceReferenceBindings.Scope(entry, index).Segments.ToArray();
@@ -495,7 +515,8 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
         var candidateIndex = WorkspaceSyntaxIndex.Create(result.Workspace!);
         var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true);
-        candidateBindings.RequireNoCollisions();
+        var targetKeys = index.Entries.Where(IsTarget).Select(WorkspaceReferenceBindings.Key).ToHashSet(StringComparer.Ordinal);
+        candidateBindings.RequireNoCollisions(entry => targetKeys.Contains(WorkspaceReferenceBindings.Key(entry)));
         WorkspaceReferenceSafety.RequireRenameContinuity(bindings, candidateBindings);
         RequireAbsenceContinuity(absence, new WorkspaceAbsenceKeyBindings(candidateIndex, candidateBindings), referenceRenames, target.Address, request.NewName);
 
