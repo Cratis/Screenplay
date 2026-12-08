@@ -560,6 +560,37 @@ parent/child operations. See [the authoring contract](../ast-authoring.md).
 
 `syntax-schema` describes caller-supplied equality filters on collection queries as admitted by ESM v14. Filter names match scalar primitive/concept/enum read-model properties; their types match ignoring optionality. Optional filters may be omitted, but supplied null is refused. Filters combine with `by` using AND; policies still see only `by`. Context-sourced and single-result filters, explicit scopes and performers remain refused with `PLAY0268`. Query specifications match collection rows by read model and key without regard to order. Consumers must explicitly admit v14; see [Queries](../queries.md).
 
+## Scaffold a standard record
+
+Use `propose-records` to start a record with add, edit and remove commands and
+events, a projection, list and by-id queries, a screen, and specifications. The
+source matches what `cratis screenplay scaffold records --dry-run` generates
+for the same inputs and workspace.
+
+Open the workspace and pass its revisions as `expectedRevision` and
+`expectedCatalogRevision`. Give the record a Pascal-case `name` such as `Room`,
+and supply `properties` as a non-empty array of `name:Type` strings such as
+`["name:String", "capacity:Int"]`. Use primitives or existing concepts without
+validation rules or enumeration members. Optional properties and an explicit
+`id` are refused; the scaffold creates the identifier.
+
+- `references` names existing records with a keyed read model and a list query.
+  `search` names properties to filter on, including generated reference properties
+  such as `roomTypeId`.
+- `slices` defaults to all five (`add`, `edit`, `remove`, `list`, `screen`). A
+  subset must still include `add`, `list`, and `screen`.
+- `plural` sets the plural name; by default it is derived from `name`. `module`
+  and `feature` each default to the plural.
+- `into` selects a relative `.play` path. The default is `application.play` in
+  an empty workspace and `<Plural>.play` otherwise. The tool creates a new
+  document or appends to the existing one without reformatting it.
+
+Invalid inputs, a pending recovery, a model that does not compile, collisions,
+and newly introduced executable errors are refused without retaining a proposal.
+For an accepted proposal, inspect the changed document with `read-proposal`,
+then explicitly `apply` it with the same revision pins or `discard-proposal`.
+Previewing the proposal does not write files.
+
 ## Number enum members
 
 Use `read-ast` to find an unnumbered enum's `ConceptSyntax` handle, then call `propose-number-enum-members` with `subject`, `expectedRevision`, `expectedCatalogRevision` and `formatting: "CanonicalizeTouchedDocuments"`. It writes `= 0..n-1` in current declaration order and never renumbers numbered, mixed or invalid enums. This opt-in refactoring is suggested by Information hint `PLAY0671` for stored enums, reported only when `screenplay_diagnostics` selects `checks: "enum-pinning"`, `PLAY0671` or `all`; it is not a diagnostic-backed correctness repair. Numbering errors `PLAY0667`–`PLAY0670` need a deliberate author decision and have no automatic repair.
