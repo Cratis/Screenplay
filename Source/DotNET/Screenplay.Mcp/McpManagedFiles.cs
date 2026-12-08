@@ -30,6 +30,18 @@ sealed class McpManagedFiles(McpRoot root)
         stream.Flush(true);
     }
 
+    // Stages are written serially; one scratch file per operation and directory is enough.
+    internal static string StageScratch(string stage, string operationId) =>
+        Path.Combine(Path.GetDirectoryName(stage)!, $"{operationId}.screenplay-mcp-scratch");
+
+    internal static void WriteStage(string stage, string operationId, byte[] bytes, Action<string, byte[]> write)
+    {
+        CheckExisting(stage);
+        var scratch = StageScratch(stage, operationId);
+        write(scratch, bytes);
+        File.Move(scratch, stage);
+    }
+
     internal string PathFor(string name, bool create = false) =>
         McpRootFailures.Run(() => ModelRootMetadata.PathFor(root.Directory, name, ModelRootMetadataAccess.Write, create ? CreateDirectory : null));
 

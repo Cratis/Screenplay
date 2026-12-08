@@ -1627,7 +1627,10 @@ restart does not require manual export to retain identities. Initialize instruct
 likewise distinguish `read-proposal` review and source acceptance from executable
 readiness before `apply`.
 
-A durable pending journal precedes source mutation. Interrupted or uncertain
+A pending journal precedes source mutation. Stage files are published only after
+writing and flushing an operation-owned scratch file. Rollback can discard
+incomplete scratch files; it still validates live files, published stages and
+backups against the journal. Interrupted or uncertain
 operations block normal editing; inspect status and explicitly request rollback.
 Recovery refuses unexpected external bytes and retains uncertain backups. This
 is not simultaneous crash-atomic visibility across files. See

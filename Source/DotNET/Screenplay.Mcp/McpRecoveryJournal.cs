@@ -127,6 +127,15 @@ internal sealed partial class McpRecoveryJournal
         journal.VerifyNotes(applied: false);
         journal.VerifyReleaseBaseline(applied: false);
         root.Verify(proposal.Before);
+        foreach (var scratch in journal.StageScratchFiles())
+        {
+            McpManagedFiles.CheckExisting(scratch);
+            if (File.Exists(scratch))
+            {
+                throw new McpFailure($"RecoveryConflict: operation scratch '{scratch}' already exists.");
+            }
+        }
+
         var temporary = OperationPath(root, record.OperationId, "journal", create: true);
         McpManagedFiles.WritePrivate(temporary, bytes);
         File.Move(temporary, files.PathFor(FileName));

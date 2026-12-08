@@ -123,10 +123,12 @@ normal MCP apply.
 
 ## Interrupted application
 
-Before changing source, apply writes a durable journal: the recovery record in
-`pending.json`. It stages private copies, retains the original files, installs
-source and identity state, and verifies both. Only after verification can it
-discard the journal and backups.
+Before changing source, apply writes the recovery record in `pending.json`. It
+writes and flushes private scratch files before publishing them as stages,
+retains the original files, installs source and identity state, and verifies both.
+Only after verification can it discard the journal and backups. Rollback may
+discard an incomplete scratch file belonging to the recorded operation; it still
+validates live files, published stages and backups before making changes.
 
 Journals carrying notes use envelope version `2`; source/identity-only journals
 continue to use version `1`. This server reads both, refuses a version-1 journal

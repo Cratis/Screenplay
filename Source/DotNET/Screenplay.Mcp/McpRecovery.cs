@@ -26,6 +26,13 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
     {
         // No writes (including cleanup) until every path and artifact has passed the complete preflight.
         Preflight();
+        foreach (var scratch in journal.StageScratchFiles())
+        {
+            journal.VerifyMarker();
+            McpManagedFiles.CheckExisting(scratch);
+            if (File.Exists(scratch)) File.Delete(scratch);
+        }
+
         foreach (var path in Paths())
         {
             journal.VerifyMarker();
@@ -96,12 +103,12 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
         }
     }
 
-    static void StageOriginal(string path, byte[] bytes)
+    void StageOriginal(string path, byte[] bytes)
     {
         var existing = ReadKnown(path, bytes, bytes);
         if (existing is null)
         {
-            McpManagedFiles.WritePrivate(path, bytes);
+            McpManagedFiles.WriteStage(path, journal.Record.OperationId, bytes, McpManagedFiles.WritePrivate);
         }
     }
 
@@ -143,6 +150,11 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
         }
 
         CheckArtifact(journal.StateRestoreStage, journal.Record.BeforeState);
+        foreach (var scratch in journal.StageScratchFiles())
+        {
+            McpManagedFiles.CheckExisting(scratch);
+        }
+
         journal.VerifyMarker();
     }
 
