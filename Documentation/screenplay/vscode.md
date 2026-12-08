@@ -274,7 +274,7 @@ An `authorize` expression is read the way the compiler reads it: `and`, `or` and
 
 ## Strings files
 
-A `.strings` file, the per-locale text a model [references with `$strings`](internationalization.md), is a language of its own in the editor. Comments, dotted keys, the `=`, the quoted value, `{placeholders}` and escapes each have a scope, so the theme colors a key apart from its text and a placeholder apart from the words around it. The file carries the Cratis icon with a quotation badge in the lower right corner in the explorer and on its tab, so a strings file is told apart from a `.play` file at a glance. Line comments use `//`, and the editor closes a quote and a brace as you type.
+A `.strings` file, the per-locale text a model [references with `$strings`](internationalization.md), is a language of its own in the editor. Comments, dotted keys, the `=`, the quoted value, `{placeholders}`, plural and select arguments (the argument name, its kind, each selector, and the `#` and `{name}` placeholders inside a branch) and escapes each have a scope, so the theme colors a key apart from its text and a placeholder apart from the words around it. The file carries the Cratis icon with a quotation badge in the lower right corner in the explorer and on its tab, so a strings file is told apart from a `.play` file at a glance. Line comments use `//`, and the editor closes a quote and a brace as you type.
 
 ## Inline events in the text editor
 
