@@ -30,7 +30,7 @@ Library/
 - **A rule against the calendar.** `BorrowBook` compares `dueDate` with `today`; its specifications pin
   `given clock` and `given time zone`, because each library configures its own zone.
   These specifications are not executable yet: legacy `reads` reports `PLAY0271` and `book.available`
-  reports `PLAY0268`; adding `command reads protected` would then report `PLAY0781` (`NoRemoval`)
+  reports `PLAY0268`; adding `command reads protected` would then report `PLAY0781` (`no-removal`)
   because the catalog projection has no removal lifecycle.
 - **A view built from events, and one that is not.** `BookCatalog` and `MyLoans` are projections; `OpeningHours`
   comes from the municipality's calendar through a query `performer`, so no event builds it.

@@ -1284,7 +1284,7 @@ ReadsKeyPart   = LowerIdent, "=", Path, NL ;
    read model is read twice by one command. Aliases must be unique in that
    command and must not match a command property or the keywords "as", "by",
    or "reads". Under command reads protected, omitted by uses the command
-   identifier; a by block remains authoring-only (PLAY0781 ByParts).
+   identifier; a by block remains authoring-only (PLAY0781 by-parts).
    An unambiguous view name and an alias may qualify paths in a
    require condition.                                                       *)
 
