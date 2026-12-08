@@ -14,15 +14,12 @@ describe('when holding diagnostic guidance to the catalog', () => {
     it('should expose exactly the forms and hints declared in the catalog', () => {
         const expected = Object.fromEntries(catalog.diagnostics.filter(fact => fact.example !== undefined || fact.hint !== undefined)
             .map(({ code, example, hint }) => [code, { ...(example === undefined ? {} : { example }), ...(hint === undefined ? {} : { hint }) }]));
-        expect(Object.keys(expected)).toContain('PLAY0158');
+        expect(Object.keys(expected)).toContain('PLAY0483');
         expect(diagnosticGuidance).toEqual(expected);
         expect(guidanceFor('toString')).toBeUndefined();
     });
 
-    it('should display a hint when the code has no universal example', () => {
-        const display = withGuidance('Not executable', guidanceFor('PLAY0268'));
-        expect(display).toContain('\nHint:');
-        expect(display).toContain('command property');
-        expect(display).not.toContain('Example:');
+    it.each(['PLAY0158', 'PLAY0268', 'PLAY0273'])('should have no universal form for %s', code => {
+        expect(withGuidance('Diagnostic', guidanceFor(code))).toBe('Diagnostic');
     });
 });

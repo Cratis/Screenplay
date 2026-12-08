@@ -19,8 +19,12 @@ public class when_replaying_recorded_failures : Specification
         var workspace = lending.Compile(lending.Source[..offset] + broken + lending.Source[(offset + fragment.Length)..]);
         var diagnostic = WorkspaceSyntaxIndex.Create(workspace).RepairableDiagnostics.First(value => value.Code == code);
         diagnostic.Message.ShouldContain($"; did you mean '{replacement}'?");
-        if (code == "PLAY0165") workspace.Compilation.Diagnostics.ShouldContain(value =>
-            value.Code == "PLAY0273" && value.Message.Contains($"; did you mean '{replacement}'?", StringComparison.Ordinal));
+        if (code == "PLAY0165")
+        {
+            workspace.Compilation.Diagnostics.ShouldContain(value =>
+                value.Code == "PLAY0273" && value.Message.Contains($"; did you mean '{replacement}'?", StringComparison.Ordinal));
+        }
+
         var repair = WorkspaceDiagnosticRepairs.Find(workspace, workspace.Revision, diagnostic).Single();
         var result = WorkspaceDiagnosticRepairs.ProposeRepair(workspace, repair, new()
         {
@@ -33,6 +37,42 @@ public class when_replaying_recorded_failures : Specification
         result.Conflicts.Select(conflict => conflict.Message).Concat(result.ExecutableDiagnostics.Where(value => value.Severity == DiagnosticSeverity.Error).Select(value => value.Message)).ShouldBeEmpty();
         result.Accepted.ShouldBeTrue();
         result.Workspace!.Compilation.Success.ShouldBeTrue();
+    }
+
+    [Fact]
+    void should_not_suggest_or_repair_a_type_name_between_two_declared_names()
+    {
+        var source = lending.Source.Replace("paid Bool", "paid LoaId", StringComparison.Ordinal);
+        var workspace = lending.Compile("concept LoadId : Uuid\n" + source);
+        var diagnostic = workspace.Compilation.Diagnostics.Single(value => value.Code == DiagnosticCodes.UnknownType);
+
+        diagnostic.Message.ShouldNotContain("did you mean");
+        WorkspaceDiagnosticRepairs.Find(workspace, workspace.Revision, diagnostic).ShouldBeEmpty();
+    }
+
+    [Fact]
+    void should_not_offer_a_primitive_example_for_an_incompatible_mapping()
+    {
+        var result = lending.Compile(lending.Source.Replace("quantity = quantity\n      query", "quantity = name\n      query", StringComparison.Ordinal)).Compilation;
+        result.Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidSemanticBinding).Guidance.ShouldBeNull();
+    }
+
+    [Fact]
+    void should_admit_the_occurrence_mapping_alternative_for_a_date_time_target()
+    {
+        const string source = """
+            module Library
+              feature Lending
+                slice StateChange Lending
+                  command LendBook
+                    loanId Uuid identifier
+                    produces BookLent
+                      for loanId
+                      occurredAt = $context.occurred
+                  event BookLent
+                    occurredAt DateTime
+            """;
+        lending.Compile(source).Compilation.Success.ShouldBeTrue();
     }
 
     [Theory]

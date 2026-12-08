@@ -80,8 +80,8 @@ export class ParserContext {
         this.report({ severity: 'warning', code, message, location, arguments: arguments_ });
     }
 
-    private report(diagnostic: Diagnostic): void {
-        const guidance = guidanceFor(diagnostic.code);
+    report(diagnostic: Diagnostic): void {
+        const guidance = diagnostic.guidance ?? guidanceFor(diagnostic.code);
         this.#diagnostics.push(guidance === undefined ? diagnostic : { ...diagnostic, guidance });
     }
 

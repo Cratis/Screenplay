@@ -5,7 +5,6 @@ const aliases = new Map([
     ['BOOLEAN', 'Bool'], ['INTEGER', 'Int'], ['INT32', 'Int'], ['GUID', 'Uuid'],
     ['DOUBLE', 'Decimal'], ['FLOAT', 'Decimal'], ['TEXT', 'String'], ['TIMESTAMP', 'DateTime'],
 ]);
-const primitiveOrder = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime'];
 
 export function suggestName(name: string, candidates: Iterable<string>): string | undefined {
     const available = new Set(candidates);
@@ -14,20 +13,15 @@ export function suggestName(name: string, candidates: Iterable<string>): string 
     const alias = aliases.get(uppercase);
     if (alias !== undefined && available.has(alias)) return alias;
 
-    return [...available].filter(candidate => Math.abs(candidate.length - name.length) <= 2)
+    return closestName(name, uppercase, available);
+}
+
+function closestName(name: string, uppercase: string, available: ReadonlySet<string>): string | undefined {
+    const [best, next] = [...available].filter(candidate => Math.abs(candidate.length - name.length) <= 2)
         .map(candidate => ({ candidate, distance: distance(uppercase, candidate.toUpperCase()) }))
         .filter(entry => entry.distance <= 2 && entry.distance * 2 < name.length)
-        .sort(compareCandidates)[0]?.candidate;
-}
-
-function compareCandidates(left: { candidate: string; distance: number }, right: { candidate: string; distance: number }): number {
-    return left.distance - right.distance || rank(left.candidate) - rank(right.candidate) ||
-        (left.candidate < right.candidate ? -1 : left.candidate === right.candidate ? 0 : 1);
-}
-
-function rank(candidate: string): number {
-    const index = primitiveOrder.indexOf(candidate);
-    return index < 0 ? primitiveOrder.length : index;
+        .sort((left, right) => left.distance - right.distance);
+    return next !== undefined && best.distance === next.distance ? undefined : best?.candidate;
 }
 
 export function nameSuggestionSuffix(name: string, candidates: Iterable<string>): string {

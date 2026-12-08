@@ -13,20 +13,20 @@ internal static class WorkspaceTypeNameRepairs
     internal static bool Handles(string code) =>
         code == DiagnosticCodes.UnknownPrimitiveType || code == DiagnosticCodes.UnknownType || code == DiagnosticCodes.InvalidSemanticBinding;
 
-    internal static bool CanRetain(Diagnostic diagnostic) => Handles(diagnostic.Code) &&
-        diagnostic.Message.Contains("; did you mean '", StringComparison.Ordinal);
+    internal static bool CanRetain(ApplicationSyntax application, Diagnostic diagnostic) =>
+        diagnostic.Code == DiagnosticCodes.UnknownPrimitiveType && application.Concepts.Any(concept =>
+            concept.Location == diagnostic.Location && NameSuggestions.Suggest(concept.Type, ConceptSyntax.PrimitiveTypes) is not null);
 
     internal static ImmutableArray<WorkspaceDiagnosticRepair> Find(WorkspaceSyntaxIndex index, WorkspaceRevision revision, Diagnostic diagnostic, bool verify)
     {
-        if (!CanRetain(diagnostic)) return [];
+        if (!Handles(diagnostic.Code)) return [];
 
         var subjects = index.Entries.Where(entry => entry.Handle.Revision == revision && Owns(entry, diagnostic)).Take(2).ToArray();
         if (subjects.Length != 1) return [];
 
         var subject = subjects[0];
         var (replacement, changed) = Replacement(index, subject.Node);
-        if (replacement is null || changed is null ||
-            !diagnostic.Message.Contains($"; did you mean '{replacement}'?", StringComparison.Ordinal))
+        if (replacement is null || changed is null)
         {
             return [];
         }

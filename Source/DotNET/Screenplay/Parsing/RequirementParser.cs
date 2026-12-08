@@ -32,7 +32,7 @@ internal static partial class RequirementParser
             return null;
         }
 
-        var condition = ConditionParser.Parse(context, match.Groups[1].Value, line.Location);
+        var condition = ConditionParser.ParseRequirement(context, match.Groups[1].Value, line.Location);
         string? message = null;
         var severity = ValidationSeverity.Error;
         var hasSeverity = false;

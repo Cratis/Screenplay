@@ -883,7 +883,6 @@ public static class DiagnosticCodes
     /// <summary>
     /// A condition holds a token the language has no reading for.
     /// </summary>
-    [DiagnosticExample("require quantity > 0\n  message \"Quantity must be positive\"")]
     public const string UnexpectedTokenInCondition = "PLAY0158";
 
     /// <summary>
@@ -1474,7 +1473,6 @@ public static class DiagnosticCodes
     /// Source syntax carries portable behavior that ESM v1 cannot represent.
     /// </summary>
     [DiagnosticArgumentDefinitions("subject:declaration?;The innermost declaration that contains the refused construct; absent for document-level refusals.", "issue:text?;The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one.", AttachedByBinder = true)]
-    [DiagnosticHint("The notation is valid but the executable model cannot run it yet; use the alternative the message names, or a command property for a computed value.")]
     public const string UnsupportedSemanticSyntax = "PLAY0268";
 
     /// <summary>
@@ -1502,8 +1500,6 @@ public static class DiagnosticCodes
     /// A read-model member references an unsupported value type, or the source syntax and identity catalog
     /// could not produce a coherent semantic compilation.
     /// </summary>
-    [DiagnosticExample("returned Bool")]
-    [DiagnosticHint("Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with 'concept <Name> : <Primitive>' or a top-level 'type'.")]
     public const string InvalidSemanticBinding = "PLAY0273";
 
     /// <summary>
@@ -2268,7 +2264,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A generated property is not a required scalar generatable concept.
     /// </summary>
-    [DiagnosticExample("loanId LoanId generated")]
+    [DiagnosticExample("loanId LoanId generated identifier")]
     [DiagnosticHint("A generated property needs a Uuid concept or a concept with a 'generate' strategy; take dates and computed values as command properties.")]
     public const string InvalidGeneratedType = "PLAY0483";
 

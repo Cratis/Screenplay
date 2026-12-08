@@ -45,8 +45,9 @@ public class when_repairing_a_suggested_type : an_authoring_connection
     [Fact]
     void should_explain_and_propose_the_type_replacement_without_writing_the_source()
     {
+        const string source = Source + "\n    slice StateView Flags\n      readmodel Boolean\n        flagId Uuid\n      query ListFlags => Boolean[]\n";
         var file = Path.Combine(RootPath, "application.play");
-        File.WriteAllText(file, Source);
+        File.WriteAllText(file, source);
         Initialize();
         var opened = Open();
         var revision = opened.GetProperty("revision").GetString()!;
@@ -66,6 +67,6 @@ public class when_repairing_a_suggested_type : an_authoring_connection
         var candidate = Candidate(proposal).Compilation;
         candidate.Diagnostics.Where(diagnostic => diagnostic.Severity == Diagnostics.DiagnosticSeverity.Error).Select(diagnostic => diagnostic.Message).ShouldBeEmpty();
         candidate.Success.ShouldBeTrue();
-        File.ReadAllText(file).ShouldEqual(Source);
+        File.ReadAllText(file).ShouldEqual(source);
     }
 }

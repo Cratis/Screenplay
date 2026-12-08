@@ -24,21 +24,19 @@ public class when_compiling_the_guidance_examples : Specification
     [MemberData(nameof(Examples))]
     void should_compile_the_example_and_report_guidance_for_the_broken_form(string code, string fragment, string broken, int indent)
     {
-        var example = DiagnosticGuidance.For(code)!.Example!;
+        var result = lending.Compile(lending.Source.Replace(fragment, broken, StringComparison.Ordinal)).Compilation;
+        var diagnostic = result.Diagnostics.First(value => value.Code == code);
+        var example = diagnostic.Guidance!.Example!;
         var insertion = string.Join('\n', example.Split('\n').Select(line => new string(' ', indent) + line));
         var valid = code switch
         {
             "PLAY0141" or "PLAY0158" => $"        validate\n{insertion}\n{fragment}",
-            "PLAY0483" => insertion + " identifier",
             "PLAY0523" => $"{insertion}\n{fragment}",
             _ => insertion
         };
         var source = lending.Source.Replace(fragment, valid, StringComparison.Ordinal);
         if (code == "PLAY0483") source = source.Replace($"          loanId = \"{lending.Id}\"\n", string.Empty, StringComparison.Ordinal);
         AssertCompiles(source);
-        var result = lending.Compile(lending.Source.Replace(fragment, broken, StringComparison.Ordinal)).Compilation;
-        var diagnostic = result.Diagnostics.First(value => value.Code == code);
-        diagnostic.Guidance.ShouldNotBeNull();
         if (code == "PLAY0483")
         {
             diagnostic.Guidance!.Hint!.ShouldContain("Uuid concept");
@@ -51,11 +49,11 @@ public class when_compiling_the_guidance_examples : Specification
     {
         var page = File.ReadAllText(Path.Combine(DocumentationExamples.Root(), "screenplay", "diagnostics.md")).ReplaceLineEndings("\n");
         var section = page.Split("## Valid forms\n", StringSplitOptions.None)[1].Split("\n## ", StringSplitOptions.None)[0];
-        var documented = System.Text.RegularExpressions.Regex.Matches(section, @"### (PLAY\d+)\n\n```play\n([\s\S]+?)\n```")
+        var documented = System.Text.RegularExpressions.Regex.Matches(section, @"### (PLAY\d+)\n\n(?:[^\n`][^\n]*\n\n)?```play\n([\s\S]+?)\n```")
             .Select(match => (Code: match.Groups[1].Value, Example: (string?)match.Groups[2].Value)).ToArray();
         var published = CompilerContractCatalog.Diagnostics.Where(fact => fact.Example is not null).Select(fact => (fact.Code, fact.Example)).ToArray();
-        documented.ShouldEqual(published);
-        Examples.Select(test => test.Data.Item1).SequenceEqual(published.Select(fact => fact.Code)).ShouldBeTrue();
+        documented.Where(form => form.Code != "PLAY0158" && form.Code != "PLAY0273").ShouldEqual(published);
+        Examples.Select(test => test.Data.Item1).SequenceEqual(documented.Select(form => form.Code)).ShouldBeTrue();
     }
 
     [Fact]

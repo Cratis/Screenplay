@@ -358,29 +358,16 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             return FinalizeApplication(BindApplicationBody(applicationId, timeZone, triggers));
         }
 
-        internal void Error(string code, string message, SourceLocation location, DiagnosticArguments? arguments = null)
-        {
-            var caseValue = expansion.Specifications
-                .Select(specification => specification.Case)
-                .OfType<SpecificationCaseSyntax>()
-                .SelectMany(@case => @case.Values.Select(value => (@case.Name, Value: value)))
-                .FirstOrDefault(value => value.Value.Source.Location.Line > 1 && value.Value.Source.Location == location);
-            if (caseValue.Value is { } parameter)
-            {
-                message = CaseDiagnosticMessage(caseValue.Name, parameter.Property, message);
-                arguments = CaseDiagnosticArguments(caseValue.Name, parameter.Property, code, arguments);
-            }
-
-            _diagnostics.Add(Diagnostic.Error(code, message, location, arguments ?? DiagnosticArguments.Empty));
-        }
+        internal void Error(string code, string message, SourceLocation location, DiagnosticArguments? arguments = null) =>
+            AddError(Diagnostic.Error(code, message, location, arguments ?? DiagnosticArguments.Empty));
 
         static string CaseDiagnosticMessage(string caseName, string parameter, string message) =>
             message.StartsWith("Case '", StringComparison.Ordinal) ? message : $"Case '{caseName}' parameter '{parameter}': {message}";
 
-        static DiagnosticArguments? CaseDiagnosticArguments(string caseName, string parameter, string code, DiagnosticArguments? arguments) =>
+        static DiagnosticArguments CaseDiagnosticArguments(string caseName, string parameter, string code, DiagnosticArguments arguments) =>
             string.Equals(code, DiagnosticCodes.MissingSpecificationProperty, StringComparison.Ordinal) ||
             string.Equals(code, DiagnosticCodes.InvalidSpecificationCaseValue, StringComparison.Ordinal)
-                ? (arguments ?? DiagnosticArguments.Empty).With("case", DiagnosticArgument.Text(caseName)).With("parameter", DiagnosticArgument.Text(parameter))
+                ? arguments.With("case", DiagnosticArgument.Text(caseName)).With("parameter", DiagnosticArgument.Text(parameter))
                 : arguments;
 
         static SemanticModule PromoteV2Destinations(SemanticModule module) =>
@@ -420,6 +407,25 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             RegisterReadModelDeclarations();
             RegisterQueryDeclarations();
             return triggers;
+        }
+
+        void AddError(Diagnostic diagnostic)
+        {
+            var caseValue = expansion.Specifications
+                .Select(specification => specification.Case)
+                .OfType<SpecificationCaseSyntax>()
+                .SelectMany(@case => @case.Values.Select(value => (@case.Name, Value: value)))
+                .FirstOrDefault(value => value.Value.Source.Location.Line > 1 && value.Value.Source.Location == diagnostic.Location);
+            if (caseValue.Value is { } parameter)
+            {
+                diagnostic = diagnostic with
+                {
+                    Message = CaseDiagnosticMessage(caseValue.Name, parameter.Property, diagnostic.Message),
+                    Arguments = CaseDiagnosticArguments(caseValue.Name, parameter.Property, diagnostic.Code, diagnostic.Arguments)
+                };
+            }
+
+            _diagnostics.Add(diagnostic);
         }
 
         SemanticApplication BindApplicationBody(SemanticId applicationId, SemanticTimeZone? timeZone, ImmutableArray<SemanticApplicationTrigger> triggers)

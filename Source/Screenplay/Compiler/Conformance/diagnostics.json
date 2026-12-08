@@ -5867,7 +5867,7 @@
       ]
     },
     {
-      "name": "unknown read model member type suggests its alias",
+      "name": "a potentially external read model member type is not rejected",
       "validate": true,
       "source": [
         "module Library",
@@ -5876,18 +5876,10 @@
         "      readmodel LoanView",
         "        returned Boolean"
       ],
-      "diagnostics": [
-        "PLAY0273@5"
-      ],
-      "messages": [
-        "Read model 'LoanView' member 'returned' references unsupported type 'Boolean'; did you mean 'Bool'? Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types."
-      ],
-      "arguments": [
-        {}
-      ],
-      "severities": [
-        "error"
-      ]
+      "diagnostics": [],
+      "messages": [],
+      "arguments": [],
+      "severities": []
     },
     {
       "name": "unknown command property type suggests its alias",

@@ -8,15 +8,11 @@ import { applyQuickFixEdits, findQuickFixes } from '../QuickFixes';
 
 const feature = 'module Library\n  feature Loans\n';
 const command = feature + '    slice StateChange Lending\n      command LendBook\n';
-const readModel = feature + '    slice StateView Viewing\n      readmodel LoanView\n';
 
 describe('when correcting unknown type names', () => {
     it.each([
         ['', 'concept Flag : Boolean', 'PLAY0008', 'Boolean', 'Bool'],
         [command, '        paid Boolean optional', 'PLAY0165', 'Boolean', 'Bool'],
-        [readModel, '        returned Boolean', 'PLAY0273', 'Boolean', 'Bool'],
-        [readModel, '        returned bOoL[]', 'PLAY0273', 'bOoL', 'Bool'],
-        [readModel, '        fee Deciml', 'PLAY0273', 'Deciml', 'Decimal'],
         ['concept Favor : Uuid\nconcept Later : Uuid\n', 'concept Test : Boool', 'PLAY0008', 'Boool', 'Bool'],
     ])('should offer a single verified correction for %s%s', (prefix, declaration, code, unknown, replacement) => {
         const source = prefix + declaration + ' // keep me';
@@ -28,6 +24,20 @@ describe('when correcting unknown type names', () => {
         const edited = applyQuickFixEdits(source, fixes[0].edits)!;
         expect(edited).toBe(source.replace(unknown, replacement));
         expect(parseForAuthoring(edited).diagnostics).toEqual([]);
+    });
+
+    it('should warn without a suggestion or repair when two declared types are equally close', () => {
+        const source = 'concept LoanId : Uuid\nconcept LoadId : Uuid\n' + command + '        loanId LoaId';
+        const diagnostic = parseForAuthoring(source).diagnostics.find(diagnostic => diagnostic.code === 'PLAY0165')!;
+        expect(diagnostic.message).not.toContain('did you mean');
+        expect(findQuickFixes(source, { line: diagnostic.location.line, diagnosticCode: diagnostic.code })).toEqual([]);
+    });
+
+    it('should suggest a primitive only when an invalid read-model member already reports an error', () => {
+        const source = feature + '    slice StateView Viewing\n      readmodel LoanView\n        returned Boolean';
+        expect(parseForAuthoring(source).diagnostics).toEqual([]);
+        const diagnostic = parseForAuthoring(source + '\n      readmodel Boolean\n        value String').diagnostics.find(diagnostic => diagnostic.code === 'PLAY0273')!;
+        expect(diagnostic.guidance?.example).toBe('returned Bool');
     });
 
     it('should refuse a type name that is not close to an available type', () => {

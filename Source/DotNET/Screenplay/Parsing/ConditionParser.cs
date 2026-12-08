@@ -19,6 +19,8 @@ internal static partial class ConditionParser
         DiagnosticCodes.UnclosedConditionGroup,
         "condition");
 
+    static readonly LogicalConditionDiagnostics _requirementDiagnostics = _diagnostics with { IndentedMessage = true };
+
     /// <summary>
     /// Parses a condition.
     /// </summary>
@@ -27,28 +29,11 @@ internal static partial class ConditionParser
     /// <param name="location">The <see cref="SourceLocation"/> of the condition.</param>
     /// <param name="strict">Whether to reject unsupported characters in a guarded action condition.</param>
     /// <returns>The parsed <see cref="ConditionSyntax"/>, or <c>null</c> when the condition is malformed.</returns>
-    public static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, bool strict = false)
-    {
-        var regex = (context.SourceOptions.NumericMode, strict) switch
-        {
-            (NumericMode.Exact, true) => ExactGuardTokenRegex(),
-            (NumericMode.Exact, false) => ExactTokenRegex(),
-            _ => TokenRegex()
-        };
-        if (strict && WhitespaceRegex().Replace(regex.Replace(text, string.Empty), string.Empty) is { Length: > 0 } unsupported)
-        {
-            context.Error(DiagnosticCodes.UnsupportedActionConditionOperand, $"Guarded action conditions contain unsupported character '{unsupported[0]}'", location);
-            return null;
-        }
+    public static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, bool strict = false) =>
+        Parse(context, text, location, (strict, _diagnostics));
 
-        return LogicalConditionParser.Parse<ConditionSyntax>(
-            context,
-            [.. Tokenize(regex, text)],
-            location,
-            ParseComparison,
-            static (left, @operator, right, location) => new LogicalConditionSyntax(left, @operator, right, location),
-            _diagnostics);
-    }
+    internal static ConditionSyntax? ParseRequirement(ParserContext context, string text, SourceLocation location) =>
+        Parse(context, text, location, (false, _requirementDiagnostics));
 
     internal static IEnumerable<string> Tokenize(Regex regex, string text)
     {
@@ -117,6 +102,29 @@ internal static partial class ConditionParser
             "contains" => ComparisonOperator.Contains,
             _ => null
         };
+    }
+
+    static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, (bool Strict, LogicalConditionDiagnostics Diagnostics) options)
+    {
+        var regex = (context.SourceOptions.NumericMode, options.Strict) switch
+        {
+            (NumericMode.Exact, true) => ExactGuardTokenRegex(),
+            (NumericMode.Exact, false) => ExactTokenRegex(),
+            _ => TokenRegex()
+        };
+        if (options.Strict && WhitespaceRegex().Replace(regex.Replace(text, string.Empty), string.Empty) is { Length: > 0 } unsupported)
+        {
+            context.Error(DiagnosticCodes.UnsupportedActionConditionOperand, $"Guarded action conditions contain unsupported character '{unsupported[0]}'", location);
+            return null;
+        }
+
+        return LogicalConditionParser.Parse<ConditionSyntax>(
+            context,
+            [.. Tokenize(regex, text)],
+            location,
+            ParseComparison,
+            static (left, @operator, right, location) => new LogicalConditionSyntax(left, @operator, right, location),
+            options.Diagnostics);
     }
 
     [GeneratedRegex("\"" + StringLiteral.BodyPattern + "\"|==|!=|>=|<=|>|<|\\(|\\)|(?<number>-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)(?:$|[\\s()])|[\\w.$-]+", RegexOptions.NonBacktracking)]

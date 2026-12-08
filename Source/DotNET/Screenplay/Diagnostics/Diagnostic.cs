@@ -24,10 +24,22 @@ public record Diagnostic(DiagnosticSeverity Severity, string Code, string Messag
     public DiagnosticArguments Arguments { get; init; } = DiagnosticArguments.Empty;
 
     /// <summary>
-    /// Gets the valid form or hint published for this diagnostic code, when available.
+    /// Gets the valid form or hint for this occurrence, or the form published for its code when applicable.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public DiagnosticGuidance? Guidance => DiagnosticGuidance.For(Code);
+    public DiagnosticGuidance? Guidance
+    {
+        get => field ?? DiagnosticGuidance.For(Code);
+        init;
+    }
+
+    /// <inheritdoc/>
+    public virtual bool Equals(Diagnostic? other) => other is not null && EqualityContract == other.EqualityContract &&
+        Severity == other.Severity && Code == other.Code && Message == other.Message && Location == other.Location &&
+        EqualityComparer<DiagnosticArguments>.Default.Equals(Arguments, other.Arguments);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(EqualityContract, Severity, Code, Message, Location, Arguments);
 
     /// <summary>
     /// Creates an error with declared subjects.

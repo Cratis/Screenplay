@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { indentedRequirementMessage } from '../Diagnostics/DiagnosticGuidance';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { ComparisonOperator, ConditionSyntax } from '../Syntax/Conditions';
@@ -16,14 +17,14 @@ const operators: Record<string, ComparisonOperator> = { '==': 'Equal', '!=': 'No
 
 // The existing C# condition grammar: comparisons, left-associative and/or, and grouped conditions.
 // Previously omitted Legacy operands gain structure, not new parser diagnostics.
-export function parseCondition(context: ParserContext, text: string, location: SourceLocation, strict = false, budgetContext: ParserContext = context): ConditionSyntax | null {
+export function parseCondition(context: ParserContext, text: string, location: SourceLocation, options: boolean | { requirementContext: ParserContext } = false): ConditionSyntax | null {
+    const strict = options === true;
+    const requirement = typeof options !== 'boolean';
+    const budgetContext = requirement ? options.requirementContext : context;
     const budget = new ConditionDepthBudget(budgetContext, location);
     const clockContext = context;
     if (!strict) context = context.valueContext;
-    const whitespace = strict ? dotNetWhitespace : '\\s';
-    const numeric = context.sourceOptions.numericMode === 'exact' ? `-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?=$|${whitespace}|[()])|` : '';
-    const words = context.sourceOptions.numericMode === 'exact' && !strict ? '[\\w.$-]+|[^\\s]' : '[\\w.$-]+';
-    const regex = new RegExp(nativePattern(`"${stringBodyPattern}"|==|!=|>=|<=|>|<|\\(|\\)|\\+|${numeric}${words}`).source, 'gu');
+    const regex = conditionPattern(context, strict);
     if (strict) {
         const unsupported = text.replace(regex, '').replace(new RegExp(dotNetWhitespace, 'gu'), '');
         if (unsupported.length > 0) {
@@ -96,11 +97,19 @@ export function parseCondition(context: ParserContext, text: string, location: S
         return left;
     };
     const condition = or();
-    if (!budget.exceeded && condition !== null && tokens[position] === 'message') {
-        budgetContext.error(DiagnosticCodes.UnexpectedTokenInCondition, "Unexpected 'message' in condition", location);
-    } else if (!budget.exceeded && (strict || context.sourceOptions.numericMode === 'exact')) {
-        if (condition === null && !strict) context.error(DiagnosticCodes.ExpectedCondition, 'Expected a condition', location);
-        else if (condition !== null && position < tokens.length) context.error(DiagnosticCodes.UnexpectedTokenInCondition, `Unexpected '${tokens[position]}' in condition`, location);
+    if (!budget.exceeded && condition !== null && position < tokens.length) {
+        const token = tokens[position];
+        const guidance = requirement && token === 'message' ? { guidance: indentedRequirementMessage } : {};
+        budgetContext.report({ severity: 'error', code: DiagnosticCodes.UnexpectedTokenInCondition, message: `Unexpected '${token}' in condition`, location, arguments: {}, ...guidance });
+    } else if (!budget.exceeded && condition === null && !strict && context.sourceOptions.numericMode === 'exact') {
+        context.error(DiagnosticCodes.ExpectedCondition, 'Expected a condition', location);
     }
     return condition;
+}
+
+function conditionPattern(context: ParserContext, strict: boolean): RegExp {
+    const whitespace = strict ? dotNetWhitespace : '\\s';
+    const numeric = context.sourceOptions.numericMode === 'exact' ? `-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?=$|${whitespace}|[()])|` : '';
+    const words = context.sourceOptions.numericMode === 'exact' && !strict ? '[\\w.$-]+|[^\\s]' : '[\\w.$-]+';
+    return new RegExp(nativePattern(`"${stringBodyPattern}"|==|!=|>=|<=|>|<|\\(|\\)|\\+|${numeric}${words}`).source, 'gu');
 }

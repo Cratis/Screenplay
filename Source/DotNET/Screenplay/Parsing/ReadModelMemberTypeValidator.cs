@@ -20,14 +20,17 @@ internal static class ReadModelMemberTypeValidator
             foreach (var property in model.Properties.Where(property => !names.Types.Contains(property.Type.Name)))
             {
                 var type = property.Type.Name;
-                var suffix = NameSuggestions.Suffix(type, names.Types);
-                if (suffix.Length == 0 && !rejectUnknownTypes && !names.ReadModels.Contains(type)) continue;
+                if (!rejectUnknownTypes && !names.ReadModels.Contains(type)) continue;
 
-                var punctuation = suffix.Length == 0 ? "." : suffix;
-                context.Error(
+                var suggestion = NameSuggestions.Suggest(type, names.Types);
+                var punctuation = suggestion is null ? "." : $"; did you mean '{suggestion}'?";
+                var guidance = suggestion is not null && ConceptSyntax.PrimitiveTypes.Contains(suggestion)
+                    ? DiagnosticGuidance.PrimitiveMemberType(property.Name, suggestion)
+                    : null;
+                context.Add(Diagnostic.Error(
                     DiagnosticCodes.InvalidSemanticBinding,
                     $"Read model '{model.Name}' member '{property.Name}' references unsupported type '{type}'{punctuation} Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types.",
-                    property.Type.Location);
+                    property.Type.Location) with { Guidance = guidance });
             }
         }
     }

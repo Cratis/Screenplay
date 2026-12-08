@@ -36,6 +36,8 @@ quantity > 0 message "Quantity must be positive"
 
 ### PLAY0158
 
+When `message` is written on the same line as a `require` condition, move it into the body:
+
 ```play
 require quantity > 0
   message "Quantity must be positive"
@@ -43,9 +45,11 @@ require quantity > 0
 
 ### PLAY0268
 
-The notation is valid but the executable model cannot run it yet; use the alternative the message names, or a command property for a computed value.
+This code covers several constructs the executable model cannot run. Some diagnostics name a supported alternative. For example, arithmetic on `$context.occurred` in an event mapping is not supported; map `occurredAt = $context.occurred` directly to a `DateTime` field instead.
 
 ### PLAY0273
+
+An unsupported read-model member type may suggest a primitive. For example, replace `Boolean` with `Bool`:
 
 ```play
 returned Bool
@@ -63,7 +67,7 @@ then readmodel LoanView
 ### PLAY0483
 
 ```play
-loanId LoanId generated
+loanId LoanId generated identifier
 ```
 
 A generated property needs a Uuid concept or a concept with a `generate` strategy; take dates and computed values as command properties.

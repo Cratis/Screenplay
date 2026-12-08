@@ -421,11 +421,13 @@ function typeNameFix(diagnostic: Diagnostic, line: ReturnType<typeof splitLines>
     const [, unknown, replacement] = suggestion;
     const column = diagnostic.location.column - 1;
     const authored = line.raw.slice(column);
-    const type = diagnostic.code === DiagnosticCodes.UnknownPrimitiveType
-        ? /^(?:concept\s+\S+\s*:\s*)([\w.]+)/u.exec(authored)
-        : /^([\w.]+)/u.exec(authored);
+    const prefix = diagnostic.code === DiagnosticCodes.UnknownPrimitiveType
+        ? /^concept\s+\S+\s*:\s*/u
+        : diagnostic.code === DiagnosticCodes.UnknownType ? /^\S+\s+/u : /^/u;
+    const offset = prefix.exec(authored)?.[0].length ?? authored.length;
+    const type = /^([\w.]+)/u.exec(authored.slice(offset));
     if (type?.[1] !== unknown) return undefined;
-    const start = line.startOffset + column + type[0].length - unknown.length;
+    const start = line.startOffset + column + offset;
     return { diagnosticCode: diagnostic.code, title: `Use type '${replacement}'`, scope: 'occurrence', edits: [{ start, length: unknown.length, text: replacement }] };
 }
 

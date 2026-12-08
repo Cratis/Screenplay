@@ -12,7 +12,8 @@ namespace Cratis.Screenplay.Parsing;
 /// <param name="UnexpectedToken">The code reported when tokens are left over after the condition.</param>
 /// <param name="UnclosedGroup">The code reported when a parenthesised group is never closed.</param>
 /// <param name="Subject">What the construct calls its condition in a message - <c>condition</c>, <c>policy condition</c>.</param>
-internal sealed record LogicalConditionDiagnostics(string UnexpectedToken, string UnclosedGroup, string Subject);
+/// <param name="IndentedMessage">Whether a trailing <c>message</c> belongs in an indented body.</param>
+internal sealed record LogicalConditionDiagnostics(string UnexpectedToken, string UnclosedGroup, string Subject, bool IndentedMessage = false);
 
 /// <summary>
 /// Parses the <c>and</c> / <c>or</c> layer shared by every condition in the language.
@@ -71,7 +72,9 @@ internal static class LogicalConditionParser
         var condition = ParseOr(context, tokens, ref position, location, operand, combine, diagnostics, negate, budget);
         if (condition is not null && position < tokens.Count)
         {
-            context.Error(diagnostics.UnexpectedToken, $"Unexpected '{tokens[position]}' in {diagnostics.Subject}", location);
+            var token = tokens[position];
+            var guidance = diagnostics.IndentedMessage && token == "message" ? DiagnosticGuidance.IndentedRequirementMessage : null;
+            context.Add(Diagnostic.Error(diagnostics.UnexpectedToken, $"Unexpected '{token}' in {diagnostics.Subject}", location) with { Guidance = guidance });
         }
 
         return condition;

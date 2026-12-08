@@ -1,8 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using Cratis.Screenplay.Syntax;
-
 namespace Cratis.Screenplay.Diagnostics;
 
 internal static class NameSuggestions
@@ -19,23 +17,21 @@ internal static class NameSuggestions
         ["Timestamp"] = "DateTime"
     };
 
-    static readonly Dictionary<string, int> _primitiveOrder = ConceptSyntax.PrimitiveTypes.Select((name, index) => (name, index))
-        .ToDictionary(entry => entry.name, entry => entry.index, StringComparer.Ordinal);
-
     internal static string? Suggest(string name, IEnumerable<string> candidates)
     {
         var available = candidates.ToHashSet(StringComparer.Ordinal);
         if (available.Contains(name)) return null;
         if (_aliases.TryGetValue(name, out var alias) && available.Contains(alias)) return alias;
 
-        return available.Where(candidate => Math.Abs(candidate.Length - name.Length) <= 2)
+        var closest = available.Where(candidate => Math.Abs(candidate.Length - name.Length) <= 2)
             .Select(candidate => (Candidate: candidate, Distance: Distance(name, candidate)))
             .Where(entry => entry.Distance <= 2 && entry.Distance * 2 < name.Length)
             .OrderBy(entry => entry.Distance)
-            .ThenBy(entry => _primitiveOrder.GetValueOrDefault(entry.Candidate, int.MaxValue))
-            .ThenBy(entry => entry.Candidate, StringComparer.Ordinal)
-            .Select(entry => entry.Candidate)
-            .FirstOrDefault();
+            .Take(2)
+            .ToArray();
+        return closest.Length == 0 || (closest.Length == 2 && closest[0].Distance == closest[1].Distance)
+            ? null
+            : closest[0].Candidate;
     }
 
     internal static string Suffix(string name, IEnumerable<string> candidates) =>

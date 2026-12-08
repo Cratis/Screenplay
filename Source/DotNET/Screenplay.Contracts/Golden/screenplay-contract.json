@@ -84157,8 +84157,7 @@
       ],
       "title": "A condition holds a token the language has no reading for.",
       "reserved": false,
-      "retired": false,
-      "example": "require quantity \u003E 0\n  message \u0022Quantity must be positive\u0022"
+      "retired": false
     },
     {
       "code": "PLAY0159",
@@ -85387,8 +85386,7 @@
           "optional": true,
           "meaning": "The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one."
         }
-      ],
-      "hint": "The notation is valid but the executable model cannot run it yet; use the alternative the message names, or a command property for a computed value."
+      ]
     },
     {
       "code": "PLAY0269",
@@ -85443,9 +85441,7 @@
       ],
       "title": "A read-model member references an unsupported value type, or the source syntax and identity catalog could not produce a coherent semantic compilation.",
       "reserved": false,
-      "retired": false,
-      "example": "returned Bool",
-      "hint": "Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with \u0027concept \u003CName\u003E : \u003CPrimitive\u003E\u0027 or a top-level \u0027type\u0027."
+      "retired": false
     },
     {
       "code": "PLAY0274",
@@ -87229,7 +87225,7 @@
       "title": "A generated property is not a required scalar generatable concept.",
       "reserved": false,
       "retired": false,
-      "example": "loanId LoanId generated",
+      "example": "loanId LoanId generated identifier",
       "hint": "A generated property needs a Uuid concept or a concept with a \u0027generate\u0027 strategy; take dates and computed values as command properties."
     },
     {

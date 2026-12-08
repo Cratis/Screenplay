@@ -81,7 +81,11 @@ public sealed partial class SemanticModelBinder
                 };
             }
 
-            Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"The {description} expression '{expression.GetType().Name}' is not admitted by ESM v1.{hint}", expression.Location);
+            var guidance = hint.Length > 0 ? new DiagnosticGuidance(null, hint.TrimStart()) : null;
+            AddError(Diagnostic.Error(
+                DiagnosticCodes.UnsupportedSemanticSyntax,
+                $"The {description} expression '{expression.GetType().Name}' is not admitted by ESM v1.{hint}",
+                expression.Location) with { Guidance = guidance });
             return null;
         }
     }
