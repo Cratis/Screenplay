@@ -19,10 +19,8 @@ static class InputSurfaceCompleteness
             var command = entry.Command!;
             var ownSlice = declarations.Slices.First(owner => owner.Slice.Commands.Contains(command));
             var ownScreen = ownSlice.Scope.Segments.SequenceEqual(entry.Scope.Segments, StringComparer.Ordinal);
-            if (!ownScreen && !forms.Contains(command) && !command.Properties.All(property => property.IsGenerated))
+            if (!ownScreen && !forms.Contains(command) && !HasAllInputs(entry.Action, command))
             {
-                // Command properties have no authored context-source member in the current syntax.
-                // Context expressions in produces mappings do not make a caller-supplied property generated.
                 yield return Diagnostic.Warning(
                     DiagnosticCodes.ActionWithoutInputSurface,
                     $"Action '{entry.Action.Command}' has no input surface - provide a command-bound form or issue the command on its input screen",
@@ -92,6 +90,10 @@ static class InputSurfaceCompleteness
             .Select(action => (Action: action, entry.Screen, entry.Scope, Command: Command(action.Command, entry.Scope, declarations)))).ToArray();
         return (used, screens, actions);
     }
+
+    // Context expressions in produces mappings do not make a caller-supplied property generated or bound.
+    static bool HasAllInputs(ScreenActionSyntax action, CommandSyntax command) =>
+        command.Properties.All(property => property.IsGenerated || action.Inputs.Any(input => input.Name == property.Name));
 
     static CommandSyntax? Command(string name, DeclarationScope scope, ConsistencyDeclarations declarations) =>
         declarations.Resolve(name, scope, slice => slice.Commands, command => command.Name)?.Node;
