@@ -91,6 +91,14 @@ static class RestoreCommand
             return 2;
         }
 
+        // A syntax error can hide a system and with it a reference, which would then be pruned from the lock.
+        if (parsed.Result.Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
+        {
+            error.WriteLine($"'{root}' has syntax errors; fix them before restoring so no pinned extension is dropped from {ExtensionLock.FileName}.");
+            foreach (var diagnostic in parsed.Result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)) error.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
+            return 1;
+        }
+
         var references = syntax.Systems.Where(system => system.Extension is not null).Select(system => system.Extension!).ToArray();
         var lockPath = Path.Combine(root, ExtensionLock.FileName);
         var current = ExtensionLock.Empty;

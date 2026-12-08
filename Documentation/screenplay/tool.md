@@ -448,7 +448,7 @@ Do not parse the file's JSON yourself.
 
 ## Restore extensions
 
-`screenplay restore [<folder>] [--locked] [--update] [--source <directory>] [--vendor]` pins the extensions a model's systems reference in [`screenplay.lock`](extension-contracts.md#the-lock) and restores their contracts into the cache. Without a flag it resolves the references the lock does not pin yet and restores everything the lock pins. `--update` re-resolves every reference to the newest release in its range. `--locked` is for CI: it never resolves a range and exits 1 on a reference the lock does not pin. `--source` names a directory of packages laid out `<full reference>/<version>/contract.play`, or set `SCREENPLAY_EXTENSION_SOURCE`; OCI and npm sources come from Stage and the Cratis CLI. `--vendor` also copies the restored contracts into the model's `extensions` folder so they can be committed. Exit codes: 0 restored, 1 a reference could not be resolved or restored, 2 could not run.
+`screenplay restore [<folder>] [--locked] [--update] [--source <directory>] [--vendor]` pins the extensions a model's systems reference in [`screenplay.lock`](extension-contracts.md#the-lock) and restores their contracts into the cache. Without a flag it resolves the references the lock does not pin yet and restores everything the lock pins. `--update` re-resolves every reference to the newest release in its range. `--locked` is for CI: it never resolves a range and exits 1 on a reference the lock does not pin. `--source` names a directory of packages laid out `<full reference>/<version>/contract.play`, or set `SCREENPLAY_EXTENSION_SOURCE`; OCI and npm sources come from Stage and the Cratis CLI. `--vendor` also copies the restored contracts into the model's `extensions` folder so they can be committed. Exit codes: 0 restored, 1 a reference could not be resolved or restored or the model has syntax errors (a hidden reference would otherwise be dropped from the lock, so the lock is left untouched), 2 could not run.
 
 Every other command that compiles a model is strict about extensions: a reference missing from the lock, or whose contract is not restored, is an error (`PLAY1107`, `PLAY1108`). `screenplay mcp` restores unresolved references on opening a model root and reports them as warnings until it has.
 
@@ -512,7 +512,7 @@ screenplay export path/to/screenplays --output model.esm.json
 screenplay export path/to/screenplays --scope Billing.Invoices.Send
 ```
 
-The bytes are exactly what `SemanticModelSerializer.Serialize` writes for the same model, including `schemaVersion` and `revision`. Validate them, or generate types for them, with the [JSON Schema](executable-model-schema.md) published for their version. `PATH` defaults to the current directory and `--format` to `esm`. Without `--output` the JSON goes to standard output; with it the file gets the exact bytes, and an identical file is left untouched so incremental builds are not invalidated.
+The bytes are exactly what `SemanticModelSerializer.Serialize` writes for the same model, including `schemaVersion` and `revision`. Validate them, or generate types for them, with the [JSON Schema](executable-model-schema.md) published for their version. `PATH` defaults to the current directory and `--format` to `esm`. Without `--output` the JSON goes to standard output; with it the file gets the exact bytes, and an identical file is left untouched so incremental builds are not invalidated. `--output` cannot name a directory, the model file or a `.play` file in the model folder: that is refused (exit `2`) before anything is written.
 
 `--scope <Module>[.<Feature>...][.<Slice>]` keeps one module, feature or slice and drops every other module, feature and slice. Application-wide declarations (concepts, types, policies, triggers, event sources, lifecycles and graphs) stay, so references from the selected slices still resolve. The excerpt's `revision` identifies the excerpt, not the whole model. From .NET, use `ExecutableSemanticModelScope.Select(model, scope)`.
 
@@ -533,8 +533,8 @@ No block or any compilation error exits `1` without a manifest; an explicitly em
 operations array. Descriptions over 1024 Unicode code points also refuse emission, naming the operation.
 There is no truncation. Descriptions are untrusted; ASCII escaping does not protect against prompt injection.
 `approvalRequired: false` is not authorization. `--scope` and `--screens` are rejected (exit `2`).
-Without `--output` stdout contains only the JSON. With it, failed exports delete an existing stale target and
-report the deletion on stderr; successful writes are atomic and leave byte-identical files untouched.
+Without `--output` stdout contains only the JSON. With it, an export the model refuses (exit `1`) deletes an existing stale
+target and reports the deletion on stderr; an argument or read failure (exit `2`) leaves it alone; successful writes are atomic and leave byte-identical files untouched.
 
 Two more formats describe the same model for builders on any stack:
 
