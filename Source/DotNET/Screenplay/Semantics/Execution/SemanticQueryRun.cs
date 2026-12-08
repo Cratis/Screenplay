@@ -21,6 +21,8 @@ sealed class SemanticQueryRun(
     SemanticPolicyBodyExecution policies,
     string? tenant,
     DateTimeOffset? occurred,
+    string? configuredTimeZone,
+    string? scenarioTimeZone,
     CancellationToken cancellationToken)
 {
     /// <summary>
@@ -62,15 +64,35 @@ sealed class SemanticQueryRun(
                 (query.KeyParts.IsEmpty || SemanticValueRules.AreEqual(instance.Key, queryRequest.Key)) &&
                 (query.KeyProperty is null || instance.Values.Any(value =>
                     value.TargetProperty == query.KeyProperty && SemanticValueRules.AreEqual(value.Value, queryRequest.Key))) &&
-                queryRequest.Filters.All(filterValue => instance.Values.Any(value =>
-                value.TargetProperty == query.Filters.Single(filter => filter.Id == filterValue.Filter).Property &&
-                SemanticValueRules.AreEqual(value.Value, filterValue.Value))))
+                queryRequest.Filters.All(filterValue => MatchesFilter(instance, query.Filters.Single(filter => filter.Id == filterValue.Filter), filterValue.Value)))
             .ToImmutableArray();
         if (query.Narrowing is not null)
         {
             var narrowed = Narrow(query, results);
             if (narrowed.Refusal is not null) return narrowed.Refusal;
             results = narrowed.Rows;
+        }
+
+        if (query.Tones is { } tone)
+        {
+            SemanticClockContext? clock = null;
+            if (tone.UsesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, queryRequest.ToneClock ?? occurred, configuredTimeZone, scenarioTimeZone, out var failure)) is null)
+            {
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, failure!);
+            }
+
+            try
+            {
+                results = new SemanticQueryToneEvaluation(query, tone, plan, clock).Decorate(results);
+            }
+            catch (InvalidSemanticContract exception)
+            {
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, exception.Message);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "Query tone clock offset is outside the supported calendar range.");
+            }
         }
 
         result = new(query.Id, queryRequest.Key, results)
@@ -101,6 +123,20 @@ sealed class SemanticQueryRun(
         }
 
         return null;
+    }
+
+    static bool MatchesFilter(SemanticReadModelInstance row, SemanticQueryFilter filter, SemanticValue argument)
+    {
+        if (filter.Match is not { } match)
+            return row.Values.Any(value => value.TargetProperty == filter.Property && SemanticValueRules.AreEqual(value.Value, argument));
+
+        if (argument is SemanticTextValue { Value.Length: 0 }) return true;
+
+        return SemanticConditionEvaluator.Evaluate(match, new(
+            ImmutableDictionary<SemanticId, SemanticValue>.Empty,
+            ResolveProperty: property => property == filter.Id ? argument :
+                row.Values.FirstOrDefault(value => value.TargetProperty == property)?.Value ?? SemanticValue.Null,
+            FoldCase: true));
     }
 
     SemanticExecutionResult? ValidateArguments(SemanticKeyedQuery query, SemanticQueryRequest queryRequest)

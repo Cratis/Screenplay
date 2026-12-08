@@ -16,7 +16,12 @@ internal static class SemanticClockUsage
         command.Calendar is not null ||
         command.Validations.Any(UsesRule) ||
         command.Requirements.Any(requirement => UsesCondition(requirement.Condition)) ||
-        command.Produces.Any(production => production.When is { } when && UsesCondition(when));
+        command.Produces.Any(UsesProduction);
+
+    internal static bool UsesMappings(SemanticApplication application) =>
+        application.Modules.SelectMany(module => module.Features).SelectMany(Slices).Any(slice =>
+            slice.Commands.SelectMany(command => command.Produces).Any(UsesMapping) ||
+            slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(trigger => trigger.Produces).Any(UsesMapping));
 
     internal static bool UsesCondition(SemanticCondition condition) => condition switch
     {
@@ -29,7 +34,13 @@ internal static class SemanticClockUsage
     static bool UsesRule(SemanticValidationRule rule) => rule.ClockOperand is not null;
 
     static bool UsesReaction(SemanticReaction reaction) =>
-        reaction.Triggers.Any(trigger => (trigger.Where is { } where && UsesCondition(where)) || trigger.Produces.Any(production => production.When is { } when && UsesCondition(when)));
+        reaction.Triggers.Any(trigger => (trigger.Where is { } where && UsesCondition(where)) || trigger.Produces.Any(UsesProduction));
+
+    static bool UsesProduction(SemanticProducedEvent production) => UsesMapping(production) || (production.When is { } when && UsesCondition(when));
+
+    static bool UsesMapping(SemanticProducedEvent production) => production.Mappings.Any(mapping => UsesExpression(mapping.Source));
+
+    static bool UsesExpression(SemanticExpression expression) => expression is SemanticClockExpression;
 
     static bool UsesOperand(SemanticConditionOperand operand) => operand.Clock is not null || operand.DateOf;
 

@@ -197,7 +197,7 @@ internal static partial class ProducesParser
                 continue;
             }
 
-            mappings.Add(ExpressionParser.ParseMapping(context, LineText.Unescape(match.Groups[1].Value), match.Groups[2], child));
+            mappings.Add(ExpressionParser.ParseMapping(context, LineText.Unescape(match.Groups[1].Value), match.Groups[2], child, clockOperands: inCommand));
         }
 
         return (mappings, tags, target, stream);
@@ -280,7 +280,7 @@ internal static partial class ProducesParser
                 properties.Add(property);
                 mappings.Add(structured
                     ? new PropertyMappingSyntax(property.Name, StructuredBlockParser.ParseValue(context, line, marker), line.Location)
-                    : ExpressionParser.ParseMapping(context, property.Name, match.Groups[2], line));
+                    : ExpressionParser.ParseMapping(context, property.Name, match.Groups[2], line, clockOperands: true));
             }
             else if (!metadata.TryParse(context, line))
             {

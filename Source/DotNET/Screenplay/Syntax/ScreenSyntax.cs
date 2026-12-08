@@ -222,6 +222,11 @@ public record ScreenTableSyntax(
     SourceLocation Location) : ScreenDirectiveSyntax(Location)
 {
     /// <summary>
+    /// Gets the optional search argument binding of the table.
+    /// </summary>
+    public ScreenTableSearchSyntax? Search { get; init; }
+
+    /// <summary>
     /// Gets the behaviors attached inline to the table.
     /// </summary>
     public IEnumerable<BehaviorSyntax> Behaviors { get; init; } = [];
@@ -231,6 +236,15 @@ public record ScreenTableSyntax(
     /// </summary>
     public IEnumerable<UsesBehaviorSyntax> UsedBehaviors { get; init; } = [];
 }
+
+/// <summary>
+/// Binds a table search box to a matching query filter.
+/// </summary>
+/// <param name="Query">The query supplying the table's data.</param>
+/// <param name="Parameter">The name of the matching filter.</param>
+/// <param name="Label">The optional search label.</param>
+/// <param name="Location">The <see cref="SourceLocation"/> of the search directive.</param>
+public record ScreenTableSearchSyntax(string Query, string Parameter, string? Label, SourceLocation Location) : SyntaxNode(Location);
 
 /// <summary>
 /// Represents a column of a <c>table</c> widget.

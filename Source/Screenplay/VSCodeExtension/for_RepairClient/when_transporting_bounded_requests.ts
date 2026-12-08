@@ -128,6 +128,10 @@ it.each([
 ])('does not offer PLAY0469 when the server advertises %s', (_name, patch) => {
     expect(validateCapabilities({ ...capabilities, actions: [...capabilities.actions, unpinned('PLAY0469', patch)] }).has('PLAY0469')).toBe(false);
 });
+it.each(['PLAY0008', 'PLAY0165', 'PLAY0273'])('offers %s only with the optional unpinned type repair contract', code => {
+    expect(validateCapabilities({ ...capabilities, actions: [...capabilities.actions, unpinned(code)] }).has(code)).toBe(true);
+    expect(validateCapabilities({ ...capabilities, actions: [...capabilities.actions, unpinned(code, { pinRepairEvidence: true })] }).has(code)).toBe(false);
+});
 it('does not offer an unpinned repair the server advertises with an evidence pin', () => {
     expect(validateCapabilities({ ...capabilities, actions: [...capabilities.actions, unpinned('PLAY0661', { pinRepairEvidence: true })] }).has('PLAY0661')).toBe(false);
 });

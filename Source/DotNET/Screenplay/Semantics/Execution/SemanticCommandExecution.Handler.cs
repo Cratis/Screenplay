@@ -30,7 +30,7 @@ internal sealed partial class SemanticCommandExecution
         }
         catch (InvalidSemanticContract exception)
         {
-            return HandlerUnsupported(requirement, exception.Message);
+            return HandlerUnsupported(requirement, exception.Message) with { Members = exception.Members };
         }
         foreach (var pair in command.Produces.Zip(payloads))
         {

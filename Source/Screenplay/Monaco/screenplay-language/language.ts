@@ -106,6 +106,7 @@ export const designKeywords = [
 export const typeModifierKeywords = ['optional'];
 
 export const clauseKeywords = [
+    'tone',
     'goal',
     'colour',
     'position',
@@ -318,6 +319,8 @@ export const clauseKeywords = [
     'compute',
     'returned',
     'contains',
+    'matching',
+    'search',
     'ends',
     'with',
     'provider',

@@ -27,6 +27,7 @@ import type { LayoutSyntax } from '../Syntax/Layouts';
 import { parseLayout } from './LayoutParser';
 import { recordBlueprintOutletFacts } from './BlueprintOutletFacts';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { recordAuthoredDocument } from '../Syntax/SourceOptions';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { describePlacement, documentPlacement, isDocumentPlacement, PlayPlacement } from '../Files/PlayPlacement';
@@ -522,7 +523,7 @@ function parseConcept(context: ParserContext, line: SourceLine): ConceptSyntax {
     const [, name, type, attributeText] = match;
     const attributes = parseComplianceMarkers(context, line, name, attributeText);
     if (type !== 'Enum' && !primitiveTypes.includes(type)) {
-        context.error(DiagnosticCodes.UnknownPrimitiveType, `Unknown primitive type '${type}' - expected ${primitiveTypes.join(', ')} or Enum`, locationOf(line));
+        context.error(DiagnosticCodes.UnknownPrimitiveType, `Unknown primitive type '${type}' - expected ${primitiveTypes.join(', ')} or Enum${nameSuggestionSuffix(type, primitiveTypes)}`, locationOf(line));
     }
     const values: string[] = [];
     const members = new EnumerationMembers();

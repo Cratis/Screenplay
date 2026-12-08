@@ -91,8 +91,18 @@ static class OpenApiOperations
     {
         if (operation.ReadModel is not { } readModel) return null;
         var reference = schemas.Add(readModel.Id, readModel.Name, operation.Slice, readModel.Properties.Select(property => (ApiNames.Camel(property.Name), property.Type)));
-        return operation.Cardinality == SemanticQueryCardinality.Many ? new JsonObject { ["type"] = "array", ["items"] = reference } : reference;
+        var row = operation.DerivedResultFields.IsDefaultOrEmpty
+            ? reference
+            : new JsonObject
+            {
+                ["allOf"] = new JsonArray(
+                    reference,
+                    Object(operation.DerivedResultFields.Select(property => (ApiNames.Camel(property.Name), NullableText(), false))))
+            };
+        return operation.Cardinality == SemanticQueryCardinality.Many ? new JsonObject { ["type"] = "array", ["items"] = row } : row;
     }
+
+    static JsonObject NullableText() => new() { ["type"] = new JsonArray("string", "null") };
 
     static JsonObject Object(IEnumerable<(string Name, JsonObject Schema, bool Required)> members)
     {

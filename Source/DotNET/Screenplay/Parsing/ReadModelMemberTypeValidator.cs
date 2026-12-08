@@ -17,13 +17,20 @@ internal static class ReadModelMemberTypeValidator
         var names = DocumentNames.Of(application, slices);
         foreach (var model in slices.SelectMany(slice => slice.ReadModels ?? []))
         {
-            foreach (var property in model.Properties.Where(property => !names.Types.Contains(property.Type.Name) &&
-                (rejectUnknownTypes || names.ReadModels.Contains(property.Type.Name))))
+            foreach (var property in model.Properties.Where(property => !names.Types.Contains(property.Type.Name)))
             {
-                context.Error(
+                var type = property.Type.Name;
+                if (!rejectUnknownTypes && !names.ReadModels.Contains(type)) continue;
+
+                var suggestion = NameSuggestions.Suggest(type, names.Types);
+                var punctuation = suggestion is null ? "." : $"; did you mean '{suggestion}'?";
+                var guidance = suggestion is not null && ConceptSyntax.PrimitiveTypes.Contains(suggestion)
+                    ? DiagnosticGuidance.PrimitiveMemberType(property.Name, suggestion)
+                    : null;
+                context.Add(Diagnostic.Error(
                     DiagnosticCodes.InvalidSemanticBinding,
-                    $"Read model '{model.Name}' member '{property.Name}' references unsupported type '{property.Type.Name}'. Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types.",
-                    property.Type.Location);
+                    $"Read model '{model.Name}' member '{property.Name}' references unsupported type '{type}'{punctuation} Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types.",
+                    property.Type.Location) with { Guidance = guidance });
             }
         }
     }

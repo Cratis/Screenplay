@@ -41,7 +41,7 @@ for (const [kind, direction, expected] of [
         let result: ReturnType<typeof parse>;
 
         beforeEach(() => {
-            const action = kind === 'StateChange' ? 'command Send\n        amount number' : `reaction Send\n        when ${direction === 'inbound' ? 'Arrived' : 'Changed'}`;
+            const action = kind === 'StateChange' ? 'command Send\n        amount Int' : `reaction Send\n        when ${direction === 'inbound' ? 'Arrived' : 'Changed'}`;
             const indentation = kind === 'StateChange' ? '        ' : '          ';
             result = parse(contracts + `    slice ${kind} Send\n${direction ? `      direction ${direction}\n` : ''}      ${action}\n${indentation}produces when amount > 0\n${indentation}  Published\n`);
         });

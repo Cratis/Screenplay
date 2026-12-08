@@ -97,6 +97,9 @@ public sealed record ApiOperation(
     /// </summary>
     public SemanticReadModel? ReadModel { get; init; }
 
+    /// <summary>Gets the computed result fields of this query, separate from the stored read-model shape.</summary>
+    public ImmutableArray<SemanticProperty> DerivedResultFields { get; init; } = [];
+
     /// <summary>
     /// Gets how many read-model instances a query returns.
     /// </summary>

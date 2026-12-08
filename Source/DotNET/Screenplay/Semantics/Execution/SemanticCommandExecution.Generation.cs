@@ -51,7 +51,7 @@ internal sealed partial class SemanticCommandExecution
     {
         try
         {
-            validator.Validate(fixture.Value, property.Type, $"generated command property '{property.Name}'");
+            validator.ValidateProperty(fixture.Value, property, "generated command");
             var concept = plan.Model.Application.Concepts.Single(concept => concept.Id == property.Type.Target);
             if ((SemanticModelValidator.UsesConceptGeneration(plan.Model.Application) || !concept.Validations.IsEmpty) &&
                 !SemanticGeneratedFixture.Matches(concept, fixture.Value, request.Occurrence?.Occurred))
@@ -68,7 +68,7 @@ internal sealed partial class SemanticCommandExecution
         }
         catch (InvalidSemanticContract exception)
         {
-            return Contract(exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(world);
         }
     }
 }

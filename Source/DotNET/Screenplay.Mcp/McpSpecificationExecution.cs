@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json.Serialization;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Semantics.Execution;
@@ -8,19 +9,27 @@ using Cratis.Screenplay.Workspaces;
 
 namespace Cratis.Screenplay.Mcp;
 
-sealed record McpSpecificationResult(string Address, string SemanticId, string Outcome, string? ExecutionOutcome, string[] Failures, string? Capability, string? Reason);
+sealed record McpSpecificationResult(string Address, string SemanticId, string Outcome, string? ExecutionOutcome)
+{
+    public string[] Failures { get; init; } = [];
+    public string? Capability { get; init; }
+    public string? Reason { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Members { get; init; }
+}
 sealed record McpSpecificationReport(string SourceRevision, string Outcome, int Discovered, int Selected, int Executed, int Passed, int Failed, int Unsupported, Diagnostic[] Diagnostics, SemanticPlanIssue[] PlanIssues, McpSpecificationResult[] Results);
 
 sealed record McpSpecificationSelection(string? Specification = null, string? Scope = null, IReadOnlySet<DocumentId>? Documents = null);
 sealed record McpRuleExecution(ISemanticBodyExecutionProviderFactory? Factory, CancellationToken CancellationToken);
-sealed record McpSpecificationRun(SemanticCompilation Compilation, SemanticExecutionPlanCompilation Admitted, SemanticSpecificationRunner Runner, CancellationToken CancellationToken);
+sealed record McpSpecificationRun(SemanticCompilation Compilation, SemanticExecutionPlanCompilation Admitted, SemanticSpecificationRunner Runner, bool Verbose);
 
 internal static partial class McpSpecificationExecution
 {
-    internal static McpSpecificationReport Run(ScreenplayWorkspace workspace, string? specification = null, string? scope = null) =>
-        Run(workspace, new McpSpecificationSelection(specification, scope), new McpRuleExecution(null, default));
+    internal static McpSpecificationReport Run(ScreenplayWorkspace workspace, string? specification = null, string? scope = null, bool verbose = false) =>
+        Run(workspace, new McpSpecificationSelection(specification, scope), new McpRuleExecution(null, default), verbose);
 
-    internal static McpSpecificationReport Run(ScreenplayWorkspace workspace, McpSpecificationSelection selection, McpRuleExecution execution)
+    internal static McpSpecificationReport Run(ScreenplayWorkspace workspace, McpSpecificationSelection selection, McpRuleExecution execution, bool verbose = false)
     {
         var (specification, scope, documents) = selection;
         var source = McpWorkspaceAnalysis.For(workspace).Source;
@@ -49,9 +58,12 @@ internal static partial class McpSpecificationExecution
 
         var admitted = SemanticExecutionPlan.CompileForSpecifications(compilation.Model);
         using var bodyRun = new SemanticBodyExecutionRun(execution.Factory, compilation.Model.Application, execution.Factory is null ? [] : McpRuleBodies.Resolve(workspace), execution.CancellationToken);
-        var context = new McpSpecificationRun(compilation, admitted, new SemanticSpecificationRunner(bodyRun.Evaluator), execution.CancellationToken);
+        var context = new McpSpecificationRun(compilation, admitted, new SemanticSpecificationRunner(bodyRun.Evaluator).WithCancellation(execution.CancellationToken), verbose);
         var results = selected.Select(assignment => Evaluate(context, assignment))
-            .Concat(lifecycle.Select(result => new McpSpecificationResult($"{result.Owner}.{result.Name}", string.Empty, result.Passed ? "passed" : "failed", result.Passed ? "accepted" : "rejected", [.. result.Failures], null, null)))
+            .Concat(lifecycle.Select(result => new McpSpecificationResult($"{result.Owner}.{result.Name}", string.Empty, result.Passed ? "passed" : "failed", result.Passed ? "accepted" : "rejected")
+            {
+                Failures = [.. result.Failures.Distinct(StringComparer.Ordinal)]
+            }))
             .ToArray();
         var passed = results.Count(result => result.Outcome == "passed");
         var failed = results.Count(result => result.Outcome == "failed");
@@ -64,34 +76,6 @@ internal static partial class McpSpecificationExecution
     static string? TableAddress(SemanticCompilation compilation, SemanticId id, string address) =>
         compilation.SpecificationOrigins.TryGetValue(id, out var origin) && origin.Case is not null
             ? address[..^origin.Effective.Name.Length] + origin.Authored.Name : null;
-
-    static string DescribeFact(SemanticExecutionPlan plan, SemanticId contract, IEnumerable<SemanticPropertyValue> values)
-    {
-        var declaration = plan.Events[contract];
-        var properties = values.Select(value => $"{declaration.Properties.FirstOrDefault(property => property.Id == value.TargetProperty)?.Name ?? value.TargetProperty.ToString()} = {value.Value}");
-
-        return $"{declaration.Name} ({string.Join(", ", properties)})";
-    }
-
-    static string DescribeState(SemanticExecutionPlan plan, SemanticId model, SemanticValue key, IEnumerable<SemanticPropertyValue> values)
-    {
-        var declaration = plan.ReadModels[model];
-        var properties = values.Select(value => $"{declaration.Properties.FirstOrDefault(property => property.Id == value.TargetProperty)?.Name ?? value.TargetProperty.ToString()} = {value.Value}");
-
-        return $"{declaration.Name} key {key} ({string.Join(", ", properties)})";
-    }
-
-    static string DescribeResponse(object? response) => response switch
-    {
-        SemanticScalarSpecificationResponse scalar => scalar.Value.ToString(),
-        SemanticScalarExecutionResponse scalar => scalar.Value.ToString(),
-        SemanticRecordSpecificationResponse record => string.Join(", ", record.Fields.Select(field => $"{field.Name} = {field.Value}")),
-        SemanticRecordExecutionResponse record => string.Join(", ", record.Fields.Select(field => $"{field.Name} = {field.Value}")),
-        _ => "none"
-    };
-
-    static string DescribeQuery(SemanticExecutionPlan plan, SemanticId query, SemanticValue key, IEnumerable<string> rows) =>
-        $"{plan.Queries[query].Name} key {key} [{string.Join("; ", rows)}]";
 
     static string Outcome(bool passed, bool unsupported) => (passed, unsupported) switch
     {

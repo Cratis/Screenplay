@@ -52,8 +52,14 @@ public sealed partial class SemanticModelBinder
             "DateTime" => SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.DateTime, type.IsCollection, type.IsOptional),
             _ when _concepts.TryGetValue(type.Name, out var concept) => SemanticTypeReference.ForConcept(concept.Id, type.IsCollection, type.IsOptional),
             _ when _types.TryGetValue(type.Name, out var composite) => SemanticTypeReference.ForCompositeType(composite.Id, type.IsCollection, type.IsOptional),
-            _ => throw new InvalidSemanticContract($"Type reference '{type.Name}' is unresolved during semantic binding.")
+            _ => throw new InvalidSemanticContract($"Type reference '{type.Name}' is unresolved during semantic binding{TypeSuggestion(type.Name)}")
         };
+
+        string TypeSuggestion(string name)
+        {
+            var suffix = NameSuggestions.Suffix(name, ConceptSyntax.PrimitiveTypes.Concat(_concepts.Keys).Concat(_types.Keys));
+            return suffix.Length == 0 ? "." : suffix;
+        }
 
         string ShortName(string value) => value[(value.LastIndexOf('.') + 1)..];
 

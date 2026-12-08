@@ -40,6 +40,7 @@ internal sealed partial class WorkspacePropertyLinks
     {
         ComparisonConditionSyntax condition => condition.Left,
         ValidationRuleSyntax validation => validation.Property,
+        PathExpressionSyntax when Parents(entry).Any(parent => parent.Node is QueryParameterSyntax { Matching: not null } or QueryToneCaseSyntax) => null,
         PathExpressionSyntax expression when Parents(entry).Any(parent => parent.Node is ConditionSyntax or PolicyConditionSyntax) => expression.Path,
         _ => null
     };

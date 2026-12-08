@@ -46,6 +46,10 @@ internal static partial class WorkspaceIdentifierSpans
             (EventSyntax, "name") => keyword == "event" || keyword == "public" || (keyword == "produces" && line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) == "event"),
             (ReadModelSyntax, "name") => keyword == "readmodel",
             (QuerySyntax, "name") => keyword == "query",
+            (QueryToneSyntax, "field") => keyword == "tone",
+            (ScreenColumnSyntax, "property") => keyword == "column",
+            (QueryParameterSyntax { Matching: not null }, "name") => keyword == "filter",
+            (ScreenTableSearchSyntax, "query" or "parameter") => keyword == "search",
             (ReactionSyntax, "name") => keyword == "reaction",
             (EventSourceSyntax, "name") => keyword == "eventsource",
             (EventStreamSyntax, "name") => keyword == "stream",
@@ -149,8 +153,24 @@ internal static partial class WorkspaceIdentifierSpans
             return match.Success && group.Value == expected ? [(group.Index, group.Length)] : [];
         }
 
+        var searchHeader = node switch
+        {
+            ScreenTableSearchSyntax => TableSearchReferenceRegex().Match(line),
+            QueryParameterSyntax { Matching: not null } => MatchingFilterNameRegex().Match(line),
+            _ => null
+        };
+        if (searchHeader is not null)
+        {
+            var group = searchHeader.Groups[member];
+            return group.Success && group.Value == expected ? [(group.Index, group.Length)] : [];
+        }
+
         return Find(line, expected);
     }
+
+    internal static IEnumerable<(int Offset, int Length)> FindMatchingArguments(string line, string expected) =>
+        MatchingArgumentRegex().Matches(line).Select(match => match.Groups["argument"])
+            .Where(group => group.Value == expected).Select(group => (group.Index, group.Length));
 
     internal static IEnumerable<(int Offset, int Length)> Find(string line, string expected)
     {
@@ -197,6 +217,17 @@ internal static partial class WorkspaceIdentifierSpans
             }
         }
     }
+
+    [GeneratedRegex(@"^search\s+sets\s+(?<query>[A-Za-z_]\w*(?:\.\w+)*)\.(?<parameter>[a-z_]\w*)", RegexOptions.NonBacktracking)]
+    private static partial Regex TableSearchReferenceRegex();
+
+    [GeneratedRegex(@"^filter\s+(?<name>[a-z_]\w*)", RegexOptions.NonBacktracking)]
+    private static partial Regex MatchingFilterNameRegex();
+
+    [GeneratedRegex("""
+        "(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|//.*|\b(?:contains|starts\s+with)\s+(?<argument>[a-z_]\w*)
+        """, RegexOptions.NonBacktracking)]
+    private static partial Regex MatchingArgumentRegex();
 
     [GeneratedRegex(@"^(?:(?:public\s+)?event|produces\s+event)\s+(?<name>[A-Za-z_]\w*)", RegexOptions.NonBacktracking)]
     private static partial Regex EventHeaderRegex();

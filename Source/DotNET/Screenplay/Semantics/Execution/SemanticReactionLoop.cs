@@ -337,7 +337,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         try { return action(); }
         catch (InvalidSemanticContract exception)
         {
-            return new SemanticRejected(World, SemanticRejectionCategory.Contract, null, exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(World);
         }
         catch (SemanticAbilityAnswerMissing missing)
         {
@@ -471,7 +471,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         var properties = eventContract.Properties.ToDictionary(property => property.Id);
         foreach (var value in mapped)
         {
-            _validator.Validate(value.Value, properties[value.TargetProperty].Type, $"event property '{properties[value.TargetProperty].Name}'");
+            _validator.ValidateProperty(value.Value, properties[value.TargetProperty], "event");
         }
 
         SemanticValue destination;

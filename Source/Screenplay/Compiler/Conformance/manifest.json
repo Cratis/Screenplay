@@ -1,5 +1,5 @@
 {
-    "description": "The .play documents whose syntax the TypeScript and C# compilers must agree on. Paths are relative to the repository root. Each document's golden syntax is written by the TypeScript compiler beside this manifest as <name>.syntax.json; the C# compiler is held to it by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_it.",
+    "description": "The .play documents whose syntax the TypeScript and C# compilers must agree on. Paths are relative to the repository root. Each document's golden syntax is written by the TypeScript compiler beside this manifest as <name>.syntax.json; the C# compiler is held to it by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_it. Invalid clock mapping inputs and other diagnostic vectors are in diagnostics.json.",
     "documents": [
         { "name": "interactions", "path": "Source/Screenplay/Compiler/Conformance/interactions.play", "exactGolden": true },
         { "name": "layouts-templates-contributions", "path": "Source/Screenplay/Compiler/Conformance/layouts-templates-contributions.play", "exactGolden": true },
@@ -108,7 +108,10 @@
         { "name": "acme-admissions", "path": "Source/Screenplay/Compiler/Conformance/acme-admissions.play" },
         { "name": "template-references", "path": "Source/Screenplay/Compiler/Conformance/template-references.play" },
         { "name": "toolbar-buttons", "path": "Source/Screenplay/Compiler/Conformance/toolbar-buttons.play" },
+        { "name": "clock-mapping", "path": "Source/Screenplay/Compiler/Conformance/clock-mapping.play" },
+        { "name": "query-tones", "path": "Source/Screenplay/Compiler/Conformance/query-tones.play" },
         { "name": "clock-operands", "path": "Source/Screenplay/Compiler/Conformance/clock-operands.play" },
+        { "name": "query-text-search", "path": "Source/Screenplay/Compiler/Conformance/query-text-search.play" },
         { "name": "default-locale", "path": "Source/Screenplay/Compiler/Conformance/default-locale.play" },
         { "name": "feature-toolbars", "path": "Source/Screenplay/Compiler/Conformance/feature-toolbars.play" },
         { "name": "design-system", "path": "Source/Screenplay/Compiler/Conformance/design-system.play" }

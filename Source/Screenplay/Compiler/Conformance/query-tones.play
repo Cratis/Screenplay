@@ -1,0 +1,74 @@
+module Billing
+  feature Invoices
+    slice StateView OpenInvoices
+      readmodel InvoiceSummary
+        number String key
+        dueDate Date optional
+      query ListOpenInvoices => observable InvoiceSummary[]
+        tone dueState
+          danger "Overdue" when dueDate < today
+          warning "Due today" when dueDate < today + 1 days
+          otherwise success "Not due"
+      query ListInvoicesWithoutFallback => InvoiceSummary[]
+        tone dueState
+          danger "Overdue" when dueDate < today
+      screen Invoices
+        data InvoiceSummary[] via query ListOpenInvoices
+        table InvoiceSummary
+          column number
+          column dueDate
+          column dueState label "Due"
+      specification ClassifyOpenInvoices
+        given clock "2026-11-14T10:00:00Z"
+        given time zone "Europe/Oslo"
+        given readmodel InvoiceSummary
+          number = "past"
+          dueDate = "2026-11-13"
+        given readmodel InvoiceSummary
+          number = "today"
+          dueDate = "2026-11-14"
+        given readmodel InvoiceSummary
+          number = "future"
+          dueDate = "2026-11-15"
+        then query ListOpenInvoices
+          result
+            number = "past"
+            dueState = "Overdue"
+            dueStateTone = "danger"
+          result
+            number = "today"
+            dueState = "Due today"
+            dueStateTone = "warning"
+          result
+            number = "future"
+            dueState = "Not due"
+            dueStateTone = "success"
+      specification ReclassifyAfterLocalMidnight
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "Europe/Oslo"
+        given readmodel InvoiceSummary
+          number = "yesterday"
+          dueDate = "2026-11-14"
+        then query ListOpenInvoices
+          result
+            number = "yesterday"
+            dueState = "Overdue"
+            dueStateTone = "danger"
+      specification AnUnmatchedRowHasNoToneOrWords
+        given clock "2026-11-14T10:00:00Z"
+        given time zone "Europe/Oslo"
+        given readmodel InvoiceSummary
+          number = "future"
+          dueDate = "2026-11-15"
+        given readmodel InvoiceSummary
+          number = "unknown"
+          dueDate = null
+        then query ListInvoicesWithoutFallback
+          result
+            number = "future"
+            dueState = null
+            dueStateTone = null
+          result
+            number = "unknown"
+            dueState = null
+            dueStateTone = null

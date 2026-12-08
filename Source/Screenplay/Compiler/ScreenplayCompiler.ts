@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { validateOutletPresentation } from './Parsing/OutletPresentationValidator';
+import { validateTableSearches } from './Parsing/TableSearchValidator';
 import { validateTemplateCategories } from './Parsing/TemplateCategoryValidator';
 import { validateIdentity } from './Parsing/IdentityValidator';
 import { validateProvides } from './Parsing/ProvideValidator';
@@ -27,6 +28,7 @@ import { sourceContext } from './Parsing/SourceOptionsParser';
 import { parseExtensionContractDocument } from './Parsing/ExtensionContractParser';
 import { ExtensionContract } from './Syntax/ExtensionContract';
 import { validateInlineEvents } from './Parsing/InlineEventValidator';
+import { validateClockMappings } from './Parsing/ClockMappingValidator';
 import { validateOperations } from './Parsing/OperationValidator';
 import { validateInvocations } from './Parsing/InvocationValidator';
 import { validateInvocationMappings } from './Parsing/InvocationMappingValidator';
@@ -113,6 +115,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateApplicationHandlers(value, context);
     validateIdentity(value, context);
     validateOutletPresentation(value, context);
+    validateTableSearches(value, context);
     validateTemplateCategories(value, context);
     validateProvides(value, context);
     validateAvailability(value, context);
@@ -121,6 +124,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validatePurposes(value, context);
     validateSlicePlacements(value, context);
     validateInlineEvents(value, context);
+    validateClockMappings(value, context);
     validateConstraintProperties(value, context);
     validateOperations(value, context);
     validateInvocations(value, context);

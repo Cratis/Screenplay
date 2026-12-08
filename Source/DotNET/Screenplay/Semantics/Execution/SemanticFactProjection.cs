@@ -23,7 +23,7 @@ sealed class SemanticFactProjection(
     /// </summary>
     /// <param name="fact">The fact.</param>
     /// <returns>The failure, or <see langword="null"/> when the fact projected.</returns>
-    public string? Apply(SemanticFact fact)
+    public SemanticExecutionFailure? Apply(SemanticFact fact)
     {
         foreach (var projection in plan.Projections.Values.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal))
         {
@@ -44,7 +44,7 @@ sealed class SemanticFactProjection(
         return null;
     }
 
-    string? ApplyScoped(SemanticProjection projection, SemanticFact fact)
+    SemanticExecutionFailure? ApplyScoped(SemanticProjection projection, SemanticFact fact)
     {
         try
         {
@@ -52,11 +52,11 @@ sealed class SemanticFactProjection(
         }
         catch (OverflowException) when (plan.Model.SemanticVersion.IsAtLeast(SemanticVersion.V6))
         {
-            return $"Projection '{projection.Name}' arithmetic exceeds the reference numeric range.";
+            return new($"Projection '{projection.Name}' arithmetic exceeds the reference numeric range.");
         }
     }
 
-    string? ApplyTransitions(SemanticProjection projection, SemanticFact fact)
+    SemanticExecutionFailure? ApplyTransitions(SemanticProjection projection, SemanticFact fact)
     {
         foreach (var transition in projection.Transitions.Where(_ => _.EventContract == fact.EventContract))
         {
@@ -69,7 +69,7 @@ sealed class SemanticFactProjection(
         return null;
     }
 
-    string? ApplyTransition(SemanticProjection projection, SemanticProjectionTransition transition, SemanticFact fact)
+    SemanticExecutionFailure? ApplyTransition(SemanticProjection projection, SemanticProjectionTransition transition, SemanticFact fact)
     {
         var eventValues = fact.Values.ToDictionary(_ => _.TargetProperty, _ => _.Value);
         var key = SemanticEvaluator.Evaluate(transition.AffectedInstance.Key, SemanticExpressionRootKind.Event, eventValues);
@@ -90,7 +90,7 @@ sealed class SemanticFactProjection(
         var identifier = readModel.Properties.Single(_ => _.IsIdentifier);
         if (!SemanticValueRules.AreEqual(state[identifier.Id], key))
         {
-            return $"Projection '{projection.Name}' affected key disagrees with read-model identifier '{identifier.Name}'.";
+            return new($"Projection '{projection.Name}' affected key disagrees with read-model identifier '{identifier.Name}'.");
         }
 
         if (existing is not null)
@@ -105,7 +105,7 @@ sealed class SemanticFactProjection(
         return null;
     }
 
-    string? CompleteState(SemanticProjection projection, SemanticReadModel readModel, Dictionary<SemanticId, SemanticValue> state)
+    SemanticExecutionFailure? CompleteState(SemanticProjection projection, SemanticReadModel readModel, Dictionary<SemanticId, SemanticValue> state)
     {
         foreach (var property in readModel.Properties)
         {
@@ -113,7 +113,7 @@ sealed class SemanticFactProjection(
             {
                 if (!property.Type.IsOptional)
                 {
-                    return $"Projection '{projection.Name}' did not establish required read-model property '{property.Name}'.";
+                    return new($"Projection '{projection.Name}' did not establish required read-model property '{property.Name}'.");
                 }
 
                 value = SemanticValue.Null;
@@ -129,16 +129,16 @@ sealed class SemanticFactProjection(
         return null;
     }
 
-    string? ValidatePropertyValue(SemanticProperty property, SemanticValue value)
+    SemanticExecutionFailure? ValidatePropertyValue(SemanticProperty property, SemanticValue value)
     {
         try
         {
-            validator.Validate(value, property.Type, $"read-model property '{property.Name}'");
+            validator.ValidateProperty(value, property, "read-model");
             return null;
         }
         catch (InvalidSemanticContract exception)
         {
-            return exception.Message;
+            return SemanticExecutionFailure.From(exception);
         }
     }
 }

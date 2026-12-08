@@ -573,6 +573,7 @@ public static class DiagnosticCodes
     /// A value a specification step states is not <c>&lt;property&gt; = &lt;value&gt;</c>.
     /// </summary>
     [DiagnosticArgumentDefinitions("text:text;The authored mapping line or concrete value that could not be read.")]
+    [DiagnosticExample("name = \"Ada Lovelace\"\nquantity = 3")]
     public const string InvalidSpecificationValue = "PLAY0101";
 
     // Screens.
@@ -590,6 +591,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>data</c> line is not <c>data &lt;ReadModel&gt; via query &lt;Query&gt; [by &lt;param&gt;]</c>.
     /// </summary>
+    [DiagnosticExample("data LoanView[] via query ListLoans\ndata LoanView via query GetLoan by loanId")]
     public const string InvalidDataDirective = "PLAY0104";
 
     /// <summary>
@@ -789,6 +791,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A validation rule is not one the language can read.
     /// </summary>
+    [DiagnosticExample("name not empty message \"Name is required\"\nquantity > 0 message \"Quantity must be positive\"")]
     public const string InvalidValidationRule = "PLAY0141";
 
     /// <summary>
@@ -1880,6 +1883,7 @@ public static class DiagnosticCodes
     /// A read model state does not state its identifier property.
     /// </summary>
     [DiagnosticArgumentDefinitions("readmodel:text;The read model named by the fixture.", "property:text;The missing identifier or key-part property.")]
+    [DiagnosticExample("then readmodel LoanView\n  loanId = \"9c858901-8a57-4791-81fe-4c455b099bc9\"")]
     public const string MissingSpecificationReadModelIdentifier = "PLAY0351";
 
     /// <summary>
@@ -2260,6 +2264,8 @@ public static class DiagnosticCodes
     /// <summary>
     /// A generated property is not a required scalar generatable concept.
     /// </summary>
+    [DiagnosticExample("loanId LoanId generated identifier")]
+    [DiagnosticHint("A generated property needs a Uuid concept or a concept with a 'generate' strategy; take dates and computed values as command properties.")]
     public const string InvalidGeneratedType = "PLAY0483";
 
     /// <summary>
@@ -2433,6 +2439,7 @@ public static class DiagnosticCodes
     /// A specification example supplies a value not allowed by its current type.
     /// </summary>
     [DiagnosticArgumentDefinitions("example:text;The example declaration name.", "type:text;The example's authored type reference.", "property:text?;The invalid property when the failure concerns a property.")]
+    [DiagnosticExample("example AdaLoan : LendBook\n  name = \"Ada Lovelace\"")]
     public const string InvalidSpecificationExampleValue = "PLAY0523";
 
     /// <summary>
@@ -4738,4 +4745,32 @@ public static class DiagnosticCodes
     /// A host supplies a default locale that differs from the model's <c>default locale</c> declaration.
     /// </summary>
     public const string ConflictingDefaultLocale = "PLAY1175";
+
+    /// <summary>A matching query filter needs a scalar String or String concept.</summary>
+    public const string MatchingFilterNeedsText = "PLAY1176";
+
+    /// <summary>A matching filter comparison is not a row text property compared to the filter argument.</summary>
+    public const string MatchingFilterComparisonUnsupported = "PLAY1177";
+
+    /// <summary>A table search names a parameter that is not a matching filter.</summary>
+    public const string TableSearchFilterUnknown = "PLAY1178";
+
+    /// <summary>A table search names a different query than the one supplying the table's rows.</summary>
+    public const string TableSearchQueryMismatch = "PLAY1179";
+
+    /// <summary>A table declares search more than once.</summary>
+    public const string DuplicateTableSearch = "PLAY1180";
+
+    /// <summary>A clock mapping does not match the produced property's type.</summary>
+    [DiagnosticArgumentDefinitions("property:text;The mapped event property.", "clock:text;The authored clock form.", "expected:text;The required scalar primitive.")]
+    public const string ClockMappingTypeMismatch = "PLAY1181";
+
+    /// <summary>A query tone declaration or case is invalid.</summary>
+    public const string InvalidQueryTone = "PLAY1184";
+
+    /// <summary>A table over a toned query does not show its status words.</summary>
+    public const string TonedTableWithoutStatusColumn = "PLAY1185";
+
+    /// <summary>A query tone uses a localized label rather than literal status words.</summary>
+    public const string LocalizedQueryToneLabelUnsupported = "PLAY1186";
 }

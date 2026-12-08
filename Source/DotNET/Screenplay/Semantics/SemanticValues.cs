@@ -157,7 +157,10 @@ public enum SemanticExpressionKind
     OneOf = 5,
 
     /// <summary>A value an ability invocation answered with, read inside the branch that handles it (ESM v51).</summary>
-    InvocationValue = 6
+    InvocationValue = 6,
+
+    /// <summary>A typed reading of the command clock in a produced event mapping (ESM v62).</summary>
+    Clock = 7
 }
 
 /// <summary>
@@ -403,6 +406,13 @@ public sealed record SemanticValueExpression(SemanticValue Value) : SemanticExpr
 public sealed record SemanticEventContextExpression(
     SemanticEventContextValueKind Value,
     SemanticTypeReference Type) : SemanticExpression(SemanticExpressionKind.EventContext);
+
+/// <summary>
+/// Represents a value computed from the occurrence and calendar of a command producing an event.
+/// </summary>
+/// <param name="Operand">The clock operand to evaluate.</param>
+/// <param name="Type">The statically proven portable type.</param>
+public sealed record SemanticClockExpression(SemanticClockOperand Operand, SemanticTypeReference Type) : SemanticExpression(SemanticExpressionKind.Clock);
 
 /// <summary>
 /// Represents a resolved reference expression using stable semantic identity.

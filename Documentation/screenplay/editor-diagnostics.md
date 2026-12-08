@@ -36,7 +36,7 @@ The diagnostic catalogues share the C# names and codes. A catalogue entry does n
 | PLAY0621, PLAY0625 | Malformed `exposure` and `instance` declarations. Both compilers report them. |
 | PLAY0622–PLAY0624, PLAY0626–PLAY0632, PLAY0654–PLAY0656 | Screen-composition references on the assembled model: exposure owners, re-exposures, instances, exposed values, template content slots and nesting cycles, screen contributions to outlets, navigation slots and destinations, template scopes and component packages. C# only; the TypeScript compiler parses the syntax but does not resolve these references. |
 
-Compiler diagnostics expose the [declared argument contract](diagnostics.md#for-tool-authors). The Monaco marker API and VS Code diagnostic API have no general diagnostic `data` field; their displayed message and code stay unchanged.
+Compiler diagnostics expose the [declared argument contract](diagnostics.md#for-tool-authors). The Monaco marker API and VS Code diagnostic API have no general diagnostic `data` field; their diagnostic codes stay unchanged. The displayed message includes the [valid form or hint](diagnostics.md#valid-forms), when available. An unknown type with a verified suggestion can be replaced using a quick fix.
 
 Shared invalid-source cases live in `Source/Screenplay/Compiler/Conformance/diagnostics.json`; both compilers are checked against their codes, lines and order.
 

@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { DiagnosticCodes, legacyOptionalTypeLength } from '@cratis/screenplay-compiler';
+import { DiagnosticCodes, legacyOptionalTypeLength, nameSuggestionSuffix } from '@cratis/screenplay-compiler';
 import { AnalysisDiagnostic, responseAnalysis } from './response-analysis';
 import { validateInlineEvents } from './inline-event-validation';
 import { causedByProperties, contextRoots, identityProperties, primitiveTypes, sliceTypes } from './language';
@@ -89,7 +89,7 @@ function validateDeclarations(lines: string[], symbols: DocumentSymbols, applica
                     property.sourceType!.text.length,
                     bare === 'optional'
                         ? `Unknown type 'optional' on '${property.name}' of ${owner} — did you forget the type before 'optional'?`
-                        : `Unknown type '${bare}' on '${property.name}' of ${owner} — declare it with 'concept ${bare} : <Primitive>' or 'type ${bare}'.`,
+                        : `Unknown type '${bare}' on '${property.name}' of ${owner} — declare it with 'concept ${bare} : <Primitive>' or 'type ${bare}'${nameSuggestionSuffix(bare, types) || '.'}`,
                     diagnosticCodes.unknownType,
                 ),
             );
@@ -155,7 +155,7 @@ function policyNames(expression: string): string[] {
     return (expression.match(/[A-Za-z_]\w*/g) ?? []).filter((token) => !policyOperators.has(token));
 }
 
-const individuallyForwardedCodes = new Set<string>([DiagnosticCodes.ReducerIdentityMismatch, DiagnosticCodes.InvalidSpecificationExampleBody, DiagnosticCodes.UnknownRuleImplementationDirective, DiagnosticCodes.InvalidValidationRule, DiagnosticCodes.RepeatedDeclarationAcrossFiles]);
+const individuallyForwardedCodes = new Set<string>([DiagnosticCodes.ReducerIdentityMismatch, DiagnosticCodes.InvalidSpecificationExampleBody, DiagnosticCodes.UnknownRuleImplementationDirective, DiagnosticCodes.InvalidValidationRule, DiagnosticCodes.RepeatedDeclarationAcrossFiles, DiagnosticCodes.ClockMappingTypeMismatch, DiagnosticCodes.InvalidQueryTone, DiagnosticCodes.TonedTableWithoutStatusColumn, DiagnosticCodes.LocalizedQueryToneLabelUnsupported]);
 const forwardedCodePattern = /^PLAY049[0-9]$|^PLAY050[0-7]$|^PLAY054[7-9]$|^PLAY055[01]$|^PLAY048[2-9]$|^PLAY004[56]$|^PLAY053[0-9]$|^PLAY054[0-6]$|^PLAY034[1-8]$|^PLAY0557$|^PLAY060[7-9]$|^PLAY061[0-9]$|^PLAY0620$|^PLAY062[1-9]$|^PLAY063[0-9]$|^PLAY064[0-9]$|^PLAY065[0-2]$|^PLAY065[4-6]$|^PLAY066[0-6]$|^PLAY072[0-2]$|^PLAY089[0-9]$|^PLAY090[0-9]$|^PLAY091[0-9]$|^PLAY092[0-9]$|^PLAY093[0-9]$|^PLAY095[013-5]$|^PLAY096[4-9]$|^PLAY097[0-9]$|^PLAY098[0-2]$|^PLAY1142$|^PLAY1167$|^PLAY074[14]$/;
 
 function isMemberTypeDiagnostic(diagnostic: AnalysisDiagnostic): boolean {
@@ -165,6 +165,8 @@ function isMemberTypeDiagnostic(diagnostic: AnalysisDiagnostic): boolean {
 // Whether the code alone is not enough: the message or the line decides that the diagnostic is one the editor forwards.
 function isForwardedByContent(diagnostic: AnalysisDiagnostic, identityDetails: readonly { readonly line: number }[] | undefined): boolean {
     switch (diagnostic.code) {
+        case 'PLAY0268':
+            return diagnostic.message.startsWith('Query tone cases admit');
         case DiagnosticCodes.UnknownType:
             return (identityDetails ?? []).some(detail => detail.line === diagnostic.location.line - 1);
         case DiagnosticCodes.RepeatedSingularDeclarationAcrossFiles:
@@ -346,7 +348,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                     index,
                     line,
                     concept[1],
-                    `Unknown primitive type '${concept[1]}' — expected ${primitiveTypes.join(', ')} or Enum.`,
+                    `Unknown primitive type '${concept[1]}' — expected ${primitiveTypes.join(', ')} or Enum${nameSuggestionSuffix(concept[1], primitiveTypes) || '.'}`,
                     diagnosticCodes.unknownPrimitiveType,
                 ),
             );

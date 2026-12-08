@@ -61,6 +61,7 @@ internal static partial class SemanticModelRead
         ["value"] = SemanticExpressionKind.Value,
         ["resolved"] = SemanticExpressionKind.Resolved,
         ["eventContext"] = SemanticExpressionKind.EventContext,
+        ["clock"] = SemanticExpressionKind.Clock,
         ["refusal"] = SemanticExpressionKind.Refusal,
         ["readPath"] = SemanticExpressionKind.ReadPath,
         ["oneOf"] = SemanticExpressionKind.OneOf,

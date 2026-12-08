@@ -24,7 +24,7 @@ public sealed partial class SemanticEvaluator
         }
         catch (InvalidSemanticContract exception)
         {
-            return new SemanticRejected(SemanticWorld.Empty, SemanticRejectionCategory.Contract, null, exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(SemanticWorld.Empty);
         }
 
         var reducer = ReachedByHistory(plan, facts, ReducerBodies);
@@ -40,7 +40,7 @@ public sealed partial class SemanticEvaluator
         {
             if (!TryProject(plan, [], new ProjectionState([], []), facts, out var state, out var failure, ReducerBodies, cancellationToken))
             {
-                return new SemanticUnsupported(SemanticWorld.Empty, SemanticExecutionCapability.Projection, failure!);
+                return failure!.Unsupported(SemanticWorld.Empty, SemanticExecutionCapability.Projection);
             }
 
             return new SemanticAccepted(SemanticWorld.Create(facts, state.ReadModels).WithProjectionState(state.ReadModels, state.PendingChildren), facts, []);
@@ -125,7 +125,7 @@ public sealed partial class SemanticEvaluator
                 return RejectedHistory($"Fact '{fact.EventContract}' is missing event property '{property.Name}'.");
             }
 
-            validator.Validate(value.Value, property.Type, $"event property '{property.Name}'");
+            validator.ValidateProperty(value.Value, property, "event");
         }
 
         return null;
@@ -149,7 +149,7 @@ public sealed partial class SemanticEvaluator
     {
         if (context.EventSource.Type != requiredType)
         {
-            throw new InvalidSemanticContract("A specification event source must have the required scalar destination type.");
+            throw new InvalidSemanticContract(validator.EventSourceTypeRequirement(requiredType));
         }
 
         validator.Validate(context.EventSource.Value, requiredType, "event source identity");

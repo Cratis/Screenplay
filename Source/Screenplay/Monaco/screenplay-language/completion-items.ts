@@ -296,14 +296,23 @@ export const handlerItems: CompletionEntry[] = [
 ];
 
 export const queryItems: CompletionEntry[] = [
+    { label: 'tone', insertText: 'tone ${1:dueState}\n    danger "${2:Overdue}" when ${3:dueDate} < today\n    otherwise success "${4:Not due}"', documentation: 'Compute status words and a companion Tone field on the server. Show the words as a table column. ESM v63.' },
     ...availableItems,
     { label: 'description', insertText: 'description "${1:what this query is trying to accomplish}"', documentation: 'What the query is for, in prose — what a generator or reviewer works from.' },
     { label: 'by', insertText: 'by ${1:param} ${2:Type}', documentation: 'Declares the identifying parameter of the query.' },
     { label: 'by parts', insertText: 'by\n  ${1:part} ${2:Type}\n  ${3:part} ${4:Type}', documentation: 'Declares a composite lookup. Supply every key part for a single instance.' },
     { label: 'filter', insertText: 'filter ${1:param} ${2:Type} optional', documentation: 'Declares an optional filter parameter supplied by the caller.' },
+    { label: 'filter matching', insertText: 'filter ${1:search} String optional matching ${2:property} contains $1', documentation: 'Matches read-model text without regard to case; an empty argument leaves the collection unfiltered (ESM v61).' },
     { label: 'filter from context', insertText: 'filter ${1:param} ${2:Type} from $context.${3|tenant,causedBy.subject,occurred|}', documentation: 'Declares a parameter filled from the query context instead of the caller.' },
     { label: 'authorize', insertText: 'authorize ${1:PolicyName}', documentation: 'References the policies that must pass for the query to execute.' },
     { label: 'performer', insertText: 'performer\n    ', documentation: 'The code that performs the query — a file reference or an inline csharp/sql block.' },
+];
+
+export const queryToneItems: CompletionEntry[] = [
+    { label: 'danger', insertText: 'danger "${1:Overdue}" when ${2:dueDate} < today', documentation: 'Critical status when the row condition matches.' },
+    { label: 'warning', insertText: 'warning "${1:Due today}" when ${2:dueDate} == today', documentation: 'Caution status when the row condition matches.' },
+    { label: 'success', insertText: 'success "${1:Settled}" when ${2:status} == "settled"', documentation: 'Positive status when the row condition matches.' },
+    { label: 'otherwise', insertText: 'otherwise ${1|success,warning,danger|} "${2:Not due}"', documentation: 'Optional last outcome, used when no case matches.' },
 ];
 
 export const performerItems: CompletionEntry[] = [
@@ -546,18 +555,24 @@ export const actionArgumentItems: CompletionEntry[] = [
 ];
 
 export const tableItems: CompletionEntry[] = [
+    { label: 'search sets', insertText: 'search sets ${1:Query}.${2:filter} label "${3:Search}"', documentation: 'Binds a table search box to a matching filter of the query supplying the rows. An optional label accepts quoted text or `$strings.<key>`.' },
     { label: 'column', insertText: 'column ${1:property} label "${2:text}"', documentation: 'A column bound to a property.' },
     { label: 'on row-click', insertText: 'on row-click navigate to ${1:ScreenName} by ${2:param}', documentation: 'Navigates when a row is clicked.' },
 ];
 
 export const clockOperandItems: CompletionEntry[] = [
-    { label: 'today', insertText: 'today', documentation: 'ESM v37 calendar date; only integral day offsets. Command conditions and property rules only.' },
+    { label: 'today', insertText: 'today', documentation: 'ESM v37 calendar date; only integral day offsets. Command conditions, property rules and query tones.' },
     { label: 'now', insertText: 'now', documentation: 'ESM v37 instant; integral day/hour/minute offsets. Command conditions and property rules only.' },
     { label: 'today - days', insertText: 'today - ${1:7} days', documentation: 'Subtract integral calendar days, not hours or minutes (ESM v37).' },
     { label: 'now + hours', insertText: 'now + ${1:2} hours', documentation: 'Add an integral duration to the instant (ESM v37).' },
     { label: 'date of now', insertText: 'date of now', documentation: 'Convert the instant to the selected calendar date (ESM v37).' },
     { label: 'date of now + hours', insertText: 'date of now + ${1:2} hours', documentation: 'Apply the duration before calendar date conversion (ESM v37).' },
 ];
+
+export const clockMappingItems: CompletionEntry[] = clockOperandItems.map(item => ({
+    ...item,
+    documentation: `ESM v62 command produces mapping source. Requires a scalar ${item.label.startsWith('now') ? 'DateTime' : 'Date'} target. Reads the command occurrence and calendar, not a command input.`,
+}));
 
 export const contextVariableItems: CompletionEntry[] = [
     ...identityProperties.map(property => ({

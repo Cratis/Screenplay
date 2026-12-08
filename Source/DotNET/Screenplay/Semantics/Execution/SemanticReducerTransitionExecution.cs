@@ -7,12 +7,12 @@ sealed class SemanticReducerTransitionExecution(ISemanticBodyExecutionProvider p
 {
     internal static bool HasScalarKey(SemanticFact fact) => fact.Destination is SemanticTextValue or SemanticNumberValue or SemanticBooleanValue;
 
-    internal string? Apply(SemanticReducerFact input, SemanticImplementationBody body, List<SemanticReadModelInstance> instances, CancellationToken cancellationToken)
+    internal SemanticExecutionFailure? Apply(SemanticReducerFact input, SemanticImplementationBody body, List<SemanticReadModelInstance> instances, CancellationToken cancellationToken)
     {
         var fact = input.Fact;
         if (!HasScalarKey(fact))
         {
-            return Unsupported(body, "The event source key must be a non-null scalar identity.");
+            return new(Unsupported(body, "The event source key must be a non-null scalar identity."));
         }
         var current = instances.SingleOrDefault(instance => instance.ReadModel == model.Id && SemanticValueRules.AreEqual(instance.Key, fact.Destination));
         var result = Invoke(body, Context(fact, current, input.Position), cancellationToken);
@@ -25,7 +25,7 @@ sealed class SemanticReducerTransitionExecution(ISemanticBodyExecutionProvider p
         }
         catch (InvalidSemanticContract exception)
         {
-            return Unsupported(body, exception.Message);
+            return new(Unsupported(body, exception.Message)) { Members = exception.Members };
         }
     }
 

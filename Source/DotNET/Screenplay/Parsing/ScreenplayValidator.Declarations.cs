@@ -331,7 +331,7 @@ internal static partial class ScreenplayValidator
                 DiagnosticCodes.UnknownType,
                 property.Type.Name == "optional"
                     ? $"Unknown type 'optional' on '{property.Name}' of {owner} - did you forget the type before 'optional'?"
-                    : $"Unknown type '{property.Type.Name}' on '{property.Name}' of {owner} - declare it with 'concept {property.Type.Name} : <Primitive>' or 'type {property.Type.Name}'",
+                    : $"Unknown type '{property.Type.Name}' on '{property.Name}' of {owner} - declare it with 'concept {property.Type.Name} : <Primitive>' or 'type {property.Type.Name}'{NameSuggestions.Suffix(property.Type.Name, knownTypes)}",
                 property.Location);
         }
     }

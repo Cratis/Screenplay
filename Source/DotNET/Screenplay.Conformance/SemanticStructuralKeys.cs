@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Cratis.Screenplay.Semantics;
 
 namespace Cratis.Screenplay.Conformance;
 
@@ -78,6 +79,13 @@ internal sealed class SemanticStructuralKeys
     void VisitObject(JsonElement element, string path, string owner)
     {
         RegisterDefinitions(element, path);
+        if (owner == "queries" && element.TryGetProperty("tones", out var tone) &&
+            SemanticSiblingSegments.StringProperty(tone, "field") is { } field &&
+            SemanticId.TryParse(SemanticSiblingSegments.StringProperty(element, "id"), out var query))
+        {
+            Define(SemanticQueryTone.ResultFieldId(query, field).ToString(), $"{path}/tones/words");
+            Define(SemanticQueryTone.ResultFieldId(query, field + "Tone").ToString(), $"{path}/tones/severity");
+        }
         foreach (var member in element.EnumerateObject())
         {
             VisitMember(member, $"{path}/{member.Name}", owner);

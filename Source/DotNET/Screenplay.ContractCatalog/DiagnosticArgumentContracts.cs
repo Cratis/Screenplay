@@ -10,11 +10,11 @@ namespace Cratis.Screenplay.ContractCatalog;
 
 internal static class DiagnosticArgumentContracts
 {
-    internal static string Initializer(GeneratorExecutionContext context, IFieldSymbol field)
+    internal static string Assignment(GeneratorExecutionContext context, IFieldSymbol field)
     {
         var attribute = field.GetAttributes().SingleOrDefault(attribute => attribute.AttributeClass?.Name == "DiagnosticArgumentDefinitionsAttribute");
         if (attribute is null) return string.Empty;
-        var output = new StringBuilder(" { Arguments = new DiagnosticArgumentFact[] {");
+        var output = new StringBuilder("Arguments = new DiagnosticArgumentFact[] {");
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var definition in attribute.ConstructorArguments[0].Values)
         {
@@ -30,7 +30,7 @@ internal static class DiagnosticArgumentContracts
             output.Append("new(").Append(Quote(argument.Name)).Append(',').Append(Quote(argument.Kind)).Append(',').Append(argument.Optional ? "true" : "false")
                 .Append(',').Append(Quote(argument.Meaning)).Append(", new string[] {").AppendJoin(',', argument.Values.Select(Quote)).Append("}),");
         }
-        return output.Append("} }").ToString();
+        return output.Append('}').ToString();
     }
 
     internal static void Check(GeneratorExecutionContext context, SyntaxTree[] trees)

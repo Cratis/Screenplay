@@ -2,6 +2,124 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "A query tone case must use the supported vocabulary and provide a condition",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          info \"Upcoming\" when dueDate >= today", "          warning \"Due\" dueDate == today", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@8", "PLAY1184@9"]
+        },
+        {
+            "name": "A query admits only one tone block even when the names differ",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today", "        tone urgency", "          warning \"Due\" when dueDate == today"],
+            "diagnostics": ["PLAY1184@9"]
+        },
+        {
+            "name": "A status label can repeat only with the same tone",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Blocked\" when dueDate < today", "          danger \"Blocked\" when dueDate == today", "          otherwise warning \"Blocked\""],
+            "diagnostics": ["PLAY1184@10"]
+        },
+        {
+            "name": "A query tone needs a name",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@7"]
+        },
+        {
+            "name": "A fallback is not a substitute for a conditional case",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          otherwise success \"OK\""],
+            "diagnostics": ["PLAY1184@7"]
+        },
+        {
+            "name": "A query tone distinguishes missing words from a malformed comparison",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"\" when dueDate < today", "          danger \"Overdue\" when dueDate <", "          success \"OK\" when dueDate == null", "            note \"Not a body\""],
+            "diagnostics": ["PLAY1184@8", "PLAY1184@9", "PLAY1184@11"]
+        },
+        {
+            "name": "ESM v63 refuses localized query tone outcomes",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today", "          warning $strings.due when dueDate == today", "          otherwise success $strings.future"],
+            "diagnostics": ["PLAY1186@9", "PLAY1186@10"]
+        },
+        {
+            "name": "A query tone fallback rejects later clauses and skips their bodies",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          warning \"Due\" when dueDate < today", "          otherwise success \"Future\"", "          danger \"Past\" when dueDate < today - 1 day", "            note \"Not a body\"", "        description \"A list of due dates\""],
+            "diagnostics": ["PLAY1184@10"]
+        },
+        {
+            "name": "A query tone only compares scalar row fields to literals or today",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Past\" when dueDate < today and missing > 0", "          warning \"Some\" when dueDate == other", "          warning \"Nonempty\" when dueDate != null"],
+            "diagnostics": ["PLAY1184@8", "PLAY1184@9", "PLAY1184@10"]
+        },
+        {
+            "name": "A query tone cannot use date of or hourly offsets",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Past\" when dueDate < date of now", "          warning \"Today\" when dueDate < today + 1 hour"],
+            "diagnostics": ["PLAY0268@8", "PLAY0268@9"]
+        },
+        {
+            "name": "A query tone must compare today to a Date field",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate String", "      query List => Row[]", "        tone state", "          warning \"Due\" when dueDate == today"],
+            "diagnostics": ["PLAY1184@8"]
+        },
+        {
+            "name": "Query tone cases do not admit now",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < now"],
+            "diagnostics": ["PLAY0268@8"]
+        },
+        {
+            "name": "Query tone cases cannot use the clock instead of a row field",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when today > dueDate", "          warning \"Due soon\" when today + 1 day >= dueDate"],
+            "diagnostics": ["PLAY0268@8", "PLAY0268@9"]
+        },
+        {
+            "name": "A query with a performer cannot also declare a tone",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        performer", "          ```csharp", "          return readModels;", "          ```", "        tone state", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@11"]
+        },
+        {
+            "name": "Inline row tone is not table syntax, and filters and guarded actions do not gain clock operands",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        filter dueDate < today", "      screen Table", "        data Row[] via query List", "        table Row", "          row tone danger when item.dueDate < today", "        template CommandDialog", "          actions", "            action \"Pay\"", "              when item.dueDate < today execute Pay", "              otherwise hidden"],
+            "diagnostics": ["PLAY0049@7", "PLAY0110@11", "PLAY0344@15"]
+        },
+        {
+            "name": "Query tone fields cannot replace either read-model field",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "        stateTone String", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@8"]
+        },
+        {
+            "name": "A table over a toned query must show the status words",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today", "      screen Table", "        data Row[] via query List", "        table Row", "          column dueDate"],
+            "diagnostics": ["PLAY1185@11"]
+        },
+        {
+            "name": "Clock mapping cannot produce text or a timestamp from today",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        produces Done", "          text = today + 14 days", "          instant = today + 14 days", "      event Done", "        text String", "        instant DateTime"],
+            "diagnostics": ["PLAY1181@6", "PLAY1181@7"]
+        },
+        {
+            "name": "A clock mapping refuses trailing tokens",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        produces Done", "          dueDate = today + 14 days extra", "      event Done", "        dueDate Date"],
+            "diagnostics": ["PLAY0044@6"],
+            "arguments": [{ "text": { "kind": "text", "value": "today + 14 days extra" } }]
+        },
+        {
+            "name": "A clock mapping offset requires an amount",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        produces Done", "          dueDate = today + days", "      event Done", "        dueDate Date"],
+            "diagnostics": ["PLAY0158@6"],
+            "arguments": [{}]
+        },
+        {
+            "name": "A clock mapping cannot take the date of a command property",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        started DateTime", "        produces Done", "          dueDate = date of started", "      event Done", "        dueDate Date"],
+            "diagnostics": ["PLAY0268@7"],
+            "arguments": [{}]
+        },
+        {
             "name": "Twenty-one composed agent operations produce one nonblocking count warning",
             "validate": true,
             "source": [],
@@ -5723,6 +5841,92 @@
         {"name": "A contribution to an outlet no layout declares is refused", "validate": true, "source": ["layout Shell","  main page primary","  outlet actions of actions for item in main","    default save title \"Save\"","  outlet tabs of tabs","    default one title \"One\" shows Page","  outlet stats of stats","    default total title \"Total\" value from Summary.count","module M","  feature F","    slice StateView S","      readmodel Row","        id String key","      readmodel Counts","        count Int","      query Rows => Row[]","      query Summary => Counts","      query Lists => Counts[]","    contribute to missing","      button x title \"X\""], "diagnostics": ["PLAY0903@19", "PLAY0197@6", "PLAY0763@20", "PLAY0720@1"], "severities": ["error","error","warning", "warning"], "messages": ["Contribution to unknown outlet 'missing' - no layout or template declares 'outlet missing of <kind>'","Tab 'one' of the layout outlet 'tabs' shows screen 'Page', which the document does not declare","Toolbar button 'x' in the contribution to 'missing' names no slice - add 'slice <Module>.<Feature>.<Slice>' so it invokes something", "The layout 'Shell' declares no 'category' - every template needs one so a template picker can group it; a blueprint package build rejects a missing category"]},
         {"name": "A layout outlet is declared once", "validate": true, "source": ["layout A","  main page","  outlet actions of actions in main","  outlet actions of actions in main","module M"], "diagnostics": ["PLAY0904@4", "PLAY0720@1"], "severities": ["error", "warning"], "messages": ["The layout 'A' already declares outlet 'actions' - an outlet is declared once", "The layout 'A' declares no 'category' - every template needs one so a template picker can group it; a blueprint package build rejects a missing category"]},
         {"name": "A runs hook finds required input on any command of the slice", "validate": true, "source": ["layout Shell", "  category application", "  main page routed primary", "  outlet actions of actions for item in main", "module M", "  feature F", "    slice StateChange Both", "      command First", "      command Second", "        name String", "  outlet actions overrides", "    button b title \"B\" slice Both", "      runs"], "diagnostics": ["PLAY0907@12"], "severities": ["error"]},
-        {"name": "A navigation slot only a screen template declares is not a layout slot", "validate": true, "source": ["layout Shell", "  category application", "  main page", "  outlet nav of navigation in main", "module M", "  screen template T", "    category application", "    outlet side of navigation", "    local pane", "  feature F", "    slice StateView V", "      screen V", "  outlet nav extends", "    item i title \"I\" target M slot local"], "diagnostics": ["PLAY0749@14"], "severities": ["error"]}
+        {"name": "A navigation slot only a screen template declares is not a layout slot", "validate": true, "source": ["layout Shell", "  category application", "  main page", "  outlet nav of navigation in main", "module M", "  screen template T", "    category application", "    outlet side of navigation", "    local pane", "  feature F", "    slice StateView V", "      screen V", "  outlet nav extends", "    item i title \"I\" target M slot local"], "diagnostics": ["PLAY0749@14"], "severities": ["error"]},
+        {"name": "search filters require matching keyword", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter title contains search"], "diagnostics": ["PLAY0049@7"], "severities": ["error"], "messages": ["Invalid 'filter' parameter 'filter title contains search' - expected 'filter <name> <Type> [from <source>] [matching <condition>]'"]},
+        {"name": "matching filter needs text", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        bookId String key", "        title String", "      query SearchBooks => Book[]", "        filter search Int optional matching title contains search"], "diagnostics": ["PLAY1176@8"], "severities": ["error"], "validate": true},
+        {"name": "matching filter comparison is scoped to its argument", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        bookId String key", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains \"x\""], "diagnostics": ["PLAY1177@8"], "severities": ["error"], "validate": true},
+        {"name": "search binding needs a matching filter", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter title String optional", "      screen Books", "        data Book[] via query SearchBooks", "        table Book", "          search sets SearchBooks.title"], "diagnostics": ["PLAY1178@11"], "severities": ["error"], "validate": true},
+        {"name": "search binding targets the query supplying the rows", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains search", "      query AllBooks => Book[]", "      screen Books", "        data Book[] via query AllBooks", "        table Book", "          search sets SearchBooks.search"], "diagnostics": ["PLAY1179@12"], "severities": ["warning"], "validate": true},
+        {"name": "only one search binding per table", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains search", "      screen Books", "        data Book[] via query SearchBooks", "        table Book", "          search sets SearchBooks.search", "          search sets SearchBooks.search"], "diagnostics": ["PLAY1180@12"], "severities": ["error"]},
+    {
+      "name": "unknown concept primitive suggests its alias",
+      "source": [
+        "concept Flag : Boolean"
+      ],
+      "diagnostics": [
+        "PLAY0008@1"
+      ],
+      "messages": [
+        "Unknown primitive type 'Boolean' - expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum; did you mean 'Bool'?"
+      ],
+      "arguments": [
+        {}
+      ],
+      "severities": [
+        "error"
+      ]
+    },
+    {
+      "name": "a potentially external read model member type is not rejected",
+      "validate": true,
+      "source": [
+        "module Library",
+        "  feature Loans",
+        "    slice StateView Viewing",
+        "      readmodel LoanView",
+        "        returned Boolean"
+      ],
+      "diagnostics": [],
+      "messages": [],
+      "arguments": [],
+      "severities": []
+    },
+    {
+      "name": "unknown command property type suggests its alias",
+      "validate": true,
+      "source": [
+        "module Library",
+        "  feature Loans",
+        "    slice StateChange Lending",
+        "      command LendBook",
+        "        paid Boolean"
+      ],
+      "diagnostics": [
+        "PLAY0165@5"
+      ],
+      "messages": [
+        "Unknown type 'Boolean' on 'paid' of command 'LendBook' - declare it with 'concept Boolean : <Primitive>' or 'type Boolean'; did you mean 'Bool'?"
+      ],
+      "arguments": [
+        {}
+      ],
+      "severities": [
+        "warning"
+      ]
+    },
+    {
+      "name": "message belongs on its own line after require",
+      "source": [
+        "module Library",
+        "  feature Loans",
+        "    slice StateChange Lending",
+        "      command LendBook",
+        "        quantity Int",
+        "        validate",
+        "          require quantity > 0 message \"Quantity must be positive\""
+      ],
+      "diagnostics": [
+        "PLAY0158@7"
+      ],
+      "messages": [
+        "Unexpected 'message' in condition"
+      ],
+      "arguments": [
+        {}
+      ],
+      "severities": [
+        "error"
+      ]
+    }
     ]
 }

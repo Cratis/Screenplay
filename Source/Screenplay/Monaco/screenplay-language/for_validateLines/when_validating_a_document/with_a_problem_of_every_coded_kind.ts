@@ -39,6 +39,14 @@ const document = [
     'type OptionalExamples',
     '  value String?',
     '  id Uuid identifier optional',
+    'module ClockMappingExamples',
+    '  feature Dates',
+    '    slice StateChange Borrowing',
+    '      command Borrow',
+    '        produces Borrowed',
+    '          dueBy = today + 14 days',
+    '      event Borrowed',
+    '        dueBy String',
     'module OptionalExamples',
     '  feature F',
     '    slice StateChange S',
@@ -225,9 +233,9 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(visuals, { compilerDiagnostics: parse(visuals.join('\n')).diagnostics }));
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
         // Graph query collects: a malformed, a misfitting, a nested and a non-view-shaped collect, as the conformance vectors state them.
-        const collectVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
-            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY114[4-7]@/.test(diagnostic)));
-        issues.push(...collectVectors.flatMap(vector => validateLines(vector.source)));
+        const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
+            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:114[4-7]|118[4-6])@/.test(diagnostic)));
+        issues.push(...compilerVectors.flatMap(vector => validateLines(vector.source)));
         // Assembled compiler diagnostics must pass the editor gate without dropping an agents code.
         for (const [name, code] of Object.entries(diagnosticCodes).filter(([name]) => /agent/i.test(name))) {
             issues.push(...validateLines(['agents'], { compilerDiagnostics: [{ code, severity: 'error', message: name, location: { line: 1, column: 1 } }] }));

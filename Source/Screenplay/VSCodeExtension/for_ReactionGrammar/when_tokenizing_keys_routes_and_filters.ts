@@ -51,6 +51,13 @@ describe('when tokenizing read-model keys, production routes and observer filter
     it.each(['reaction R', 'reducer R => Row'])('should highlight from under %s', header => {
         expect(scopes(`${header}\n  from Account.Main`, 'from')).toContain('keyword.other.screenplay');
     });
+    it.each([
+        ['query SearchBooks => Book[]\n  filter search String optional matching title contains search', 'matching'],
+        ['table Book\n  search sets SearchBooks.search label "Search books"', 'search'],
+        ['table Book\n  search sets SearchBooks.search label $strings.books.search', 'label'],
+    ])('should highlight a search binding in %s', (source, keyword) => {
+        expect(scopes(source, keyword)).toContain('keyword.other.screenplay');
+    });
     it('should highlight a by header for named parts', () => {
         expect(scopes('query Find => Row optional\n  by\n    id String\n    period Int', 'by')).toContain('keyword.other.screenplay');
     });

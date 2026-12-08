@@ -1,0 +1,65 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Parsing;
+using Cratis.Screenplay.Syntax;
+
+namespace Cratis.Screenplay.Semantics;
+
+public sealed partial class SemanticModelBinder
+{
+    private sealed partial class BindingContext
+    {
+        static SemanticQueryToneOutcome ToneOutcome(QueryToneCaseSyntax @case) => new(@case.Tone.ToString().ToLowerInvariant(), @case.Label);
+
+        SemanticQueryTone? BindQueryTone(QuerySyntax query, BoundReadModel readModel)
+        {
+            if (query.Tones.SingleOrDefault() is not { } tone) return null;
+            var cases = tone.Cases.Select(@case => BindToneCondition(@case.Condition!, readModel.Properties) is { } condition
+                ? new SemanticQueryToneCase(ToneOutcome(@case), condition)
+                : null).OfType<SemanticQueryToneCase>();
+            return new(tone.Field, [.. cases], tone.Otherwise is { } fallback ? ToneOutcome(fallback) : null);
+        }
+
+        SemanticCondition? BindToneCondition(ConditionSyntax condition, Dictionary<string, SemanticProperty> row)
+        {
+            if (condition is LogicalConditionSyntax logical)
+            {
+                var first = BindToneCondition(logical.Left, row);
+                var second = BindToneCondition(logical.Right, row);
+                return first is null || second is null ? null : new SemanticLogicalCondition(
+                    first,
+                    logical.Operator == LogicalOperator.And ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or,
+                    second);
+            }
+
+            if (condition is not ComparisonConditionSyntax comparison || !row.TryGetValue(comparison.Left, out var property)) return null;
+
+            // Command comparisons assume required operands. Query tones check for null before using the same comparator.
+            var scalar = new Dictionary<string, SemanticProperty>(StringComparer.Ordinal)
+            {
+                [property.Name] = property with { Type = property.Type with { IsOptional = false } }
+            };
+            if (QueryToneValidator.IsToday(comparison.Right))
+            {
+                var offset = comparison.Right as ClockOffsetExpressionSyntax ?? new ClockOffsetExpressionSyntax("today", 0, "day", comparison.Right.Location);
+                return BindClockCondition(comparison with { Right = offset }, scalar);
+            }
+
+            if (comparison.Right is not LiteralExpressionSyntax literal) return null;
+            var value = BindLiteral(literal);
+            if (value is not SemanticNullValue)
+            {
+                return BindCondition(comparison, scalar);
+            }
+
+            if (comparison.Operator != ComparisonOperator.Equal)
+            {
+                Error(DiagnosticCodes.InvalidQueryTone, "A query tone can only test null with '=='", comparison.Location);
+                return null;
+            }
+            return new SemanticComparison(new(property.Id, null), SemanticComparisonOperator.Equal, new(default, value));
+        }
+    }
+}

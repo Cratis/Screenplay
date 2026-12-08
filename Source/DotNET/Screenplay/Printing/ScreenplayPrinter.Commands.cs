@@ -96,6 +96,20 @@ public partial class ScreenplayPrinter
         }
     }
 
+    static void WriteQueryTone(ScreenplayWriter writer, QueryToneSyntax tone)
+    {
+        writer.Line($"tone {tone.Field}", tone);
+        using var indent = writer.Indent();
+        foreach (var @case in tone.Cases)
+        {
+            writer.Line($"{Words(@case)} when {ScreenplaySyntaxText.Condition(@case.Condition!)}", @case);
+        }
+
+        if (tone.Otherwise is { } otherwise) writer.Line($"otherwise {Words(otherwise)}", otherwise);
+
+        static string Words(QueryToneCaseSyntax @case) => $"{@case.Tone.ToString().ToLowerInvariant()} {StringLiteral.Quote(@case.Label)}";
+    }
+
     void WriteCommand(ScreenplayWriter writer, CommandSyntax command)
     {
         EventSourceInvariants.Validate(command);
@@ -183,8 +197,10 @@ public partial class ScreenplayPrinter
     {
         foreach (var filter in query.Filters)
         {
-            writer.Line($"filter {ScreenplaySyntaxText.QueryParameter(filter)}", filter);
+            writer.Line($"filter {ScreenplaySyntaxText.QueryFilter(filter)}", filter);
         }
+
+        foreach (var tone in query.Tones) WriteQueryTone(writer, tone);
 
         // The shape of the answer comes before who may ask for it.
         if (query.Scope is not null)

@@ -88,6 +88,8 @@ public sealed partial class SemanticModelBinder
                 // A query a performer answers is an opaque read: the code decides what it returns, so no declarative
                 // shape can be executed. It stays listed as code the model needs and is excluded from the executable
                 // model and from specifications, instead of refusing every other declaration of the application.
+                if (RefuseOpaqueMatchingFilters(query.Filters, query.Name, "performed")) return null;
+
                 RequirePerformedQuery(slice, query);
                 _opaqueQueries.Add(query);
                 Information(DiagnosticCodes.ReportOnlySemanticSyntax, $"Query '{query.Name}' is performed by code: it is an opaque read, so it is realization metadata and no specification can execute it.", query.Location);
@@ -164,7 +166,8 @@ public sealed partial class SemanticModelBinder
             {
                 Filters = BindQueryFilters(address, query, readModel),
                 KeyParts = BindQueryKeyParts(address, query, readModel),
-                Narrowing = narrowing
+                Narrowing = narrowing,
+                Tones = BindQueryTone(query, readModel)
             };
         }
 

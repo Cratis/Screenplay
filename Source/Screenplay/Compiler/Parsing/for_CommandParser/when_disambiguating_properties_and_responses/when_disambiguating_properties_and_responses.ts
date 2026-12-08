@@ -3,6 +3,7 @@
 
 import { describe, it } from 'vitest';
 import { should } from 'chai';
+import { DiagnosticCodes } from '../../../Diagnostics/DiagnosticCodes';
 import { parse } from '../../../ScreenplayCompiler';
 import { toSyntaxJson } from '../../../Syntax/SyntaxJson';
 import { commandCases } from './given/cases';
@@ -39,7 +40,9 @@ function markerProperties(source: string): string {
 export function snapshot(source: string): string {
     const result = parseWithMarker(source);
     const command = findCommand(toSyntaxJson(result.value), 'C');
-    return [...result.diagnostics.map(d => `${d.severity} ${d.code} ${d.location.line}:${d.location.column} ${d.message}`), command === undefined ? 'no command' : JSON.stringify(command)].join('\n');
+    // The shared parser vectors predate declaration validation; keep only diagnostics for the syntax being tested.
+    const diagnostics = result.diagnostics.filter(diagnostic => diagnostic.code !== DiagnosticCodes.UnknownType);
+    return [...diagnostics.map(d => `${d.severity} ${d.code} ${d.location.line}:${d.location.column} ${d.message}`), command === undefined ? 'no command' : JSON.stringify(command)].join('\n');
 }
 
 describe('when disambiguating properties and responses', () => {

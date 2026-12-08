@@ -1,0 +1,33 @@
+concept LoanId : Uuid
+
+
+module Lending
+  feature Loans
+    slice StateChange Borrowing
+      command BorrowBook
+        loanId LoanId generated identifier
+        bookId String
+        produces BookBorrowed
+          for loanId
+          bookId = bookId
+          dueDate = today + 14 days
+          borrowedAt = $context.occurred
+          reminderAt = now + 2 hours
+          medium = "print"
+      event BookBorrowed
+        bookId String
+        dueDate Date
+        borrowedAt DateTime
+        reminderAt DateTime
+        medium String
+      specification BorrowingABook
+        given clock "2026-03-01T09:00:00Z"
+        when BorrowBook
+          for "00112233-4455-7677-8899-aabbccddeeff"
+          bookId = "first-edition"
+        then BookBorrowed
+          bookId = "first-edition"
+          dueDate = "2026-03-15"
+          borrowedAt = "2026-03-01T09:00:00Z"
+          reminderAt = "2026-03-01T11:00:00Z"
+          medium = "print"

@@ -27,6 +27,10 @@ describe('when authoring clock operands', () => {
             entries(command + body).map(entry => entry.label).should.include.members(['today', 'now', 'date of now', 'today - days', 'now + hours']);
         }
     });
+    it('should offer clock sources in command event mappings', () => {
+        entries(command + '        produces Issued\n          dueBy = ').map(entry => entry.label).should.include.members(['today', 'now', 'date of now']);
+        entries(command + '        produces event Issued\n          dueBy Date = date of n').map(entry => entry.label).should.deep.equal(['now']);
+    });
     it('should complete clock operands after date of', () => entries(command + '        validate\n          require dueDate > date of n').map(entry => entry.label).should.deep.equal(['today', 'now']));
     it('should not offer clocks in refused or non-expression contexts', () => {
         for (const source of ['concept Due : Date\n  validate\n    dueDate > ', command + '        handler\n          dueDate > ', 'module M\n  feature F\n    slice Automation A\n      reaction R\n        where dueDate > ', command + '        dueDate ', command + '        // require dueDate > ', command + '        description "dueDate > ']) {

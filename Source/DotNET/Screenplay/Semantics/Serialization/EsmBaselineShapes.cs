@@ -17,7 +17,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 /// </summary>
 internal static class EsmBaselineShapes
 {
-    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60];
+    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63];
 
     static readonly ImmutableHashSet<EsmBaselineShape> _owners =
     [
@@ -77,10 +77,13 @@ internal static class EsmBaselineShapes
         ["ProjectionValue"] = "kind value:Value path",
         ["Reducer"] = "name event@9 readModel key initialState result transitions:ReducerTransition from@10:ObserverFilter",
         ["ReducerTransition"] = "eventContract requirementId",
-        ["Query"] = "id name readModel argument:QueryArgument keyProperty keyParts@27:QueryKeyPart filters@14:QueryFilter cardinality delivery authorization:Authorization narrowing@47:Authorization available@53:AvailabilityRequirement",
+        ["Query"] = "id name readModel argument:QueryArgument keyProperty keyParts@27:QueryKeyPart filters@14:QueryFilter cardinality delivery authorization:Authorization narrowing@47:Authorization available@53:AvailabilityRequirement tones@63:QueryTones",
+        ["QueryTones"] = "field cases:QueryToneCase otherwise:QueryToneOtherwise",
+        ["QueryToneCase"] = "tone label condition:Condition",
+        ["QueryToneOtherwise"] = "tone label",
         ["QueryArgument"] = "id name type:TypeReference",
         ["QueryKeyPart"] = "id name type:TypeReference keyProperty",
-        ["QueryFilter"] = "id name type:TypeReference property",
+        ["QueryFilter"] = "id name type:TypeReference property match@61:Condition",
         ["QueryFilterValue"] = "filter value:Value",
         ["Specification"] = "id name givenEvents:SpecificationEvent givenReadModels:SpecificationReadModel givenCaller:Caller when:SpecificationCommand whenAppended:SpecificationEvent whenRedelivered@17:Redelivered thenEvents:SpecificationEvent thenNoEvents@17 thenEventsInAnyOrder thenReadModels:SpecificationReadModel thenAbsentReadModels@5:AbsentReadModel thenQueries:SpecificationQuery thenErrors:SpecificationError thenDenied thenReturns@7:ThenReturns givenClock@6 givenCaptures@6:SpecificationCapture givenGenerated@30:PinnedValue whenClock@6 whenTrigger@6:WhenTrigger whenCapture@6:SpecificationCapture thenInvocations@34:SpecificationCommand givenTimeZone@37 givenAbilityAnswers@51:AbilityAnswer",
         ["SpecificationEvent"] = "eventContract values:PropertyValue eventSource:EventSource route@8:FixtureRoute unrouted@8 expectedTags@55",
@@ -96,7 +99,7 @@ internal static class EsmBaselineShapes
         ["Validation"] = "property kind operand:Value message severity name requirementId clock@37:ClockOperand",
         ["Constraint"] = "name kind scope targets:ConstraintTarget releasedBy ignoreCasing message",
         ["ConstraintTarget"] = "eventContract properties",
-        ["Expression"] = "kind value:Value contextValue type:TypeReference member read@25 property@25 root source target",
+        ["Expression"] = "kind value:Value contextValue type:TypeReference member read@25 property@25 root source target clock@62:ClockOperand",
         ["Value"] = "kind value properties:PropertyValue values:Value",
         ["PropertyValue"] = "targetProperty value:Value",
         ["Requirement"] = "condition:Condition message severity",

@@ -3,6 +3,8 @@ title: AST authoring API
 description: The Cratis Screenplay AST authoring API supports typed syntax edits, revision-bound node handles and atomic proposals that preserve model identities.
 ---
 
+`QuerySyntax.tones` contains the optional `QueryToneSyntax`, with ordered `QueryToneCaseSyntax` nodes and an optional `otherwise`. A table uses an ordinary column to show the derived status field. See [row tone](queries.md#row-tone).
+
 ## Authoring metadata
 
 `PropertySyntax.isSubject` is an optional Boolean, defaulting to false and omitted from structural JSON when false. On an event property it records the event's one data-subject identity; it survives typed rename, move and inline extraction. Binding reports `PLAY0270` without changing ESM bytes. Other owners and invalid target types are refused; see [Data subject](events.md#data-subject).

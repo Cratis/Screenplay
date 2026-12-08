@@ -89,6 +89,7 @@ export interface QuerySymbol extends NamedSymbol {
     returnType: string;
     returnTypeReference?: TypeReferenceSymbol;
     parameters: PropertySymbol[];
+    matchingFilters?: readonly string[];
 }
 
 export interface ImportSymbol {
@@ -399,7 +400,11 @@ export function scanDocument(lines: string[]): DocumentSymbols {
                     isIdentifier: false,
                     line,
                 }));
+            const matchingFilters = collectBody(lines, fences, index, indent)
+                .filter(line => !fences[line])
+                .flatMap(line => /^\s*filter\s+([a-z_]\w*)\s+\S+(?:\s+optional)?\s+matching\s+/.exec(lines[line])?.[1] ?? []);
             symbols.queries.push({
+                ...(matchingFilters.length === 0 ? {} : { matchingFilters }),
                 name: queryMatch[1],
                 returnType: queryMatch[2],
                 returnTypeReference: typeReferenceSymbol(queryMatch[2]),

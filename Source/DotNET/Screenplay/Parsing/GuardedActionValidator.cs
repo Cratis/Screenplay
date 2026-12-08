@@ -44,7 +44,7 @@ internal static partial class GuardedActionValidator
                     break;
                 case ScreenActionSyntax action:
                     var itemSubjects = visible.ItemSubjects(action.Subject);
-                    ValidateArguments(action.Command, action.Inputs, itemSubjects.Count == 1 ? declarations.ViewProperties(itemSubjects[0].Type.Name, scope) : null, scope, declarations, context);
+                    ValidateArguments(action.Command, action.Inputs, itemSubjects.Count == 1 ? QueryToneValidator.ResultProperties(itemSubjects[0], scope, declarations) : null, scope, declarations, context);
                     break;
                 case ScreenBehaviorSyntax attached:
                     ValidateInteraction(attached.Behavior, subjects, scope, declarations, context);
@@ -82,7 +82,7 @@ internal static partial class GuardedActionValidator
         ConsistencyDeclarations declarations,
         ParserContext context)
     {
-        var properties = subjects.Count == 1 ? declarations.ViewProperties(subjects[0].Type.Name, scope) : null;
+        var properties = subjects.Count == 1 ? QueryToneValidator.ResultProperties(subjects[0], scope, declarations) : null;
         foreach (var alternative in action.Alternatives)
         {
             foreach (var comparison in Comparisons(alternative.Condition))

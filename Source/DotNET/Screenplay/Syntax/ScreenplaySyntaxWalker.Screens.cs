@@ -222,6 +222,8 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         VisitNode(syntax);
 
+        if (syntax.Search is { } search) VisitScreenTableSearch(search);
+
         foreach (var column in syntax.Columns)
         {
             VisitScreenColumn(column);
@@ -242,6 +244,12 @@ public abstract partial class ScreenplaySyntaxWalker
             VisitUsesBehavior(uses);
         }
     }
+
+    /// <summary>
+    /// Visits a <see cref="ScreenTableSearchSyntax"/> node.
+    /// </summary>
+    /// <param name="syntax">The <see cref="ScreenTableSearchSyntax"/> to visit.</param>
+    public virtual void VisitScreenTableSearch(ScreenTableSearchSyntax syntax) => VisitNode(syntax);
 
     /// <summary>
     /// Visits a <see cref="ScreenColumnSyntax"/> node.

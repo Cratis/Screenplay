@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import * as vscode from 'vscode';
-import { Diagnostic as CompilerDiagnostic, DiagnosticCodes, legacyOptionalTypeLength } from '@cratis/screenplay-compiler';
+import { Diagnostic as CompilerDiagnostic, DiagnosticCodes, guidanceFor, legacyOptionalTypeLength, withGuidance } from '@cratis/screenplay-compiler';
 import { languageId, validateLines, ValidationIssue } from '@cratis/screenplay-language';
 import { ApplicationIndex } from './ApplicationIndex';
 
@@ -21,7 +21,7 @@ function toDiagnostic(issue: ValidationIssue): vscode.Diagnostic {
             : issue.severity === 'information'
                 ? vscode.DiagnosticSeverity.Information
                 : vscode.DiagnosticSeverity.Warning;
-    const diagnostic = new vscode.Diagnostic(range, issue.message, severity);
+    const diagnostic = new vscode.Diagnostic(range, withGuidance(issue.message, issue.code === undefined ? undefined : guidanceFor(issue.code)), severity);
     diagnostic.source = languageId;
     if (issue.code) {
         diagnostic.code = issue.code;
@@ -37,7 +37,7 @@ function fromCompiler(document: vscode.TextDocument, compiled: CompilerDiagnosti
     const length = legacyOptionalTypeLength(document.lineAt(line).text, compiled);
     const range = new vscode.Range(line, compiled.location.column - 1, line, length > 0 ? compiled.location.column - 1 + length : document.lineAt(line).text.length);
     const severity = compiled.severity === 'error' ? vscode.DiagnosticSeverity.Error : compiled.severity === 'information' ? vscode.DiagnosticSeverity.Information : vscode.DiagnosticSeverity.Warning;
-    const diagnostic = new vscode.Diagnostic(range, compiled.message, severity);
+    const diagnostic = new vscode.Diagnostic(range, withGuidance(compiled.message, compiled.guidance), severity);
     diagnostic.source = languageId;
     diagnostic.code = compiled.code;
     if (compiled.code === DiagnosticCodes.LegacyOptionalSuffix || compiled.code === DiagnosticCodes.LegacyComplianceMarker) diagnostic.tags = [vscode.DiagnosticTag.Deprecated];

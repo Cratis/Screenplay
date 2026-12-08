@@ -34,6 +34,7 @@ import { IdentityExpressionSyntax, ExpressionSyntax, ObjectMemberSyntax, Propert
 import { JoinEventSyntax, KeySyntax, MappingSyntax, ProjectionBlockSyntax, ProjectionSyntax } from './Projections';
 import { CommandStreamSyntax, EventSourceSyntax, EventStreamSyntax } from './EventSources';
 import { QueryParameterSyntax, QuerySyntax } from './Queries';
+import type { QueryToneCaseSyntax, QueryToneSyntax } from './QueryTones';
 import { InvocationRefusalSyntax } from './InvocationRefusalSyntax';
 import { ReactionIdentitySyntax } from './ReactionIdentitySyntax';
 import { SpecificationRedeliverySyntax } from './SpecificationRedeliverySyntax';
@@ -796,13 +797,26 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
         syntax.byParts?.forEach(part => this.visitQueryParameter(part));
         syntax.filters.forEach(node => this.visitQueryParameter(node));
         if (syntax.authorize !== null) this.visitAuthorize(syntax.authorize);
+        syntax.tones?.forEach(tone => this.visitQueryTone(tone));
         if (syntax.narrow !== undefined) this.visitNode(syntax.narrow);
+    }
+
+    visitQueryTone(syntax: QueryToneSyntax): void {
+        this.visitNode(syntax);
+        syntax.cases.forEach(toneCase => this.visitQueryToneCase(toneCase));
+        if (syntax.otherwise !== null) this.visitQueryToneCase(syntax.otherwise);
+    }
+
+    visitQueryToneCase(syntax: QueryToneCaseSyntax): void {
+        this.visitNode(syntax);
+        if (syntax.condition !== null) this.visitCondition(syntax.condition);
     }
 
     visitQueryParameter(syntax: QueryParameterSyntax): void {
         this.visitNode(syntax);
         this.visitTypeRef(syntax.type);
         if (syntax.source != null) this.visitExpression(syntax.source);
+        if (syntax.matching != null) this.visitCondition(syntax.matching);
     }
 
     visitKey(syntax: KeySyntax): void {

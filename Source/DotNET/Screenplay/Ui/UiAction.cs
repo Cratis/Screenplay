@@ -87,6 +87,14 @@ public sealed record UiLayout(IReadOnlyList<string> Fits, IReadOnlyList<UiRegion
 public sealed record UiRegion(string Kind, IReadOnlyList<UiRegion> Regions)
 {
     /// <summary>
+    /// Gets the optional server-side search binding of a list region.
+    /// </summary>
+    public UiTableSearch? Search { get; init; }
+
+    /// <summary>Gets the optional field containing the server-computed row tone.</summary>
+    public string? ToneField { get; init; }
+
+    /// <summary>
     /// Gets the region name, when it has one.
     /// </summary>
     public string? Name { get; init; }
@@ -106,3 +114,12 @@ public sealed record UiRegion(string Kind, IReadOnlyList<UiRegion> Regions)
     /// </summary>
     public IReadOnlyList<string> Actions { get; init; } = [];
 }
+
+/// <summary>
+/// A table search box that sends an argument to the query supplying the table's rows.
+/// </summary>
+/// <param name="Query">The query binding.</param>
+/// <param name="Argument">The name of the query argument.</param>
+/// <param name="Fields">The read-model fields the query matches against.</param>
+/// <param name="Label">The optional label of the search box.</param>
+public sealed record UiTableSearch(string Query, string Argument, IReadOnlyList<string> Fields, string? Label = null);

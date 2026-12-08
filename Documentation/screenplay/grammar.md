@@ -1472,6 +1472,8 @@ ConditionOperand = ( Path | ClockOffset | DateOf ), CompOp, ( Value | ClockOffse
 ClockOffset    = ( "today" | "now" ), ( "+" | "-" ), Integer, ClockUnit ;
 ClockUnit      = "day" | "days" | "hour" | "hours" | "minute" | "minutes" ;
 DateOf         = "date", "of", ( Path | ClockOffset ) ;
+ClockOperand   = "today", [ ( "+" | "-" ), Integer, ( "day" | "days" ) ]
+               | [ "date", "of" ], "now", [ ( "+" | "-" ), Integer, ClockUnit ] ;
 (* Clock offsets and date-of are admitted in command conditions and validate
    comparison rules (ESM v37, decisions 0106/0107); elsewhere they report PLAY0268.
    Integer is nonnegative and at most 2147483647. Bare today/now remain paths;
@@ -1488,6 +1490,7 @@ PropertyMapping = [ "@" ], Ident, "=", MappingSource, NL
                 | [ "@" ], Ident, StructuredBlock ;
 
 MappingSource  = Ident                         (* command property   *)
+               | ClockOperand                  (* command produces event property only; ESM v62, PLAY1181, decision 0174 *)
                | ContextPath
                | IdentityPath
                | "$env.", Ident
@@ -1581,7 +1584,7 @@ ImplementationHint = "hint", StringLiteral, NL ;
 QueryDecl      = "query", Ident, "=>", [ "observable" ], TypeRef, NL,
                  [ INDENT,
                      { DescriptionDecl | ByClause | FilterClause | ScopeDecl
-                     | AvailableDecl | AuthorizeDecl | PerformerDecl },
+                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl },
                    DEDENT ] ;
 
 (* "observable" qualifies the return type as a live read - the query keeps
@@ -1600,7 +1603,13 @@ ByClause       = "by", Ident, TypeRef, [ FromClause ], NL
 QueryKeyPart   = Ident, TypeRef, [ FromClause ], NL ;
 (* Single and block by forms are mutually exclusive. Single-instance queries
    supply every declared key part; collection queries may filter by a subset. *)
-FilterClause   = "filter", Ident, TypeRef, [ FromClause ], NL ;
+FilterClause   = "filter", Ident, TypeRef, [ FromClause ], [ "matching", Condition ], NL ;
+
+QueryToneDecl  = "tone", Ident, NL, INDENT, QueryToneCase, { QueryToneCase },
+                 [ "otherwise", RowTone, LocalizableString, NL ], DEDENT ;
+QueryToneCase  = RowTone, LocalizableString, "when", Condition, NL ;
+RowTone        = "success" | "warning" | "danger" ;
+(* One block per query; a label may repeat only with the same tone. *)
 
 (* "from" fills a parameter from the query context instead of the caller.     *)
 
@@ -2159,7 +2168,9 @@ WidgetDecl     = ( "table" | "summary" ) , ( TypeRef | Ident ), NL,
 
 WidgetOption   = "column", Ident, [ "label", LocalizableString ], NL
                | "field",  Ident, "label", LocalizableString, NL
-               | "on", "row-click", NavigateDecl ;
+               | "on", "row-click", NavigateDecl
+               | TableSearch ; (* table only *)
+TableSearch    = "search", "sets", Path, ".", Ident, [ "label", StringLiteral ], NL ;
 
 (* -------------------------------------------------------------- *)
 (* Shared                                                          *)

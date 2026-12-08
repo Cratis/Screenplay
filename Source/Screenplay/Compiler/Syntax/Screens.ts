@@ -182,8 +182,16 @@ export interface ScreenTableSyntax extends SyntaxNode {
     readonly target: string;
     readonly columns: readonly ScreenColumnSyntax[];
     readonly rowClick: ScreenNavigateSyntax | null;
+    readonly search?: ScreenTableSearchSyntax;
     readonly behaviors?: readonly BehaviorSyntax[];
     readonly usedBehaviors?: readonly UsesBehaviorSyntax[];
+}
+
+export interface ScreenTableSearchSyntax extends SyntaxNode {
+    readonly kind: 'ScreenTableSearchSyntax';
+    readonly query: string;
+    readonly parameter: string;
+    readonly label: string | null;
 }
 
 export interface ScreenColumnSyntax extends SyntaxNode {

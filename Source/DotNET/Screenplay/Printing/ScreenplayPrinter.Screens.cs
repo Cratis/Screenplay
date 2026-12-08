@@ -266,6 +266,12 @@ public partial class ScreenplayPrinter
         writer.Line($"table {table.Target}");
         using (writer.Indent())
         {
+            if (table.Search is { } search)
+            {
+                var label = search.Label is null ? string.Empty : $" label {ScreenplaySyntaxText.LocalizableString(search.Label)}";
+                writer.Line($"search sets {search.Query}.{search.Parameter}{label}", search);
+            }
+
             foreach (var column in table.Columns)
             {
                 writer.Line(

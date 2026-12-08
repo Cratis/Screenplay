@@ -6,6 +6,7 @@ import { ScreenActionSyntax, ScreenDataSyntax, ScreenDirectiveSyntax, ScreenGuar
 import { ApplicationSyntax, SliceSyntax } from '../Syntax/Structure';
 import { itemSubjects } from './ActionSubjectVisibility';
 import { comparisons, validateArguments, validateItemPath, viewProperties } from './GuardedActionInputs';
+import { queryResultProperties } from './QueryToneValidator';
 import { validateGuardedActionShadowing } from './GuardedActionShadowing';
 import { GuardedInteractions } from './GuardedInteractions';
 import { ParserContext } from './ParserContext';
@@ -67,11 +68,11 @@ function validateContainer(directives: readonly ScreenDirectiveSyntax[], inherit
 }
 
 function validateItemAction(action: ScreenActionSyntax, subjects: readonly ScreenDataSyntax[], slice: SliceSyntax, declarations: RefusalDeclarations, context: ParserContext): void {
-    validateArguments(action.command, action.inputs ?? [], subjects.length === 1 ? viewProperties(subjects[0].type.name, slice, declarations) : null, slice, declarations, context);
+    validateArguments(action.command, action.inputs ?? [], subjects.length === 1 ? queryResultProperties(subjects[0], slice, declarations) : null, slice, declarations, context);
 }
 
 function validateAction(action: ScreenGuardedActionSyntax, subjects: readonly ScreenDataSyntax[], slice: SliceSyntax, declarations: RefusalDeclarations, context: ParserContext): void {
-    const properties = subjects.length === 1 ? viewProperties(subjects[0].type.name, slice, declarations) : null;
+    const properties = subjects.length === 1 ? queryResultProperties(subjects[0], slice, declarations) : null;
     for (const alternative of action.alternatives) {
         for (const comparison of comparisons(alternative.condition)) validateItemPath(comparison.left, comparison.location, properties, slice, declarations, context);
         validateArguments(alternative.command, alternative.arguments, properties, slice, declarations, context);

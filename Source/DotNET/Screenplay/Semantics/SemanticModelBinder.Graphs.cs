@@ -45,6 +45,8 @@ public sealed partial class SemanticModelBinder
 
         SemanticGraphQuery? BindGraphQuery(GraphQuerySyntax query, DeclarationScope scope, Dictionary<string, SemanticGraph> graphs)
         {
+            if (RefuseOpaqueMatchingFilters(query.Filters, query.Name, "graph")) return null;
+
             if (!graphs.ContainsKey(query.Graph))
             {
                 Error(DiagnosticCodes.InvalidSemanticBinding, $"Graph query '{query.Name}' graph '{query.Graph}' is unresolved.", query.Location);

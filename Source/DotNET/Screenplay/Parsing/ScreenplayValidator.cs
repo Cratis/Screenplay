@@ -222,6 +222,7 @@ internal static partial class ScreenplayValidator
         var eventDeclarations = slices.SelectMany(EventDeclarations.In).ToLookup(@event => @event.Name, StringComparer.Ordinal);
         var productionResolver = new AuthoringProductionResolver(application);
         InlineEventValidator.Validate(application, slices, context);
+        ClockMappingValidator.Validate(application, slices, productionResolver, context);
         foreach (var slice in slices)
         {
             ValidateEventGenerations(slice, context);
@@ -248,6 +249,9 @@ internal static partial class ScreenplayValidator
         var references = new InteractionReferences(knownCommandDeclarations, knownScreenDeclarations, knownQueries, _noNames, names.Events, _noNames);
         ValidateScreenReferences(scopedSlices, references, context);
         ValidateFreeScreenReferences(scopedScreens, references, context);
+        MatchingQueryFilterValidator.Validate(application.Concepts, scopedSlices, declarations, context);
+        QueryToneValidator.Validate(application, declarations, context);
+        ValidateTableSearches(scopedScreens, declarations, references.Queries, context);
         ScreenAdoptionValidator.Validate(application, declarations, scopedScreens, context);
         GuardedActionValidator.Validate(application, declarations, context);
 

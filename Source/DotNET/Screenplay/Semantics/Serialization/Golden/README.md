@@ -9,6 +9,7 @@ Consume the released bytes through `Cratis.Screenplay.CanonicalCorpus`, rather t
 `EsmGoldenVectors.PolicyNegationV7` exposes the separate policy-negation extension described below.
 The package links these ESM files as embedded resources in every build configuration, without copies.
 Adding a new `full-esm-v<N>.json` automatically includes it and exposes its version in the next package build.
+`full-esm-v63.json` adds an observable invoice query with ordered row tone cases, including a clock operand and fallback.
 Nonzero minors are discovered separately through `EsmGoldenVectors.MinorVersions` and `GetMinor(SemanticVersion)`. `Get(36)` continues to return the frozen .0 bytes.
 Expression, identity-catalog and typed-context sidecars are separate contracts and are not part of this API.
 

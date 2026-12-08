@@ -239,6 +239,8 @@ canonical names. Notes are null when not evaluated. A refused gate has `gate: nu
 rather than a misleading partial effective gate; its refusal includes kind, path,
 line, column and reason.
 
+Diagnostics with [guidance](diagnostics.md#valid-forms) include a `guidance` object with `example`, `hint`, or both. Text output prints the example or hint beneath the first diagnostic for each code; repeated diagnostics still retain their own locations.
+
 Malformed JSON, duplicate members, unknown keys, unknown check names and wrong
 types refuse with `Invalid`. A directory, symlink/reparse point or unreadable file
 at the gate path refuses with `Unreadable`. The tool never treats these as a missing
@@ -480,6 +482,7 @@ Run scenarios without rendering an application or starting services:
 
 ```bash
 screenplay test path/to/screenplays
+screenplay test path/to/screenplays --verbose
 screenplay test path/to/invoicing.play --filter Billing.Invoices.Send.SendingAnInvoice --format json
 ```
 
@@ -487,7 +490,7 @@ screenplay test path/to/invoicing.play --filter Billing.Invoices.Send.SendingAnI
 
 When `PATH` is a folder holding `.screenplay/identities.json`, the printed semantic ids are the persisted identities the MCP server uses, so they survive renames made through MCP or `screenplay rename`. A single file, a folder without identities, and a folder whose sources no longer match its identity file (a hand edit or file rename) run with ids derived from addresses instead; a specification run never refuses because of identity state. Any printed semantic id is also accepted by `--filter`.
 
-The reference evaluator runs deterministically in memory. It never contacts external services or runs attached code. Clock, trigger and capture scenarios use the [specification evaluator](specifications.md)'s existing semantics. Opaque reducers and other missing capabilities produce `unsupported`, with a capability and reason, rather than a pass. Failures include expected and actual facts, read models, command responses and query results; example-based failures also include effective fixture provenance.
+The reference evaluator runs deterministically in memory. It never contacts external services or runs attached code. Clock, trigger and capture scenarios use the [specification evaluator](specifications.md)'s existing semantics. Opaque reducers and other missing capabilities produce `unsupported`, with a capability and reason, rather than a pass. Failures report the assertions that did not match, showing expected and actual values for differing properties. Fact and query count mismatches list the actual names. Query identity mismatches identify which parts differ without showing arguments. Identical-looking lines are numbered so mismatches on different rows remain visible even when their keys are withheld. `--verbose` includes full expected and actual snapshots and, for example-based scenarios, effective fixture details when they can be shown without exposing protected values. Values marked `pii` or `secret` are withheld in both formats, even with `--verbose`. Passing output is unchanged.
 
 A projection the reference evaluator cannot execute does not stop unrelated specifications. A specification is `unsupported` if its given, appended, produced or reaction-cascade events reach that projection, or if it supplies, reads, queries or asserts the projection's read model (including an absence assertion). Application-level capability issues still prevent every selected specification from running. `planIssues` lists both application-level and deferred slice-level issues, even when the selected specifications pass.
 

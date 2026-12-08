@@ -62,6 +62,14 @@ enforces. A document that validates is well-formed; only the Screenplay reader
 admits it. Canonical documents omit members that have no value, so the schema does
 not require members inside the application.
 
+## Query row tones in v63
+
+`Query.tones` carries the result field, ordered cases and optional fallback. Each case supplies a label, tone and bound condition; the fallback supplies only the label and tone. Earlier schemas do not accept this member.
+
+## Matching query filters in v61
+
+ESM v61 adds `match` to a query filter. It uses the existing condition shape with `contains` and `startsWith` comparisons joined by `and` or `or`. The filter's `property` is empty; comparisons reference a read-model property and the filter's argument. Match comparisons fold both operands to invariant lower case before comparing ordinally. Existing policy conditions and equality filters are unchanged. See [search filters](queries.md#search-filters).
+
 ## Graph projection ownership in v60
 
 ESM v60 adds an optional `declaringSlice` identity to each graph projection,

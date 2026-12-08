@@ -8,15 +8,17 @@ public class when_responses_and_queries_do_not_match : given.a_model
     void Establish() => File.WriteAllText(Path.Combine(RootPath, "application.play"), given.response_scenarios.Source);
 
     [Theory]
-    [InlineData("Scalar", "response")]
-    [InlineData("Record", "response")]
-    [InlineData("Query", "query results")]
-    void should_report_expected_and_actual_values(string slice, string label)
+    [InlineData("Scalar", "Response")]
+    [InlineData("Record", "greeting")]
+    [InlineData("Query", "ById")]
+    void should_report_expected_and_actual_values(string slice, string name)
     {
         var report = Call("run-specifications", new { specification = $"M.F.{slice}.Wrong" }).GetProperty("result").GetProperty("structuredContent");
         report.GetProperty("outcome").GetString().ShouldEqual("failed");
         var failures = report.GetProperty("page").GetProperty("items")[0].GetProperty("failures").EnumerateArray().Select(value => value.GetString()).ToArray();
-        failures.Single(value => value.StartsWith($"Expected {label}:", StringComparison.Ordinal)).ShouldContain("different");
-        failures.Single(value => value.StartsWith($"Actual {label}:", StringComparison.Ordinal)).ShouldContain("hello");
+        var difference = failures.Single()!;
+        difference.ShouldContain(name);
+        difference.ShouldContain("expected \"different\", actual \"hello\"");
+        difference.ShouldNotContain("SemanticTextValue");
     }
 }

@@ -23,6 +23,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
     readonly Dictionary<string, List<UiField>> _fields = new(StringComparer.Ordinal);
     readonly UiSceneReader _scene = new();
     readonly Dictionary<string, UiExtensionNeed> _extensions = new(StringComparer.Ordinal);
+    ILookup<string, QuerySyntax?> _tableQueries = null!;
     string? _title;
     string? _template;
 
@@ -35,7 +36,9 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
     /// <returns>The screen in the contract.</returns>
     internal UiScreen Read(ScreenSyntax screen)
     {
-        var regions = Regions(screen.Directives.Concat(screen.Contributions.SelectMany(contribution => contribution.Directives)), true);
+        var directives = screen.Directives.Concat(screen.Contributions.SelectMany(contribution => contribution.Directives)).ToArray();
+        _tableQueries = TableQueries(directives).ToLookup(source => source.Target, source => source.Query, StringComparer.Ordinal);
+        var regions = Regions(directives, true);
         _title ??= UiScreenText.FirstTitle(screen.Directives);
         foreach (var outlet in screen.Outlets) _scene.Outlet(outlet, Button);
         var data = _data.Select((entry, position) => entry with { Fields = FieldsOf(_dataTargets[position], entry.ReadModel) }).ToArray();
@@ -56,6 +59,13 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             ? [.. fields.Select(field => mappings.TryGetValue(field.Property, out var path) ? field with { Property = path } : field)]
             : fields;
     }
+
+    static IEnumerable<string> SearchFields(ConditionSyntax condition) => condition switch
+    {
+        ComparisonConditionSyntax comparison => [comparison.Left],
+        LogicalConditionSyntax logical => SearchFields(logical.Left).Concat(SearchFields(logical.Right)),
+        _ => []
+    };
 
     List<UiRegion> Regions(IEnumerable<ScreenDirectiveSyntax> directives, bool top)
     {
@@ -99,10 +109,11 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             case ScreenSectionSyntax section:
                 return Container("section", section.Name, section.Directives);
             case ScreenTableSyntax table:
-                Fields(table.Target, table.Columns.Select(column => new UiField(column.Property, column.Label)));
+                var tone = ToneForTable(table.Target);
+                Fields(table.Target, table.Columns.Select(column => TableField(table.Target, column, tone)));
                 if (table.RowClick is { } row) _navigation.Add(UiScreenText.Navigation(row, "row"));
                 Behaviors(table.Behaviors, ScreenActionSubjectKind.Item);
-                return new("list", []) { Shows = table.Target };
+                return new("list", []) { Shows = table.Target, Search = Search(table.Search), ToneField = tone?.ToneField };
             case ScreenBehaviorSyntax behavior:
                 Behaviors([behavior.Behavior], null);
                 return null;
@@ -125,6 +136,14 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         }
     }
 
+    UiTableSearch? Search(ScreenTableSearchSyntax? search)
+    {
+        if (search is null) return null;
+        if (index.ResolveQuery(declaredAt ?? slice, search.Query) is not { } resolved) return null;
+        var matching = resolved.Query.Filters.FirstOrDefault(filter => filter.Name == search.Parameter)?.Matching;
+        return matching is null ? null : new(resolved.Query.Name, search.Parameter, [.. SearchFields(matching).Distinct(StringComparer.Ordinal)], search.Label);
+    }
+
     UiRegion Container(string kind, string name, IEnumerable<ScreenDirectiveSyntax> directives)
     {
         var before = _actions.Count;
@@ -139,10 +158,10 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
 
     void Data(ScreenDataSyntax data)
     {
-        var found = declaredAt is null ? index.Query(slice, data.Query) : index.Query(declaredAt, data.Query, true);
+        var found = DataQuery(data);
         var operation = found is { } query ? index.Operation(query.Slice, query.Query.Name) : null;
         var readModel = found?.Query.ReturnType.Name ?? data.Type.Name;
-        _data.Add(new(data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])
+        _data.Add(new(found?.Query.Name ?? data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])
         {
             By = data.By,
             Available = [.. data.Available],

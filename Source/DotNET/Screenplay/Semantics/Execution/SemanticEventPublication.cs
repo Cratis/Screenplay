@@ -43,7 +43,7 @@ static class SemanticEventPublication
         ImmutableArray<SemanticFact> history,
         ImmutableArray<SemanticFact> added,
         out ImmutableArray<SemanticFact> published,
-        out string? failure)
+        out SemanticExecutionFailure? failure)
     {
         var results = ImmutableArray.CreateBuilder<SemanticFact>();
         failure = null;
@@ -62,9 +62,9 @@ static class SemanticEventPublication
         {
             if (plan.UnadmittedArtifacts.Contains(projection.Id))
             {
-                failure = SemanticDeferredProjections.FailureFor(projection, history.Concat(added));
-                if (failure is not null)
+                if (SemanticDeferredProjections.FailureFor(projection, history.Concat(added)) is { } deferredFailure)
                 {
+                    failure = new(deferredFailure);
                     return false;
                 }
 
@@ -123,11 +123,11 @@ static class SemanticEventPublication
 
                     try
                     {
-                        validator.Validate(value, property.Type, $"event property '{property.Name}'");
+                        validator.ValidateProperty(value, property, "event");
                     }
                     catch (InvalidSemanticContract exception)
                     {
-                        failure = $"Projection '{projection.Name}' cannot publish '{target.Name}': {exception.Message}";
+                        failure = new($"Projection '{projection.Name}' cannot publish '{target.Name}': {exception.Message}") { Members = exception.Members };
                         return false;
                     }
 

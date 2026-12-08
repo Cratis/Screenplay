@@ -45,6 +45,14 @@ public class and_refusing_bad_outcomes : given.a_reducer
         ReferenceEquals(result.World, world).ShouldBeTrue();
         ((SemanticUnsupported)result).Details.ShouldContain("requirement");
         ((SemanticUnsupported)result).Details.Contains('\u001b').ShouldBeFalse();
+        if (outcome == "type")
+        {
+            var member = ReadModel.Properties.Single().Name;
+            result.Members.Single().ShouldEqual(member);
+            ((SemanticUnsupported)result).Details.ShouldContain($"Read-model property '{member}' expects String");
+            ((SemanticUnsupported)result).Details.ShouldContain("received 42");
+        }
+
         world.Facts.ShouldBeEmpty();
         world.ReadModels.ShouldBeEmpty();
     }

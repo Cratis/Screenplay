@@ -17,7 +17,7 @@ For a query over projected state, start without a `performer`. Attach one when t
 query <Name> => [observable] <ReturnType>[[]] [optional]
   [description "<text>"]
   [by <paramName> <Type> [from <source>]]
-  [filter <paramName> <Type> [optional] [from <source>]]
+  [filter <paramName> <Type> [optional] [from <source>] [matching <Condition>]]
   [scoped to <scope>]
   [authorize <PolicyName> [or <PolicyName>]*]
   [performer
@@ -77,6 +77,34 @@ The marker qualifies only *how* the result arrives: `observable` composes with `
 The result `=> observable optional` means an observable result whose type is named `optional`, not an optional result of a type named `observable`. The leading `observable` is read first. To make that result optional, write `=> observable optional optional`.
 
 A one-shot query returning an optional scalar type named `observable` must keep `query Q => observable?`. This is the one place the `?` spelling remains canonical: replacing it with `optional` changes the meaning. It produces no `PLAY0479`, and quick fixes and document migrations leave it unchanged. Collections (`=> observable[] optional`) and live queries (`=> observable observable optional`) still use the keyword.
+
+## Row tone
+
+Add a `tone` block to compute status words and row emphasis on the server:
+
+```screenplay
+query ListOpenInvoices => observable InvoiceSummary[]
+  tone dueState
+    danger "Overdue" when dueDate < today
+    warning "Due today" when dueDate < today + 1 days
+    otherwise success "Not due"
+```
+
+The first matching case wins. Each result row gets `dueState` (the words) and `dueStateTone` (`success`, `warning` or `danger`). Neither field is stored in the read model. Use quoted literal text for the words; ESM v63 rejects localized references (PLAY1186). If no case matches and there is no `otherwise`, both fields are null. OpenAPI describes both fields as nullable and does not require them. Place `otherwise` last.
+
+There is at most one `tone` block because Scene accepts one row `toneField`. A label can repeat only with the same tone because Scene's icon lookup is keyed by the displayed text. Both violations report PLAY1184. A future renderer contract can widen these limits additively.
+
+Compare scalar row fields to literals, combining comparisons with `and` or `or`. Null or missing values do not match except with `== null`. A scalar `Date` field can also be compared to `today` or `today ± N days`. `now`, `date of`, timestamps with clock operands and non-day offsets are not admitted (PLAY0268, #1229). This does not admit clock operands in query filters, keys, or screen actions.
+
+`today` means today in the application's configured `time zone`, or UTC when none is declared. A snapshot query evaluates once per call; an observable query re-evaluates on data changes and at the next local date change. An Arc host uses `IClockBoundaries.Begin` and `ReevaluateAtBoundaries` with `LocalDateChanges.NextLocalDateChange`. The specification runner uses `given clock` and, when supplied, `given time zone`. The browser never computes these values.
+
+| Query and Scene tone | Components theme |
+| --- | --- |
+| `success` | positive |
+| `warning` | caution |
+| `danger` | critical |
+
+Show `column dueState` in the query's [table](screens.md). The words and icon provide a cue beyond row colour. A table that shares a row type across multiple queries on the same screen does not receive a row tint unless the table target identifies one query. Query tones require ESM v63; models without them keep their previous version and bytes.
 
 ## What the caller sees
 
@@ -152,6 +180,19 @@ In ESM v14 each supplied filter matches the read-model property with the same na
 `by` and every supplied filter combine with AND. An instance missing the filtered property does not match. A required filter must be supplied; an optional filter may be omitted and then does not narrow. Supplied `null` is refused, even for an optional filter. `T optional` is the canonical spelling; `T?` is legacy.
 
 Query specifications name `by` and filters in their arguments. Unknown, repeated or missing required arguments report `PLAY0468`. Collection rows compare without regard to order, matched by read model and instance key, with exact row count. See [Query results](specifications.md#query-results).
+
+### Search filters
+
+Use `matching` to search one or more text properties with one query argument. For example, the [Invoicing sample](../../Samples/Invoicing/invoicing.play) searches a list by invoice number:
+
+```screenplay
+query ListInvoices => observable InvoiceListReadModel[]
+  filter search String optional matching invoiceNumber contains search
+```
+
+Each comparison has a read-model property on the left and this filter's name on the right. Both must be scalar `String` or concepts based on `String`. Use `contains` or `starts with`, and combine comparisons with `and`, `or`, or parentheses. A property that is absent or null does not match. The evaluator lowercases each Unicode code point independently before ordinal comparison. The mapping is invariant: it does not expand characters or use locale rules, and it leaves `İ` unchanged. Plain equality filters and policy conditions remain case-sensitive.
+
+Omit the optional argument or pass `""` to leave the rows unfiltered. A supplied `null` is refused, and the query does not trim whitespace. Matching filters combine with `by` and other filters with AND. Matching requires a declarative read-model collection query. It is not admitted with `from`, on single-result queries, or on graph or performer queries (`PLAY0268`). A query using `matching` selects ESM v61. See [table search](screens.md#table-search) for wiring a table input to the argument.
 
 ## Examples
 

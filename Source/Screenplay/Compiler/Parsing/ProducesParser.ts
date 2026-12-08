@@ -14,6 +14,7 @@ import { ProducesSyntax } from '../Syntax/Reactions';
 import { pattern } from '../Text/patterns';
 import { parseTag } from './DeclarationParsers';
 import { EventMetadataParser } from './EventMetadataParser';
+import { parseClockOperand } from './ClockOperandParser';
 import { parseMappingSource } from './ExpressionParser';
 import { firstWord, unescapeIdentifier } from './LineText';
 import { ParserContext } from './ParserContext';
@@ -161,7 +162,7 @@ export function parseProduces(context: ParserContext, header: SourceLine, inComm
             }
             mappings.push(match === null
                 ? { kind: 'PropertyMappingSyntax', property: property!.name, source: parseStructuredValue(context, line, marker), location }
-                : { kind: 'PropertyMappingSyntax', property: property?.name ?? unescapeIdentifier(match[1]), source: parseMappingSource(match[2], { ...location, column: line.indent + line.content.length - match[2].length + 1 }, context), location });
+                : { kind: 'PropertyMappingSyntax', property: property?.name ?? unescapeIdentifier(match[1]), source: parseProductionMappingSource(context, line, match[2], inCommand), location });
         } else if (inline === null || !metadata.tryParse(context, line)) {
             context.error(DiagnosticCodes.InvalidPropertyMapping, `Invalid ${inline === null ? '' : 'inline '}property mapping '${line.content}' - expected '<property>${inline === null ? '' : ' <Type>'} = <source>'`, location, diagnosticText('text', line.content));
         }
@@ -171,4 +172,17 @@ export function parseProduces(context: ParserContext, header: SourceLine, inComm
         kind: 'ProducesSyntax', when, event: name, stream, targetLocation: { ...locationOf(parent), column: targetColumn }, inlineOperation: null, mappings, for: target, tags: inline === null ? tags : [], location: locationOf(header),
         inlineEvent: inline === null ? null : { kind: 'EventSyntax', name, properties, tags, generation: 1, hasGenerationMarker: false, ...metadata.value, location: locationOf(header) },
     };
+}
+
+function parseProductionMappingSource(context: ParserContext, line: SourceLine, text: string, inCommand: boolean): ExpressionSyntax {
+    const location = locationOf(line);
+    if (inCommand && /^(?:today|now|date)\b/.test(text)) {
+        const tokens = text.trim().split(/\s+/);
+        const operand = parseClockOperand(context, tokens, 0, location);
+        if (operand?.expression != null) {
+            if (operand.position === tokens.length) return operand.expression;
+            context.error(DiagnosticCodes.InvalidPropertyMapping, `Invalid property mapping source '${text}'`, location, diagnosticText('text', text));
+        }
+    }
+    return parseMappingSource(text, { ...location, column: line.indent + line.content.length - text.length + 1 }, context);
 }

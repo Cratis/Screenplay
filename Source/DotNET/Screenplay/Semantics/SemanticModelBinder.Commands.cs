@@ -255,6 +255,8 @@ public sealed partial class SemanticModelBinder
                 {
                     ContextExpressionSyntax context => BindOccurrence(context, target.Type),
                     IdentityExpressionSyntax identity => BindOccurrence(identity, target.Type),
+                    ClockOffsetExpressionSyntax or DateOfExpressionSyntax => BindClockMapping(mapping, commandProperties, target),
+                    PathExpressionSyntax clockPath when IsBareClock(clockPath, commandProperties) => BindClockMapping(mapping, commandProperties, target),
                     _ => BindExpression(mapping.Source, commandProperties, SemanticExpressionRootKind.Command, "produced event mapping", allowReadPaths: true)
                 };
                 if (source is not null)
@@ -292,7 +294,18 @@ public sealed partial class SemanticModelBinder
             };
             if (kind == SemanticEventContextValueKind.Unknown)
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"{authored} has no scalar counterpart on Chronicle EventContext (tenant is not namespace; causation, roles and claims are collections or unbounded).", location);
+                if (path.StartsWith("occurred ", StringComparison.Ordinal))
+                {
+                    AddError(Diagnostic.Error(
+                        DiagnosticCodes.UnsupportedSemanticSyntax,
+                        "Date arithmetic on $context.occurred is not supported; map 'occurredAt = $context.occurred' for a DateTime target, use 'dueDate = today + 14 days' for a clock-relative date, or take the value as a command property.",
+                        location) with { Guidance = new("occurredAt = $context.occurred", null) });
+                }
+                else
+                {
+                    Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"{authored} has no scalar counterpart on Chronicle EventContext (tenant is not namespace; causation, roles and claims are collections or unbounded).", location);
+                }
+
                 return null;
             }
 

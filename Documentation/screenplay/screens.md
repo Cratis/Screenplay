@@ -11,6 +11,8 @@ Start with a query and the commands the user needs. Add a template when you need
 
 To build the user interface on a stack that does not read Scene, export the [UI contract](ui-contract.md): every screen's data, actions, navigation and layout as stack-neutral JSON. The same members can be [admitted to the executable model](ui-contract.md#screens-in-the-executable-model) as ESM v42, keyed to the identities of the queries, commands and screens they reference.
 
+[Query row tones](queries.md#row-tone) add status words to query results. Show the words with `column <name>` to get a status cell and the query-supplied row tint. Omitting the words reports PLAY1185. The optional `toneField` in `screenplay-ui/1` points to `<name>Tone`; the status field carries `kind: status` and its words-to-tone map. No clock or guard runs in the browser.
+
 ## The structure a screen fills
 
 A template gives screens a shared structure. It declares named slots, such as `sidebar` and `main`, and each screen supplies the content for those slots. Declare the [screen template or dialog template](templates.md) on the module:
@@ -163,11 +165,27 @@ Widgets:
 | Widget | Contents |
 | --- | --- |
 | `table <name>` | `column <property> [label "<text>"]` rows and `on row-click navigate to <Screen> [by <param>]` |
+| `search sets <Query>.<filter> [label <text>]` | Inside a `table`, sends search text to a [matching filter](queries.md#search-filters) of the query supplying its rows. Declare at most one. |
 | `summary <ReadModel>` | `field <property> label "<text>"` rows |
 | `title "<text>"` | A section title |
 | `toolbar <name>` | `item` actions, navigation entries and dialog entries with labels, icons, parameters and presentation hints, and `button` lines that invoke a State Change slice - see [Toolbar buttons](#toolbar-buttons) |
 | `outlet <name> inherits\|extends\|overrides` | Changes an [outlet](outlets.md) the screen's template declares |
 | `component <Package.Component> <name>` | A package component instance with typed bindings, literal properties, presentation hints, outputs and recursive slots (`slot <name>`) |
+
+### Table search
+
+To search the full list before paging, bind the search box to the query that supplies the table. For example:
+
+```screenplay
+screen Books
+  data Book[] via query SearchBooks
+  table Book
+    search sets SearchBooks.search label "Search books"
+    column title
+    column author
+```
+
+`SearchBooks` must declare `search` as a [matching filter](queries.md#search-filters). Give the optional label as quoted text or as a `$strings.<key>` reference, just like a column label.
 
 ## Toolbar buttons
 

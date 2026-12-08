@@ -38,7 +38,7 @@ internal sealed partial class SemanticReactionLoop
         }
         catch (InvalidSemanticContract exception)
         {
-            return new SemanticUnsupported(World, SemanticExecutionCapability.Reaction, $"Reaction '{reaction.Name}' body (requirement {trigger.RequirementId}): {SemanticRuleBodyExecution.Sanitize(exception.Message)}");
+            return new SemanticUnsupported(World, SemanticExecutionCapability.Reaction, $"Reaction '{reaction.Name}' body (requirement {trigger.RequirementId}): {SemanticRuleBodyExecution.Sanitize(exception.Message)}") { Members = exception.Members };
         }
     }
 

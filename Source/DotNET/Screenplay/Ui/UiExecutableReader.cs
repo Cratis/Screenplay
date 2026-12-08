@@ -56,11 +56,22 @@ sealed class UiExecutableReader
         return new(UiContract.Version, _model.Application.Name, screens) { ModelRevision = _model.Revision.ToString() };
     }
 
-    static UiRegion Region(SemanticScreenRegion region) =>
-        new(region.Kind, [.. region.Regions.Select(Region)])
+    static UiField Field(string property, string? label, SemanticQueryTone? tone)
+    {
+        var field = new UiField(property, label);
+        if (tone is null || tone.Field != property) return field;
+        var tones = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var @case in tone.Cases) tones.TryAdd(@case.Outcome.Label, @case.Outcome.Tone);
+        if (tone.Otherwise is { } fallback) tones.TryAdd(fallback.Label, fallback.Tone);
+        return field with { Kind = "status", Tones = tones };
+    }
+
+    UiRegion Region(SemanticScreenRegion region, ILookup<string, SemanticId> sources) =>
+        new(region.Kind, [.. region.Regions.Select(child => Region(child, sources))])
         {
             Name = region.Name,
             Shows = region.Shows,
+            ToneField = region.Kind == "list" && region.Shows is { } shown ? ToneForTable(sources[shown]) : null,
             Title = region.Title,
             Actions = [.. region.Actions]
         };
@@ -69,7 +80,7 @@ sealed class UiExecutableReader
     UiScreen Adopted(string slice, SemanticId sliceId, SemanticScreenAdoption adoption)
     {
         var screen = _screens[adoption.Screen];
-        var contract = Screen(slice, sliceId, screen);
+        var contract = Screen(slice, sliceId, screen, adoption);
         var provided = adoption.Provisions.Select(provision => Provided(screen, provision));
         return contract with { Data = [.. contract.Data, .. provided] };
     }
@@ -80,7 +91,7 @@ sealed class UiExecutableReader
         var query = _queries[provision.Query];
         var operation = _operations.GetValueOrDefault(query.Id);
         var paths = provision.Fields.ToDictionary(field => field.Field, field => field.Path, StringComparer.Ordinal);
-        return new(query.Name, _readModels[query.ReadModel].Name, query.Cardinality == SemanticQueryCardinality.Many, [.. need.Fields.Select(field => new UiField(paths.GetValueOrDefault(field.Property, field.Property), field.Label))])
+        return new(query.Name, _readModels[query.ReadModel].Name, query.Cardinality == SemanticQueryCardinality.Many, [.. need.Fields.Select(field => Field(paths.GetValueOrDefault(field.Property, field.Property), field.Label, query.Tones))])
         {
             By = provision.By,
             QueryId = query.Id.ToString(),
@@ -89,21 +100,32 @@ sealed class UiExecutableReader
         };
     }
 
-    UiScreen Screen(string slice, SemanticId sliceId, SemanticScreen screen) =>
-        new(
+    UiScreen Screen(string slice, SemanticId sliceId, SemanticScreen screen, SemanticScreenAdoption? adoption = null)
+    {
+        var sources = screen.Data.Select(data => (Target: _readModels[_queries[data.Query].ReadModel].Name, data.Query))
+            .Concat(adoption?.Provisions.Select(provision => (Target: provision.Need, provision.Query)) ?? [])
+            .ToLookup(source => source.Target, source => source.Query, StringComparer.Ordinal);
+        return new(
             screen.Name,
             slice,
             screen.Title,
             [.. screen.Data.Select(Data)],
             [.. screen.Actions.Select(Action)],
             [.. screen.Navigation.Select(navigation => new UiNavigation(_screens[navigation.Screen].Name, navigation.Trigger) { By = navigation.By, Opens = navigation.Opens })],
-            new([.. screen.Layout.Fits], [.. screen.Layout.Regions.Select(Region)]))
+            new([.. screen.Layout.Fits], [.. screen.Layout.Regions.Select(region => Region(region, sources))]))
         {
             SliceId = sliceId.ToString(),
             Description = screen.Description,
             Extensions = screen.Extensions.IsDefaultOrEmpty ? null : [.. screen.Extensions.Select(extension => new UiExtensionNeed(SystemName(extension.System), extension.Reference))],
             Scene = screen.Components.IsDefaultOrEmpty ? null : new([], [.. screen.Components.Select(component => ExtensionComponent(screen, component))], [], [])
         };
+    }
+
+    string? ToneForTable(IEnumerable<SemanticId> sources)
+    {
+        var queries = sources.Distinct().Take(2).ToArray();
+        return queries.Length == 1 ? _queries[queries[0]].Tones?.ToneField : null;
+    }
 
     UiSceneComponent ExtensionComponent(SemanticScreen screen, SemanticScreenComponent component)
     {
@@ -126,7 +148,7 @@ sealed class UiExecutableReader
     {
         var query = _queries[data.Query];
         var operation = _operations.GetValueOrDefault(query.Id);
-        return new(query.Name, _readModels[query.ReadModel].Name, query.Cardinality == SemanticQueryCardinality.Many, [.. data.Fields.Select(field => new UiField(field.Property, field.Label))])
+        return new(query.Name, _readModels[query.ReadModel].Name, query.Cardinality == SemanticQueryCardinality.Many, [.. data.Fields.Select(field => Field(field.Property, field.Label, query.Tones))])
         {
             By = data.By,
             QueryId = query.Id.ToString(),

@@ -29,6 +29,7 @@ public static partial class SemanticModelCanonicalJson
         [SemanticExpressionKind.Value] = "value",
         [SemanticExpressionKind.Resolved] = "resolved",
         [SemanticExpressionKind.EventContext] = "eventContext",
+        [SemanticExpressionKind.Clock] = "clock",
         [SemanticExpressionKind.Refusal] = "refusal",
         [SemanticExpressionKind.ReadPath] = "readPath",
         [SemanticExpressionKind.InvocationValue] = "invocationValue",
@@ -119,6 +120,10 @@ public static partial class SemanticModelCanonicalJson
         SemanticApplication application)
     {
         RefuseUnpublishedClock(application, semanticVersion);
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V63) && EsmSchemaV63Support.UsesQueryTones(application))
+            throw new InvalidSemanticContract("Query tones require ESM v63 or later.");
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V62) && SemanticClockUsage.UsesMappings(application))
+            throw new InvalidSemanticContract("Clock mappings require ESM v62 or later.");
         try
         {
             var buffer = new ArrayBufferWriter<byte>();
@@ -576,6 +581,7 @@ public static partial class SemanticModelCanonicalJson
             WriteAuthorization(writer, query.Narrowing);
         }
         WriteAvailable(writer, query.Available, version);
+        if (query.Tones is { } tone) WriteQueryTones(writer, tone);
         writer.WriteEndObject();
     }
 
@@ -592,6 +598,11 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteStartObject();
         WriteQueryParameter(writer, filter.Id, filter.Name, filter.Type);
         writer.WriteString("property", filter.Property.ToString());
+        if (filter.Match is { } match)
+        {
+            writer.WritePropertyName("match");
+            WriteCondition(writer, match);
+        }
         writer.WriteEndObject();
     }
 
@@ -792,6 +803,11 @@ public static partial class SemanticModelCanonicalJson
             case SemanticValueExpression value:
                 writer.WritePropertyName("value");
                 WriteValue(writer, value.Value);
+                break;
+            case SemanticClockExpression clock:
+                WriteClockOperand(writer, clock.Operand);
+                writer.WritePropertyName("type");
+                WriteTypeReference(writer, clock.Type);
                 break;
             case SemanticEventContextExpression context:
                 writer.WriteString("contextValue", ContextValue(context.Value));

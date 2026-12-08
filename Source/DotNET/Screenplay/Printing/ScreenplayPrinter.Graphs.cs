@@ -43,7 +43,7 @@ public partial class ScreenplayPrinter
         {
             WriteDescription(writer, query.Description, query);
             if (query.By is not null) writer.Line($"by {ScreenplaySyntaxText.QueryParameter(query.By)}", query.By);
-            foreach (var filter in query.Filters) writer.Line($"filter {ScreenplaySyntaxText.QueryParameter(filter)}", filter);
+            foreach (var filter in query.Filters) writer.Line($"filter {ScreenplaySyntaxText.QueryFilter(filter)}", filter);
             if (query.Authorize is not null) WriteAuthorize(writer, query.Authorize);
             foreach (var match in query.Matches) writer.Line($"{(match.IsOptional ? "optional match" : "match")} {Pattern(match)}", match);
             if (query.Conditions.Any())

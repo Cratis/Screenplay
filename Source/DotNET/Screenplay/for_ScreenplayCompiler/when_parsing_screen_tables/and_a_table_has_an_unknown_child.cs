@@ -29,6 +29,6 @@ public class and_a_table_has_an_unknown_child : given.a_compiler
     }
 
     [Fact] void should_report_one_unknown_table_directive() => _unknown.Length.ShouldEqual(1);
-    [Fact] void should_report_the_unexpected_child() => _unknown[0].Message.ShouldEqual("Unexpected 'sparkle' in table - expected 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'");
+    [Fact] void should_report_the_unexpected_child() => _unknown[0].Message.ShouldEqual("Unexpected 'sparkle' in table - expected 'search sets ...', 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'");
     [Fact] void should_still_read_the_following_column() => _table.Columns.Single().Property.ShouldEqual("name");
 }

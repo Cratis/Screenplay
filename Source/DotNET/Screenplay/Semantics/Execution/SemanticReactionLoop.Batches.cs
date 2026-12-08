@@ -63,12 +63,12 @@ internal sealed partial class SemanticReactionLoop
 
         if (!SemanticEvaluator.TryProject(plan, World.Facts, new SemanticEvaluator.ProjectionState(World.ReadModels, World.PendingChildren), facts, out var state, out var failure, SemanticReducerBodyExecution.For(evaluator), SemanticReducerBodyExecution.TokenFor(evaluator)))
         {
-            return new SemanticUnsupported(World, SemanticExecutionCapability.Projection, failure!);
+            return failure!.Unsupported(World, SemanticExecutionCapability.Projection);
         }
 
         if (!SemanticEventPublication.TryPublish(plan, World.Facts, facts, out var publications, out var publicationFailure))
         {
-            return new SemanticUnsupported(World, SemanticExecutionCapability.Projection, publicationFailure!);
+            return publicationFailure!.Unsupported(World, SemanticExecutionCapability.Projection);
         }
 
         // Publications follow all primary facts, as in the command collection contract. They are

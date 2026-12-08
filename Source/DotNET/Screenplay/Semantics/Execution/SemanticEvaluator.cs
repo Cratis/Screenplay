@@ -154,14 +154,14 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
 
             if (!TryProject(plan, world.Facts, new ProjectionState(world.ReadModels, world.PendingChildren), facts, out var state, out var failure, ReducerBodies, CancellationToken.None))
             {
-                return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, failure!);
+                return failure!.Unsupported(world, SemanticExecutionCapability.Projection);
             }
 
             return new SemanticAccepted(world.Commit(facts, state.ReadModels, state.PendingChildren), facts, []);
         }
         catch (InvalidSemanticContract exception)
         {
-            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(world);
         }
     }
 
@@ -195,12 +195,12 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
 
         if (!TryProject(plan, world.Facts, new ProjectionState(world.ReadModels, world.PendingChildren), facts, out var state, out var failure, reducers, cancellationToken))
         {
-            return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, failure!);
+            return failure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
         if (!SemanticEventPublication.TryPublish(plan, world.Facts, facts, out var publications, out var publicationFailure))
         {
-            return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, publicationFailure!);
+            return publicationFailure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
         facts = facts.AddRange(publications);
@@ -243,6 +243,8 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         SemanticPolicyBodyExecution? policies = null,
         string? tenant = null,
         DateTimeOffset? occurred = null,
+        string? configuredTimeZone = null,
+        string? scenarioTimeZone = null,
         CancellationToken cancellationToken = default)
     {
         if (queries.IsDefault)
@@ -250,7 +252,7 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
             return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "Execution request query collection cannot be default.");
         }
 
-        var run = new SemanticQueryRun(plan, original, tentative, caller, reducers, policies ?? SemanticPolicyBodyExecution.None, tenant, occurred, cancellationToken);
+        var run = new SemanticQueryRun(plan, original, tentative, caller, reducers, policies ?? SemanticPolicyBodyExecution.None, tenant, occurred, configuredTimeZone, scenarioTimeZone, cancellationToken);
         var queryResults = ImmutableArray.CreateBuilder<SemanticQueryResult>();
         foreach (var queryRequest in queries)
         {
@@ -270,8 +272,10 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         SemanticExpressionRootKind expectedRoot,
         Dictionary<SemanticId, SemanticValue> values,
         SemanticCommandOccurrence? occurrence = null,
-        SemanticFact? cause = null) => expression switch
+        SemanticFact? cause = null,
+        SemanticClockContext? clock = null) => expression switch
         {
+            SemanticClockExpression expressionClock when clock is not null => clock.Value(expressionClock.Operand),
             SemanticEventContextExpression { Value: SemanticEventContextValueKind.EventSourceIdentity } when expectedRoot == SemanticExpressionRootKind.Event && cause is not null => cause.Destination,
             SemanticEventContextExpression context when occurrence is not null => context.Value switch
             {
@@ -334,6 +338,6 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
             return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, "A read-only request cannot carry command values or allocated identities.");
         }
 
-        return ExecuteQueries(plan, world, world, [], request.Queries, request.Caller, ReducerBodies, PolicyBodies, request.Tenant, request.Occurrence?.Occurred, cancellationToken);
+        return ExecuteQueries(plan, world, world, [], request.Queries, request.Caller, ReducerBodies, PolicyBodies, request.Tenant, request.Occurrence?.Occurred, request.ConfiguredTimeZone, request.ScenarioTimeZone, cancellationToken);
     }
 }

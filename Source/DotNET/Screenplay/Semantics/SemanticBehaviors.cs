@@ -546,6 +546,9 @@ public sealed record SemanticKeyedQuery(
     /// Gets the policy that narrows the rows of a collection result (ESM v47), <see langword="null"/> when every row is returned.
     /// </summary>
     public SemanticPolicyReference? Narrowing { get; init; }
+
+    /// <summary>Gets the optional server-computed row status (ESM v63).</summary>
+    public SemanticQueryTone? Tones { get; init; }
 }
 
 /// <summary>
@@ -557,10 +560,16 @@ public sealed record SemanticKeyedQuery(
 public sealed record SemanticReadModelQueryArgument(SemanticId Id, string Name, SemanticTypeReference Type);
 
 /// <summary>
-/// Represents a caller-supplied equality filter on a collection query.
+/// Represents a caller-supplied filter on a collection query.
 /// </summary>
 /// <param name="Id">The stable argument identity.</param>
-/// <param name="Name">The same-named read-model property.</param>
+/// <param name="Name">The filter argument name.</param>
 /// <param name="Type">The scalar type; optional means the caller may omit the filter.</param>
-/// <param name="Property">The read-model property identity.</param>
-public sealed record SemanticQueryFilter(SemanticId Id, string Name, SemanticTypeReference Type, SemanticId Property);
+/// <param name="Property">The same-named read-model property identity for equality filters; unset for matching filters.</param>
+public sealed record SemanticQueryFilter(SemanticId Id, string Name, SemanticTypeReference Type, SemanticId Property)
+{
+    /// <summary>
+    /// Gets the optional text matching condition used instead of equality to <see cref="Property"/>.
+    /// </summary>
+    public SemanticCondition? Match { get; init; }
+}

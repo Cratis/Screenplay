@@ -6,7 +6,7 @@ import { parsePlainScreenAction } from './ScreenActionParser';
 import {
     ComponentExposedValueSyntax, ComponentSlotSyntax, ComponentPropertySyntax, PresentationValueSyntax,
     ScreenActionSyntax, ScreenGuardedActionSyntax, ScreenCodeSyntax, ScreenColumnSyntax, ScreenComponentSyntax, ScreenDataSyntax, ScreenDirectiveSyntax, ScreenFieldSyntax, ScreenNeedSyntax,
-    ScreenNavigateSyntax, ScreenNavigationParameterSyntax, ScreenSectionSyntax, ScreenSlotSyntax, ScreenSummarySyntax, ScreenSyntax, ScreenTableSyntax,
+    ScreenNavigateSyntax, ScreenNavigationParameterSyntax, ScreenSectionSyntax, ScreenSlotSyntax, ScreenSummarySyntax, ScreenSyntax, ScreenTableSearchSyntax, ScreenTableSyntax,
     ScreenTemplateReferenceSyntax, ScreenTitleSyntax, ScreenToolbarSyntax, ScreenFit, ScreenShowSyntax, HookOpening, ScreenActionSubjectKind, ToolbarButtonSyntax, ToolbarEmphasis, ToolbarItemKind, ToolbarItemSyntax,
 } from '../Syntax/Screens';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
@@ -77,6 +77,7 @@ const fitRoles: Record<string, ScreenFit> = { dialog: 'Dialog', drawer: 'Drawer'
 const toolbarSlicePath = pattern('^[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*$');
 const slot = pattern('^[a-z_]\\w*$');
 const title = pattern(`^title\\s+${operand}$`);
+const tableSearch = pattern(`^search\\s+sets\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)\\.([a-z_]\\w*)(?:\\s+label\\s+${operand})?$`);
 const column = pattern(`^column\\s+([\\w.]+)(?:\\s+label\\s+${operand})?$`);
 const rowClick = pattern('^on\\s+row-click\\s+(navigate\\s+to\\s+.+)$');
 const field = pattern(`^field\\s+([\\w.]+)\\s+label\\s+${operand}$`);
@@ -362,8 +363,21 @@ function parseTable(context: ParserContext, line: SourceLine): ScreenTableSyntax
     const behaviors: BehaviorSyntax[] = [];
     const usedBehaviors: UsesBehaviorSyntax[] = [];
     let click: ScreenNavigateSyntax | null = null;
+    let search: ScreenTableSearchSyntax | undefined;
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
+        if (firstWord(child.content) === 'search') {
+            const binding = tableSearch.exec(child.content);
+            if (search !== undefined) {
+                context.error(DiagnosticCodes.DuplicateTableSearch, "A table declares at most one 'search' binding", locationOf(child));
+            } else if (binding === null) {
+                context.error(DiagnosticCodes.UnknownTableDirective, 'Expected \'search sets <Query>.<filter> [label "<text>" or $strings.<key>]\'', locationOf(child));
+            } else {
+                const labelled = binding[3] !== undefined || binding[4] !== undefined;
+                search = { kind: 'ScreenTableSearchSyntax', query: binding[1], parameter: binding[2], label: labelled ? operandText(binding, 3) : null, location: locationOf(child) };
+            }
+            continue;
+        }
         const columnMatch = column.exec(child.content);
         const clickMatch = rowClick.exec(child.content);
         if (columnMatch !== null) {
@@ -376,10 +390,10 @@ function parseTable(context: ParserContext, line: SourceLine): ScreenTableSyntax
         } else if (isInteraction(child)) {
             usedBehaviors.push(parseUsesBehavior(context, child));
         } else {
-            context.error(DiagnosticCodes.UnknownTableDirective, `Unexpected '${child.content}' in table - expected 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'`, locationOf(child));
+            context.error(DiagnosticCodes.UnknownTableDirective, `Unexpected '${child.content}' in table - expected 'search sets ...', 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'`, locationOf(child));
         }
     }
-    return { kind: 'ScreenTableSyntax', target, columns, rowClick: click, ...interactionAttachments(behaviors, usedBehaviors), location: locationOf(line) };
+    return { kind: 'ScreenTableSyntax', target, columns, rowClick: click, ...(search === undefined ? {} : { search }), ...interactionAttachments(behaviors, usedBehaviors), location: locationOf(line) };
 }
 
 function parseSummary(context: ParserContext, line: SourceLine): ScreenSummarySyntax {

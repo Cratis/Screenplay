@@ -14,7 +14,7 @@ internal sealed partial class SemanticCommandExecution
         var result = handlers.Handle(plan, command, CreateContext(), cancellationToken);
         var outcome = SemanticHandlerResultValidation.Validate(plan, command, _commandValues, result);
         if (outcome.Unavailable is { } unavailable) return HandlerUnsupported(requirement, unavailable);
-        if (outcome.Violation is { } violation) return HandlerUnsupported(requirement, violation.Describe());
+        if (outcome.Violation is { } violation) return HandlerUnsupported(requirement, violation.Describe()) with { Members = violation.Members };
         foreach (var item in outcome.Items)
         {
             if (Produce(item.Entry, ((SemanticCompositeValue)item.Payload).Properties, item.Destination) is { } refusal) return refusal;

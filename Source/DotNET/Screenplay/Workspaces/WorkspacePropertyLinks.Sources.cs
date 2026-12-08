@@ -63,6 +63,8 @@ internal sealed partial class WorkspacePropertyLinks
         {
             return Members(reaction.Triggers.Select(clause => clause.Source).OfType<NamedTriggerSourceSyntax>().SelectMany(source => Resolve(source.Name, ["Event"], use)), path);
         }
+        if (owner?.Syntax is QuerySyntax query && use.Node is ComparisonConditionSyntax && Parents(use).Any(parent => parent.Node is QueryParameterSyntax { Matching: not null } or QueryToneCaseSyntax))
+            return Members(ResolveAtOwner(query.ReturnType.Name, ["ReadModel"], owner, use.Location), path);
         if (owner?.Syntax is ScreenSyntax) return ScreenSourceMembers(use, path);
         if (owner?.Syntax is not PolicySyntax) return [];
         var callers = PolicyCallers(owner);

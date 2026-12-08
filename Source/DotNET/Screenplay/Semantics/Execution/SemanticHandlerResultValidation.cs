@@ -28,18 +28,18 @@ internal static class SemanticHandlerResultValidation
         for (var index = 0; index < result.Items.Length; index++)
         {
             var (item, reason) = ValidateItem(plan, validator, command, commandValues, result.Items[index]);
-            if (reason is not null) return Refuse(index, reason);
+            if (reason is not null) return new([], null, new(index, reason.Details) { Members = reason.Members });
             items.Add(item!);
         }
         return new(items.ToImmutable(), null, null);
     }
 
-    static (SemanticHandlerResultItem? Item, string? Reason) ValidateItem(SemanticExecutionPlan plan, SemanticValueValidator validator, SemanticCommand command, IReadOnlyDictionary<SemanticId, SemanticValue> commandValues, SemanticCommandBodyItem item)
+    static (SemanticHandlerResultItem? Item, SemanticExecutionFailure? Reason) ValidateItem(SemanticExecutionPlan plan, SemanticValueValidator validator, SemanticCommand command, IReadOnlyDictionary<SemanticId, SemanticValue> commandValues, SemanticCommandBodyItem item)
     {
-        if (item is null) return (null, "handler returned a null item");
+        if (item is null) return (null, new("handler returned a null item"));
         var entry = command.Handler!.PossibleEvents.SingleOrDefault(entry => entry.EventContract == item.EventContract);
-        if (entry is null) return (null, $"event {item.EventContract} is not a possible event");
-        if (DestinationViolation(entry, item, commandValues) is { } reason) return (null, reason);
+        if (entry is null) return (null, new($"event {item.EventContract} is not a possible event"));
+        if (DestinationViolation(entry, item, commandValues) is { } reason) return (null, new(reason));
         try
         {
             var values = SemanticCommandPayloads.ValidateEvent(validator, plan.Events[entry.EventContract], item.Payload, "handler");
@@ -48,7 +48,7 @@ internal static class SemanticHandlerResultValidation
         }
         catch (InvalidSemanticContract exception)
         {
-            return (null, exception.Message);
+            return (null, SemanticExecutionFailure.From(exception));
         }
     }
 

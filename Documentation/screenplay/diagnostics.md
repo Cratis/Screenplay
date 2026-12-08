@@ -9,6 +9,76 @@ Every problem the compiler finds is reported as a **diagnostic**: a severity, a 
 
 A message is written for a person and gets reworded whenever a clearer wording is found. A **code never changes**. So a code is what you match on, suppress on, and group by - anything reading the message text breaks the next time the message is improved.
 
+## Valid forms
+
+Some diagnostics include a form you can adapt to your declarations, an explanatory hint, or both. The examples below are excerpts: names such as `LoanView` and `LoanId` refer to declarations in the surrounding model. When a diagnostic says “did you mean”, the editors can offer the type replacement as a quick fix.
+
+### PLAY0101
+
+```play
+name = "Ada Lovelace"
+quantity = 3
+```
+
+### PLAY0104
+
+```play
+data LoanView[] via query ListLoans
+data LoanView via query GetLoan by loanId
+```
+
+### PLAY0141
+
+```play
+name not empty message "Name is required"
+quantity > 0 message "Quantity must be positive"
+```
+
+### PLAY0158
+
+When `message` is written on the same line as a `require` condition, move it into the body:
+
+```play
+require quantity > 0
+  message "Quantity must be positive"
+```
+
+### PLAY0268
+
+This code covers several constructs the executable model cannot run. Some diagnostics name a supported alternative. For example, arithmetic on `$context.occurred` in an event mapping is not supported; map `occurredAt = $context.occurred` directly to a `DateTime` field instead.
+
+### PLAY0273
+
+An unsupported read-model member type may suggest a primitive. For example, replace `Boolean` with `Bool`:
+
+```play
+returned Bool
+```
+
+Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with `concept <Name> : <Primitive>` or a top-level `type`.
+
+### PLAY0351
+
+```play
+then readmodel LoanView
+  loanId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+```
+
+### PLAY0483
+
+```play
+loanId LoanId generated identifier
+```
+
+A generated property needs a Uuid concept or a concept with a `generate` strategy; take dates and computed values as command properties.
+
+### PLAY0523
+
+```play
+example AdaLoan : LendBook
+  name = "Ada Lovelace"
+```
+
 ## Action subject diagnostics
 
 Decision 0110 adds the following catalog entries:
@@ -275,6 +345,9 @@ For `PLAY0268`, `subject` is attached by the binder after it finishes, from sour
 | `PLAY0810` | `argument` | text | no | The context-sourced argument that cannot be supplied to the performer. | — |
 | `PLAY1167` | `count` | text | no | The number of distinct resolved exposed operations, in decimal. | — |
 | `PLAY1167` | `recommendedMaximum` | text | no | The recommended maximum number of exposed operations, in decimal. | — |
+| `PLAY1181` | `property` | text | no | The mapped event property. | — |
+| `PLAY1181` | `clock` | text | no | The authored clock form. | — |
+| `PLAY1181` | `expected` | text | no | The required scalar primitive. | — |
 
 ## The catalogue
 
@@ -1195,7 +1268,7 @@ These structural warnings run only when selected, after error-free whole-applica
 |---|---|---|
 | `PLAY0530` | Warning (opt-in: `--check data-bindings`) | Visible screen bindings share a name but disagree on cardinality, resolved query or `by` parameter. Identical rebinding and sibling sections are allowed. |
 | `PLAY0531` | Warning (opt-in: `--check data-bindings`) | A screen binding's resolved read model or cardinality differs from its query's return. Optional and observable qualifiers are ignored; unresolved or ambiguous names are skipped. |
-| `PLAY0532` | Warning (opt-in: `--check input-surfaces`) | An action has no module-level command-bound form or issuing screen in the command's own slice. Post-action navigation does not supply input; a title-only screen does not issue a command. Commands with only generated properties (including no properties) require no typed input. |
+| `PLAY0532` | Warning (opt-in: `--check input-surfaces`, C# only) | An action has no module-level command-bound form or issuing screen in the command's own slice, and leaves at least one non-generated command property unbound. A row action with `with` bindings such as `with id from item.id` supplies its own input surface when the bindings cover every non-generated property. Post-action navigation does not supply input; a title-only screen does not issue a command. The TypeScript compiler does not report this warning. |
 | `PLAY0533` | Warning (on by default) | A StateChange command has no used screen action, hook or attached behavior execute, and no reaction invokes it. A hook issues its slice's commands when it `runs`, or when it opens a slice that has a screen. Since Screenplay 6 the check runs with every model check and is no longer selected by `--check input-surfaces` or `--check PLAY0533`. A form alone is not an issuer; attached navigation or open dialog may reach an issuing screen. Automation and Translate commands are exempt. |
 | `PLAY0534` | Warning (opt-in: `--check field-origins`) | A declared read model has no builder or performer, or a top-level field lacks an identity, mapping, compatible AutoMap source, child or nested target. Variants are checked independently, including entering-event AutoMap; the owning slice's keyed-query property counts as identity. Opaque builders and unknown coverage are skipped. |
 | `PLAY0535` | Warning (opt-in: `--check query-keys`) | A query parameter cannot be held by its view's known identity or fields. Collection `by` parameters are held by a same-named compatible view field or composite key part, or by the identity; single-result `by` parameters must match the identity. Parameter optionality is ignored. Identity comes from the owning slice's unambiguous single-result keyed-query property or structurally resolved projection keys. Performer-served views, tenant-context parameters and unknown identity types are skipped. |
@@ -1959,6 +2032,30 @@ Decision 0172 lets a model declare `default locale <tag>` at the application roo
 | `PLAY1175` | Error | A host supplied a default locale that differs from the declaration. The declaration decides: omit the host default or make it match. Reported at the declaration by `ModelDefaultLocale.Resolve`. |
 
 A declaration in a module or feature body receives the normal body diagnostic (`PLAY0022` or `PLAY0024`). The top level of a file imported into one of those bodies receives `PLAY0460` instead.
+
+## Query text search
+
+```screenplay
+query SearchBooks => Book[]
+  filter search String optional matching title contains search
+```
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1176` | Error | A matching filter needs a scalar `String` or a String concept. |
+| `PLAY1177` | Error | Each comparison must use `contains` or `starts with` on a read-model text property and refer to this filter argument on the right. |
+| `PLAY1178` | Error | Table search must name a matching filter, not an equality filter or a missing parameter. |
+| `PLAY1179` | Warning | The search binding names a different query from the one supplying the table's rows. |
+| `PLAY1180` | Error | A table can declare only one search binding. |
+| `PLAY1181` | Error | A clock mapping requires a compatible scalar `Date` or `DateTime` event property. A bare name may instead refer to a command property. |
+
+## Query row tones
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1184` | Error | Invalid query tone declaration or case: use at most one block, visible labels with no conflicting tones, supported conditions and non-colliding field names. |
+| `PLAY1185` | Warning | A table over a toned query must include the status words column; tint alone is not a sufficient cue. |
+| `PLAY1186` | Error | Query tone words must be quoted literal text in ESM v63; localized references are not supported. |
 
 ## Application calendar and clock operands
 

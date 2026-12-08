@@ -232,12 +232,14 @@ internal static partial class ExpressionParser
     /// <param name="property">The target property.</param>
     /// <param name="source">The regular expression group capturing the right-hand source text on <paramref name="line"/>.</param>
     /// <param name="line">The <see cref="SourceLine"/> the mapping is declared on.</param>
+    /// <param name="clockOperands">Whether this command production can read the clock.</param>
     /// <returns>The parsed <see cref="PropertyMappingSyntax"/> with server-owned source spans.</returns>
-    public static PropertyMappingSyntax ParseMapping(ParserContext context, string property, Group source, SourceLine line)
+    public static PropertyMappingSyntax ParseMapping(ParserContext context, string property, Group source, SourceLine line, bool clockOperands = false)
     {
         var text = source.Value.Trim();
         var start = line.LocationAt(source.Index + (source.Value.Length - source.Value.TrimStart().Length));
-        var expression = ParseMappingSource(context, text, text.StartsWith('{') || text.StartsWith('[') ? start : line.Location);
+        var expression = (clockOperands ? ParseMappingClock(context, text, line.Location) : null)
+            ?? ParseMappingSource(context, text, text.StartsWith('{') || text.StartsWith('[') ? start : line.Location);
         if (expression is LiteralExpressionSyntax literal)
         {
             expression = literal with { RawLocation = start, RawLength = text.Length };
@@ -316,6 +318,20 @@ internal static partial class ExpressionParser
     /// path outside it can never resolve at runtime. It stays a warning rather than an error - a runtime is
     /// free to expose more than the language names.
     /// </remarks>
+    static ExpressionSyntax? ParseMappingClock(ParserContext context, string text, SourceLocation location)
+    {
+        if (!text.StartsWith("today", StringComparison.Ordinal) && !text.StartsWith("now", StringComparison.Ordinal) && !text.StartsWith("date", StringComparison.Ordinal)) return null;
+        var tokens = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var position = 0;
+        var parser = new ClockOperandParser(context, tokens, location);
+        var clock = parser.TryParse(ref position);
+        if (clock is null) return null;
+        if (position == tokens.Length) return clock;
+
+        context.Error(DiagnosticCodes.InvalidPropertyMapping, $"Invalid property mapping source '{text}'", location, DiagnosticArguments.Empty.With("text", DiagnosticArgument.Text(text)));
+        return null;
+    }
+
     static void WarnOnUnknownContextPath(ParserContext context, ContextExpressionSyntax expression)
     {
         if (!ContextExpressionSyntax.KnownRoots.Contains(expression.Root))

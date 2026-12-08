@@ -178,6 +178,8 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             return [{ label: 'by parts', insertText: 'by\n  ${1:part} = ${2:source}\n  ${3:part} = ${4:source}', documentation: 'Supply every composite read-model key part by name.' }];
         case 'query':
             return items.queryItems;
+        case 'tone':
+            return chain[1] === 'query' ? items.queryToneItems : [];
         case 'performer':
             return items.performerItems;
         case 'constraint':
@@ -216,6 +218,11 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             if (chain.includes('produces')) return chain.includes('command') ? [...items.producesItems, productionRouteItem] : items.producesItems;
             return [];
     }
+}
+
+function clockMappingEntries(chain: readonly string[], text: string): CompletionEntry[] | undefined {
+    if (chain[0] !== 'produces' || !chain.includes('command') || !/^\s*[a-z_]\w*(?:\s+[\w.[\]?]+)?\s+=\s+[a-z ]*$/.test(text)) return undefined;
+    return /\bdate\s+of\s+\w*$/.test(text) ? items.clockMappingItems.filter(item => item.label === 'now') : items.clockMappingItems;
 }
 
 // Decides what to complete at a position, without any editor dependency — the
@@ -276,6 +283,8 @@ export function planCompletions(
         const prefix = textBefore.match(/\$[\w.]*$/)?.[0];
         return { kind: 'entries', entries: items.calendarContextEntries(lines, prefix) };
     }
+    const clockMapping = clockMappingEntries(clockChain, textBefore);
+    if (clockMapping !== undefined) return { kind: 'entries', entries: clockMapping };
     if (clockChain.includes('command') && (clockChain[0] === 'validate' || (clockChain[0] === 'command' && /^\s*produces\s+when\b/.test(textBefore))) &&
         /^\s*(?:require\s+|produces\s+when\s+)?[a-z_]\w*(?:\.\w+)*\s*(?:==|!=|>=|<=|>|<)\s+(?:[a-z ]*)$/.test(textBefore)) {
         const afterDateOf = /\bdate\s+of\s+\w*$/.test(textBefore);
@@ -391,6 +400,14 @@ export function planCompletions(
     }
     if (/\bnavigate\s+to\s+\w*$/.test(textBefore)) {
         return { kind: 'screens' };
+    }
+    if (chain[0] === 'table' && /^\s*search\s+sets\s+[\w.]*$/.test(textBefore)) {
+        const target = textBefore.trimStart().split(/\s+/)[2];
+        const qualifier = target.includes('.') ? target.slice(0, target.lastIndexOf('.')).split('.').at(-1) : null;
+        const queries = symbols.queries.filter(query => query.matchingFilters?.length && (qualifier === null || query.name === qualifier));
+        const names = new Set(qualifier === null ? queries.map(query => query.name) : queries.flatMap(query => query.matchingFilters ?? []));
+        const documentation = qualifier === null ? 'Query that declares a matching filter.' : 'Matching filter set by the table search.';
+        return { kind: 'entries', entries: [...names].map(name => ({ label: name, insertText: name, detail: qualifier === null ? 'query' : 'matching filter', documentation })) };
     }
     if (chain[0] === 'specification') {
         if (/^\s*when\s+query\s+[\w.]*$/.test(textBefore)) return { kind: 'queries' };

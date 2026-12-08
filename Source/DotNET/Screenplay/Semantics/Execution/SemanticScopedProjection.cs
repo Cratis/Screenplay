@@ -34,7 +34,7 @@ internal sealed partial class SemanticScopedProjection(
         .ToDictionary(_ => _.Id);
     readonly List<Document> _documents = [];
     SemanticFact _fact = null!;
-    string? _failure;
+    SemanticExecutionFailure? _failure;
 
     // Scopes whose 'every include children' mappings already ran for the current fact (Chronicle subscribes them once
     // per event type to the level's own event stream, ChildEveryEventMappings.cs:55-71). Null during deferred replay.
@@ -47,7 +47,7 @@ internal sealed partial class SemanticScopedProjection(
     /// <param name="instances">The world's read-model instances, updated in place when the fact projects.</param>
     /// <param name="fact">The fact.</param>
     /// <returns>The failure, or <see langword="null"/> when the fact projected.</returns>
-    internal string? Apply(List<SemanticReadModelInstance> instances, SemanticFact fact)
+    internal SemanticExecutionFailure? Apply(List<SemanticReadModelInstance> instances, SemanticFact fact)
     {
         _fact = fact;
         _documents.AddRange(instances
@@ -408,7 +408,7 @@ internal sealed partial class SemanticScopedProjection(
         return document;
     }
 
-    void Fail(string failure) => _failure ??= failure;
+    void Fail(string failure) => _failure ??= new(failure);
 
     Dictionary<SemanticId, SemanticValue> Seed(IEnumerable<SemanticProperty> properties) =>
         properties.Where(_ => _.Type.IsCollection).ToDictionary(_ => _.Id, _ => SemanticValue.Array([]));

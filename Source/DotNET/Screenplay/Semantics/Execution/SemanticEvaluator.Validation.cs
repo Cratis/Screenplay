@@ -7,14 +7,14 @@ namespace Cratis.Screenplay.Semantics.Execution;
 
 public sealed partial class SemanticEvaluator
 {
-    internal static string? ValidateRequest(
+    internal static SemanticExecutionFailure? ValidateRequest(
         SemanticExecutionPlan plan,
         SemanticCommand command,
         ImmutableArray<SemanticPropertyValue> values)
     {
         if (HasMalformedShape(command, values))
         {
-            return $"Command '{command.Name}' values do not match its exact property shape.";
+            return new($"Command '{command.Name}' values do not match its exact property shape.");
         }
 
         var concepts = plan.Model.Application.Concepts.ToDictionary(_ => _.Id);
@@ -25,16 +25,16 @@ public sealed partial class SemanticEvaluator
         {
             if (!valuesByTarget.TryGetValue(property.Id, out var value))
             {
-                return $"Command '{command.Name}' is missing property '{property.Name}'.";
+                return new($"Command '{command.Name}' is missing property '{property.Name}'.");
             }
 
             try
             {
-                validator.Validate(value.Value, property.Type, $"command property '{property.Name}'");
+                validator.ValidateProperty(value.Value, property, "command");
             }
             catch (InvalidSemanticContract exception)
             {
-                return exception.Message;
+                return SemanticExecutionFailure.From(exception);
             }
         }
 

@@ -67,6 +67,7 @@ describe('when parsing slice members', () => {
             '        every 2 hours',
             '        at 09:30 on Monday',
             'concept ProjectName : String',
+            'concept ProjectId : Uuid',
             'type Member',
             '  memberId Uuid',
         );

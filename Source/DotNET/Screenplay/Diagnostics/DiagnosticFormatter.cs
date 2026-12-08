@@ -68,4 +68,20 @@ public class DiagnosticFormatter : IDiagnosticFormatter
 
         return builder.ToString();
     }
+
+    /// <summary>
+    /// Formats the optional guidance separately from the diagnostic and its source location.
+    /// </summary>
+    /// <param name="diagnostic">The diagnostic to explain.</param>
+    /// <returns>The guidance block, or null when no guidance is published.</returns>
+    public string? FormatGuidance(Diagnostic diagnostic)
+    {
+        if (diagnostic.Guidance is not { } guidance) return null;
+
+        var example = guidance.Example is { } form ? "   = example: " + form.Replace("\n", "\n              ", StringComparison.Ordinal) : null;
+        var hint = guidance.Hint is { } text ? $"   = hint: {text}" : null;
+        if (example is null) return hint;
+
+        return hint is null ? example : $"{example}\n{hint}";
+    }
 }

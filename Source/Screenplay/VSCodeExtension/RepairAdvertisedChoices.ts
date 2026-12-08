@@ -6,6 +6,9 @@ import { RepairFailure, object, text, array } from './RepairClient';
 const maximumRetiredAddresses = 64;
 const individuallyReviewed = ['PLAY0478', 'PLAY0469'];
 const titles: Record<string, string> = {
+    PLAY0008: 'Use the suggested primitive type',
+    PLAY0165: 'Use the suggested property type',
+    PLAY0273: 'Use the suggested member type',
     PLAY0516: 'Reorder the authored timeline (review import changes)',
     PLAY0478: 'Change routing: explicitly route to the command identifier',
     PLAY0661: 'Supply every command-read key part by name',

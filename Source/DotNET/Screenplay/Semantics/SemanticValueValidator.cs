@@ -67,9 +67,21 @@ sealed class SemanticValueValidator(
     readonly HashSet<ValidatedComposite>? _validated = memoize ? [] : null;
 
     public void Validate(SemanticValue value, SemanticTypeReference target, string description) =>
-        Validate(value, target, description, 0);
+        Validate(value, target, new(description), 0);
+
+    public void ValidateProperty(SemanticValue value, SemanticProperty property, string owner) =>
+        Validate(value, property.Type, new($"{owner} property '{property.Name}'", property.Name), 0);
 
     public void ValidateVariant(SemanticValue value) => ValidateVariant(value, 0);
+
+    public string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(
+        type,
+        id => concepts.GetValueOrDefault(id)?.Name,
+        id => types.GetValueOrDefault(id)?.Name);
+
+    public string EventSourceTypeRequirement(SemanticTypeReference? requiredType) => requiredType is null
+        ? "A specification event source must have the required scalar destination type."
+        : $"A specification event source must be a single '{DescribeType(requiredType)}' value; write 'for' with one value of that type.";
 
     public SemanticTypeReference? TypeOf(SemanticValue value)
     {
@@ -85,7 +97,10 @@ sealed class SemanticValueValidator(
         };
     }
 
-    void Validate(SemanticValue value, SemanticTypeReference target, string description, int depth)
+    static bool IsScalarType(SemanticTypeReference target) =>
+        !target.IsCollection && target.Kind is SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept;
+
+    void Validate(SemanticValue value, SemanticTypeReference target, SemanticValueLocation location, int depth)
     {
         if (value is SemanticCompositeValue composite && _validated?.Contains(new(composite, target, depth)) == true)
         {
@@ -95,11 +110,7 @@ sealed class SemanticValueValidator(
         ValidateNode(value, depth);
         if (value is SemanticNullValue)
         {
-            if (!target.IsOptional)
-            {
-                throw new InvalidSemanticContract($"A null {description} is incompatible with a required target.");
-            }
-
+            if (!target.IsOptional) throw RequiredValueMismatch(target, location);
             return;
         }
 
@@ -107,14 +118,14 @@ sealed class SemanticValueValidator(
         {
             if (value is not SemanticArrayValue array)
             {
-                throw new InvalidSemanticContract($"A scalar {description} is incompatible with a collection target.");
+                throw new InvalidSemanticContract($"A scalar {location.Description} is incompatible with a collection target.");
             }
 
             var elementType = target with { IsCollection = false, IsOptional = false };
-            var elementDescription = $"element of {description}";
+            var elementLocation = location with { Description = $"element of {location.Description}" };
             foreach (var element in array.Values)
             {
-                Validate(element, elementType, elementDescription, depth + 1);
+                Validate(element, elementType, elementLocation, depth + 1);
             }
 
             return;
@@ -122,15 +133,20 @@ sealed class SemanticValueValidator(
 
         if (value is SemanticArrayValue)
         {
-            throw new InvalidSemanticContract($"A collection {description} is incompatible with a scalar target.");
+            throw new InvalidSemanticContract($"A collection {location.Description} is incompatible with a scalar target.");
         }
 
         if (target.Kind == SemanticTypeReferenceKind.CompositeType)
         {
-            ValidateObject(value, target, description, depth);
+            ValidateObject(value, target, location, depth);
             return;
         }
 
+        ValidateScalar(value, target, location);
+    }
+
+    void ValidateScalar(SemanticValue value, SemanticTypeReference target, SemanticValueLocation location)
+    {
         var primitive = UnderlyingPrimitive(target);
         var compatible = value switch
         {
@@ -142,26 +158,38 @@ sealed class SemanticValueValidator(
         };
         if (!compatible)
         {
-            throw new InvalidSemanticContract($"A {description} is incompatible with its target type.");
+            if (location.Member is not null) throw PropertyMismatch(value, target, location, primitive);
+            throw new InvalidSemanticContract(location.Description == "specification event source"
+                ? EventSourceTypeRequirement(target)
+                : $"A {location.Description} is incompatible with its target type.");
         }
 
         if (target.Kind == SemanticTypeReferenceKind.Concept &&
             concepts[target.Target].Values is { IsEmpty: false } declaredValues &&
             (value is not SemanticTextValue enumeratedText || !declaredValues.Contains(enumeratedText.Value, StringComparer.Ordinal)))
         {
-            throw new InvalidSemanticContract($"A {description} targets an enumeration concept but is not a declared value.");
+            if (location.Member is not null) throw PropertyMismatch(value, target, location, primitive);
+            throw new InvalidSemanticContract($"A {location.Description} targets an enumeration concept but is not a declared value.");
         }
     }
+
+    InvalidSemanticContract RequiredValueMismatch(SemanticTypeReference target, SemanticValueLocation location) =>
+        location.Member is not null && IsScalarType(target)
+            ? PropertyMismatch(SemanticValue.Null, target, location, UnderlyingPrimitive(target))
+            : new($"A null {location.Description} is incompatible with a required target.");
+
+    InvalidSemanticContract PropertyMismatch(SemanticValue value, SemanticTypeReference target, SemanticValueLocation location, SemanticPrimitiveType primitive) =>
+        SemanticPropertyTypeMismatch.Create(location, value, primitive, target.Kind == SemanticTypeReferenceKind.Concept ? concepts.GetValueOrDefault(target.Target) : null);
 
     void ValidateObject(
         SemanticValue value,
         SemanticTypeReference target,
-        string description,
+        SemanticValueLocation location,
         int depth)
     {
         if (value is not SemanticCompositeValue objectValue || !types.TryGetValue(target.Target, out var compositeType))
         {
-            throw new InvalidSemanticContract($"A {description} is incompatible with its composite target type.");
+            throw new InvalidSemanticContract($"A {location.Description} is incompatible with its composite target type.");
         }
 
         var declared = compositeType.Properties.ToDictionary(_ => _.Id);
@@ -181,13 +209,13 @@ sealed class SemanticValueValidator(
             Validate(
                 propertyValue.Value,
                 property.Type,
-                $"property '{property.Name}' of {description}",
+                location with { Description = $"property '{property.Name}' of {location.Description}" },
                 depth + 1);
         }
 
         if (compositeType.Properties.Any(_ => !_.Type.IsOptional && !assigned.Contains(_.Id)))
         {
-            throw new InvalidSemanticContract($"A {description} is missing one or more required properties of '{compositeType.Name}'.");
+            throw new InvalidSemanticContract($"A {location.Description} is missing one or more required properties of '{compositeType.Name}'.");
         }
 
         _validated?.Add(new(objectValue, target, depth));

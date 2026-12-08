@@ -11,7 +11,7 @@ describe('when validating read-model member types', () => {
     it.each(['Child', 'Child[]', 'Child optional', 'Child[] optional'])('should reject a read-model member of type %s', type => {
         const result = parse(prefix + `        child ${type}\n      readmodel Child\n        value String`, 'model.play');
         result.success.should.be.false;
-        result.diagnostics.should.deep.equal([{
+        result.diagnostics.map(({ code, severity, message, location, arguments: args }) => ({ code, severity, message, location, arguments: args })).should.deep.equal([{
             code: 'PLAY0273', severity: 'error', message, location: { line: 5, column: 15, path: 'model.play' }, arguments: {},
         }]);
     });
