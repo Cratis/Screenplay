@@ -31,15 +31,9 @@ internal static partial class McpDirectoryIdentity
     {
         var path = root.DirectoryPath;
         var identity = root.Exists ? Read(path) : (Identity?)null;
-        McpRoot.CheckAncestors(path);
-        return new(path, identity);
-    }
 
-    internal readonly record struct Snapshot(string Path, Identity? PhysicalIdentity)
-    {
-        internal bool Matches(Snapshot candidate) => PhysicalIdentity is null
-            ? candidate.PhysicalIdentity is null && string.Equals(Path, candidate.Path, StringComparison.Ordinal)
-            : PhysicalIdentity == candidate.PhysicalIdentity;
+        // The admitted root path rechecks existing ancestors and permits the configured missing suffix.
+        return new(root.DirectoryPath, identity);
     }
 
     // Metadata-only identity also admits existing hard links and filesystem-resolved case aliases.
@@ -151,6 +145,14 @@ internal static partial class McpDirectoryIdentity
     [LibraryImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool FileIdentity(SafeFileHandle handle, int informationClass, [Out] byte[] information, uint size);
+
+    [StructLayout(LayoutKind.Auto)]
+    internal readonly record struct Snapshot(string Path, Identity? PhysicalIdentity)
+    {
+        internal bool Matches(Snapshot candidate) => PhysicalIdentity is null
+            ? candidate.PhysicalIdentity is null && string.Equals(Path, candidate.Path, StringComparison.Ordinal)
+            : PhysicalIdentity == candidate.PhysicalIdentity;
+    }
 
     [StructLayout(LayoutKind.Auto)]
     internal readonly record struct Identity(ulong Volume, ulong File, ulong FileHigh);

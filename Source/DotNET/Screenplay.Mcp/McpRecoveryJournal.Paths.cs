@@ -58,16 +58,16 @@ internal sealed partial class McpRecoveryJournal
         }
     }
 
-    internal IEnumerable<string> StageScratchFiles() => Changes.Select(change => change.Stage).OfType<string>()
-        .Append(StateStage)
-        .Select(stage => McpManagedFiles.StageScratch(stage, Record.OperationId))
-        .Distinct(StringComparer.Ordinal);
-
     internal static string OperationPath(McpRoot root, string operationId, string kind, bool create = false) =>
         new McpManagedFiles(root).PathFor($"{operationId}.{kind}", create);
 
     internal static string RestorePath(McpRoot root, string operationId, int index) =>
         new McpManagedFiles(root).PathFor($"{operationId}-{index}.rollback");
+
+    internal IEnumerable<string> StageScratchFiles() => Changes.Select(change => change.Stage).OfType<string>()
+        .Append(StateStage)
+        .Select(stage => McpManagedFiles.StageScratch(stage, Record.OperationId))
+        .Distinct(StringComparer.Ordinal);
 
     internal string RestoreStage(int index) => RestorePath(_root, Record.OperationId, index);
 

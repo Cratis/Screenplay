@@ -204,6 +204,12 @@ internal sealed partial class McpWorkspaces
         {
             if (result.Success)
             {
+                if (_clientModelRoot is { PhysicalIdentity: null })
+                {
+                    // The first successful apply can materialize a previously missing model directory.
+                    _clientModelRoot = McpDirectoryIdentity.Capture(Root);
+                }
+
                 AfterApply?.Invoke();
                 if (evidence is null && destinationEvidence is null)
                 {
@@ -256,19 +262,6 @@ internal sealed partial class McpWorkspaces
         _statePlans.Clear();
     }
 
-    static bool MatchesDirectory(McpDirectoryIdentity.Snapshot expected, Func<McpRoot> admit)
-    {
-        try
-        {
-            return expected.Matches(McpDirectoryIdentity.Capture(admit()));
-        }
-        catch (Exception failure) when (failure is McpFailure or IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            // Unreadable or inadmissible entries cannot keep a binding alive.
-            return false;
-        }
-    }
-
     internal object WithRootBindingConflict(object value)
     {
         if (_rootBindingConflict is null)
@@ -291,6 +284,19 @@ internal sealed partial class McpWorkspaces
     {
         RefuseCompetingPending();
         McpRecoveryJournal.RefusePending(Root);
+    }
+
+    static bool MatchesDirectory(McpDirectoryIdentity.Snapshot expected, Func<McpRoot> admit)
+    {
+        try
+        {
+            return expected.Matches(McpDirectoryIdentity.Capture(admit()));
+        }
+        catch (Exception failure) when (failure is McpFailure or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Unreadable or inadmissible entries cannot keep a binding alive.
+            return false;
+        }
     }
 
     static void RequireCompilable(IMcpProposal proposal, ScreenplayWorkspace candidate)
