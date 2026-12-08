@@ -16,7 +16,7 @@ internal static class WorkspaceQueryToneRename
             throw new InvalidWorkspaceAuthoring("Every document must parse before references can be proven safe.");
 
         var bindings = new WorkspaceReferenceBindings(index);
-        bindings.RequireNoCollisions();
+        bindings.RequireNoCollisions(entry => entry.Handle == owner.Handle);
         var roots = index.Entries.Where(entry => entry.Parent is null).ToDictionary(entry => entry.Handle.Document, entry => WorkspaceSyntaxMutation.Json(entry.Node));
         var touched = new HashSet<DocumentId>();
         Replace(target, "field", request.NewName);
