@@ -1642,7 +1642,13 @@ When the bundled visualization is available and the client negotiates MCP Apps,
 resources/list, resources/templates/list and resources/read expose the visualization
 resources. Otherwise those methods return `-32601`.
 
-The server can request client roots during workspace discovery. HTTP, cancellation,
+The server can request client roots during workspace discovery. On a root list
+change, a workspace opened through discovery keeps its binding and proposals only
+if the same physical project directory is still offered and the model directory
+is unchanged. Missing directories match only at the same exact admitted path.
+An explicitly opened path is independent of the client's root list.
+
+HTTP, cancellation,
 progress and prompts are not implemented. Tools do not execute external realization
 code; proposals may read referenced attachments to pin their paths and byte hashes.
 

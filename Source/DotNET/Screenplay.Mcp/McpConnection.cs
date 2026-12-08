@@ -1,7 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
 
@@ -23,7 +22,6 @@ sealed class McpConnection(McpTools tools, McpAppResources apps)
     bool _visual;
     bool _clientSupportsRoots;
     bool _fetchingRoots;
-    ImmutableArray<string> _clientRootUris = [];
 
     internal McpConnection(McpTools tools)
         : this(tools, McpAppResources.FromAssembly())
@@ -293,7 +291,6 @@ sealed class McpConnection(McpTools tools, McpAppResources apps)
             while (cursor is not null);
 
             tools.ClientRoots = [.. uris];
-            _clientRootUris = [.. uris];
         }
         finally
         {
@@ -303,21 +300,7 @@ sealed class McpConnection(McpTools tools, McpAppResources apps)
 
     void RefetchClientRoots(TextReader? input, TextWriter? output)
     {
-        var derived = tools.ClientDerivedRootPath;
         FetchClientRoots(input, output);
-        if (derived is null)
-        {
-            return;
-        }
-
-        // A binding that came from the client's roots survives only while the host still offers it.
-        var stillOffered = _clientRootUris.Any(uri =>
-            Uri.TryCreate(uri, UriKind.Absolute, out var parsed) &&
-            string.Equals(parsed.Scheme, "file", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(Uri.UnescapeDataString(parsed.AbsolutePath), derived, StringComparison.OrdinalIgnoreCase));
-        if (!stillOffered)
-        {
-            tools.UnbindClientRoot(derived);
-        }
+        tools.CheckClientRootBinding();
     }
 }

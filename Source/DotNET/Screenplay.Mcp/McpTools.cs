@@ -52,7 +52,7 @@ sealed class McpTools
     // The root currently bound from a single client root, when it came from the host rather than a path.
     internal string? ClientDerivedRootPath => _workspaces.ClientDerivedRootPath;
 
-    internal void UnbindClientRoot(string directoryPath) => _workspaces.UnbindClientRoot(directoryPath);
+    internal void CheckClientRootBinding() => _workspaces.CheckClientRootBinding();
 
     internal object Call(JsonElement parameters, bool visual = false)
     {

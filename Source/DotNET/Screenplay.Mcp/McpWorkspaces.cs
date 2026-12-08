@@ -22,6 +22,8 @@ internal sealed partial class McpWorkspaces
     readonly ISemanticBodyExecutionProviderFactory? _bodyProvider;
     readonly CancellationToken _cancellationToken;
     McpRoot? _root;
+    McpDirectoryIdentity.Snapshot? _clientRoot;
+    McpDirectoryIdentity.Snapshot? _clientModelRoot;
     ScreenplayWorkspace? _workspace;
     byte[]? _stateBytes;
     McpRootBindingConflict? _rootBindingConflict;
@@ -55,7 +57,7 @@ internal sealed partial class McpWorkspaces
     internal bool DynamicRoot => _configuredRoot is null;
 
     // The path of a root bound from a single client root, null when unbound or chosen by path.
-    internal string? ClientDerivedRootPath { get; private set; }
+    internal string? ClientDerivedRootPath => _clientRoot?.Path;
 
     // The bound root. A dynamic server binds its default root the first time any tool needs one, so no tool
     // has to be preceded by open-workspace.
@@ -77,7 +79,8 @@ internal sealed partial class McpWorkspaces
             }
             else
             {
-                ClientDerivedRootPath = null;
+                _clientRoot = null;
+                _clientModelRoot = null;
                 _rootBindingConflict = null;
                 _discoveredRootPaths = [];
                 BindRoot(requestedRoot);
@@ -233,22 +236,37 @@ internal sealed partial class McpWorkspaces
         return McpJson.ToolResult(WithRootBindingConflict(response), !result.Success, enforceBudget: false);
     }
 
-    // Drops a binding that came from client roots after the host reports the roots changed; an explicit
-    // path the caller chose survives.
-    internal void UnbindClientRoot(string directoryPath)
+    // Explicit bindings do not depend on the roots offered by the host.
+    internal void CheckClientRootBinding()
     {
-        if (_configuredRoot is not null || _root is null || ClientDerivedRootPath is null || !string.Equals(ClientDerivedRootPath, directoryPath, StringComparison.OrdinalIgnoreCase))
+        if (_clientRoot is not { } offered || _clientModelRoot is not { } model || _root is null ||
+            (MatchesDirectory(model, () => _root) && ClientRoots.Any(uri => MatchesDirectory(offered, () => RootFromClientUri(uri)))))
         {
             return;
         }
 
         _root = null;
+        _clientRoot = null;
+        _clientModelRoot = null;
         _rootBindingConflict = null;
         _discoveredRootPaths = [];
         _workspace = null;
         _stateBytes = null;
         _proposals.Clear();
         _statePlans.Clear();
+    }
+
+    static bool MatchesDirectory(McpDirectoryIdentity.Snapshot expected, Func<McpRoot> admit)
+    {
+        try
+        {
+            return expected.Matches(McpDirectoryIdentity.Capture(admit()));
+        }
+        catch (Exception failure) when (failure is McpFailure or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Unreadable or inadmissible entries cannot keep a binding alive.
+            return false;
+        }
     }
 
     internal object WithRootBindingConflict(object value)
@@ -306,9 +324,6 @@ internal sealed partial class McpWorkspaces
 
         return new McpRoot(Uri.UnescapeDataString(parsed.AbsolutePath));
     }
-
-    // The directory a host root names, which is where the host's binding came from, not where the model was found.
-    static string OfferedPath(string uri) => RootFromClientUri(uri).DirectoryPath;
 
     // A shallow, bounded check: .play files at the top or one level down, or an existing identity-state folder.
     static bool LooksLikeScreenplayRoot(string directory)
@@ -503,7 +518,14 @@ internal sealed partial class McpWorkspaces
     McpRoot BindDefaultRoot()
     {
         var resolved = ResolveDefaultRoot();
-        ClientDerivedRootPath = ClientRoots.Length == 1 ? OfferedPath(ClientRoots[0]) : null;
+        if (ClientRoots.Length == 1)
+        {
+            // The host's project and its discovered model directory need not be the same entry.
+            var offered = McpDirectoryIdentity.Capture(RootFromClientUri(ClientRoots[0]));
+            _clientModelRoot = McpDirectoryIdentity.Capture(resolved);
+            _clientRoot = offered;
+        }
+
         BindRoot(resolved);
         return resolved;
     }

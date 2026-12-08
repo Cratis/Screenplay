@@ -27,6 +27,21 @@ internal static partial class McpDirectoryIdentity
         return before == candidate;
     }
 
+    internal static Snapshot Capture(McpRoot root)
+    {
+        var path = root.DirectoryPath;
+        var identity = root.Exists ? Read(path) : (Identity?)null;
+        McpRoot.CheckAncestors(path);
+        return new(path, identity);
+    }
+
+    internal readonly record struct Snapshot(string Path, Identity? PhysicalIdentity)
+    {
+        internal bool Matches(Snapshot candidate) => PhysicalIdentity is null
+            ? candidate.PhysicalIdentity is null && string.Equals(Path, candidate.Path, StringComparison.Ordinal)
+            : PhysicalIdentity == candidate.PhysicalIdentity;
+    }
+
     // Metadata-only identity also admits existing hard links and filesystem-resolved case aliases.
     internal static bool SameEntry(string first, string second)
     {
@@ -138,5 +153,5 @@ internal static partial class McpDirectoryIdentity
     private static partial bool FileIdentity(SafeFileHandle handle, int informationClass, [Out] byte[] information, uint size);
 
     [StructLayout(LayoutKind.Auto)]
-    readonly record struct Identity(ulong Volume, ulong File, ulong FileHigh);
+    internal readonly record struct Identity(ulong Volume, ulong File, ulong FileHigh);
 }
