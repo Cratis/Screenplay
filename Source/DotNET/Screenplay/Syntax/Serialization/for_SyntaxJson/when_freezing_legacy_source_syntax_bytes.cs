@@ -89,6 +89,9 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "work-orders-sample",
         "bookings-sample",
         "clock-operands",
+        "clock-mapping",
+        "query-text-search",
+        "query-tones",
         "default-locale",
         "event-source-capture-keys",
         "then-invokes",
@@ -738,11 +741,8 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 // Shared vectors cover both new slices; retain every pre-feature sample byte here.
                 Slices = feature.Slices.Where(slice => slice.Name != "StartInvoiceDraft" && slice.Name != "ApplyLateFee").Select(slice => slice.Name switch
                 {
-                    "CancelInvoice" => slice with
-                    {
-                        Commands = slice.Commands.Select(command => command.Name == "CancelInvoice" ? command with { Response = null } : command),
-                        Specifications = slice.Specifications.Select(specification => specification.Name == "CancellingAnInvoiceWithARefund" ? specification with { ThenReturns = null } : specification)
-                    },
+                    "CancelInvoice" => WithoutSampleRefundDeadline(slice),
+                    "InvoiceList" => WithoutSampleSearchAndTone(slice),
                     "RegisterInvoice" => slice with
                     {
                         // The living sample's continuation response has a current shared syntax vector.
@@ -780,6 +780,55 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 })
             })
         })
+    };
+
+    // Clock mappings have a current shared vector. Keep the sample's original refund event payload frozen.
+    static SliceSyntax WithoutSampleRefundDeadline(SliceSyntax slice) => slice with
+    {
+        Commands = slice.Commands.Select(command => command.Name == "CancelInvoice" ? command with
+        {
+            Response = null,
+            Produces = command.Produces.Select(production => production.Event == "InvoiceRefundRequested"
+                ? production with { Mappings = production.Mappings.Where(mapping => mapping.Property != "refundDueBy") }
+                : production)
+        } : command),
+        Events = slice.Events.Select(@event => @event.Name == "InvoiceRefundRequested"
+            ? @event with { Properties = @event.Properties.Where(property => property.Name != "refundDueBy") }
+            : @event),
+        Specifications = slice.Specifications.Select(specification => specification.Name == "CancellingAnInvoiceWithARefund" ? specification with
+        {
+            ThenReturns = null,
+            ThenEvents = specification.ThenEvents.Select(@event => @event.EventType == "InvoiceRefundRequested"
+                ? @event with { Values = @event.Values.Where(value => value.Property != "refundDueBy") }
+                : @event)
+        } : specification)
+    };
+
+    // Search and tones have current shared vectors. Remove only the additions to the legacy invoice list.
+    static SliceSyntax WithoutSampleSearchAndTone(SliceSyntax slice) => slice with
+    {
+        Queries = slice.Queries.Select(query => query.Name == "ListInvoices" ? query with
+        {
+            Filters = query.Filters.Where(filter => filter.Name != "search"),
+            Tones = query.Tones.Where(tone => tone.Field != "dueState")
+        } : query),
+        Specifications = slice.Specifications.Where(specification => specification.Name is not (
+            "ClassifyAnInvoiceOnItsDueDate" or "ReclassifyAnInvoiceAtLocalMidnight" or
+            "FindInvoiceByNumber" or "ListInvoicesWithEmptySearch" or "ExcludeInvoicesThatDoNotMatch")),
+        Screens = slice.Screens.Select(screen => screen.Name == "InvoiceList" ? screen with
+        {
+            Directives = screen.Directives.Select(directive => directive is ScreenTemplateReferenceSyntax { Name: "List" } template ? template with
+            {
+                Slots = template.Slots.Select(slot => slot.Name == "items" ? slot with
+                {
+                    Directives = slot.Directives.Select(item => item is ScreenTableSyntax { Target: "InvoiceListReadModel" } table ? table with
+                    {
+                        Search = table.Search is { Query: "ListInvoices", Parameter: "search" } ? null : table.Search,
+                        Columns = table.Columns.Where(column => column.Property != "dueState")
+                    } : item)
+                } : slot)
+            } : directive)
+        } : screen)
     };
 
     static ContributionSyntax WithoutNavigationItem(ContributionSyntax contribution) =>
