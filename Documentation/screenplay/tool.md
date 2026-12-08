@@ -604,6 +604,8 @@ A `provide` declaration is addressed by the module, feature or slice it is decla
 
 The address is the dotted path to the declaration, and the folder defaults to the current directory. Pass `--kind` (`Command`, `EventContract`, `ReadModel`, ...) when the address names more than one declaration. The rename repairs references across files, keeps the declaration's semantic identity, pins a renamed event's stored type name with `id`, and writes `.screenplay/identities.json` exactly as an MCP apply does, creating it on the first rename. It exits `0` when renamed, `1` when the rename was refused and `2` when it could not run.
 
+An `invokes System.Ability` reference does not block an unrelated rename. `rename` refuses system and ability targets; edit the declaration and its references together instead.
+
 `specs`, `export`, `diff` and `rename` open a folder the way the MCP server does: with `.screenplay/identities.json` when it is present, so the CLI and MCP report the same identities for the same model. `export` and `diff` refuse a folder whose sources no longer match its identity file (`IdentityReconciliationRequired`, `IdentityMappingConflict`) rather than inventing new identities; restore the previous names, then rename through `screenplay rename` or MCP.
 
 ## Export the language and tool contract
