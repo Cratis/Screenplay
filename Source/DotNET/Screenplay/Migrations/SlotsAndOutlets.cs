@@ -288,28 +288,80 @@ public class SlotsAndOutlets : IScreenplayMigration
             var toolbarItems = toolbar?.Items.ToArray() ?? [];
             var buttons = (toolbar?.Buttons ?? []).Concat(items.Buttons).Select(button => button with { IsDefault = true }).ToArray();
             var outlet = new OutletSyntax(toolbar is { Name.Length: > 0 } ? toolbar.Name : items.Slot.Name, OutletKind.Actions, OutletMode.Unspecified, buttons, items.Location) { Slot = items.Slot.Name };
-            var edits = new List<MigrationEdit> { new InsertAfterBlock(items.Location.Line, outlet with { Items = [] }) };
-            edits.AddRange(buttons.Select(button => new MoveBlock(button.Location.Line, items.Location.Line, button)));
-            if (toolbar is not null && toolbarItems.Length == 0)
+            slots.Add(items.Slot);
+            var moved = MoveSlotButtons(items, owner, outlets, outlet, buttons);
+
+            ReviewSlotItems(items, owner, outlet.Name, toolbarItems, buttons.Length, moved);
+        }
+
+        bool MoveSlotButtons(RetiredSlotItems items, string owner, List<OutletSyntax> outlets, OutletSyntax outlet, ToolbarButtonSyntax[] buttons)
+        {
+            var index = outlets.FindIndex(existing => existing.Name == outlet.Name);
+            var existing = index < 0 ? null : outlets[index];
+            if (existing is not null && !CanReuse(existing, outlet, buttons))
+            {
+                Review(items.Location, $"the {owner} already declares outlet '{outlet.Name}' - merge the two");
+                return false;
+            }
+
+            var emptyToolbar = items.Toolbar is { } candidate && !candidate.Items.Any();
+            if (buttons.Length == 0 && (!emptyToolbar || items.Others.Count > 0))
+            {
+                return false;
+            }
+
+            var edits = new List<MigrationEdit>();
+            var anchor = existing?.Location.Line ?? items.Location.Line;
+            if (existing is null)
+            {
+                edits.Add(new InsertAfterBlock(anchor, outlet with { Items = [] }));
+                outlets.Add(outlet);
+            }
+            else
+            {
+                outlet = existing with { Items = [.. existing.Items, .. buttons] };
+                outlets[index] = outlet;
+            }
+
+            edits.AddRange(buttons.Select(button => new MoveBlock(button.Location.Line, anchor, button)));
+            if (emptyToolbar && items.Toolbar is { } toolbar)
             {
                 edits.Add(new RemoveLine(toolbar.Location.Line));
             }
 
-            slots.Add(items.Slot);
-            Add(outlets, outlet, owner);
             Change(items.Location, [items.Slot, outlet], [.. edits]);
+            return true;
+        }
+
+        bool CanReuse(OutletSyntax existing, OutletSyntax outlet, ToolbarButtonSyntax[] buttons)
+        {
+            // A declaration synthesized by another edit cannot be used as an anchor in the original text.
+            if (LineText.FirstWord(Content(existing.Location.Line)) != "outlet" || existing.Kind != outlet.Kind ||
+                existing.Slot != outlet.Slot || existing.Mode != outlet.Mode || existing.Subject != outlet.Subject)
+            {
+                return false;
+            }
+
+            var ids = existing.Items.SelectMany(item => item is OutletGroupSyntax group ? group.Buttons.Select(button => button.Id).Prepend(item.Id) : [item.Id])
+                .ToHashSet(StringComparer.Ordinal);
+            return buttons.All(button => ids.Add(button.Id));
+        }
+
+        void ReviewSlotItems(RetiredSlotItems items, string owner, string outlet, ToolbarItemSyntax[] toolbarItems, int buttons, bool moved)
+        {
 
             foreach (var item in toolbarItems)
             {
-                Review(item.Location, $"toolbar item '{item.Name}' {Describe(item)} has no outlet form - write it as 'default {item.Name} title \"…\" slice <Slice>' in outlet '{outlet.Name}' or remove it");
+                Review(item.Location, $"toolbar item '{item.Name}' {Describe(item)} has no outlet form - write it as 'default {item.Name} title \"…\" slice <Slice>' in outlet '{outlet}' or remove it");
             }
 
             if (items.Others.Count > 0)
             {
-                var held = buttons.Length + toolbarItems.Length;
+                var held = buttons + toolbarItems.Length;
+                var result = moved ? $"the items moved to outlet '{outlet}' and the rest stays where it was" : "the other content stays where it was";
                 Review(
                     items.Location,
-                    $"the {items.Slot.Name} slot on {owner} holds {held} item{(held == 1 ? string.Empty : "s")} and {items.Others.Count} other line{(items.Others.Count == 1 ? string.Empty : "s")}, such as a component - the items moved to outlet '{outlet.Name}' and the rest stays where it was: place it with a screen's 'fits' or remove it");
+                    $"the {items.Slot.Name} slot on {owner} holds {held} item{(held == 1 ? string.Empty : "s")} and {items.Others.Count} other line{(items.Others.Count == 1 ? string.Empty : "s")}, such as a component - {result}: place it with a screen's 'fits' or remove it");
             }
         }
 

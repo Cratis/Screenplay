@@ -70,6 +70,11 @@ and line, so you see straight away what still needs attention. It reports what a
 that are on by default included - such as `PLAY0533` for a State Change command nothing issues. A warning is reported
 but does not make a file need review; an error does.
 
+When a legacy toolbar slot holds both buttons and unsupported content, the migration moves the buttons to an
+outlet and leaves the unsupported content for review. Rerunning the migration reports those leftovers without
+adding an outlet. If buttons remain to move and the named outlet already exists, the migration adds them to it
+only if the declarations are compatible and the item IDs do not conflict; otherwise it leaves the buttons for review.
+
 Steps chain by version. Migrating from 5 to 7 would run the 5 → 6 step, then the 6 → 7 step, each reading the output
 of the one before. The runner refuses a gap (no step leaves a version on the way) and an overlap (two steps cover the
 same version) instead of guessing.
