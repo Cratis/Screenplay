@@ -75,6 +75,7 @@ sealed class McpTools
                 "propose-extract-inline-event" => _workspaces.ExtractInlineEvent(arguments),
                 "propose-inline-event" => _workspaces.InlineEvent(arguments),
                 "propose-number-enum-members" => _workspaces.NumberEnumMembers(arguments),
+                "propose-records" => _workspaces.ProposeRecords(arguments),
                 "read-workspace" => _workspaces.ReadWorkspace(arguments),
                 "read-ast" => _workspaces.ReadAst(arguments),
                 "propose" => _workspaces.Propose(arguments, false),

@@ -105,7 +105,7 @@ static class McpToolSchemas
 
     internal static JsonObject Argument(string tool, string property) =>
         (_describedArguments.TryGetValue((tool, property), out var description) ? new JsonObject { ["type"] = "string", ["description"] = description } : null) ??
-        McpNotesSchemas.Argument(tool, property) ?? PropertyArgument(tool, property) ?? StandardArgument(tool, property);
+        McpNotesSchemas.Argument(tool, property) ?? PropertyArgument(tool, property) ?? RecordsArgument(tool, property) ?? StandardArgument(tool, property);
 
     internal static JsonObject Address()
     {
@@ -133,6 +133,24 @@ static class McpToolSchemas
             "action" => McpAstSchemas.Choice("add", "rename", "remove"),
             "alsoRename" or "alsoRemove" => McpAstSchemas.Array(McpAstSchemas.Object(new JsonObject { ["target"] = McpAstSchemas.Handle(), ["expectedName"] = McpAstSchemas.String() }, "target", "expectedName")),
             _ => _propertyAdditionArguments.TryGetValue(property, out var argument) ? argument() : null
+        };
+    }
+
+    static JsonObject? RecordsArgument(string tool, string property)
+    {
+        if (tool != "propose-records") return null;
+        return property switch
+        {
+            "name" or "into" or "module" or "feature" or "plural" => McpAstSchemas.String(),
+            "properties" => new JsonObject
+            {
+                ["type"] = "array",
+                ["items"] = new JsonObject { ["type"] = "string", ["description"] = "A name:Type token, such as capacity:Int." },
+                ["minItems"] = 1
+            },
+            "references" or "search" => McpAstSchemas.Array(McpAstSchemas.String()),
+            "slices" => McpAstSchemas.Array(McpAstSchemas.Choice([.. Cratis.Screenplay.Scaffolding.RecordScaffoldRequest.AllSlices])),
+            _ => null
         };
     }
 
