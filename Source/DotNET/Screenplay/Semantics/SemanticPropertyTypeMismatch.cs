@@ -29,7 +29,12 @@ static class SemanticPropertyTypeMismatch
         var primitiveName = SemanticTypeDisplay.PrimitiveName(primitive);
         var type = concept is null ? primitiveName : $"{concept.Name} ({primitiveName})";
         if (primitive == SemanticPrimitiveType.DateTime) type += " with seven fractional digits and an explicit offset or Z";
-        var guidance = concept is { Values.IsEmpty: false } ? AllowedValues(concept) : Example(primitive);
+        var guidance = concept switch
+        {
+            { Values.IsEmpty: false } => AllowedValues(concept),
+            { Validations.IsEmpty: false } => string.Empty,
+            _ => Example(primitive)
+        };
         var received = IsWithheld(concept) ? "a withheld value" : Preview(value);
         var description = location.Description;
         return new($"{char.ToUpperInvariant(description[0])}{description[1..]} expects {type}{guidance}; received {received}.") { Members = [location.Member!] };

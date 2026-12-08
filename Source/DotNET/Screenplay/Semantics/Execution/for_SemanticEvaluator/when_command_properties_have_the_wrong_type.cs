@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json;
 using Cratis.Screenplay.Semantics.given;
 
 namespace Cratis.Screenplay.Semantics.Execution.for_SemanticEvaluator;
@@ -14,6 +15,9 @@ public class when_command_properties_have_the_wrong_type : Specification
         concept LoanId : Uuid
         concept SignedOn : Date pii
         concept RecoveryId : Uuid secret
+        concept LoanReference : String
+          validate
+            matches "^LOAN-[0-9]{3}$" message "A loan reference needs a prefix and three digits"
         concept Status : Enum
           pending
           accepted
@@ -35,6 +39,8 @@ public class when_command_properties_have_the_wrong_type : Specification
                 reviewedOn Date
                 signedOn SignedOn
                 recoveryId RecoveryId
+                recoveryIds RecoveryId[]
+                reference LoanReference
                 status Status
                 produces LoanRecorded
                   for loanId
@@ -53,6 +59,8 @@ public class when_command_properties_have_the_wrong_type : Specification
         ["reviewedOn"] = SemanticValue.Text("2026-12-31"),
         ["signedOn"] = SemanticValue.Text("2026-12-31"),
         ["recoveryId"] = SemanticValue.Text(Id),
+        ["recoveryIds"] = new SemanticArrayValue([SemanticValue.Text(Id)]),
+        ["reference"] = SemanticValue.Text("LOAN-123"),
         ["status"] = SemanticValue.Text("pending")
     };
 
@@ -100,6 +108,34 @@ public class when_command_properties_have_the_wrong_type : Specification
         rejection.Details.ShouldNotContain(synthetic);
         rejection.ValidationFailures.Single().Message.ShouldNotContain(synthetic);
         Execute(member, SemanticValue.Text(example)).Kind.ShouldEqual(SemanticExecutionOutcomeKind.Accepted);
+    }
+
+    [Fact]
+    void should_accept_a_datetime_with_an_explicit_offset_and_seven_fractional_digits() =>
+        Execute("dueDate", SemanticValue.Text("2026-12-31T00:00:00.0000000+01:00")).Kind.ShouldEqual(SemanticExecutionOutcomeKind.Accepted);
+
+    [Fact]
+    void should_withhold_a_classified_collection_element_from_the_entire_rejection()
+    {
+        const string synthetic = "invalid-recovery-element";
+        var input = new SemanticArrayValue([SemanticValue.Text(Id), SemanticValue.Text(synthetic)]);
+        var rejection = (SemanticRejected)Execute("recoveryIds", input);
+        rejection.Category.ShouldEqual(SemanticRejectionCategory.Contract);
+        rejection.Members.Single().ShouldEqual("recoveryIds");
+        rejection.ValidationFailures.Single().Members.Single().ShouldEqual("recoveryIds");
+        rejection.Details.ShouldContain("withheld");
+        JsonSerializer.Serialize(rejection).ShouldNotContain(synthetic);
+    }
+
+    [Fact]
+    void should_omit_the_primitive_example_for_a_concept_with_its_own_validation()
+    {
+        var rejection = (SemanticRejected)Execute("reference", SemanticValue.Number(42));
+        rejection.Category.ShouldEqual(SemanticRejectionCategory.Contract);
+        rejection.Members.Single().ShouldEqual("reference");
+        rejection.Details.ShouldContain("LoanReference (String)");
+        rejection.Details.ShouldNotContain("for example");
+        rejection.Details.ShouldNotContain("'hello'");
     }
 
     [Fact]
