@@ -226,7 +226,7 @@ sealed class WorkspaceReferenceBindings
     }
 
     bool IsCommandStreamProperty(WorkspaceSyntaxEntry entry) =>
-        entry.Parent is { } parent && _index.Find(parent)?.Node is PropertySyntax { Name: "stream" } &&
+        entry.Parent is { } parent && _index.Find(parent)?.Node is PropertySyntax property && string.Equals(property.Name, "stream", StringComparison.Ordinal) &&
         WorkspaceReferenceMembers.Parents(entry, _index).Any(ancestor => ancestor.Node is CommandSyntax);
 
     WorkspaceReferenceBinding BindAbility(WorkspaceReferenceMember reference)
