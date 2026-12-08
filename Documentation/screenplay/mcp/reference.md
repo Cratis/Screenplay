@@ -1619,6 +1619,11 @@ Open/proposal/apply responses are compact. `read-proposal` exposes paged changed
 paths/identities, exact before/after bytes, authoring diagnostics, executable
 diagnostics and `dropped-comments`, every comment a changed document loses. `workspace-state` also exposes proposed identity-state bytes.
 
+A proposal is rejected as `PortablePathCollision` when a source path would be
+both a file and an ancestor directory, even if the paths differ in case or the
+proposal moves or removes the file. Staging and rollback require those paths to
+remain usable together.
+
 Apply accepts only a retained server proposal and checks revisions, source
 preimages, identity-state preimages and destination ownership. Stable assignments
 persist automatically in `.screenplay/identities.json`; keep it with the model.

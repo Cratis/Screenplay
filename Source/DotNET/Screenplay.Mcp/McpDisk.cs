@@ -26,6 +26,12 @@ internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move
         state ??= new(files.Read(McpState.FileName), McpState.Serialize(proposal.Workspace));
         files.Verify(McpState.FileName, state.Before);
         root.Verify(proposal.Before);
+        var pathConflict = WorkspaceTransactionOperations.PortableFileDirectoryCollision(proposal.Workspace.Documents.Concat(proposal.Before.Documents));
+        if (pathConflict is not null)
+        {
+            throw new McpFailure($"DestinationOccupied: {pathConflict.Message}");
+        }
+
         CheckDestinations(proposal);
         var journal = McpRecoveryJournal.Prepare(root, proposal, state, operationId);
         var changes = journal.Changes;
