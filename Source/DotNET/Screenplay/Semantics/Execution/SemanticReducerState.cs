@@ -25,7 +25,7 @@ static class SemanticReducerState
         var supplied = state.Properties.SingleOrDefault(value => value.TargetProperty == property.Id);
         if (supplied is null && !property.Type.IsOptional) throw new InvalidSemanticContract($"Required reducer state property '{property.Name}' is missing.");
         var value = supplied?.Value ?? SemanticValue.Null;
-        validator.Validate(value, property.Type, $"reducer state property '{property.Name}'");
+        validator.ValidateProperty(value, property, "read-model");
         if (property.IsIdentifier && !SemanticValueRules.AreEqual(value, key)) throw new InvalidSemanticContract($"Reducer state identifier '{property.Name}' disagrees with its event source key.");
         return new(property.Id, value);
     }

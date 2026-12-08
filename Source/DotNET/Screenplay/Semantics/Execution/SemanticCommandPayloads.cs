@@ -49,7 +49,7 @@ static class SemanticCommandPayloads
         var supplied = composite.Properties.SingleOrDefault(value => value.TargetProperty == property.Id);
         if (supplied is null && !property.Type.IsOptional) throw new InvalidSemanticContract($"Required {label} property '{property.Name}' is missing.");
         var value = supplied?.Value ?? SemanticValue.Null;
-        validator.Validate(value, property.Type, $"{label} property '{property.Name}'");
+        validator.ValidateProperty(value, property, label);
         return new(property.Id, value);
     }
 }

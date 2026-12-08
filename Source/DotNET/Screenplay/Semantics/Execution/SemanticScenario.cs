@@ -107,7 +107,7 @@ internal static class SemanticScenario
         }
         catch (InvalidSemanticContract exception)
         {
-            return new SemanticRejected(loop.World, SemanticRejectionCategory.Contract, null, exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(loop.World);
         }
 
         if (failure is not null)

@@ -307,7 +307,7 @@ internal static partial class SemanticCaptureEvaluation
                     if (source.Unsupported is not null) return;
                     var value = source.Value ?? SemanticValue.Null;
                     if (mapping.Field is not null) value = structured ? Retarget(value, property.Type, property.Name) : Coerce(value, property.Type);
-                    _validator.Validate(value, property.Type, $"event property '{property.Name}'");
+                    _validator.ValidateProperty(value, property, "event");
                     values.Add(new(property.Id, value));
                 }
 

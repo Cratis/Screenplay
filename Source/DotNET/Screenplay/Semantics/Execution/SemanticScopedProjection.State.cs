@@ -182,11 +182,11 @@ internal sealed partial class SemanticScopedProjection
 
                 try
                 {
-                    validator.Validate(value, property.Type, $"read-model property '{property.Name}'");
+                    validator.ValidateProperty(value, property, "read-model");
                 }
                 catch (InvalidSemanticContract exception)
                 {
-                    Fail(exception.Message);
+                    _failure ??= SemanticExecutionFailure.From(exception);
                     return;
                 }
             }

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json.Serialization;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Semantics.Execution;
@@ -8,7 +9,15 @@ using Cratis.Screenplay.Workspaces;
 
 namespace Cratis.Screenplay.Mcp;
 
-sealed record McpSpecificationResult(string Address, string SemanticId, string Outcome, string? ExecutionOutcome, string[] Failures, string? Capability, string? Reason);
+sealed record McpSpecificationResult(string Address, string SemanticId, string Outcome, string? ExecutionOutcome)
+{
+    public string[] Failures { get; init; } = [];
+    public string? Capability { get; init; }
+    public string? Reason { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Members { get; init; }
+}
 sealed record McpSpecificationReport(string SourceRevision, string Outcome, int Discovered, int Selected, int Executed, int Passed, int Failed, int Unsupported, Diagnostic[] Diagnostics, SemanticPlanIssue[] PlanIssues, McpSpecificationResult[] Results);
 
 sealed record McpSpecificationSelection(string? Specification = null, string? Scope = null, IReadOnlySet<DocumentId>? Documents = null);
@@ -51,7 +60,10 @@ internal static partial class McpSpecificationExecution
         using var bodyRun = new SemanticBodyExecutionRun(execution.Factory, compilation.Model.Application, execution.Factory is null ? [] : McpRuleBodies.Resolve(workspace), execution.CancellationToken);
         var context = new McpSpecificationRun(compilation, admitted, new SemanticSpecificationRunner(bodyRun.Evaluator), execution.CancellationToken);
         var results = selected.Select(assignment => Evaluate(context, assignment))
-            .Concat(lifecycle.Select(result => new McpSpecificationResult($"{result.Owner}.{result.Name}", string.Empty, result.Passed ? "passed" : "failed", result.Passed ? "accepted" : "rejected", [.. result.Failures], null, null)))
+            .Concat(lifecycle.Select(result => new McpSpecificationResult($"{result.Owner}.{result.Name}", string.Empty, result.Passed ? "passed" : "failed", result.Passed ? "accepted" : "rejected")
+            {
+                Failures = [.. result.Failures]
+            }))
             .ToArray();
         var passed = results.Count(result => result.Outcome == "passed");
         var failed = results.Count(result => result.Outcome == "failed");

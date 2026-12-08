@@ -267,7 +267,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         catch (InvalidSemanticContract exception)
         {
             facts = [];
-            return new SemanticRejected(SemanticWorld.Empty, SemanticRejectionCategory.Contract, null, exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(SemanticWorld.Empty);
         }
     }
 
@@ -325,7 +325,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         catch (InvalidSemanticContract exception)
         {
             world = SemanticWorld.Empty;
-            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(world);
         }
     }
 

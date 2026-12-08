@@ -154,14 +154,14 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
 
             if (!TryProject(plan, world.Facts, new ProjectionState(world.ReadModels, world.PendingChildren), facts, out var state, out var failure, ReducerBodies, CancellationToken.None))
             {
-                return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, failure!);
+                return failure!.Unsupported(world, SemanticExecutionCapability.Projection);
             }
 
             return new SemanticAccepted(world.Commit(facts, state.ReadModels, state.PendingChildren), facts, []);
         }
         catch (InvalidSemanticContract exception)
         {
-            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, exception.Message);
+            return SemanticExecutionFailure.From(exception).Rejected(world);
         }
     }
 
@@ -195,12 +195,12 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
 
         if (!TryProject(plan, world.Facts, new ProjectionState(world.ReadModels, world.PendingChildren), facts, out var state, out var failure, reducers, cancellationToken))
         {
-            return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, failure!);
+            return failure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
         if (!SemanticEventPublication.TryPublish(plan, world.Facts, facts, out var publications, out var publicationFailure))
         {
-            return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, publicationFailure!);
+            return publicationFailure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
         facts = facts.AddRange(publications);

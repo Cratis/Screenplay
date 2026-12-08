@@ -150,7 +150,7 @@ internal sealed partial class SemanticCommandExecution(
     }
 
     SemanticRejected? RefuseInvalidRequest() =>
-        SemanticEvaluator.ValidateRequest(plan, command, request.Values) is { } contractRejection ? Contract(contractRejection) : null;
+        SemanticEvaluator.ValidateRequest(plan, command, request.Values) is { } contractRejection ? contractRejection.Rejected(world) : null;
 
     SemanticRejected? RefuseAllocatedSourceType()
     {
@@ -330,11 +330,11 @@ internal sealed partial class SemanticCommandExecution(
         {
             try
             {
-                validator.Validate(mapped.Second.Value, properties[mapped.Second.TargetProperty].Type, mapped.First.Source is SemanticClockExpression ? "event clock mapping" : "event occurrence mapping");
+                validator.ValidateProperty(mapped.Second.Value, properties[mapped.Second.TargetProperty], "event");
             }
             catch (InvalidSemanticContract exception)
             {
-                return Contract(exception.Message);
+                return SemanticExecutionFailure.From(exception).Rejected(world);
             }
         }
 
@@ -397,12 +397,12 @@ internal sealed partial class SemanticCommandExecution(
 
         if (!SemanticEvaluator.TryProject(plan, world.Facts, new SemanticEvaluator.ProjectionState(world.ReadModels, world.PendingChildren), _facts.ToImmutable(), out var state, out var projectionFailure, reducerExecution, cancellationToken))
         {
-            return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, projectionFailure!);
+            return projectionFailure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
         if (!SemanticEventPublication.TryPublish(plan, world.Facts, _facts.ToImmutable(), out var publications, out var publicationFailure))
         {
-            return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, publicationFailure!);
+            return publicationFailure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
         var facts = _facts.ToImmutable().AddRange(publications);

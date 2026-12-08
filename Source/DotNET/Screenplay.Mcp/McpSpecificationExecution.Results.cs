@@ -13,14 +13,24 @@ internal static partial class McpSpecificationExecution
     {
         if (context.Admitted.Plan is not { } plan)
         {
-            return new(assignment.Address, assignment.Id.ToString(), "unsupported", null, [], "Specification", string.Join("; ", context.Admitted.Issues.Select(issue => issue.Details)));
+            return new(assignment.Address, assignment.Id.ToString(), "unsupported", null)
+            {
+                Capability = "Specification",
+                Reason = string.Join("; ", context.Admitted.Issues.Select(issue => issue.Details))
+            };
         }
 
         var run = SemanticSpecificationRunner.EnrichFailures(context.Compilation, context.Runner.RunWithCancellation(plan, assignment.Id, context.CancellationToken));
         var unsupported = run.Execution as SemanticUnsupported;
         var outcome = unsupported is not null ? "unsupported" : Outcome(run.Passed, false);
         var failures = Failures(plan, run);
-        return new(assignment.Address, assignment.Id.ToString(), outcome, run.Execution.Kind.ToString(), [.. failures], unsupported?.Capability.ToString(), unsupported?.Details);
+        return new(assignment.Address, assignment.Id.ToString(), outcome, run.Execution.Kind.ToString())
+        {
+            Failures = [.. failures],
+            Capability = unsupported?.Capability.ToString(),
+            Reason = unsupported?.Details,
+            Members = run.Execution.Members.IsEmpty ? null : [.. run.Execution.Members]
+        };
     }
 
     static IEnumerable<string> Failures(SemanticExecutionPlan plan, SemanticSpecificationRun run)

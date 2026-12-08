@@ -15,7 +15,8 @@ public sealed partial class SemanticEvaluator
         out ImmutableArray<SemanticReadModelInstance> readModels,
         out string? failure)
     {
-        var projected = TryProject(plan, history, new ProjectionState(current, []), facts, out var state, out failure, SemanticReducerBodyExecution.None, CancellationToken.None);
+        var projected = TryProject(plan, history, new ProjectionState(current, []), facts, out var state, out var projectionFailure, SemanticReducerBodyExecution.None, CancellationToken.None);
+        failure = projectionFailure?.Details;
         readModels = state.ReadModels;
         return projected;
     }
@@ -26,8 +27,12 @@ public sealed partial class SemanticEvaluator
         ProjectionState current,
         ImmutableArray<SemanticFact> facts,
         out ProjectionState state,
-        out string? failure) =>
-        TryProject(plan, history, current, facts, out state, out failure, SemanticReducerBodyExecution.None, CancellationToken.None);
+        out string? failure)
+    {
+        var projected = TryProject(plan, history, current, facts, out state, out var projectionFailure, SemanticReducerBodyExecution.None, CancellationToken.None);
+        failure = projectionFailure?.Details;
+        return projected;
+    }
 
     internal static bool TryProject(
         SemanticExecutionPlan plan,
@@ -35,14 +40,14 @@ public sealed partial class SemanticEvaluator
         ProjectionState current,
         ImmutableArray<SemanticFact> facts,
         out ProjectionState state,
-        out string? failure,
+        out SemanticExecutionFailure? failure,
         SemanticReducerBodyExecution reducers,
         CancellationToken cancellationToken)
     {
         state = current;
         if (SemanticDeferredProjections.FindFailure(plan, facts) is { } deferredFailure)
         {
-            failure = deferredFailure;
+            failure = new(deferredFailure);
             return false;
         }
 

@@ -57,5 +57,5 @@ public class with_an_invalid_child_after_many_valid_children : given.a_scoped_pr
 
     [Fact] void should_accept_the_valid_children() => _validFailure.ShouldBeNull();
     [Fact] void should_preserve_child_insertion_order() => _lines.Select(line => ((SemanticNumberValue)Member(line, "OrderLine", "lineNumber")).Value).ShouldEqual(Enumerable.Range(1, 50).Select(line => (decimal)line));
-    [Fact] void should_reject_the_changed_child_with_the_original_message() => _failure.ShouldEqual("A property 'quantity' of element of read-model property 'lines' is incompatible with its target type.");
+    [Fact] void should_identify_the_invalid_child_property() => _failure.ShouldContain("'quantity'");
 }

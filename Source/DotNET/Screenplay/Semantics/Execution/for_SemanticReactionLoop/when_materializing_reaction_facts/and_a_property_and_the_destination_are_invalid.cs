@@ -41,7 +41,7 @@ public class and_a_property_and_the_destination_are_invalid : for_SemanticSpecif
         _failure = (SemanticRejected)_loop.Fire(reaction, trigger, new Dictionary<SemanticId, SemanticValue>(), SemanticExpressionRootKind.Event, null, null)!;
     }
 
-    [Fact] void should_validate_the_property_before_the_destination() => _failure.Details.ShouldEqual("A event property 'count' is incompatible with its target type.");
+    [Fact] void should_validate_the_property_before_the_destination() => _failure.Members.Single().ShouldEqual("count");
     [Fact] void should_reject_the_contract() => _failure.Category.ShouldEqual(SemanticRejectionCategory.Contract);
     [Fact] void should_retain_the_failure_world() => _failure.World.ShouldBeSame(_world);
     [Fact] void should_not_append_a_fact() => _loop.Facts.ShouldBeEmpty();

@@ -44,7 +44,7 @@ sealed class SemanticReducerBodyExecution(ISemanticBodyExecutionProvider? provid
         return null;
     }
 
-    internal string? Apply(SemanticExecutionPlan plan, SemanticReducerFact input, List<SemanticReadModelInstance> instances, CancellationToken cancellationToken)
+    internal SemanticExecutionFailure? Apply(SemanticExecutionPlan plan, SemanticReducerFact input, List<SemanticReadModelInstance> instances, CancellationToken cancellationToken)
     {
         // Legacy paths that do not consume reducer state retain their existing admission guards and do not fold it.
         if (provider is null) return null;
@@ -55,7 +55,7 @@ sealed class SemanticReducerBodyExecution(ISemanticBodyExecutionProvider? provid
         {
             var transition = reducer.Transitions.Single(transition => transition.EventContract == fact.EventContract);
             var body = Resolve(reducer, transition, out var failure);
-            if (body is null) return failure;
+            if (body is null) return new(failure!);
             var execution = new SemanticReducerTransitionExecution(provider, plan, plan.ReadModels[reducer.ReadModel]);
             if (execution.Apply(input, body, instances, cancellationToken) is { } unsupported) return unsupported;
         }

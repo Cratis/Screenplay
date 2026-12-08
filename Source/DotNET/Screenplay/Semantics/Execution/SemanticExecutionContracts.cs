@@ -341,7 +341,11 @@ public sealed record SemanticExecutionRequest(
 /// The resulting world. A failed command leaves its input world unchanged; a failed v6 cascade retains facts
 /// accepted before the failure. <see cref="SemanticReactionSettlement"/> returns the input world instead.
 /// </param>
-public abstract record SemanticExecutionResult(SemanticExecutionOutcomeKind Kind, SemanticWorld World);
+public abstract record SemanticExecutionResult(SemanticExecutionOutcomeKind Kind, SemanticWorld World)
+{
+    /// <summary>Gets the payload members associated with a type mismatch, if any.</summary>
+    public ImmutableArray<string> Members { get; init; } = [];
+}
 
 /// <summary>
 /// Represents an accepted atomic execution.
@@ -371,7 +375,11 @@ public sealed record SemanticAccepted(
 /// </summary>
 /// <param name="Message">The authored or generated message.</param>
 /// <param name="Severity">The presentation severity; every level still rejects.</param>
-public sealed record SemanticValidationFailure(string Message, SemanticValidationSeverity Severity);
+public sealed record SemanticValidationFailure(string Message, SemanticValidationSeverity Severity)
+{
+    /// <summary>Gets the affected payload members, if any.</summary>
+    public ImmutableArray<string> Members { get; init; } = [];
+}
 
 /// <summary>
 /// Represents a rejected command.

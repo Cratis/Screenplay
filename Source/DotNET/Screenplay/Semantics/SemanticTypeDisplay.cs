@@ -17,7 +17,7 @@ internal static class SemanticTypeDisplay
         return type.IsCollection ? $"{name}[]" : name ?? "unknown";
     }
 
-    static string PrimitiveName(SemanticPrimitiveType primitive) => primitive switch
+    internal static string PrimitiveName(SemanticPrimitiveType primitive) => primitive switch
     {
         SemanticPrimitiveType.Text => "String",
         SemanticPrimitiveType.WholeNumber => "Int",
