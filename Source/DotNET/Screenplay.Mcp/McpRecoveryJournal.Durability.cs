@@ -37,6 +37,7 @@ internal sealed partial class McpRecoveryJournal
 
         var temporary = OperationPath(_root, Record.OperationId, "journal", create: true);
         var marker = _files.PathFor(FileName);
+
         // WritePrivate flushes the journal bytes to disk before publishing that same file as pending.json.
         McpManagedFiles.WritePrivate(temporary, _bytes);
         File.Move(temporary, marker);
@@ -63,6 +64,7 @@ internal sealed partial class McpRecoveryJournal
         if (_syncDirectory is null) return;
 
         var root = _root.DirectoryPath;
+
         // Source stages and backups share the parents of the live files; all metadata lives beside the marker.
         var directories = Changes.SelectMany(change => new[] { change.Stage, change.Backup }).OfType<string>()
             .Append(marker)

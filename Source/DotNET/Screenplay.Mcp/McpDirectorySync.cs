@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace Cratis.Screenplay.Mcp;
 
-static partial class McpDirectorySync
+internal static partial class McpDirectorySync
 {
     // Windows does not support flushing an opened directory handle.
     internal static Action<string>? PlatformFlush => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() ? Flush : null;
