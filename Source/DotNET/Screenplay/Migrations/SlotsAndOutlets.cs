@@ -131,6 +131,23 @@ public class SlotsAndOutlets : IScreenplayMigration
         return (allSlots, allOutlets);
     }
 
+    static OutletSyntax UseOutlet(List<OutletSyntax> outlets, int index, OutletSyntax outlet, List<MigrationEdit> edits, int anchor)
+    {
+        if (index < 0)
+        {
+            edits.Add(new InsertAfterBlock(anchor, outlet with { Items = [] }));
+            outlets.Add(outlet);
+            return outlet;
+        }
+
+        var existing = outlets[index];
+        return outlets[index] = existing with { Items = [.. existing.Items, .. outlet.Items] };
+    }
+
+    static ScreenToolbarSyntax? EmptyToolbar(ScreenToolbarSyntax? toolbar) => toolbar?.Items.Any() == false ? toolbar : null;
+
+    static (OutletKind?, string?, OutletMode, ScreenActionSubjectKind?) Placement(OutletSyntax outlet) => (outlet.Kind, outlet.Slot, outlet.Mode, outlet.Subject);
+
     sealed class Rewrite(DocumentSyntax document, ScreenplayPrinter printer)
     {
         readonly IReadOnlyList<SourceLine> _lines = SourceLineSplitter.Split(document.Source, path: document.Path);
@@ -304,29 +321,20 @@ public class SlotsAndOutlets : IScreenplayMigration
                 return false;
             }
 
-            var emptyToolbar = items.Toolbar is { } candidate && !candidate.Items.Any();
-            if (buttons.Length == 0 && (!emptyToolbar || items.Others.Count > 0))
+            var emptyToolbar = EmptyToolbar(items.Toolbar);
+            var canRemoveEmptyToolbar = emptyToolbar is not null && items.Others.Count == 0;
+            if (buttons.Length == 0 && !canRemoveEmptyToolbar)
             {
                 return false;
             }
 
-            var edits = new List<MigrationEdit>();
             var anchor = existing?.Location.Line ?? items.Location.Line;
-            if (existing is null)
-            {
-                edits.Add(new InsertAfterBlock(anchor, outlet with { Items = [] }));
-                outlets.Add(outlet);
-            }
-            else
-            {
-                outlet = existing with { Items = [.. existing.Items, .. buttons] };
-                outlets[index] = outlet;
-            }
-
+            var edits = new List<MigrationEdit>();
+            outlet = UseOutlet(outlets, index, outlet, edits, anchor);
             edits.AddRange(buttons.Select(button => new MoveBlock(button.Location.Line, anchor, button)));
-            if (emptyToolbar && items.Toolbar is { } toolbar)
+            if (emptyToolbar is not null)
             {
-                edits.Add(new RemoveLine(toolbar.Location.Line));
+                edits.Add(new RemoveLine(emptyToolbar.Location.Line));
             }
 
             Change(items.Location, [items.Slot, outlet], [.. edits]);
@@ -336,8 +344,7 @@ public class SlotsAndOutlets : IScreenplayMigration
         bool CanReuse(OutletSyntax existing, OutletSyntax outlet, ToolbarButtonSyntax[] buttons)
         {
             // A declaration synthesized by another edit cannot be used as an anchor in the original text.
-            if (LineText.FirstWord(Content(existing.Location.Line)) != "outlet" || existing.Kind != outlet.Kind ||
-                existing.Slot != outlet.Slot || existing.Mode != outlet.Mode || existing.Subject != outlet.Subject)
+            if (LineText.FirstWord(Content(existing.Location.Line)) != "outlet" || Placement(existing) != Placement(outlet))
             {
                 return false;
             }

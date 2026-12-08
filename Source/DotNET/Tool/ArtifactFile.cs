@@ -18,7 +18,7 @@ static class ArtifactFile
     /// <param name="expectedRevision">The SHA-256 of the source bytes, when replacing a scanned input.</param>
     internal static void Replace(string path, byte[] bytes, byte[]? expectedRevision = null)
     {
-        if (expectedRevision is null && File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) return;
+        if (expectedRevision is null && IsIdentical(path, bytes)) return;
         var temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
         var created = false;
         try
@@ -42,6 +42,8 @@ static class ArtifactFile
             if (created && File.Exists(temporary)) File.Delete(temporary);
         }
     }
+
+    static bool IsIdentical(string path, byte[] bytes) => File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes);
 
     static bool HasRevision(string path, byte[] expectedRevision)
     {

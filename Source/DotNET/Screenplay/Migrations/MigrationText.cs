@@ -70,27 +70,7 @@ internal static class MigrationText
                     break;
 
                 case MoveBlock move:
-                    Exists(move.After);
-                    var start = CommentsAbove(lines, move.Line);
-                    var end = BlockEnd(parsed, move.Line);
-                    var target = Indent(lines[move.After - 1]) + Indent(lines[move.Line - 1]) - parsed[Parent(parsed, move.Line) - 1].Indent;
-                    var delta = target - Indent(lines[move.Line - 1]);
-                    var moved = new List<string>();
-                    for (var line = start; line <= end; line++)
-                    {
-                        if (parsed[line - 1].IsBlank && parsed[line - 1].Indent < parsed[move.Line - 1].Indent && IsComment(lines[line - 1]))
-                        {
-                            continue;
-                        }
-
-                        Claim(line);
-                        removed.Add(line);
-                        moved.Add(line == move.Line
-                            ? new string(' ', target) + FirstLine(printer, move.Node) + TrailingComment(lines[line - 1])
-                            : Reindent(lines[line - 1], delta));
-                    }
-
-                    Append(BlockEnd(parsed, move.After), moved);
+                    Move(move);
                     break;
 
                 case RemoveLine remove:
@@ -118,6 +98,32 @@ internal static class MigrationText
         }
 
         return string.Join(newline, output);
+
+        void Move(MoveBlock move)
+        {
+            Exists(move.After);
+            var start = CommentsAbove(lines, move.Line);
+            var end = BlockEnd(parsed, move.Line);
+            var indent = parsed[move.Line - 1].Indent;
+            var delta = parsed[move.After - 1].Indent - parsed[Parent(parsed, move.Line) - 1].Indent;
+            var moved = new List<string>();
+            for (var line = start; line <= end; line++)
+            {
+                var sourceLine = parsed[line - 1];
+                if (sourceLine.Indent < indent && IsComment(sourceLine.Raw))
+                {
+                    continue;
+                }
+
+                Claim(line);
+                removed.Add(line);
+                moved.Add(line == move.Line
+                    ? new string(' ', indent + delta) + FirstLine(printer, move.Node) + TrailingComment(sourceLine.Raw)
+                    : Reindent(sourceLine.Raw, delta));
+            }
+
+            Append(BlockEnd(parsed, move.After), moved);
+        }
 
         void Exists(int line)
         {
