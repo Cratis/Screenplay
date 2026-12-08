@@ -39,6 +39,11 @@ public static class CliCommandCatalog
     public static CliOption Filter { get; } = new("--filter", "<specification-address>");
 
     /// <summary>
+    /// Gets the opt-in for full specification failure details.
+    /// </summary>
+    public static CliOption Verbose { get; } = new("--verbose");
+
+    /// <summary>
     /// Gets the output-format option.
     /// </summary>
     public static CliOption Format { get; } = new("--format", "text|json");
@@ -71,7 +76,7 @@ public static class CliCommandCatalog
     /// <summary>
     /// Gets the reference-evaluator command.
     /// </summary>
-    public static CliCommand Test { get; } = new("test", "[<file.play|folder>]", [Filter, Format]);
+    public static CliCommand Test { get; } = new("test", "[<file.play|folder>]", [Filter, Format, Verbose]);
 
     /// <summary>
     /// Gets the MCP command, which also accepts rootless startup.

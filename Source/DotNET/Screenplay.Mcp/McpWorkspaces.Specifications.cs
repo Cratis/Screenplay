@@ -55,7 +55,7 @@ internal sealed partial class McpWorkspaces
     {
         CheckSpecificationRevision(workspace, arguments);
         var selection = new McpSpecificationSelection(McpJson.OptionalString(arguments, "specification"), McpJson.OptionalString(arguments, "scope"));
-        var report = McpSpecificationExecution.Run(workspace, selection, new McpRuleExecution(_bodyProvider, _cancellationToken));
+        var report = McpSpecificationExecution.Run(workspace, selection, new McpRuleExecution(_bodyProvider, _cancellationToken), McpJson.Boolean(arguments, "verbose"));
         var content = new
         {
             report.SourceRevision,

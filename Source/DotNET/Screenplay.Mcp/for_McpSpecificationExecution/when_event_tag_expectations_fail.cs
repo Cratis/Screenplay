@@ -38,6 +38,5 @@ public class when_event_tag_expectations_fail : given.a_model
     }
 
     [Fact] void should_fail_the_scenario() => _report.GetProperty("failed").GetInt32().ShouldEqual(1);
-    [Fact] void should_show_the_expected_tags() => _failures.Any(failure => failure.Contains("Expected fact tags (null = unchecked): [[\"expected\"]]", StringComparison.Ordinal)).ShouldBeTrue();
-    [Fact] void should_show_the_actual_tags() => _failures.Any(failure => failure.Contains("Actual fact tags: [[\"actual\"]]", StringComparison.Ordinal)).ShouldBeTrue();
+    [Fact] void should_show_the_differing_tags() => _failures.Single().ShouldContain("tags: expected [\"expected\"], actual [\"actual\"]");
 }

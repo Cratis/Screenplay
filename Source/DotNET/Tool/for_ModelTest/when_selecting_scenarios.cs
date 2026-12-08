@@ -10,5 +10,13 @@ public class when_selecting_scenarios : given.a_model
     void Because() => _exit = ModelTest.Run([Path.Combine(Root, "application.play"), "--filter", "M.F.Register.Correct"], Output, Error);
 
     [Fact] void should_pass_only_the_selected_scenario() => _exit.ShouldEqual(0);
-    [Fact] void should_print_a_text_summary() => Output.ToString().ShouldContain("2 discovered, 1 selected, 1 executed; 1 passed");
+    [Fact]
+    void should_keep_the_passing_text_unchanged()
+    {
+        var text = Output.ToString();
+        text[text.IndexOf("passed:", StringComparison.Ordinal)..].ShouldEqual(string.Join(Environment.NewLine,
+            "passed: M.F.Register.Correct",
+            "passed: 2 discovered, 1 selected, 1 executed; 1 passed, 0 failed, 0 unsupported",
+            string.Empty));
+    }
 }

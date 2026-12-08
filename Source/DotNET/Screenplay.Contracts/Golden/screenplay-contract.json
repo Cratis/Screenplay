@@ -99933,7 +99933,8 @@
         "offset",
         "proposalId",
         "scope",
-        "specification"
+        "specification",
+        "verbose"
       ],
       "inputSchema": {
         "type": "object",
@@ -99960,6 +99961,10 @@
           "expectedSourceRevision": {
             "type": "string",
             "description": "Echo sourceRevision from the first execution response on continuation. With proposalId, pins the candidate source rather than the current model."
+          },
+          "verbose": {
+            "type": "boolean",
+            "default": false
           }
         },
         "required": [],
@@ -100363,10 +100368,11 @@
     },
     {
       "name": "test",
-      "usage": "screenplay test [\u003Cfile.play|folder\u003E] [--filter \u003Cspecification-address\u003E] [--format text|json]",
+      "usage": "screenplay test [\u003Cfile.play|folder\u003E] [--filter \u003Cspecification-address\u003E] [--format text|json] [--verbose]",
       "options": [
         "--filter",
-        "--format"
+        "--format",
+        "--verbose"
       ],
       "aliases": []
     },

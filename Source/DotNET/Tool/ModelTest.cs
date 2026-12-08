@@ -17,6 +17,7 @@ static class ModelTest
         string? filter = null;
         var format = "text";
         var hasFormat = false;
+        var verbose = false;
         for (var index = 0; index < args.Length; index++)
         {
             var argument = args[index];
@@ -46,6 +47,10 @@ static class ModelTest
                     hasFormat = true;
                 }
             }
+            else if (argument == CliCommandCatalog.Verbose.Name && !verbose)
+            {
+                verbose = true;
+            }
             else if (argument.StartsWith('-') || target is not null)
             {
                 error.WriteLine($"Unexpected argument '{argument}'.");
@@ -74,7 +79,7 @@ static class ModelTest
         try
         {
             var workspace = ModelSource.Load(target, tolerateStaleIdentities: true).Workspace;
-            var report = McpSpecificationExecution.Run(workspace, filter);
+            var report = McpSpecificationExecution.Run(workspace, filter, verbose: verbose);
             if (format == "json")
             {
                 output.WriteLine(JsonSerializer.Serialize(report, McpJson.Options));

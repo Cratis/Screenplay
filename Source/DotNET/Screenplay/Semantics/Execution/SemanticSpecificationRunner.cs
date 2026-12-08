@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using Cratis.Screenplay.Printing;
+using Cratis.Screenplay.Syntax.Specifications;
 
 namespace Cratis.Screenplay.Semantics.Execution;
 
@@ -116,7 +117,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         return new SemanticSpecificationRunner(run.Evaluator).WithCancellation(cancellationToken).RunCore(plan, specification);
     }
 
-    internal static SemanticSpecificationRun EnrichFailures(SemanticCompilation compilation, SemanticSpecificationRun run)
+    internal static SemanticSpecificationRun EnrichFailures(SemanticCompilation compilation, SemanticSpecificationRun run, bool includeFixtureValues = true)
     {
         if (run.Passed || !compilation.SpecificationOrigins.TryGetValue(run.Specification, out var origin) ||
             (origin.Case is null && !origin.Steps.Any(step => step.Example is not null || step.Values.Any(value => value.Origin == Syntax.Specifications.SpecificationValueOrigin.Case))))
@@ -124,14 +125,19 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
             return run;
         }
 
+        var prefix = origin.Case is { } row ? $"Case '{row.Name}' of '{origin.Authored.Name}': " : string.Empty;
+        if (!includeFixtureValues)
+        {
+            return AddProvenance(run, prefix, DescribeExamples(origin));
+        }
+
         var fixtures = origin.Steps.SelectMany(step => step.Values.Select(value =>
             $"{step.Role}{(step.Example is null ? string.Empty : $" {step.Example.Name}")}: {value.Property} = {ScreenplaySyntaxText.Expression(value.Value)} ({value.Origin.ToString().ToLowerInvariant()}{(value.OverriddenValue is null ? string.Empty : $", replaces {ScreenplaySyntaxText.Expression(value.OverriddenValue)}")})"));
         var provenance = $"Effective fixtures: {string.Join("; ", fixtures)}.";
-        var prefix = origin.Case is { } row ? $"Case '{row.Name}' of '{origin.Authored.Name}': " : string.Empty;
-        return run with { Failures = [.. run.Failures.Select(failure => $"{prefix}{failure} {provenance}")] };
+        return AddProvenance(run, prefix, $" {provenance}");
     }
 
-    internal SemanticSpecificationRun RunCore(SemanticExecutionPlan plan, SemanticId specification)
+    internal SemanticSpecificationRun RunCore(SemanticExecutionPlan plan, SemanticId specification, SemanticSpecificationDifferences? differences = null)
     {
         if (!plan.Specifications.TryGetValue(specification, out var expected))
         {
@@ -190,7 +196,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         if (plan.Model.SemanticVersion.IsAtLeast(SemanticVersion.V6) && acts)
         {
             var performed = SemanticScenario.Perform(evaluator, plan, world, expected, queries, out var actionFacts, out var invocations);
-            var compared = Compare(plan, expected, performed, actionFacts, invocations);
+            var compared = Compare(plan, expected, performed, differences, actionFacts, invocations);
             return new(specification, compared.IsEmpty, performed, compared) { Invocations = invocations };
         }
 
@@ -225,12 +231,21 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
                 SemanticReducerBodyExecution.TokenFor(evaluator),
                 SemanticPolicyBodyExecution.For(evaluator))
             : evaluator.Execute(plan, world, WithQueryFixtures(plan, expected, request));
-        var failures = Compare(plan, expected, execution);
+        var failures = Compare(plan, expected, execution, differences);
         return new(specification, failures.IsEmpty, execution, failures);
     }
 
     internal SemanticSpecificationRunner WithCancellation(CancellationToken cancellationToken) =>
         cancellationToken.CanBeCanceled ? new(new SemanticCancellationEvaluator(evaluator, cancellationToken)) : this;
+
+    static SemanticSpecificationRun AddProvenance(SemanticSpecificationRun run, string prefix, string suffix) =>
+        run with { Failures = [.. run.Failures.Select(failure => $"{prefix}{failure}{suffix}")] };
+
+    static string DescribeExamples(EffectiveSpecification origin)
+    {
+        var examples = origin.Steps.Select(step => step.Example?.Name).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+        return examples.Length == 0 ? string.Empty : $" Examples: {string.Join(", ", examples)}.";
+    }
 
     static SemanticExecutionRequest WithQueryFixtures(SemanticExecutionPlan plan, SemanticSpecification expected, SemanticExecutionRequest request)
     {
@@ -334,6 +349,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         SemanticExecutionPlan plan,
         SemanticSpecification expected,
         SemanticExecutionResult execution,
+        SemanticSpecificationDifferences? differences,
         int actionFacts = -1,
         ImmutableArray<SemanticRecordedInvocation> invocations = default)
     {
@@ -350,7 +366,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
 
         if (expected.ThenErrors.Length > 0)
         {
-            CompareRejection(expected, execution, failures);
+            CompareRejection(expected, execution, failures, differences is not null);
             return failures.ToImmutable();
         }
 
@@ -360,7 +376,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
             return failures.ToImmutable();
         }
 
-        CompareFollowingFacts(plan, expected, accepted.Facts, actionFacts, failures);
+        CompareFollowingFacts(plan, expected, accepted.Facts, actionFacts, failures, differences);
         if (!expected.ThenInvocations.IsDefaultOrEmpty)
         {
             SemanticInvocationComparison.Compare(plan, expected.ThenInvocations, invocations.IsDefault ? [] : invocations, expected.ThenEventsInAnyOrder, failures);
@@ -372,17 +388,17 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         {
             failures.Add("Produced fact destination does not match the specification command event source.");
         }
-        CompareReadModels(expected.ThenReadModels, accepted.World.ReadModels, failures, "read model");
+        CompareReadModels(expected.ThenReadModels, accepted.World.ReadModels, failures, "read model", differences);
         foreach (var absent in expected.ThenAbsentReadModels)
         {
             if (accepted.World.ReadModels.Any(instance => instance.ReadModel == absent.ReadModel &&
                 SemanticValueRules.AreEqual(instance.Key, absent.Key)))
             {
-                failures.Add($"Expected read model '{absent.ReadModel}' with key '{absent.Key}' to be absent.");
+                failures.Add(DescribePresentRow(absent, differences));
             }
         }
-        CompareQueries(expected.ThenQueries, accepted.Queries, failures);
-        CompareResponse(expected.ThenReturns, accepted.Response, expected.When is { } action ? plan.Commands[action.Command].Response : null, failures);
+        CompareQueries(plan, expected.ThenQueries, accepted.Queries, failures, differences);
+        CompareResponse(expected.ThenReturns, accepted.Response, expected.When is { } action ? plan.Commands[action.Command].Response : null, failures, differences);
         return failures.ToImmutable();
     }
 
@@ -390,18 +406,22 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         new object?[] { specification.When, specification.WhenAppended, specification.WhenClock, specification.WhenTrigger, specification.WhenCapture, specification.WhenRedelivered }
             .Any(action => action is not null);
 
+    static string DescribePresentRow(SemanticSpecificationAbsentReadModel absent, SemanticSpecificationDifferences? differences) =>
+        differences?.AbsentState(absent) ?? $"Expected read model '{absent.ReadModel}' with key '{absent.Key}' to be absent.";
+
     static void CompareFollowingFacts(
         SemanticExecutionPlan plan,
         SemanticSpecification expected,
         ImmutableArray<SemanticFact> facts,
         int actionFacts,
-        ImmutableArray<string>.Builder failures)
+        ImmutableArray<string>.Builder failures,
+        SemanticSpecificationDifferences? differences)
     {
         // In ESM v6 the appended event is the action itself, like a command's input: 'then' events are what followed it.
         var following = actionFacts >= 0 && expected.WhenAppended is not null ? facts[actionFacts..] : facts;
         if (ShouldCompareFacts(expected))
         {
-            CompareFacts(plan, expected.ThenEvents, following, failures, expected.ThenEventsInAnyOrder);
+            CompareFacts(plan, expected.ThenEvents, following, failures, expected.ThenEventsInAnyOrder, differences);
         }
     }
 
@@ -412,7 +432,8 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         SemanticSpecificationResponse? expected,
         SemanticExecutionResponse? actual,
         SemanticCommandResponse? contract,
-        ImmutableArray<string>.Builder failures)
+        ImmutableArray<string>.Builder failures,
+        SemanticSpecificationDifferences? differences)
     {
         switch (expected)
         {
@@ -421,7 +442,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
             case SemanticScalarSpecificationResponse scalar:
                 if (actual is not SemanticScalarExecutionResponse response || !SemanticValueRules.AreEqual(scalar.Value, response.Value))
                 {
-                    failures.Add("Scalar response does not match the expected value.");
+                    failures.Add(differences?.ScalarResponse(scalar, actual, contract as SemanticScalarCommandResponse) ?? "Scalar response does not match the expected value.");
                 }
 
                 break;
@@ -429,6 +450,15 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
                 if (actual is not SemanticRecordExecutionResponse returned)
                 {
                     failures.Add("Expected a record response.");
+                    if (differences is not null && contract is SemanticRecordCommandResponse recordContract)
+                    {
+                        foreach (var assertion in record.Fields)
+                        {
+                            var field = recordContract.Fields.Single(field => field.Name == assertion.Name);
+                            failures.Add(differences.ResponseField(field, assertion.Value, null));
+                        }
+                    }
+
                     break;
                 }
 
@@ -439,7 +469,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
                     if (assertions.TryGetValue(field.Name, out var assertion) &&
                         (!fields.TryGetValue(field.Name, out var value) || !SemanticValueRules.AreEqual(assertion.Value, value.Value)))
                     {
-                        failures.Add($"Response field '{field.Name}' does not match the expected value.");
+                        failures.Add(differences?.ResponseField(field, assertion.Value, value?.Value) ?? $"Response field '{field.Name}' does not match the expected value.");
                     }
                 }
 
@@ -452,21 +482,23 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
     static void CompareRejection(
         SemanticSpecification expected,
         SemanticExecutionResult execution,
-        ImmutableArray<string>.Builder failures)
+        ImmutableArray<string>.Builder failures,
+        bool nameError)
     {
+        var error = expected.ThenErrors.Single();
+        var code = nameError && error.Code is { } expectedCode ? $" with code '{expectedCode}'" : string.Empty;
         if (execution is not SemanticRejected rejected || rejected.Category == SemanticRejectionCategory.Unauthorized)
         {
-            failures.Add($"Expected Rejected, got {execution.Kind}.");
+            failures.Add($"Expected Rejected{code}, got {execution.Kind}.");
             return;
         }
 
         if (SemanticModelValidator.IsQueryRejection(expected) && rejected.Category != SemanticRejectionCategory.Validation)
         {
-            failures.Add($"Expected Validation rejection, got {rejected.Category}.");
+            failures.Add($"Expected Validation rejection{code}, got {rejected.Category}.");
             return;
         }
 
-        var error = expected.ThenErrors.Single();
         if (error.Code is not null && error.Code != rejected.Code)
         {
             failures.Add($"Expected rejection code '{error.Code}', got '{rejected.Code}'.");
@@ -485,11 +517,16 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         ImmutableArray<SemanticSpecificationEvent> expected,
         ImmutableArray<SemanticFact> actual,
         ImmutableArray<string>.Builder failures,
-        bool inAnyOrder)
+        bool inAnyOrder,
+        SemanticSpecificationDifferences? differences)
     {
         if (expected.Length != actual.Length)
         {
             failures.Add($"Expected {expected.Length} fact(s), got {actual.Length}.");
+            if (differences is not null && !expected.IsEmpty)
+            {
+                failures.Add($"Expected facts: {string.Join(", ", expected.Select(fact => plan.Events[fact.EventContract].Name))}.");
+            }
             return;
         }
 
@@ -498,12 +535,16 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         {
             // Augmenting paths reassign earlier wildcard matches instead of consuming an exact match greedily.
             var assignments = Enumerable.Repeat(-1, actual.Length).ToArray();
+            var unmatched = new List<int>();
             for (var index = 0; index < expected.Length; index++)
             {
-                if (!Assign(index, new bool[actual.Length]))
-                {
-                    failures.Add($"Fact at index {index} does not match the expected event contract and values.");
-                }
+                if (!Assign(index, new bool[actual.Length])) unmatched.Add(index);
+            }
+
+            foreach (var index in unmatched)
+            {
+                // Only compare values when there is one unambiguous candidate left over.
+                failures.Add(differences?.Fact(expected[index], UniqueCandidate(expected[index], actual.Where((_, slot) => assignments[slot] < 0)), index) ?? FactMismatch(index));
             }
 
             return;
@@ -531,16 +572,24 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
             var matched = inAnyOrder ? remaining.FindIndex(fact => FactMatches(expected[index], fact, routes[index])) : index;
             if (matched < 0 || !FactMatches(expected[index], inAnyOrder ? remaining[matched] : actual[index], routes[index]))
             {
-                failures.Add($"Fact at index {index} does not match the expected event contract and values.");
+                failures.Add(differences?.Fact(expected[index], inAnyOrder ? UniqueCandidate(expected[index], remaining) : actual[index], index) ?? FactMismatch(index));
             }
 
             if (inAnyOrder && matched >= 0) remaining.RemoveAt(matched);
         }
     }
 
+    static string FactMismatch(int index) => $"Fact at index {index} does not match the expected event contract and values.";
+
+    static SemanticFact? UniqueCandidate(SemanticSpecificationEvent expected, IEnumerable<SemanticFact> facts)
+    {
+        var candidates = facts.Where(fact => fact.EventContract == expected.EventContract).Take(2).ToArray();
+        return candidates.Length == 1 ? candidates[0] : null;
+    }
+
     static bool FactMatches(SemanticSpecificationEvent expected, SemanticFact actual, SemanticEventRoute? route) =>
         expected.EventContract == actual.EventContract && ValuesEqual(expected.Values, actual.Values) &&
-        (route is null || route == actual.Route) && (!expected.Unrouted || actual.Route is null) &&
+        SemanticSpecificationFactAssertions.RouteMatches(expected, actual, route) &&
         SemanticSpecificationFactAssertions.ContextMatches(expected, actual);
 
     static void CompareReadModels(
@@ -548,6 +597,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         ImmutableArray<SemanticReadModelInstance> actual,
         ImmutableArray<string>.Builder failures,
         string description,
+        SemanticSpecificationDifferences? differences,
         bool exactly = false)
     {
         foreach (var state in expected)
@@ -556,35 +606,46 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
                 value.ReadModel == state.ReadModel && SemanticValueRules.AreEqual(value.Key, state.Key));
             if (match is null || !(exactly || state.Exactly ? ValuesEqual(state.Values, match.Values) : ValuesContain(state.Values, match.Values)))
             {
-                failures.Add($"Expected {description} '{state.ReadModel}' with key '{state.Key}' was not found with matching values.");
+                failures.Add(differences?.State(state, match, description, exactly || state.Exactly) ??
+                    $"Expected {description} '{state.ReadModel}' with key '{state.Key}' was not found with matching values.");
             }
         }
     }
 
     static void CompareQueries(
+        SemanticExecutionPlan plan,
         ImmutableArray<SemanticSpecificationQueryResult> expected,
         ImmutableArray<SemanticQueryResult> actual,
-        ImmutableArray<string>.Builder failures)
+        ImmutableArray<string>.Builder failures,
+        SemanticSpecificationDifferences? differences)
     {
         if (expected.Length != actual.Length)
         {
             failures.Add($"Expected {expected.Length} query result(s), got {actual.Length}.");
+            if (differences is not null && !expected.IsEmpty)
+            {
+                failures.Add($"Expected queries: {string.Join(", ", expected.Select(query => plan.Queries[query.Query].Name))}.");
+            }
             return;
         }
 
         for (var index = 0; index < expected.Length; index++)
         {
+            var description = differences is null ? $"query result at index {index}" : $"Query '{plan.Queries[expected[index].Query].Name}' row";
             if (expected[index].Query != actual[index].Query || !SemanticValueRules.AreEqual(expected[index].Key, actual[index].Key) ||
                 !SemanticQueryFilterRules.SameValues(expected[index].Filters, actual[index].Filters))
             {
-                failures.Add($"Query result at index {index} identifies the wrong query or key.");
+                failures.Add(differences is null
+                    ? $"Query result at index {index} identifies the wrong query or key."
+                    : $"Query '{plan.Queries[expected[index].Query].Name}' (result {index + 1}): query, key or filters do not match.");
                 continue;
             }
 
-            CompareReadModels(expected[index].Results, actual[index].Results, failures, $"query result at index {index}", expected[index].Exactly);
+            CompareReadModels(expected[index].Results, actual[index].Results, failures, description, differences, expected[index].Exactly);
             if (expected[index].Results.Length != actual[index].Results.Length)
             {
-                failures.Add($"Query result at index {index} expected {expected[index].Results.Length} row(s), got {actual[index].Results.Length}.");
+                var query = differences is null ? $"Query result at index {index}" : $"Query '{plan.Queries[expected[index].Query].Name}'";
+                failures.Add($"{query} expected {expected[index].Results.Length} row(s), got {actual[index].Results.Length}.");
             }
         }
     }

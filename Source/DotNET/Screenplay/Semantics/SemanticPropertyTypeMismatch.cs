@@ -22,13 +22,15 @@ static class SemanticPropertyTypeMismatch
         [SemanticPrimitiveType.DateTime] = "2026-12-31T00:00:00.0000000Z"
     };
 
+    internal static bool IsWithheld(SemanticConcept? concept) => concept?.Compliance is { Personal: not null } or { Secret: not null };
+
     internal static InvalidSemanticContract Create(SemanticValueLocation location, SemanticValue value, SemanticPrimitiveType primitive, SemanticConcept? concept)
     {
         var primitiveName = SemanticTypeDisplay.PrimitiveName(primitive);
         var type = concept is null ? primitiveName : $"{concept.Name} ({primitiveName})";
         if (primitive == SemanticPrimitiveType.DateTime) type += " with seven fractional digits and an explicit offset or Z";
         var guidance = concept is { Values.IsEmpty: false } ? AllowedValues(concept) : Example(primitive);
-        var received = concept?.Compliance is { Personal: not null } or { Secret: not null } ? "a withheld value" : Preview(value);
+        var received = IsWithheld(concept) ? "a withheld value" : Preview(value);
         var description = location.Description;
         return new($"{char.ToUpperInvariant(description[0])}{description[1..]} expects {type}{guidance}; received {received}.") { Members = [location.Member!] };
     }

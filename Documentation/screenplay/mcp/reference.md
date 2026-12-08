@@ -590,6 +590,7 @@ All arguments are optional:
 | `proposalId` | string | Outstanding proposal from this connection; omitted to execute the current model |
 | `specification` | string | Exact, case-sensitive dotted module/feature/slice/specification address, or semantic id in the selected model |
 | `scope` | string | Case-sensitive dotted module, feature or slice prefix; selects descendant specifications |
+| `verbose` | boolean | Include full expected and actual snapshots on failure; defaults to `false` |
 | `offset` | integer | Result offset, default `0` |
 | `limit` | integer | Page size, default `50`, range `1`–`200` |
 | `expectedSourceRevision` | string | Pin `sourceRevision` from the first response; required for nonzero offsets. With `proposalId`, pins candidate source, not current source |
@@ -604,7 +605,7 @@ When the evaluator reports a command, event, or read-model property type mismatc
 
 Captures with `source events` run from typed `given` events and `when append` in ESM v9 and later. Incoming fields overlay per-key history; first arrival is added, unchanged state appends nothing, and captures run after settled reactions in semantic-identity order. Record fixtures over events are compile errors (`PLAY0701`); existing canonical `whenCapture` and `givenCaptures` over events execute as Unsupported. Keys must be required on every source event (`PLAY0700`); empty text keys reject execution. Children and nested scopes over events remain Unsupported. No reference run proves Chronicle redelivery deduplication or observer ordering.
 
-An unbound model returns `outcome: "unbound"`, executable diagnostics and `page: null`, never an empty passing list. Failed, unsupported and unbound responses set `isError: true`; failed takes precedence over unsupported in the overall outcome. Failures include expected and actual facts, read models, scalar or record command responses and query results, with effective fixture provenance for example-based scenarios. A bound model with zero specifications has zero discovered: a pass is not a coverage verdict. See [`screenplay test`](../tool.md#run-the-models-specifications) for the same evaluator from the command line.
+An unbound model returns `outcome: "unbound"`, executable diagnostics and `page: null`, never an empty passing list. Failed, unsupported and unbound responses set `isError: true`; failed takes precedence over unsupported in the overall outcome. By default, `failures` contains only failed assertions and execution messages, with plain expected and actual values for differing properties and no duplicate messages. Set `verbose: true` to add full expected and actual snapshots and, when safe, effective fixture provenance for example-based scenarios. Both modes withhold values of `pii` (or `personal`) and `secret` concepts. A bound model with zero specifications has zero discovered: a pass is not a coverage verdict. See [`screenplay test`](../tool.md#run-the-models-specifications) for the same evaluator from the command line.
 
 ## Release baseline
 
