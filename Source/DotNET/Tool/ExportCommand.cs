@@ -177,7 +177,6 @@ static class ExportCommand
             return;
         }
 
-        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) return;
-        File.WriteAllBytes(path, bytes);
+        ArtifactFile.Replace(path, bytes);
     }
 }

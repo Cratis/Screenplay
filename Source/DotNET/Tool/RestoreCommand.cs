@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text;
 using Cratis.Screenplay.Contracts;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Extensions;
@@ -148,7 +149,7 @@ static class RestoreCommand
 
         if (!locked && next.Format() != current.Format())
         {
-            File.WriteAllText(lockPath, next.Format());
+            ArtifactFile.Replace(lockPath, new UTF8Encoding(false).GetBytes(next.Format()));
             output.WriteLine($"Wrote {lockPath}.");
         }
 
