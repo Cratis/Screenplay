@@ -68,7 +68,11 @@ comments, blank lines, alignment and the comment at the end of a rewritten line.
 When the steps have run, the current compiler compiles the result and reports any errors and warnings with the file
 and line, so you see straight away what still needs attention. It reports what a normal compile reports, the checks
 that are on by default included - such as `PLAY0533` for a State Change command nothing issues. A warning is reported
-but does not make a file need review; an error does.
+but does not make a file need review; an error does. Errors in the surrounding application also make a single-file
+migration exit `2`, without adding any file to the migration. The CLI prints these diagnostics separately. In the
+JSON report, `files` contains only the selected files. An optional top-level `diagnostics` array contains diagnostics
+from unselected files (`path` is root-relative) and application diagnostics without a source file (`path` is `null`).
+The array is omitted when empty; errors in it make the overall `outcome` `needsReview` unless the migration failed.
 
 When a legacy toolbar slot holds both buttons and unsupported content, the migration moves the buttons to an
 outlet and leaves the unsupported content for review. Rerunning the migration reports those leftovers without

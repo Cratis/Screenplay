@@ -95689,7 +95689,7 @@
           },
           "document": {
             "type": "string",
-            "description": "A root-relative .play path to migrate alone; the other documents give it its placement and are compiled as they are. With it, the result carries the migrated source."
+            "description": "A root-relative .play path to migrate alone. Other documents are compiled as they are and their diagnostics, if any, are returned outside files. With document, the result carries the migrated source."
           }
         },
         "required": [

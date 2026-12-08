@@ -349,7 +349,6 @@ public class SlotsAndOutlets : IScreenplayMigration
 
         void ReviewSlotItems(RetiredSlotItems items, string owner, string outlet, ToolbarItemSyntax[] toolbarItems, int buttons, bool moved)
         {
-
             foreach (var item in toolbarItems)
             {
                 Review(item.Location, $"toolbar item '{item.Name}' {Describe(item)} has no outlet form - write it as 'default {item.Name} title \"…\" slice <Slice>' in outlet '{outlet}' or remove it");

@@ -50,27 +50,6 @@ public sealed class ScreenplayMigrator(IEnumerable<IScreenplayMigration> steps)
     /// <returns>The <see cref="MigrationReport"/>; nothing is written.</returns>
     public MigrationReport MigratePath(string path, MigrationPlan plan) => MigratePathWithRevisions(path, plan).Report;
 
-    internal (MigrationReport Report, string Root, IReadOnlyDictionary<string, (byte[] Hash, Encoding Encoding)> Revisions) MigratePathWithRevisions(string path, MigrationPlan plan)
-    {
-        var fullPath = System.IO.Path.GetFullPath(path);
-        var isFile = File.Exists(fullPath);
-        var root = isFile ? System.IO.Path.GetDirectoryName(fullPath)! : fullPath;
-        var documents = new List<PlayFileContent>();
-        var revisions = new Dictionary<string, (byte[] Hash, Encoding Encoding)>(StringComparer.Ordinal);
-        foreach (var file in new PlayFiles().FindIn(root))
-        {
-            var bytes = File.ReadAllBytes(file.Path);
-            using var stream = new MemoryStream(bytes);
-            using var reader = new StreamReader(stream);
-            documents.Add(new(file.RelativePath, reader.ReadToEnd()));
-            revisions.Add(file.RelativePath, (SHA256.HashData(bytes), reader.CurrentEncoding));
-        }
-
-        var only = isFile ? PlayGlob.Normalize(System.IO.Path.GetRelativePath(root, fullPath)) : null;
-        var report = Migrate(documents, plan, only is null ? null : relative => string.Equals(relative, only, StringComparison.Ordinal));
-        return (report, root, revisions);
-    }
-
     /// <summary>
     /// Migrates a set of documents that make up one application.
     /// </summary>
@@ -98,7 +77,11 @@ public sealed class ScreenplayMigrator(IEnumerable<IScreenplayMigration> steps)
             .Concat(ModelCompleteness.Check(compilation.Result, CompletenessChecks.None))
             .Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning)
             .ToLookup(diagnostic => PlayGlob.Normalize(diagnostic.Location.Path ?? string.Empty), StringComparer.Ordinal);
-        return new(plan, [.. files.Select(file => file.Failure is null ? file with { Diagnostics = [.. diagnostics[file.Path]] } : file)]);
+        var selected = files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
+        return new(plan, [.. files.Select(file => file.Failure is null ? file with { Diagnostics = [.. diagnostics[file.Path]] } : file)])
+        {
+            Diagnostics = [.. diagnostics.Where(group => !selected.Contains(group.Key)).SelectMany(group => group)]
+        };
     }
 
     /// <summary>
@@ -136,6 +119,27 @@ public sealed class ScreenplayMigrator(IEnumerable<IScreenplayMigration> steps)
         }
 
         return new(path, source, text, changes, reviews, []);
+    }
+
+    internal (MigrationReport Report, string Root, IReadOnlyDictionary<string, (byte[] Hash, Encoding Encoding)> Revisions) MigratePathWithRevisions(string path, MigrationPlan plan)
+    {
+        var fullPath = System.IO.Path.GetFullPath(path);
+        var isFile = File.Exists(fullPath);
+        var root = isFile ? System.IO.Path.GetDirectoryName(fullPath)! : fullPath;
+        var documents = new List<PlayFileContent>();
+        var revisions = new Dictionary<string, (byte[] Hash, Encoding Encoding)>(StringComparer.Ordinal);
+        foreach (var file in new PlayFiles().FindIn(root))
+        {
+            var bytes = File.ReadAllBytes(file.Path);
+            using var stream = new MemoryStream(bytes);
+            using var reader = new StreamReader(stream);
+            documents.Add(new(file.RelativePath, reader.ReadToEnd()));
+            revisions.Add(file.RelativePath, (SHA256.HashData(bytes), reader.CurrentEncoding));
+        }
+
+        var only = isFile ? PlayGlob.Normalize(System.IO.Path.GetRelativePath(root, fullPath)) : null;
+        var report = Migrate(documents, plan, only is null ? null : relative => string.Equals(relative, only, StringComparison.Ordinal));
+        return (report, root, revisions);
     }
 
     // Where each document sits decides how it reads - a file an import puts in a module holds module content - so resolve

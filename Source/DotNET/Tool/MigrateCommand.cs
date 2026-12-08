@@ -161,8 +161,16 @@ static class MigrateCommand
 
             foreach (var diagnostic in file.Diagnostics)
             {
-                var severity = diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning";
-                output.WriteLine($"  {diagnostic.Location.Line}:{diagnostic.Location.Column} {severity} {diagnostic.Code}: {diagnostic.Message}");
+                PrintDiagnostic(output, diagnostic);
+            }
+        }
+
+        foreach (var diagnostics in report.Diagnostics.GroupBy(diagnostic => diagnostic.Location.Path, StringComparer.Ordinal))
+        {
+            output.WriteLine(diagnostics.Key ?? "Application");
+            foreach (var diagnostic in diagnostics)
+            {
+                PrintDiagnostic(output, diagnostic);
             }
         }
 
@@ -177,6 +185,12 @@ static class MigrateCommand
         {
             output.WriteLine("Exit code 2: review needed.");
         }
+    }
+
+    static void PrintDiagnostic(TextWriter output, Diagnostic diagnostic)
+    {
+        var severity = diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning";
+        output.WriteLine($"  {diagnostic.Location.Line}:{diagnostic.Location.Column} {severity} {diagnostic.Code}: {diagnostic.Message}");
     }
 
     static bool TryRead(string[] arguments, TextWriter error, out Options options)

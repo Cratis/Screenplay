@@ -28,7 +28,12 @@ public enum MigrationOutcome
 public sealed record MigrationReport(MigrationPlan Plan, IReadOnlyList<FileMigration> Files)
 {
     /// <summary>
-    /// Gets the outcome of the whole migration: the worst outcome of any document.
+    /// Gets the application diagnostics and the diagnostics from documents outside the migration selection.
+    /// </summary>
+    public IReadOnlyList<Diagnostic> Diagnostics { get; internal init; } = [];
+
+    /// <summary>
+    /// Gets the outcome of the whole migration, including errors outside the selected documents.
     /// </summary>
     public MigrationOutcome Outcome
     {
@@ -39,7 +44,9 @@ public sealed record MigrationReport(MigrationPlan Plan, IReadOnlyList<FileMigra
                 return MigrationOutcome.Failed;
             }
 
-            return Files.Any(file => file.Outcome == MigrationOutcome.NeedsReview) ? MigrationOutcome.NeedsReview : MigrationOutcome.Migrated;
+            return Files.Any(file => file.Outcome == MigrationOutcome.NeedsReview) || Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                ? MigrationOutcome.NeedsReview
+                : MigrationOutcome.Migrated;
         }
     }
 }
