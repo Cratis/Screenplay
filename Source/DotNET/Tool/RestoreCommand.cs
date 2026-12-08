@@ -20,7 +20,10 @@ static class RestoreCommand
     /// <param name="arguments">The process arguments.</param>
     internal static void UseModelRoot(string[] arguments)
     {
-        var target = arguments.Skip(1).FirstOrDefault(argument => !argument.StartsWith("--", StringComparison.Ordinal) && (Directory.Exists(argument) || File.Exists(argument)));
+        var command = CliCommandCatalog.Resolve(arguments);
+        var operands = command == CliCommandCatalog.Check ? arguments : arguments.Skip(1).ToArray();
+        if (CommandArguments.Parse(operands, command) is not { } parsed) return;
+        var target = parsed.Positional.FirstOrDefault(argument => Directory.Exists(argument) || File.Exists(argument));
         if (target is null) return;
         var root = Directory.Exists(target) ? target : Path.GetDirectoryName(Path.GetFullPath(target));
         ExtensionContractResolver.Current = new(ExtensionCache.Default, ExtensionResolutionMode.Strict, root: root);
