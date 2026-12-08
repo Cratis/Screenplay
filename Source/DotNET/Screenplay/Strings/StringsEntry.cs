@@ -8,7 +8,7 @@ namespace Cratis.Screenplay.Strings;
 /// </summary>
 /// <param name="Key">The dotted key of the string, such as <c>invoices.title</c>.</param>
 /// <param name="Value">The value of the string, with <c>{placeholder}</c> tokens kept verbatim.</param>
-public record StringsEntry(string Key, string Value)
+public record StringsEntry(string Key, string Value) : StringsLine
 {
     /// <summary>
     /// Reads the value into its ordered message parts.

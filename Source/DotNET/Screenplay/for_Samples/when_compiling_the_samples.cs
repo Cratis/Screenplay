@@ -22,6 +22,7 @@ public partial class when_compiling_the_samples : given.the_samples
     readonly List<string> _slicesWithoutScreens = [];
     readonly List<string> _slicesWithoutSpecifications = [];
     readonly List<string> _missingStrings = [];
+    readonly List<Diagnostic> _invalidStrings = [];
     readonly List<string> _unreachable = [];
     int _slices;
 
@@ -85,6 +86,7 @@ public partial class when_compiling_the_samples : given.the_samples
     [Fact] void should_give_every_watched_state_view_slice_a_screen() => _slicesWithoutScreens.ShouldBeEmpty();
     [Fact] void should_give_every_slice_a_specification() => _slicesWithoutSpecifications.ShouldBeEmpty();
     [Fact] void should_define_every_referenced_string_in_every_locale() => _missingStrings.ShouldBeEmpty();
+    [Fact] void should_validate_every_strings_catalog() => _invalidStrings.ShouldBeEmpty();
     [Fact] void should_reach_every_file_from_the_root_composite() => _unreachable.ShouldBeEmpty();
 
     void CheckSlices(string sample, ApplicationSyntax application)
@@ -132,6 +134,11 @@ public partial class when_compiling_the_samples : given.the_samples
 
     void CheckStrings(string sample, string folder, IEnumerable<string> sources)
     {
+        var catalogs = Directory.GetFiles(folder, "*.strings", SearchOption.AllDirectories)
+            .Select(file => new StringsCatalog(Path.GetRelativePath(folder, file), File.ReadAllText(file)))
+            .ToArray();
+        _invalidStrings.AddRange(StringsCatalogValidator.Validate(catalogs));
+
         var referenced = sources
             .SelectMany(source => StringReference().Matches(source))
             .Select(match => match.Groups[1].Value.TrimEnd('.'))
@@ -141,17 +148,16 @@ public partial class when_compiling_the_samples : given.the_samples
             return;
         }
 
-        var stringsFiles = Directory.GetFiles(folder, "*.strings", SearchOption.AllDirectories);
-        if (stringsFiles.Length == 0)
+        if (catalogs.Length == 0)
         {
             _missingStrings.Add($"{sample}: references $strings keys but has no .strings file");
             return;
         }
 
-        foreach (var file in stringsFiles)
+        foreach (var catalog in catalogs)
         {
-            var defined = StringsFile.Parse(File.ReadAllText(file)).Entries.Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
-            _missingStrings.AddRange(referenced.Except(defined).Order(StringComparer.Ordinal).Select(key => $"{sample}/{Path.GetFileName(file)}: {key}"));
+            var defined = StringsFile.Scan(catalog.Content).Select(line => line.Line).OfType<StringsEntry>().Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
+            _missingStrings.AddRange(referenced.Except(defined).Order(StringComparer.Ordinal).Select(key => $"{sample}/{Path.GetFileName(catalog.Path)}: {key}"));
         }
     }
 

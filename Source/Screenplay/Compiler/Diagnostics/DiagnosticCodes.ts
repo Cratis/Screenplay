@@ -802,4 +802,8 @@ export const DiagnosticCodes = {
     InvalidQueryTone: 'PLAY1184',
     TonedTableWithoutStatusColumn: 'PLAY1185',
     LocalizedQueryToneLabelUnsupported: 'PLAY1186',
+    MissingStringsKey: 'PLAY1187', // C# only: StringsCatalogValidator reads .strings catalogs.
+    MismatchedStringsPlaceholders: 'PLAY1188', // C# only: StringsCatalogValidator reads .strings catalogs.
+    InvalidStringsValueSyntax: 'PLAY1189', // C# only: StringsCatalogValidator reads .strings catalogs.
+    MalformedStringsLine: 'PLAY1190', // C# only: StringsCatalogValidator reads .strings catalogs.
 } as const;

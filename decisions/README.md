@@ -166,3 +166,4 @@
 | [0174](0174-a-clock-expression-is-a-produces-mapping-source.md) | A clock expression is a produces mapping source (ESM v62) | accepted | none | 2026-12-07 | Cratis/Screenplay#1419 |
 | [0175](0175-server-computed-query-row-tones.md) | Compute query row status on the server (ESM v63) | accepted | none | 2026-12-08 | Cratis/Screenplay#1417 |
 | [0176](0176-record-scaffolding-is-shared-by-the-cli-and-mcp.md) | Record scaffolding is shared by the CLI and MCP | accepted | none | 2026-12-08 | Cratis/Screenplay#1424 |
+| [0177](0177-strings-catalogs-are-validated-across-locales.md) | Strings catalogs are validated across locales | accepted | none | 2026-12-08 | Cratis/Screenplay#1412 |

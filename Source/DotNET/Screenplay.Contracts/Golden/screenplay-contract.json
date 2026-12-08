@@ -94022,6 +94022,148 @@
       "title": "A query tone uses a localized label rather than literal status words.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1187",
+      "name": "MissingStringsKey",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A strings catalog lacks a key defined in another locale of its family.",
+      "reserved": false,
+      "retired": false,
+      "arguments": [
+        {
+          "name": "key",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The key the catalog lacks."
+        },
+        {
+          "name": "locale",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The locale of the catalog that lacks the key."
+        },
+        {
+          "name": "definedIn",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The locale of the first catalog in the family, in ordinal locale order, that defines the key."
+        }
+      ]
+    },
+    {
+      "code": "PLAY1188",
+      "name": "MismatchedStringsPlaceholders",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A translated value uses a different set of placeholders than its reference value.",
+      "reserved": false,
+      "retired": false,
+      "arguments": [
+        {
+          "name": "key",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The translated key."
+        },
+        {
+          "name": "locale",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The locale whose value differs."
+        },
+        {
+          "name": "reference",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The locale the placeholders are compared with."
+        },
+        {
+          "name": "missing",
+          "kind": "text",
+          "optional": true,
+          "meaning": "Comma-separated placeholder names the reference uses and this value does not."
+        },
+        {
+          "name": "extra",
+          "kind": "text",
+          "optional": true,
+          "meaning": "Comma-separated placeholder names this value uses and the reference does not."
+        }
+      ]
+    },
+    {
+      "code": "PLAY1189",
+      "name": "InvalidStringsValueSyntax",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A strings value uses invalid message syntax.",
+      "reserved": false,
+      "retired": false,
+      "arguments": [
+        {
+          "name": "key",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The key whose value is invalid."
+        },
+        {
+          "name": "locale",
+          "kind": "text",
+          "optional": true,
+          "meaning": "The catalog\u0027s locale, when its file name has one."
+        },
+        {
+          "name": "offset",
+          "kind": "index",
+          "optional": false,
+          "meaning": "The zero-based UTF-16 offset in the value where the problem starts."
+        },
+        {
+          "name": "reason",
+          "kind": "text",
+          "optional": false,
+          "meaning": "What is wrong at that offset."
+        }
+      ]
+    },
+    {
+      "code": "PLAY1190",
+      "name": "MalformedStringsLine",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A strings line is not blank, a comment or a valid assignment.",
+      "reserved": false,
+      "retired": false,
+      "arguments": [
+        {
+          "name": "locale",
+          "kind": "text",
+          "optional": true,
+          "meaning": "The catalog\u0027s locale, when its file name has one."
+        },
+        {
+          "name": "key",
+          "kind": "text",
+          "optional": true,
+          "meaning": "The key the line starts with, when it starts with a key and \u0027=\u0027."
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The trimmed line."
+        }
+      ]
     }
   ],
   "mcpTools": [

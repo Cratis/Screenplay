@@ -348,6 +348,21 @@ For `PLAY0268`, `subject` is attached by the binder after it finishes, from sour
 | `PLAY1181` | `property` | text | no | The mapped event property. | — |
 | `PLAY1181` | `clock` | text | no | The authored clock form. | — |
 | `PLAY1181` | `expected` | text | no | The required scalar primitive. | — |
+| `PLAY1187` | `key` | text | no | The key the catalog lacks. | — |
+| `PLAY1187` | `locale` | text | no | The locale of the catalog that lacks the key. | — |
+| `PLAY1187` | `definedIn` | text | no | The locale of the first catalog in the family, in ordinal locale order, that defines the key. | — |
+| `PLAY1188` | `key` | text | no | The translated key. | — |
+| `PLAY1188` | `locale` | text | no | The locale whose value differs. | — |
+| `PLAY1188` | `reference` | text | no | The locale the placeholders are compared with. | — |
+| `PLAY1188` | `missing` | text | yes | Comma-separated placeholder names the reference uses and this value does not. | — |
+| `PLAY1188` | `extra` | text | yes | Comma-separated placeholder names this value uses and the reference does not. | — |
+| `PLAY1189` | `key` | text | no | The key whose value is invalid. | — |
+| `PLAY1189` | `locale` | text | yes | The catalog's locale, when its file name has one. | — |
+| `PLAY1189` | `offset` | index | no | The zero-based UTF-16 offset in the value where the problem starts. | — |
+| `PLAY1189` | `reason` | text | no | What is wrong at that offset. | — |
+| `PLAY1190` | `locale` | text | yes | The catalog's locale, when its file name has one. | — |
+| `PLAY1190` | `key` | text | yes | The key the line starts with, when it starts with a key and '='. | — |
+| `PLAY1190` | `text` | text | no | The trimmed line. | — |
 
 ## The catalogue
 
@@ -2056,6 +2071,17 @@ query SearchBooks => Book[]
 | `PLAY1184` | Error | Invalid query tone declaration or case: use at most one block, visible labels with no conflicting tones, supported conditions and non-colliding field names. |
 | `PLAY1185` | Warning | A table over a toned query must include the status words column; tint alone is not a sufficient cue. |
 | `PLAY1186` | Error | Query tone words must be quoted literal text in ESM v63; localized references are not supported. |
+
+## Strings catalogs
+
+These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compiling `.play` source does not report them.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1187` | Warning | `StringsCatalogValidator.Validate` found a key missing from one locale of the catalog family. |
+| `PLAY1188` | Error | `StringsCatalogValidator.Validate` found a value with different placeholder names than its reference value. |
+| `PLAY1189` | Error | `StringsCatalogValidator.Validate` found invalid message syntax in a value. |
+| `PLAY1190` | Error | `StringsCatalogValidator.Validate` found a line that is not a valid assignment, a full-line comment or blank. |
 
 ## Application calendar and clock operands
 

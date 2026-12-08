@@ -15,6 +15,7 @@ invoices.validation.reasonRequired  = "Du må oppgi en grunn for kanselleringen"
 navigation.collections              = "Innkreving"
 navigation.invoices                 = "Fakturaer"
 navigation.myInvoices               = "Mine fakturaer"
+// {number} er fakturanummeret; behold plassholderen uendret.
 notifications.invoiceRegistered     = "Faktura {number} fra Acme"
 portal.overdueNotice                = "En av fakturaene dine har forfalt"
 portal.title                        = "Mine fakturaer"

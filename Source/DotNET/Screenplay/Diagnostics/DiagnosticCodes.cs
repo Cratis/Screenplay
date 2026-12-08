@@ -4773,4 +4773,35 @@ public static class DiagnosticCodes
 
     /// <summary>A query tone uses a localized label rather than literal status words.</summary>
     public const string LocalizedQueryToneLabelUnsupported = "PLAY1186";
+
+    /// <summary>A strings catalog lacks a key defined in another locale of its family.</summary>
+    [DiagnosticArgumentDefinitions(
+        "key:text;The key the catalog lacks.",
+        "locale:text;The locale of the catalog that lacks the key.",
+        "definedIn:text;The locale of the first catalog in the family, in ordinal locale order, that defines the key.")]
+    public const string MissingStringsKey = "PLAY1187";
+
+    /// <summary>A translated value uses a different set of placeholders than its reference value.</summary>
+    [DiagnosticArgumentDefinitions(
+        "key:text;The translated key.",
+        "locale:text;The locale whose value differs.",
+        "reference:text;The locale the placeholders are compared with.",
+        "missing:text?;Comma-separated placeholder names the reference uses and this value does not.",
+        "extra:text?;Comma-separated placeholder names this value uses and the reference does not.")]
+    public const string MismatchedStringsPlaceholders = "PLAY1188";
+
+    /// <summary>A strings value uses invalid message syntax.</summary>
+    [DiagnosticArgumentDefinitions(
+        "key:text;The key whose value is invalid.",
+        "locale:text?;The catalog's locale, when its file name has one.",
+        "offset:index;The zero-based UTF-16 offset in the value where the problem starts.",
+        "reason:text;What is wrong at that offset.")]
+    public const string InvalidStringsValueSyntax = "PLAY1189";
+
+    /// <summary>A strings line is not blank, a comment or a valid assignment.</summary>
+    [DiagnosticArgumentDefinitions(
+        "locale:text?;The catalog's locale, when its file name has one.",
+        "key:text?;The key the line starts with, when it starts with a key and '='.",
+        "text:text;The trimmed line.")]
+    public const string MalformedStringsLine = "PLAY1190";
 }
