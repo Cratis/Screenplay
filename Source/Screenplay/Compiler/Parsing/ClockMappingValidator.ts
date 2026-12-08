@@ -16,12 +16,10 @@ export function validateClockMappings(application: ApplicationSyntax, context: P
         for (const command of slice.commands) {
             for (const production of command.produces) {
                 const target = production.inlineEvent ?? resolver.resolve(production.event, slice).declaration?.node;
-                if (target?.kind === 'EventSyntax') {
-                    for (const mapping of production.mappings) {
-                        const operand = clockOperand(mapping.source, command.properties);
-                        if (operand === undefined) continue;
-                        validateTarget({ mapping, operand, target, primitive }, context);
-                    }
+                if (target?.kind !== 'EventSyntax') continue;
+                for (const mapping of production.mappings) {
+                    const operand = clockOperand(mapping.source, command.properties);
+                    validateMapping({ mapping, operand, target, primitive }, context);
                 }
             }
         }
@@ -30,12 +28,20 @@ export function validateClockMappings(application: ApplicationSyntax, context: P
 
 interface ClockTarget {
     mapping: PropertyMappingSyntax;
-    operand: string;
+    operand: string | undefined;
     target: EventSyntax;
     primitive: (type: string) => string;
 }
 
-function validateTarget({ mapping, operand, target, primitive }: ClockTarget, context: ParserContext): void {
+function validateMapping({ mapping, operand, target, primitive }: ClockTarget, context: ParserContext): void {
+    if (operand === undefined) {
+        if (mapping.source.kind === 'DateOfExpressionSyntax') {
+            context.error(DiagnosticCodes.UnsupportedSemanticSyntax,
+                "A clock mapping accepts 'today', 'now', an offset of them, or 'date of' a 'now' operand.", mapping.source.location);
+        }
+        return;
+    }
+
     const expected = operand === 'now' ? 'DateTime' : 'Date';
     const type = target.properties.find(property => property.name === mapping.property)?.type;
     if (type !== undefined && (type.isCollection || primitive(type.name) !== expected)) {

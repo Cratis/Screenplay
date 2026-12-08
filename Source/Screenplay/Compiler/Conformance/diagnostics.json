@@ -101,6 +101,25 @@
             "diagnostics": ["PLAY1181@6", "PLAY1181@7"]
         },
         {
+            "name": "A clock mapping refuses trailing tokens",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        produces Done", "          dueDate = today + 14 days extra", "      event Done", "        dueDate Date"],
+            "diagnostics": ["PLAY0044@6"],
+            "arguments": [{ "text": { "kind": "text", "value": "today + 14 days extra" } }]
+        },
+        {
+            "name": "A clock mapping offset requires an amount",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        produces Done", "          dueDate = today + days", "      event Done", "        dueDate Date"],
+            "diagnostics": ["PLAY0158@6"],
+            "arguments": [{}]
+        },
+        {
+            "name": "A clock mapping cannot take the date of a command property",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        started DateTime", "        produces Done", "          dueDate = date of started", "      event Done", "        dueDate Date"],
+            "diagnostics": ["PLAY0268@7"],
+            "arguments": [{}]
+        },
+        {
             "name": "Twenty-one composed agent operations produce one nonblocking count warning",
             "validate": true,
             "source": [],

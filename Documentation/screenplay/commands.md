@@ -751,9 +751,9 @@ Every `$context.` path names a member of the `CommandContext` an inline handler 
 
 #### Mapping a clock value
 
-A clock source is available on an event property assignment in a command's `produces` block (including inline event properties). It does not add a command input. Bare `today` and `now` still copy a command property if one has that name. `today` and `date of now` map to a scalar `Date`; `now` maps to a scalar `DateTime`. Offsets follow the [calendar rules](#calendar-and-clock-operands); `date of now + 2 hours` applies the duration before taking the local date. An incompatible target reports `PLAY1181`.
+A clock source is available on an event property assignment in a command's `produces` block (including inline event properties). It does not add a command input. Bare `today` and `now` still copy a command property if one has that name. `today` and `date of now` map to a scalar `Date`; `now` maps to a scalar `DateTime`. Offsets follow the [calendar rules](#calendar-and-clock-operands); `date of now + 2 hours` applies the duration before taking the local date. An incompatible target reports `PLAY1181`; `date of` a command property reports `PLAY0268`.
 
-Every mapping uses the same command occurrence as `$context.occurred`. The calendar resolves from the command, scenario, execution context or application, in that order. [Pin the occurrence in a specification](specifications.md#pinning-a-clock-mapped-value). For deadlines configurable by a user, see [provided values](context.md#provided-values) instead of baking a duration into a mapping.
+Every mapping uses the same command occurrence as `$context.occurred`. A reaction-invoked command uses the triggering event's `Occurred` instant; `now ± N days` adds or subtracts `N × 24` elapsed hours, `today ± N days` adds or subtracts `N` calendar days in the resolved calendar, and optional `Date?` and `DateTime?` targets are accepted. The calendar resolves from the command, scenario, execution context or application, in that order. [Pin the occurrence in a specification](specifications.md#pinning-a-clock-mapped-value). For deadlines configurable by a user, see [provided values](context.md#provided-values) instead of baking a duration into a mapping.
 
 ### Where an event lands
 

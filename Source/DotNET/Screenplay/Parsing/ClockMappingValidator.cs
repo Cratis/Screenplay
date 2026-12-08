@@ -8,6 +8,8 @@ namespace Cratis.Screenplay.Parsing;
 
 internal static class ClockMappingValidator
 {
+    internal const string InvalidDateOfMessage = "A clock mapping accepts 'today', 'now', an offset of them, or 'date of' a 'now' operand.";
+
     internal static void Validate(ApplicationSyntax application, List<SliceSyntax> slices, AuthoringProductionResolver productions, ParserContext context)
     {
         var concepts = application.Concepts.ToLookup(concept => concept.Name, StringComparer.Ordinal);
@@ -22,9 +24,7 @@ internal static class ClockMappingValidator
                        select (Target: target, clock.Mapping, clock.Source);
         foreach (var (target, mapping, clock) in authored)
         {
-            var type = target.Properties.FirstOrDefault(property => property.Name == mapping.Property)?.Type;
-            if (type is null) continue;
-            if (type.IsCollection || Primitive(type.Name, concepts) != clock.ExpectedType) context.Add(TypeMismatch(mapping, clock));
+            if (ValidateMapping(target, mapping, clock, concepts) is { } diagnostic) context.Add(diagnostic);
         }
     }
 
@@ -40,12 +40,22 @@ internal static class ClockMappingValidator
                 .With("clock", DiagnosticArgument.Text(operand)).With("expected", DiagnosticArgument.Text(expected)));
     }
 
-    static IEnumerable<(PropertyMappingSyntax Mapping, ClockMappingSource Source)> ClockMappings(CommandSyntax command, ProducesSyntax production)
+    static Diagnostic? ValidateMapping(EventSyntax target, PropertyMappingSyntax mapping, ClockMappingSource? clock, ILookup<string, ConceptSyntax> concepts)
+    {
+        if (clock is null) return Diagnostic.Error(DiagnosticCodes.UnsupportedSemanticSyntax, InvalidDateOfMessage, mapping.Source.Location);
+
+        var type = target.Properties.FirstOrDefault(property => property.Name == mapping.Property)?.Type;
+        return type is not null && (type.IsCollection || Primitive(type.Name, concepts) != clock.ExpectedType)
+            ? TypeMismatch(mapping, clock)
+            : null;
+    }
+
+    static IEnumerable<(PropertyMappingSyntax Mapping, ClockMappingSource? Source)> ClockMappings(CommandSyntax command, ProducesSyntax production)
     {
         foreach (var mapping in production.Mappings)
         {
             var source = ClockMappingSource.Read(mapping.Source, name => command.Properties.Any(property => property.Name == name));
-            if (source is { HasSupportedUnit: true }) yield return (mapping, source);
+            if (source is { HasSupportedUnit: true } || mapping.Source is DateOfExpressionSyntax) yield return (mapping, source);
         }
     }
 

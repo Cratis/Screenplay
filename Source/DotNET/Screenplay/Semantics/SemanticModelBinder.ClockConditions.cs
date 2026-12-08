@@ -78,7 +78,7 @@ public sealed partial class SemanticModelBinder
         {
             if (ClockMappingSource.Read(mapping.Source, properties.ContainsKey) is not { } source)
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A clock mapping accepts 'today', 'now', an offset of them, or 'date of' a 'now' operand.", mapping.Source.Location);
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, ClockMappingValidator.InvalidDateOfMessage, mapping.Source.Location);
                 return null;
             }
 
