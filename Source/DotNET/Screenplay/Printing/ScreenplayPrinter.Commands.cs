@@ -206,7 +206,7 @@ public partial class ScreenplayPrinter
 
         if (tone.Otherwise is { } otherwise) writer.Line($"otherwise {Words(otherwise)}", otherwise);
 
-        static string Words(QueryToneCaseSyntax @case) => $"{@case.Tone.ToString().ToLowerInvariant()} {ScreenplaySyntaxText.LocalizableString(@case.Label)}";
+        static string Words(QueryToneCaseSyntax @case) => $"{@case.Tone.ToString().ToLowerInvariant()} {StringLiteral.Quote(@case.Label)}";
     }
 
     void WriteQueryAccess(ScreenplayWriter writer, QuerySyntax query)

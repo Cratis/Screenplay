@@ -979,7 +979,7 @@
                     "captures": { "2": { "name": "keyword.other.screenplay" }, "4": { "name": "keyword.other.screenplay" } }
                 },
                 {
-                    "match": "^\\s*(?:tone(?=\\s+[a-z_]\\w*\\s*(?://.*)?$)|(?:otherwise\\s+)?(?:success|warning|danger)(?=\\s+(?:\"|\\$strings\\.)))",
+                    "match": "^\\s*(?:tone(?=\\s+[a-z_]\\w*\\s*(?://.*)?$)|(?:otherwise\\s+)?(?:success|warning|danger)(?=\\s+\"))",
                     "name": "keyword.control.screenplay"
                 },
                 {

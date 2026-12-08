@@ -4763,4 +4763,7 @@ public static class DiagnosticCodes
 
     /// <summary>A table over a toned query does not show its status words.</summary>
     public const string TonedTableWithoutStatusColumn = "PLAY1185";
+
+    /// <summary>A query tone uses a localized label rather than literal status words.</summary>
+    public const string LocalizedQueryToneLabelUnsupported = "PLAY1186";
 }

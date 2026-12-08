@@ -16,7 +16,7 @@ namespace Cratis.Screenplay.Ui;
 internal sealed partial class UiScreenReader(UiModelIndex index, string slice, UsesScreenSyntax? adoption = null, string? declaredAt = null)
 {
     readonly List<UiData> _data = [];
-    readonly Dictionary<string, QueryToneSyntax> _tones = new(StringComparer.Ordinal);
+    ILookup<string, QuerySyntax?> _tableQueries = null!;
     readonly List<string> _dataTargets = [];
     readonly Dictionary<string, Dictionary<string, string>> _provisionMappings = new(StringComparer.Ordinal);
     readonly List<UiAction> _actions = [];
@@ -37,7 +37,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
     internal UiScreen Read(ScreenSyntax screen)
     {
         var directives = screen.Directives.Concat(screen.Contributions.SelectMany(contribution => contribution.Directives)).ToArray();
-        FindTones(directives);
+        _tableQueries = TableQueries(directives).ToLookup(source => source.Target, source => source.Query, StringComparer.Ordinal);
         var regions = Regions(directives, true);
         _title ??= UiScreenText.FirstTitle(screen.Directives);
         foreach (var outlet in screen.Outlets) _scene.Outlet(outlet, Button);
@@ -109,7 +109,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             case ScreenSectionSyntax section:
                 return Container("section", section.Name, section.Directives);
             case ScreenTableSyntax table:
-                var tone = _tones.GetValueOrDefault(table.Target);
+                var tone = ToneForTable(table.Target);
                 Fields(table.Target, table.Columns.Select(column => TableField(table.Target, column, tone)));
                 if (table.RowClick is { } row) _navigation.Add(UiScreenText.Navigation(row, "row"));
                 Behaviors(table.Behaviors, ScreenActionSubjectKind.Item);

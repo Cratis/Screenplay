@@ -94004,6 +94004,17 @@
       "title": "A table over a toned query does not show its status words.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1186",
+      "name": "LocalizedQueryToneLabelUnsupported",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A query tone uses a localized label rather than literal status words.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [

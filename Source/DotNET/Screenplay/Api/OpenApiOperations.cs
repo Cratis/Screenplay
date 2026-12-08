@@ -97,10 +97,12 @@ static class OpenApiOperations
             {
                 ["allOf"] = new JsonArray(
                     reference,
-                    Object(operation.DerivedResultFields.Select(property => (ApiNames.Camel(property.Name), schemas.Type(property.Type), true))))
+                    Object(operation.DerivedResultFields.Select(property => (ApiNames.Camel(property.Name), NullableText(), false))))
             };
         return operation.Cardinality == SemanticQueryCardinality.Many ? new JsonObject { ["type"] = "array", ["items"] = row } : row;
     }
+
+    static JsonObject NullableText() => new() { ["type"] = new JsonArray("string", "null") };
 
     static JsonObject Object(IEnumerable<(string Name, JsonObject Schema, bool Required)> members)
     {

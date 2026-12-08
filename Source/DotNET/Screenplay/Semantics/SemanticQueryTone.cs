@@ -47,5 +47,5 @@ public sealed record SemanticQueryToneCase(SemanticQueryToneOutcome Outcome, Sem
 
 /// <summary>The result of a matched query tone case.</summary>
 /// <param name="Tone">The wire value: success, warning or danger.</param>
-/// <param name="Label">The status text or authored localization reference.</param>
+/// <param name="Label">The literal status text.</param>
 public sealed record SemanticQueryToneOutcome(string Tone, string Label);

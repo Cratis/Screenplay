@@ -801,4 +801,5 @@ export const DiagnosticCodes = {
     UnsupportedSemanticSyntax: 'PLAY0268',
     InvalidQueryTone: 'PLAY1184',
     TonedTableWithoutStatusColumn: 'PLAY1185',
+    LocalizedQueryToneLabelUnsupported: 'PLAY1186',
 } as const;

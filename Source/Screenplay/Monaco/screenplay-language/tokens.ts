@@ -76,7 +76,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             ...clockRules,
             [/^(\s*)(search)(?=\s+sets\s+)/, ['white', 'keyword']],
             [/^(\s*)(tone)(?=\s+[a-z_]\w*\s*(?:\/\/.*)?$)/, ['white', 'keyword']],
-            [/^(\s*(?:otherwise\s+)?)(success|warning|danger)(?=\s+(?:"|\$strings\.))/, ['keyword', 'keyword']],
+            [/^(\s*(?:otherwise\s+)?)(success|warning|danger)(?=\s+")/, ['keyword', 'keyword']],
             [/^(\s*filter\s+\w+\s+\S+(?:\s+optional)?\s+)(matching)(?=\s+)/, ['keyword', 'keyword']],
             [/^(\s*)(direction)(\s+)(inbound|outbound)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'keyword']],
             [new RegExp(`^()(purpose)(\\s+)([A-Za-z_][${bmpWordCharacters}]*)(?=\\s*(?://.*)?$)`), ['white', 'keyword', 'white', { token: 'type.identifier', next: '@purposeBody.$1' }]],

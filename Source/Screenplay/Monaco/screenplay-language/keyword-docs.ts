@@ -106,7 +106,7 @@ export const keywordDocs: Record<string, string> = {
     success: 'Positive query status; Scene displays an icon with the status words.',
     warning: 'Query status that needs attention.',
     danger: 'Critical query status.',
-    tone: 'Compute a status label and `<name>Tone` on each query result row. The first matching case wins; show the status words in the table. ESM v63.',
+    tone: 'Compute a status label and `<name>Tone` on each query result row. The first matching case wins; use literal status words and show them in the table. ESM v63.',
     starts: 'Use `starts with "text"` for an ordinal UTF-16 literal prefix validation rule or condition.',
     ends: 'Use `ends with "text"` for an ordinal UTF-16 literal suffix validation rule. An absent optional value passes.',
     every: 'Runs a reaction on an interval — `every 15 minutes`, `every 1 day`.',

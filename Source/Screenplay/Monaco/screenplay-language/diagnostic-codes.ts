@@ -175,6 +175,7 @@ export const diagnosticCodes = {
     clockMappingTypeMismatch: 'PLAY1181',
     invalidQueryTone: 'PLAY1184',
     tonedTableWithoutStatusColumn: 'PLAY1185',
+    localizedQueryToneLabelUnsupported: 'PLAY1186',
     conflictingScreenDataBinding: 'PLAY0530',
     screenDataQueryMismatch: 'PLAY0531',
     actionWithoutInputSurface: 'PLAY0532',

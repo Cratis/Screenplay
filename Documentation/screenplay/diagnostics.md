@@ -1982,6 +1982,7 @@ query SearchBooks => Book[]
 | --- | --- | --- |
 | `PLAY1184` | Error | Invalid query tone declaration or case: use at most one block, visible labels with no conflicting tones, supported conditions and non-colliding field names. |
 | `PLAY1185` | Warning | A table over a toned query must include the status words column; tint alone is not a sufficient cue. |
+| `PLAY1186` | Error | Query tone words must be quoted literal text in ESM v63; localized references are not supported. |
 
 ## Application calendar and clock operands
 

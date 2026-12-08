@@ -79,7 +79,11 @@ function parseCase(context: ParserContext, line: SourceLine): QueryToneCaseSynta
         invalid(context, line, "Expected '<tone> <label> when <condition>' or 'otherwise <tone> <label>'; use success, warning or danger (Scene), corresponding to positive, caution or critical (Components)");
         return undefined;
     }
-    const label = match[3] === undefined ? match[4] : unescapeString(match[3]);
+    if (match[4] !== undefined) {
+        context.error(DiagnosticCodes.LocalizedQueryToneLabelUnsupported, 'Tone words must be literal text in ESM v63; localised tone words are not yet supported', locationOf(line));
+        return undefined;
+    }
+    const label = unescapeString(match[3]);
     if (label.trim().length === 0) {
         invalid(context, line, 'A tone case requires visible status words');
         return undefined;

@@ -76,7 +76,7 @@ sealed class SemanticQueryRun(
         if (query.Tones is { } tone)
         {
             SemanticClockContext? clock = null;
-            if (tone.UsesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, occurred, configuredTimeZone, scenarioTimeZone, out var failure)) is null)
+            if (tone.UsesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, queryRequest.ToneClock ?? occurred, configuredTimeZone, scenarioTimeZone, out var failure)) is null)
             {
                 return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, failure!);
             }

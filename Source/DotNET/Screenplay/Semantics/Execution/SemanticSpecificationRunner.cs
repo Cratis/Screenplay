@@ -224,14 +224,24 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
                 SemanticReducerBodyExecution.For(evaluator),
                 SemanticReducerBodyExecution.TokenFor(evaluator),
                 SemanticPolicyBodyExecution.For(evaluator))
-            : evaluator.Execute(plan, world, request with
-            {
-                Caller = expected.GivenCaller,
-                Occurrence = expected.GivenClock is { } given ? new(SemanticScenario.GivenInstant(given), string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null,
-                ScenarioTimeZone = expected.GivenTimeZone
-            });
+            : evaluator.Execute(plan, world, WithQueryFixtures(plan, expected, request));
         var failures = Compare(plan, expected, execution);
         return new(specification, failures.IsEmpty, execution, failures);
+    }
+
+    static SemanticExecutionRequest WithQueryFixtures(SemanticExecutionPlan plan, SemanticSpecification expected, SemanticExecutionRequest request)
+    {
+        request = request with { Caller = expected.GivenCaller };
+        if (expected.GivenClock is not { } given)
+        {
+            return request;
+        }
+
+        var instant = SemanticScenario.GivenInstant(given);
+        var queries = request.Queries.Select(query => plan.Queries.GetValueOrDefault(query.Query)?.Tones is not null
+            ? query with { ToneClock = instant }
+            : query).ToImmutableArray();
+        return request with { Queries = queries, ScenarioTimeZone = queries.Any(query => query.ToneClock is not null) ? expected.GivenTimeZone : null };
     }
 
     internal SemanticSpecificationRunner WithCancellation(CancellationToken cancellationToken) =>

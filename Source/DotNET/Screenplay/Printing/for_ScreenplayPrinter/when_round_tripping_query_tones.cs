@@ -19,7 +19,7 @@ public class when_round_tripping_query_tones
                     dueDate Date
                   query List => Invoice[]
                     tone dueState
-                      danger $strings.overdue when dueDate < today
+                      danger "$strings.overdue" when dueDate < today
                       warning "Due today" when dueDate < today + 1 days
                       otherwise success "Not due"
             """;

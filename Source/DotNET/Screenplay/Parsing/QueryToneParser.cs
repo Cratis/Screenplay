@@ -91,7 +91,13 @@ internal static partial class QueryToneParser
             return null;
         }
 
-        var label = match.Groups[3].Success ? StringLiteral.Unescape(match.Groups[3].Value) : match.Groups[4].Value;
+        if (match.Groups[4].Success)
+        {
+            context.Error(DiagnosticCodes.LocalizedQueryToneLabelUnsupported, "Tone words must be literal text in ESM v63; localised tone words are not yet supported", line.Location);
+            return null;
+        }
+
+        var label = StringLiteral.Unescape(match.Groups[3].Value);
         if (string.IsNullOrWhiteSpace(label))
         {
             Invalid(context, line, "A tone case requires visible status words");

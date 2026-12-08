@@ -90,7 +90,7 @@ query ListOpenInvoices => observable InvoiceSummary[]
     otherwise success "Not due"
 ```
 
-The first matching case wins. Each result row gets `dueState` (the words) and `dueStateTone` (`success`, `warning` or `danger`). Neither field is stored in the read model. Use quoted text or `$strings.<key>` for the words. If no case matches and `otherwise` is absent, both fields are null. Place `otherwise` last.
+The first matching case wins. Each result row gets `dueState` (the words) and `dueStateTone` (`success`, `warning` or `danger`). Neither field is stored in the read model. Use quoted literal text for the words; ESM v63 rejects localized references (PLAY1186). If no case matches and there is no `otherwise`, both fields are null. OpenAPI describes both fields as nullable and does not require them. Place `otherwise` last.
 
 There is at most one `tone` block because Scene accepts one row `toneField`. A label can repeat only with the same tone because Scene's icon lookup is keyed by the displayed text. Both violations report PLAY1184. A future renderer contract can widen these limits additively.
 
@@ -104,7 +104,7 @@ Compare scalar row fields to literals, combining comparisons with `and` or `or`.
 | `warning` | caution |
 | `danger` | critical |
 
-Show `column dueState` in the query's [table](screens.md). The words and icon provide a cue beyond row colour. Query tones require ESM v63; models without them keep their previous version and bytes.
+Show `column dueState` in the query's [table](screens.md). The words and icon provide a cue beyond row colour. A table that shares a row type across multiple queries on the same screen does not receive a row tint unless the table target identifies one query. Query tones require ESM v63; models without them keep their previous version and bytes.
 
 ## What the caller sees
 

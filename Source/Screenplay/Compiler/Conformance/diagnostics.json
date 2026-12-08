@@ -32,8 +32,13 @@
             "diagnostics": ["PLAY1184@8", "PLAY1184@9", "PLAY1184@11"]
         },
         {
-            "name": "A query tone fallback can only appear last",
-            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          warning $strings.due when dueDate < today", "          otherwise success \"Future\"", "          danger \"Past\" when dueDate < today - 1 day"],
+            "name": "ESM v63 refuses localized query tone outcomes",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < today", "          warning $strings.due when dueDate == today", "          otherwise success $strings.future"],
+            "diagnostics": ["PLAY1186@9", "PLAY1186@10"]
+        },
+        {
+            "name": "A query tone fallback rejects later clauses and skips their bodies",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          warning \"Due\" when dueDate < today", "          otherwise success \"Future\"", "          danger \"Past\" when dueDate < today - 1 day", "            note \"Not a body\"", "        description \"A list of due dates\""],
             "diagnostics": ["PLAY1184@10"]
         },
         {
@@ -59,6 +64,18 @@
             "validate": true,
             "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when dueDate < now"],
             "diagnostics": ["PLAY0268@8"]
+        },
+        {
+            "name": "Query tone cases cannot use the clock instead of a row field",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          danger \"Overdue\" when today > dueDate", "          warning \"Due soon\" when today + 1 day >= dueDate"],
+            "diagnostics": ["PLAY0268@8", "PLAY0268@9"]
+        },
+        {
+            "name": "A query with a performer cannot also declare a tone",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        performer", "          ```csharp", "          return readModels;", "          ```", "        tone state", "          danger \"Overdue\" when dueDate < today"],
+            "diagnostics": ["PLAY1184@11"]
         },
         {
             "name": "Inline row tone is not table syntax, and filters and guarded actions do not gain clock operands",
