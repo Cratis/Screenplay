@@ -134,23 +134,11 @@ static class MigrateCommand
     }
 
     // Keeps the encoding the file was read with - a byte order mark included - so only the migrated lines change. The
-    // text goes to a file beside it first and then replaces it, so a failed write never leaves half a file.
+    // text goes to a uniquely named file beside it first and then replaces it, so a failed write never leaves half a file.
     static void WriteFile(string path, string text)
     {
         var encoding = EncodingOf(path);
-        var temporary = $"{path}.migrating";
-        try
-        {
-            File.WriteAllText(temporary, text, encoding);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
-        }
+        ArtifactFile.Replace(path, [.. encoding.GetPreamble(), .. encoding.GetBytes(text)]);
     }
 
     static Encoding EncodingOf(string path)
