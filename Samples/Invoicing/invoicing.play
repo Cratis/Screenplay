@@ -4414,7 +4414,7 @@ module Invoicing
       command ReserveInvoiceNumber
         invoiceId InvoiceId identifier
         invoiceNumber InvoiceNumber
-        reads InvoiceReservationState as reservation by invoiceId
+        reads InvoiceReservationState as reservation by invoiceId message $strings.invoices.validation.notRegistered
         validate
           require reservation.isReserved == false
         produces InvoiceNumberReserved
