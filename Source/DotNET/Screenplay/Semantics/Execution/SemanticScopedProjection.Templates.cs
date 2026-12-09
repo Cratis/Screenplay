@@ -14,7 +14,7 @@ internal sealed partial class SemanticScopedProjection
             return string.Empty;
         }
 
-        return FormatTemplateValue(Evaluate(part, fact, readsOccurrence: false), part, fact);
+        return FormatTemplateValue(Evaluate(part, fact, readsOccurrence: true), part, fact);
     }
 
     string FormatTemplateValue(SemanticValue? value, SemanticProjectionValue part, SemanticFact fact) => value switch
