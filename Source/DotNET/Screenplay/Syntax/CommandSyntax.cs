@@ -240,6 +240,12 @@ public record ReadsSyntax(string ReadModel, string? By, SourceLocation Location)
     /// Gets the named composite lookup mappings, mutually exclusive with <see cref="By"/>.
     /// </summary>
     public IEnumerable<PropertyMappingSyntax> ByParts { get; init; } = [];
+
+    /// <summary>
+    /// Gets the refusal text, or the <c>$strings.&lt;key&gt;</c> reference, returned when no instance of the read model exists.
+    /// An init member preserves the published positional constructor and deconstruction contract.
+    /// </summary>
+    public string? Message { get; init; }
 }
 
 /// <summary>

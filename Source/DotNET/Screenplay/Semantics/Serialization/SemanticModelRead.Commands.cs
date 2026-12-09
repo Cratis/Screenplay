@@ -64,7 +64,7 @@ internal static partial class SemanticModelRead
             .Add("response", 7, (ref Utf8JsonReader reader, CommandState state, string property) => state.Response = Nested(ref reader, SemanticModelRead.Response, property))
             .Add("route", LanguageVersion.V8.Major, (ref Utf8JsonReader reader, CommandState state, string property) => state.Route = Nested(ref reader, CommandRoute, property))
             .Add("handler", LanguageVersion.V23.Major, (ref Utf8JsonReader reader, CommandState state, string property) => state.Handler = Nested(ref reader, (ref Utf8JsonReader item) => CommandHandler(ref item, state.SchemaVersion), property))
-            .Add("reads", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, CommandState state, string property) => state.Reads = Array(ref reader, DecisionRead, property))
+            .Add("reads", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, CommandState state, string property) => state.Reads = Array(ref reader, (ref Utf8JsonReader item) => DecisionRead(ref item, state.SchemaVersion), property))
             .Add("calendar", LanguageVersion.V37.Major, (ref Utf8JsonReader reader, CommandState state, string property) => state.Calendar = Nested(ref reader, CommandCalendar, property))
             .Add("available", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, CommandState state, string property) => state.Available = Array(ref reader, AvailabilityRequirement, property));
 

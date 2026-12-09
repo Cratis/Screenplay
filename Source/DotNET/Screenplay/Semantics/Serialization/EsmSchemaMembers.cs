@@ -42,7 +42,7 @@ internal static class EsmSchemaMembers
         ["Command"] = "id:s name:s properties:[] validations:[] codeValidations:[] produces:[] requirements:[] authorization:1 destination:1 response:1 route:1 handler:1 reads:[] calendar:1 available:[]",
         ["CodeValidation"] = "requirementId:s",
         ["Handler"] = "requirementId:s resultVersion:i possibleEvents:[]",
-        ["DecisionRead"] = "name:s readModel:s key:s presence:s",
+        ["DecisionRead"] = "name:s readModel:s key:s presence:s message:s",
         ["ProducedEvent"] = "eventContract:s condition:1? destination:1? mappings:[] when:1 tags:s[] destinationType:1 route:1",
         ["Destination"] = "type:1 value:1",
         ["Mapping"] = "targetProperty:s source:1",

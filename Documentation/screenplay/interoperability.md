@@ -327,6 +327,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 61.0 | Matching query text filters | 61 | [0173](../../decisions/0173-query-search-filters-esm-v61.md) | `full-esm-v61.json` | `EsmGoldenVectors.Get(61)` |
 | 62.0 | A command's produced-event mapping can read a clock operand as `{kind: "clock", clock: ClockOperand, type: TypeReference}` ([schema](esm/esm-v62.schema.json)). Models without clock mappings retain their previous version and bytes. | 62 | [0174](../../decisions/0174-a-clock-expression-is-a-produces-mapping-source.md) | `full-esm-v62.json` | `EsmGoldenVectors.Get(62)` |
 | 63.0 | Server-computed query tones with ordered cases and optional fallback ([schema](esm/esm-v63.schema.json)). | 63 | [0175](../../decisions/0175-server-computed-query-row-tones.md) | `full-esm-v63.json` | `EsmGoldenVectors.Get(63)` |
+| 64.0 | A protected command read can name its refusal with `message` ([schema](esm/esm-v64.schema.json)). | 64 | [0179](../../decisions/0179-a-protected-read-names-its-refusal.md) | `full-esm-v64.json` | `EsmGoldenVectors.Get(64)` |
 
 A model that declares a `set once` projection mapping or a children `insert first` or `sort by` selects language/semantic `43.0` and `schemaVersion: 43`, also when its screens are admitted; the version number is provisional until it is admitted by consumers; see [decision 0150](https://github.com/Cratis/Screenplay/blob/main/decisions/0150-projection-parity-esm-v43.md). `insert last` is what a children block does without an ordering and keeps the model's version.
 

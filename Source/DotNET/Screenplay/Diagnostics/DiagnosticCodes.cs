@@ -4804,4 +4804,10 @@ public static class DiagnosticCodes
         "key:text?;The key the line starts with, when it starts with a key and '='.",
         "text:text;The trimmed line.")]
     public const string MalformedStringsLine = "PLAY1190";
+
+    /// <summary>A reads message is empty, unquoted or not a strings reference.</summary>
+    public const string InvalidReadsMessage = "PLAY1191";
+
+    /// <summary>A reads message is written where no protected command read can refuse with it.</summary>
+    public const string ReadsMessageWithoutRefusal = "PLAY1192";
 }

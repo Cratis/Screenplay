@@ -13,9 +13,10 @@ import { locationOf, SourceLine } from './SourceLine';
 
 // Reference-only capture does not change the committed parser's diagnostics or opaque-block skipping.
 // Fork before reading a body: code, malformed operands and unsupported realization stay opaque.
-export function captureReads(line: SourceLine): ReadsSyntax | undefined {
-    const match = nativePattern(`^reads${dotNetWhitespace}+([A-Z]\\w*)(?:${dotNetWhitespace}+as${dotNetWhitespace}+([a-z_]\\w*))?(?:${dotNetWhitespace}+by${dotNetWhitespace}+([a-z_]\\w*))?$`).exec(line.content);
+export function captureReads(line: SourceLine, messageClause?: { text?: string }): ReadsSyntax | undefined {
+    const match = nativePattern(`^reads${dotNetWhitespace}+([A-Z]\\w*)(?:${dotNetWhitespace}+as${dotNetWhitespace}+([a-z_]\\w*))?(?:${dotNetWhitespace}+by${dotNetWhitespace}+([a-z_]\\w*))?(?:${dotNetWhitespace}+(message(?:${dotNetWhitespace}.*)?))?$`).exec(line.content);
     if (match === null || ['as', 'by', 'reads'].includes(match[2])) return undefined;
+    if (messageClause !== undefined && match[4] !== undefined) messageClause.text = match[4];
     return { kind: 'ReadsSyntax', readModel: match[1], alias: match[2] ?? null, by: match[3] ?? null, location: locationOf(line) };
 }
 

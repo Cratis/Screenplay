@@ -37,7 +37,12 @@ public sealed partial class SemanticModelBinder
             _ambiguousReadViews.Clear();
             var commandArgument = DiagnosticArgument.Declaration("command", [.. scope.Segments, command.Name]);
             _decisionReadCommand = commandArgument;
-            if (syntax.CommandReadMode is null) return [];
+            if (syntax.CommandReadMode is null)
+            {
+                foreach (var read in (command.Reads ?? []).Where(read => read.Message is not null))
+                    Error(DiagnosticCodes.ReadsMessageWithoutRefusal, $"The message on read '{read.ReadModel}' is never shown: only a protected command read refuses a missing instance.", read.Location);
+                return [];
+            }
             if (command.Concurrency is not null && (command.Reads?.Any() ?? false))
                 Error(DiagnosticCodes.DecisionReadsWithConcurrency, $"Command '{command.Name}' cannot declare both protected reads and concurrency.", command.Concurrency.Location, DiagnosticArguments.Empty.With("command", commandArgument));
             foreach (var group in (command.Reads ?? []).GroupBy(read => read.ReadModel, StringComparer.Ordinal).Where(group => group.Count() > 1))
@@ -80,7 +85,8 @@ public sealed partial class SemanticModelBinder
                     Error(DiagnosticCodes.ReadsAliasConflictsWithProperty, $"Read alias '{name}' collides with a command property.", read.Location);
                     continue;
                 }
-                var bound = new SemanticDecisionRead(name, view.Model.Id, key.Id, SemanticDecisionReadPresence.Required);
+                ValidateStringKey(read.Message, read.Location);
+                var bound = new SemanticDecisionRead(name, view.Model.Id, key.Id, SemanticDecisionReadPresence.Required) { Message = read.Message };
                 if (!_commandReads.TryAdd(name, (bound, view)))
                     Error(DiagnosticCodes.DuplicateReadsAlias, $"Read alias '{name}' is duplicated.", read.Location);
                 else reads.Add(bound);

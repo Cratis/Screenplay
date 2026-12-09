@@ -2082,6 +2082,8 @@ These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compilin
 | `PLAY1188` | Error | `StringsCatalogValidator.Validate` found a value with different placeholder names than its reference value. |
 | `PLAY1189` | Error | `StringsCatalogValidator.Validate` found invalid message syntax in a value. |
 | `PLAY1190` | Error | `StringsCatalogValidator.Validate` found a line that is not a valid assignment, a full-line comment or blank. |
+| `PLAY1191` | Error | A `reads` message is empty, unquoted or not a `$strings.<key>` reference. |
+| `PLAY1192` | Error | A `reads` message is where no refusal can show it: a reaction or policy `reads`, or a command read outside `command reads protected`. |
 
 ## Application calendar and clock operands
 

@@ -11,6 +11,7 @@
         { "name": "projection-parity", "path": "Source/Screenplay/Compiler/Conformance/projection-parity.play" },
         { "name": "java-inline", "path": "Source/Screenplay/Compiler/Conformance/java-inline.play" },
         { "name": "command-reads", "path": "Source/Screenplay/Compiler/Conformance/command-reads.play" },
+        { "name": "read-message", "path": "Source/Screenplay/Compiler/Conformance/read-message.play" },
         { "name": "state-policies", "path": "Source/Screenplay/Compiler/Conformance/state-policies.play" },
         { "name": "policy-inputs", "path": "Source/Screenplay/Compiler/Conformance/policy-inputs.play" },
         { "name": "narrowed-queries", "path": "Source/Screenplay/Compiler/Conformance/narrowed-queries.play" },

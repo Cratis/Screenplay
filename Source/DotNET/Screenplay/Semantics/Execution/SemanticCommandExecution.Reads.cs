@@ -28,7 +28,7 @@ internal sealed partial class SemanticCommandExecution
 
     SemanticRejected MissingRead(SemanticDecisionRead read)
     {
-        var message = $"{plan.ReadModels[read.ReadModel].Name} does not exist.";
+        var message = read.Message ?? $"{plan.ReadModels[read.ReadModel].Name} does not exist.";
         return SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Validation, null, message) with
         {
             ValidationFailures = [new(message, SemanticValidationSeverity.Error)]

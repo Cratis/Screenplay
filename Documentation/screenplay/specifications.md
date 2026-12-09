@@ -653,7 +653,7 @@ A `given caller` supplies no actor to a reaction invocation. Unhandled validatio
 
 ## Protected reads and atomic reaction batches
 
-Use `then error` to check missing required decision state when the application declares `command reads protected` (ESM v25). The refusal is `Validation` with message `<ReadModel> '<key value>' does not exist.` Authorization and property rules run first; derive/provide, requirements and mappings run after the presence check. If an invoked command rejects, its already accepted triggering fact remains in the world.
+Use `then error` to check missing required decision state when the application declares `command reads protected` (ESM v25). The refusal is `Validation` with message `<ReadModel> '<key value>' does not exist.` unless the read declares `message "<text>"` or `message $strings.<key>`, which you then assert as `then error "<text>"` or `then error $strings.<key>` Authorization and property rules run first; derive/provide, requirements and mappings run after the presence check. If an invoked command rejects, its already accepted triggering fact remains in the world.
 
 Ordinary Given/When/Then scenarios do not prove race handling: there is no specification construct for a competing write between Decide and Commit. The evaluator's [race fixture V1R2](interoperability.md#protected-command-read-race-vectors) covers that boundary separately. A rejected command never commits, and even a command producing no facts must check its dependencies. A settlement rejection with category `Constraint` takes precedence over a protected-read conflict; other settlement outcomes yield to a matching read conflict. A decision refused at decide time keeps that refusal, and an invalid prefix-extension is rejected before settlement.
 

@@ -5927,6 +5927,62 @@
       "severities": [
         "error"
       ]
+    },
+    {
+      "name": "A reads message must be quoted text or a strings reference",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateChange S",
+        "      command C",
+        "        id String identifier",
+        "        reads View message unquoted"
+      ],
+      "diagnostics": [
+        "PLAY1191@6"
+      ]
+    },
+    {
+      "name": "A reads message cannot be empty",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateChange S",
+        "      command C",
+        "        id String identifier",
+        "        reads View message \"\""
+      ],
+      "diagnostics": [
+        "PLAY1191@6"
+      ]
+    },
+    {
+      "name": "A reads message needs text after the keyword",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateChange S",
+        "      command C",
+        "        id String identifier",
+        "        reads View message"
+      ],
+      "diagnostics": [
+        "PLAY1191@6"
+      ]
+    },
+    {
+      "name": "A reaction read never shows a message",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice Automation S",
+        "      reaction R",
+        "        when E",
+        "          reads View message \"Gone\""
+      ],
+      "diagnostics": [
+        "PLAY1192@6"
+      ]
     }
     ]
 }
