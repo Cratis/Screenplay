@@ -252,7 +252,7 @@ export const keywordDocs: Record<string, string> = {
     stream: 'On a command event production, replaces the whole command route for that event. Other productions keep the command route. Admitted by ESM v10.',
     by: 'Introduces one identifying parameter or a block of at least two named key parts. Reads use part = source; queries use part Type.',
     via: 'Connects screen data to the query that supplies it.',
-    filter: 'An optional query filter parameter.',
+    filter: 'A query filter parameter. Under a screen data query, `filter <argument> = <literal>` supplies a fixed value to the query.',
     on: 'The event a constraint applies to, the day a schedule narrows to, or a widget interaction such as `on row-click`. Under an extension component, `on <signal>` handles a signal its contract `raises`, and `on <System>.<Trigger>` an extension trigger.',
     component: '`component <System>.<Component> <name>` on a screen places a component the system\'s extension provides, checked against its contract: `property` lines name its properties and `on <signal>` handles what it raises. In a contract, `component <Name>` declares one.',
     message: 'The validation message reported when the rule fails.',

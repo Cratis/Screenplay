@@ -9,6 +9,15 @@ internal static class SemanticQueryFilterRules
 {
     internal static void ValidateValues(SemanticKeyedQuery query, ImmutableArray<SemanticQueryFilterValue> values, Action<SemanticValue, SemanticTypeReference, string> validate)
     {
+        var assigned = ValidateSupplied(query, values, validate);
+        foreach (var filter in query.Filters.Where(filter => !filter.Type.IsOptional && !assigned.Contains(filter.Id)))
+        {
+            throw new InvalidSemanticContract($"Query '{query.Name}' required filter '{filter.Name}' is missing.");
+        }
+    }
+
+    internal static HashSet<SemanticId> ValidateSupplied(SemanticKeyedQuery query, ImmutableArray<SemanticQueryFilterValue> values, Action<SemanticValue, SemanticTypeReference, string> validate)
+    {
         if (values.IsDefault) throw new InvalidSemanticContract($"Query '{query.Name}' filter values must be initialized.");
         var assigned = new HashSet<SemanticId>();
         foreach (var value in values)
@@ -21,10 +30,7 @@ internal static class SemanticQueryFilterRules
             validate(value.Value, filter.Type, $"query '{query.Name}' filter '{filter.Name}'");
         }
 
-        foreach (var filter in query.Filters.Where(filter => !filter.Type.IsOptional && !assigned.Contains(filter.Id)))
-        {
-            throw new InvalidSemanticContract($"Query '{query.Name}' required filter '{filter.Name}' is missing.");
-        }
+        return assigned;
     }
 
     internal static bool SameValues(ImmutableArray<SemanticQueryFilterValue> left, ImmutableArray<SemanticQueryFilterValue> right) =>

@@ -1082,6 +1082,10 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
         switch (syntax.kind) {
             case 'ScreenDataSyntax':
                 syntax.available?.forEach(node => this.visitAvailable(node));
+                syntax.filters?.forEach(filter => {
+                    this.visitNode(filter);
+                    this.visitExpression(filter.value);
+                });
                 this.visitTypeRef(syntax.type);
                 break;
             case 'ScreenNeedSyntax':

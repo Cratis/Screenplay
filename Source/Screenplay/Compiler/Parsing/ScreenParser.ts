@@ -5,7 +5,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { parsePlainScreenAction } from './ScreenActionParser';
 import {
     ComponentExposedValueSyntax, ComponentSlotSyntax, ComponentPropertySyntax, PresentationValueSyntax,
-    ScreenActionSyntax, ScreenGuardedActionSyntax, ScreenCodeSyntax, ScreenColumnSyntax, ScreenComponentSyntax, ScreenDataSyntax, ScreenDirectiveSyntax, ScreenFieldSyntax, ScreenNeedSyntax,
+    ScreenActionSyntax, ScreenGuardedActionSyntax, ScreenCodeSyntax, ScreenColumnSyntax, ScreenComponentSyntax, ScreenDataFilterSyntax, ScreenDataSyntax, ScreenDirectiveSyntax, ScreenFieldSyntax, ScreenNeedSyntax,
     ScreenNavigateSyntax, ScreenNavigationParameterSyntax, ScreenSectionSyntax, ScreenSlotSyntax, ScreenSummarySyntax, ScreenSyntax, ScreenTableSearchSyntax, ScreenTableSyntax,
     ScreenTemplateReferenceSyntax, ScreenTitleSyntax, ScreenToolbarSyntax, ScreenFit, ScreenShowSyntax, HookOpening, ScreenActionSubjectKind, ToolbarButtonSyntax, ToolbarEmphasis, ToolbarItemKind, ToolbarItemSyntax,
 } from '../Syntax/Screens';
@@ -19,7 +19,7 @@ import { parseSubjectClause } from './ActionSubjectClause';
 import { ScreenVisualSyntax } from '../Syntax/Screens';
 import { parseScreenVisual } from './ScreenVisualParser';
 import { parseFencedText } from './CodeBlockParser';
-import { parseMappingSource } from './ExpressionParser';
+import { parseLiteral, parseMappingSource } from './ExpressionParser';
 import { parseDescription } from './DescriptionParser';
 import { isFileDirective } from './FileReferences';
 import { parseGuardedAction, validateCondition } from './GuardedActionParser';
@@ -48,6 +48,8 @@ const operand = `(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*))`;
 const header = pattern('^screen\\s+([A-Za-z_]\\w*)$');
 const need = pattern('^data\\s+([A-Za-z_]\\w*(?:\\[\\])?)(?:\\s+as\\s+([A-Za-z_]\\w*))?$');
 const templateHeader = pattern('^screen\\s+template(\\s|$)');
+const dataFilter = /^filter\s+([a-z_]\w*)\s*=\s*(.+)$/d;
+const dataFilterString = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')$/;
 const data = pattern('^data\\s+([\\w.]+(?:\\[\\])?)\\s+via\\s+query\\s+(\\w+(?:\\.\\w+)*)(?:\\s+by\\s+(\\w+))?$');
 const action = pattern('^action\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)$');
 const label = pattern(`^label\\s+${operand}$`);
@@ -248,11 +250,29 @@ function parseData(context: ParserContext, line: SourceLine): ScreenDataSyntax |
         return undefined;
     }
     const available: AvailableSyntax[] = [];
-    for (let child = context.peekChild(line.indent); child !== undefined && firstWord(child.content) === 'available' && isAvailabilityGate(child.content); child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        addAvailabilityGate(context, child, available);
+    const filters: ScreenDataFilterSyntax[] = [];
+    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
+        const keyword = firstWord(child.content);
+        if (keyword === 'available' && isAvailabilityGate(child.content)) {
+            context.reader.takeSignificant();
+            addAvailabilityGate(context, child, available);
+        } else if (keyword === 'filter') {
+            context.reader.takeSignificant();
+            const filter = dataFilter.exec(child.content);
+            if (filter === null) {
+                context.error(DiagnosticCodes.InvalidDataDirective, `Invalid data filter '${child.content}' - expected 'filter <argument> = <value>'`, locationOf(child));
+                continue;
+            }
+            const text = filter[2];
+            const location = locationOf(child);
+            const valueLocation = { ...location, column: location.column + filter.indices![2]![0] };
+            const value = text.startsWith('"') || text.startsWith("'")
+                ? dataFilterString.test(text) ? parseLiteral(text, valueLocation, context) : undefined
+                : parseLiteral(text, valueLocation, context);
+            filters.push({ kind: 'ScreenDataFilterSyntax', argument: filter[1], value: value ?? { kind: 'RawExpressionSyntax', text, location: valueLocation }, location });
+        } else break;
     }
-    return { kind: 'ScreenDataSyntax', type: parseTypeRef(match[1], locationOf(line)), query: match[2], by: match[3] ?? null, ...(available.length > 0 ? { available } : {}), location: locationOf(line) };
+    return { kind: 'ScreenDataSyntax', type: parseTypeRef(match[1], locationOf(line)), query: match[2], by: match[3] ?? null, ...(available.length > 0 ? { available } : {}), ...(filters.length > 0 ? { filters } : {}), location: locationOf(line) };
 }
 
 function validateNonActionSubjectClause(context: ParserContext, line: SourceLine): void {

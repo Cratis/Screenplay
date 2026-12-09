@@ -175,7 +175,7 @@ internal static class EsmSchemaMembers
         ["WhenTrigger"] = "kind:s trigger:s? values:[]",
         ["Screen"] = "id:s name:s title:s titleFrom:1 description:s data:[] actions:[] navigation:[] layout:1 extensions:[] components:[] available:[] needs:[] scope:s",
         ["ScreenTitleBinding"] = "data:s property:s",
-        ["ScreenData"] = "query:s by:s fields:[] available:[]",
+        ["ScreenData"] = "query:s by:s fields:[] filters:[] available:[]",
         ["ScreenNeed"] = "name:s shape:s many:b fields:[]",
         ["ScreenAdoption"] = "screen:s provisions:[]",
         ["ScreenProvision"] = "need:s query:s by:s fields:[]",

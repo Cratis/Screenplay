@@ -211,12 +211,6 @@ internal static class InvocationValidator
     static bool LiteralFits(ExpressionSyntax source, TypeRefSyntax type)
     {
         if (source is not LiteralExpressionSyntax { Value: { } value } || type.IsCollection) return true;
-        return ((_concepts ?? []).GetValueOrDefault(type.Name) ?? type.Name) switch
-        {
-            "String" or "Uuid" or "Date" or "DateTime" => value is string,
-            "Bool" => value is bool,
-            "Int" or "Decimal" => value is not (string or bool),
-            _ => true
-        };
+        return LiteralKinds.Fits(value, (_concepts ?? []).GetValueOrDefault(type.Name) ?? type.Name);
     }
 }

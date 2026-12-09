@@ -297,13 +297,39 @@ internal static partial class ScreenParser
 
         var type = PropertyLineParser.ParseTypeRef(match.Groups[1].Value, line.Location);
         var available = new List<AvailableSyntax>();
-        while (context.TryPeekChild(line.Indent, out var child) && LineText.FirstWord(child.Content) == "available" && AvailabilityParser.IsGate(child.Content))
+        var filters = new List<ScreenDataFilterSyntax>();
+        while (context.TryPeekChild(line.Indent, out var child))
         {
-            context.Reader.TakeSignificant();
-            AvailabilityParser.AddGate(context, child, available);
+            var keyword = LineText.FirstWord(child.Content);
+            if (keyword == "available" && AvailabilityParser.IsGate(child.Content))
+            {
+                context.Reader.TakeSignificant();
+                AvailabilityParser.AddGate(context, child, available);
+            }
+            else if (keyword == "filter")
+            {
+                context.Reader.TakeSignificant();
+                var filter = DataFilterRegex().Match(child.Content);
+                if (filter.Success)
+                {
+                    var value = filter.Groups[2];
+                    var location = child.LocationAt(value.Index);
+                    var text = value.Value;
+                    var expression = IsSingleDataFilterValue(text) ? ExpressionParser.ParseLiteral(context, text, location) : null;
+                    filters.Add(new(filter.Groups[1].Value, expression ?? new RawExpressionSyntax(text, location), child.Location));
+                }
+                else
+                {
+                    context.Error(DiagnosticCodes.InvalidDataDirective, $"Invalid data filter '{child.Content}' - expected 'filter <argument> = <value>'", child.Location);
+                }
+            }
+            else
+            {
+                break;
+            }
         }
 
-        return new ScreenDataSyntax(type, match.Groups[2].Value, match.Groups[3].Success ? match.Groups[3].Value : null, line.Location) { Available = available };
+        return new ScreenDataSyntax(type, match.Groups[2].Value, match.Groups[3].Success ? match.Groups[3].Value : null, line.Location) { Available = available, Filters = filters };
     }
 
     static ScreenDirectiveSyntax? ParseAction(ParserContext context, SourceLine line)
@@ -708,6 +734,14 @@ internal static partial class ScreenParser
 
     [GeneratedRegex(@"^data\s+([\w.]+(?:\[\])?)\s+via\s+query\s+(\w+(?:\.\w+)*)(?:\s+by\s+(\w+))?$", RegexOptions.NonBacktracking)]
     private static partial Regex DataRegex();
+
+    [GeneratedRegex(@"^filter\s+([a-z_]\w*)\s*=\s*(.+)$", RegexOptions.NonBacktracking)]
+    private static partial Regex DataFilterRegex();
+
+    static bool IsSingleDataFilterValue(string text) => text[0] is not ('"' or '\'') || DataFilterStringRegex().IsMatch(text);
+
+    [GeneratedRegex("^(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')$", RegexOptions.NonBacktracking)]
+    private static partial Regex DataFilterStringRegex();
 
     [GeneratedRegex(@"^action\s+([A-Za-z_]\w*(?:\.\w+)*)$", RegexOptions.NonBacktracking)]
     private static partial Regex ActionRegex();

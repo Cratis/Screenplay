@@ -47,8 +47,10 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
         // Projection expressions the executable model cannot execute.
         (Unsupported, "mapping expression 'TemplateExpressionSyntax'"),
 
-        // Context-sourced filters, and explicit scopes remain outside the admitted query shapes.
+        // InvoiceList sets status in its data source, but ListInvoices still refuses admission with PLAY0268:
+        // its tenant filter is supplied by the query context, not by a screen or any other caller.
         (Unsupported, "Query 'ListInvoices' filter 'tenantId' uses 'from'"),
+        // Other context-sourced arguments and explicit scopes remain outside the admitted query shapes.
         (DiagnosticCodes.ContextSourcedPerformedQueryArgument, "Query 'ListLineItems' argument 'tenantId'"),
         (Unsupported, "Query 'GetSystemActivity' must"),
         (Unsupported, "Read model 'InvoiceListReadModel' must have one unambiguous keyed query"),

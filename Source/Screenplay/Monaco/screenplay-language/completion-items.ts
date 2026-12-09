@@ -556,6 +556,10 @@ export const actionArgumentItems: CompletionEntry[] = [
     { label: 'with … from', insertText: 'with ${1:property} from item.${2:property}', documentation: 'Explicit input binding for this command alternative, before compatible same-name fields, a unique nominal identifier/key match, or its form.' },
 ];
 
+export const screenDataItems: CompletionEntry[] = [
+    { label: 'filter', insertText: 'filter ${1:argument} = ${2:value}', documentation: 'Passes a fixed literal to a caller-supplied filter of the data query.' },
+];
+
 export const tableItems: CompletionEntry[] = [
     { label: 'search sets', insertText: 'search sets ${1:Query}.${2:filter} label "${3:Search}"', documentation: 'Binds a table search box to a matching filter of the query supplying the rows. An optional label accepts quoted text or `$strings.<key>`.' },
     { label: 'column', insertText: 'column ${1:property} label "${2:text}"', documentation: 'A column bound to a property.' },

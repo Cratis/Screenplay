@@ -152,6 +152,9 @@ sealed class UiExecutableReader
         return new(query.Name, _readModels[query.ReadModel].Name, query.Cardinality == SemanticQueryCardinality.Many, [.. data.Fields.Select(field => Field(field.Property, field.Label, query.Tones))])
         {
             By = data.By,
+            Filters = data.Filters.IsDefaultOrEmpty ? null : data.Filters.Select(value => new UiDataFilter(
+                query.Filters.Single(filter => filter.Id == value.Filter).Name,
+                ScreenFilterLiteral.ToJson(value.Value))).OrderBy(filter => filter.Argument, StringComparer.Ordinal).ToArray(),
             QueryId = query.Id.ToString(),
             Route = operation?.Route,
             Live = operation?.Live ?? false

@@ -40,6 +40,7 @@
         { "include": "#declared-dependency" },
         { "include": "#action-subjects" },
         { "include": "#screen-title-binding" },
+        { "include": "#screen-data-filter" },
         { "include": "#design-blocks" },
         { "include": "#lifecycles" },
         { "include": "#keywords" },
@@ -71,6 +72,10 @@
         "screen-title-binding": {
             "match": "^(\\s*)(title)(\\s+)(\"(?:[^\"\\\\]|\\\\.)*\"|\\$strings\\.[\\w.]+)(\\s+)(from)(\\s+)(data)(\\s+)([\\w.]+)$",
             "captures": { "2": { "name": "keyword.other.screenplay" }, "4": { "name": "string.quoted.double.screenplay" }, "6": { "name": "keyword.other.screenplay" }, "8": { "name": "keyword.other.screenplay" }, "10": { "name": "variable.other.screenplay" } }
+        },
+        "screen-data-filter": {
+            "match": "^\\s+(filter)\\s+([a-z_]\\w*)\\s*(=)(?=\\s*\\S)",
+            "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.parameter.screenplay" }, "3": { "name": "keyword.operator.assignment.screenplay" } }
         },
         "action-subjects": {
             "patterns": [

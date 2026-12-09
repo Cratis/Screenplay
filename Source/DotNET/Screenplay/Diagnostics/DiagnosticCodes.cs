@@ -4819,4 +4819,13 @@ public static class DiagnosticCodes
 
     /// <summary>A bound title does not read a single item from screen data.</summary>
     public const string TitleBindingNeedsSingleItem = "PLAY1195";
+
+    /// <summary>A screen sets an argument that is not a caller-supplied query filter.</summary>
+    public const string ScreenDataFilterUnknown = "PLAY1196";
+
+    /// <summary>A screen filter value is not a compatible non-null literal.</summary>
+    public const string ScreenDataFilterValueMismatch = "PLAY1197";
+
+    /// <summary>A screen sets the same query filter more than once.</summary>
+    public const string ScreenDataFilterRepeated = "PLAY1198";
 }

@@ -94,7 +94,16 @@ public record ScreenDataSyntax(TypeRefSyntax Type, string Query, string? By, Sou
     /// Gets the <c>available</c> gates of this element; every one has to hold for it to be offered. They can only narrow what the bound query allows.
     /// </summary>
     public IEnumerable<AvailableSyntax> Available { get; init; } = [];
+
+    /// <summary>Gets the constants passed to the query's filters.</summary>
+    public IEnumerable<ScreenDataFilterSyntax> Filters { get; init; } = [];
 }
+
+/// <summary>Passes a constant to a caller-supplied query filter.</summary>
+/// <param name="Argument">The name of the query's filter.</param>
+/// <param name="Value">The value passed to the filter.</param>
+/// <param name="Location">The location of the line that sets the filter.</param>
+public record ScreenDataFilterSyntax(string Argument, ExpressionSyntax Value, SourceLocation Location) : SyntaxNode(Location);
 
 /// <summary>
 /// Represents an <c>action</c> directive exposing a command on the screen.

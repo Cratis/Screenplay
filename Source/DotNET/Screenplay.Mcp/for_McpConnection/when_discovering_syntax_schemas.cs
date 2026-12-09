@@ -21,6 +21,17 @@ public class when_discovering_syntax_schemas : given.a_connection
         .ShouldBeEmpty();
 
     [Fact]
+    void should_describe_the_argument_and_literal_of_a_fixed_screen_data_filter()
+    {
+        var source = _results["ScreenDataSyntax"].GetProperty("structuredContent");
+        var reference = source.GetProperty("properties").GetProperty("filters").GetProperty("items").GetProperty("oneOf")[0];
+        reference.GetProperty("$ref").GetString().ShouldEqual("#/$defs/ScreenDataFilterSyntax");
+        var filter = _results["ScreenDataFilterSyntax"].GetProperty("structuredContent").GetProperty("properties");
+        filter.GetProperty("argument").GetProperty("type").GetString().ShouldEqual("string");
+        filter.GetProperty("value").GetProperty("oneOf").GetArrayLength().ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
     void should_describe_a_referenced_child_kind_in_its_own_result()
     {
         var application = _results["ApplicationSyntax"].GetProperty("structuredContent");

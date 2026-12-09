@@ -299,6 +299,7 @@ internal static class SyntaxKinds
         typeof(ScreenComponentSyntax),
         typeof(ScreenColumnSyntax),
         typeof(ScreenDataSyntax),
+        typeof(ScreenDataFilterSyntax),
         typeof(ScreenFieldSyntax),
         typeof(ScreenNavigateSyntax),
         typeof(ScreenSectionSyntax),

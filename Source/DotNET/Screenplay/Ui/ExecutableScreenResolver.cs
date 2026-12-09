@@ -18,6 +18,7 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
     readonly Dictionary<SliceSyntax, DeclarationScope> _scopes = new(ReferenceEqualityComparer.Instance);
     readonly Dictionary<ScreenSyntax, DeclarationScope> _freeScopes = new(ReferenceEqualityComparer.Instance);
     readonly Dictionary<SemanticId, SemanticCommand> _commands = [];
+    readonly Dictionary<SemanticId, SemanticKeyedQuery> _queries = [];
     readonly Dictionary<string, (ImmutableArray<string> Path, SemanticSlice Slice)> _slices = new(StringComparer.Ordinal);
     ConsistencyDeclarations? _declarations;
 
@@ -36,6 +37,7 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
         {
             _slices[string.Join('.', path)] = (path, slice);
             foreach (var command in slice.Commands) _commands[command.Id] = command;
+            foreach (var query in slice.Queries) _queries[query.Id] = query;
         }
 
         var scoped = ScreenplayValidator.ScopedSlices(syntax).ToArray();
@@ -154,7 +156,7 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
             id,
             screen.Name,
             screen.Title,
-            [.. screen.Data.Select(data => new SemanticScreenData(Identity(data.QueryId, owner, $"shows query '{data.Query}'"), [.. data.Fields.Select(field => new SemanticScreenField(field.Property, field.Label))]) { By = data.By, Available = SemanticAvailabilityBinder.Gates(data.Available) })],
+            [.. screen.Data.Select(data => Data(data, owner))],
             [.. screen.Actions.Select(action => Action(declaring, scope, owner, action))],
             [.. screen.Navigation.Select(navigation => new SemanticScreenNavigation(Target(scope, owner, navigation.Screen), navigation.Trigger) { By = navigation.By, Opens = navigation.Opens })],
             new([.. screen.Layout.Fits], Regions(screen.Layout.Regions)))
@@ -165,6 +167,28 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
             Available = SemanticAvailabilityBinder.Gates(screenSyntax.Available),
             Extensions = [.. (screen.Extensions ?? []).Select(need => new SemanticScreenExtension(System(owner, need.System), need.Reference))],
             Components = [.. (screen.Scene?.Components ?? []).Where(component => component.Extension is not null).Select(component => ExtensionComponent(declaring, owner, component))]
+        };
+    }
+
+    SemanticScreenData Data(UiData data, string owner)
+    {
+        var id = Identity(data.QueryId, owner, $"shows query '{data.Query}'");
+        var filters = ImmutableArray.CreateBuilder<SemanticQueryFilterValue>();
+        if (data.Filters is { } values && _queries.TryGetValue(id, out var query))
+        {
+            foreach (var (argument, value) in values)
+            {
+                var filter = query.Filters.SingleOrDefault(filter => filter.Name == argument);
+                if (filter is null) _refusals.Add($"{owner} sets unknown filter '{argument}' of query '{query.Name}'.");
+                else filters.Add(new(filter.Id, ScreenFilterLiteral.Bind(value)));
+            }
+        }
+
+        return new(id, [.. data.Fields.Select(field => new SemanticScreenField(field.Property, field.Label))])
+        {
+            By = data.By,
+            Available = SemanticAvailabilityBinder.Gates(data.Available),
+            Filters = filters.ToImmutable()
         };
     }
 

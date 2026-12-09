@@ -26,6 +26,10 @@ internal static partial class SemanticModelValidator
     internal static bool UsesScreenTitleBindings(SemanticApplication application) =>
         SlicesOf(application).SelectMany(slice => slice.Screens).Concat(application.Screens).Any(screen => screen.TitleFrom is not null);
 
+    internal static bool UsesScreenDataFilters(SemanticApplication application) =>
+        SlicesOf(application).SelectMany(slice => slice.Screens).Concat(application.Screens)
+            .Any(screen => screen.Data.Any(data => !data.Filters.IsDefaultOrEmpty));
+
     static void ValidateScreenVersion(SemanticApplication application, SemanticVersion version) =>
         ValidateFeatureVersion(
             UsesScreens(application),
@@ -230,7 +234,13 @@ internal static partial class SemanticModelValidator
 
         void ValidateScreenData(SemanticScreenData data, string owner)
         {
-            if (!_queries.ContainsKey(data.Query)) throw new InvalidSemanticContract($"{owner} shows unknown query '{data.Query}'.");
+            if (!_queries.TryGetValue(data.Query, out var query)) throw new InvalidSemanticContract($"{owner} shows unknown query '{data.Query}'.");
+            SemanticQueryFilterRules.ValidateSupplied(query, data.Filters, (value, type, description) =>
+            {
+                if (value is not (SemanticTextValue or SemanticBooleanValue or SemanticNumberValue))
+                    throw new InvalidSemanticContract($"{owner} {description} must be a non-null scalar literal.");
+                ValidateValue(value, type, $"{owner} {description}");
+            });
             RequireObjects(data.Fields, nameof(data.Fields), "screen field");
             foreach (var field in data.Fields) RequireText(field.Property, $"{owner} field");
         }

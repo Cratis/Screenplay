@@ -76,8 +76,15 @@ export interface ScreenDataSyntax extends SyntaxNode {
     readonly type: TypeRefSyntax;
     readonly query: string;
     readonly by: string | null;
+    readonly filters?: readonly ScreenDataFilterSyntax[];
     /** Explicit availability gates of this element; every one has to hold, and they can only narrow what the bound query allows. */
     readonly available?: readonly AvailableSyntax[];
+}
+
+export interface ScreenDataFilterSyntax extends SyntaxNode {
+    readonly kind: 'ScreenDataFilterSyntax';
+    readonly argument: string;
+    readonly value: ExpressionSyntax;
 }
 
 // 'data <Shape>[[]] [as <alias>]' - a need: data the screen reads and an adopting slice provides.

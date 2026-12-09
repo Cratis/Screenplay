@@ -13,6 +13,7 @@ import { DeclaredDependencies } from '../Dependencies/DeclaredDependencies';
 import { validateInlineEvents } from '../Parsing/InlineEventValidator';
 import { validateClockMappings } from '../Parsing/ClockMappingValidator';
 import { validateTableSearches } from '../Parsing/TableSearchValidator';
+import { validateScreenDataFilters } from '../Parsing/ScreenDataFilters';
 import { validateScreenTitleBindings } from '../Parsing/ScreenTitleBinding';
 import { LineReader } from '../Parsing/LineReader';
 import { CommandStreamCandidates } from '../Parsing/CommandStreamCandidates';
@@ -116,6 +117,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateClockMappings(merged.value, context);
     validateTableSearches(merged.value, context, true);
     validateScreenTitleBindings(merged.value, context);
+    validateScreenDataFilters(merged.value, context);
     validateConstraintProperties(merged.value, context);
     validateResponses(effective, context, parsed.flatMap(document => document.inputUses));
     validateProjectionTargets(merged.value, context);

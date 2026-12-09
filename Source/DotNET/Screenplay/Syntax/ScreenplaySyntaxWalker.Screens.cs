@@ -135,7 +135,16 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         VisitNode(syntax);
         foreach (var gate in syntax.Available) VisitAvailable(gate);
+        foreach (var filter in syntax.Filters) VisitScreenDataFilter(filter);
         VisitTypeRef(syntax.Type);
+    }
+
+    /// <summary>Visits a <see cref="ScreenDataFilterSyntax"/> and its value.</summary>
+    /// <param name="syntax">The filter to visit.</param>
+    public virtual void VisitScreenDataFilter(ScreenDataFilterSyntax syntax)
+    {
+        VisitNode(syntax);
+        VisitExpression(syntax.Value);
     }
 
     /// <summary>

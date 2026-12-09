@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay.Parsing;
+using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Ui;
@@ -67,6 +68,14 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         LogicalConditionSyntax logical => SearchFields(logical.Left).Concat(SearchFields(logical.Right)),
         _ => []
     };
+
+    static UiDataFilter[]? DataFilters(ScreenDataSyntax data)
+    {
+        var filters = data.Filters.OrderBy(filter => filter.Argument, StringComparer.Ordinal)
+            .Select(filter => ScreenFilterLiteral.Bind(filter.Value) is { } value ? new UiDataFilter(filter.Argument, ScreenFilterLiteral.ToJson(value)) : null)
+            .OfType<UiDataFilter>().ToArray();
+        return filters.Length == 0 ? null : filters;
+    }
 
     UiScreenTitleBinding? TitleBinding(ScreenSyntax screen)
     {
@@ -174,6 +183,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         _data.Add(new(found?.Query.Name ?? data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])
         {
             By = data.By,
+            Filters = DataFilters(data),
             Available = [.. data.Available],
             QueryId = operation?.Id.ToString(),
             Route = operation?.Route,

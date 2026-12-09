@@ -6106,6 +6106,42 @@
       ]
     },
     {
+      "name": "A screen passes only compatible literals to caller-owned arguments once",
+      "validate": true,
+      "source": [
+        "concept Status : Enum",
+        "  open",
+        "  closed",
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Row",
+        "        status Status",
+        "        archived Bool",
+        "      query ListRows => Row[]",
+        "        filter archived Bool optional",
+        "        filter status Status optional",
+        "        filter tenant String from $context.tenant",
+        "      screen Rows",
+        "        data Row[] via query ListRows",
+        "          filter missing = false",
+        "          filter status = \"misspelled\"",
+        "          filter archived = null",
+        "          filter tenant = \"one\"",
+        "          filter archived = false",
+        "          filter archived = true"
+      ],
+      "diagnostics": ["PLAY1196@16", "PLAY1197@17", "PLAY1197@18", "PLAY1196@19", "PLAY1198@21"],
+      "severities": ["error", "error", "error", "error", "error"],
+      "messages": [
+        "Query 'ListRows' has no caller-supplied filter 'missing'",
+        "Filter 'status' of query 'ListRows' needs a Status literal",
+        "Filter 'archived' of query 'ListRows' needs a Bool literal",
+        "Query 'ListRows' has no caller-supplied filter 'tenant'; 'tenant' is supplied by its from clause",
+        "Filter 'archived' of query 'ListRows' is set more than once on screen 'Rows'"
+      ]
+    },
+    {
       "name": "A reaction read never shows a message",
       "source": [
         "module M",

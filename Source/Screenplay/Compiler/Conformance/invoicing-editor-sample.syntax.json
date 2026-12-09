@@ -960,7 +960,8 @@
                   "target": {
                     "kind": "NavigationTargetSyntax",
                     "feature": "InvoiceManagement",
-                    "module": "Invoicing"
+                    "module": "Invoicing",
+                    "screen": "InvoiceList"
                   },
                   "title": "Invoices"
                 },
@@ -8664,6 +8665,16 @@
                     {
                       "kind": "ScreenDataSyntax",
                       "by": null,
+                      "filters": [
+                        {
+                          "kind": "ScreenDataFilterSyntax",
+                          "argument": "status",
+                          "value": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "overdue"
+                          }
+                        }
+                      ],
                       "query": "ListInvoices",
                       "type": {
                         "kind": "TypeRefSyntax",
