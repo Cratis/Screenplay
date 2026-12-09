@@ -123,7 +123,7 @@ Catalog identities survive source/stream renames and file relocation. A source r
 
 ## Template lowering and formatting
 
-A template selects ESM v68. Chronicle support requires a kernel release containing [#6677](https://github.com/Cratis/Chronicle/pull/6677); the provisional minimum is `19.224.0`. An older kernel does not evaluate the template.
+A template selects ESM v68. Chronicle `19.224.0` is the first kernel release containing [#6677](https://github.com/Cratis/Chronicle/pull/6677). An older kernel does not evaluate the template.
 
 | ESM part | Chronicle lowering |
 | --- | --- |

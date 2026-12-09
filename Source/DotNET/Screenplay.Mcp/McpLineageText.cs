@@ -37,8 +37,8 @@ static class McpLineageText
     // A projection value that names no event member: an operation, a literal or a context value.
     internal static McpLineageStep? Terminal(MappingSyntax mapping, SourceLocation location) => mapping switch
     {
-        SetMappingSyntax set => Terminal(set.Source, location),
-        SetOnceMappingSyntax setOnce => Terminal(setOnce.Source, location),
+        SetMappingSyntax set => ProjectionTerminal(set.Source, location),
+        SetOnceMappingSyntax setOnce => ProjectionTerminal(setOnce.Source, location),
         CountMappingSyntax or IncrementMappingSyntax or DecrementMappingSyntax or ClearMappingSyntax or AddMappingSyntax or SubtractMappingSyntax or RemoveKeyMappingSyntax =>
             McpLineageStep.Terminal("operation", location, Mapping(mapping)),
         _ => null
@@ -49,14 +49,21 @@ static class McpLineageText
     {
         var role = expression switch
         {
-            TemplateExpressionSyntax template => TemplateRole(template),
-            LiteralExpressionSyntax or StringsExpressionSyntax or ListExpressionSyntax or ObjectExpressionSyntax => "literal",
+            LiteralExpressionSyntax or TemplateExpressionSyntax or StringsExpressionSyntax or ListExpressionSyntax or ObjectExpressionSyntax => "literal",
             ContextExpressionSyntax or IdentityExpressionSyntax or EventSourceIdExpressionSyntax or EventContextExpressionSyntax or CausedByExpressionSyntax or EnvironmentExpressionSyntax => "context",
             SourceItemExpressionSyntax => "capture-source",
             _ => null
         };
 
         return role is null ? null : McpLineageStep.Terminal(role, location, ScreenplaySyntaxText.Expression(expression!));
+    }
+
+    static McpLineageStep? ProjectionTerminal(ExpressionSyntax? expression, SourceLocation location)
+    {
+        if (expression is not TemplateExpressionSyntax template) return Terminal(expression, location);
+        return TemplateRole(template) is { } role
+            ? McpLineageStep.Terminal(role, location, ScreenplaySyntaxText.Expression(template))
+            : null;
     }
 
     // Workspace projection effects trace event property holes before reaching this fallback.
