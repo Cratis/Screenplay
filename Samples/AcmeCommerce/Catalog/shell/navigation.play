@@ -16,6 +16,8 @@ layout CatalogNavigation
     default newProduct title "New product" slice Merchandising.Products.DraftProduct emphasis primary icon plus
       authorize CanCurateCatalog
 
+  outlet actions of actions
+
   outlet sidebar of navigation
     default catalog title "Catalog" icon tag target Merchandising
       item products title "Products" target Merchandising.Products

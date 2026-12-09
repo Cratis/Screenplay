@@ -19,6 +19,13 @@ theme AcmeWarehouse
     white         = "#FFFFFF"
     paper         = "#F8FAFC"
     ink           = "#111827"
+    fog           = "#6B7280"
+    dusk          = "#9CA3AF"
+    mist          = "#E5E7EB"
+    haze          = "#374151"
+    cloud         = "#EEF0F3"
+    wash          = "#EEF2FF"
+    night         = "#312E81"
     slate         = "#1F2937"
 
   values
@@ -34,6 +41,11 @@ theme AcmeWarehouse
     color.primary        = palette.accent
     color.primary-strong = palette.accent-strong
     color.on-primary     = palette.white
+    color.text-muted     = palette.fog
+    color.border         = palette.mist
+    color.hover          = palette.cloud
+    color.selected       = palette.wash
+    color.on-selected    = palette.accent-strong
 
   dark
     color.surface        = palette.ink
@@ -42,6 +54,11 @@ theme AcmeWarehouse
     color.primary        = palette.accent
     color.primary-strong = palette.accent-strong
     color.on-primary     = palette.white
+    color.text-muted     = palette.dusk
+    color.border         = palette.haze
+    color.hover          = palette.haze
+    color.selected       = palette.night
+    color.on-selected    = palette.white
 
 ui profile Warehouse
   target platform web
