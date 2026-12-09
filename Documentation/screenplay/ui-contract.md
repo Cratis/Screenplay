@@ -55,6 +55,7 @@ absent and the CLI says so on standard error.
 
 | Member | Meaning |
 | --- | --- |
+| `titleFrom` | Optional binding for the heading and breadcrumb: `{ "data": "<query ID>", "property": "<path on returned item>" }`. It refers to an existing single-item entry in `data` by `queryId` (or its query name when no ID is available). `title` stays the fallback when data is pending, missing or empty and in static navigation. |
 | `data` | One entry per query the screen shows: the read model, whether it is a list, the value it is narrowed `by`, the fields shown with their labels (empty when the screen shows them all) and whether it is `live` |
 | `scene` | Optional renderer presentation, including `actions: [{ actionIndex, command, presentation }]` for plain item actions with authored hints. `presentation` is a string dictionary sorted by key (for example `{ "placement": "row-menu" }`); absent hints add no entry. `actionIndex` is the zero-based index into the neutral `actions` list, so repeated commands remain distinct. |
 | `actions` | One entry per command the screen issues: what it applies to (`screen` or `item`), its inputs with their types and the screen value that fills each one (`from`), and, for an action that picks one of several commands, the condition in `when` |
@@ -137,6 +138,8 @@ feature or slice.
 A list region over a [toned query](queries.md#row-tone) carries `toneField`, the result field containing row emphasis. The status `UiField` has `kind: status` and a `tones` map from shown text to `success`, `warning` or `danger`. With no match and no fallback, there are no words or tint. Lists and fields unrelated to a tone omit the added members.
 
 ## Screens in the executable model
+
+A screen with `title … from data` selects ESM v65. Its optional `titleFrom` holds the same property path, and `data` is the semantic query identity already present in that screen's data. Use the loaded, authorized item for both the heading and breadcrumb; do not fetch it again or use the value in the static screen catalog. Screens without this binding retain their existing versions and serialized shape.
 
 A [free screen](screens.md#free-screens-declare-a-screen-first-let-a-slice-adopt-it) reaches the contract once per slice that
 adopts it: the contract screen names the adopting slice and carries the data that slice's provisions resolve, with the read model

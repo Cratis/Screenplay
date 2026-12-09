@@ -34,8 +34,12 @@ export class RefusalDeclarations {
     }
 
     resolve<T extends { readonly name: string }>(name: string, from: SliceSyntax | undefined, select: (slice: SliceSyntax) => readonly T[]): { node: T; slice: SliceSyntax } | null {
-        const entries = this.slices.flatMap(({ slice, scope }) => select(slice).map(node => ({ node, slice, scope })));
         const scope = this.slices.find(entry => entry.slice === from)?.scope ?? [];
+        return this.resolveInScope(name, scope, select);
+    }
+
+    resolveInScope<T extends { readonly name: string }>(name: string, scope: readonly string[], select: (slice: SliceSyntax) => readonly T[]): { node: T; slice: SliceSyntax } | null {
+        const entries = this.slices.flatMap(entry => select(entry.slice).map(node => ({ node, ...entry })));
         const candidates = (reference: string) => {
             const parts = reference.split('.');
             const named = entries.filter(entry => entry.node.name === parts.at(-1));

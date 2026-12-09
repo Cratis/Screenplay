@@ -4810,4 +4810,13 @@ public static class DiagnosticCodes
 
     /// <summary>A reads message is written where no protected command read can refuse with it.</summary>
     public const string ReadsMessageWithoutRefusal = "PLAY1192";
+
+    /// <summary>A bound title does not name an unambiguous data source of its screen.</summary>
+    public const string TitleBindingSourceNotScreenData = "PLAY1193";
+
+    /// <summary>A bound title names an unknown property of its screen data.</summary>
+    public const string TitleBindingUnknownProperty = "PLAY1194";
+
+    /// <summary>A bound title does not read a single item from screen data.</summary>
+    public const string TitleBindingNeedsSingleItem = "PLAY1195";
 }

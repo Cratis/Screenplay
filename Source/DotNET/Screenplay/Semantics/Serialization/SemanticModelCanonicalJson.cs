@@ -120,6 +120,8 @@ public static partial class SemanticModelCanonicalJson
         SemanticApplication application)
     {
         RefuseUnpublishedClock(application, semanticVersion);
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V65) && SemanticModelValidator.UsesScreenTitleBindings(application))
+            throw new InvalidSemanticContract("A data-bound screen title requires ESM v65 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V64) && EsmSchemaV64Support.UsesReadMessages(application))
             throw new InvalidSemanticContract("A reads message requires ESM v64 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V63) && EsmSchemaV63Support.UsesQueryTones(application))

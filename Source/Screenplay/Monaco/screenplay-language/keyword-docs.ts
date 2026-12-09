@@ -150,7 +150,7 @@ export const keywordDocs: Record<string, string> = {
     summary: 'A summary widget showing labeled fields.',
     column: 'A table column bound to a property.',
     field: 'A summary field bound to a property.',
-    title: 'The display title of a screen or section.',
+    title: 'The display title of a screen or section. Add `from data ReadModel.property` to bind the screen heading and breadcrumb to its own single-item data.',
     label: 'The display label of an action, column, or field.',
     unique: 'A uniqueness constraint — `unique <property> on <EventType>` or `unique event <EventType>`.',
     concurrency: 'The concurrency scope enforced when the command appends events — dimensions: `eventSource`, `sourceType`, `streamType`, `streamId`, `events`.',

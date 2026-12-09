@@ -51,6 +51,11 @@ public sealed record UiScreen(
     public string? SliceId { get; init; }
 
     /// <summary>
+    /// Gets the screen data supplying the heading and breadcrumb; <see cref="Title"/> is the fallback.
+    /// </summary>
+    public UiScreenTitleBinding? TitleFrom { get; init; }
+
+    /// <summary>
     /// Gets the screen's description, when the model gives one.
     /// </summary>
     public string? Description { get; init; }
@@ -65,6 +70,13 @@ public sealed record UiScreen(
     /// </summary>
     public IReadOnlyList<UiExtensionNeed>? Extensions { get; init; }
 }
+
+/// <summary>
+/// Describes the source of a screen's dynamic heading and breadcrumb.
+/// </summary>
+/// <param name="Data">The query ID of the single-item entry in the screen's data.</param>
+/// <param name="Property">The property path on the returned item.</param>
+public sealed record UiScreenTitleBinding(string Data, string Property);
 
 /// <summary>
 /// Data a screen shows: the result of one query.

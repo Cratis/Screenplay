@@ -3,6 +3,7 @@
 
 import { validateOutletPresentation } from './Parsing/OutletPresentationValidator';
 import { validateTableSearches } from './Parsing/TableSearchValidator';
+import { validateScreenTitleBindings } from './Parsing/ScreenTitleBinding';
 import { validateTemplateCategories } from './Parsing/TemplateCategoryValidator';
 import { validateIdentity } from './Parsing/IdentityValidator';
 import { validateProvides } from './Parsing/ProvideValidator';
@@ -116,6 +117,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateIdentity(value, context);
     validateOutletPresentation(value, context);
     validateTableSearches(value, context);
+    validateScreenTitleBindings(value, context);
     validateTemplateCategories(value, context);
     validateProvides(value, context);
     validateAvailability(value, context);

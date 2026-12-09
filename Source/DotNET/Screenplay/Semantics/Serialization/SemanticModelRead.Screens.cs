@@ -16,6 +16,7 @@ internal static partial class SemanticModelRead
         SemanticId id = default;
         string? name = null;
         string? title = null;
+        SemanticScreenTitleBinding? titleFrom = null;
         string? description = null;
         ImmutableArray<SemanticScreenData> data = default;
         ImmutableArray<SemanticScreenAction> actions = default;
@@ -33,6 +34,7 @@ internal static partial class SemanticModelRead
                 case "id": id = SemanticId.Parse(String(ref reader, property)); break;
                 case "name": name = String(ref reader, property); break;
                 case "title": title = String(ref reader, property); break;
+                case "titleFrom" when schemaVersion >= SemanticVersion.V65.Major: RequiredRead(ref reader, property); titleFrom = ScreenTitleBinding(ref reader); break;
                 case "description": description = String(ref reader, property); break;
                 case "data": data = Array(ref reader, ScreenData, property); break;
                 case "actions": actions = Array(ref reader, ScreenAction, property); break;
@@ -48,7 +50,27 @@ internal static partial class SemanticModelRead
         }
 
         Required(id.IsSet && name is not null && title is not null && !data.IsDefault && !actions.IsDefault && !navigation.IsDefault && layout is not null, "screen");
-        return new(id, name!, title!, data, actions, navigation, layout!) { Description = description, Extensions = extensions, Components = components, Available = available, Needs = needs, Scope = scope };
+        return new(id, name!, title!, data, actions, navigation, layout!) { TitleFrom = titleFrom, Description = description, Extensions = extensions, Components = components, Available = available, Needs = needs, Scope = scope };
+    }
+
+    static SemanticScreenTitleBinding ScreenTitleBinding(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "screen title binding");
+        var seen = NewSeen();
+        SemanticId data = default;
+        string? path = null;
+        while (NextProperty(ref reader, seen, "screen title binding") is { } property)
+        {
+            switch (property)
+            {
+                case "data": data = SemanticId.Parse(String(ref reader, property)); break;
+                case "property": path = String(ref reader, property); break;
+                default: throw Unknown(property, "screen title binding");
+            }
+        }
+
+        Required(data.IsSet && path is not null, "screen title binding");
+        return new(data, path!);
     }
 
     static SemanticScreenNeed ScreenNeed(ref Utf8JsonReader reader)

@@ -808,4 +808,7 @@ export const DiagnosticCodes = {
     MalformedStringsLine: 'PLAY1190', // C# only: StringsCatalogValidator reads .strings catalogs.
     InvalidReadsMessage: 'PLAY1191',
     ReadsMessageWithoutRefusal: 'PLAY1192', // The TypeScript compiler reports it for reaction and policy reads; the C# binder also reports it for a command read outside 'command reads protected'.
+    TitleBindingSourceNotScreenData: 'PLAY1193',
+    TitleBindingUnknownProperty: 'PLAY1194',
+    TitleBindingNeedsSingleItem: 'PLAY1195',
 } as const;

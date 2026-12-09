@@ -160,6 +160,7 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
             new([.. screen.Layout.Fits], Regions(screen.Layout.Regions)))
         {
             Description = screen.Description,
+            TitleFrom = screen.TitleFrom is { } title ? new(Identity(title.Data, owner, "binds its title"), title.Property) : null,
             Needs = needs.IsDefault ? [] : needs,
             Available = SemanticAvailabilityBinder.Gates(screenSyntax.Available),
             Extensions = [.. (screen.Extensions ?? []).Select(need => new SemanticScreenExtension(System(owner, need.System), need.Reference))],

@@ -60,7 +60,7 @@ function layoutDirective(canvas: PrototypeCanvas, directive: ScreenDirectiveSynt
     const metrics = prototypeMetrics;
     switch (directive.kind) {
         case 'ScreenTitleSyntax':
-            canvas.place('label', directive.text, region.x, y, region.width, metrics.titleHeight);
+            canvas.place('label', directive.binding == null ? directive.text : `${directive.text} · {${directive.binding.path}}`, region.x, y, region.width, metrics.titleHeight);
             return metrics.titleHeight;
         case 'ScreenDataSyntax':
             if (presentsData) {

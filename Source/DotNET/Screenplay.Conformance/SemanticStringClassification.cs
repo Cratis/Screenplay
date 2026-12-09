@@ -30,19 +30,19 @@ internal static class SemanticStringClassification
     static readonly HashSet<string> _scopedIdentities = new(StringComparer.Ordinal)
     {
         "reads/key", "route/source", "from/source", "triggers/source", "response/source", "fields/source",
-        "targets/properties", "mappings/target", "workflows/subject", "nodes/items", "navigation/screen", "actions/then", "handles/commands",
+        "targets/properties", "mappings/target", "workflows/subject", "nodes/items", "navigation/screen", "titleFrom/data", "actions/then", "handles/commands",
         "ordering/sortBy", "operations/operation", "collects/row", "adoptions/screen", "graphProjections/declaringSlice",
     };
 
     // Scoped literals whose property name is an identity name elsewhere.
     static readonly HashSet<string> _literalsNamedLikeIdentities = new(StringComparer.Ordinal)
     {
-        "then/target", "mappings/property", "nodes/trigger", "timeZone/id", "givenCaller/id", "navigation/trigger",
+        "then/target", "mappings/property", "titleFrom/property", "nodes/trigger", "timeZone/id", "givenCaller/id", "navigation/trigger",
     };
 
     static readonly HashSet<string> _scopedLiterals = new(StringComparer.Ordinal)
     {
-        "then/target", "mappings/property", "nodes/trigger", "edges/type", "hops/type", "hop/type", "returns/source", "members/source", "timeZone/id", "givenCaller/id", "contextMembers/type", "captures/key", "reducers/key", "claims/type", "map/source", "map/targets",
+        "then/target", "mappings/property", "titleFrom/property", "nodes/trigger", "edges/type", "hops/type", "hop/type", "returns/source", "members/source", "timeZone/id", "givenCaller/id", "contextMembers/type", "captures/key", "reducers/key", "claims/type", "map/source", "map/targets",
         "screens/title", "screens/description", "screens/scope", "needs/name", "needs/shape", "provisions/need", "provisions/by", "fields/field", "data/by", "fields/path", "actions/subject", "actions/when", "navigation/trigger", "navigation/by", "navigation/opens",
         "layout/fits", "regions/shows", "regions/title", "regions/actions", "agents/tokenKind", "thenEvents/expectedTags",
         "condition/path", "left/path", "right/path", "operand/path", "by/path", "value/path", "extensions/reference", "components/name", "components/component", "components/properties", "handles/signal",

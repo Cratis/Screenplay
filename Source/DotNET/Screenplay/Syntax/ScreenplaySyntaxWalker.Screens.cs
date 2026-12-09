@@ -212,7 +212,11 @@ public abstract partial class ScreenplaySyntaxWalker
     /// Visits a <see cref="ScreenTitleSyntax"/> node.
     /// </summary>
     /// <param name="syntax">The <see cref="ScreenTitleSyntax"/> to visit.</param>
-    public virtual void VisitScreenTitle(ScreenTitleSyntax syntax) => VisitNode(syntax);
+    public virtual void VisitScreenTitle(ScreenTitleSyntax syntax)
+    {
+        VisitNode(syntax);
+        if (syntax.Binding is not null) VisitUiBinding(syntax.Binding);
+    }
 
     /// <summary>
     /// Visits a <see cref="ScreenTableSyntax"/> node and its children.

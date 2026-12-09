@@ -31,6 +31,11 @@ public sealed record SemanticScreen(
     public string? Description { get; init; }
 
     /// <summary>
+    /// Gets the screen data supplying the heading and breadcrumb; <see cref="Title"/> is the fallback (ESM v65).
+    /// </summary>
+    public SemanticScreenTitleBinding? TitleFrom { get; init; }
+
+    /// <summary>
     /// Gets the availability gates of this screen; every one has to hold for it to be there. ESM v53.
     /// </summary>
     public ImmutableArray<SemanticAvailabilityRequirement> Available { get; init; } = [];
@@ -56,6 +61,13 @@ public sealed record SemanticScreen(
     /// </summary>
     public string? Scope { get; init; }
 }
+
+/// <summary>
+/// Describes the source of a screen's dynamic heading and breadcrumb (ESM v65).
+/// </summary>
+/// <param name="Data">The query identity of the single-item entry in the screen's data.</param>
+/// <param name="Property">The property path on the returned item.</param>
+public sealed record SemanticScreenTitleBinding(SemanticId Data, string Property);
 
 /// <summary>
 /// Represents data a free screen reads and the slice that adopts it provides (ESM v56).

@@ -1096,6 +1096,9 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
             case 'ScreenTemplateReferenceSyntax':
                 this.visitScreenTemplateReferenceSlots(syntax);
                 break;
+            case 'ScreenTitleSyntax':
+                if (syntax.binding != null) this.visitNode(syntax.binding);
+                break;
             case 'ScreenSectionSyntax':
                 syntax.directives.forEach(node => this.visitScreenDirective(node));
                 break;

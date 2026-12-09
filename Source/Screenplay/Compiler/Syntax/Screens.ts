@@ -170,10 +170,11 @@ export interface ScreenSectionSyntax extends SyntaxNode {
     readonly directives: readonly ScreenDirectiveSyntax[];
 }
 
-// 'title "..."'.
+// 'title "..."' or 'title "..." from data <ReadModel>.<property>'.
 export interface ScreenTitleSyntax extends SyntaxNode {
     readonly kind: 'ScreenTitleSyntax';
     readonly text: string;
+    readonly binding?: UiBindingSyntax | null;
 }
 
 // 'table <target>' with columns, optional row navigation and interaction attachments.

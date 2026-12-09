@@ -60,6 +60,19 @@ issues the command and discovers its command-bound form. An action's `navigate t
 
 Screen `data ... via query ... by value` and `navigate ... by value` remain scalar lookups. They cannot supply a composite read-model key to a single-instance query. The compiler reports `PLAY0661`; no automatic screen repair is offered. Collection queries may filter by a subset. See [Read-model keys](readmodels.md#keys).
 
+## Bind the screen title to its data
+
+```screenplay
+screen ProjectTasks
+  title "Project" from data ProjectView.name
+  data ProjectView via query GetProject by projectId
+  data TaskView[] via query ListTasks by projectId
+```
+
+The heading and the breadcrumb use the returned project's `name`. `"Project"` (or a `$strings.<key>`) is required: it's the fallback until data loads, when there is no item or the value is empty, and wherever the screen is named without an item, such as in a navigation tree. Only the title used as the screen heading can bind, even if that title is in a section or template slot.
+
+After `from data`, name one of the screen's own single-item data sources and a property path on its read model. The query can return an optional item, but a list never picks a row for the title. Workspace property rename refuses rather than leaving an authored title binding stale. A missing or ambiguous screen data source is `PLAY1193`, an unknown property is `PLAY1194`, and a collection or another binding source is `PLAY1195`. The binding does not run a second query or bypass the query's access restrictions. See [the UI contract](ui-contract.md#screens-in-the-executable-model) for ESM v65.
+
 ## Gating an action or data element
 
 A screen `action` and a screen `data` directive take `available for`, `available when` and `available with` lines, one form per line. The element is already offered only when the part it binds is available and the caller may use it; the gate narrows that further, for example to hide a button from an audience the command is open to. A gate cannot widen what the command or query allows, and the compiler warns when it could (`PLAY1172`). See [Gate a screen element](availability.md#gate-a-screen-element).

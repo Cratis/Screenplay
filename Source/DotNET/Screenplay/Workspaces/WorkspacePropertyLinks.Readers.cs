@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay.Indexing;
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Projections;
 
@@ -51,6 +52,12 @@ internal sealed partial class WorkspacePropertyLinks
         if (string.IsNullOrEmpty(path)) return;
         var ancestors = Parents(entry).ToArray();
         var form = ancestors.Select(parent => parent.Node).OfType<FormSyntax>().FirstOrDefault();
+        if (entry.Node is UiBindingSyntax && ancestors.FirstOrDefault()?.Node is ScreenTitleSyntax)
+        {
+            IndexTitleBinding(entry, ancestors, path);
+            return;
+        }
+
         var owners = form is not null ? Resolve(form.For, ["Command"], entry) : BindingOwners(entry, ancestors);
         var targets = Members(owners, path);
         var from = (entry.Node as FormFieldSyntax)?.From;
@@ -60,6 +67,15 @@ internal sealed partial class WorkspacePropertyLinks
         {
             Add(entry, "screen-binding", new(from, sources, targets is [var target] ? target : null, targets.Length != 1 || from.Contains('.')));
         }
+    }
+
+    void IndexTitleBinding(WorkspaceSyntaxEntry entry, WorkspaceSyntaxEntry[] ancestors, string path)
+    {
+        var screen = ancestors.Select(parent => parent.Node).OfType<ScreenSyntax>().FirstOrDefault();
+        if (screen is null || ScreenTitleBinding.Sources(screen, path) is not [var source]) return;
+        var owners = Resolve(source.Type.Name, ["ReadModel"], entry);
+        var property = ScreenTitleBinding.Property(source, path);
+        Add(entry, "screen-binding", new(property, Members(owners, property), Incomplete: IncompleteBinding(owners, property, null, [])));
     }
 
     // A picker shows a property of the rows its query returns: 'choose from query <Query> show <property>'.

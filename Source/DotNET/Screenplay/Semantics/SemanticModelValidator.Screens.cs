@@ -22,6 +22,10 @@ internal static partial class SemanticModelValidator
         !application.Screens.IsDefaultOrEmpty ||
         SlicesOf(application).Any(slice => !slice.Adoptions.IsDefaultOrEmpty || slice.Screens.Any(screen => !screen.Needs.IsDefaultOrEmpty));
 
+    // ESM v65: a heading and breadcrumb may read the single item of one of the screen's own data sources.
+    internal static bool UsesScreenTitleBindings(SemanticApplication application) =>
+        SlicesOf(application).SelectMany(slice => slice.Screens).Concat(application.Screens).Any(screen => screen.TitleFrom is not null);
+
     static void ValidateScreenVersion(SemanticApplication application, SemanticVersion version) =>
         ValidateFeatureVersion(
             UsesScreens(application),
@@ -150,6 +154,7 @@ internal static partial class SemanticModelValidator
             RequireObjects(screen.Navigation, nameof(screen.Navigation), "screen navigation");
             if (screen.Layout is null) throw new InvalidSemanticContract($"{owner} has no layout.");
             foreach (var data in screen.Data) ValidateScreenData(data, owner);
+            if (screen.TitleFrom is { } title) ValidateScreenTitle(screen, title, owner);
             foreach (var action in screen.Actions) ValidateScreenAction(action, owner);
             foreach (var navigation in screen.Navigation)
             {
@@ -195,6 +200,31 @@ internal static partial class SemanticModelValidator
                         if (!_commands.ContainsKey(command)) throw new InvalidSemanticContract($"{owner} handles signal '{handler.Signal}' with unknown command '{command}'.");
                     }
                 }
+            }
+        }
+
+        void ValidateScreenTitle(SemanticScreen screen, SemanticScreenTitleBinding title, string owner)
+        {
+            RequireText(title.Property, $"{owner} title property");
+            if (screen.Data.Count(data => data.Query == title.Data) != 1 ||
+                !_queries.TryGetValue(title.Data, out var query) || query.Cardinality == SemanticQueryCardinality.Many ||
+                !_readModels.TryGetValue(query.ReadModel, out var model))
+            {
+                throw new InvalidSemanticContract($"{owner} title must read one item from one of its own data sources.");
+            }
+
+            var properties = model.Properties;
+            foreach (var segment in title.Property.Split('.'))
+            {
+                var property = properties.FirstOrDefault(property => property.Name == segment);
+                if (property?.Type.IsCollection != false)
+                {
+                    throw new InvalidSemanticContract($"{owner} title property '{title.Property}' is not a single value of its data source.");
+                }
+
+                properties = property.Type.Kind == SemanticTypeReferenceKind.CompositeType && _types.TryGetValue(property.Type.Target, out var type)
+                    ? type.Properties
+                    : [];
             }
         }
 

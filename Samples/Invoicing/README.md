@@ -190,6 +190,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | command `description`, `identifier`, multi-line `authorize`, every validation rule, named-rule `implementation` hints with the existing file link, `severity`, `require`, inline `validate` block, `$strings` messages | RegisterInvoice, CancelInvoice, TagInvoice, ProcessInvoiceBatch, ApplyDiscount |
 | `produces` with `for`, `tag`, every mapping source (`$identity.*`, `$context.*`, `$env`, `$strings`, literals, Booleans, lists, expressions); `produces when` with `and`/`or`/parentheses, `contains`, `starts with` | RegisterInvoice, ApplyDiscount, RecordPayment, NotifyCustomerOnInvoiceRegistered |
 | `reads … as … by` and `require` over read state; `reads … message $strings.<key>` naming the refusal when the instance is missing (ESM v64) | RecordPayment, ReserveInvoiceNumber |
+| `title … from data`: the invoice number is the detail heading and breadcrumb; "Invoice" stays the fallback (ESM v65) | InvoiceDetails |
 | `readmodel` with explicit `passive`, consumed only by a command `reads` | InvoiceReservations |
 | `sink Reporting for readmodels` at the root and `sink Reporting` in a read model | application root, InvoiceLineReport |
 | Pending `handler implementation` with hint and unconditional `produces`; attached inline/file handlers; `concurrency` | ApplyLateFee (ESM v23 result contract), ProcessInvoiceBatch, ArchiveOldInvoices, RegisterInvoice |

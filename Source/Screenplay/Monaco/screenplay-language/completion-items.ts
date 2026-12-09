@@ -499,6 +499,7 @@ export const screenItems: CompletionEntry[] = [
     { label: 'table', insertText: 'table ${1:name}\n    column ${2:property} label "${3:text}"', documentation: 'A table widget over a read model or collection.' },
     { label: 'summary', insertText: 'summary ${1:ReadModel}\n    field ${2:property} label "${3:text}"', documentation: 'A summary widget showing labeled fields.' },
     { label: 'title', insertText: 'title "${1:text}"', documentation: 'The title of the screen or section.' },
+    { label: 'title … from data', insertText: 'title "${1:fallback}" from data ${2:ReadModel}.${3:property}', documentation: 'Uses a property of the screen’s own single-item data for its heading and breadcrumb.' },
     { label: 'sketch', insertText: 'sketch ${1:Screens/name.sketch.json}', documentation: 'A sketch file beside the model.' },
     { label: 'mockup', insertText: 'mockup ${1:Screens/name.html}', documentation: 'An HTML mockup page beside the model.' },
     { label: 'image', insertText: 'image ${1:Screens/name.png}', documentation: 'An image beside the model.' },

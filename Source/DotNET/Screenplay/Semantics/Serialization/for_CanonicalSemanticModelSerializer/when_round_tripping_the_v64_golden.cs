@@ -14,7 +14,6 @@ public class when_round_tripping_the_v64_golden : Specification
 
     void Because()
     {
-        golden_vector_regeneration.RegenerateWhenRequested();
         _bytes = canonical_serialization_golden_vectors.EsmV64Bytes;
         _model = SemanticModelSerializer.Deserialize(_bytes);
     }

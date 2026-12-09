@@ -115,6 +115,7 @@ sealed class UiExecutableReader
             new([.. screen.Layout.Fits], [.. screen.Layout.Regions.Select(region => Region(region, sources))]))
         {
             SliceId = sliceId.ToString(),
+            TitleFrom = screen.TitleFrom is { } title ? new(title.Data.ToString(), title.Property) : null,
             Description = screen.Description,
             Extensions = screen.Extensions.IsDefaultOrEmpty ? null : [.. screen.Extensions.Select(extension => new UiExtensionNeed(SystemName(extension.System), extension.Reference))],
             Scene = screen.Components.IsDefaultOrEmpty ? null : new([], [.. screen.Components.Select(component => ExtensionComponent(screen, component))], [], [])

@@ -2084,6 +2084,9 @@ These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compilin
 | `PLAY1190` | Error | `StringsCatalogValidator.Validate` found a line that is not a valid assignment, a full-line comment or blank. |
 | `PLAY1191` | Error | A `reads` message is empty, unquoted or not a `$strings.<key>` reference. |
 | `PLAY1192` | Error | A `reads` message is where no refusal can show it: a reaction or policy `reads`, or a command read outside `command reads protected`. |
+| `PLAY1193` | Error | A bound title does not name exactly one of the screen's own data sources. |
+| `PLAY1194` | Error | A bound title names a property path that does not exist on its screen data. |
+| `PLAY1195` | Error | A title binding must use `from data` to read one item for the screen heading, not a collection or a separate section heading. |
 
 ## Application calendar and clock operands
 

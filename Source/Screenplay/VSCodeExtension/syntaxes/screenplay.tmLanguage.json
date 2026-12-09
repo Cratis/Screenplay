@@ -39,6 +39,7 @@
         { "include": "#stream-id-parts" },
         { "include": "#declared-dependency" },
         { "include": "#action-subjects" },
+        { "include": "#screen-title-binding" },
         { "include": "#design-blocks" },
         { "include": "#lifecycles" },
         { "include": "#keywords" },
@@ -66,6 +67,10 @@
                 { "match": "^\\s+(description)(?=\\s+\")", "captures": { "1": { "name": "keyword.other.screenplay" } } },
                 { "include": "#common" }
             ]
+        },
+        "screen-title-binding": {
+            "match": "^(\\s*)(title)(\\s+)(\"(?:[^\"\\\\]|\\\\.)*\"|\\$strings\\.[\\w.]+)(\\s+)(from)(\\s+)(data)(\\s+)([\\w.]+)$",
+            "captures": { "2": { "name": "keyword.other.screenplay" }, "4": { "name": "string.quoted.double.screenplay" }, "6": { "name": "keyword.other.screenplay" }, "8": { "name": "keyword.other.screenplay" }, "10": { "name": "variable.other.screenplay" } }
         },
         "action-subjects": {
             "patterns": [
