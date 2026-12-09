@@ -131,6 +131,8 @@ internal sealed partial class SemanticScopedProjection
     {
         switch (value)
         {
+            case SemanticProjectionTemplate template:
+                return SemanticValue.Text(string.Concat(template.Parts.Select(part => part.Text ?? FormatTemplatePart(part.Value!, fact))));
             case SemanticProjectionLiteral literal:
                 return literal.Value;
             case SemanticProjectionEventSourceIdentity:

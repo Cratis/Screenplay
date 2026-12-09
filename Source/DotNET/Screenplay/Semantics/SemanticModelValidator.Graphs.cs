@@ -215,9 +215,17 @@ internal static partial class SemanticModelValidator
 
     static void ValidateGraphMappings(SemanticGraphHandler handler, ImmutableArray<SemanticGraphProperty> properties, string owner)
     {
+        if (handler.Key is SemanticProjectionTemplate || handler.Source is SemanticProjectionTemplate ||
+            handler.Target is SemanticProjectionTemplate || handler.Identity is SemanticProjectionTemplate)
+        {
+            throw new InvalidSemanticContract("A graph handler cannot use a template for an identity.");
+        }
+
         if (handler.Detach && !handler.Removes) throw new InvalidSemanticContract($"Only a removal of '{owner}' can detach.");
         foreach (var mapping in handler.Mappings)
         {
+            if (mapping.Source is SemanticProjectionTemplate || mapping.Factor is SemanticProjectionTemplate)
+                throw new InvalidSemanticContract("A graph mapping cannot use a template.");
             if (properties.All(property => property.Name != mapping.Property)) throw new InvalidSemanticContract($"A mapping of '{owner}' sets undeclared property '{mapping.Property}'.");
             var needsSource = mapping.Operation is SemanticProjectionOperation.Set or SemanticProjectionOperation.Add or SemanticProjectionOperation.Subtract;
             if (needsSource != (mapping.Source is not null)) throw new InvalidSemanticContract($"The mapping of '{mapping.Property}' of '{owner}' has the wrong source for its operation.");

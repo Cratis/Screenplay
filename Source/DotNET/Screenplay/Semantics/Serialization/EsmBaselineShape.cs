@@ -58,6 +58,7 @@ internal enum EsmBaselineShape
     KeyPart,
     ProjectionMapping,
     ProjectionValue,
+    ProjectionTemplatePart,
     Reducer,
     ReducerTransition,
     Query,

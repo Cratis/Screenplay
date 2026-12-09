@@ -58,6 +58,12 @@ public sealed partial class SemanticModelBinder
             foreach (var part in composite.Parts)
             {
                 var property = keys.SingleOrDefault(property => property.Name == part.Property);
+                if (part.Expression is TemplateExpressionSyntax template)
+                {
+                    if (property is not null) seen.Add(part.Property);
+                    BindKeyValue(template, @event, "key part");
+                    continue;
+                }
                 if (property is null || !seen.Add(part.Property) || part.Expression is not (PathExpressionSyntax or LiteralExpressionSyntax or EventSourceIdExpressionSyntax or EventContextExpressionSyntax))
                 {
                     Error(DiagnosticCodes.InvalidReadModelKeyLookup, $"Projection key part '{part.Property}' must name one key property exactly once and use a simple expression.", part.Location);

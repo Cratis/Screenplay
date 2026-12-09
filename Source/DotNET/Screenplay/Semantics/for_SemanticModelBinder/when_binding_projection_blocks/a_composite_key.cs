@@ -20,5 +20,5 @@ public class a_composite_key : given.a_projection_block_binder
     [Fact] void should_bind() => _result.Success.ShouldBeTrue();
     [Fact] void should_key_on_the_composite_type() => ((SemanticProjectionCompositeKey)Scope.From.Single().Key).Type.ShouldEqual(Application.Types.Single(_ => _.Name == "OrderLineKey").Id);
     [Fact] void should_bind_every_part() => ((SemanticProjectionCompositeKey)Scope.From.Single().Key).Parts.Length.ShouldEqual(2);
-    [Fact] void should_reject_a_template_part() => _template.Diagnostics.Any(_ => _.Code == DiagnosticCodes.UnsupportedSemanticSyntax && _.Message.Contains("Template expressions")).ShouldBeTrue();
+    [Fact] void should_reject_a_template_part() => _template.Diagnostics.Any(_ => _.Code == DiagnosticCodes.ProjectionTemplateInKey).ShouldBeTrue();
 }

@@ -34,7 +34,12 @@ public enum SemanticProjectionValueKind
     /// <summary>
     /// A path on the context the projected event was appended with (<c>$eventContext.&lt;path&gt;</c>).
     /// </summary>
-    EventContext = 3
+    EventContext = 3,
+
+    /// <summary>
+    /// A text template with ordered text and scalar value parts.
+    /// </summary>
+    Template = 4
 }
 
 /// <summary>
@@ -176,6 +181,19 @@ public sealed record SemanticProjectionEventSourceIdentity() : SemanticProjectio
 /// </remarks>
 /// <param name="Path">The dotted camel-case path on the event context.</param>
 public sealed record SemanticProjectionEventContextValue(string Path) : SemanticProjectionValue(SemanticProjectionValueKind.EventContext);
+
+/// <summary>
+/// A text value assembled from ordered text and scalar event values.
+/// </summary>
+/// <param name="Parts">The nonempty sequence of template parts in source order.</param>
+public sealed record SemanticProjectionTemplate(ImmutableArray<SemanticProjectionTemplatePart> Parts) : SemanticProjectionValue(SemanticProjectionValueKind.Template);
+
+/// <summary>
+/// A text fragment or one scalar event value read by a projection template.
+/// </summary>
+/// <param name="Text">The literal text, or null for a value part.</param>
+/// <param name="Value">The event property, source identity or context path, or null for a text part.</param>
+public sealed record SemanticProjectionTemplatePart(string? Text, SemanticProjectionValue? Value);
 
 /// <summary>
 /// Represents the key that identifies the instance a projection block affects.

@@ -272,11 +272,36 @@ public static partial class SemanticModelCanonicalJson
                 writer.WriteString("kind", "eventContext");
                 CanonicalJson.WriteString(writer, "path", context.Path);
                 break;
+            case SemanticProjectionTemplate template when value.Kind == SemanticProjectionValueKind.Template:
+                writer.WriteString("kind", "template");
+                WriteProjectionTemplateParts(writer, Require(template.Parts));
+                break;
             default:
                 throw new InvalidSemanticContract("A projection value variant is malformed or unknown.");
         }
 
         writer.WriteEndObject();
+    }
+
+    static void WriteProjectionTemplateParts(Utf8JsonWriter writer, IEnumerable<SemanticProjectionTemplatePart> parts)
+    {
+        writer.WritePropertyName("parts");
+        writer.WriteStartArray();
+        foreach (var part in parts)
+        {
+            writer.WriteStartObject();
+            if (part.Text is { } text)
+            {
+                CanonicalJson.WriteString(writer, "text", text);
+            }
+            else
+            {
+                writer.WritePropertyName("value");
+                WriteProjectionValue(writer, part.Value!);
+            }
+            writer.WriteEndObject();
+        }
+        writer.WriteEndArray();
     }
 
     static string ProjectionOperation(SemanticProjectionOperation value) => value switch

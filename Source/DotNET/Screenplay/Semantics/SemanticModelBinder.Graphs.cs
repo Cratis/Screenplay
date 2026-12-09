@@ -305,6 +305,20 @@ public sealed partial class SemanticModelBinder
 
         SemanticGraphMapping? BindGraphMapping(MappingSyntax mapping, BoundEvent @event)
         {
+            var template = mapping switch
+            {
+                SetMappingSyntax { Source: TemplateExpressionSyntax part } => part,
+                SetOnceMappingSyntax { Source: TemplateExpressionSyntax part } => part,
+                AddMappingSyntax add => add.Value as TemplateExpressionSyntax ?? add.Factor as TemplateExpressionSyntax,
+                SubtractMappingSyntax subtract => subtract.Value as TemplateExpressionSyntax ?? subtract.Factor as TemplateExpressionSyntax,
+                _ => null
+            };
+            if (template is not null)
+            {
+                Error(DiagnosticCodes.ProjectionTemplateInGraphMapping, "A graph projection cannot use a template. Store the derived text on the event and map that property.", template.Location);
+                return null;
+            }
+
             SemanticGraphMapping? Source(SemanticProjectionOperation operation, ExpressionSyntax value, ExpressionSyntax? factor = null)
             {
                 var source = BindProjectionValue(value, @event, "graph mapping");

@@ -162,6 +162,12 @@ internal static partial class SemanticModelValidator
 
         void ValidateSet(SemanticProjectionValue source, SemanticTypeReference target, Dictionary<SemanticId, SemanticProperty>? sources)
         {
+            if (source is SemanticProjectionTemplate template)
+            {
+                ValidateProjectionTemplate(template, target, sources);
+                return;
+            }
+
             var type = ResolveProjectionValue(source, sources, out var untyped);
             switch (source)
             {
