@@ -240,7 +240,7 @@
                           "property": "details",
                           "source": {
                             "kind": "LiteralExpressionSyntax",
-                            "value": "one:false:2.5:2026-02-03T09:00:00.0000000+00:00"
+                            "value": "one:false:2.5"
                           }
                         },
                         {
@@ -400,7 +400,7 @@
                           "property": "details",
                           "source": {
                             "kind": "LiteralExpressionSyntax",
-                            "value": "two:false:0:2026-02-03T09:00:00.0000000+00:00"
+                            "value": "two:false:0"
                           }
                         },
                         {

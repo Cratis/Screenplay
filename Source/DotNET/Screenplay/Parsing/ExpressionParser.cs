@@ -397,16 +397,16 @@ internal static partial class ExpressionParser
                 }
 
                 var end = inner.IndexOf('}', i);
-                if (end == -1)
-                {
-                    context.Error(DiagnosticCodes.UnterminatedInterpolation, "Unterminated ${...} interpolation in template expression", location);
-                    return new(parts, location);
-                }
-
-                var operand = inner[(i + 2)..end];
+                var operand = inner[(i + 2)..(end == -1 ? inner.Length : end)];
                 if ((i > 0 && inner[i - 1] == '\\') || operand.Contains("${", StringComparison.Ordinal))
                 {
                     context.Error(DiagnosticCodes.LiteralTemplateInterpolationOpener, "A template cannot contain a literal '${' or escape a hole with a backslash. Use a plain string or read the literal text from a source property.", location);
+                    return new(parts, location);
+                }
+
+                if (end == -1)
+                {
+                    context.Error(DiagnosticCodes.UnterminatedInterpolation, "Unterminated ${...} interpolation in template expression", location);
                     return new(parts, location);
                 }
 

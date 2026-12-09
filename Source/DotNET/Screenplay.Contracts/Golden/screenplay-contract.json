@@ -101221,6 +101221,17 @@
           "meaning": "The projection that contains the template."
         }
       ]
+    },
+    {
+      "code": "PLAY1207",
+      "name": "LiteralTemplateInterpolationOpener",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A template contains a literal interpolation opener or an attempted backslash escape for a hole.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [

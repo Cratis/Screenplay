@@ -17,6 +17,9 @@ public class projection_templates : given.a_projection_block_binder
     [InlineData("from OrderPlaced\n  label = `${quantity}`", DiagnosticCodes.ProjectionTemplatePartNotAdmitted)]
     [InlineData("from OrderPlaced\n  label = `${$eventContext.tags}`", DiagnosticCodes.ProjectionTemplatePartNotAdmitted)]
     [InlineData("from OrderPlaced\n  label = `${$causedBy}`", DiagnosticCodes.ProjectionTemplatePartNotAdmitted)]
+    [InlineData("from OrderShipped\n  label = `${dispatchedAt}`", DiagnosticCodes.ProjectionTemplatePartNotAdmitted)]
+    [InlineData("from OrderShipped\n  label = `${promisedAt}`", DiagnosticCodes.ProjectionTemplatePartNotAdmitted)]
+    [InlineData("from OrderShipped\n  label = `${$eventContext.occurred}`", DiagnosticCodes.ProjectionTemplatePartNotAdmitted)]
     void should_refuse_a_template_at_executable_admission(string body, string code)
     {
         var result = BindProjection("projection Orders => OrderView", body);

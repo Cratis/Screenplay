@@ -27,7 +27,7 @@ module Contacts
           id = "one"
           fullName = "Augusta"
           firstLabel = "Ada Lovelace"
-          details = "one:false:2.5:2026-02-03T09:00:00.0000000+00:00"
+          details = "one:false:2.5"
           source = "specification"
           label = "Contact"
       specification EmptyName
@@ -47,7 +47,7 @@ module Contacts
           id = "two"
           fullName = "Grace "
           firstLabel = "Grace "
-          details = "two:false:0:2026-02-03T09:00:00.0000000+00:00"
+          details = "two:false:0"
           label = "Contact"
     slice StateView Browse
       readmodel Contact
@@ -61,11 +61,11 @@ module Contacts
         from Registered
           fullName = `${firstName} ${lastName}`
           set once firstLabel = `${firstName} ${lastName}`
-          details = `${$eventSourceId}:${verified}:${score}:${$eventContext.occurred}`
+          details = `${$eventSourceId}:${verified}:${score}`
           source = `${$causedBy.name}`
           label = `Contact`
         from Revised
           fullName = `${firstName}`
           set once firstLabel = `${firstName}`
-          details = `${$eventSourceId}:${verified}:${score}:${$eventContext.occurred}`
+          details = `${$eventSourceId}:${verified}:${score}`
           label = `Contact`

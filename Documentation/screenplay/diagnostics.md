@@ -2029,7 +2029,7 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 
 ## Executable projection mappings
 
-These diagnostics are reported when binding the executable model, not when compiling `.play` source. In both source compilers, a template in a typed composite key part is still a source error (`PLAY0073`). The binder reports `PLAY1203` only for template keys that reach it.
+`PLAY1202`–`PLAY1206` are reported when binding the executable model. Both source compilers report `PLAY1207` for an attempted literal interpolation opener. A template in a typed composite key part is still a source error (`PLAY0073`); the binder reports `PLAY1203` only for template keys that reach it.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
@@ -2037,7 +2037,8 @@ These diagnostics are reported when binding the executable model, not when compi
 | `PLAY1203` | Error | A key or parent key cannot use a template. Store the derived identity on the event and use that property as the key. |
 | `PLAY1204` | Error | A graph projection cannot map a template. Store the derived text on the event and map the property. |
 | `PLAY1205` | Error | `every` and `all` cannot map a template. Move the assignment to a `from` or `join` block. |
-| `PLAY1206` | Error | A template part must be text without backticks or read a scalar event property, source identity, or admitted context member. |
+| `PLAY1206` | Error | A template part must be literal text without backticks or interpolation openers, or read an admitted scalar event or context value. Date-times are not admitted, including DateTime-based concepts and `$eventContext.occurred`. Map the date-time separately or read a property that already contains the intended display text. |
+| `PLAY1207` | Error | A template cannot contain a literal `${` or escape a hole with `\${`. Assign a plain string or read the literal text from a source property. |
 
 `PLAY1201`, the previous blanket template refusal, is retired and will not be reused.
 

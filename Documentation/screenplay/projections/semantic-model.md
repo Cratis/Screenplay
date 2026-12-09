@@ -127,7 +127,7 @@ A template selects ESM v68. Chronicle `19.224.0` is the first kernel release con
 
 | ESM part | Chronicle lowering |
 | --- | --- |
-| `text` | Emit literal text in position. For a template with no holes, lower to a string literal, or append an empty string hole when the stored resolver requires a hole. |
+| `text` | Emit literal text in position. Text cannot contain backticks or an interpolation opener (`${`), including across adjacent text parts. A hole cannot follow a backslash. For a template with no holes, lower to a string literal, or append an empty string hole when the stored resolver requires a hole. |
 | Event property `value` | Resolve the property IDs to a source path and emit `${path}`. |
 | Event source identity `value` | Emit `${$eventSourceId}`. |
 | Event context `value` | Put the same expression as an ordinary context or `$causedBy` read inside the hole. |
@@ -138,8 +138,10 @@ A template selects ESM v68. Chronicle `19.224.0` is the first kernel release con
 | Boolean | `true` or `false` |
 | Number | Invariant culture; an absent required number formats as `0` |
 | Null or absent optional value | Empty text |
-| Timestamp | Invariant ISO-8601 round-trip format (`O`) |
-| Date, UUID or concept | Invariant scalar value; concepts use the format for their underlying type |
+| Date or UUID | Invariant scalar value |
+| Concept based on an admitted scalar type | The format for the underlying type |
+
+Date-times, including `$eventContext.occurred` and DateTime-based concepts, are not admitted in holes. Chronicle can render date-times in host-local time, so the result would not be portable. This restriction does not change ordinary date-time mappings.
 
 ## What stays out of the semantic model
 

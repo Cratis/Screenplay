@@ -28,6 +28,35 @@ public class when_reading_projection_templates : Specification
     }
 
     [Theory]
+    [InlineData("${", "")]
+    [InlineData("\\${", "")]
+    [InlineData("$", "{")]
+    [InlineData("\\", null)]
+    [InlineData(null, null)]
+    void should_refuse_parts_that_cannot_be_lowered_portably(string? firstText, string? secondText)
+    {
+        var model = canonical_serialization_golden_vectors.CreateSemanticModelV68();
+        var module = model.Application.Modules.Single();
+        var feature = module.Features.Single();
+        var view = feature.Slices.Single(slice => !slice.Projections.IsEmpty);
+        var projection = view.Projections.Single();
+        var scope = projection.Scope!;
+        var handler = scope.From.Single();
+        var mapping = handler.Mappings.Single();
+        var parts = new SemanticProjectionTemplate([
+            new(firstText, firstText is null ? new SemanticProjectionEventContextValue("occurred") : null),
+            new(secondText, secondText is null ? SemanticProjectionValue.EventSourceIdentity : null)
+        ]);
+        var changedHandler = handler with { Mappings = [mapping with { Source = parts }] };
+        var changedProjection = projection with { Scope = scope with { From = [changedHandler] } };
+        var slices = feature.Slices.Replace(view, view with { Projections = [changedProjection] });
+        var application = model.Application with { Modules = [module with { Features = [feature with { Slices = slices }] }] };
+
+        Catch.Exception(() => ExecutableSemanticModel.Create(model.LanguageVersion, model.SemanticVersion, application))
+            .ShouldBeOfExactType<InvalidSemanticContract>();
+    }
+
+    [Theory]
     [InlineData("[]")]
     [InlineData("[{}]")]
     [InlineData("[{\"text\":\"prefix\",\"value\":{\"kind\":\"eventSourceIdentity\"}}]")]

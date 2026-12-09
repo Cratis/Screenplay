@@ -12,6 +12,7 @@ public class a_projection_block_binder : for_SemanticModelBinder.given.a_semanti
         """
         concept OrderId : Uuid
         concept CustomerId : Uuid
+        concept ShipmentTime : DateTime
         type OrderPart
           lineNumber Int
           quantity Int?
@@ -54,6 +55,8 @@ public class a_projection_block_binder : for_SemanticModelBinder.given.a_semanti
                 productId String
               event OrderShipped
                 carrier String
+                dispatchedAt DateTime
+                promisedAt ShipmentTime
               event ShippingCleared
                 orderId OrderId
               event CustomerRegistered

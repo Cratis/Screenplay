@@ -12,8 +12,8 @@ const exactPath = pattern('^@?[A-Za-z_]\\w*(\\.@?[A-Za-z_$]\\w*)*$');
 
 // Mirrors C# ParseProjectionExpression, not a general expression or arithmetic parser. Diagnostics for
 // formerly omitted operands remain owned by C# on Legacy documents.
-export function parseProjectionExpression(text: string, location: SourceLocation, context: ParserContext): ExpressionSyntax {
-    context = context.valueContext;
+export function parseProjectionExpression(text: string, location: SourceLocation, owner: ParserContext): ExpressionSyntax {
+    const context = owner.valueContext;
     text = text.trim();
     if (text.startsWith('`')) {
         const parts: (TemplateTextSyntax | TemplateInterpolationSyntax)[] = [];
@@ -27,13 +27,13 @@ export function parseProjectionExpression(text: string, location: SourceLocation
             if (inner[index] !== '$' || inner[index + 1] !== '{') continue;
             if (index > start) parts.push({ kind: 'TemplateTextSyntax', text: inner.substring(start, index), location });
             const end = inner.indexOf('}', index);
-            if (end < 0) {
-                context.error(DiagnosticCodes.UnterminatedInterpolation, 'Unterminated ${...} interpolation in template expression', location);
+            const operand = inner.substring(index + 2, end < 0 ? inner.length : end);
+            if (inner[index - 1] === '\\' || operand.includes('${')) {
+                owner.error(DiagnosticCodes.LiteralTemplateInterpolationOpener, "A template cannot contain a literal '${' or escape a hole with a backslash. Use a plain string or read the literal text from a source property.", location);
                 return { kind: 'TemplateExpressionSyntax', parts, location };
             }
-            const operand = inner.substring(index + 2, end);
-            if (inner[index - 1] === '\\' || operand.includes('${')) {
-                context.error(DiagnosticCodes.LiteralTemplateInterpolationOpener, "A template cannot contain a literal '${' or escape a hole with a backslash. Use a plain string or read the literal text from a source property.", location);
+            if (end < 0) {
+                context.error(DiagnosticCodes.UnterminatedInterpolation, 'Unterminated ${...} interpolation in template expression', location);
                 return { kind: 'TemplateExpressionSyntax', parts, location };
             }
             parts.push({ kind: 'TemplateInterpolationSyntax', expression: parseProjectionExpression(operand, location, context), location });

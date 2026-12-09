@@ -133,7 +133,7 @@ from PersonRegistered
   DisplayInfo = `${name} (${email})`
 ```
 
-Backticks mark the template, and each `${expression}` inserts a value. This lets `FullName` combine two event properties without requiring a separate field on the event. ESM v68 executes these assignments in `from` and `join`. The target must be scalar text; a hole cannot read a collection or composite value. See [string templates](expressions.mdx#string-templates) for the supported values and formatting.
+Backticks mark the template, and each `${expression}` inserts a value. This lets `FullName` combine two event properties without requiring a separate field on the event. ESM v68 executes these assignments in `from` and `join`. The target must be scalar text; a hole cannot read a date-time, collection, or composite value. Literal `${` is not allowed in template text, and `\${` does not escape a hole. See [string templates](expressions.mdx#string-templates) for the supported values and formatting.
 
 ## Event Source ID
 
