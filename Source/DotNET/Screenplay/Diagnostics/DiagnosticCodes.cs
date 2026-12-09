@@ -4835,7 +4835,30 @@ public static class DiagnosticCodes
     /// <summary>The matching filter does not specify supported collection membership.</summary>
     public const string MatchingFilterMembershipUnsupported = "PLAY1200";
 
-    /// <summary>A string template in a projection mapping cannot bind to the executable model.</summary>
-    [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
+    /// <summary>No longer reported. Use the diagnostics for specific refused template targets, placements and parts. Retained for compatibility.</summary>
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string ProjectionTemplateNotBound = "PLAY1201";
+
+    /// <summary>A projection template does not assign a scalar text property with set or set once.</summary>
+    [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
+    public const string ProjectionTemplateTargetNotText = "PLAY1202";
+
+    /// <summary>A projection key reaching the executable model contains a template.</summary>
+    [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
+    public const string ProjectionTemplateInKey = "PLAY1203";
+
+    /// <summary>A graph projection mapping contains a template.</summary>
+    [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
+    public const string ProjectionTemplateInGraphMapping = "PLAY1204";
+
+    /// <summary>An every or all projection mapping contains a template.</summary>
+    [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
+    public const string ProjectionTemplateInEveryBlock = "PLAY1205";
+
+    /// <summary>A projection template part is not an admitted scalar event value or literal text.</summary>
+    [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
+    public const string ProjectionTemplatePartNotAdmitted = "PLAY1206";
+
+    /// <summary>A template contains a literal interpolation opener or an attempted backslash escape for a hole.</summary>
+    public const string LiteralTemplateInterpolationOpener = "PLAY1207";
 }

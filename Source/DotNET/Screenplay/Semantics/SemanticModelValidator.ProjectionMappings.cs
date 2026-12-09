@@ -12,6 +12,13 @@ internal static partial class SemanticModelValidator
 {
     private sealed partial class ValidationContext
     {
+        enum ProjectionPathKind
+        {
+            MappingTarget,
+            EventProperty,
+            TemplateEventProperty
+        }
+
         void ValidateProjectionKey(
             SemanticProjectionKey key,
             SemanticTypeReference identity,
@@ -112,7 +119,7 @@ internal static partial class SemanticModelValidator
             {
                 // Absent intermediates of a target are created (Chronicle ExpandoObjectExtensions.EnsurePath), so only the last
                 // segment's own optionality counts.
-                var target = ResolvePath(mapping.Target, targets, "projection mapping target", false);
+                var target = ResolvePath(mapping.Target, targets, ProjectionPathKind.MappingTarget);
                 if (!mapped.Add(string.Join('/', mapping.Target)))
                 {
                     throw new InvalidSemanticContract("A projection mapping target is duplicated.");
@@ -162,6 +169,12 @@ internal static partial class SemanticModelValidator
 
         void ValidateSet(SemanticProjectionValue source, SemanticTypeReference target, Dictionary<SemanticId, SemanticProperty>? sources)
         {
+            if (source is SemanticProjectionTemplate template)
+            {
+                ValidateProjectionTemplate(template, target, sources);
+                return;
+            }
+
             var type = ResolveProjectionValue(source, sources, out var untyped);
             switch (source)
             {
@@ -196,7 +209,8 @@ internal static partial class SemanticModelValidator
         SemanticTypeReference? ResolveProjectionValue(
             SemanticProjectionValue value,
             Dictionary<SemanticId, SemanticProperty>? sources,
-            out bool untyped)
+            out bool untyped,
+            bool inTemplate = false)
         {
             RejectNull(value, "projection value");
             ValidateEnum(value.Kind, SemanticProjectionValueKind.Unknown, "projection value kind");
@@ -210,7 +224,7 @@ internal static partial class SemanticModelValidator
                 case SemanticProjectionEventProperty property when value.Kind == SemanticProjectionValueKind.EventProperty:
                     return sources is null
                         ? throw new InvalidSemanticContract("An every mapping cannot read an event property, because it has no single event contract.")
-                        : ResolvePath(property.Path, sources, "projection event property", true).Type;
+                        : ResolvePath(property.Path, sources, inTemplate ? ProjectionPathKind.TemplateEventProperty : ProjectionPathKind.EventProperty).Type;
                 case SemanticProjectionEventSourceIdentity when value.Kind == SemanticProjectionValueKind.EventSourceIdentity:
                     untyped = true;
                     return null;
@@ -230,12 +244,9 @@ internal static partial class SemanticModelValidator
             }
         }
 
-        SemanticProperty ResolvePath(
-            ImmutableArray<SemanticId> path,
-            Dictionary<SemanticId, SemanticProperty> root,
-            string description,
-            bool optionalThroughIntermediates)
+        SemanticProperty ResolvePath(ImmutableArray<SemanticId> path, Dictionary<SemanticId, SemanticProperty> root, ProjectionPathKind kind)
         {
+            var description = kind == ProjectionPathKind.MappingTarget ? "projection mapping target" : "projection event property";
             RequireArray(path, nameof(path));
             if (path.IsEmpty)
             {
@@ -263,9 +274,14 @@ internal static partial class SemanticModelValidator
                 {
                     throw new InvalidSemanticContract($"A {description} path segment '{segment}' is unresolved.");
                 }
+
+                if (kind == ProjectionPathKind.TemplateEventProperty && !ProjectionTemplateAdmission.AdmitsPathSegment(property.Name))
+                {
+                    throw new InvalidSemanticContract("A projection template event property path must contain only identifiers.");
+                }
             }
 
-            return optional && optionalThroughIntermediates ? property! with { Type = property!.Type with { IsOptional = true } } : property!;
+            return optional && kind != ProjectionPathKind.MappingTarget ? property! with { Type = property!.Type with { IsOptional = true } } : property!;
         }
 
         void RequireNumeric(SemanticTypeReference? type, string description)

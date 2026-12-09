@@ -1,0 +1,71 @@
+module Contacts
+  feature Registration
+    slice StateChange Register
+      event Registered
+        firstName String
+        lastName String optional
+        verified Bool
+        score Decimal
+      event Revised
+        firstName String
+        verified Bool
+        score Decimal
+      specification FullName
+        given clock "2026-02-03T09:00:00Z"
+        given Registered
+          for "one"
+          firstName = "Ada"
+          lastName = "Lovelace"
+          verified = true
+          score = 1.25
+        when append Revised
+          for "one"
+          firstName = "Augusta"
+          verified = false
+          score = 2.5
+        then readmodel Contact
+          id = "one"
+          fullName = "Augusta"
+          firstLabel = "Ada Lovelace"
+          details = "one:false:2.5"
+          source = "specification"
+          label = "Contact"
+      specification EmptyName
+        given clock "2026-02-03T09:00:00Z"
+        given Registered
+          for "two"
+          firstName = "Grace"
+          lastName = ""
+          verified = false
+          score = 0
+        when append Revised
+          for "other"
+          firstName = "Another contact"
+          verified = true
+          score = 1
+        then readmodel Contact
+          id = "two"
+          fullName = "Grace "
+          firstLabel = "Grace "
+          details = "two:false:0"
+          label = "Contact"
+    slice StateView Browse
+      readmodel Contact
+        id String key
+        fullName String
+        firstLabel String
+        details String
+        source String optional
+        label String
+      projection Contacts => Contact
+        from Registered
+          fullName = `${firstName} ${lastName}`
+          set once firstLabel = `${firstName} ${lastName}`
+          details = `${$eventSourceId}:${verified}:${score}`
+          source = `${$causedBy.name}`
+          label = `Contact`
+        from Revised
+          fullName = `${firstName}`
+          set once firstLabel = `${firstName}`
+          details = `${$eventSourceId}:${verified}:${score}`
+          label = `Contact`

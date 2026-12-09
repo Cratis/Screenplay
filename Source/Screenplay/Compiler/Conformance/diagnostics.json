@@ -2,6 +2,44 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "Projection templates reject occurrence date-times and direct or nested date-time properties",
+            "source": ["concept RecordedAt : DateTime", "type Metadata", "  at RecordedAt", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        instant DateTime", "        metadata Metadata", "      projection Project => Row", "        from Recorded", "          label = `${$eventContext.occurred}`", "          label = `${instant}`", "          label = `${metadata.at}`"],
+            "validate": true,
+            "diagnostics": ["PLAY1206@14", "PLAY1206@15", "PLAY1206@16"]
+        },
+        {
+            "name": "Projection template holes resolve events in child and join handlers",
+            "source": ["type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        lines Line[]", "        label String", "      event Recorded", "        id String", "        instant DateTime", "      event Joined", "        id String", "        instant String", "      projection Project => Row", "        children lines identified by id", "          from Recorded key id", "            parent id", "            label = `${instant}`", "        join lookup on id", "          with Joined", "            label = `${instant}`", "          with Recorded", "            label = `${instant}`"],
+            "validate": true,
+            "diagnostics": ["PLAY1206@21", "PLAY1206@26"]
+        },
+        {
+            "name": "A projection template cannot end with a bare interpolation opener",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        id String", "      projection Project => Row", "        from Recorded", "          label = `Prefix ${`"],
+            "diagnostics": ["PLAY1207@10"]
+        },
+        {
+            "name": "A projection template does not escape a hole with a backslash",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        id String", "      projection Project => Row", "        from Recorded", "          label = `Prefix \\${id}`"],
+            "diagnostics": ["PLAY1207@10"]
+        },
+        {
+            "name": "A projection template hole cannot contain a literal interpolation opener",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        id String", "      projection Project => Row", "        from Recorded", "          label = `${literal \"${\"}`"],
+            "diagnostics": ["PLAY1207@10"]
+        },
+        {
+            "name": "An attempted escape of a bare interpolation opener is not an unterminated hole",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        id String", "      projection Project => Row", "        from Recorded", "          label = `Prefix \\${`"],
+            "diagnostics": ["PLAY1207@10"]
+        },
+        {
+            "name": "A typed composite projection key rejects a template at source compilation",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "      event Recorded", "        id String", "      projection Project => Row", "        from Recorded", "          key RowKey", "            id = `${id}`"],
+            "validate": true,
+            "diagnostics": ["PLAY0073@11"]
+        },
+        {
             "name": "A query tone case must use the supported vocabulary and provide a condition",
             "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        tone state", "          info \"Upcoming\" when dueDate >= today", "          warning \"Due\" dueDate == today", "          danger \"Overdue\" when dueDate < today"],
             "diagnostics": ["PLAY1184@8", "PLAY1184@9"]
@@ -365,6 +403,7 @@
         {"name": "An explicit nested automap overrides the disabled projection", "validate": true, "source": ["concept ApiKey : String secret", "type Entry", "  id String", "  token ApiKey", "type Group", "  id String", "  entries Entry", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        groups Group[]", "      event Recorded", "        id String", "        token ApiKey", "      event GroupRecorded", "        id String", "      projection Keys => Row", "        no automap", "        children groups identified by id", "          no automap", "          from GroupRecorded", "          nested entries", "            automap", "            from Recorded"], "diagnostics": ["PLAY1142@26"]},
         {"name": "A projection mapping that copies a secret concept warns", "validate": true, "source": ["concept ApiKey : String secret", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        token ApiKey", "      event Recorded", "        token ApiKey", "      projection Keys => Row", "        from Recorded", "          token = token"], "diagnostics": ["PLAY1142@12"], "messages": ["Projection 'Keys' copies secret concept 'ApiKey' into read model property 'Row.token' - the value becomes part of the read model and its query results"], "severities": ["warning"]},
         {"name": "A projection mapping from a secret event property into plain text warns", "validate": true, "source": ["concept ApiKey : String secret", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        token String", "      event Recorded", "        token ApiKey", "      projection Keys => Row", "        from Recorded", "          token = token"], "diagnostics": ["PLAY1142@12"]},
+        {"name": "A template that reads a secret concept into plain text warns", "validate": true, "source": ["concept ApiKey : String secret", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        token String", "      event Recorded", "        token ApiKey", "      projection Keys => Row", "        from Recorded", "          set once token = `label: ${token}`"], "diagnostics": ["PLAY1142@12"]},
         {"name": "AutoMap that copies a personal secret concept warns at the from block", "validate": true, "source": ["concept BankAccount : String pii secret", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        account BankAccount", "      event Recorded", "        account BankAccount", "      projection Accounts => Row", "        from Recorded"], "diagnostics": ["PLAY1142@11"], "messages": ["Projection 'Accounts' copies secret concept 'BankAccount' into read model property 'Row.account' - the value becomes part of the read model and its query results"]},
         {"name": "A reducer that builds a secret read-model property warns", "validate": true, "source": ["concept ApiKey : String secret", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        token ApiKey", "      event Recorded", "        token ApiKey", "      reducer Fold => Row", "        on Recorded"], "diagnostics": ["PLAY1142@10"], "messages": ["Reducer 'Fold' copies secret concept 'ApiKey' into read model property 'Row.token' - the value becomes part of the read model and its query results"]},
         {"name": "A projection copying a personal value that is not secret does not warn", "validate": true, "source": ["concept Email : String pii", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        email Email", "      event Recorded", "        email Email", "      projection Emails => Row", "        from Recorded", "          email = email"], "diagnostics": []},

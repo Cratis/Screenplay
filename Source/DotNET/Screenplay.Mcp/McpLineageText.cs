@@ -37,8 +37,8 @@ static class McpLineageText
     // A projection value that names no event member: an operation, a literal or a context value.
     internal static McpLineageStep? Terminal(MappingSyntax mapping, SourceLocation location) => mapping switch
     {
-        SetMappingSyntax set => Terminal(set.Source, location),
-        SetOnceMappingSyntax setOnce => Terminal(setOnce.Source, location),
+        SetMappingSyntax set => ProjectionTerminal(set.Source, location),
+        SetOnceMappingSyntax setOnce => ProjectionTerminal(setOnce.Source, location),
         CountMappingSyntax or IncrementMappingSyntax or DecrementMappingSyntax or ClearMappingSyntax or AddMappingSyntax or SubtractMappingSyntax or RemoveKeyMappingSyntax =>
             McpLineageStep.Terminal("operation", location, Mapping(mapping)),
         _ => null
@@ -56,5 +56,23 @@ static class McpLineageText
         };
 
         return role is null ? null : McpLineageStep.Terminal(role, location, ScreenplaySyntaxText.Expression(expression!));
+    }
+
+    static McpLineageStep? ProjectionTerminal(ExpressionSyntax? expression, SourceLocation location)
+    {
+        if (expression is not TemplateExpressionSyntax template) return Terminal(expression, location);
+        return TemplateRole(template) is { } role
+            ? McpLineageStep.Terminal(role, location, ScreenplaySyntaxText.Expression(template))
+            : null;
+    }
+
+    // Workspace projection effects trace event property holes before reaching this fallback.
+    static string? TemplateRole(TemplateExpressionSyntax template)
+    {
+        if (template.Parts.All(part => part is TemplateTextSyntax)) return "literal";
+        return template.Parts.All(part => part is TemplateTextSyntax or TemplateInterpolationSyntax
+        {
+            Expression: EventSourceIdExpressionSyntax or EventContextExpressionSyntax or CausedByExpressionSyntax
+        }) ? "context" : null;
     }
 }

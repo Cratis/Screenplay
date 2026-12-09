@@ -45,7 +45,6 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
         (Unsupported, "mapping expression 'EnvironmentExpressionSyntax'"),
 
         // Projection expressions the executable model cannot execute.
-        (DiagnosticCodes.ProjectionTemplateNotBound, string.Empty),
 
         // InvoiceList sets status in its data source, but ListInvoices still refuses admission with PLAY0268:
         // its tenant filter is supplied by the query context, not by a screen or any other caller.

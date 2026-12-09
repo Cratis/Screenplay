@@ -8,8 +8,7 @@ namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_proje
 
 // The InvoiceDetails projection of the invoicing sample, bound verbatim against declarations for everything it names. Every block
 // it uses - key, every/exclude children, multi-mapping from, join, children with parent keys, add/count, nested, clear with,
-// remove with, remove via join - is admitted, and so is '$causedBy.<member>' (Cratis/Chronicle#4119); the only error left is the
-// string template the executable model cannot execute. With it spelled as Chronicle executes it, the projection binds.
+// remove with, remove via join, $causedBy.<member>, and text templates - is admitted.
 public class the_invoicing_invoice_details_projection : for_SemanticModelBinder.given.a_semantic_binder
 {
     const string Declarations =
@@ -83,7 +82,6 @@ public class the_invoicing_invoice_details_projection : for_SemanticModelBinder.
         """;
 
     CompilationResult<SemanticCompilation> _result;
-    CompilationResult<SemanticCompilation> _executable;
     string _projection;
 
     void Establish()
@@ -94,19 +92,10 @@ public class the_invoicing_invoice_details_projection : for_SemanticModelBinder.
         _projection = string.Join('\n', lines[start..end]).TrimEnd();
     }
 
-    void Because()
-    {
-        _result = Bind(Declarations + _projection + "\n");
-        var executable = _projection
-            .Replace("`${invoiceNumber} (${currency})`", "invoiceNumber", StringComparison.Ordinal);
-        _executable = Bind(Declarations + executable + "\n");
-    }
+    void Because() => _result = Bind(Declarations + _projection + "\n");
 
-    [Fact] void should_refuse_to_bind_the_template_mapping() =>
-        Errors(_result).Single().Code.ShouldEqual(DiagnosticCodes.ProjectionTemplateNotBound);
-    [Fact] void should_attribute_the_refusal_to_the_owning_projection() =>
-        Errors(_result).Single().Arguments["subject"].ShouldEqual(DiagnosticArgument.Declaration("projection", ["Invoicing", "Invoices", "InvoiceDetails", "InvoiceDetails"]));
-    [Fact] void should_bind_the_executable_spelling() => _executable.Success.ShouldBeTrue();
+    [Fact] void should_bind_the_template_mapping() => _result.Success.ShouldBeTrue();
+    [Fact] void should_select_the_template_semantic_version() => _result.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V68);
     [Fact] void should_bind_one_transition_per_from_event() => Scope.From.Length.ShouldEqual(4);
     [Fact] void should_bind_the_join() => Scope.Joins.Length.ShouldEqual(1);
     [Fact] void should_bind_the_children() => Scope.Children.Single().Scope.Removals.Length.ShouldEqual(1);
@@ -114,7 +103,6 @@ public class the_invoicing_invoice_details_projection : for_SemanticModelBinder.
     [Fact] void should_bind_the_join_removal() => Scope.JoinRemovals.Length.ShouldEqual(1);
     [Fact] void should_exclude_children_from_every() => Scope.Every!.IncludeChildren.ShouldBeFalse();
 
-    SemanticProjectionScope Scope => _executable.Value!.Model.Application.Modules.Single().Features.Single().Slices.SelectMany(_ => _.Projections).Single().Scope!;
+    SemanticProjectionScope Scope => _result.Value!.Model.Application.Modules.Single().Features.Single().Slices.SelectMany(_ => _.Projections).Single().Scope!;
 
-    static IEnumerable<Diagnostic> Errors(CompilationResult<SemanticCompilation> result) => result.Diagnostics.Where(_ => _.Severity == DiagnosticSeverity.Error);
 }

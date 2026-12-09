@@ -90,7 +90,7 @@ class SecretProjectionMappings {
     }
 
     private copies(mappings: readonly MappingSyntax[], events: readonly EventSyntax[], targets: readonly PropertySyntax[], owner: string, autoMap: boolean, isJoin: boolean, location: SourceLocation): void {
-        for (const mapping of mappings) if (mapping.kind === 'SetMappingSyntax') this.explicit(mapping, events, targets, owner);
+        for (const mapping of mappings) if (mapping.kind === 'SetMappingSyntax' || (mapping.kind === 'SetOnceMappingSyntax' && mapping.source?.kind === 'TemplateExpressionSyntax')) this.explicit(mapping, events, targets, owner);
         if (!autoMap) return;
         for (const event of events) {
             for (const [target] of autoMapped(mappings, targets, event.properties, isJoin)) {
@@ -100,6 +100,14 @@ class SecretProjectionMappings {
     }
 
     private explicit(mapping: MappingSyntax, events: readonly EventSyntax[], targets: readonly PropertySyntax[], owner: string): void {
+        if (mapping.source?.kind === 'TemplateExpressionSyntax') {
+            const concept = this.secret(this.shapes.property(targets, mapping.property).value) ?? mapping.source.parts
+                .flatMap(part => part.kind === 'TemplateInterpolationSyntax' && part.expression.kind === 'PathExpressionSyntax' ? [part.expression.path] : [])
+                .flatMap(path => events.map(event => this.secret(this.shapes.property(event.properties, path).value)))
+                .find(name => name !== null) ?? null;
+            if (concept !== null) this.report(concept, `${owner}.${mapping.property}`, mapping.location);
+            return;
+        }
         if (mapping.source?.kind !== 'PathExpressionSyntax' || mapping.source.path.startsWith('$')) return;
         const path = mapping.source.path;
         const concept = this.secret(this.shapes.property(targets, mapping.property).value)

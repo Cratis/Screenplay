@@ -121,6 +121,28 @@ Command routes resolve once after declarative validation and requirements, befor
 
 Catalog identities survive source/stream renames and file relocation. A source rename migrates its owned streams atomically, but an unpinned rename changes its stored name. Pin `id` before renaming a declaration with stored events. Models without event routes retain their existing versions, bytes and outcomes; consumers must explicitly admit the ESM v8 event routes contract rather than ignore its members.
 
+## Template lowering and formatting
+
+A template selects ESM v68. Chronicle `19.224.0` is the first kernel release containing [#6677](https://github.com/Cratis/Chronicle/pull/6677). An older kernel does not evaluate the template.
+
+| ESM part | Chronicle lowering |
+| --- | --- |
+| `text` | Emit literal text in position. Text cannot contain backticks or an interpolation opener (`${`), including across adjacent text parts. A hole cannot follow a backslash. For a template with no holes, lower to a string literal, or append an empty string hole when the stored resolver requires a hole. |
+| Event property `value` | Resolve the property IDs to a source path and emit `${path}`. |
+| Event source identity `value` | Emit `${$eventSourceId}`. |
+| Event context `value` | Put the same expression as an ordinary context or `$causedBy` read inside the hole. |
+
+| Resolved value | Rendered text |
+| --- | --- |
+| Text | Unchanged |
+| Boolean | `true` or `false` |
+| Number | Invariant culture; an absent required number formats as `0` |
+| Null or absent optional value | Empty text |
+| Date or UUID | Invariant scalar value |
+| Concept based on an admitted scalar type | The format for the underlying type |
+
+Date-times, including `$eventContext.occurred` and DateTime-based concepts, are not admitted in holes. Chronicle can render date-times in host-local time, so the result would not be portable. This restriction does not change ordinary date-time mappings.
+
 ## What stays out of the semantic model
 
 Each of these is reported with a precise message rather than bound and ignored:
@@ -129,8 +151,8 @@ Each of these is reported with a precise message rather than bound and ignored:
 | --- | --- |
 | A bare `$causedBy` | It is the whole identity, not one value. `$causedBy.subject`, `.name` and `.userName` bind as `$eventContext.causedBy.<member>`. Paths through optional `onBehalfOf` are not admitted as portable scalar values. |
 | `$eventContext.<path>` for a path Chronicle's event context does not have | Chronicle would throw when it builds the projection. The binder admits a small set of scalar paths until a shared event-context catalog replaces it. |
-| String templates in mappings | Binding refuses them with [`PLAY1201`](../diagnostics.md#executable-projection-mappings). Store the derived value on the event and map that property, or build it in a handler body once supported ([#1227](https://github.com/Cratis/Screenplay/issues/1227)). |
-| String templates in keys, and raw expressions in mappings and keys | They are not executable projection values. |
+| String templates outside scalar text assignments in `from` or `join` | ESM v68 admits [templates](expressions.mdx#string-templates) only for `set` or `set once`, with supported scalar holes. |
+| String templates in keys, and raw expressions in mappings and keys | They are not executable projection values. A typed composite key template fails source compilation with `PLAY0073`; the binder refuses template keys that reach it with `PLAY1203`. |
 | A number or Boolean literal key | Chronicle reads any key literal other than text as a property path. Write `key literal "…"`. |
 | `parent` outside `children` | Chronicle never reads it there. |
 | A second `every` or `all` on one level | Chronicle keeps only the last at the top and merges them below; the semantic model admits one. |

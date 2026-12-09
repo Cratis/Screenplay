@@ -24,14 +24,15 @@ internal static partial class ExpressionParser
     /// <param name="context">The <see cref="ParserContext"/> to report diagnostics to.</param>
     /// <param name="text">The expression text.</param>
     /// <param name="location">The <see cref="SourceLocation"/> of the expression.</param>
+    /// <param name="projectionTemplate">Whether to enforce the projection-specific template rules.</param>
     /// <returns>The parsed <see cref="ExpressionSyntax"/>.</returns>
-    public static ExpressionSyntax ParseProjectionExpression(ParserContext context, string text, SourceLocation location)
+    public static ExpressionSyntax ParseProjectionExpression(ParserContext context, string text, SourceLocation location, bool projectionTemplate = true)
     {
         text = text.Trim();
 
         if (text.StartsWith('`'))
         {
-            return ParseTemplate(context, text, location);
+            return ParseTemplate(context, text, location, projectionTemplate);
         }
 
         var structured = text.StartsWith("literal ", StringComparison.Ordinal) ? text["literal ".Length..].Trim() : text;
@@ -376,7 +377,7 @@ internal static partial class ExpressionParser
         }
     }
 
-    static TemplateExpressionSyntax ParseTemplate(ParserContext context, string text, SourceLocation location)
+    static TemplateExpressionSyntax ParseTemplate(ParserContext context, string text, SourceLocation location, bool projectionTemplate)
     {
         var parts = new List<TemplatePartSyntax>();
         if (!text.EndsWith('`') || text.Length < 2)
@@ -397,13 +398,28 @@ internal static partial class ExpressionParser
                 }
 
                 var end = inner.IndexOf('}', i);
+                var operand = inner[(i + 2)..(end == -1 ? inner.Length : end)];
+                if (projectionTemplate && ((i > 0 && inner[i - 1] == '\\') || operand.Contains("${", StringComparison.Ordinal) ||
+                    (end == -1 && string.IsNullOrWhiteSpace(operand))))
+                {
+                    context.Error(DiagnosticCodes.LiteralTemplateInterpolationOpener, "A template cannot contain a literal '${' or escape a hole with a backslash. Use a plain string or read the literal text from a source property.", location);
+                    return new(parts, location);
+                }
+
                 if (end == -1)
                 {
                     context.Error(DiagnosticCodes.UnterminatedInterpolation, "Unterminated ${...} interpolation in template expression", location);
                     return new(parts, location);
                 }
 
-                var expression = ParseProjectionExpression(context, inner[(i + 2)..end], location);
+                var expression = ParseProjectionExpression(context, operand, location, projectionTemplate);
+                if (projectionTemplate && expression is EventContextExpressionSyntax eventContext &&
+                    EventContextCatalog.Resolve(eventContext.Path) is { IsKnown: true, Member.Type: var type } &&
+                    string.Equals(type, "DateTimeOffset", StringComparison.Ordinal))
+                {
+                    ProjectionTemplateValidator.ReportDateTime(context, location);
+                }
+
                 parts.Add(new TemplateInterpolationSyntax(expression, location));
                 i = end;
                 textStart = end + 1;

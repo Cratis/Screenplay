@@ -41,6 +41,7 @@ import { validateProjectionTargets } from './Parsing/ProjectionTargetValidator';
 import { validateIdentifierCompliance } from './Parsing/IdentifierComplianceValidator';
 import { validateEventSubjects } from './Parsing/EventSubjectValidator';
 import { validateSecretProjections } from './Parsing/SecretProjectionValidator';
+import { validateProjectionTemplates } from './Parsing/ProjectionTemplateValidator';
 import { validateReadModelKeys } from './Parsing/ReadModelKeyValidator';
 import { validateGraphs } from './Parsing/GraphValidator';
 import { validateSinks } from './Parsing/Sinks';
@@ -141,6 +142,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateResponses(effective, context);
     validateEventSources(value, context);
     validateProjectionTargets(value, context);
+    validateProjectionTemplates(value, context);
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(value, context);
     validateSecretProjections(value, context);

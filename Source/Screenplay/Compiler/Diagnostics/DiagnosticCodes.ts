@@ -816,5 +816,11 @@ export const DiagnosticCodes = {
     ScreenDataFilterRepeated: 'PLAY1198',
     QueryFilterTargetsChildCollection: 'PLAY1199',
     MatchingFilterMembershipUnsupported: 'PLAY1200',
-    ProjectionTemplateNotBound: 'PLAY1201', // C# only: the executable model binder reports it.
+    ProjectionTemplateNotBound: 'PLAY1201', // Retired: reserved for compatibility.
+    ProjectionTemplateTargetNotText: 'PLAY1202', // C# only: the executable model binder reports it.
+    ProjectionTemplateInKey: 'PLAY1203', // C# only: the executable model binder reports it.
+    ProjectionTemplateInGraphMapping: 'PLAY1204', // C# only: the executable model binder reports it.
+    ProjectionTemplateInEveryBlock: 'PLAY1205', // C# only: the executable model binder reports it.
+    ProjectionTemplatePartNotAdmitted: 'PLAY1206',
+    LiteralTemplateInterpolationOpener: 'PLAY1207',
 } as const;

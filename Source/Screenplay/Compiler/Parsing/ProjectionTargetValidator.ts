@@ -7,7 +7,7 @@ import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { AuthoringProductionKind, AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
-import { ProjectionBlockSyntax } from '../Syntax/Projections';
+import { KeySyntax, ProjectionBlockSyntax } from '../Syntax/Projections';
 import { ApplicationSyntax, SliceSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
 import { uniqueByName } from './ResponseValidator';
@@ -26,6 +26,19 @@ function eventContentKey(target: string): string | null {
     if (!key.startsWith('$eventContent.')) return null;
     const path = key.slice('$eventContent.'.length);
     return path.length > 0 ? path : null;
+}
+
+// Exact documents already receive PLAY0073 during parsing. Carry the same source error into legacy compilation
+// here, without altering the parser or moving executable-only refusals into source validation.
+function validateTemplateKey(key: KeySyntax | null | undefined, context: ParserContext): void {
+    if (key?.kind !== 'CompositeKeySyntax' || key.type.length === 0) return;
+    for (const part of key.parts) {
+        if (part.expression.kind !== 'TemplateExpressionSyntax') continue;
+        const { path, line, column } = part.location;
+        const reported = context.diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.TemplateInCompositeKey &&
+            diagnostic.location.path === path && diagnostic.location.line === line && diagnostic.location.column === column);
+        if (!reported) context.error(DiagnosticCodes.TemplateInCompositeKey, 'Template expressions are not allowed in composite keys', part.location);
+    }
 }
 
 export function validateProjectionTargets(application: ApplicationSyntax, context: ParserContext): void {
@@ -74,6 +87,8 @@ export function validateProjectionTargets(application: ApplicationSyntax, contex
     };
     const removals = (blocks: readonly ProjectionBlockSyntax[], slice: SliceSyntax): void => {
         for (const block of blocks) {
+            if (block.kind === 'FromSyntax') validateTemplateKey(block.key, context);
+            if (block.kind === 'RemoveWithSyntax') validateTemplateKey(block.partsKey, context);
             if (block.kind === 'RemoveWithSyntax' || block.kind === 'RemoveViaJoinSyntax') unknownEvent(block.event, block.location, slice);
             if ('blocks' in block) removals(block.blocks, slice);
         }
@@ -134,7 +149,10 @@ export function validateProjectionTargets(application: ApplicationSyntax, contex
         }
     };
     for (const { slice } of slices) {
-        for (const projection of slice.projections) removals(projection.blocks, slice);
+        for (const projection of slice.projections) {
+            validateTemplateKey(projection.key, context);
+            removals(projection.blocks, slice);
+        }
         for (const capture of slice.captures) {
             for (const append of [...capture.appends, ...capture.children.flatMap(child => child.appends), ...capture.nested.flatMap(child => child.appends)]) unknownEvent(append.event, append.location, slice);
         }

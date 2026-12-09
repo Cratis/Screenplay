@@ -244,7 +244,7 @@ Codes not listed in this table currently declare no arguments, including `PLAY01
 
 For `PLAY0524`, `stepIndex` counts each authored `given`, `when` or `then` clause once, in source order, across all forms. Nested lines are part of their step. Synthesized callers and defaults do not count; example and case expansion retain the authored position.
 
-For `PLAY0268` and `PLAY1201`, `subject` is attached by the binder after it finishes, from source position, so a reporting site does not need to know its enclosing declaration. It is the innermost declaration whose node sits at the diagnostic's exact location, else one on the same line of the same file; a refusal with neither, such as a document-level one, carries no `subject`. A value a reporting site already passed is kept. The declaration kinds are `module`, `feature`, `slice`, `command`, `query`, `operation`, `system`, `eventsource`, `event`, `readmodel`, `screen`, `concept`, `type`, `policy`, `persona`, `trigger`, `reaction`, `projection`, `reducer`, `capture`, `specification` and `example`; the path follows the declaration-path rule above. `PLAY0367` and `PLAY0699` name a `command` or `concept` subject, and `PLAY0787` follows them.
+For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder after it finishes, from source position, so a reporting site does not need to know its enclosing declaration. It is the innermost declaration whose node sits at the diagnostic's exact location, else one on the same line of the same file; a refusal with neither, such as a document-level one, carries no `subject`. A value a reporting site already passed is kept. The declaration kinds are `module`, `feature`, `slice`, `command`, `query`, `operation`, `system`, `eventsource`, `event`, `readmodel`, `screen`, `concept`, `type`, `policy`, `persona`, `trigger`, `reaction`, `projection`, `reducer`, `capture`, `specification` and `example`; the path follows the declaration-path rule above. `PLAY0367` and `PLAY0699` name a `command` or `concept` subject, and `PLAY0787` follows them.
 
 | Code | Argument | Kind | Optional | Meaning | Keyword values |
 |---|---|---|---|---|---|
@@ -363,7 +363,11 @@ For `PLAY0268` and `PLAY1201`, `subject` is attached by the binder after it fini
 | `PLAY1190` | `locale` | text | yes | The catalog's locale, when its file name has one. | — |
 | `PLAY1190` | `key` | text | yes | The key the line starts with, when it starts with a key and '='. | — |
 | `PLAY1190` | `text` | text | no | The trimmed line. | — |
-| `PLAY1201` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1202` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1203` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1204` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1205` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1206` | `subject` | declaration | yes | The projection that contains the template. | — |
 
 ## The catalogue
 
@@ -2025,11 +2029,18 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 
 ## Executable projection mappings
 
-`PLAY1201` is reported when binding the executable model, not when compiling `.play` source in either compiler.
+`PLAY1202`–`PLAY1206` are reported when binding the executable model. Both source compilers also report `PLAY1206` for date-time holes and `PLAY1207` for an attempted literal interpolation opener in projection templates. A template in a typed composite key part is still a source error (`PLAY0073`); the binder reports `PLAY1203` only for template keys that reach it.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1201` | Error | The executable model does not bind string templates in projection mappings yet ([#1227](https://github.com/Cratis/Screenplay/issues/1227)). Store the derived value on the event and map that property, or build it in a handler body once supported. |
+| `PLAY1202` | Error | Assign a scalar text property with `set` or `set once`. Templates cannot assign non-text, a collection, or an arithmetic operand. |
+| `PLAY1203` | Error | A key or parent key cannot use a template. Store the derived identity on the event and use that property as the key. |
+| `PLAY1204` | Error | A graph projection cannot map a template. Store the derived text on the event and map the property. |
+| `PLAY1205` | Error | `every` and `all` cannot map a template. Move the assignment to a `from` or `join` block. |
+| `PLAY1206` | Error | A template part must be literal text without backticks or interpolation openers, or read an admitted scalar event or context value. Date-times are not admitted, including DateTime-based concepts and `$eventContext.occurred`. Map the date-time separately or read a property that already contains the intended display text. |
+| `PLAY1207` | Error | A template cannot contain a literal `${` or escape a hole with `\${`. Assign a plain string or read the literal text from a source property. |
+
+`PLAY1201`, the previous blanket template refusal, is retired and will not be reused.
 
 ## Toolbar buttons
 
@@ -2215,3 +2226,4 @@ A retired code stays out of use forever.
 | `PLAY0746` | Screenplay 6 (outlets) | Any navigation outlet nests items. |
 | `PLAY0747` | Screenplay 6 (outlets) | A repeated item id is `PLAY0905`. |
 | `PLAY0808` | Screenplay 6 (outlets) | Feature and module toolbars are outlets, whose buttons name slices (`PLAY0761`). |
+| `PLAY1201` | Projection text templates (decision 0183) | Use the more specific executable admission codes `PLAY1202`–`PLAY1206`. |

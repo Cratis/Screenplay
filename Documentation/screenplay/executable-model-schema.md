@@ -27,6 +27,8 @@ and one with `"semanticVersion": "37.1"` against
 Each schema's `$id` is its download address. Schemas are published for every
 released version from 1.0 on; version 39 was never released.
 
+Projection text templates select [ESM v68](esm/esm-v68.schema.json). The `template` projection value carries an ordered, nonempty `parts` array. Each part contains either `text` or a `value` that reads a scalar event property, source identity, or admitted event context member. Strict readers reject misplaced or malformed templates, date-time holes, and literal interpolation openers. The [projection template contract](projections/semantic-model.md#template-lowering-and-formatting) describes the admission rules. Older schemas do not carry `parts` on projection values.
+
 ## Validate a document
 
 This Node example validates a document with [Ajv](https://ajv.js.org):

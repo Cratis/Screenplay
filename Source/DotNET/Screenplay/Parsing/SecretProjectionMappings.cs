@@ -97,6 +97,14 @@ internal sealed class SecretProjectionMappings(
             Explicit(mapping, events, targets, owner);
         }
 
+        foreach (var mapping in mappingList.OfType<SetOnceMappingSyntax>())
+        {
+            if (mapping.Source is TemplateExpressionSyntax template)
+            {
+                Template(template, mapping.Property, events, targets, owner, mapping.Location);
+            }
+        }
+
         if (!autoMap) return;
         foreach (var @event in events)
         {
@@ -109,10 +117,25 @@ internal sealed class SecretProjectionMappings(
 
     void Explicit(SetMappingSyntax mapping, List<EventSyntax> events, List<PropertySyntax> targets, string owner)
     {
+        if (mapping.Source is TemplateExpressionSyntax template)
+        {
+            Template(template, mapping.Property, events, targets, owner, mapping.Location);
+            return;
+        }
+
         if (mapping.Source is not PathExpressionSyntax source || source.Path.StartsWith('$')) return;
         var concept = Secret(declarations.Property(targets, mapping.Property, out _))
             ?? events.Select(@event => Secret(declarations.Property(@event.Properties, source.Path, out _))).FirstOrDefault(name => name is not null);
         if (concept is not null) Report(concept, $"{owner}.{mapping.Property}", mapping.Location);
+    }
+
+    void Template(TemplateExpressionSyntax template, string target, List<EventSyntax> events, List<PropertySyntax> targets, string owner, SourceLocation location)
+    {
+        var concept = Secret(declarations.Property(targets, target, out _)) ?? template.Parts
+            .OfType<TemplateInterpolationSyntax>().Select(part => part.Expression).OfType<PathExpressionSyntax>()
+            .SelectMany(path => events.Select(@event => Secret(declarations.Property(@event.Properties, path.Path, out _))))
+            .FirstOrDefault(name => name is not null);
+        if (concept is not null) Report(concept, $"{owner}.{target}", location);
     }
 
     bool SameType(PropertySyntax target, PropertySyntax source) =>

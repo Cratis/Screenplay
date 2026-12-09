@@ -162,7 +162,11 @@ sealed class DiagnosticSubjects(bool includeImports = false) : ScreenplaySyntaxW
 
     static bool Needs(Diagnostic diagnostic) =>
         (string.Equals(diagnostic.Code, DiagnosticCodes.UnsupportedSemanticSyntax, StringComparison.Ordinal) ||
-         string.Equals(diagnostic.Code, DiagnosticCodes.ProjectionTemplateNotBound, StringComparison.Ordinal)) &&
+            string.Equals(diagnostic.Code, DiagnosticCodes.ProjectionTemplateTargetNotText, StringComparison.Ordinal) ||
+            string.Equals(diagnostic.Code, DiagnosticCodes.ProjectionTemplateInKey, StringComparison.Ordinal) ||
+            string.Equals(diagnostic.Code, DiagnosticCodes.ProjectionTemplateInGraphMapping, StringComparison.Ordinal) ||
+            string.Equals(diagnostic.Code, DiagnosticCodes.ProjectionTemplateInEveryBlock, StringComparison.Ordinal) ||
+            string.Equals(diagnostic.Code, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, StringComparison.Ordinal)) &&
         !diagnostic.Arguments.ContainsKey(Subject);
 
     DiagnosticArgument? Find(SourceLocation location) =>

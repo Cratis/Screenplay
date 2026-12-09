@@ -162,6 +162,7 @@ internal static partial class ScreenplayValidator
         ProjectionCompletenessValidator.Validate(declarations, context);
         ProjectionVariantValidator.Validate(declarations, context);
         ProjectionTargetValidator.Validate(declarations, context);
+        ProjectionTemplateValidator.Validate(application, declarations, context);
         IdentifierComplianceValidator.Validate(application, declarations, context);
         EventSubjectValidator.Validate(application, declarations, context);
         SecretProjectionValidator.Validate(application, declarations, context);

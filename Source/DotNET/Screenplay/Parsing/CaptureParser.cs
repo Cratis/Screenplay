@@ -206,7 +206,7 @@ internal static partial class CaptureParser
         }
 
         var (sourceText, hasTranslate) = SplitTranslateSuffix(match.Groups[2].Value.Trim(), context.SourceOptions.NumericMode);
-        var source = ExpressionParser.ParseProjectionExpression(context, sourceText, line.Location);
+        var source = ExpressionParser.ParseProjectionExpression(context, sourceText, line.Location, projectionTemplate: false);
 
         var translations = new List<CaptureTranslationSyntax>();
         if (hasTranslate)
@@ -260,7 +260,7 @@ internal static partial class CaptureParser
             return null;
         }
 
-        var source = ExpressionParser.ParseProjectionExpression(context, match.Groups[1].Value, line.Location);
+        var source = ExpressionParser.ParseProjectionExpression(context, match.Groups[1].Value, line.Location, projectionTemplate: false);
         var targets = new List<string>();
         var directiveLocations = new Dictionary<string, SourceLocation>();
         while (context.TryPeekChild(line.Indent, out var child))

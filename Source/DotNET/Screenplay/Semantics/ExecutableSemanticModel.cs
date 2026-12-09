@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV67Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV68Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -197,6 +197,12 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V67,
             "An ESM v67 model must use a query membership filter.",
             "Query membership filters require ESM v67 or later.");
+        ValidateFeatureVersion(
+            UsesProjectionTemplates(application),
+            semanticVersion,
+            SemanticVersion.V68,
+            "An ESM v68 model must use a projection template.",
+            "Projection templates require ESM v68 or later.");
         ValidateEnumMemberNumbersVersion(application, semanticVersion);
         ValidateEventRoutesVersion(application, semanticVersion);
         ValidatePublicEventsVersion(application, semanticVersion);
