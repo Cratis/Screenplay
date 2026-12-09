@@ -253,8 +253,7 @@ because they refuse the whole model before binding. Other syntax kinds covered b
 are pinned in `when_holding_invoicing_to_the_language`. This document compiles with no errors or warnings, but much
 of it is outside what the executable semantic model admits: imported events, reducers, performers, list
 queries, attached handlers, command `reads`, `pii` concepts and code policies among them. The `displayLabel`
-string template in the `InvoiceDetails` projection also compiles, but binding reports
-[`PLAY1201`](../../Documentation/screenplay/diagnostics.md#executable-projection-mappings) rather than leaving it unmapped.
+string template in the `InvoiceDetails` projection now binds as a text assignment in ESM v68.
 Clocks, triggers, captures and reactions are admitted as ESM v6 by
 [decision 0022](../../decisions/0022-esm-v6-time-triggers-captures-and-reactions-in-specifications.md), but
 because the document as a whole does not bind, the reference specification runner can not execute most of

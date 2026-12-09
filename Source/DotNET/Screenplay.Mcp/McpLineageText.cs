@@ -49,12 +49,23 @@ static class McpLineageText
     {
         var role = expression switch
         {
-            LiteralExpressionSyntax or TemplateExpressionSyntax or StringsExpressionSyntax or ListExpressionSyntax or ObjectExpressionSyntax => "literal",
+            TemplateExpressionSyntax template => TemplateRole(template),
+            LiteralExpressionSyntax or StringsExpressionSyntax or ListExpressionSyntax or ObjectExpressionSyntax => "literal",
             ContextExpressionSyntax or IdentityExpressionSyntax or EventSourceIdExpressionSyntax or EventContextExpressionSyntax or CausedByExpressionSyntax or EnvironmentExpressionSyntax => "context",
             SourceItemExpressionSyntax => "capture-source",
             _ => null
         };
 
         return role is null ? null : McpLineageStep.Terminal(role, location, ScreenplaySyntaxText.Expression(expression!));
+    }
+
+    // Workspace projection effects trace event property holes before reaching this fallback.
+    static string? TemplateRole(TemplateExpressionSyntax template)
+    {
+        if (template.Parts.All(part => part is TemplateTextSyntax)) return "literal";
+        return template.Parts.All(part => part is TemplateTextSyntax or TemplateInterpolationSyntax
+        {
+            Expression: EventSourceIdExpressionSyntax or EventContextExpressionSyntax or CausedByExpressionSyntax
+        }) ? "context" : null;
     }
 }

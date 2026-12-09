@@ -343,7 +343,14 @@ static class ContractAdmission
                 Slice + "      event Recorded generation 1\n        value String\n      event Recorded generation 2\n        value String\n" + Command + "      specification Historical\n        given Recorded\n          value = \"previous\"\n        when Record\n          value = \"test\"\n        then Recorded\n          value = \"test\"\n"
             ]),
         new("operation", "system Outside\n" + Slice + "      operation External\n        uses Outside\n        execute\n          implementation\n            hint \"External work\"\n"),
-        new("projection", Slice + Event + ReadModel + Projection + KeyedQuery, [Slice + Event + ReadModel + Projection.Replace("      projection View => View\n", "      projection View => View\n        description \"Projection intent\"\n", StringComparison.Ordinal) + KeyedQuery, CompositeReadModelKeys]),
+        new(
+            "projection",
+            Slice + Event + ReadModel + Projection + KeyedQuery,
+            [
+                Slice + Event + ReadModel + Projection.Replace("      projection View => View\n", "      projection View => View\n        description \"Projection intent\"\n", StringComparison.Ordinal) + KeyedQuery,
+                CompositeReadModelKeys,
+                Slice + Event + ReadModel + Projection.Replace("value = value", "value = `Recorded: ${value}`", StringComparison.Ordinal) + KeyedQuery
+            ]),
         new(
             "query",
             Slice + Event + ReadModel + Projection + KeyedQuery,

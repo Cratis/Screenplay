@@ -144,7 +144,7 @@ The `identified by userId` clause names the child identifier property, while `ke
 
 Key expressions can read a property path (`userId`, `order.id`), the event source ID (`$eventSourceId`) or an admitted scalar event-context path such as `$eventContext.correlationId`. A constant key must be text, such as `literal "global"`.
 
-Do not use template expressions or non-text literals such as `42`, `true` or `null` as keys or typed composite key parts. The semantic binder rejects templates; Chronicle's key lowering preserves string literals as values but treats other literals as property-path text. A numeric event property is different from a numeric literal: it is a property read, not a fixed key.
+Do not use template expressions or non-text literals such as `42`, `true` or `null` as keys or typed composite key parts. A template in a typed composite key part fails source compilation (`PLAY0073`). A key template that reaches executable binding is refused there (`PLAY1203`). For literals, Chronicle's key lowering preserves string literals as values but treats other literals as property-path text. A numeric event property is different from a numeric literal: it is a property read, not a fixed key.
 
 Parsing a metadata path is not proof that it can be used in an executable specification. Collections, whole composite metadata values, `occurred.Week` and optional `causedBy.onBehalfOf` paths are outside the semantic model's admitted scalar reads. The reference evaluator supports fewer reads still; [Event Context](event-context.md#in-the-semantic-model) lists the boundary.
 

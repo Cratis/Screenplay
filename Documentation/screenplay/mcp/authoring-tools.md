@@ -564,6 +564,8 @@ parent/child operations. See [the authoring contract](../ast-authoring.md).
 
 The `QueryParameterSyntax.matching` condition can also express [exact child-collection membership](../queries.md#filter-by-a-value-in-a-child-collection), admitted by ESM v67: `labels.label contains label` uses one direct member; `tags contains tag` uses scalar elements. If a bare equality filter appears to target a child collection, PLAY1199 suggests the explicit form. Use a reviewed typed AST edit to set `matching`; `search sets` still needs a text matching filter.
 
+ESM v68 admits `TemplateExpressionSyntax` in scalar text `set` and `set once` mappings of `from` and `join` projections. Use `run-specifications` to check the computed text. Syntax acceptance elsewhere does not imply [executable admission](../diagnostics.md#executable-projection-mappings).
+
 ## Scaffold a standard record
 
 Use `propose-records` to start a record with add, edit and remove commands and

@@ -133,7 +133,7 @@ from PersonRegistered
   DisplayInfo = `${name} (${email})`
 ```
 
-Backticks mark the template, and each `${expression}` inserts a value. This lets `FullName` combine two event properties without requiring a separate field on the event. The syntax compiles, but the executable model refuses to bind it with [`PLAY1201`](../diagnostics.md#executable-projection-mappings). To run specifications against the executable model, store the derived value on the event and map that property.
+Backticks mark the template, and each `${expression}` inserts a value. This lets `FullName` combine two event properties without requiring a separate field on the event. ESM v68 executes these assignments in `from` and `join`. The target must be scalar text; a hole cannot read a collection or composite value. See [string templates](expressions.mdx#string-templates) for the supported values and formatting.
 
 ## Event Source ID
 

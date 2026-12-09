@@ -171,3 +171,4 @@
 | [0179](0179-a-protected-read-names-its-refusal.md) | A protected command read names its refusal | accepted | none | 2026-12-10 | Cratis/Screenplay#1211 |
 | [0180](0180-a-screen-title-reads-its-own-data.md) | A screen title reads its own data | accepted | none | 2026-12-10 | Cratis/Screenplay#1210 |
 | [0181](0181-a-screen-supplies-fixed-query-filters.md) | A screen supplies fixed query filters | accepted | none | 2026-12-10 | Cratis/Screenplay#1203 |
+| [0183](0183-projection-text-templates-esm-v68.md) | Text templates in executable projection mappings | accepted | none | 2026-12-09 | Cratis/Screenplay#1227 |

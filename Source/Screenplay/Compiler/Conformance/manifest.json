@@ -9,6 +9,7 @@
         { "name": "graph-foreach", "path": "Source/Screenplay/Compiler/Conformance/graph-foreach.play" },
         { "name": "graph-collects", "path": "Source/Screenplay/Compiler/Conformance/graph-collects.play" },
         { "name": "projection-parity", "path": "Source/Screenplay/Compiler/Conformance/projection-parity.play" },
+        { "name": "projection-templates", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/ProjectionTemplates/v68/source/module.play" },
         { "name": "java-inline", "path": "Source/Screenplay/Compiler/Conformance/java-inline.play" },
         { "name": "command-reads", "path": "Source/Screenplay/Compiler/Conformance/command-reads.play" },
         { "name": "read-message", "path": "Source/Screenplay/Compiler/Conformance/read-message.play" },

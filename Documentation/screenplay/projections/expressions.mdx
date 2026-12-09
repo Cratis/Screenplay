@@ -156,7 +156,9 @@ from AccountCreated
 
 ### String Templates
 
-String templates compile, but the executable model refuses them in projection mappings with [`PLAY1201`](../diagnostics.md#executable-projection-mappings). Store the formatted value on the event and map that property to run executable specifications.
+ESM v68 admits string templates that assign a scalar text property with `set`, `set once`, or `=` in a `from` or `join` mapping. Each hole reads a scalar property of the source event, `$eventSourceId`, an admitted scalar `$eventContext` path, or a `$causedBy` member. The reference evaluator supports `$eventContext.occurred` and the `subject`, `name`, and `userName` members of `$causedBy`; other admitted context paths can require a host evaluator.
+
+Parts are joined in order. Text is unchanged, booleans are lowercase, numbers use invariant formatting, and timestamps use round-trip format. A null or absent optional value contributes empty text. Templates do not run in keys, graph mappings, `every`/`all`, or numeric operations. See the [executable mapping diagnostics](../diagnostics.md#executable-projection-mappings) for alternatives.
 
 Create formatted strings with embedded expressions:
 
