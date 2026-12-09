@@ -4834,4 +4834,8 @@ public static class DiagnosticCodes
 
     /// <summary>The matching filter does not specify supported collection membership.</summary>
     public const string MatchingFilterMembershipUnsupported = "PLAY1200";
+
+    /// <summary>A string template in a projection mapping cannot bind to the executable model.</summary>
+    [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
+    public const string ProjectionTemplateNotBound = "PLAY1201";
 }

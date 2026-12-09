@@ -183,6 +183,7 @@ export const diagnosticCodes = {
     screenDataFilterRepeated: 'PLAY1198',
     queryFilterTargetsChildCollection: 'PLAY1199',
     matchingFilterMembershipUnsupported: 'PLAY1200',
+    projectionTemplateNotBound: 'PLAY1201',
     localizedQueryToneLabelUnsupported: 'PLAY1186',
     conflictingScreenDataBinding: 'PLAY0530',
     screenDataQueryMismatch: 'PLAY0531',

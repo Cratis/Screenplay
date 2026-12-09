@@ -816,4 +816,5 @@ export const DiagnosticCodes = {
     ScreenDataFilterRepeated: 'PLAY1198',
     QueryFilterTargetsChildCollection: 'PLAY1199',
     MatchingFilterMembershipUnsupported: 'PLAY1200',
+    ProjectionTemplateNotBound: 'PLAY1201', // C# only: the executable model binder reports it.
 } as const;

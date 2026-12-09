@@ -99366,6 +99366,25 @@
       "title": "The matching filter does not specify supported collection membership.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1201",
+      "name": "ProjectionTemplateNotBound",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A string template in a projection mapping cannot bind to the executable model.",
+      "reserved": false,
+      "retired": false,
+      "arguments": [
+        {
+          "name": "subject",
+          "kind": "declaration",
+          "optional": true,
+          "meaning": "The projection that contains the template."
+        }
+      ]
     }
   ],
   "mcpTools": [

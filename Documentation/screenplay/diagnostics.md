@@ -244,7 +244,7 @@ Codes not listed in this table currently declare no arguments, including `PLAY01
 
 For `PLAY0524`, `stepIndex` counts each authored `given`, `when` or `then` clause once, in source order, across all forms. Nested lines are part of their step. Synthesized callers and defaults do not count; example and case expansion retain the authored position.
 
-For `PLAY0268`, `subject` is attached by the binder after it finishes, from source position, so a reporting site does not need to know its enclosing declaration. It is the innermost declaration whose node sits at the diagnostic's exact location, else one on the same line of the same file; a refusal with neither, such as a document-level one, carries no `subject`. A value a reporting site already passed is kept. The declaration kinds are `module`, `feature`, `slice`, `command`, `query`, `operation`, `system`, `eventsource`, `event`, `readmodel`, `screen`, `concept`, `type`, `policy`, `persona`, `trigger`, `reaction`, `projection`, `reducer`, `capture`, `specification` and `example`; the path follows the declaration-path rule above. `PLAY0367` and `PLAY0699` name a `command` or `concept` subject, and `PLAY0787` follows them.
+For `PLAY0268` and `PLAY1201`, `subject` is attached by the binder after it finishes, from source position, so a reporting site does not need to know its enclosing declaration. It is the innermost declaration whose node sits at the diagnostic's exact location, else one on the same line of the same file; a refusal with neither, such as a document-level one, carries no `subject`. A value a reporting site already passed is kept. The declaration kinds are `module`, `feature`, `slice`, `command`, `query`, `operation`, `system`, `eventsource`, `event`, `readmodel`, `screen`, `concept`, `type`, `policy`, `persona`, `trigger`, `reaction`, `projection`, `reducer`, `capture`, `specification` and `example`; the path follows the declaration-path rule above. `PLAY0367` and `PLAY0699` name a `command` or `concept` subject, and `PLAY0787` follows them.
 
 | Code | Argument | Kind | Optional | Meaning | Keyword values |
 |---|---|---|---|---|---|
@@ -363,6 +363,7 @@ For `PLAY0268`, `subject` is attached by the binder after it finishes, from sour
 | `PLAY1190` | `locale` | text | yes | The catalog's locale, when its file name has one. | — |
 | `PLAY1190` | `key` | text | yes | The key the line starts with, when it starts with a key and '='. | — |
 | `PLAY1190` | `text` | text | no | The trimmed line. | — |
+| `PLAY1201` | `subject` | declaration | yes | The projection that contains the template. | — |
 
 ## The catalogue
 
@@ -2021,6 +2022,14 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 | `PLAY0961` | Warning | A `.$eventContent.<path>` key names a path the event the mapping handles does not have, so the entry is never written. |
 | `PLAY0962` | Warning | A dynamic key writes into a declared read-model property. Chronicle accepts a dictionary entry only in a dictionary property, and Screenplay has no dictionary type, so Chronicle refuses the projection when it registers it. |
 | `PLAY0963` | Error | A `clear` line names a target with a dynamic key. Clearing would keep the entry with no value; write `remove <target>` to delete it. |
+
+## Executable projection mappings
+
+`PLAY1201` is reported when binding the executable model, not when compiling `.play` source in either compiler.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1201` | Error | The executable model does not bind string templates in projection mappings yet ([#1227](https://github.com/Cratis/Screenplay/issues/1227)). Store the derived value on the event and map that property, or build it in a handler body once supported. |
 
 ## Toolbar buttons
 

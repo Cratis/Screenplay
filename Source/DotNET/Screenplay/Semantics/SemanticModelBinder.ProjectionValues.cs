@@ -142,9 +142,9 @@ public sealed partial class SemanticModelBinder
 
             SemanticProjectionMapping? Source(SemanticProjectionOperation operation, ExpressionSyntax source, ExpressionSyntax? factor = null)
             {
-                if (BindProjectionValue(source, @event, "projection mapping") is not { } value) return null;
+                if (BindProjectionMappingValue(source, @event) is not { } value) return null;
                 if (factor is null) return new(target.Path, operation, value);
-                return BindProjectionValue(factor, @event, "projection mapping") is { } second ? new(target.Path, operation, value) { Factor = second } : null;
+                return BindProjectionMappingValue(factor, @event) is { } second ? new(target.Path, operation, value) { Factor = second } : null;
             }
 
             SemanticProjectionMapping? Unsupported()
@@ -152,6 +152,17 @@ public sealed partial class SemanticModelBinder
                 Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Projection mapping '{mapping.GetType().Name}' is not admitted by ESM v1.", mapping.Location);
                 return null;
             }
+        }
+
+        SemanticProjectionValue? BindProjectionMappingValue(ExpressionSyntax expression, BoundEvent? @event)
+        {
+            if (expression is not TemplateExpressionSyntax) return BindProjectionValue(expression, @event, "projection mapping");
+
+            Error(
+                DiagnosticCodes.ProjectionTemplateNotBound,
+                "String templates in projection mappings are not bound by the executable model yet (#1227). Store the derived value on the event and map that property, or build it in a handler body once supported.",
+                expression.Location);
+            return null;
         }
 
         // Chronicle auto-maps by case-insensitive name, skipping explicitly mapped targets (and, for a join, event properties
