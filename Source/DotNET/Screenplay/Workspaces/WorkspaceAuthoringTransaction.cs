@@ -301,7 +301,7 @@ sealed class WorkspaceAuthoringTransaction(
         }
 
         var ordered = candidates.Values.OrderBy(document => document.Id.ToString(), StringComparer.Ordinal).ToImmutableArray();
-        var collision = WorkspaceTransactionOperations.PortablePathCollision(ordered);
+        var collision = WorkspaceTransactionOperations.PortablePathCollision(ordered, workspace.Documents);
         if (collision is not null)
         {
             return new() { Conflicts = [collision], AuthoringDiagnostics = _diagnostics.ToImmutable() };

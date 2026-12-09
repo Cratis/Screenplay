@@ -5,9 +5,11 @@ using Cratis.Screenplay.Workspaces;
 
 namespace Cratis.Screenplay.Mcp;
 
-internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move = null)
+internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move = null, Action<string, byte[]>? writeStage = null, Action<string>? syncDirectory = null)
 {
     readonly Action<string, string> _move = move ?? ((source, destination) => File.Move(source, destination));
+
+    readonly Action<string, byte[]> _writeStage = writeStage ?? McpManagedFiles.WritePrivate;
 
     internal McpDiskResult Apply(IMcpProposal proposal, McpStatePlan? state = null, Action? verifyEvidence = null, string? operationId = null)
     {
@@ -24,13 +26,19 @@ internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move
         state ??= new(files.Read(McpState.FileName), McpState.Serialize(proposal.Workspace));
         files.Verify(McpState.FileName, state.Before);
         root.Verify(proposal.Before);
+        var pathConflict = WorkspaceTransactionOperations.PortableFileDirectoryCollision(proposal.Workspace.Documents.Concat(proposal.Before.Documents));
+        if (pathConflict is not null)
+        {
+            throw new McpFailure($"DestinationOccupied: {pathConflict.Message}");
+        }
+
         CheckDestinations(proposal);
-        var journal = McpRecoveryJournal.Prepare(root, proposal, state, operationId);
+        var journal = McpRecoveryJournal.Prepare(root, proposal, state, operationId, syncDirectory);
         var changes = journal.Changes;
         try
         {
-            Stage(changes);
-            McpManagedFiles.WritePrivate(journal.StateStage, state.After);
+            Stage(journal);
+            WriteStage(journal, journal.StateStage, state.After);
             StageNotes(journal);
             StageReleaseBaseline(journal);
             journal.VerifyMarker();
@@ -104,14 +112,17 @@ internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move
         }
     }
 
-    void Stage(IEnumerable<McpDiskChange> changes)
+    void Stage(McpRecoveryJournal journal)
     {
-        foreach (var change in changes.Where(change => change.Entry.After is not null))
+        foreach (var change in journal.Changes.Where(change => change.Entry.After is not null))
         {
             _ = root.PathFor(change.Entry.After!.Path, createParents: true);
-            McpManagedFiles.WritePrivate(change.Stage!, [.. change.Entry.After.Bytes]);
+            WriteStage(journal, change.Stage!, [.. change.Entry.After.Bytes]);
         }
     }
+
+    void WriteStage(McpRecoveryJournal journal, string path, byte[] bytes) =>
+        McpManagedFiles.WriteStage(path, journal.Record.OperationId, bytes, _writeStage);
 
     void Backup(IEnumerable<McpDiskChange> changes, McpRecoveryJournal journal)
     {

@@ -48,7 +48,7 @@ static class WorkspaceTransactionOperations
         }
     }
 
-    internal static WorkspaceConflict? PortablePathCollision(ImmutableArray<WorkspaceDocument> documents)
+    internal static WorkspaceConflict? PortablePathCollision(ImmutableArray<WorkspaceDocument> documents, ImmutableArray<WorkspaceDocument> before)
     {
         var paths = new Dictionary<PortablePlayPath, WorkspaceDocument>(PortablePlayPath.CollisionComparer);
         foreach (var document in documents)
@@ -63,6 +63,33 @@ static class WorkspaceTransactionOperations
             }
 
             paths.Add(document.Path, document);
+        }
+
+        return PortableFileDirectoryCollision(documents.Concat(before));
+    }
+
+    internal static WorkspaceConflict? PortableFileDirectoryCollision(IEnumerable<WorkspaceDocument> documents)
+    {
+        // Before and after paths coexist while the transaction stages and retains backups.
+        var files = new Dictionary<string, WorkspaceDocument>(StringComparer.OrdinalIgnoreCase);
+        foreach (var document in documents)
+        {
+            files.TryAdd(document.Path.Value, document);
+        }
+
+        foreach (var (path, document) in files)
+        {
+            for (var separator = path.LastIndexOf('/'); separator > 0; separator = path.LastIndexOf('/', separator - 1))
+            {
+                if (files.TryGetValue(path[..separator], out var parent))
+                {
+                    return Conflict(
+                        WorkspaceConflictKind.PortablePathCollision,
+                        $"Workspace path '{parent.Path}' is a file and a directory required by '{document.Path}'.",
+                        document.Id,
+                        document.Path);
+                }
+            }
         }
 
         return null;

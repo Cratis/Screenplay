@@ -204,6 +204,7 @@ template blueprint Crm CustomerDetail version "^1.4"
 - Both forms are valid wherever `template` is: as an assignment at application, module, feature or slice scope, and inside a screen. Scene resolves a reference with `resolveTemplateReference` (C# `TemplateReferenceResolver.Resolve`): `UnknownBlueprint`, `VersionNotSatisfied` (the installed blueprint has drifted outside the range) and `UnknownTemplate` are reported where the blueprint is installed, because the compiler has no visibility into a package's catalog.
 - When at least one `ui profile` lists packages, a blueprint reference whose blueprint no profile lists is `PLAY0722`, the same rule `PLAY0632` applies to components.
 - The same reference names the application's shell inside a `ui profile`: `root template <reference>` (with its `option` lines), and the template a new screen starts from, `new screens use template <reference>`. See [UI profile](ui-profile.md).
+- An own root template does not paint the page background: the design system's `Shell` component does, whichever root template the profile names. See [The page canvas](design-system.md#the-page-canvas).
 - A blueprint reference is not checked against the document's own `scopes` or nesting - the blueprint's templates carry their own metadata, which Scene checks with `ApplicableTemplates`.
 
 ## Inheriting a template choice

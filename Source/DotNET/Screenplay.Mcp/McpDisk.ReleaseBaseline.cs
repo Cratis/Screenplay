@@ -7,9 +7,9 @@ namespace Cratis.Screenplay.Mcp;
 
 internal sealed partial class McpDisk
 {
-    static void StageReleaseBaseline(McpRecoveryJournal journal)
+    void StageReleaseBaseline(McpRecoveryJournal journal)
     {
-        if (journal.Record.ReleaseBaseline is { } baseline) McpManagedFiles.WritePrivate(journal.ReleaseBaselineStage, baseline.After);
+        if (journal.Record.ReleaseBaseline is { } baseline) WriteStage(journal, journal.ReleaseBaselineStage, baseline.After);
     }
 
     // The identity state is not installed separately when the admission journals a release baseline.

@@ -202,6 +202,7 @@ public class when_refusing_repair_write_conflicts : given.an_authoring_connectio
         var journal = McpRecoveryJournal.Prepare(Root, proposal, new(null, McpState.Serialize(proposal.Workspace)), OperationId);
         var targets = journal.Changes.SelectMany(change => new[] { change.Stage, change.Backup, change.Entry.Before is null ? null : Root.PathFor(change.Entry.Before.Path), change.Entry.After is null ? null : Root.PathFor(change.Entry.After.Path) })
             .OfType<string>().Concat(journal.Before.Documents.Select(document => Root.PathFor(document.Path)))
+            .Concat(journal.StageScratchFiles())
             .Concat(Enumerable.Range(0, journal.Before.Documents.Length).Select(journal.RestoreStage))
             .Concat([journal.StateRestoreStage, journal.StateStage, journal.StateBackup, McpRecoveryJournal.OperationPath(Root, OperationId, "journal"),
                 new McpManagedFiles(Root).PathFor(McpState.FileName), new McpManagedFiles(Root).PathFor(McpRecoveryJournal.FileName), Path.Combine(RootPath, ".screenplay")])

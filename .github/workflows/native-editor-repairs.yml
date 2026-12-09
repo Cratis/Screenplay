@@ -74,7 +74,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.changes.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
@@ -129,7 +129,9 @@ jobs:
         timeout-minutes: 4
         run: yarn workspaces foreach -Rt --from screenplay --from @cratis/screenplay-mcp-app run build
       - name: Publish compatible self-contained native server
-        timeout-minutes: 5
+        # The net11.0 target added build time. Measured 2:35 (linux-x64) and 3:06 (win-x64); osx-arm64 timed out at the old 5 minutes.
+        # 10 min = max(10, ceil(3 x 3.1)).
+        timeout-minutes: 10
         run: dotnet publish Source/DotNET/Tool/Tool.csproj -c Release -r '${{ matrix.rid }}' --self-contained true -p:PackAsTool=false -o .ai-work/native-server
       - name: Real C# tool subprocess safety gate
         timeout-minutes: 4

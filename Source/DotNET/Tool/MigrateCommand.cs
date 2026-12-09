@@ -22,17 +22,15 @@ static class MigrateCommand
     const int NeedsReview = 2;
     static readonly JsonSerializerOptions _json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    internal static int Run(string[] arguments, TextWriter output, TextWriter error) => Run(arguments, output, error, WriteFile);
-
     /// <summary>
-    /// Runs the command, writing each migrated file with the given writer.
+    /// Runs the command, checking the scanned revision before replacing each changed file.
     /// </summary>
     /// <param name="arguments">The command-line arguments after <c>migrate</c>.</param>
     /// <param name="output">Where the report goes.</param>
     /// <param name="error">Where errors go.</param>
-    /// <param name="writeFile">Writes a migrated text to a file, keeping the file's encoding.</param>
+    /// <param name="beforeWrite">An optional hook before each source write.</param>
     /// <returns>The exit code.</returns>
-    internal static int Run(string[] arguments, TextWriter output, TextWriter error, Action<string, string> writeFile)
+    internal static int Run(string[] arguments, TextWriter output, TextWriter error, Action<string>? beforeWrite = null)
     {
         if (!TryRead(arguments, error, out var options))
         {
@@ -59,20 +57,15 @@ static class MigrateCommand
 
         try
         {
-            var report = migrator.MigratePath(options.Target, plan);
+            var (report, root, revisions) = migrator.MigratePathWithRevisions(options.Target, plan);
             if (report.Files.Count == 0)
             {
                 error.WriteLine($"No .play files found at '{options.Target}'.");
                 return Failure;
             }
 
-            var (written, failure) = options.DryRun ? ([], null) : Write(options.Target, report, writeFile);
+            var (written, failure) = options.DryRun ? ([], null) : Write(root, report, revisions, beforeWrite);
             Print(report, options, output);
-            if (options.Report is not null)
-            {
-                File.WriteAllText(options.Report, JsonSerializer.Serialize(McpMigration.Describe(report, includeSource: false, written), _json));
-            }
-
             if (failure is not null)
             {
                 // Say exactly what is on disk now, so the author knows which files to check or restore.
@@ -80,9 +73,14 @@ static class MigrateCommand
                 var left = report.Files.Where(file => file.Changed && file.Failure is null && !written.Contains(file.Path) && file.Path != failure.Value.Path).Select(file => file.Path).ToArray();
                 var rest = left.Length == 0 ? string.Empty : $" Not written: {string.Join(", ", left)}.";
                 error.WriteLine($"Could not write '{failure.Value.Path}': {failure.Value.Message} {done}{rest}");
-                return Failure;
             }
 
+            if (options.Report is not null)
+            {
+                File.WriteAllText(options.Report, JsonSerializer.Serialize(McpMigration.Describe(report, includeSource: false, written), _json));
+            }
+
+            if (failure is not null) return Failure;
             return report.Outcome switch
             {
                 MigrationOutcome.Failed => Failure,
@@ -112,15 +110,21 @@ static class MigrateCommand
     // A document that does not compile after the migration is still written, so the rest can be fixed by hand; a
     // document a step could not rewrite is left as it was.
     // Writing stops at the first file that cannot be written; the files before it are written and reported.
-    static (HashSet<string> Written, (string Path, string Message)? Failure) Write(string target, MigrationReport report, Action<string, string> writeFile)
+    static (HashSet<string> Written, (string Path, string Message)? Failure) Write(
+        string root,
+        MigrationReport report,
+        IReadOnlyDictionary<string, (byte[] Hash, Encoding Encoding)> revisions,
+        Action<string>? beforeWrite)
     {
-        var root = File.Exists(target) ? Path.GetDirectoryName(Path.GetFullPath(target))! : target;
         var written = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in report.Files.Where(file => file.Changed && file.Failure is null))
         {
             try
             {
-                writeFile(Path.Combine(root, file.Path), file.Migrated);
+                var path = Path.Combine(root, file.Path);
+                var (hash, encoding) = revisions[file.Path];
+                beforeWrite?.Invoke(path);
+                ArtifactFile.Replace(path, [.. encoding.GetPreamble(), .. encoding.GetBytes(file.Migrated)], hash);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -131,34 +135,6 @@ static class MigrateCommand
         }
 
         return (written, null);
-    }
-
-    // Keeps the encoding the file was read with - a byte order mark included - so only the migrated lines change. The
-    // text goes to a uniquely named file beside it first and then replaces it, so a failed write never leaves half a file.
-    static void WriteFile(string path, string text)
-    {
-        var encoding = EncodingOf(path);
-        ArtifactFile.Replace(path, [.. encoding.GetPreamble(), .. encoding.GetBytes(text)]);
-    }
-
-    static Encoding EncodingOf(string path)
-    {
-        Span<byte> start = stackalloc byte[4];
-        int read;
-        using (var stream = File.OpenRead(path))
-        {
-            read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
-        }
-
-        var bytes = start[..read];
-        return bytes switch
-        {
-            [0xEF, 0xBB, 0xBF, ..] => new UTF8Encoding(encoderShouldEmitUTF8Identifier: true),
-            [0xFF, 0xFE, 0x00, 0x00] => new UTF32Encoding(bigEndian: false, byteOrderMark: true),
-            [0xFF, 0xFE, ..] => new UnicodeEncoding(bigEndian: false, byteOrderMark: true),
-            [0xFE, 0xFF, ..] => new UnicodeEncoding(bigEndian: true, byteOrderMark: true),
-            _ => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
-        };
     }
 
     static void Print(MigrationReport report, Options options, TextWriter output)
@@ -185,8 +161,16 @@ static class MigrateCommand
 
             foreach (var diagnostic in file.Diagnostics)
             {
-                var severity = diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning";
-                output.WriteLine($"  {diagnostic.Location.Line}:{diagnostic.Location.Column} {severity} {diagnostic.Code}: {diagnostic.Message}");
+                PrintDiagnostic(output, diagnostic);
+            }
+        }
+
+        foreach (var diagnostics in report.Diagnostics.GroupBy(diagnostic => diagnostic.Location.Path, StringComparer.Ordinal))
+        {
+            output.WriteLine(diagnostics.Key ?? "Application");
+            foreach (var diagnostic in diagnostics)
+            {
+                PrintDiagnostic(output, diagnostic);
             }
         }
 
@@ -201,6 +185,12 @@ static class MigrateCommand
         {
             output.WriteLine("Exit code 2: review needed.");
         }
+    }
+
+    static void PrintDiagnostic(TextWriter output, Diagnostic diagnostic)
+    {
+        var severity = diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning";
+        output.WriteLine($"  {diagnostic.Location.Line}:{diagnostic.Location.Column} {severity} {diagnostic.Code}: {diagnostic.Message}");
     }
 
     static bool TryRead(string[] arguments, TextWriter error, out Options options)

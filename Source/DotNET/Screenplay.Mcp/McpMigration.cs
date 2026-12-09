@@ -61,40 +61,32 @@ static class McpMigration
     /// <param name="includeSource">Whether to include each changed document's migrated text.</param>
     /// <param name="written">The paths that were written, when the caller wrote any.</param>
     /// <returns>The report, ready to serialize.</returns>
-    internal static object Describe(MigrationReport report, bool includeSource, IReadOnlySet<string>? written = null) => new
+    internal static object Describe(MigrationReport report, bool includeSource, IReadOnlySet<string>? written = null)
     {
-        summary = Summary(report),
-        from = report.Plan.From.Major,
-        to = report.Plan.To.Major,
-        steps = report.Plan.Steps.Select(step => new { from = step.From.Major, to = step.To.Major, name = step.Name.Value }).ToArray(),
-        outcome = Outcome(report.Outcome),
-        files = report.Files.Select(file => new
+        var description = new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            path = file.Path,
-            outcome = Outcome(file.Outcome),
-            changed = file.Changed,
-            written = written?.Contains(file.Path) ?? false,
-            failure = file.Failure,
-            changes = file.Changes.Select(change => new
+            ["summary"] = Summary(report),
+            ["from"] = report.Plan.From.Major,
+            ["to"] = report.Plan.To.Major,
+            ["steps"] = report.Plan.Steps.Select(step => new { from = step.From.Major, to = step.To.Major, name = step.Name.Value }).ToArray(),
+            ["outcome"] = Outcome(report.Outcome),
+            ["files"] = report.Files.Select(file => DescribeFile(file, includeSource, written)).ToArray()
+        };
+        if (report.Diagnostics.Count > 0)
+        {
+            description["diagnostics"] = report.Diagnostics.Select(diagnostic => new
             {
-                step = change.Step.Value,
-                line = change.Change.Location.Line,
-                column = change.Change.Location.Column,
-                before = change.Change.Before,
-                after = change.Change.After
-            }).ToArray(),
-            reviews = file.Reviews.Select(review => new { line = review.Location.Line, column = review.Location.Column, message = review.Message }).ToArray(),
-            diagnostics = file.Diagnostics.Select(diagnostic => new
-            {
+                path = diagnostic.Location.Path,
                 code = diagnostic.Code,
-                severity = diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning",
+                severity = Severity(diagnostic),
                 line = diagnostic.Location.Line,
                 column = diagnostic.Location.Column,
                 message = diagnostic.Message
-            }).ToArray(),
-            source = includeSource && file.Changed ? file.Migrated : null
-        }).ToArray()
-    };
+            }).ToArray();
+        }
+
+        return description;
+    }
 
     /// <summary>
     /// Summarizes a migration in one line - files rewritten, needing review and refused.
@@ -106,8 +98,39 @@ static class McpMigration
         var rewritten = report.Files.Count(file => file.Changed && file.Failure is null);
         var review = report.Files.Count(file => file.Outcome == MigrationOutcome.NeedsReview);
         var refused = report.Files.Count(file => file.Outcome == MigrationOutcome.Failed);
-        return $"{rewritten} file{(rewritten == 1 ? string.Empty : "s")} rewritten · {review} need{(review == 1 ? "s" : string.Empty)} review · {refused} refused";
+        var errors = report.Diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var application = errors == 0 ? string.Empty : $" · {errors} error{(errors == 1 ? string.Empty : "s")} outside the migrated files";
+        return $"{rewritten} file{(rewritten == 1 ? string.Empty : "s")} rewritten · {review} need{(review == 1 ? "s" : string.Empty)} review · {refused} refused{application}";
     }
+
+    static object DescribeFile(FileMigration file, bool includeSource, IReadOnlySet<string>? written) => new
+    {
+        path = file.Path,
+        outcome = Outcome(file.Outcome),
+        changed = file.Changed,
+        written = written?.Contains(file.Path) ?? false,
+        failure = file.Failure,
+        changes = file.Changes.Select(change => new
+        {
+            step = change.Step.Value,
+            line = change.Change.Location.Line,
+            column = change.Change.Location.Column,
+            before = change.Change.Before,
+            after = change.Change.After
+        }).ToArray(),
+        reviews = file.Reviews.Select(review => new { line = review.Location.Line, column = review.Location.Column, message = review.Message }).ToArray(),
+        diagnostics = file.Diagnostics.Select(diagnostic => new
+        {
+            code = diagnostic.Code,
+            severity = Severity(diagnostic),
+            line = diagnostic.Location.Line,
+            column = diagnostic.Location.Column,
+            message = diagnostic.Message
+        }).ToArray(),
+        source = includeSource && file.Changed ? file.Migrated : null
+    };
+
+    static string Severity(Diagnostic diagnostic) => diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning";
 
     static string Outcome(MigrationOutcome outcome) => outcome switch
     {

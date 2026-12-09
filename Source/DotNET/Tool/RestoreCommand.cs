@@ -101,6 +101,18 @@ static class RestoreCommand
         }
 
         var references = syntax.Systems.Where(system => system.Extension is not null).Select(system => system.Extension!).ToArray();
+        var conflicts = ExtensionRestorer.ValidateRanges(references);
+        if (conflicts.Count > 0)
+        {
+            foreach (var conflict in conflicts)
+            {
+                var location = conflict.Location;
+                error.WriteLine($"{location.Path}:{location.Line}:{location.Column}: {conflict.Code}: {conflict.Message}");
+            }
+
+            return 1;
+        }
+
         var lockPath = Path.Combine(root, ExtensionLock.FileName);
         var current = ExtensionLock.Empty;
         if (File.Exists(lockPath))
@@ -115,7 +127,10 @@ static class RestoreCommand
             current = read.Value;
         }
 
-        var missing = references.Where(reference => current.Find(reference.Reference)?.Range != ExtensionLock.RangeOf(reference)).DistinctBy(reference => reference.Reference).ToArray();
+        var missing = references
+            .Where(reference => current.Find(reference.Reference)?.Range != ExtensionLock.RangeOf(reference))
+            .DistinctBy(reference => (reference.Reference, ExtensionLock.RangeOf(reference)))
+            .ToArray();
         if (locked && missing.Length > 0)
         {
             foreach (var reference in missing) error.WriteLine($"{DiagnosticCodes.ExtensionNotLocked}: '{reference.Reference}' is not pinned for version '{ExtensionLock.RangeOf(reference)}' in {ExtensionLock.FileName}.");

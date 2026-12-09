@@ -450,6 +450,11 @@ Do not parse the file's JSON yourself.
 
 `screenplay restore [<folder>] [--locked] [--update] [--source <directory>] [--vendor]` pins the extensions a model's systems reference in [`screenplay.lock`](extension-contracts.md#the-lock) and restores their contracts into the cache. Without a flag it resolves the references the lock does not pin yet and restores everything the lock pins. `--update` re-resolves every reference to the newest release in its range. `--locked` is for CI: it never resolves a range and exits 1 on a reference the lock does not pin. `--source` names a directory of packages laid out `<full reference>/<version>/contract.play`, or set `SCREENPLAY_EXTENSION_SOURCE`; OCI and npm sources come from Stage and the Cratis CLI. `screenplay.lock` is replaced the same way. `--vendor` also copies the restored contracts into the model's `extensions` folder so they can be committed. Exit codes: 0 restored, 1 a reference could not be resolved or restored or the model has syntax errors (a hidden reference would otherwise be dropped from the lock, so the lock is left untouched), 2 could not run.
 
+All declarations of the same extension reference must use the same range because the lock records one range
+per reference. Quoting the range does not change it, and omitting it means `latest`. Different ranges conflict
+even if a release satisfies both. Restore reports each conflicting declaration and exits `1` before resolving
+packages or changing the lock, cache, or vendored contracts. This also applies to `--locked` and `--update`.
+
 Every other command that compiles a model is strict about extensions: a reference missing from the lock, or whose contract is not restored, is an error (`PLAY1107`, `PLAY1108`). `screenplay mcp` restores unresolved references on opening a model root and reports them as warnings until it has.
 
 ## Migrate files written for an earlier version

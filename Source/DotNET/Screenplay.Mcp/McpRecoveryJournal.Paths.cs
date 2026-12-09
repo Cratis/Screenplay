@@ -17,6 +17,7 @@ internal sealed partial class McpRecoveryJournal
             new McpManagedFiles(root).PathFor(McpState.FileName),
             new McpManagedFiles(root).PathFor(FileName),
             OperationPath(root, operationId, "stage"),
+            McpManagedFiles.StageScratch(OperationPath(root, operationId, "stage"), operationId),
             OperationPath(root, operationId, "backup"),
             OperationPath(root, operationId, "journal"),
             OperationPath(root, operationId, "state-rollback")
@@ -50,7 +51,9 @@ internal sealed partial class McpRecoveryJournal
                     yield return parent;
                 }
 
-                yield return Artifact(root, entry.After, operationId, "stage");
+                var stage = Artifact(root, entry.After, operationId, "stage");
+                yield return stage;
+                yield return McpManagedFiles.StageScratch(stage, operationId);
             }
         }
     }
@@ -60,6 +63,11 @@ internal sealed partial class McpRecoveryJournal
 
     internal static string RestorePath(McpRoot root, string operationId, int index) =>
         new McpManagedFiles(root).PathFor($"{operationId}-{index}.rollback");
+
+    internal IEnumerable<string> StageScratchFiles() => Changes.Select(change => change.Stage).OfType<string>()
+        .Append(StateStage)
+        .Select(stage => McpManagedFiles.StageScratch(stage, Record.OperationId))
+        .Distinct(StringComparer.Ordinal);
 
     internal string RestoreStage(int index) => RestorePath(_root, Record.OperationId, index);
 

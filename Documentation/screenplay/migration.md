@@ -50,8 +50,10 @@ A file does not say which version it was written for, so `--from` is required. M
 
 A rewritten file keeps its encoding, a byte order mark included, and its line endings, so the diff shows only the
 lines the migration changed. Each file is written beside itself first and then replaces the original, so a failed
-write never leaves half a file. If a file cannot be written, the command stops there, exits `1` and says which files it
-had already written and which it did not write.
+write never leaves half a file. Before replacing a source, the command checks that its bytes still match what it
+read, including the byte order mark. If the source changed or the replacement fails, the command stops there, exits
+`1` and says which files it had already written and which it did not write. A dedented comment inside a slot or
+region does not end the block; a new outlet goes after the block's last child.
 
 Run it on a clean working tree and read the diff before committing, as with any generated change.
 
@@ -66,7 +68,16 @@ comments, blank lines, alignment and the comment at the end of a rewritten line.
 When the steps have run, the current compiler compiles the result and reports any errors and warnings with the file
 and line, so you see straight away what still needs attention. It reports what a normal compile reports, the checks
 that are on by default included - such as `PLAY0533` for a State Change command nothing issues. A warning is reported
-but does not make a file need review; an error does.
+but does not make a file need review; an error does. Errors in the surrounding application also make a single-file
+migration exit `2`, without adding any file to the migration. The CLI prints these diagnostics separately. In the
+JSON report, `files` contains only the selected files. An optional top-level `diagnostics` array contains diagnostics
+from unselected files (`path` is root-relative) and application diagnostics without a source file (`path` is `null`).
+The array is omitted when empty; errors in it make the overall `outcome` `needsReview` unless the migration failed.
+
+When a legacy toolbar slot holds both buttons and unsupported content, the migration moves the buttons to an
+outlet and leaves the unsupported content for review. Rerunning the migration reports those leftovers without
+adding an outlet. If buttons remain to move and the named outlet already exists, the migration adds them to it
+only if the declarations are compatible and the item IDs do not conflict; otherwise it leaves the buttons for review.
 
 Steps chain by version. Migrating from 5 to 7 would run the 5 → 6 step, then the 6 → 7 step, each reading the output
 of the one before. The runner refuses a gap (no step leaves a version on the way) and an overlap (two steps cover the

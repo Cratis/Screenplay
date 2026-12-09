@@ -278,7 +278,7 @@ Ambiguous route/property syntax remains blocking; readiness never selects a rout
 | `search-declarations` | Optional `name`, `match`: exact/prefix/contains, kind/scope/document | Compact scoped search |
 | `declaration-details` | `address`, `kind`; optional `view` | Summary (including `description` and `documentation` wherever supported) or paged properties, occurrences, commands, specifications, produces, enum values, module/feature dependencies; explicit syntax view |
 | `processing-record` | Optional `controllerName`, `controllerContact`, `offset`, `limit`, `expectedSourceRevision` | Paged declaration-derived controller inventory; not legal advice |
-| `migrate` | Required `from` version; optional `to` (defaults to the compiler's version) and root-relative `document` | Read-only [migration](../migration.md) report: per-file outcome, changes, reviews and remaining diagnostics; with `document`, its migrated source. Nothing is written |
+| `migrate` | Required `from` version; optional `to` (defaults to the compiler's version) and root-relative `document` | Read-only [migration](../migration.md) report: selected files with their changes, outcomes, reviews and remaining diagnostics. An optional top-level `diagnostics` array reports application and unselected-file diagnostics; errors affect the overall `outcome`. With `document`, the report includes its migrated source when changed. Nothing is written |
 | `find-references` | `address`, `kind` (including `Property`) | Paged resolved incoming references, ambiguities and incomplete property links, with owners/roles |
 | `dependencies` | `address`, `kind` (including `Property`), direction incoming/outgoing; optional descendants/document | Direct indexed dependencies and resolution candidates; property outgoing follows mapping counterparts |
 | `dependency-graph` | Optional view, from/to levels, scope, direction, kinds, includeTestOnly, evidenceLimit | Inferred slice/container/context edges, ordering cycles, story-order suggestions, unresolved references or checked dependency declarations |
@@ -1619,6 +1619,11 @@ Open/proposal/apply responses are compact. `read-proposal` exposes paged changed
 paths/identities, exact before/after bytes, authoring diagnostics, executable
 diagnostics and `dropped-comments`, every comment a changed document loses. `workspace-state` also exposes proposed identity-state bytes.
 
+A proposal is rejected as `PortablePathCollision` when a source path would be
+both a file and an ancestor directory, even if the paths differ in case or the
+proposal moves or removes the file. Staging and rollback require those paths to
+remain usable together.
+
 Apply accepts only a retained server proposal and checks revisions, source
 preimages, identity-state preimages and destination ownership. Stable assignments
 persist automatically in `.screenplay/identities.json`; keep it with the model.
@@ -1627,7 +1632,15 @@ restart does not require manual export to retain identities. Initialize instruct
 likewise distinguish `read-proposal` review and source acceptance from executable
 readiness before `apply`.
 
-A durable pending journal precedes source mutation. Interrupted or uncertain
+A pending journal precedes source mutation. On macOS and Linux, apply flushes
+its directory before changing source, and apply and rollback flush the changed
+directories before removing it. Windows flushes the journal file but not the
+directory entries. See [workspace recovery](recovery.md).
+
+Stage files are published only after
+writing and flushing an operation-owned scratch file. Rollback can discard
+incomplete scratch files; it still validates live files, published stages and
+backups against the journal. Interrupted or uncertain
 operations block normal editing; inspect status and explicitly request rollback.
 Recovery refuses unexpected external bytes and retains uncertain backups. This
 is not simultaneous crash-atomic visibility across files. See
@@ -1642,7 +1655,15 @@ When the bundled visualization is available and the client negotiates MCP Apps,
 resources/list, resources/templates/list and resources/read expose the visualization
 resources. Otherwise those methods return `-32601`.
 
-The server can request client roots during workspace discovery. HTTP, cancellation,
+The server can request client roots during workspace discovery. On a root list
+change, a workspace opened through discovery keeps its binding and proposals only
+if the same physical project directory is still offered and the model directory
+is unchanged. Missing directories match only at the same exact admitted path.
+An explicitly opened path is independent of the client's root list. A frame
+exceeding the transport limit closes the connection, including a frame received
+while waiting for a client roots response.
+
+HTTP, cancellation,
 progress and prompts are not implemented. Tools do not execute external realization
 code; proposals may read referenced attachments to pin their paths and byte hashes.
 

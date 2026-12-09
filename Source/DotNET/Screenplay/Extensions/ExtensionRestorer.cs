@@ -55,9 +55,13 @@ public class ExtensionRestorer(ExtensionCache cache, IExtensionPackageSource sou
     /// <returns>The new lock and any diagnostics.</returns>
     public (ExtensionLock Lock, IReadOnlyList<Diagnostic> Diagnostics) Resolve(IEnumerable<SystemExtensionSyntax> references, ExtensionLock extensionLock, bool updateAll = false)
     {
+        var declarations = references.ToArray();
+        var conflicts = ValidateRanges(declarations);
+        if (conflicts.Count > 0) return (extensionLock, conflicts);
+
         var diagnostics = new List<Diagnostic>();
         var result = extensionLock;
-        foreach (var reference in references.DistinctBy(item => item.Reference))
+        foreach (var reference in declarations.DistinctBy(item => (item.Reference, ExtensionLock.RangeOf(item))))
         {
             var range = ExtensionLock.RangeOf(reference);
             if (!updateAll && result.Find(reference.Reference) is { } existing && existing.Range == range) continue;
@@ -75,5 +79,27 @@ public class ExtensionRestorer(ExtensionCache cache, IExtensionPackageSource sou
         }
 
         return (result, diagnostics);
+    }
+
+    internal static IReadOnlyList<Diagnostic> ValidateRanges(IEnumerable<SystemExtensionSyntax> references)
+    {
+        var diagnostics = new List<Diagnostic>();
+        foreach (var requests in references.GroupBy(reference => reference.Reference, StringComparer.Ordinal))
+        {
+            // The lock pins one normalized range per reference, and locked restore requires it to match each declaration.
+            var ranges = requests.Select(ExtensionLock.RangeOf).Distinct(StringComparer.Ordinal).ToArray();
+            if (ranges.Length < 2) continue;
+
+            var listed = string.Join(", ", ranges.Select(range => $"'{range}'"));
+            foreach (var request in requests)
+            {
+                diagnostics.Add(Diagnostic.Error(
+                    DiagnosticCodes.ExtensionNotRestored,
+                    $"Extension '{requests.Key}' declares conflicting version ranges: {listed}. Use the same range in each declaration.",
+                    request.Location));
+            }
+        }
+
+        return diagnostics;
     }
 }

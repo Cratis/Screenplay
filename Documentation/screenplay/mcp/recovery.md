@@ -123,10 +123,22 @@ normal MCP apply.
 
 ## Interrupted application
 
-Before changing source, apply writes a durable journal: the recovery record in
-`pending.json`. It stages private copies, retains the original files, installs
-source and identity state, and verifies both. Only after verification can it
-discard the journal and backups.
+Apply flushes the recovery record to disk before publishing it as `pending.json`.
+On macOS and Linux it also flushes the marker directory before changing
+workspace files. If that flush fails, apply refuses to start and retains the
+visible marker for recovery. Apply and rollback flush the changed directories
+before removing the marker. If that step fails during rollback, the marker stays
+in place so recovery can be retried.
+
+Windows flushes the journal file but skips directory flushing because directory
+handles do not support it. The same power-loss ordering for directory entries
+is therefore not guaranteed on Windows.
+
+Apply writes and flushes private scratch files before publishing them as stages,
+retains the original files, installs source and identity state, and verifies both.
+Rollback may discard an incomplete scratch file belonging to the recorded
+operation; it still validates live files, published stages and backups before
+making changes.
 
 Journals carrying notes use envelope version `2`; source/identity-only journals
 continue to use version `1`. This server reads both, refuses a version-1 journal

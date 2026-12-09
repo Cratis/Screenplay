@@ -91,7 +91,7 @@ sealed class WorkspaceTransaction(ScreenplayWorkspace workspace)
         }
 
         var ordered = candidates.Values.OrderBy(document => document.Id.ToString(), StringComparer.Ordinal).ToImmutableArray();
-        var collision = WorkspaceTransactionOperations.PortablePathCollision(ordered);
+        var collision = WorkspaceTransactionOperations.PortablePathCollision(ordered, _workspace.Documents);
         if (collision is not null)
         {
             return WorkspaceTransactionOperations.Failure(collision);

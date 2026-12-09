@@ -33,6 +33,15 @@ describe('when reading a migration', () => {
     it('refuses an unknown outcome', async () => {
         await expect(readMigration(async () => migrationReport({ outcome: 'maybe' }), 'shell.play', '5')).rejects.toThrow("Unknown migration outcome 'maybe'");
     });
+    it('uses the report outcome and shows diagnostics outside the selected file', async () => {
+        const migration = await readMigration(async () => ({
+            ...migrationReport(),
+            outcome: 'needsReview',
+            diagnostics: [{ path: 'other.play', code: 'PLAY0026', severity: 'error', line: 5, column: 5, message: 'Unexpected block' }],
+        }), 'shell.play', '5');
+        expect(migration.outcome).toBe('needsReview');
+        expect(describeMigration('shell.play', migration).some(line => line.includes('other.play:5') && line.includes('PLAY0026'))).toBe(true);
+    });
     it('describes each change, review and diagnostic on a line of its own', async () => {
         const migration = await readMigration(async () => migrationReport({
             reviews: [{ line: 9, column: 9, message: 'look here' }],

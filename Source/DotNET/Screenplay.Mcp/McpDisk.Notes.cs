@@ -7,9 +7,9 @@ namespace Cratis.Screenplay.Mcp;
 
 internal sealed partial class McpDisk
 {
-    static void StageNotes(McpRecoveryJournal journal)
+    void StageNotes(McpRecoveryJournal journal)
     {
-        if (journal.Record.Notes is { } notes) McpManagedFiles.WritePrivate(journal.NotesStage, notes.After);
+        if (journal.Record.Notes is { } notes) WriteStage(journal, journal.NotesStage, notes.After);
     }
 
     void InstallNotes(McpManagedFiles files, McpRecoveryJournal journal)

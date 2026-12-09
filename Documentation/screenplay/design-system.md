@@ -164,6 +164,53 @@ A component names the parts it is made of and the variants it comes in. The list
 
 Inside a variant, a `state` overrides some of its parts. The states are `default`, `hover`, `focus`, `active`, `disabled` and `selected`. The variant's own parts are the `default` state; a state names only what changes and every other part keeps the variant's token.
 
+## The page canvas
+
+The page canvas is the area around and below the root template that fills the viewport. The renderer paints it with the `default` variant of the design system's component named `Shell`: its `background` part is the canvas colour, `text` the body text colour and `font` the interface font, all resolved in the profile's mode (`color scheme`).
+
+This holds for every kind of root template the profile names: an own `layout`, an own application-scope `screen template` and a blueprint template. An own root template does not paint the page itself, and it does not need to.
+
+```screenplay
+design system PageDesign
+  modes light, dark
+  default theme Plain
+
+  tokens
+    color
+      surface "page background"
+      text    "body text"
+
+  components
+    Shell
+      parts background, text
+      variant default
+        background = color.surface
+        text       = color.text
+
+theme Plain
+  implements PageDesign
+
+  palette
+    white = "#FFFFFF"
+    ink   = "#111827"
+
+  light
+    color.surface = palette.white
+    color.text    = palette.ink
+
+  dark
+    color.surface = palette.ink
+    color.text    = palette.white
+
+ui profile Storefront
+  appearance
+    color scheme dark
+```
+
+With `color scheme dark`, the canvas takes the theme's dark values: `color.surface` for the background and `color.text` for the text.
+
+A design system that declares no `Shell` leaves the canvas to the theme package's ground for the scheme, light or dark. The compiler raises no diagnostic for it.
+
 ## Words
 
 `words` records how the product speaks. `voice` holds the tone of its text; `naming` holds the terms the product uses instead of the model's own names, such as showing "Client" where the model says `customer`. Each is a set of `<key> = "<text>"` lines, and each section appears once. Words travel with the design system, so every theme speaks the same way.
@@ -234,4 +281,4 @@ A host that draws the application, such as Stage, Scene or Direct, reads the res
 
 ## Out of scope
 
-This version has one design system per application, no theme inheritance, no per-module design systems, and no generation of CSS or component-package mappings. Those belong to the tools that render a design.
+This version has one design system per application, no theme inheritance, no per-module design systems, and no generation of CSS or component-package mappings. Those belong to the tools that render a design. Component names other than `Shell` are linked by the rendering package, which this version does not check.

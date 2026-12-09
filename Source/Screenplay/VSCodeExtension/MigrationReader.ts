@@ -10,6 +10,8 @@ export type MigrationOutcome = 'migrated' | 'needsReview' | 'failed';
 export interface MigrationNote {
     readonly line: number;
     readonly message: string;
+    /** Omitted for the selected document; null for an application diagnostic without a source file. */
+    readonly path?: string | null;
 }
 
 /** What the C# `migrate` tool did to one document. */
@@ -43,11 +45,17 @@ export async function readMigration(call: MigrationCall, document: string, from:
     const files = array(result.files).map(object);
     const file = files.find(candidate => text(candidate.path) === document);
     if (files.length !== 1 || !file) throw new RepairFailure('MalformedContract', `The migration did not report '${document}'.`);
-    const outcome = text(file.outcome);
+    const outcome = text(result.outcome);
     if (!outcomes.has(outcome)) throw new RepairFailure('MalformedContract', `Unknown migration outcome '${outcome}'.`);
     const notes = (value: unknown, describe: (item: Record<string, unknown>) => string): MigrationNote[] =>
         array(value).map(object).map(item => ({ line: integer(item.line), message: describe(item) }));
     const steps = array(result.steps).map(object).map(step => `${integer(step.from)}→${integer(step.to)} ${text(step.name)}`);
+    const diagnosticMessage = (item: Record<string, unknown>): string => `${text(item.severity)} ${text(item.code)}: ${text(item.message)}`;
+    const applicationDiagnostics = result.diagnostics === undefined ? [] : array(result.diagnostics).map(object).map(item => ({
+        path: item.path === null ? null : text(item.path),
+        line: integer(item.line),
+        message: diagnosticMessage(item),
+    }));
     return {
         outcome: outcome as MigrationOutcome,
         summary: text(result.summary),
@@ -56,7 +64,7 @@ export async function readMigration(call: MigrationCall, document: string, from:
         failure: typeof file.failure === 'string' ? file.failure : undefined,
         changes: notes(file.changes, item => `${text(item.before)} → ${text(item.after)}`),
         reviews: notes(file.reviews, item => text(item.message)),
-        diagnostics: notes(file.diagnostics, item => `${text(item.severity)} ${text(item.code)}: ${text(item.message)}`),
+        diagnostics: [...notes(file.diagnostics, diagnosticMessage), ...applicationDiagnostics],
     };
 }
 
@@ -71,7 +79,10 @@ export function describeMigration(document: string, migration: DocumentMigration
     if (migration.failure) lines.push(`  refused: ${migration.failure}`);
     lines.push(...migration.changes.map(note => `  ${note.line}: ${note.message}`));
     lines.push(...migration.reviews.map(note => `  ${note.line}: needs review: ${note.message}`));
-    lines.push(...migration.diagnostics.map(note => `  ${note.line}: ${note.message}`));
+    lines.push(...migration.diagnostics.map(note => {
+        const location = note.path === undefined ? note.line : `${note.path ?? 'Application'}:${note.line}`;
+        return `  ${location}: ${note.message}`;
+    }));
     lines.push(migration.summary);
     return lines;
 }

@@ -63,7 +63,7 @@ A package that supplies reusable templates is a blueprint. Reference one with `t
 
 ### Application shell and new screens
 
-`root template` selects the shell surrounding every screen's template chain. It can name a layout or an application-scope screen template from the document, or a blueprint template using `blueprint <Blueprint> <Name>`. An optional `version "<range>"` pin applies only to blueprint templates; using it on an own template produces `PLAY0788`.
+`root template` selects the shell surrounding every screen's template chain. It can name a layout or an application-scope screen template from the document, or a blueprint template using `blueprint <Blueprint> <Name>`. The page around the root template takes its colours from the design system's `Shell` component; see [The page canvas](design-system.md#the-page-canvas). An optional `version "<range>"` pin applies only to blueprint templates; using it on an own template produces `PLAY0788`.
 
 A profile can have one root template (`PLAY0798` for a duplicate). The template must exist (`PLAY0790`), be a layout or an application-scope screen template that fits no slot (`PLAY0794`), and provide a `content` slot (`PLAY0795`). A blueprint supplying the root must appear in the profile's `packages` (`PLAY0792`).
 
@@ -91,7 +91,7 @@ Use `appearance` for the shell-independent choice of color scheme. It is optiona
 
 | Appearance setting | Accepted values |
 | --- | --- |
-| `color scheme` | `light`, `dark` or `system`. With a [design system](design-system.md), it selects the mode of that name; when the scheme is not one of the design system's modes, the first mode is used. |
+| `color scheme` | `light`, `dark` or `system`. With a [design system](design-system.md), it selects the mode of that name, including for the page canvas; when the scheme is not one of the design system's modes, the first mode is used. |
 
 Identity and appearance values outside Scene's rules produce `PLAY0797`.
 
