@@ -31,7 +31,12 @@ export function parseProjectionExpression(text: string, location: SourceLocation
                 context.error(DiagnosticCodes.UnterminatedInterpolation, 'Unterminated ${...} interpolation in template expression', location);
                 return { kind: 'TemplateExpressionSyntax', parts, location };
             }
-            parts.push({ kind: 'TemplateInterpolationSyntax', expression: parseProjectionExpression(inner.substring(index + 2, end), location, context), location });
+            const operand = inner.substring(index + 2, end);
+            if (inner[index - 1] === '\\' || operand.includes('${')) {
+                context.error(DiagnosticCodes.LiteralTemplateInterpolationOpener, "A template cannot contain a literal '${' or escape a hole with a backslash. Use a plain string or read the literal text from a source property.", location);
+                return { kind: 'TemplateExpressionSyntax', parts, location };
+            }
+            parts.push({ kind: 'TemplateInterpolationSyntax', expression: parseProjectionExpression(operand, location, context), location });
             index = end;
             start = end + 1;
         }

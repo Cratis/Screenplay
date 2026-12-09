@@ -14,31 +14,17 @@ internal sealed partial class SemanticScopedProjection
             return string.Empty;
         }
 
-        return FormatTemplateValue(Evaluate(part, fact, readsOccurrence: true), part, fact);
+        return FormatTemplateValue(Evaluate(part, fact, readsOccurrence: false), part, fact);
     }
 
     string FormatTemplateValue(SemanticValue? value, SemanticProjectionValue part, SemanticFact fact) => value switch
     {
-        SemanticTextValue text => FormatTemplateText(text.Value, part, fact),
+        SemanticTextValue text => text.Value,
         SemanticBooleanValue boolean => boolean.Value ? "true" : "false",
         SemanticNumberValue number => number.Value.ToString(CultureInfo.InvariantCulture),
         SemanticNullValue when part is SemanticProjectionEventProperty property => MissingTemplateText(property, fact),
         _ => string.Empty
     };
-
-    string FormatTemplateText(string text, SemanticProjectionValue part, SemanticFact fact)
-    {
-        if (part is SemanticProjectionEventContextValue context &&
-            string.Equals(context.Path, "occurred", StringComparison.Ordinal) && fact.Occurred is { } occurred)
-        {
-            return occurred.ToString("O", CultureInfo.InvariantCulture);
-        }
-
-        return part is SemanticProjectionEventProperty property && Primitive(TemplatePropertyType(property, fact)) == SemanticPrimitiveType.DateTime &&
-            DateTimeOffset.TryParseExact(text, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var timestamp)
-            ? timestamp.ToString("O", CultureInfo.InvariantCulture)
-            : text;
-    }
 
     string MissingTemplateText(SemanticProjectionEventProperty property, SemanticFact fact)
     {

@@ -74,7 +74,7 @@ static class SemanticScopedProjectionIssues
             yield return new(
                 projection.Id,
                 SemanticPlanIssueKind.UnsupportedEventContext,
-                "Event context is supported only for event source identity, occurred and causedBy subject, name and userName property assignments in from, every and children scopes; occurred and causedBy are unsupported in keys, joins, arithmetic, every mappings with joins and nested objects. Templates can read occurrence time and those three causedBy members from their source event.");
+                "Event context is supported only for event source identity, occurred and causedBy subject, name and userName property assignments in from, every and children scopes; occurred and causedBy are unsupported in keys, joins, arithmetic, every mappings with joins and nested objects. Templates can read those three causedBy members from their source event.");
         }
 
         foreach (var issue in scope.Children.SelectMany(_ => Walk(projection, _.Scope, nested, true)).Concat(scope.Nested.SelectMany(_ => Walk(projection, _.Scope, true, hasParent))))
@@ -90,7 +90,7 @@ static class SemanticScopedProjectionIssues
             mapping.Source is SemanticProjectionEventContextValue context && (string.Equals(context.Path, "occurred", StringComparison.Ordinal) || SemanticScopedProjection.IsCausedByPath(context.Path)) && mapping.Factor is null));
 
     static bool UnsupportedTemplateContext(SemanticProjectionValue? value) =>
-        value is SemanticProjectionEventContextValue { Path: not ("occurred" or "eventSourceId") } context &&
+        value is SemanticProjectionEventContextValue { Path: not "eventSourceId" } context &&
             !SemanticScopedProjection.IsCausedByPath(context.Path);
 
     static bool UsesEventContext(SemanticProjectionKey? key) => key switch

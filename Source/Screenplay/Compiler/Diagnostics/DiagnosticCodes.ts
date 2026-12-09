@@ -822,4 +822,5 @@ export const DiagnosticCodes = {
     ProjectionTemplateInGraphMapping: 'PLAY1204', // C# only: the executable model binder reports it.
     ProjectionTemplateInEveryBlock: 'PLAY1205', // C# only: the executable model binder reports it.
     ProjectionTemplatePartNotAdmitted: 'PLAY1206', // C# only: the executable model binder reports it.
+    LiteralTemplateInterpolationOpener: 'PLAY1207',
 } as const;

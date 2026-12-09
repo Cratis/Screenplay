@@ -17,6 +17,20 @@ internal static partial class SemanticModelValidator
 
     private sealed partial class ValidationContext
     {
+        static char? ValidateTemplatePartBoundary(SemanticProjectionTemplatePart part, char? previousTextEnd)
+        {
+            if (part.Text is { } text)
+            {
+                if (previousTextEnd == '$' && text.StartsWith('{'))
+                    throw new InvalidSemanticContract("Adjacent template text parts cannot form an interpolation opener.");
+                return text.Length == 0 ? previousTextEnd : text[^1];
+            }
+
+            if (previousTextEnd == '\\')
+                throw new InvalidSemanticContract("A template hole cannot follow a backslash.");
+            return null;
+        }
+
         void ValidateProjectionTemplate(SemanticProjectionTemplate template, SemanticTypeReference target, Dictionary<SemanticId, SemanticProperty>? sources)
         {
             if (!_semanticVersion.IsAtLeast(SemanticVersion.V68) || template.Kind != SemanticProjectionValueKind.Template)
@@ -25,22 +39,24 @@ internal static partial class SemanticModelValidator
                 throw new InvalidSemanticContract("A projection template assigns scalar text from a single event contract.");
             RequireObjects(template.Parts, nameof(template.Parts), "projection template part");
             if (template.Parts.IsEmpty) throw new InvalidSemanticContract("A projection template needs at least one part.");
+            char? previousTextEnd = null;
             foreach (var part in template.Parts)
             {
                 ValidateProjectionTemplatePart(part, sources);
+                previousTextEnd = ValidateTemplatePartBoundary(part, previousTextEnd);
             }
         }
 
         void ValidateProjectionTemplatePart(SemanticProjectionTemplatePart part, Dictionary<SemanticId, SemanticProperty> sources)
         {
-            if (part is { Text: { } text, Value: null } && !text.Contains('`')) return;
+            if (part is { Text: { } text, Value: null } && ProjectionTemplateAdmission.AdmitsText(text)) return;
             if (part is { Text: null, Value: SemanticProjectionEventProperty or SemanticProjectionEventContextValue or SemanticProjectionEventSourceIdentity })
             {
                 var type = ResolveProjectionValue(part.Value, sources, out var untyped);
-                if (untyped || (type is { IsCollection: false } && UnderlyingPrimitive(type) != SemanticPrimitiveType.Unknown)) return;
+                if (untyped || (type is { IsCollection: false } && ProjectionTemplateAdmission.AdmitsPrimitive(UnderlyingPrimitive(type)))) return;
             }
 
-            throw new InvalidSemanticContract("A projection template part is either text without backticks or a scalar event value.");
+            throw new InvalidSemanticContract("A projection template part must be literal text without backticks or interpolation openers, or an admitted scalar event or context value other than a date-time.");
         }
     }
 }

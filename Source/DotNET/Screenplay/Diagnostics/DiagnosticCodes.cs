@@ -4858,4 +4858,7 @@ public static class DiagnosticCodes
     /// <summary>A projection template part is not an admitted scalar event value or literal text.</summary>
     [DiagnosticArgumentDefinitions("subject:declaration?;The projection that contains the template.", AttachedByBinder = true)]
     public const string ProjectionTemplatePartNotAdmitted = "PLAY1206";
+
+    /// <summary>A template contains a literal interpolation opener or an attempted backslash escape for a hole.</summary>
+    public const string LiteralTemplateInterpolationOpener = "PLAY1207";
 }

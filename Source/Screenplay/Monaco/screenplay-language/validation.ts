@@ -224,7 +224,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.ScreenDataFilterUnknown, DiagnosticCodes.ScreenDataFilterValueMismatch, DiagnosticCodes.ScreenDataFilterRepeated,
         DiagnosticCodes.QueryFilterTargetsChildCollection, DiagnosticCodes.MatchingFilterMembershipUnsupported, DiagnosticCodes.TableSearchFilterUnknown,
         DiagnosticCodes.ProjectionTemplateTargetNotText, DiagnosticCodes.ProjectionTemplateInKey, DiagnosticCodes.ProjectionTemplateInGraphMapping,
-        DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted,
+        DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, DiagnosticCodes.LiteralTemplateInterpolationOpener,
     ]);
     const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();

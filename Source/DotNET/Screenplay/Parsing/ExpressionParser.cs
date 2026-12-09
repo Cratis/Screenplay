@@ -403,7 +403,14 @@ internal static partial class ExpressionParser
                     return new(parts, location);
                 }
 
-                var expression = ParseProjectionExpression(context, inner[(i + 2)..end], location);
+                var operand = inner[(i + 2)..end];
+                if ((i > 0 && inner[i - 1] == '\\') || operand.Contains("${", StringComparison.Ordinal))
+                {
+                    context.Error(DiagnosticCodes.LiteralTemplateInterpolationOpener, "A template cannot contain a literal '${' or escape a hole with a backslash. Use a plain string or read the literal text from a source property.", location);
+                    return new(parts, location);
+                }
+
+                var expression = ParseProjectionExpression(context, operand, location);
                 parts.Add(new TemplateInterpolationSyntax(expression, location));
                 i = end;
                 textStart = end + 1;

@@ -188,6 +188,7 @@ export const diagnosticCodes = {
     projectionTemplateInGraphMapping: 'PLAY1204',
     projectionTemplateInEveryBlock: 'PLAY1205',
     projectionTemplatePartNotAdmitted: 'PLAY1206',
+    literalTemplateInterpolationOpener: 'PLAY1207',
     localizedQueryToneLabelUnsupported: 'PLAY1186',
     conflictingScreenDataBinding: 'PLAY0530',
     screenDataQueryMismatch: 'PLAY0531',

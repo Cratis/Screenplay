@@ -18,7 +18,7 @@ public sealed partial class SemanticModelBinder
             return context.Kind switch
             {
                 SemanticEventContextScalarKind.EventSource => SemanticProjectionValue.EventSourceIdentity,
-                SemanticEventContextScalarKind.Scalar => SemanticProjectionValue.EventContext(context.Path),
+                SemanticEventContextScalarKind.Scalar when ProjectionTemplateAdmission.AdmitsPrimitive(context.Primitive) => SemanticProjectionValue.EventContext(context.Path),
                 _ => null
             };
         }
@@ -47,14 +47,14 @@ public sealed partial class SemanticModelBinder
             {
                 switch (part)
                 {
-                    case TemplateTextSyntax text when !text.Text.Contains('`'):
+                    case TemplateTextSyntax text when ProjectionTemplateAdmission.AdmitsText(text.Text):
                         parts.Add(new(text.Text, null));
                         break;
                     case TemplateInterpolationSyntax interpolation when BindProjectionTemplatePart(interpolation.Expression, @event) is { } value:
                         parts.Add(new(null, value));
                         break;
                     default:
-                        Error(DiagnosticCodes.ProjectionTemplatePartNotAdmitted, "A projection template part must be text without backticks or read a scalar event property, '$eventSourceId', an admitted '$eventContext' path, or a '$causedBy' member. Store other derived values on the event.", part.Location);
+                        Error(DiagnosticCodes.ProjectionTemplatePartNotAdmitted, "A projection template part must be literal text without backticks or interpolation openers, or read an admitted scalar event or context value. Date-time values are not portable in templates; store the formatted text on the event.", part.Location);
                         return null;
                 }
             }
@@ -65,7 +65,7 @@ public sealed partial class SemanticModelBinder
         SemanticProjectionValue? BindProjectionTemplatePart(ExpressionSyntax expression, BoundEvent @event) => expression switch
         {
             PathExpressionSyntax path when ResolvePath(path.Path, @event.Properties) is { Property.Type: { IsCollection: false } type } resolved &&
-                TemplatePrimitive(type) != SemanticPrimitiveType.Unknown => SemanticProjectionValue.EventProperty(resolved.Path),
+                ProjectionTemplateAdmission.AdmitsPrimitive(TemplatePrimitive(type)) => SemanticProjectionValue.EventProperty(resolved.Path),
             EventSourceIdExpressionSyntax => SemanticProjectionValue.EventSourceIdentity,
             EventContextExpressionSyntax context => BindProjectionTemplateContext(context.Path),
             CausedByExpressionSyntax { Property: { } member } => BindProjectionTemplateContext($"causedBy.{member}"),
