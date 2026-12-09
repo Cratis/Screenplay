@@ -31,7 +31,8 @@ test('preserves the total runtime ceiling even when individual files fit', () =>
     assert.throws(() => checkRuntimeBudget([
         { path: 'dist/bundles/index.js', size: 500_000 },
         { path: 'dist/bundles/compiler/first.js', size: 500_000 },
-        { path: 'dist/bundles/compiler/second.js', size: 500_001 },
+        { path: 'dist/bundles/compiler/second.js', size: 400_000 },
+        { path: 'dist/bundles/compiler/third.js', size: 100_001 },
     ]), /Monaco runtime bundle budget exceeded: 1500001 bytes/);
 });
 
