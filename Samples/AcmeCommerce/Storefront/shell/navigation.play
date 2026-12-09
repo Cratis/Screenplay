@@ -1,7 +1,7 @@
 // ============================================================
 // Storefront: the application's navigation and logo
 //
-// A customer-facing shop: a light top navigation (the module also states its own topbar), the shopper's pages in the sidebar.
+// A customer-facing shop: a top navigation (the module also states its own topbar), the shopper's pages in the sidebar.
 // The logo is the SVG in assets/logos/storefront.svg, inlined as a data URI (tools/embed-logos.py regenerates the line): Studio and Stage take
 // a Screenplay document only, never a file beside it, and a data URI cannot 404.
 // ============================================================

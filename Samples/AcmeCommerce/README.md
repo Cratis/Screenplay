@@ -58,7 +58,7 @@ that has its own logo, theme and shell is its own application. The five share th
 
 | Domain | Application | Accent (theme palette) | Menu | Look |
 | --- | --- | --- | --- | --- |
-| Storefront | Acme Shop | `#C2410C` warm orange | horizontal, light | customer-facing: warm, spacious, round corners, serif |
+| Storefront | Acme Shop | `#C2410C` warm orange | horizontal, dark | customer-facing: warm, spacious, round corners, serif |
 | Catalog | Acme Catalog | `#4338CA` indigo | static sidebar, light | a calm back office |
 | Sales | Acme Sales | `#1D4ED8` blue | static sidebar, dark menu | a focused order desk, sharp corners |
 | Purchasing | Acme Purchasing | `#B45309` amber | slim rail with labels | dense buyer desk |

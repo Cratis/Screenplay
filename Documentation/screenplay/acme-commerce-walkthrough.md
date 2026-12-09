@@ -143,7 +143,7 @@ The modules also name why they handle personal data through a [`purpose`](purpos
 `OrderFulfilmentProcessing` in Sales and `SupplierRelations` in Purchasing.
 
 For the shared visual declarations, open `Shared/design-system.play`. It declares `AcmeDesign`, the one [design system](design-system.md)
-of the whole application: light and dark modes, the tokens and what each is for, the `Button` and `Card` components, Acme's words and a
+of the whole application: light and dark modes, the tokens and what each is for, the `Button`, `Card` and `Shell` components (`Shell` paints the page canvas), Acme's words and a
 contrast rule. It holds no values. Each domain supplies those in its own theme, in `<Domain>/shell/shell.play`.
 
 ## The public events (P1 to P12)
@@ -438,14 +438,14 @@ ui profile Storefront
 
 | Domain | Accent (theme palette) | Menu mode | Menu theme | Scheme |
 | --- | --- | --- | --- | --- |
-| Storefront | `#C2410C` | own shell | own shell | light |
+| Storefront | `#C2410C` | own shell | own shell | dark |
 | Catalog | `#4338CA` | `static` | light | light |
 | Sales | `#1D4ED8` | `static` | dark | light |
 | Purchasing | `#B45309` | `slimPlus` | light | light |
 | Warehouse | `#0F766E` | `compact` | dark | dark |
 
 The profile also carries `identity` and `appearance` declarations. For example, Storefront names the application "Acme Shop" and
-selects the light scheme, while its theme sets round corners (`radius.control`) and `source-serif-4` (`font.sans`). Read those alongside
+selects the dark scheme, while its theme sets round corners (`radius.control`) and `source-serif-4` (`font.sans`). Read those alongside
 `navigation.play`, where the topbar supplies its logo.
 
 ### Sample data
@@ -465,7 +465,7 @@ A module can inherit or replace the application's navigation:
 
 | Module | Statement | Effect |
 | --- | --- | --- |
-| `Shop` | `outlet topbar overrides` | the storefront has its own light topbar |
+| `Shop` | `outlet topbar overrides` | the storefront has its own topbar |
 | `Merchandising`, `Orders`, `Buying`, `Stock` | none | inherit the application's navigation |
 
 ### Toolbars
