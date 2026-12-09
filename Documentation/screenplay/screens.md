@@ -63,10 +63,17 @@ Screen `data ... via query ... by value` and `navigate ... by value` remain scal
 ## Bind the screen title to its data
 
 ```screenplay
-screen ProjectTasks
-  title "Project" from data ProjectView.name
-  data ProjectView via query GetProject by projectId
-  data TaskView[] via query ListTasks by projectId
+module Projects
+  feature Tasks
+    slice StateView ProjectTasks
+      readmodel ProjectView
+        projectId Uuid
+        name String
+      query GetProject => ProjectView
+        by projectId Uuid
+      screen ProjectTasks
+        title "Project" from data ProjectView.name
+        data ProjectView via query GetProject by projectId
 ```
 
 The heading and the breadcrumb use the returned project's `name`. `"Project"` (or a `$strings.<key>`) is required: it's the fallback until data loads, when there is no item or the value is empty, and wherever the screen is named without an item, such as in a navigation tree. Only the title used as the screen heading can bind, even if that title is in a section or template slot.
