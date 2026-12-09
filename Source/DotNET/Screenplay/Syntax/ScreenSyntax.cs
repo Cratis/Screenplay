@@ -196,7 +196,13 @@ public record ScreenSectionSyntax(string Name, IEnumerable<ScreenDirectiveSyntax
 /// </summary>
 /// <param name="Text">The title text.</param>
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
-public record ScreenTitleSyntax(string Text, SourceLocation Location) : ScreenDirectiveSyntax(Location);
+public record ScreenTitleSyntax(string Text, SourceLocation Location) : ScreenDirectiveSyntax(Location)
+{
+    /// <summary>
+    /// Gets the screen-owned data path that supplies the title in place of <see cref="Text"/>, when authored.
+    /// </summary>
+    public UiBindingSyntax? Binding { get; init; }
+}
 
 /// <summary>
 /// Represents a <c>show &lt;Screen&gt; by &lt;param&gt; from &lt;element&gt;.selection</c> directive in a template slot - the slot

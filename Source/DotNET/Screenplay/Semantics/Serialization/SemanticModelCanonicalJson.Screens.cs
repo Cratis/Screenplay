@@ -73,6 +73,14 @@ public static partial class SemanticModelCanonicalJson
         WriteId(writer, screen.Id);
         CanonicalJson.WriteString(writer, "name", screen.Name);
         CanonicalJson.WriteString(writer, "title", screen.Title);
+        if (screen.TitleFrom is { } title)
+        {
+            writer.WriteStartObject("titleFrom");
+            writer.WriteString("data", title.Data.ToString());
+            CanonicalJson.WriteString(writer, "property", title.Property);
+            writer.WriteEndObject();
+        }
+
         if (screen.Description is { } description) CanonicalJson.WriteString(writer, "description", description);
         if (screen.Scope is { } scope) CanonicalJson.WriteString(writer, "scope", scope);
         WriteArray(writer, "data", screen.Data, (output, data) => WriteScreenData(output, data, version));

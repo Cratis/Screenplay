@@ -24,7 +24,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
     readonly UiSceneReader _scene = new();
     readonly Dictionary<string, UiExtensionNeed> _extensions = new(StringComparer.Ordinal);
     ILookup<string, QuerySyntax?> _tableQueries = null!;
-    string? _title;
+    ScreenTitleSyntax? _title;
     string? _template;
 
     internal static IEnumerable<ScreenNeedSyntax> NeedsOf(ScreenSyntax screen) => ScreenAdoptionValidator.Needs(screen);
@@ -43,9 +43,10 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         foreach (var outlet in screen.Outlets) _scene.Outlet(outlet, Button);
         var data = _data.Select((entry, position) => entry with { Fields = FieldsOf(_dataTargets[position], entry.ReadModel) }).ToArray();
         var layout = new UiLayout([.. screen.Fits.Select(fit => fit.ToString().ToLowerInvariant())], regions) { Template = _template };
-        return new(screen.Name, slice, _title ?? screen.Name, data, _actions, _navigation, layout)
+        return new(screen.Name, slice, _title?.Text ?? screen.Name, data, _actions, _navigation, layout)
         {
             SliceId = index.SliceId(slice),
+            TitleFrom = TitleBinding(screen),
             Description = screen.Description,
             Scene = _scene.Build(),
             Extensions = _extensions.Count == 0 ? null : [.. _extensions.Values]
@@ -67,6 +68,15 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         _ => []
     };
 
+    UiScreenTitleBinding? TitleBinding(ScreenSyntax screen)
+    {
+        var binding = _title?.Binding;
+        if (binding is null || ScreenTitleBinding.Sources(screen, binding.Path) is not [var source]) return null;
+        var found = DataQuery(source);
+        var id = found is { } query ? index.Operation(query.Slice, query.Query.Name)?.Id.ToString() : null;
+        return new(id ?? found?.Query.Name ?? source.Query, ScreenTitleBinding.Property(source, binding.Path));
+    }
+
     List<UiRegion> Regions(IEnumerable<ScreenDirectiveSyntax> directives, bool top)
     {
         var regions = new List<UiRegion>();
@@ -83,7 +93,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         switch (directive)
         {
             case ScreenTitleSyntax title:
-                if (top) _title ??= title.Text;
+                if (top) _title ??= title;
                 return null;
             case ScreenDataSyntax data:
                 Data(data);

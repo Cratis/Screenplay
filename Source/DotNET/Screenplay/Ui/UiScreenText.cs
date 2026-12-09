@@ -10,13 +10,13 @@ namespace Cratis.Screenplay.Ui;
 /// </summary>
 static class UiScreenText
 {
-    internal static string? FirstTitle(IEnumerable<ScreenDirectiveSyntax> directives)
+    internal static ScreenTitleSyntax? FirstTitle(IEnumerable<ScreenDirectiveSyntax> directives)
     {
         foreach (var directive in directives)
         {
             var title = directive switch
             {
-                ScreenTitleSyntax found => found.Text,
+                ScreenTitleSyntax found => found,
                 ScreenTemplateReferenceSyntax template => template.Slots.Select(slot => FirstTitle(slot.Directives)).FirstOrDefault(text => text is not null),
                 ScreenSlotSyntax slot => FirstTitle(slot.Directives),
                 ScreenSectionSyntax section => FirstTitle(section.Directives),

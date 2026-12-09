@@ -10860,6 +10860,23 @@
                   "kind": "ScreenSyntax",
                   "directives": [
                     {
+                      "kind": "ScreenTitleSyntax",
+                      "binding": {
+                        "kind": "UiBindingSyntax",
+                        "bindingKind": "DataContext",
+                        "componentId": null,
+                        "componentPropertyPath": null,
+                        "expectedValueType": null,
+                        "literal": null,
+                        "mode": null,
+                        "nullBehavior": null,
+                        "path": "InvoiceDetailsReadModel.invoiceNumber",
+                        "query": null,
+                        "rawText": null
+                      },
+                      "text": "Invoice"
+                    },
+                    {
                       "kind": "ScreenDataSyntax",
                       "by": "invoiceId",
                       "query": "GetInvoice",

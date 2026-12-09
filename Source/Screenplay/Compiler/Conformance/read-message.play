@@ -1,0 +1,25 @@
+command reads protected
+
+module Accounts
+  feature Closing
+    slice StateChange CloseAccount
+      event AccountOpened
+        name String
+      event AccountClosed
+      command CloseAccount
+        id String identifier
+        reads Account message "No such account"
+        reads Owner as owner message $strings.accounts.missing
+        produces AccountClosed
+          for id
+    slice StateView Accounts
+      readmodel Account
+        id String key
+        name String
+      readmodel Owner
+        id String key
+      projection BuildAccount => Account
+        from AccountOpened
+          id = $eventSourceId
+          name = name
+        remove with AccountClosed

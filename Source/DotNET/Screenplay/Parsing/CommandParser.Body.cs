@@ -175,7 +175,7 @@ internal static partial class CommandParser
 
     static void ParseReadsDirective(ParserContext context, SourceLine line, CommandBodyState state)
     {
-        if (ReadsParser.Parse(context, line) is { } read)
+        if (ReadsParser.Parse(context, line, true) is { } read)
         {
             state.Reads.Add(read);
         }

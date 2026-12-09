@@ -290,6 +290,12 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>The language version that admits server-computed query tones.</summary>
     public static readonly LanguageVersion V63 = new(63, 0);
 
+    /// <summary>The language version that admits the refusal message of a protected command read.</summary>
+    public static readonly LanguageVersion V64 = new(64, 0);
+
+    /// <summary>The language version that admits a data-bound screen title.</summary>
+    public static readonly LanguageVersion V65 = new(65, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -602,6 +608,12 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>The semantic version that admits server-computed query tones.</summary>
     public static readonly SemanticVersion V63 = new(63, 0);
+
+    /// <summary>The semantic version that admits the refusal message of a protected command read.</summary>
+    public static readonly SemanticVersion V64 = new(64, 0);
+
+    /// <summary>The semantic version that admits a data-bound screen title.</summary>
+    public static readonly SemanticVersion V65 = new(65, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1422,7 +1434,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV63Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV65Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1435,7 +1447,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV63Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV65Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

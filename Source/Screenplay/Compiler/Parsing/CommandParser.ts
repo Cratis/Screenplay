@@ -246,10 +246,10 @@ function parseProducesDirective(context: ParserContext, child: SourceLine, state
 
 function parseOpaqueDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
     const keyword = firstWord(child.content);
-    const reference = keyword === 'reads' ? parseReads(context, child) : undefined;
+    const reference = keyword === 'reads' ? parseReads(context, child, true) : undefined;
     if (reference !== undefined) state.referenceReads.push(reference);
     if (keyword === 'concurrency' && state.concurrency === undefined) state.concurrency = captureConcurrency(context, child);
-    const read = /^reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([a-z_]\w*))?$/.exec(child.content);
+    const read = /^reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([a-z_]\w*))?(?:\s+message(?:\s.*)?)?$/.exec(child.content);
     if (read !== null) state.reads.push({ readModel: read[1], alias: read[2] ?? null });
     if (optionalReads.test(child.content)) {
         context.error(DiagnosticCodes.OptionalReadsNotSupported, 'Optional reads are not yet supported (see #308).', locationOf(child));

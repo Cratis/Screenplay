@@ -4,6 +4,7 @@
 using System.Text.RegularExpressions;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
+using Cratis.Screenplay.Text;
 
 namespace Cratis.Screenplay.Parsing;
 
@@ -17,8 +18,9 @@ internal static partial class ReadsParser
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to report diagnostics to.</param>
     /// <param name="line">The <see cref="SourceLine"/> holding the declaration.</param>
+    /// <param name="canRefuse">Whether the read belongs to a command, the only place a missing instance is refused with a message.</param>
     /// <returns>The parsed <see cref="ReadsSyntax"/>, or <c>null</c> when the line is malformed.</returns>
-    public static ReadsSyntax? Parse(ParserContext context, SourceLine line)
+    public static ReadsSyntax? Parse(ParserContext context, SourceLine line, bool canRefuse = false)
     {
         if (OptionalReadsRegex().IsMatch(line.Content))
         {
@@ -51,6 +53,7 @@ internal static partial class ReadsParser
         }
 
         var by = match.Groups[3];
+        var message = ParseMessage(context, line, match.Groups[4], canRefuse);
         var parts = new List<PropertyMappingSyntax>();
         var hasBlock = false;
         var directiveLocations = new Dictionary<string, SourceLocation>();
@@ -86,6 +89,7 @@ internal static partial class ReadsParser
         {
             Alias = alias.Success ? alias.Value : null,
             ByParts = parts,
+            Message = message,
             DirectiveLocations = directiveLocations
         };
     }
@@ -99,11 +103,39 @@ internal static partial class ReadsParser
         }
     }
 
+    static string? ParseMessage(ParserContext context, SourceLine line, Group clause, bool canRefuse)
+    {
+        if (!clause.Success) return null;
+        var written = clause.Value["message".Length..].Trim();
+        var text = MessageRegex().Match(written);
+        if (!text.Success || (text.Groups[1].Success && text.Groups[1].Value.Length == 0))
+        {
+            context.Error(
+                DiagnosticCodes.InvalidReadsMessage,
+                $"Invalid reads message '{written}' - expected 'message \"<text>\"' or 'message $strings.<key>'",
+                line.Location);
+            return null;
+        }
+
+        if (!canRefuse)
+        {
+            context.Error(
+                DiagnosticCodes.ReadsMessageWithoutRefusal,
+                "The message on a reads line is never shown: only a command read refuses a missing instance.",
+                line.Location);
+        }
+
+        return text.Groups[1].Success ? StringLiteral.Unescape(text.Groups[1].Value) : text.Groups[2].Value;
+    }
+
     [GeneratedRegex(@"^([a-z_]\w*)\s*=\s*(.+)$", RegexOptions.NonBacktracking)]
     private static partial Regex PartRegex();
 
-    [GeneratedRegex(@"^reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([a-z_]\w*))?$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([a-z_]\w*))?(?:\s+(message(?:\s.*)?))?$", RegexOptions.NonBacktracking)]
     private static partial Regex ReadsRegex();
+
+    [GeneratedRegex("^(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\S+))$", RegexOptions.NonBacktracking)]
+    private static partial Regex MessageRegex();
 
     [GeneratedRegex(@"^reads\s+[A-Z]\w*\s+optional(?:\s|$)", RegexOptions.NonBacktracking)]
     private static partial Regex OptionalReadsRegex();

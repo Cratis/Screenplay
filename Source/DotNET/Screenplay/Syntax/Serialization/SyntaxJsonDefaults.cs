@@ -28,7 +28,8 @@ internal static class SyntaxJsonDefaults
     static bool OmitAbsentReference(SyntaxNode node, string member, object? value) =>
         value is null && (node, member) is
             (ScreenActionSyntax or ScreenGuardedActionSyntax or ToolbarItemSyntax, "subject") or
-            (NavigationTargetSyntax, "screen");
+            (NavigationTargetSyntax, "screen") or
+            (ScreenTitleSyntax, "binding");
 
     // An application with no default locale writes no member, so every syntax that predates decision 0172 keeps its bytes.
     static bool OmitAbsentDefaultLocale(SyntaxNode node, string member, object? value) =>

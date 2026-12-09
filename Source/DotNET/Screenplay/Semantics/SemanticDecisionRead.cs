@@ -10,4 +10,11 @@ namespace Cratis.Screenplay.Semantics;
 /// <param name="ReadModel">The view identity.</param>
 /// <param name="Key">The required input property supplying the lookup key.</param>
 /// <param name="Presence">The required presence contract.</param>
-public sealed record SemanticDecisionRead(string Name, SemanticId ReadModel, SemanticId Key, SemanticDecisionReadPresence Presence);
+public sealed record SemanticDecisionRead(string Name, SemanticId ReadModel, SemanticId Key, SemanticDecisionReadPresence Presence)
+{
+    /// <summary>
+    /// Gets the authored refusal text, or the <c>$strings.&lt;key&gt;</c> reference, returned when no instance exists.
+    /// Absent means the generated <c>&lt;ReadModel&gt; does not exist.</c> text.
+    /// </summary>
+    public string? Message { get; init; }
+}

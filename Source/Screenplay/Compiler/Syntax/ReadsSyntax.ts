@@ -10,4 +10,5 @@ export interface ReadsSyntax extends SyntaxNode {
     readonly by: string | null;
     readonly byParts?: readonly PropertyMappingSyntax[];
     readonly alias: string | null;
+    readonly message?: string;
 }

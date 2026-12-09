@@ -252,6 +252,7 @@ internal static partial class ScreenplayValidator
         MatchingQueryFilterValidator.Validate(application.Concepts, scopedSlices, declarations, context);
         QueryToneValidator.Validate(application, declarations, context);
         ValidateTableSearches(scopedScreens, declarations, references.Queries, context);
+        ScreenTitleBinding.Validate(scopedScreens, declarations, context);
         ScreenAdoptionValidator.Validate(application, declarations, scopedScreens, context);
         GuardedActionValidator.Validate(application, declarations, context);
 

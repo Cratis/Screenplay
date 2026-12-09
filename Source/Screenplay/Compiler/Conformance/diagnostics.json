@@ -5927,6 +5927,197 @@
       "severities": [
         "error"
       ]
+    },
+    {
+      "name": "A screen title reads its single item even when it also has a list",
+      "validate": true,
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Project",
+        "        name String",
+        "      readmodel Task",
+        "        name String",
+        "      query GetProject => Project optional",
+        "      query GetTasks => Task[]",
+        "      screen Details",
+        "        title \"Project\" from data Project.name",
+        "        data Project via query GetProject",
+        "        data Task[] via query GetTasks"
+      ],
+      "diagnostics": []
+    },
+    {
+      "name": "A screen title cannot read a list row",
+      "validate": true,
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Project",
+        "        name String",
+        "      query List => Project[]",
+        "      screen Projects",
+        "        title \"Project\" from data Project.name",
+        "        data Project[] via query List"
+      ],
+      "diagnostics": ["PLAY1195@8"],
+      "severities": ["error"],
+      "messages": ["Title binding 'Project.name' must read a single item, not a collection"]
+    },
+    {
+      "name": "A nested screen title cannot read a model that is not one of its data sources",
+      "validate": true,
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Project",
+        "        name String",
+        "      query Get => Project",
+        "      screen Details",
+        "        section Detail",
+        "          title \"Project\" from data Other.name",
+        "          data Project via query Get"
+      ],
+      "diagnostics": ["PLAY1193@9"],
+      "severities": ["error"],
+      "messages": ["Title binding 'Other.name' must name exactly one data source declared on screen 'Details'"]
+    },
+    {
+      "name": "A screen title cannot read an unknown property",
+      "validate": true,
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Project",
+        "        name String",
+        "      query Get => Project",
+        "      screen Details",
+        "        title $strings.project from data Project.missing",
+        "        data Project via query Get"
+      ],
+      "diagnostics": ["PLAY1194@8"],
+      "severities": ["error"],
+      "messages": ["Title binding 'Project.missing' does not name a property of 'Project'"]
+    },
+    {
+      "name": "A screen title cannot read directly from a query",
+      "validate": true,
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Project",
+        "        name String",
+        "      query Get => Project",
+        "      screen Details",
+        "        title \"Project\" from query Get",
+        "        data Project via query Get"
+      ],
+      "diagnostics": ["PLAY1195@8"],
+      "severities": ["error"],
+      "messages": ["A title binding must read one item with 'from data <ReadModel>.<property>'"]
+    },
+    {
+      "name": "A bound title requires both a data source and a property",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      screen Details",
+        "        title \"Project\" from data Project"
+      ],
+      "diagnostics": ["PLAY0109@5"]
+    },
+    {
+      "name": "A separate section heading cannot bind the screen title",
+      "validate": true,
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Project",
+        "        name String",
+        "      query Get => Project",
+        "      screen Details",
+        "        title \"Project\"",
+        "        data Project via query Get",
+        "        section Detail",
+        "          title \"Section\" from data Project.name"
+      ],
+      "diagnostics": ["PLAY1195@11"],
+      "severities": ["error"],
+      "messages": ["Only the title used as the screen heading can read from data"]
+    },
+    {
+      "name": "A reusable template cannot bind a title without an enclosing screen",
+      "source": [
+        "module Projects",
+        "  screen template Main",
+        "    details page primary",
+        "    content details",
+        "      title \"Project\" from data Project.name"
+      ],
+      "diagnostics": ["PLAY1193@5"]
+    },
+    {
+      "name": "A reads message must be quoted text or a strings reference",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateChange S",
+        "      command C",
+        "        id String identifier",
+        "        reads View message unquoted"
+      ],
+      "diagnostics": [
+        "PLAY1191@6"
+      ]
+    },
+    {
+      "name": "A reads message cannot be empty",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateChange S",
+        "      command C",
+        "        id String identifier",
+        "        reads View message \"\""
+      ],
+      "diagnostics": [
+        "PLAY1191@6"
+      ]
+    },
+    {
+      "name": "A reads message needs text after the keyword",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice StateChange S",
+        "      command C",
+        "        id String identifier",
+        "        reads View message"
+      ],
+      "diagnostics": [
+        "PLAY1191@6"
+      ]
+    },
+    {
+      "name": "A reaction read never shows a message",
+      "source": [
+        "module M",
+        "  feature F",
+        "    slice Automation S",
+        "      reaction R",
+        "        when E",
+        "          reads View message \"Gone\""
+      ],
+      "diagnostics": [
+        "PLAY1192@6"
+      ]
     }
     ]
 }

@@ -84,7 +84,9 @@ public partial class ScreenplayPrinter
                 WriteScreenSection(writer, section);
                 break;
             case ScreenTitleSyntax title:
-                writer.Line($"title {ScreenplaySyntaxText.LocalizableString(title.Text)}");
+                var fallback = $"title {ScreenplaySyntaxText.LocalizableString(title.Text)}";
+                if (title.Binding is null) writer.Line(fallback);
+                else WriteBindingLine(writer, fallback, title.Binding, title);
                 break;
             case ScreenShowSyntax show:
                 writer.Line($"show {show.Screen} by {show.By} from {show.Element}.selection");

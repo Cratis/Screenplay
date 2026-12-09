@@ -86,7 +86,7 @@ internal static partial class ScreenParser
             {
                 file = FileReferenceParser.ParseReplacing(context, line, file, directiveLocations);
             }
-            else if (ParseDirective(context, line) is { } directive)
+            else if (ParseDirective(context, line, screenBody: true) is { } directive)
             {
                 directives.Add(directive);
             }
@@ -108,13 +108,13 @@ internal static partial class ScreenParser
     /// <returns><c>true</c> when the line starts <c>screen template</c>.</returns>
     internal static bool IsTemplateHeader(string content) => TemplateHeaderRegex().IsMatch(content);
 
-    internal static IReadOnlyList<ScreenDirectiveSyntax> ParseDirectiveBlock(ParserContext context, SourceLine line)
+    internal static IReadOnlyList<ScreenDirectiveSyntax> ParseDirectiveBlock(ParserContext context, SourceLine line, bool screenBody = false)
     {
         var directives = new List<ScreenDirectiveSyntax>();
         while (context.TryPeekChild(line.Indent, out var child))
         {
             context.Reader.TakeSignificant();
-            if (ParseDirective(context, child) is { } directive) directives.Add(directive);
+            if (ParseDirective(context, child, screenBody) is { } directive) directives.Add(directive);
         }
 
         return directives;
@@ -231,7 +231,7 @@ internal static partial class ScreenParser
         return new(match.Groups[1].Value, order, ParseDirectiveBlock(context, line), line.Location);
     }
 
-    static ScreenDirectiveSyntax? ParseDirective(ParserContext context, SourceLine line)
+    static ScreenDirectiveSyntax? ParseDirective(ParserContext context, SourceLine line, bool screenBody = false)
     {
         ValidateNonActionSubjectClause(context, line);
 
@@ -242,11 +242,11 @@ internal static partial class ScreenParser
             case "action":
                 return ParseAction(context, line);
             case "template":
-                return ParseTemplateReference(context, line);
+                return ParseTemplateReference(context, line, screenBody);
             case "section":
-                return ParseSection(context, line);
+                return ParseSection(context, line, screenBody);
             case "title":
-                return ParseTitle(context, line);
+                return ParseTitle(context, line, screenBody);
             case "table":
                 return ParseTable(context, line);
             case "summary":
@@ -318,7 +318,7 @@ internal static partial class ScreenParser
         return ParsePlainAction(context, line, (header, inlineLabel, subject));
     }
 
-    static ScreenTemplateReferenceSyntax ParseTemplateReference(ParserContext context, SourceLine line)
+    static ScreenTemplateReferenceSyntax ParseTemplateReference(ParserContext context, SourceLine line, bool screenBody)
     {
         var (blueprint, name, version) = ParseTemplateName(context, line);
         var slots = new List<ScreenSlotSyntax>();
@@ -333,7 +333,7 @@ internal static partial class ScreenParser
                 continue;
             }
 
-            slots.Add(new(child.Content, ParseDirectiveBlock(context, child), child.Location));
+            slots.Add(new(child.Content, ParseDirectiveBlock(context, child, screenBody), child.Location));
         }
 
         return new(name, slots, line.Location) { Blueprint = blueprint, Version = version };
@@ -368,7 +368,7 @@ internal static partial class ScreenParser
         return reference;
     }
 
-    static ScreenSectionSyntax ParseSection(ParserContext context, SourceLine line)
+    static ScreenSectionSyntax ParseSection(ParserContext context, SourceLine line, bool screenBody)
     {
         var name = line.Content["section".Length..].Trim();
         var directives = new List<ScreenDirectiveSyntax>();
@@ -376,7 +376,7 @@ internal static partial class ScreenParser
         while (context.TryPeekChild(line.Indent, out var child))
         {
             context.Reader.TakeSignificant();
-            if (ParseDirective(context, child) is { } directive)
+            if (ParseDirective(context, child, screenBody) is { } directive)
             {
                 directives.Add(directive);
             }
@@ -385,7 +385,7 @@ internal static partial class ScreenParser
         return new ScreenSectionSyntax(name, directives, line.Location);
     }
 
-    static ScreenTitleSyntax ParseTitle(ParserContext context, SourceLine line)
+    static ScreenTitleSyntax ParseTitle(ParserContext context, SourceLine line, bool screenBody)
     {
         var match = TitleRegex().Match(line.Content);
         if (!match.Success)
@@ -394,7 +394,28 @@ internal static partial class ScreenParser
             return new(string.Empty, line.Location);
         }
 
-        return new(OperandText(match, 1), line.Location);
+        var title = new ScreenTitleSyntax(OperandText(match, 1), line.Location);
+        if (!match.Groups[3].Success) return title;
+        var clause = match.Groups[3].Value;
+        if (!screenBody)
+        {
+            context.Error(DiagnosticCodes.TitleBindingSourceNotScreenData, "A title binding must name a data source declared on its enclosing screen", line.Location);
+            return title;
+        }
+
+        if (OtherTitleSourceRegex().IsMatch(clause))
+        {
+            context.Error(DiagnosticCodes.TitleBindingNeedsSingleItem, "A title binding must read one item with 'from data <ReadModel>.<property>'", line.Location);
+            return title;
+        }
+
+        if (!TitleDataPathRegex().IsMatch(clause))
+        {
+            context.Error(DiagnosticCodes.InvalidTitleDirective, $"Invalid title directive '{line.Content}' - expected 'title \"...\"'", line.Location);
+            return title;
+        }
+
+        return title with { Binding = UiBindingParser.ParseFromClause(context, clause, line.Location) };
     }
 
     static ScreenTableSyntax ParseTable(ParserContext context, SourceLine line)
@@ -742,8 +763,14 @@ internal static partial class ScreenParser
     [GeneratedRegex(@"^[a-z_]\w*$", RegexOptions.NonBacktracking)]
     private static partial Regex SlotRegex();
 
-    [GeneratedRegex("^title\\s+(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\w+(?:\\.\\w+)*))$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex("^title\\s+(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\w+(?:\\.\\w+)*))(?:\\s+from\\s+(.+))?$", RegexOptions.NonBacktracking)]
     private static partial Regex TitleRegex();
+
+    [GeneratedRegex("^data +[A-Za-z_][\\w]*(?:\\.[A-Za-z_][\\w]*)+$", RegexOptions.NonBacktracking)]
+    private static partial Regex TitleDataPathRegex();
+
+    [GeneratedRegex("^(?:query|component|literal) +\\S", RegexOptions.NonBacktracking)]
+    private static partial Regex OtherTitleSourceRegex();
 
     [GeneratedRegex("^column\\s+([\\w.]+)(?:\\s+label\\s+(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\w+(?:\\.\\w+)*)))?$", RegexOptions.NonBacktracking)]
     private static partial Regex ColumnRegex();

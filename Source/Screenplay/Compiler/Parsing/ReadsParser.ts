@@ -4,16 +4,19 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { PropertyMappingSyntax } from '../Syntax/Expressions';
 import { ReadsSyntax } from '../Syntax/ReadsSyntax';
+import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { pattern } from '../Text/patterns';
 import { captureReads } from './DependencySourceParser';
 import { parseMappingSource } from './ExpressionParser';
 import { ParserContext } from './ParserContext';
 import { locationOf, SourceLine } from './SourceLine';
 
+const messageTextPattern = pattern(`^(?:"(${stringBodyPattern})"|(\\$strings\\.\\S+))$`);
 const partPattern = pattern('^([a-z_]\\w*)\\s*=\\s*(.+)$');
 
-export function parseReads(context: ParserContext, line: SourceLine): ReadsSyntax | undefined {
-    const read = captureReads(line);
+export function parseReads(context: ParserContext, line: SourceLine, canRefuse = false): ReadsSyntax | undefined {
+    const clause: { text?: string } = {};
+    const read = captureReads(line, clause);
     if (read === undefined) {
         context.skipOpaqueBlock(line.indent);
         return undefined;
@@ -44,5 +47,19 @@ export function parseReads(context: ParserContext, line: SourceLine): ReadsSynta
     if (hasBlock && (parts.length < 2 || new Set(parts.map(part => part.property)).size !== parts.length)) {
         context.error(DiagnosticCodes.InvalidReadModelKeyLookup, 'A reads by block requires at least two distinct named key parts.', locationOf(line));
     }
-    return { ...read, ...(hasBlock ? { byParts: parts } : {}) };
+    const message = clause.text === undefined ? undefined : parseMessage(context, line, clause.text, canRefuse);
+    return { ...read, ...(hasBlock ? { byParts: parts } : {}), ...(message === undefined ? {} : { message }) };
+}
+
+function parseMessage(context: ParserContext, line: SourceLine, clause: string, canRefuse: boolean): string | undefined {
+    const written = clause.substring('message'.length).trim();
+    const text = messageTextPattern.exec(written);
+    if (text === null || text[1] === '') {
+        context.error(DiagnosticCodes.InvalidReadsMessage, `Invalid reads message '${written}' - expected 'message "<text>"' or 'message $strings.<key>'`, locationOf(line));
+        return undefined;
+    }
+    if (!canRefuse) {
+        context.error(DiagnosticCodes.ReadsMessageWithoutRefusal, 'The message on a reads line is never shown: only a command read refuses a missing instance.', locationOf(line));
+    }
+    return text[1] === undefined ? text[2] : unescapeString(text[1]);
 }

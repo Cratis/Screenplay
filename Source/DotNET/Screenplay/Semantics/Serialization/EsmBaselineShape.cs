@@ -165,6 +165,7 @@ internal enum EsmBaselineShape
     ContextMember,
     Screen,
     ScreenData,
+    ScreenTitleBinding,
     ScreenField,
     ScreenAction,
     ScreenInput,

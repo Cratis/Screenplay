@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV63Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV65Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -173,6 +173,18 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V63,
             "An ESM v63 model must use a query tone.",
             "Query tones require ESM v63 or later.");
+        ValidateFeatureVersion(
+            EsmSchemaV64Support.UsesReadMessages(application),
+            semanticVersion,
+            SemanticVersion.V64,
+            "An ESM v64 model must use a read message.",
+            "A reads message requires ESM v64 or later.");
+        ValidateFeatureVersion(
+            UsesScreenTitleBindings(application),
+            semanticVersion,
+            SemanticVersion.V65,
+            "An ESM v65 model must use a data-bound screen title.",
+            "A data-bound screen title requires ESM v65 or later.");
         ValidateEnumMemberNumbersVersion(application, semanticVersion);
         ValidateEventRoutesVersion(application, semanticVersion);
         ValidatePublicEventsVersion(application, semanticVersion);

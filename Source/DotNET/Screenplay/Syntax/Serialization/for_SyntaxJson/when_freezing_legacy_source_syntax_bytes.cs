@@ -15,6 +15,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
     [
         "design-system",
         "command-reads",
+        "read-message",
         "state-policies",
         "policy-inputs",
         "narrowed-queries",
@@ -155,6 +156,8 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing" || name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleDependencies(legacy, name == "invoicing");
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleAvailability(WithoutSampleGraphs(legacy));
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleSystemConfiguration(legacy);
+            if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(legacy);
+            if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleDataBoundTitles(legacy);
 
             // Screen visuals and slice placements have their own conformance vector; the frozen bytes predate them.
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutVisualsAndPlacements(legacy);
@@ -404,6 +407,39 @@ public partial class when_freezing_legacy_source_syntax_bytes
     {
         Slices = feature.Slices.Select(slice => slice with { Placements = [], Screens = slice.Screens.Select(screen => screen with { Visuals = [] }) }),
         Features = feature.Features.Select(WithoutVisualsAndPlacements)
+    };
+
+    // A read's refusal message (#1211) has the read-message shared vector; the frozen bytes predate it.
+    static ApplicationSyntax WithoutSampleReadMessages(ApplicationSyntax application) => application with
+    {
+        Modules = application.Modules.Select(module => module with { Features = module.Features.Select(WithoutReadMessages) })
+    };
+
+    static FeatureSyntax WithoutReadMessages(FeatureSyntax feature) => feature with
+    {
+        Slices = feature.Slices.Select(slice => slice with
+        {
+            Commands = slice.Commands.Select(command => command with { Reads = command.Reads?.Select(read => read with { Message = null }) })
+        }),
+        Features = feature.Features.Select(WithoutReadMessages)
+    };
+
+    // A screen title bound to its own item data (#1210) has parser, printer, binder and conformance specs; the frozen bytes predate it.
+    static ApplicationSyntax WithoutSampleDataBoundTitles(ApplicationSyntax application) => application with
+    {
+        Modules = application.Modules.Select(module => module with { Features = module.Features.Select(WithoutDataBoundTitles) })
+    };
+
+    static FeatureSyntax WithoutDataBoundTitles(FeatureSyntax feature) => feature with
+    {
+        Slices = feature.Slices.Select(slice => slice with
+        {
+            Screens = slice.Screens.Select(screen => screen with
+            {
+                Directives = screen.Directives.Where(directive => directive is not ScreenTitleSyntax { Binding: not null })
+            })
+        }),
+        Features = feature.Features.Select(WithoutDataBoundTitles)
     };
 
     // System settings, secrets and activation (#1254) have shared vectors; the mail system the sample gained with them is projected out.

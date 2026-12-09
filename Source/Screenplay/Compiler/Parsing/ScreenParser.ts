@@ -76,7 +76,9 @@ const showPattern = pattern('^show\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)\\s+by
 const fitRoles: Record<string, ScreenFit> = { dialog: 'Dialog', drawer: 'Drawer', pane: 'Pane', panel: 'Panel', page: 'Page' };
 const toolbarSlicePath = pattern('^[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*$');
 const slot = pattern('^[a-z_]\\w*$');
-const title = pattern(`^title\\s+${operand}$`);
+const title = pattern(`^title\\s+${operand}(?:\\s+from\\s+(.+))?$`);
+const otherTitleSource = pattern('^(?:query|component|literal) +\\S');
+const titleDataPath = pattern('^data +[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)+$');
 const tableSearch = pattern(`^search\\s+sets\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)\\.([a-z_]\\w*)(?:\\s+label\\s+${operand})?$`);
 const column = pattern(`^column\\s+([\\w.]+)(?:\\s+label\\s+${operand})?$`);
 const rowClick = pattern('^on\\s+row-click\\s+(navigate\\s+to\\s+.+)$');
@@ -116,7 +118,7 @@ export function parseScreen(context: ParserContext, line: SourceLine): ScreenSyn
         } else if (firstWord(child.content) === 'description') {
             description = parseDescription(context, child, description, `Screen '${match?.[1] ?? ''}'`);
         } else if (!isFileDirective(child)) {
-            pushDirective(context, child, directives);
+            pushDirective(context, child, directives, true);
         }
     }
     return { kind: 'ScreenSyntax', name: match?.[1] ?? '', directives, description, ...(available.length > 0 ? { available } : {}), ...(contributions.length > 0 ? { contributions } : {}), ...(outlets.length > 0 ? { outlets } : {}), ...(fits !== undefined && fits.length > 0 ? { fits } : {}), ...(visuals.length > 0 ? { visuals } : {}), location: locationOf(line) };
@@ -177,23 +179,23 @@ function parseScreenContribution(context: ParserContext, line: SourceLine): Scre
     return { kind: 'ScreenContributionSyntax', contributionPoint: match[1], order: match[2] === undefined ? null : Number(match[2]), directives: parseDirectives(context, line), location: locationOf(line) };
 }
 
-function pushDirective(context: ParserContext, line: SourceLine, directives: ScreenDirectiveSyntax[]): void {
-    const directive = parseDirective(context, line);
+function pushDirective(context: ParserContext, line: SourceLine, directives: ScreenDirectiveSyntax[], screenBody = false): void {
+    const directive = parseDirective(context, line, screenBody);
     if (directive !== undefined) {
         directives.push(directive);
     }
 }
 
-function parseDirectives(context: ParserContext, parent: SourceLine): ScreenDirectiveSyntax[] {
+function parseDirectives(context: ParserContext, parent: SourceLine, screenBody = false): ScreenDirectiveSyntax[] {
     const directives: ScreenDirectiveSyntax[] = [];
     for (let child = context.peekChild(parent.indent); child !== undefined; child = context.peekChild(parent.indent)) {
         context.reader.takeSignificant();
-        pushDirective(context, child, directives);
+        pushDirective(context, child, directives, screenBody);
     }
     return directives;
 }
 
-export function parseDirective(context: ParserContext, line: SourceLine): ScreenDirectiveSyntax | undefined {
+export function parseDirective(context: ParserContext, line: SourceLine, screenBody = false): ScreenDirectiveSyntax | undefined {
     validateNonActionSubjectClause(context, line);
     switch (firstWord(line.content)) {
         case 'data':
@@ -201,11 +203,11 @@ export function parseDirective(context: ParserContext, line: SourceLine): Screen
         case 'action':
             return parseAction(context, line);
         case 'template':
-            return parseTemplateReference(context, line);
+            return parseTemplateReference(context, line, screenBody);
         case 'section':
-            return parseSection(context, line);
+            return parseSection(context, line, screenBody);
         case 'title':
-            return parseTitle(context, line);
+            return parseTitle(context, line, screenBody);
         case 'table':
             return parseTable(context, line);
         case 'summary':
@@ -315,7 +317,7 @@ export function parseNavigate(context: ParserContext, text: string, line: Source
     return { kind: 'ScreenNavigateSyntax', screen: match[1], by: match[2] ?? null, route: routeValue, ...(slotValue === null ? {} : { slot: slotValue }), parameters, location: locationOf(line) };
 }
 
-function parseTemplateReference(context: ParserContext, line: SourceLine): ScreenTemplateReferenceSyntax {
+function parseTemplateReference(context: ParserContext, line: SourceLine, screenBody: boolean): ScreenTemplateReferenceSyntax {
     let name = line.content.substring('template'.length).trim();
     let blueprint: string | null = null;
     let version: string | null = null;
@@ -338,23 +340,39 @@ function parseTemplateReference(context: ParserContext, line: SourceLine): Scree
             context.skipBlock(child.indent);
             continue;
         }
-        slots.push({ kind: 'ScreenSlotSyntax', name: child.content, directives: parseDirectives(context, child), location: locationOf(child) });
+        slots.push({ kind: 'ScreenSlotSyntax', name: child.content, directives: parseDirectives(context, child, screenBody), location: locationOf(child) });
     }
     return { kind: 'ScreenTemplateReferenceSyntax', name, slots, ...(blueprint === null ? {} : { blueprint }), ...(version === null ? {} : { version }), location: locationOf(line) };
 }
 
-function parseSection(context: ParserContext, line: SourceLine): ScreenSectionSyntax {
+function parseSection(context: ParserContext, line: SourceLine, screenBody: boolean): ScreenSectionSyntax {
     const name = line.content.substring('section'.length).trim();
-    return { kind: 'ScreenSectionSyntax', name, directives: parseDirectives(context, line), location: locationOf(line) };
+    return { kind: 'ScreenSectionSyntax', name, directives: parseDirectives(context, line, screenBody), location: locationOf(line) };
 }
 
-function parseTitle(context: ParserContext, line: SourceLine): ScreenTitleSyntax {
+function parseTitle(context: ParserContext, line: SourceLine, screenBody: boolean): ScreenTitleSyntax {
+    const location = locationOf(line);
     const match = title.exec(line.content);
     if (match === null) {
-        context.error(DiagnosticCodes.InvalidTitleDirective, `Invalid title directive '${line.content}' - expected 'title "..."'`, locationOf(line));
-        return { kind: 'ScreenTitleSyntax', text: '', location: locationOf(line) };
+        context.error(DiagnosticCodes.InvalidTitleDirective, `Invalid title directive '${line.content}' - expected 'title "..."'`, location);
+        return { kind: 'ScreenTitleSyntax', text: '', location };
     }
-    return { kind: 'ScreenTitleSyntax', text: operandText(match, 1), location: locationOf(line) };
+    const syntax = { kind: 'ScreenTitleSyntax' as const, text: operandText(match, 1), location };
+    const clause = match[3];
+    if (clause === undefined) return syntax;
+    if (!screenBody) {
+        context.error(DiagnosticCodes.TitleBindingSourceNotScreenData, 'A title binding must name a data source declared on its enclosing screen', location);
+        return syntax;
+    }
+    if (otherTitleSource.test(clause)) {
+        context.error(DiagnosticCodes.TitleBindingNeedsSingleItem, "A title binding must read one item with 'from data <ReadModel>.<property>'", location);
+        return syntax;
+    }
+    if (!titleDataPath.test(clause)) {
+        context.error(DiagnosticCodes.InvalidTitleDirective, `Invalid title directive '${line.content}' - expected 'title "..."'`, location);
+        return syntax;
+    }
+    return { ...syntax, binding: parseFromClause(context, clause, location) };
 }
 
 function parseTable(context: ParserContext, line: SourceLine): ScreenTableSyntax {

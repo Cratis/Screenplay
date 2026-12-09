@@ -266,7 +266,8 @@ public partial class ScreenplayPrinter
     {
         var alias = reads.Alias is null ? string.Empty : $" as {reads.Alias}";
         var by = reads.By is null ? string.Empty : $" by {reads.By}";
-        writer.Line($"reads {reads.ReadModel}{alias}{by}", reads);
+        var message = reads.Message is null ? string.Empty : $" message {ScreenplaySyntaxText.LocalizableString(reads.Message)}";
+        writer.Line($"reads {reads.ReadModel}{alias}{by}{message}", reads);
         if (!reads.ByParts.Any())
         {
             return;

@@ -7,7 +7,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 
 internal static partial class SemanticModelRead
 {
-    internal static SemanticDecisionRead DecisionRead(ref Utf8JsonReader reader)
+    internal static SemanticDecisionRead DecisionRead(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "decision read");
         var seen = NewSeen();
@@ -15,6 +15,7 @@ internal static partial class SemanticModelRead
         SemanticId model = default;
         SemanticId key = default;
         string? presence = null;
+        string? message = null;
         while (NextProperty(ref reader, seen, "decision read") is { } property)
         {
             switch (property)
@@ -23,10 +24,11 @@ internal static partial class SemanticModelRead
                 case "readModel": model = Identifier(ref reader, property); break;
                 case "key": key = Identifier(ref reader, property); break;
                 case "presence": presence = String(ref reader, property); break;
+                case "message" when schemaVersion >= LanguageVersion.V64.Major: message = String(ref reader, property); break;
                 default: throw Unknown(property, "decision read");
             }
         }
         Required(name is not null && model.IsSet && key.IsSet && presence == "required", "decision read");
-        return new(name!, model, key, SemanticDecisionReadPresence.Required);
+        return new(name!, model, key, SemanticDecisionReadPresence.Required) { Message = message };
     }
 }

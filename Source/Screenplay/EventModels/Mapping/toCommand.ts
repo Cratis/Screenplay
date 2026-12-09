@@ -93,7 +93,7 @@ function routeDetails(command: CommandSyntax): string {
 }
 
 function readsDetails(command: CommandSyntax): string {
-    return (dependencySourcesOf(command).reads ?? []).filter(read => (read.byParts?.length ?? 0) > 0).map(read => `Reads ${read.readModel}${read.alias ? ` as ${read.alias}` : ''} by ${read.byParts!.map(part => `${part.property} = ${expressionText(part.source)}`).join(', ')}`).join('\n');
+    return (dependencySourcesOf(command).reads ?? []).filter(read => (read.byParts?.length ?? 0) > 0 || read.message !== undefined).map(read => `Reads ${read.readModel}${read.alias ? ` as ${read.alias}` : ''}${(read.byParts?.length ?? 0) > 0 ? ` by ${read.byParts!.map(part => `${part.property} = ${expressionText(part.source)}`).join(', ')}` : ''}${read.message === undefined ? '' : ` message ${read.message.startsWith('$strings.') ? read.message : JSON.stringify(read.message)}`}`).join('\n');
 }
 
 function detailsOf(command: CommandSyntax): string {

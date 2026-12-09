@@ -120,6 +120,10 @@ public static partial class SemanticModelCanonicalJson
         SemanticApplication application)
     {
         RefuseUnpublishedClock(application, semanticVersion);
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V65) && SemanticModelValidator.UsesScreenTitleBindings(application))
+            throw new InvalidSemanticContract("A data-bound screen title requires ESM v65 or later.");
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V64) && EsmSchemaV64Support.UsesReadMessages(application))
+            throw new InvalidSemanticContract("A reads message requires ESM v64 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V63) && EsmSchemaV63Support.UsesQueryTones(application))
             throw new InvalidSemanticContract("Query tones require ESM v63 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V62) && SemanticClockUsage.UsesMappings(application))
@@ -443,6 +447,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteString("readModel", read.ReadModel.ToString());
         writer.WriteString("key", read.Key.ToString());
         writer.WriteString("presence", "required");
+        if (read.Message is not null) CanonicalJson.WriteString(writer, "message", read.Message);
         writer.WriteEndObject();
     }
 

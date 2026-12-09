@@ -37,7 +37,9 @@ Preserve optional `ReadModelSyntax.sink` and `GraphSyntax.sink` when replacing a
 
 ## Keys, production routes and observer filters
 
-`PropertySyntax.isKey` is an optional Boolean. It defaults to false and is omitted when false. `QuerySyntax.byParts` holds ordered query parameters. `ReadsSyntax.byParts` holds ordered property mappings. Each defaults to an empty collection and is mutually exclusive with `by`.
+`PropertySyntax.isKey` is an optional Boolean. It defaults to false and is omitted when false. `QuerySyntax.byParts` holds ordered query parameters. `ReadsSyntax.byParts` holds ordered property mappings. `ReadsSyntax.message` is the optional refusal text or `$strings.<key>` of a protected command read (ESM v64); it is omitted when absent. Each defaults to an empty collection and is mutually exclusive with `by`.
+
+`ScreenTitleSyntax.binding` is the optional `UiBindingSyntax` (`DataContext`) for `title … from data ReadModel.property`. `text` is still the required fallback and `binding` is omitted for a literal-only title.
 
 `ProducesSyntax.stream` is nullable `CommandStreamSyntax`. It replaces the whole command route for that production. `ReactionSyntax.from` and `ReducerSyntax.from` are nullable `ObserverFilterSyntax` nodes with `eventSource`, optional `stream` and `location`. Preserve these members during replacements. Source and stream rename includes production overrides and filters.
 
