@@ -179,6 +179,8 @@ In ESM v14 each supplied filter matches the read-model property with the same na
 
 `by` and every supplied filter combine with AND. An instance missing the filtered property does not match. A required filter must be supplied; an optional filter may be omitted and then does not narrow. Supplied `null` is refused, even for an optional filter. `T optional` is the canonical spelling; `T?` is legacy.
 
+A [screen data source](screens.md#pass-a-fixed-query-filter) can supply a fixed literal for a caller-supplied filter; the query applies it like any other supplied argument.
+
 Query specifications name `by` and filters in their arguments. Unknown, repeated or missing required arguments report `PLAY0468`. Collection rows compare without regard to order, matched by read model and instance key, with exact row count. See [Query results](specifications.md#query-results).
 
 ### Search filters

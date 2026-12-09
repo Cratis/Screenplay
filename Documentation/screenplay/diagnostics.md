@@ -2087,6 +2087,9 @@ These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compilin
 | `PLAY1193` | Error | A bound title does not name exactly one of the screen's own data sources. |
 | `PLAY1194` | Error | A bound title names a property path that does not exist on its screen data. |
 | `PLAY1195` | Error | A title binding must use `from data` to read one item for the screen heading, not a collection or a separate section heading. |
+| `PLAY1196` | Error | A fixed screen filter must name a caller-supplied argument, not a `by` key, a `from`-sourced argument, or an undeclared filter. |
+| `PLAY1197` | Error | A fixed screen filter must pass a non-null scalar literal compatible with the filter type. |
+| `PLAY1198` | Error | A screen cannot set an argument twice, including through a table's `search sets`. |
 
 ## Application calendar and clock operands
 

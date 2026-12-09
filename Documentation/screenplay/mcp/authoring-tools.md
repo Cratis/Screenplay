@@ -716,7 +716,7 @@ compilation diagnostics belong to the paged diagnostics view. Available typed re
 | `PLAY0683` | Add a unique constraint in the command's slice only when exactly one production maps the generated command property to exactly one event property. Use the command-property subject; identifiers have no constraint repair. |
 | `PLAY0516` (Information) | Move a sibling declaration or file-import block, pin an already placed file before a retained glob, or replace unsafe-to-move glob blocks with a complete ordered import list. The proposal removes the selected backward edge without new timeline findings. Own-sub-feature findings, cycle groups, unranked members and mixed/different-parent boundaries have no repair. |
 
-Screen-title binding errors (`PLAY1193`, `PLAY1194`, `PLAY1195`) require an authored correction, not an automatic repair.
+Screen-title binding errors (`PLAY1193`, `PLAY1194`, `PLAY1195`) and fixed screen data filters (`PLAY1196`, `PLAY1197`, `PLAY1198`) require an authored correction, not an automatic repair. Under `ScreenDataSyntax`, `filters` contains `ScreenDataFilterSyntax` entries with an `argument` and a literal `value`.
 
 `PLAY0661` completes a partial command-read key when every missing part has one same-named compatible source. It preserves authored part order and requires canonical formatting consent. Queries and trigger reads are not repaired. `PLAY0660` and `PLAY0662` have no automatic repair. `propose-property` handles non-key read-model properties. Key-part rename remains unsupported; `propose-rename` still refuses all read-model property handles.
 
