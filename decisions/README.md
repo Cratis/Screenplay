@@ -169,3 +169,5 @@
 | [0177](0177-strings-catalogs-are-validated-across-locales.md) | Strings catalogs are validated across locales | accepted | none | 2026-12-08 | Cratis/Screenplay#1412 |
 | [0178](0178-the-page-canvas-is-the-design-systems-shell.md) | The page canvas is the design system's Shell | accepted | none | 2026-12-09 | Cratis/Screenplay#1406 |
 | [0179](0179-a-protected-read-names-its-refusal.md) | A protected command read names its refusal | accepted | none | 2026-12-10 | Cratis/Screenplay#1211 |
+| [0180](0180-a-screen-title-reads-its-own-data.md) | A screen title reads its own data | accepted | none | 2026-12-10 | Cratis/Screenplay#1210 |
+| [0181](0181-a-screen-supplies-fixed-query-filters.md) | A screen supplies fixed query filters | accepted | none | 2026-12-10 | Cratis/Screenplay#1203 |

@@ -16,7 +16,8 @@ internal static class SyntaxJsonDefaults
         OmitTagExpectations(node, member, value);
 
     static bool OmitScreenDefaults(SyntaxNode node, string member, object? value) =>
-        OmitAbsentReference(node, member, value) || OmitInputs(node, member, value) || OmitPresentation(node, member, value) || OmitElementGates(node, member, value);
+        OmitAbsentReference(node, member, value) || OmitInputs(node, member, value) || OmitPresentation(node, member, value) || OmitElementGates(node, member, value) ||
+        (node is ScreenDataSyntax && member == "filters" && value is IEnumerable<ScreenDataFilterSyntax> filters && !filters.Any());
 
     // A screen action or data element with no gate of its own writes no member, so every syntax that predates element gates keeps its bytes.
     static bool OmitElementGates(SyntaxNode node, string member, object? value) =>

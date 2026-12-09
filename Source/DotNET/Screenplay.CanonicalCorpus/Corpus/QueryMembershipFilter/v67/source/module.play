@@ -1,0 +1,60 @@
+concept LabelTitle : String
+type TaskLabel
+  label LabelTitle
+module Tasks
+  feature Browsing
+    slice StateView Browse
+      readmodel TaskRow
+        id String key
+        labels TaskLabel[]
+        tags LabelTitle[]
+      query ListTasks => TaskRow[]
+        filter label LabelTitle optional matching labels.label contains label
+        filter tag LabelTitle optional matching tags contains tag
+      example Urgent : TaskRow
+        id = "a"
+        labels
+          item
+            label = "urgent"
+        tags
+          item "follow-up"
+      example Low : TaskRow
+        id = "b"
+        labels
+          item
+            label = "low"
+        tags none
+      specification MemberMatch
+        given readmodel Urgent
+        given readmodel Low
+        when query ListTasks
+          label = "urgent"
+        then result
+          id = "a"
+      specification ScalarMatch
+        given readmodel Urgent
+        given readmodel Low
+        when query ListTasks
+          tag = "follow-up"
+        then result
+          id = "a"
+      specification NoMatch
+        given readmodel Urgent
+        given readmodel Low
+        when query ListTasks
+          label = "missing"
+        then no result
+      specification ExactCase
+        given readmodel Urgent
+        given readmodel Low
+        when query ListTasks
+          label = "URGENT"
+        then no result
+      specification NoArgument
+        given readmodel Urgent
+        given readmodel Low
+        when query ListTasks
+        then result
+          id = "a"
+        then result
+          id = "b"

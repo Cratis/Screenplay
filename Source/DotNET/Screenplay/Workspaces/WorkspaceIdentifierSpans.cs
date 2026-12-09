@@ -50,6 +50,7 @@ internal static partial class WorkspaceIdentifierSpans
             (ScreenColumnSyntax, "property") => keyword == "column",
             (QueryParameterSyntax { Matching: not null }, "name") => keyword == "filter",
             (ScreenTableSearchSyntax, "query" or "parameter") => keyword == "search",
+            (ScreenDataFilterSyntax, "argument") => keyword == "filter",
             (ReactionSyntax, "name") => keyword == "reaction",
             (EventSourceSyntax, "name") => keyword == "eventsource",
             (EventStreamSyntax, "name") => keyword == "stream",
@@ -156,6 +157,7 @@ internal static partial class WorkspaceIdentifierSpans
         var searchHeader = node switch
         {
             ScreenTableSearchSyntax => TableSearchReferenceRegex().Match(line),
+            ScreenDataFilterSyntax => ScreenDataFilterReferenceRegex().Match(line),
             QueryParameterSyntax { Matching: not null } => MatchingFilterNameRegex().Match(line),
             _ => null
         };
@@ -220,6 +222,9 @@ internal static partial class WorkspaceIdentifierSpans
 
     [GeneratedRegex(@"^search\s+sets\s+(?<query>[A-Za-z_]\w*(?:\.\w+)*)\.(?<parameter>[a-z_]\w*)", RegexOptions.NonBacktracking)]
     private static partial Regex TableSearchReferenceRegex();
+
+    [GeneratedRegex(@"^filter\s+(?<argument>[a-z_]\w*)\s*=", RegexOptions.NonBacktracking)]
+    private static partial Regex ScreenDataFilterReferenceRegex();
 
     [GeneratedRegex(@"^filter\s+(?<name>[a-z_]\w*)", RegexOptions.NonBacktracking)]
     private static partial Regex MatchingFilterNameRegex();

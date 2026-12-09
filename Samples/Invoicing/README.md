@@ -18,7 +18,7 @@ Descriptions on InvoiceId, IsAuthenticated, RegisterInvoiceForm, UniqueInvoiceNu
 
 ## Search invoices
 
-The invoice list sends search text to `ListInvoices.search`. The query matches invoice numbers without regard to case, before paging. The query specifications cover a mixed-case match, an empty search that leaves the list unfiltered, and a non-match.
+The invoice list sends search text to `ListInvoices.search`. The query matches invoice numbers without regard to case, before paging. The query specifications cover a mixed-case match, an empty search that leaves the list unfiltered, and a non-match. `FindInvoicesByQuantity` instead filters by exact membership: an invoice matches if one of its projected line items has the requested `quantity`.
 
 `CancelInvoice` maps `refundDueBy = today + 14 days` next to `requestedAt = $context.occurred`. The deadline is an event value, not a command input. `CancellingAnInvoiceWithARefund` pins both values with `given clock`.
 
@@ -191,6 +191,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `produces` with `for`, `tag`, every mapping source (`$identity.*`, `$context.*`, `$env`, `$strings`, literals, Booleans, lists, expressions); `produces when` with `and`/`or`/parentheses, `contains`, `starts with` | RegisterInvoice, ApplyDiscount, RecordPayment, NotifyCustomerOnInvoiceRegistered |
 | `reads … as … by` and `require` over read state; `reads … message $strings.<key>` naming the refusal when the instance is missing (ESM v64) | RecordPayment, ReserveInvoiceNumber |
 | `title … from data`: the invoice number is the detail heading and breadcrumb; "Invoice" stays the fallback (ESM v65) | InvoiceDetails |
+| `filter status = "overdue"` under `data … via query`: show overdue invoices using a fixed query argument, preserving the query's own tenant narrowing | InvoiceList |
 | `readmodel` with explicit `passive`, consumed only by a command `reads` | InvoiceReservations |
 | `sink Reporting for readmodels` at the root and `sink Reporting` in a read model | application root, InvoiceLineReport |
 | Pending `handler implementation` with hint and unconditional `produces`; attached inline/file handlers; `concurrency` | ApplyLateFee (ESM v23 result contract), ProcessInvoiceBatch, ArchiveOldInvoices, RegisterInvoice |
@@ -251,8 +252,10 @@ This document is a showcase of the language, not of what runs today. The
 because they refuse the whole model before binding. Other syntax kinds covered by focused, tested fixtures
 are pinned in `when_holding_invoicing_to_the_language`. This document compiles with no errors or warnings, but much
 of it is outside what the executable semantic model admits: imported events, reducers, performers, list
-queries, attached handlers, command `reads`, `pii` concepts and code policies among them. Clocks, triggers, captures and
-reactions are admitted as ESM v6 by
+queries, attached handlers, command `reads`, `pii` concepts and code policies among them. The `displayLabel`
+string template in the `InvoiceDetails` projection also compiles, but binding reports
+[`PLAY1201`](../../Documentation/screenplay/diagnostics.md#executable-projection-mappings) rather than leaving it unmapped.
+Clocks, triggers, captures and reactions are admitted as ESM v6 by
 [decision 0022](../../decisions/0022-esm-v6-time-triggers-captures-and-reactions-in-specifications.md), but
 because the document as a whole does not bind, the reference specification runner can not execute most of
 these specifications here. Direct-producing reactions with `reads` also refuse binding rather than

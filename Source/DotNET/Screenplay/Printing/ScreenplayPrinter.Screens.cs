@@ -55,6 +55,11 @@ public partial class ScreenplayPrinter
                 using (writer.Indent())
                 {
                     WriteAvailable(writer, data.Available);
+                    foreach (var filter in data.Filters)
+                    {
+                        using var filterAnchor = writer.Anchor(filter);
+                        writer.Line($"filter {filter.Argument} = {writer.Expression(filter.Value)}");
+                    }
                 }
 
                 break;

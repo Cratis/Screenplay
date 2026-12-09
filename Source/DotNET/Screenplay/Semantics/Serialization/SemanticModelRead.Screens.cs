@@ -36,7 +36,7 @@ internal static partial class SemanticModelRead
                 case "title": title = String(ref reader, property); break;
                 case "titleFrom" when schemaVersion >= SemanticVersion.V65.Major: RequiredRead(ref reader, property); titleFrom = ScreenTitleBinding(ref reader); break;
                 case "description": description = String(ref reader, property); break;
-                case "data": data = Array(ref reader, ScreenData, property); break;
+                case "data": data = Array(ref reader, (ref Utf8JsonReader item) => ScreenData(ref item, schemaVersion), property); break;
                 case "actions": actions = Array(ref reader, ScreenAction, property); break;
                 case "navigation": navigation = Array(ref reader, ScreenNavigation, property); break;
                 case "layout": RequiredRead(ref reader, property); layout = ScreenLayout(ref reader); break;
@@ -227,13 +227,14 @@ internal static partial class SemanticModelRead
         return new(signal!, commands);
     }
 
-    static SemanticScreenData ScreenData(ref Utf8JsonReader reader)
+    static SemanticScreenData ScreenData(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "screen data");
         var seen = NewSeen();
         SemanticId query = default;
         string? by = null;
         ImmutableArray<SemanticScreenField> fields = default;
+        ImmutableArray<SemanticQueryFilterValue> filters = [];
         ImmutableArray<SemanticAvailabilityRequirement> available = [];
         while (NextProperty(ref reader, seen, "screen data") is { } property)
         {
@@ -242,13 +243,14 @@ internal static partial class SemanticModelRead
                 case "query": query = SemanticId.Parse(String(ref reader, property)); break;
                 case "by": by = String(ref reader, property); break;
                 case "fields": fields = Array(ref reader, ScreenField, property); break;
+                case "filters" when schemaVersion >= SemanticVersion.V66.Major: filters = Array(ref reader, QueryFilterValue, property); break;
                 case "available": available = Array(ref reader, AvailabilityRequirement, property); break;
                 default: throw Unknown(property, "screen data");
             }
         }
 
         Required(query.IsSet && !fields.IsDefault, "screen data");
-        return new(query, fields) { By = by, Available = available };
+        return new(query, fields) { By = by, Filters = filters, Available = available };
     }
 
     static SemanticScreenField ScreenField(ref Utf8JsonReader reader)

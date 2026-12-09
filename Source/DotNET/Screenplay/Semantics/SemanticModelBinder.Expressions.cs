@@ -10,19 +10,19 @@ namespace Cratis.Screenplay.Semantics;
 
 public sealed partial class SemanticModelBinder
 {
+    internal static decimal BindNumber(double value)
+    {
+        var legacy = LegacyNumberLowering.FromDouble(value);
+
+        // Decimal scale can round the shortest round-trip form. Keep it only when the shared
+        // activation predicate can distinguish it from legacy lowering in the retained model.
+        var exact = decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+
+        return SemanticModelValidator.DiffersFromLegacyLowering(exact) ? exact : legacy;
+    }
+
     private sealed partial class BindingContext
     {
-        static decimal BindNumber(double value)
-        {
-            var legacy = LegacyNumberLowering.FromDouble(value);
-
-            // Decimal scale can round the shortest round-trip form. Keep it only when the shared
-            // activation predicate can distinguish it from legacy lowering in the retained model.
-            var exact = decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
-
-            return SemanticModelValidator.DiffersFromLegacyLowering(exact) ? exact : legacy;
-        }
-
         SemanticExpression? BindPropertyExpression(
             ExpressionSyntax expression,
             Dictionary<string, SemanticProperty> properties,

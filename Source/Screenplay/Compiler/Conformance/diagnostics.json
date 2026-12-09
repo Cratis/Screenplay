@@ -6106,6 +6106,91 @@
       ]
     },
     {
+      "name": "A screen passes only compatible literals to caller-owned arguments once",
+      "validate": true,
+      "source": [
+        "concept Status : Enum",
+        "  open",
+        "  closed",
+        "module M",
+        "  feature F",
+        "    slice StateView S",
+        "      readmodel Row",
+        "        status Status",
+        "        archived Bool",
+        "      query ListRows => Row[]",
+        "        filter archived Bool optional",
+        "        filter status Status optional",
+        "        filter tenant String from $context.tenant",
+        "      screen Rows",
+        "        data Row[] via query ListRows",
+        "          filter missing = false",
+        "          filter status = \"misspelled\"",
+        "          filter archived = null",
+        "          filter tenant = \"one\"",
+        "          filter archived = false",
+        "          filter archived = true"
+      ],
+      "diagnostics": ["PLAY1196@16", "PLAY1197@17", "PLAY1197@18", "PLAY1196@19", "PLAY1198@21"],
+      "severities": ["error", "error", "error", "error", "error"],
+      "messages": [
+        "Query 'ListRows' has no caller-supplied filter 'missing'",
+        "Filter 'status' of query 'ListRows' needs a Status literal",
+        "Filter 'archived' of query 'ListRows' needs a Bool literal",
+        "Query 'ListRows' has no caller-supplied filter 'tenant'; 'tenant' is supplied by its from clause",
+        "Filter 'archived' of query 'ListRows' is set more than once on screen 'Rows'"
+      ]
+    },
+    {
+      "name": "A bare filter suggests explicit child membership",
+      "validate": true,
+      "source": ["concept LabelTitle : String", "type TaskLabel", "  label LabelTitle", "module Tasks", "  feature Browsing", "    slice StateView Browse", "      readmodel TaskRow", "        id String key", "        labels TaskLabel[]", "      query ListTasks => TaskRow[]", "        filter label LabelTitle optional"],
+      "diagnostics": ["PLAY1199@11"],
+      "severities": ["error"],
+      "messages": ["Query 'ListTasks' filter 'label' has no same-named read-model property; 'labels' is a collection: write 'matching labels.label contains label'"]
+    },
+    {
+      "name": "Membership cannot use nested members or text operators",
+      "validate": true,
+      "source": ["concept LabelTitle : String", "type TaskLabel", "  label LabelTitle", "module Tasks", "  feature Browsing", "    slice StateView Browse", "      readmodel TaskRow", "        id String key", "        labels TaskLabel[]", "      query ListTasks => TaskRow[]", "        filter label LabelTitle optional matching labels.label.value contains label or labels.label starts with label"],
+      "diagnostics": ["PLAY1200@11", "PLAY1200@11"],
+      "severities": ["error", "error"]
+    },
+    {
+      "name": "Table search cannot target a membership-only argument",
+      "validate": true,
+      "source": ["concept LabelTitle : String", "type TaskLabel", "  label LabelTitle", "module Tasks", "  feature Browsing", "    slice StateView Browse", "      readmodel TaskRow", "        id String key", "        labels TaskLabel[]", "      query ListTasks => TaskRow[]", "        filter label LabelTitle optional matching labels.label contains label", "      screen Tasks", "        data TaskRow[] via query ListTasks", "        table TaskRow", "          search sets ListTasks.label", "          column id"],
+      "diagnostics": ["PLAY1178@15"],
+      "severities": ["error"],
+      "messages": ["Search sets 'ListTasks.label', but query 'ListTasks' requires a text matching filter for 'label'"],
+      "arguments": [{}]
+    },
+    {
+      "name": "A scalar collection may be suggested for bare equality",
+      "validate": true,
+      "source": ["module Tasks", "  feature Browsing", "    slice StateView Browse", "      readmodel TaskRow", "        id String key", "        tags String[]", "      query ListTasks => TaskRow[]", "        filter tag String optional"],
+      "diagnostics": ["PLAY1199@8"],
+      "messages": ["Query 'ListTasks' filter 'tag' has no same-named read-model property; 'tags' is a collection: write 'matching tags contains tag'"]
+    },
+    {
+      "name": "Collection membership requires a direct scalar of the same type",
+      "validate": true,
+      "source": ["type TaskLabel", "  label String", "module Tasks", "  feature Browsing", "    slice StateView Browse", "      readmodel TaskRow", "        id String key", "        labels TaskLabel[]", "        maybe String[] optional", "        counters Int[]", "        single TaskLabel", "      query ListTasks => TaskRow[]", "        filter label String optional matching labels contains label or maybe contains label or counters contains label or single.label contains label"],
+      "diagnostics": ["PLAY1200@13", "PLAY1200@13", "PLAY1200@13", "PLAY1200@13"]
+    },
+    {
+      "name": "A collection comparison must target its own scalar argument",
+      "validate": true,
+      "source": ["module Tasks", "  feature Browsing", "    slice StateView Browse", "      readmodel TaskRow", "        id String key", "        tags String[]", "      query ListTasks => TaskRow[]", "        filter label String optional matching tags contains somethingElse"],
+      "diagnostics": ["PLAY1200@8"]
+    },
+    {
+      "name": "A bare filter of a composite type does not suggest scalar membership",
+      "validate": true,
+      "source": ["type TaskLabel", "  label String", "module Tasks", "  feature Browsing", "    slice StateView Browse", "      readmodel TaskRow", "        id String key", "        labels TaskLabel[]", "      query ListTasks => TaskRow[]", "        filter label TaskLabel optional"],
+      "diagnostics": []
+    },
+    {
       "name": "A reaction read never shows a message",
       "source": [
         "module M",

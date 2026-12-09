@@ -244,7 +244,7 @@ Codes not listed in this table currently declare no arguments, including `PLAY01
 
 For `PLAY0524`, `stepIndex` counts each authored `given`, `when` or `then` clause once, in source order, across all forms. Nested lines are part of their step. Synthesized callers and defaults do not count; example and case expansion retain the authored position.
 
-For `PLAY0268`, `subject` is attached by the binder after it finishes, from source position, so a reporting site does not need to know its enclosing declaration. It is the innermost declaration whose node sits at the diagnostic's exact location, else one on the same line of the same file; a refusal with neither, such as a document-level one, carries no `subject`. A value a reporting site already passed is kept. The declaration kinds are `module`, `feature`, `slice`, `command`, `query`, `operation`, `system`, `eventsource`, `event`, `readmodel`, `screen`, `concept`, `type`, `policy`, `persona`, `trigger`, `reaction`, `projection`, `reducer`, `capture`, `specification` and `example`; the path follows the declaration-path rule above. `PLAY0367` and `PLAY0699` name a `command` or `concept` subject, and `PLAY0787` follows them.
+For `PLAY0268` and `PLAY1201`, `subject` is attached by the binder after it finishes, from source position, so a reporting site does not need to know its enclosing declaration. It is the innermost declaration whose node sits at the diagnostic's exact location, else one on the same line of the same file; a refusal with neither, such as a document-level one, carries no `subject`. A value a reporting site already passed is kept. The declaration kinds are `module`, `feature`, `slice`, `command`, `query`, `operation`, `system`, `eventsource`, `event`, `readmodel`, `screen`, `concept`, `type`, `policy`, `persona`, `trigger`, `reaction`, `projection`, `reducer`, `capture`, `specification` and `example`; the path follows the declaration-path rule above. `PLAY0367` and `PLAY0699` name a `command` or `concept` subject, and `PLAY0787` follows them.
 
 | Code | Argument | Kind | Optional | Meaning | Keyword values |
 |---|---|---|---|---|---|
@@ -363,6 +363,7 @@ For `PLAY0268`, `subject` is attached by the binder after it finishes, from sour
 | `PLAY1190` | `locale` | text | yes | The catalog's locale, when its file name has one. | — |
 | `PLAY1190` | `key` | text | yes | The key the line starts with, when it starts with a key and '='. | — |
 | `PLAY1190` | `text` | text | no | The trimmed line. | — |
+| `PLAY1201` | `subject` | declaration | yes | The projection that contains the template. | — |
 
 ## The catalogue
 
@@ -2022,6 +2023,14 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 | `PLAY0962` | Warning | A dynamic key writes into a declared read-model property. Chronicle accepts a dictionary entry only in a dictionary property, and Screenplay has no dictionary type, so Chronicle refuses the projection when it registers it. |
 | `PLAY0963` | Error | A `clear` line names a target with a dynamic key. Clearing would keep the entry with no value; write `remove <target>` to delete it. |
 
+## Executable projection mappings
+
+`PLAY1201` is reported when binding the executable model, not when compiling `.play` source in either compiler.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1201` | Error | The executable model does not bind string templates in projection mappings yet ([#1227](https://github.com/Cratis/Screenplay/issues/1227)). Store the derived value on the event and map that property, or build it in a handler body once supported. |
+
 ## Toolbar buttons
 
 The `button` lines of a screen `toolbar` and of an actions outlet. See [Screens](screens.md#toolbar-buttons) and [Outlets](outlets.md). The canonical corpus pins `PLAY0761` and `PLAY0762` (State View and Automation slices) in its `toolbar-button-not-state-change` rejection vector.
@@ -2057,9 +2066,9 @@ query SearchBooks => Book[]
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1176` | Error | A matching filter needs a scalar `String` or a String concept. |
-| `PLAY1177` | Error | Each comparison must use `contains` or `starts with` on a read-model text property and refer to this filter argument on the right. |
-| `PLAY1178` | Error | Table search must name a matching filter, not an equality filter or a missing parameter. |
+| `PLAY1176` | Error | A text matching filter needs a scalar `String` or a String concept. |
+| `PLAY1177` | Error | Each text comparison must use `contains` or `starts with` on a read-model text property and refer to this filter argument on the right. |
+| `PLAY1178` | Error | Table search must name a text matching filter, not an equality filter, a membership-only filter, or a missing parameter. For example, `search sets ListTasks.label` cannot use `filter label LabelTitle optional matching labels.label contains label`. |
 | `PLAY1179` | Warning | The search binding names a different query from the one supplying the table's rows. |
 | `PLAY1180` | Error | A table can declare only one search binding. |
 | `PLAY1181` | Error | A clock mapping requires a compatible scalar `Date` or `DateTime` event property. A bare name may instead refer to a command property. |
@@ -2087,6 +2096,11 @@ These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compilin
 | `PLAY1193` | Error | A bound title does not name exactly one of the screen's own data sources. |
 | `PLAY1194` | Error | A bound title names a property path that does not exist on its screen data. |
 | `PLAY1195` | Error | A title binding must use `from data` to read one item for the screen heading, not a collection or a separate section heading. |
+| `PLAY1196` | Error | A fixed screen filter must name a caller-supplied argument, not a `by` key, a `from`-sourced argument, or an undeclared filter. |
+| `PLAY1197` | Error | A fixed screen filter must pass a non-null scalar literal compatible with the filter type. |
+| `PLAY1198` | Error | A screen cannot set an argument twice, including through a table's `search sets`. |
+| `PLAY1199` | Error | A bare query filter has no same-named read-model property but can match a child collection. For example, use `matching labels.label contains label` to match the `label` member of any element in `labels`. |
+| `PLAY1200` | Error | A collection membership comparison must use `contains` with the filter on the right, and a non-optional collection of same-typed scalars or a same-typed direct scalar member on the left. |
 
 ## Application calendar and clock operands
 

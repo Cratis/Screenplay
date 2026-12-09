@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay.Parsing;
+using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Ui;
@@ -61,12 +62,13 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             : fields;
     }
 
-    static IEnumerable<string> SearchFields(ConditionSyntax condition) => condition switch
+    static UiDataFilter[]? DataFilters(ScreenDataSyntax data)
     {
-        ComparisonConditionSyntax comparison => [comparison.Left],
-        LogicalConditionSyntax logical => SearchFields(logical.Left).Concat(SearchFields(logical.Right)),
-        _ => []
-    };
+        var filters = data.Filters.OrderBy(filter => filter.Argument, StringComparer.Ordinal)
+            .Select(filter => ScreenFilterLiteral.Bind(filter.Value) is { } value ? new UiDataFilter(filter.Argument, ScreenFilterLiteral.ToJson(value)) : null)
+            .OfType<UiDataFilter>().ToArray();
+        return filters.Length == 0 ? null : filters;
+    }
 
     UiScreenTitleBinding? TitleBinding(ScreenSyntax screen)
     {
@@ -151,7 +153,11 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         if (search is null) return null;
         if (index.ResolveQuery(declaredAt ?? slice, search.Query) is not { } resolved) return null;
         var matching = resolved.Query.Filters.FirstOrDefault(filter => filter.Name == search.Parameter)?.Matching;
-        return matching is null ? null : new(resolved.Query.Name, search.Parameter, [.. SearchFields(matching).Distinct(StringComparer.Ordinal)], search.Label);
+        if (matching is null) return null;
+        var fields = MatchingQueryFilterValidator.Comparisons(matching)
+            .Select(comparison => comparison.Left).Distinct(StringComparer.Ordinal)
+            .Where(path => !MatchingQueryFilterValidator.IsMembership(path, property => index.IsCollectionProperty(resolved.Query, property))).ToArray();
+        return fields.Length == 0 ? null : new(resolved.Query.Name, search.Parameter, fields, search.Label);
     }
 
     UiRegion Container(string kind, string name, IEnumerable<ScreenDirectiveSyntax> directives)
@@ -174,6 +180,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         _data.Add(new(found?.Query.Name ?? data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])
         {
             By = data.By,
+            Filters = DataFilters(data),
             Available = [.. data.Available],
             QueryId = operation?.Id.ToString(),
             Route = operation?.Route,

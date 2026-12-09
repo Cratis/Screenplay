@@ -133,7 +133,7 @@ from PersonRegistered
   DisplayInfo = `${name} (${email})`
 ```
 
-Backticks mark the template, and each `${expression}` inserts a value. This lets `FullName` combine two event properties without requiring a separate field on the event. Templates are projection-language expressions supported by Chronicle; the Screenplay executable semantic model does not bind them.
+Backticks mark the template, and each `${expression}` inserts a value. This lets `FullName` combine two event properties without requiring a separate field on the event. The syntax compiles, but the executable model refuses to bind it with [`PLAY1201`](../diagnostics.md#executable-projection-mappings). To run specifications against the executable model, store the derived value on the event and map that property.
 
 ## Event Source ID
 

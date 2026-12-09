@@ -73,7 +73,7 @@ static class WorkspaceReferenceMembers
                         WorkspaceReferenceDomain.EventStream when entry.Node is ObserverFilterSyntax filter => filter.EventSource,
                         _ => null
                     };
-                    if (domain != WorkspaceReferenceDomain.Property || owner is not null)
+                    if ((domain != WorkspaceReferenceDomain.Property && entry.Node is not ScreenDataFilterSyntax) || owner is not null)
                     {
                         yield return new(entry, member, null, text, domain, owner);
                     }
@@ -194,6 +194,13 @@ static class WorkspaceReferenceMembers
         if (entry.Node is ScreenTableSearchSyntax search)
             return WorkspaceReferenceBindings.ResolveQuery(search.Query, entry, index) is { } target ? WorkspaceReferenceBindings.Key(target) : null;
 
+        if (entry.Node is ScreenDataFilterSyntax filter && entry.Parent is { } parent && index.Find(parent) is { Node: ScreenDataSyntax data } source)
+        {
+            var queryOwner = WorkspaceReferenceBindings.ResolveQuery(data.Query, source, index);
+            return queryOwner?.Node is QuerySyntax syntax && syntax.Filters.Any(parameter => parameter.Name == filter.Argument && parameter.Matching is not null)
+                ? WorkspaceReferenceBindings.Key(queryOwner) : null;
+        }
+
         return MatchingArgumentQuery(entry, index) is { } owner ? WorkspaceReferenceBindings.Key(owner) : null;
     }
 
@@ -310,6 +317,7 @@ static class WorkspaceReferenceMembers
         ReadModelSyntax or GraphSyntax => [("sink", WorkspaceReferenceDomain.Sink)],
         SystemSettingSyntax => [("secret", WorkspaceReferenceDomain.Secret)],
         ScreenTableSearchSyntax => [("query", WorkspaceReferenceDomain.Query), ("parameter", WorkspaceReferenceDomain.QueryFilter)],
+        ScreenDataFilterSyntax => [("argument", WorkspaceReferenceDomain.QueryFilter)],
         ScreenDataSyntax or FormPopulateViaQuerySyntax or SpecificationQuerySyntax or SpecificationWhenQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
         _ => null
     };

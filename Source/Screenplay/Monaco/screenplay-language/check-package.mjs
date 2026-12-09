@@ -59,7 +59,10 @@ export function checkRuntimeBudget(files) {
     // and no dependency was bundled.
     // Raised again from 1_300_000 when the runtime reached 1_346_509 bytes: TypeScript layouts, templates and
     // contributions in the bundled compiler; no package dependency changed and no dependency was bundled.
-    if (runtimeBytes > 1_400_000) throw new Error(`Monaco runtime bundle budget exceeded: ${runtimeBytes} bytes (a dependency may have been bundled into the runtime)`);
+    // Raised again from 1_400_000 when the runtime reached 1_405_231 bytes: screen data filters, child collection
+    // query filters and their diagnostics in the bundled compiler, completions and keyword docs; no package
+    // dependency changed and no dependency was bundled.
+    if (runtimeBytes > 1_500_000) throw new Error(`Monaco runtime bundle budget exceeded: ${runtimeBytes} bytes (a dependency may have been bundled into the runtime)`);
     return { modules, runtimeBytes };
 }
 

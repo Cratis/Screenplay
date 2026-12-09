@@ -204,6 +204,8 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
                 : items.validateItems;
         case 'action':
             return items.plainActionItemsFor(header);
+        case 'data':
+            return chain.includes('screen') && /\bvia\s+query\b/.test(header ?? '') ? items.screenDataItems : [];
         case 'table':
         case 'summary':
             return items.tableItems;

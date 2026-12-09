@@ -104,6 +104,14 @@ sealed class UiModelIndex
             .Select(entry => entry.Slice.Screens.ToArray())
             .FirstOrDefault(screens => screens.Length == 1)?[0].Name;
 
+    internal bool IsCollectionProperty(QuerySyntax query, string property)
+    {
+        var models = _slices.SelectMany(entry => (entry.Slice.ReadModels ?? []).Select(model => (Model: model, Declaration: new Declaration(model.Name, new(entry.Path.Split('.')))))).ToArray();
+        var scope = _slices.Single(entry => entry.Slice.Queries.Any(candidate => ReferenceEquals(candidate, query))).Path;
+        var resolved = ReferenceResolver.Resolve(query.ReturnType.Name, new(scope.Split('.')), [.. models.Select(entry => entry.Declaration)]).Resolved;
+        return resolved is not null && models.Single(entry => ReferenceEquals(entry.Declaration, resolved)).Model.Properties.Any(candidate => candidate.Name == property && candidate.Type.IsCollection);
+    }
+
     internal ApiOperation? Operation(string slice, string name) => _operations.GetValueOrDefault((slice, name));
 
     // A free screen resolves its names from where it is declared: the slice named first, otherwise the nearest one - the one that

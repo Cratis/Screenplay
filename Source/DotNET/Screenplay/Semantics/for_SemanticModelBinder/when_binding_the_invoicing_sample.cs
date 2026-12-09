@@ -45,10 +45,12 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
         (Unsupported, "mapping expression 'EnvironmentExpressionSyntax'"),
 
         // Projection expressions the executable model cannot execute.
-        (Unsupported, "mapping expression 'TemplateExpressionSyntax'"),
+        (DiagnosticCodes.ProjectionTemplateNotBound, string.Empty),
 
-        // Context-sourced filters, and explicit scopes remain outside the admitted query shapes.
+        // InvoiceList sets status in its data source, but ListInvoices still refuses admission with PLAY0268:
+        // its tenant filter is supplied by the query context, not by a screen or any other caller.
         (Unsupported, "Query 'ListInvoices' filter 'tenantId' uses 'from'"),
+        // Other context-sourced arguments and explicit scopes remain outside the admitted query shapes.
         (DiagnosticCodes.ContextSourcedPerformedQueryArgument, "Query 'ListLineItems' argument 'tenantId'"),
         (Unsupported, "Query 'GetSystemActivity' must"),
         (Unsupported, "Read model 'InvoiceListReadModel' must have one unambiguous keyed query"),
@@ -81,6 +83,17 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
         var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;
         var source = File.ReadAllText(Path.Combine(root, "Samples/Invoicing/invoicing.play"));
         Bind(source).Diagnostics.Any(diagnostic => diagnostic.Code == Unsupported && diagnostic.Message.StartsWith("Reaction command identity ('runs as')", StringComparison.Ordinal)).ShouldBeFalse();
+    }
+
+    [Fact]
+    void should_pin_the_living_samples_query_refusal_while_admitting_membership()
+    {
+        var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;
+        var source = File.ReadAllText(Path.Combine(root, "Samples/Invoicing/invoicing.play"));
+        var diagnostics = Bind(source).Diagnostics;
+        Assert.Single(diagnostics.Where(diagnostic => Matches(diagnostic, (Unsupported, "Query 'ListInvoices' filter 'tenantId' uses 'from'"))));
+        diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Message.Contains("FindInvoicesByQuantity", StringComparison.Ordinal))
+            .Select(Describe).ShouldBeEmpty();
     }
 
     [Fact]

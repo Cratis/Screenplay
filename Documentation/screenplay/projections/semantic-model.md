@@ -129,7 +129,8 @@ Each of these is reported with a precise message rather than bound and ignored:
 | --- | --- |
 | A bare `$causedBy` | It is the whole identity, not one value. `$causedBy.subject`, `.name` and `.userName` bind as `$eventContext.causedBy.<member>`. Paths through optional `onBehalfOf` are not admitted as portable scalar values. |
 | `$eventContext.<path>` for a path Chronicle's event context does not have | Chronicle would throw when it builds the projection. The binder admits a small set of scalar paths until a shared event-context catalog replaces it. |
-| String templates and raw expressions in mappings and keys | The semantic model has no portable string-template expression. |
+| String templates in mappings | Binding refuses them with [`PLAY1201`](../diagnostics.md#executable-projection-mappings). Store the derived value on the event and map that property, or build it in a handler body once supported ([#1227](https://github.com/Cratis/Screenplay/issues/1227)). |
+| String templates in keys, and raw expressions in mappings and keys | They are not executable projection values. |
 | A number or Boolean literal key | Chronicle reads any key literal other than text as a property path. Write `key literal "…"`. |
 | `parent` outside `children` | Chronicle never reads it there. |
 | A second `every` or `all` on one level | Chronicle keeps only the last at the top and merges them below; the semantic model admits one. |

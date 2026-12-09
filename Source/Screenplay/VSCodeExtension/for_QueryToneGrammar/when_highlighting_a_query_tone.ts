@@ -19,6 +19,14 @@ beforeAll(async () => {
     grammar = (await registry.loadGrammar('source.screenplay'))!;
 });
 
+it('should distinguish the fixed filter argument and its assignment operator', () => {
+    const line = '          filter archived = false';
+    const tokens = grammar.tokenizeLine(line, INITIAL).tokens;
+    const scopesAt = (word: string) => tokens.find(token => token.startIndex <= line.indexOf(word) && token.endIndex > line.indexOf(word))!.scopes;
+    scopesAt('archived').some(scope => scope.startsWith('variable.parameter.')).should.equal(true);
+    scopesAt('=').some(scope => scope.startsWith('keyword.operator.assignment.')).should.equal(true);
+});
+
 describe('when highlighting a query tone', () => {
     it.each([
         ['        tone dueState', 'tone', true],

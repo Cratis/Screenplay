@@ -12,12 +12,12 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 /// </summary>
 public static partial class SemanticModelCanonicalJson
 {
-    static void WriteScreens(Utf8JsonWriter writer, SemanticSlice slice, SemanticVersion version)
+    static void WriteScreens(Utf8JsonWriter writer, SemanticSlice slice, SemanticVersion version, IReadOnlyDictionary<SemanticId, SemanticKeyedQuery> queries)
     {
         if (slice.Screens.IsDefaultOrEmpty) return;
         if (version.Major < 42) throw new InvalidSemanticContract("Screens require ESM v42 or later.");
         if (version.Major < 52 && slice.Screens.Any(screen => !screen.Components.IsDefaultOrEmpty || !screen.Extensions.IsDefaultOrEmpty)) throw new InvalidSemanticContract("Extension components on screens require ESM v52 or later.");
-        WriteArray(writer, "screens", slice.Screens.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, screen) => WriteScreen(output, screen, version));
+        WriteArray(writer, "screens", slice.Screens.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, screen) => WriteScreen(output, screen, version, queries));
     }
 
     static void WriteAdoptions(Utf8JsonWriter writer, SemanticSlice slice)
@@ -26,11 +26,11 @@ public static partial class SemanticModelCanonicalJson
         WriteArray(writer, "adoptions", slice.Adoptions.OrderBy(_ => _.Screen.ToString(), StringComparer.Ordinal), WriteScreenAdoption);
     }
 
-    static void WriteFreeScreens(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version)
+    static void WriteFreeScreens(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version, IReadOnlyDictionary<SemanticId, SemanticKeyedQuery> queries)
     {
         if (application.Screens.IsDefaultOrEmpty) return;
         if (version.Major < 56) throw new InvalidSemanticContract("Free screens require ESM v56 or later.");
-        WriteArray(writer, "screens", application.Screens.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, screen) => WriteScreen(output, screen, version));
+        WriteArray(writer, "screens", application.Screens.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, screen) => WriteScreen(output, screen, version, queries));
     }
 
     static void WriteScreenAdoption(Utf8JsonWriter writer, SemanticScreenAdoption adoption)
@@ -67,7 +67,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteScreen(Utf8JsonWriter writer, SemanticScreen screen, SemanticVersion version)
+    static void WriteScreen(Utf8JsonWriter writer, SemanticScreen screen, SemanticVersion version, IReadOnlyDictionary<SemanticId, SemanticKeyedQuery> queries)
     {
         writer.WriteStartObject();
         WriteId(writer, screen.Id);
@@ -83,7 +83,7 @@ public static partial class SemanticModelCanonicalJson
 
         if (screen.Description is { } description) CanonicalJson.WriteString(writer, "description", description);
         if (screen.Scope is { } scope) CanonicalJson.WriteString(writer, "scope", scope);
-        WriteArray(writer, "data", screen.Data, (output, data) => WriteScreenData(output, data, version));
+        WriteArray(writer, "data", screen.Data, (output, data) => WriteScreenData(output, data, version, queries));
         if (!screen.Needs.IsDefaultOrEmpty) WriteArray(writer, "needs", screen.Needs, WriteScreenNeed);
         WriteArray(writer, "actions", screen.Actions, (output, action) => WriteScreenAction(output, action, version));
         WriteArray(writer, "navigation", screen.Navigation, WriteScreenNavigation);
@@ -125,12 +125,21 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteScreenData(Utf8JsonWriter writer, SemanticScreenData data, SemanticVersion version)
+    static void WriteScreenData(Utf8JsonWriter writer, SemanticScreenData data, SemanticVersion version, IReadOnlyDictionary<SemanticId, SemanticKeyedQuery> queries)
     {
         writer.WriteStartObject();
         writer.WriteString("query", data.Query.ToString());
         if (data.By is { } by) CanonicalJson.WriteString(writer, "by", by);
         WriteArray(writer, "fields", data.Fields, WriteScreenField);
+        if (!data.Filters.IsDefaultOrEmpty)
+        {
+            if (!version.IsAtLeast(SemanticVersion.V66)) throw new InvalidSemanticContract("Constant screen data filters require ESM v66 or later.");
+            var values = data.Filters.ToDictionary(value => value.Filter);
+            var supplied = queries[data.Query].Filters.Where(filter => values.ContainsKey(filter.Id)).Select(filter => values[filter.Id]).ToArray();
+            if (supplied.Length != values.Count) throw new InvalidSemanticContract("A screen sets a filter that its query does not declare.");
+            WriteArray(writer, "filters", supplied, WriteQueryFilterValue);
+        }
+
         WriteElementAvailable(writer, data.Available, version);
         writer.WriteEndObject();
     }

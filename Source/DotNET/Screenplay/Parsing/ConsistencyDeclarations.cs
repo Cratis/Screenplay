@@ -247,6 +247,10 @@ internal sealed class ConsistencyDeclarations(ApplicationSyntax application, IRe
 
     internal ReferenceResolver.Resolution ResolveAuthoringDeclaration(string name, DeclarationScope scope, IReadOnlyList<Declaration> declarations) => ResolveDeclaration(name, scope, declarations);
 
+    // A concept wraps exactly one primitive, so nothing sits below a primitive, a concept or an enum. A name that
+    // is also a composite type is ambiguous and stays unknown.
+    internal bool IsScalar(string type) => _scalarTypes.Contains(type);
+
     static string[] QueryKeyNames(QuerySyntax query) => query.By is { } by ? [by.Name] : [.. query.ByParts.Select(part => part.Name)];
 
     static IEnumerable<string> ViewNames(SliceSyntax slice) =>
@@ -275,10 +279,6 @@ internal sealed class ConsistencyDeclarations(ApplicationSyntax application, IRe
 
     (EventSyntax Node, Declaration Declaration)[] EventCandidates(string reference) =>
         [.. _eventsByName[reference.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty]];
-
-    // A concept wraps exactly one primitive, so nothing sits below a primitive, a concept or an enum. A name that
-    // is also a composite type is ambiguous and stays unknown.
-    bool IsScalar(string type) => _scalarTypes.Contains(type);
 
     ReferenceResolver.Resolution ResolveDeclaration(string name, DeclarationScope scope, IReadOnlyList<Declaration> declarations)
     {

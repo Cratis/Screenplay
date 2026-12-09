@@ -39,6 +39,7 @@ Declare the query result the screen displays and the commands available to the u
 ```screenplay
 screen <Name>
   data <ReadModel>[[] ] via query <QueryName> [by <param>]
+    [filter <argument> = <literal>]
   action <CommandName>
     [navigate to <ScreenName> [by <param>]]
     [label "<text>"]
@@ -47,6 +48,7 @@ screen <Name>
 ```screenplay
 screen InvoiceList
   data InvoiceListReadModel[] via query ListInvoices
+    filter status = "overdue"
   section registerInvoiceInput
     title "Register invoice"
     on click
@@ -59,6 +61,12 @@ issues the command and discovers its command-bound form. An action's `navigate t
 `RegisterInvoiceScreen` can return to `InvoiceList` after registration.
 
 Screen `data ... via query ... by value` and `navigate ... by value` remain scalar lookups. They cannot supply a composite read-model key to a single-instance query. The compiler reports `PLAY0661`; no automatic screen repair is offered. Collection queries may filter by a subset. See [Read-model keys](readmodels.md#keys).
+
+### Pass a fixed query filter
+
+`filter <argument> = <literal>` supplies a fixed, non-null scalar to an existing caller-supplied query filter. Match the filter type; write enum members as quoted names. Multiple lines supply separate arguments, combined by the query with AND. They do not change the query declaration, the `by` key, or filters supplied by its `from` clauses. Omitting a line leaves that argument untouched.
+
+A key, unknown name, or `from`-sourced filter is rejected (PLAY1196); so is an incompatible or non-literal value (PLAY1197). Do not assign an argument twice or also set it with a `search sets` on the same screen (PLAY1198). A fixed filter is not a control, an inline `where`, or a new query predicate. The executable contract uses ESM v66; other admission rules still apply. Invoicing's `ListInvoices` keeps its tenant narrowing with `from $context.tenant`, which is outside executable admission (PLAY0268).
 
 ## Bind the screen title to its data
 
@@ -185,7 +193,7 @@ Widgets:
 | Widget | Contents |
 | --- | --- |
 | `table <name>` | `column <property> [label "<text>"]` rows and `on row-click navigate to <Screen> [by <param>]` |
-| `search sets <Query>.<filter> [label <text>]` | Inside a `table`, sends search text to a [matching filter](queries.md#search-filters) of the query supplying its rows. Declare at most one. |
+| `search sets <Query>.<filter> [label <text>]` | Inside a `table`, sends search text to a [text matching filter](queries.md#search-filters) of the query supplying its rows. Declare at most one. |
 | `summary <ReadModel>` | `field <property> label "<text>"` rows |
 | `title "<text>"` | A section title |
 | `toolbar <name>` | `item` actions, navigation entries and dialog entries with labels, icons, parameters and presentation hints, and `button` lines that invoke a State Change slice - see [Toolbar buttons](#toolbar-buttons) |
@@ -205,7 +213,7 @@ screen Books
     column author
 ```
 
-`SearchBooks` must declare `search` as a [matching filter](queries.md#search-filters). Give the optional label as quoted text or as a `$strings.<key>` reference, just like a column label.
+`SearchBooks` must declare `search` as a [text matching filter](queries.md#search-filters), not a membership-only filter. Give the optional label as quoted text or as a `$strings.<key>` reference, just like a column label.
 
 ## Toolbar buttons
 

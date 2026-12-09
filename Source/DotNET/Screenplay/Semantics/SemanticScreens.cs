@@ -147,6 +147,9 @@ public sealed record SemanticScreenData(SemanticId Query, ImmutableArray<Semanti
     /// </summary>
     public string? By { get; init; }
 
+    /// <summary>Gets the fixed query arguments supplied by this data source. ESM v66.</summary>
+    public ImmutableArray<SemanticQueryFilterValue> Filters { get; init; } = [];
+
     /// <summary>
     /// Gets the explicit availability gates of this element; every one has to hold for it to be offered, and they only narrow what the query allows. ESM v59.
     /// </summary>

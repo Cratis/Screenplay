@@ -405,6 +405,8 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             var triggers = RegisterTriggerDeclarations();
             RegisterEventDeclarations();
             RegisterReadModelDeclarations();
+            _boundTypes = [.. (syntax.Types ?? []).Select(BindType)];
+            _queryFilterTypes = _boundTypes.GroupBy(type => type.Id).ToDictionary(group => group.Key, group => group.First());
             RegisterQueryDeclarations();
             return triggers;
         }
@@ -432,7 +434,6 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         {
             var concepts = syntax.Concepts.Select(BindConcept).ToImmutableArray();
             _boundConcepts = concepts.GroupBy(concept => concept.Id).ToDictionary(group => group.Key, group => group.First());
-            var types = (syntax.Types ?? []).Select(BindType).ToImmutableArray();
             var eventSources = BindEventSources(concepts);
             if (syntax.CommandReadMode is not null)
             {
@@ -450,7 +451,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 applicationId,
                 applicationName,
                 concepts,
-                types,
+                _boundTypes,
                 UseVersionedCommandDestinations() || !eventSources.IsEmpty ? [.. modules.Select(PromoteV2Destinations)] : modules)
             {
                 Policies = policies,

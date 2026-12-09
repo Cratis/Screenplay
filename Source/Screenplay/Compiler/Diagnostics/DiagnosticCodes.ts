@@ -811,4 +811,10 @@ export const DiagnosticCodes = {
     TitleBindingSourceNotScreenData: 'PLAY1193',
     TitleBindingUnknownProperty: 'PLAY1194',
     TitleBindingNeedsSingleItem: 'PLAY1195',
+    ScreenDataFilterUnknown: 'PLAY1196',
+    ScreenDataFilterValueMismatch: 'PLAY1197',
+    ScreenDataFilterRepeated: 'PLAY1198',
+    QueryFilterTargetsChildCollection: 'PLAY1199',
+    MatchingFilterMembershipUnsupported: 'PLAY1200',
+    ProjectionTemplateNotBound: 'PLAY1201', // C# only: the executable model binder reports it.
 } as const;

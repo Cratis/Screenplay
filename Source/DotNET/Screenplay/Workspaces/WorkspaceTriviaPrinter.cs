@@ -118,6 +118,18 @@ static class WorkspaceTriviaPrinter
             yield break;
         }
 
+        if (change.Path.EndsWith("/left", StringComparison.Ordinal) && originals.GetValueOrDefault(ownerPath) is ComparisonConditionSyntax { Operator: ComparisonOperator.Contains, LeftExpression: null } comparison &&
+            originals.Any(entry => entry.Value is QueryParameterSyntax { Matching: not null } && ownerPath.StartsWith(entry.Key + "/matching", StringComparison.Ordinal)))
+        {
+            var token = tokensByLine[comparison.Location.Line].SingleOrDefault() ?? throw Unsupported(original, change.Path);
+            var spans = WorkspaceIdentifierSpans.Find(token.Text, change.Before!)
+                .Where(span => token.Text.AsSpan(span.Offset + span.Length).TrimStart().StartsWith("contains ", StringComparison.Ordinal)).ToArray();
+            if (spans.Length == 0) throw Unsupported(original, change.Path);
+            foreach (var span in spans)
+                yield return (token.Span.ByteOffset + Encoding.UTF8.GetByteCount(token.Text.AsSpan(0, span.Offset)), Encoding.UTF8.GetByteCount(change.Before!), Encoding.UTF8.GetBytes(change.After!));
+            yield break;
+        }
+
         yield return IdentifierPatch(original, originals, tokensByLine, change);
         if (change.Path.EndsWith("/target", StringComparison.Ordinal) && originals.GetValueOrDefault(ownerPath) is DependsOnSyntax dependency)
         {

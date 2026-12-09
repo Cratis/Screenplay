@@ -596,7 +596,7 @@ layout AppShell
     default invoicing title "Invoicing" icon receipt target Invoicing
   outlet sidebar of navigation
     default invoicing title "Invoicing" icon receipt target Invoicing
-      item invoices title "Invoices" target Invoicing.InvoiceManagement
+      item invoices title "Invoices" target Invoicing.InvoiceManagement screen InvoiceList
       item payments title "Payments" target Invoicing.Payments
       item portal title "Customer portal" target Invoicing.CustomerPortal slot content
 
@@ -2275,6 +2275,7 @@ module Invoicing
         image Screens/invoice-list.png
         title $strings.invoices.title
         data InvoiceListReadModel[] via query ListInvoices
+          filter status = "overdue"
         on load
           refresh ListInvoices
         on interval 30 seconds
@@ -2572,6 +2573,10 @@ module Invoicing
           on click
             navigate back
 
+      query FindInvoicesByQuantity => InvoiceDetailsReadModel[]
+        authorize CanManageInvoice
+        filter quantity Quantity optional matching lineItems.quantity contains quantity
+
       screen InvoiceDetails
         title "Invoice" from data InvoiceDetailsReadModel.invoiceNumber
         data InvoiceDetailsReadModel via query GetInvoice by invoiceId
@@ -2655,6 +2660,28 @@ module Invoicing
             invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
           result
             status = "sent"
+
+      specification FindingAnInvoiceByLineQuantity
+        given caller
+          authenticated
+          role "InvoiceManager"
+        given InvoiceRegistered
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+          customerId    = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+          invoiceNumber = "INV-000123"
+          currency      = "NOK"
+          paymentTerms  = "net30"
+          dueDate       = "2026-12-31"
+        when append InvoiceLineItemAdded
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+          lineNumber = 1
+          quantity   = 3
+          unitPrice  = 10.00
+        then query FindInvoicesByQuantity
+          arguments
+            quantity = 3
+          result
+            invoiceNumber = "INV-000123"
 
     slice StateView InvoiceLineReport
 

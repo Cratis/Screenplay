@@ -208,7 +208,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         ];
         issues.push(...publicUses.flatMap(([kind, body]) => validateLines([...publicContracts, `    slice ${kind} Transfer`, ...(`      ${body}`).split('\n')])));
         issues.push(...validateLines(['module Billing', '  feature Invoices', '    slice StateView Lookup', '      readmodel Invoice', '        number String', '      query GetInvoice => Invoice optional', '        by number String', '      specification Rejection', '        when query GetInvoice', '          number = "A"', '        then error', '        then no result']));
-        for (const code of [diagnosticCodes.describedCommandNotImplemented, diagnosticCodes.describedCommandWithoutProductions, diagnosticCodes.describedCommandCardinalityNotAdmitted, diagnosticCodes.commandHandlerRequiresAttachment, diagnosticCodes.contextSourcedPerformedQueryArgument]) {
+        for (const code of [diagnosticCodes.describedCommandNotImplemented, diagnosticCodes.describedCommandWithoutProductions, diagnosticCodes.describedCommandCardinalityNotAdmitted, diagnosticCodes.commandHandlerRequiresAttachment, diagnosticCodes.contextSourcedPerformedQueryArgument, diagnosticCodes.projectionTemplateNotBound]) {
             issues.push(...validateLines(['module M'], { compilerDiagnostics: [{ code, severity: 'error', message: 'C# binding disposition', location: { line: 1, column: 1 } }] }));
         }
         issues.push(...validateLines(['import Invalid from " "', 'module M', '  feature F', '    slice Translate S', '      direction sideways', '      public event E from " "']));
@@ -234,7 +234,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
         // Graph query collects: a malformed, a misfitting, a nested and a non-view-shaped collect, as the conformance vectors state them.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
-            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:114[4-7]|118[4-6]|119[3-5])@/.test(diagnostic)));
+            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:114[4-7]|118[4-6]|119[3-9]|1200)@/.test(diagnostic)));
         issues.push(...compilerVectors.flatMap(vector => validateLines(vector.source)));
         // Assembled compiler diagnostics must pass the editor gate without dropping an agents code.
         for (const [name, code] of Object.entries(diagnosticCodes).filter(([name]) => /agent/i.test(name))) {

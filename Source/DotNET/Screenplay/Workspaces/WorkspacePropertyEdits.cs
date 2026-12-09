@@ -51,7 +51,7 @@ sealed class WorkspacePropertyEdits(
     }
 
     static bool Writer(string role) => role switch { "mapping-target" or "fixture" or "assertion" => true, _ => false };
-    static bool Reader(string role) => role switch { "mapping-source" or "key" or "condition" or "response" => true, _ => false };
+    static bool Reader(string role) => role switch { "mapping-source" or "key" or "condition" or "membership-root" or "response" => true, _ => false };
     static bool Fixture(string role) => role switch { "fixture" or "assertion" => true, _ => false };
 
     void MoveInitialProperties()

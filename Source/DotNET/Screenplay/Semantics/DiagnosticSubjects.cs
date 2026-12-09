@@ -144,7 +144,7 @@ sealed class DiagnosticSubjects(bool includeImports = false) : ScreenplaySyntaxW
     }
 
     /// <summary>
-    /// Attributes every subject-less <see cref="DiagnosticCodes.UnsupportedSemanticSyntax"/> diagnostic to its declaration.
+    /// Attributes subject-less executable model refusals to their declarations.
     /// </summary>
     /// <param name="syntax">The syntax that was bound.</param>
     /// <param name="diagnostics">The diagnostics the binder returned.</param>
@@ -160,7 +160,10 @@ sealed class DiagnosticSubjects(bool includeImports = false) : ScreenplaySyntaxW
             : diagnostic)];
     }
 
-    static bool Needs(Diagnostic diagnostic) => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && !diagnostic.Arguments.ContainsKey(Subject);
+    static bool Needs(Diagnostic diagnostic) =>
+        (string.Equals(diagnostic.Code, DiagnosticCodes.UnsupportedSemanticSyntax, StringComparison.Ordinal) ||
+         string.Equals(diagnostic.Code, DiagnosticCodes.ProjectionTemplateNotBound, StringComparison.Ordinal)) &&
+        !diagnostic.Arguments.ContainsKey(Subject);
 
     DiagnosticArgument? Find(SourceLocation location) =>
         _exact.GetValueOrDefault(location) ?? _lines.GetValueOrDefault((location.Path, location.Line));

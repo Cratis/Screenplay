@@ -156,6 +156,8 @@ from AccountCreated
 
 ### String Templates
 
+String templates compile, but the executable model refuses them in projection mappings with [`PLAY1201`](../diagnostics.md#executable-projection-mappings). Store the formatted value on the event and map that property to run executable specifications.
+
 Create formatted strings with embedded expressions:
 
 ```pdl

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json;
 using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Ui;
@@ -103,6 +104,11 @@ public sealed record UiData(string Query, string ReadModel, bool Many, IReadOnly
     public string? Route { get; init; }
 
     /// <summary>
+    /// Gets the fixed caller-supplied query arguments, omitted when none are set.
+    /// </summary>
+    public IReadOnlyList<UiDataFilter>? Filters { get; init; }
+
+    /// <summary>
     /// Gets whether the query is observable, so the screen updates when the data changes.
     /// </summary>
     public bool Live { get; init; }
@@ -112,6 +118,11 @@ public sealed record UiData(string Query, string ReadModel, bool Many, IReadOnly
     /// </summary>
     internal IReadOnlyList<AvailableSyntax> Available { get; init; } = [];
 }
+
+/// <summary>A fixed query argument supplied by a screen's data source.</summary>
+/// <param name="Argument">The name of the query filter.</param>
+/// <param name="Value">The non-null JSON scalar passed to the query.</param>
+public sealed record UiDataFilter(string Argument, JsonElement Value);
 
 /// <summary>
 /// A read-model property a screen shows.

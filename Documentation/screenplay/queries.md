@@ -179,6 +179,8 @@ In ESM v14 each supplied filter matches the read-model property with the same na
 
 `by` and every supplied filter combine with AND. An instance missing the filtered property does not match. A required filter must be supplied; an optional filter may be omitted and then does not narrow. Supplied `null` is refused, even for an optional filter. `T optional` is the canonical spelling; `T?` is legacy.
 
+A [screen data source](screens.md#pass-a-fixed-query-filter) can supply a fixed literal for a caller-supplied filter; the query applies it like any other supplied argument.
+
 Query specifications name `by` and filters in their arguments. Unknown, repeated or missing required arguments report `PLAY0468`. Collection rows compare without regard to order, matched by read model and instance key, with exact row count. See [Query results](specifications.md#query-results).
 
 ### Search filters
@@ -192,7 +194,31 @@ query ListInvoices => observable InvoiceListReadModel[]
 
 Each comparison has a read-model property on the left and this filter's name on the right. Both must be scalar `String` or concepts based on `String`. Use `contains` or `starts with`, and combine comparisons with `and`, `or`, or parentheses. A property that is absent or null does not match. The evaluator lowercases each Unicode code point independently before ordinal comparison. The mapping is invariant: it does not expand characters or use locale rules, and it leaves `İ` unchanged. Plain equality filters and policy conditions remain case-sensitive.
 
-Omit the optional argument or pass `""` to leave the rows unfiltered. A supplied `null` is refused, and the query does not trim whitespace. Matching filters combine with `by` and other filters with AND. Matching requires a declarative read-model collection query. It is not admitted with `from`, on single-result queries, or on graph or performer queries (`PLAY0268`). A query using `matching` selects ESM v61. See [table search](screens.md#table-search) for wiring a table input to the argument.
+Omit the optional argument or pass `""` to leave the rows unfiltered. A supplied `null` is refused, and the query does not trim whitespace. Matching filters combine with `by` and other filters with AND. Matching requires a declarative read-model collection query. It is not admitted with `from`, on single-result queries, or on graph or performer queries (`PLAY0268`). A query using only text `matching` selects ESM v61. See [table search](screens.md#table-search) for wiring a table input to the argument.
+
+### Filter by a value in a child collection
+
+A bare `filter` compares a read-model property of the same name. To match an element in a collection, name the collection explicitly. For a collection of objects, name one direct member of its elements:
+
+```screenplay
+concept LabelTitle : String
+type TaskLabel
+  label LabelTitle
+module Tasks
+  feature Browsing
+    slice StateView Browse
+      readmodel TaskRow
+        id String key
+        labels TaskLabel[]
+        tags LabelTitle[]
+      query ListTasks => TaskRow[]
+        filter label LabelTitle optional matching labels.label contains label
+        filter tag LabelTitle optional matching tags contains tag
+```
+
+`contains` matches if at least one element (or its member) equals the argument. The collection must be non-optional, and its element or selected member must have the same scalar type as the argument. Only one member level is supported. Unlike text matching, membership uses exact equality: `"urgent"` and `"URGENT"` are different. Missing or null members do not match. Omit an optional argument or supply empty text to leave rows unfiltered. Other filters still apply.
+
+A bare filter that appears to target a child collection reports `PLAY1199` and suggests the explicit form. An unsupported membership expression reports `PLAY1200`. A [table search](screens.md#table-search) needs a text matching filter and cannot bind a membership-only argument (`PLAY1178`). Membership selects ESM v67; existing text filters keep their earlier version.
 
 ## Examples
 

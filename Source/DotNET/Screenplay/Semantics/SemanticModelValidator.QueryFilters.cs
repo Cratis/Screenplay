@@ -9,6 +9,22 @@ internal static partial class SemanticModelValidator
 
     internal static bool UsesMatchingQueryFilters(SemanticApplication application) => application.Modules.Any(module => module.Features.Any(UsesMatchingQueryFilters));
 
+    internal static bool UsesMembershipQueryFilters(SemanticApplication application)
+    {
+        var collections = application.Modules.SelectMany(module => module.Features).SelectMany(Slices)
+            .SelectMany(slice => slice.ReadModels).SelectMany(model => model.Properties)
+            .Where(property => property.Type.IsCollection).Select(property => property.Id).ToHashSet();
+        return application.Modules.SelectMany(module => module.Features).SelectMany(Slices).SelectMany(slice => slice.Queries)
+            .SelectMany(query => query.Filters).Any(filter => UsesMembership(filter.Match, collections));
+    }
+
+    static bool UsesMembership(SemanticCondition? condition, HashSet<SemanticId> collections) => condition switch
+    {
+        SemanticComparison comparison => comparison.Left.Member is not null || collections.Contains(comparison.Left.Property),
+        SemanticLogicalCondition logical => UsesMembership(logical.Left, collections) || UsesMembership(logical.Right, collections),
+        _ => false
+    };
+
     static bool UsesQueryFilters(SemanticFeature feature) => feature.Slices.Any(slice => slice.Queries.Any(query => !query.Filters.IsDefaultOrEmpty)) || feature.Features.Any(UsesQueryFilters);
 
     static bool UsesMatchingQueryFilters(SemanticFeature feature) => feature.Slices.Any(slice => slice.Queries.Any(query => query.Filters.Any(filter => filter.Match is not null))) || feature.Features.Any(UsesMatchingQueryFilters);
@@ -52,19 +68,34 @@ internal static partial class SemanticModelValidator
 
         void ValidateMatch(SemanticKeyedQuery query, SemanticQueryFilter filter, SemanticCondition match, SemanticReadModel readModel)
         {
-            if (filter.Property.IsSet || !IsMatchingText(filter.Type) || !ValidMatch(match, filter.Id, readModel))
+            if (filter.Property.IsSet || !ValidMatch(match, filter, readModel))
                 throw new InvalidSemanticContract($"Query '{query.Name}' filter '{filter.Name}' has an invalid matching condition or type.");
         }
 
-        bool ValidMatch(SemanticCondition condition, SemanticId filter, SemanticReadModel readModel) => condition switch
+        bool ValidMatch(SemanticCondition condition, SemanticQueryFilter filter, SemanticReadModel readModel) => condition switch
         {
             SemanticLogicalCondition { Operator: SemanticLogicalOperator.And or SemanticLogicalOperator.Or } logical =>
                 ValidMatch(logical.Left, filter, readModel) && ValidMatch(logical.Right, filter, readModel),
             SemanticComparison { Operator: SemanticComparisonOperator.Contains or SemanticComparisonOperator.StartsWith } comparison =>
-                IsMatchOperand(comparison.Left) && IsMatchOperand(comparison.Right) && comparison.Right.Property == filter &&
-                readModel.Properties.Any(property => property.Id == comparison.Left.Property && IsMatchingText(property.Type)),
+                IsMatchOperand(comparison.Left) && IsMatchOperand(comparison.Right) && comparison.Right.Property == filter.Id &&
+                comparison.Right.Member is null && readModel.Properties.SingleOrDefault(property => property.Id == comparison.Left.Property) is { } subject &&
+                (subject.Type.IsCollection ? ValidMembership(comparison, subject.Type, filter.Type) :
+                    comparison.Left.Member is null && IsMatchingText(subject.Type) && IsMatchingText(filter.Type)),
             _ => false
         };
+
+        bool ValidMembership(SemanticComparison comparison, SemanticTypeReference collection, SemanticTypeReference filter)
+        {
+            if (comparison.Operator != SemanticComparisonOperator.Contains || collection.IsOptional || filter.IsCollection ||
+                filter.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept))
+            {
+                return false;
+            }
+
+            if (comparison.Left.Member is not { } member) return SameValueType(collection with { IsCollection = false }, filter);
+            return collection.Kind == SemanticTypeReferenceKind.CompositeType && _types.TryGetValue(collection.Target, out var type) &&
+                type.Properties.SingleOrDefault(property => property.Id == member) is { } property && SameValueType(property.Type, filter);
+        }
 
         bool IsMatchingText(SemanticTypeReference type) => !type.IsCollection && UnderlyingPrimitive(type) == SemanticPrimitiveType.Text &&
             (type.Kind == SemanticTypeReferenceKind.Primitive || (_concepts.TryGetValue(type.Target, out var concept) && concept.Values.IsDefaultOrEmpty));

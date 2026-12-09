@@ -15,6 +15,7 @@ public class when_covering_writer_references : Specification
     public static IEnumerable<TheoryDataRow<string, string, string, bool>> References =>
         Scalar("target", "type destinationType eventSourceType identifierType streamIdType")
         .Concat(Scalar("property", "validations filters parts children nested left right"))
+        .Concat(Scalar("member", "left"))
         .Concat(Scalar("eventContract", "produces transitions from join removedWith removedWithJoin givenEvents thenEvents whenAppended targets appends"))
         .Concat(Scalar("readModel", "projections queries reads reducers givenReadModels thenReadModels thenAbsentReadModels"))
         .Concat(Scalar("event", "projections reducers"))

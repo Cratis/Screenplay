@@ -102,11 +102,10 @@ public class the_invoicing_invoice_details_projection : for_SemanticModelBinder.
         _executable = Bind(Declarations + executable + "\n");
     }
 
-    [Fact] void should_report_no_block_admission_error() =>
-        Errors(_result).Any(_ => _.Message.Contains("Projection block", StringComparison.Ordinal)).ShouldBeFalse();
-    [Fact] void should_only_report_the_template_the_model_cannot_execute() =>
-        Errors(_result).All(_ => _.Message.Contains("TemplateExpressionSyntax", StringComparison.Ordinal)).ShouldBeTrue();
-    [Fact] void should_report_only_the_template() => Errors(_result).Count().ShouldEqual(1);
+    [Fact] void should_refuse_to_bind_the_template_mapping() =>
+        Errors(_result).Single().Code.ShouldEqual(DiagnosticCodes.ProjectionTemplateNotBound);
+    [Fact] void should_attribute_the_refusal_to_the_owning_projection() =>
+        Errors(_result).Single().Arguments["subject"].ShouldEqual(DiagnosticArgument.Declaration("projection", ["Invoicing", "Invoices", "InvoiceDetails", "InvoiceDetails"]));
     [Fact] void should_bind_the_executable_spelling() => _executable.Success.ShouldBeTrue();
     [Fact] void should_bind_one_transition_per_from_event() => Scope.From.Length.ShouldEqual(4);
     [Fact] void should_bind_the_join() => Scope.Joins.Length.ShouldEqual(1);

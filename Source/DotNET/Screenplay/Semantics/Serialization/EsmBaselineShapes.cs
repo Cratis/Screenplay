@@ -17,7 +17,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 /// </summary>
 internal static class EsmBaselineShapes
 {
-    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65];
+    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67];
 
     static readonly ImmutableHashSet<EsmBaselineShape> _owners =
     [
@@ -104,7 +104,7 @@ internal static class EsmBaselineShapes
         ["PropertyValue"] = "targetProperty value:Value",
         ["Requirement"] = "condition:Condition message severity",
         ["Condition"] = "kind left:ConditionOperand operator right:ConditionOperand",
-        ["ConditionOperand"] = "clock@37:ClockOperand read@25 property dateOf@37 callerId@49 value:Value",
+        ["ConditionOperand"] = "clock@37:ClockOperand read@25 property dateOf@37 callerId@49 member@67 value:Value",
         ["ClockOperand"] = "kind offset:ClockOffset dateOf",
         ["ClockOffset"] = "amount unit",
         ["CommandCalendar"] = "timeZone contextMember",
@@ -187,7 +187,7 @@ internal static class EsmBaselineShapes
         ["WhenTrigger"] = "kind trigger values:PropertyValue",
         ["Screen"] = "id name title description data:ScreenData actions:ScreenAction navigation:ScreenNavigation layout:ScreenLayout extensions@52:ScreenExtension components@52:ScreenComponent available@53:AvailabilityRequirement needs@56:ScreenNeed scope@56 titleFrom@65:ScreenTitleBinding",
         ["ScreenTitleBinding"] = "data property",
-        ["ScreenData"] = "query by fields:ScreenField available@59:AvailabilityRequirement",
+        ["ScreenData"] = "query by fields:ScreenField filters@66:QueryFilterValue available@59:AvailabilityRequirement",
         ["ScreenNeed"] = "name shape many fields:ScreenField",
         ["ScreenAdoption"] = "screen provisions:ScreenProvision",
         ["ScreenProvision"] = "need query by fields:ScreenProvisionField",

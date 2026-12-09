@@ -29,7 +29,20 @@ internal sealed partial class WorkspacePropertyLinks
         foreach (var entry in _entries)
         {
             var path = ConditionPath(entry);
-            if (path is not null) Add(entry, "condition", new(path, SourceMembers(entry, path), Incomplete: NestedSource(entry, path)));
+            if (path is not null)
+            {
+                var membershipRoot = entry.Node is ComparisonConditionSyntax { Operator: ComparisonOperator.Contains, LeftExpression: null } &&
+                    path.Split('.') is [_, _] && Parents(entry).Any(parent => parent.Node is QueryParameterSyntax { Matching: not null });
+                if (membershipRoot)
+                {
+                    var root = path.Split('.')[0];
+                    Add(entry, "membership-root", new(root, SourceMembers(entry, root)));
+                }
+                else
+                {
+                    Add(entry, "condition", new(path, SourceMembers(entry, path), Incomplete: NestedSource(entry, path)));
+                }
+            }
             IndexTypedReader(entry);
             IndexBinding(entry);
             IndexPicker(entry);

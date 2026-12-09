@@ -59,6 +59,7 @@ public static partial class SemanticModelCanonicalJson
             if (operand.Read is not null) CanonicalJson.WriteString(writer, "read", operand.Read);
             writer.WriteString("property", operand.Property.ToString());
             if (operand.DateOf) writer.WriteBoolean("dateOf", true);
+            if (operand.Member is { } member) writer.WriteString("member", member.ToString());
         }
         else
         {
@@ -84,7 +85,7 @@ internal static partial class SemanticModelRead
 {
     internal static SemanticCondition Condition(ref Utf8JsonReader reader) => Condition(ref reader, 0);
 
-    internal static SemanticCondition Condition(ref Utf8JsonReader reader, uint schemaVersion)
+    internal static SemanticCondition Condition(ref Utf8JsonReader reader, uint schemaVersion, bool queryMatch = false)
     {
         Object(ref reader, "condition");
         var seen = NewSeen();
@@ -102,12 +103,12 @@ internal static partial class SemanticModelRead
                 case "operator": op = String(ref reader, property); break;
                 case "left":
                     RequiredToken(ref reader, JsonTokenType.StartObject, property);
-                    if (kind == "and" || kind == "or") logicalLeft = Condition(ref reader, schemaVersion);
-                    else comparisonLeft = ConditionOperand(ref reader, schemaVersion);
+                    if (kind == "and" || kind == "or") logicalLeft = Condition(ref reader, schemaVersion, queryMatch);
+                    else comparisonLeft = ConditionOperand(ref reader, schemaVersion, queryMatch);
                     break;
                 case "right":
                     RequiredToken(ref reader, JsonTokenType.StartObject, property);
-                    if (kind == "and" || kind == "or") logicalRight = Condition(ref reader, schemaVersion);
+                    if (kind == "and" || kind == "or") logicalRight = Condition(ref reader, schemaVersion, queryMatch);
                     else comparisonRight = ConditionOperand(ref reader, schemaVersion);
                     break;
                 default: throw Unknown(property, "condition");
@@ -136,7 +137,7 @@ internal static partial class SemanticModelRead
         throw new InvalidSemanticContract("Condition shape is invalid or out of order.");
     }
 
-    internal static SemanticConditionOperand ConditionOperand(ref Utf8JsonReader reader, uint schemaVersion)
+    internal static SemanticConditionOperand ConditionOperand(ref Utf8JsonReader reader, uint schemaVersion, bool queryMatch = false)
     {
         Object(ref reader, "condition operand");
         var seen = NewSeen();
@@ -147,6 +148,7 @@ internal static partial class SemanticModelRead
         SemanticClockOperand? clock = null;
         var dateOf = false;
         var callerId = false;
+        SemanticId? member = null;
         while (NextProperty(ref reader, seen, "condition operand") is { } property)
         {
             switch (property)
@@ -155,12 +157,14 @@ internal static partial class SemanticModelRead
                 case "clock" when schemaVersion >= LanguageVersion.V37.Major: clock = Nested(ref reader, ClockOperand, property); break;
                 case "dateOf" when schemaVersion >= LanguageVersion.V37.Major: dateOf = OnlyTrue(ref reader, property, "condition operand"); break;
                 case "callerId" when schemaVersion >= LanguageVersion.V49.Major: callerId = OnlyTrue(ref reader, property, "condition operand"); break;
+                case "member" when queryMatch && schemaVersion >= LanguageVersion.V67.Major: member = SemanticId.Parse(String(ref reader, property)); break;
                 case "property": propertyId = SemanticId.Parse(String(ref reader, property)); break;
                 case "value": valueRead = true; RequiredToken(ref reader, JsonTokenType.StartObject, property); value = Value(ref reader); break;
                 default: throw Unknown(property, "condition operand");
             }
         }
 
+        Required(member is null || (member.Value.IsSet && propertyId.IsSet && !valueRead && read is null && !dateOf && !callerId && clock is null), "condition operand member");
         var fields = new ConditionOperandFields(propertyId, value, valueRead, read, dateOf);
         if (callerId)
         {
@@ -168,7 +172,7 @@ internal static partial class SemanticModelRead
             return new(default, null) { CallerId = true };
         }
 
-        return clock is null ? fields.PropertyOperand() : fields.ClockOperand(clock);
+        return clock is null ? fields.PropertyOperand() with { Member = member } : fields.ClockOperand(clock);
     }
 
     internal static SemanticRequirement Requirement(ref Utf8JsonReader reader, uint schemaVersion)
