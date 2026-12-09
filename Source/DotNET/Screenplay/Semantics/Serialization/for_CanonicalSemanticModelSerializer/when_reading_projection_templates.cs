@@ -56,6 +56,18 @@ public class when_reading_projection_templates : Specification
             .ShouldBeOfExactType<InvalidSemanticContract>();
     }
 
+    [Fact]
+    void should_reject_a_template_event_property_with_an_unsafe_name()
+    {
+        var root = JsonNode.Parse(canonical_serialization_golden_vectors.EsmV68Bytes)!;
+        var slices = root["application"]!["modules"]![0]!["features"]![0]!["slices"]!.AsArray();
+        var @event = slices.Single(slice => slice!["events"] is JsonArray { Count: > 0 })!["events"]![0]!;
+        @event["properties"]![0]!["name"] = "label}${timestamp";
+
+        var bytes = for_UnknownPreservingSemanticModelReader.given.documents.Seal(root.AsObject());
+        Catch.Exception(() => StrictSemanticDocument.Read(bytes)).ShouldBeOfExactType<InvalidSemanticContract>();
+    }
+
     [Theory]
     [InlineData("[]")]
     [InlineData("[{}]")]

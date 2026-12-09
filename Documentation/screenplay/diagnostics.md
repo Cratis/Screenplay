@@ -2029,7 +2029,7 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 
 ## Executable projection mappings
 
-`PLAY1202`–`PLAY1206` are reported when binding the executable model. Both source compilers report `PLAY1207` for an attempted literal interpolation opener. A template in a typed composite key part is still a source error (`PLAY0073`); the binder reports `PLAY1203` only for template keys that reach it.
+`PLAY1202`–`PLAY1206` are reported when binding the executable model. Both source compilers also report `PLAY1206` for date-time holes and `PLAY1207` for an attempted literal interpolation opener in projection templates. A template in a typed composite key part is still a source error (`PLAY0073`); the binder reports `PLAY1203` only for template keys that reach it.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |

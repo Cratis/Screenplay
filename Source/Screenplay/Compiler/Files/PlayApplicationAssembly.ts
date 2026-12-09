@@ -22,6 +22,7 @@ import { validateProjectionTargets } from '../Parsing/ProjectionTargetValidator'
 import { validateIdentifierCompliance } from '../Parsing/IdentifierComplianceValidator';
 import { validateEventSubjects } from '../Parsing/EventSubjectValidator';
 import { validateSecretProjections } from '../Parsing/SecretProjectionValidator';
+import { validateProjectionTemplates } from '../Parsing/ProjectionTemplateValidator';
 import { validateReadModelKeys } from '../Parsing/ReadModelKeyValidator';
 import { validateGraphs } from '../Parsing/GraphValidator';
 import { resolveSinks, validateSinks } from '../Parsing/Sinks';
@@ -121,6 +122,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateConstraintProperties(merged.value, context);
     validateResponses(effective, context, parsed.flatMap(document => document.inputUses));
     validateProjectionTargets(merged.value, context);
+    validateProjectionTemplates(merged.value, context);
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(merged.value, context);
     validateSecretProjections(merged.value, context);

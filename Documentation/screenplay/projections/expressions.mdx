@@ -158,7 +158,7 @@ from AccountCreated
 
 ESM v68 admits string templates that assign a scalar text property with `set`, `set once`, or `=` in a `from` or `join` mapping. Each hole reads a scalar property of the source event, `$eventSourceId`, an admitted scalar `$eventContext` path, or a `$causedBy` member. The reference evaluator supports the `subject`, `name`, and `userName` members of `$causedBy`; other admitted context paths can require a host evaluator.
 
-Parts are joined in order. Text is unchanged, booleans are lowercase, and numbers use invariant formatting. A null or absent optional value contributes empty text. Date-times, including `$eventContext.occurred` and DateTime-based concepts, are not allowed in holes: Chronicle can render them in the host's local time. Map the date-time separately or read a property that already contains the intended display text. Templates do not run in keys, graph mappings, `every`/`all`, or numeric operations. See the [executable mapping diagnostics](../diagnostics.md#executable-projection-mappings) for alternatives.
+Parts are joined in order. Text is unchanged, booleans are lowercase, and numbers use invariant formatting. A null or absent optional value contributes empty text. Both source compilers reject date-time holes with `PLAY1206`, including `$eventContext.occurred` and properties typed as DateTime-based concepts: Chronicle can render them in the host's local time. Map the date-time separately or read a property that already contains the intended display text. Templates do not run in keys, graph mappings, `every`/`all`, or numeric operations. See the [executable mapping diagnostics](../diagnostics.md#executable-projection-mappings) for alternatives.
 
 Create formatted strings with embedded expressions:
 

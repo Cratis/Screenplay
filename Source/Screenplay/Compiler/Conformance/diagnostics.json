@@ -2,6 +2,23 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "Projection templates reject occurrence date-times and direct or nested date-time properties",
+            "source": ["concept RecordedAt : DateTime", "type Metadata", "  at RecordedAt", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        instant DateTime", "        metadata Metadata", "      projection Project => Row", "        from Recorded", "          label = `${$eventContext.occurred}`", "          label = `${instant}`", "          label = `${metadata.at}`"],
+            "validate": true,
+            "diagnostics": ["PLAY1206@14", "PLAY1206@15", "PLAY1206@16"]
+        },
+        {
+            "name": "Projection template holes resolve events in child and join handlers",
+            "source": ["type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String", "        lines Line[]", "        label String", "      event Recorded", "        id String", "        instant DateTime", "      event Joined", "        id String", "        instant String", "      projection Project => Row", "        children lines identified by id", "          from Recorded key id", "            parent id", "            label = `${instant}`", "        join lookup on id", "          with Joined", "            label = `${instant}`", "          with Recorded", "            label = `${instant}`"],
+            "validate": true,
+            "diagnostics": ["PLAY1206@21", "PLAY1206@26"]
+        },
+        {
+            "name": "A projection template cannot end with a bare interpolation opener",
+            "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        id String", "      projection Project => Row", "        from Recorded", "          label = `Prefix ${`"],
+            "diagnostics": ["PLAY1207@10"]
+        },
+        {
             "name": "A projection template does not escape a hole with a backslash",
             "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        id String", "      projection Project => Row", "        from Recorded", "          label = `Prefix \\${id}`"],
             "diagnostics": ["PLAY1207@10"]

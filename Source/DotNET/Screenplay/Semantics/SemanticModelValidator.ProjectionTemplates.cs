@@ -52,7 +52,7 @@ internal static partial class SemanticModelValidator
             if (part is { Text: { } text, Value: null } && ProjectionTemplateAdmission.AdmitsText(text)) return;
             if (part is { Text: null, Value: SemanticProjectionEventProperty or SemanticProjectionEventContextValue or SemanticProjectionEventSourceIdentity })
             {
-                var type = ResolveProjectionValue(part.Value, sources, out var untyped);
+                var type = ResolveProjectionValue(part.Value, sources, out var untyped, inTemplate: true);
                 if (untyped || (type is { IsCollection: false } && ProjectionTemplateAdmission.AdmitsPrimitive(UnderlyingPrimitive(type)))) return;
             }
 

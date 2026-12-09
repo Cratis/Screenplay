@@ -123,7 +123,7 @@ function parseMap(context: ParserContext, line: SourceLine): CaptureMapOperation
                 if (splitTarget.test(target.content)) targets.push(target.content);
                 else context.error(DiagnosticCodes.InvalidSplitTarget, `Invalid split target '${target.content}' - expected a property path`, locationOf(target));
             }
-            if (match !== null) map.push({ kind: 'CaptureSplitSyntax', source: parseProjectionExpression(match[1], location, context), separator: unescapeString(match[2]), targets, location });
+            if (match !== null) map.push({ kind: 'CaptureSplitSyntax', source: parseProjectionExpression(match[1], location, context, false), separator: unescapeString(match[2]), targets, location });
             continue;
         }
         const match = mapEntryPattern.exec(child.content);
@@ -141,7 +141,7 @@ function parseMap(context: ParserContext, line: SourceLine): CaptureMapOperation
                 else context.error(DiagnosticCodes.InvalidTranslation, `Invalid translation '${entry.content}' - expected '"<source>" => <target>'`, locationOf(entry));
             }
         }
-        map.push({ kind: 'CaptureMapEntrySyntax', property: match[1], source: parseProjectionExpression(text, location, context), translations, location });
+        map.push({ kind: 'CaptureMapEntrySyntax', property: match[1], source: parseProjectionExpression(text, location, context, false), translations, location });
     }
     return map;
 }
