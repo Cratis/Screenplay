@@ -92,7 +92,7 @@ internal static class EsmSchemaMembers
         ["PropertyValue"] = "targetProperty:s value:1",
         ["Requirement"] = "condition:1 message:s? severity:s",
         ["Condition"] = "kind:s left:1 operator:s right:1",
-        ["ConditionOperand"] = "clock:1 read:s property:s dateOf:b callerId:b value:1",
+        ["ConditionOperand"] = "clock:1 read:s property:s dateOf:b callerId:b member:s value:1",
         ["ClockOperand"] = "kind:s offset:1 dateOf:b",
         ["ClockOffset"] = "amount:i unit:s",
         ["CommandCalendar"] = "timeZone:s contextMember:s",

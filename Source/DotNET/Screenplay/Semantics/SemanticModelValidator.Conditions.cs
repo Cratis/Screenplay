@@ -96,6 +96,7 @@ internal static partial class SemanticModelValidator
 
         SemanticTypeReference ConditionOperandType(SemanticConditionOperand operand, Dictionary<SemanticId, SemanticProperty> properties)
         {
+            if (operand?.Member is not null) throw new InvalidSemanticContract("Only a query membership filter can select a collection member.");
             if (operand is null || operand.Property.IsSet == (operand.Value is not null))
                 throw new InvalidSemanticContract("A condition operand must set exactly one property or constant.");
             if (operand.Read is { } read)

@@ -303,7 +303,8 @@ export const queryItems: CompletionEntry[] = [
     { label: 'by', insertText: 'by ${1:param} ${2:Type}', documentation: 'Declares the identifying parameter of the query.' },
     { label: 'by parts', insertText: 'by\n  ${1:part} ${2:Type}\n  ${3:part} ${4:Type}', documentation: 'Declares a composite lookup. Supply every key part for a single instance.' },
     { label: 'filter', insertText: 'filter ${1:param} ${2:Type} optional', documentation: 'Declares an optional filter parameter supplied by the caller.' },
-    { label: 'filter matching', insertText: 'filter ${1:search} String optional matching ${2:property} contains $1', documentation: 'Matches read-model text without regard to case; an empty argument leaves the collection unfiltered (ESM v61).' },
+    { label: 'filter membership', insertText: 'filter ${1:label} ${2:String} optional matching ${3:labels.label} contains $1', documentation: 'Uses exact scalar or direct-member equality in a read-model collection (ESM v67). Use the collection name alone for scalar elements.' },
+    { label: 'filter matching', insertText: 'filter ${1:search} String optional matching ${2:property} contains $1', documentation: 'Matches scalar read-model text without regard to case; an empty argument leaves the collection unfiltered (ESM v61).' },
     { label: 'filter from context', insertText: 'filter ${1:param} ${2:Type} from $context.${3|tenant,causedBy.subject,occurred|}', documentation: 'Declares a parameter filled from the query context instead of the caller.' },
     { label: 'authorize', insertText: 'authorize ${1:PolicyName}', documentation: 'References the policies that must pass for the query to execute.' },
     { label: 'performer', insertText: 'performer\n    ', documentation: 'The code that performs the query — a file reference or an inline csharp/sql block.' },
@@ -561,7 +562,7 @@ export const screenDataItems: CompletionEntry[] = [
 ];
 
 export const tableItems: CompletionEntry[] = [
-    { label: 'search sets', insertText: 'search sets ${1:Query}.${2:filter} label "${3:Search}"', documentation: 'Binds a table search box to a matching filter of the query supplying the rows. An optional label accepts quoted text or `$strings.<key>`.' },
+    { label: 'search sets', insertText: 'search sets ${1:Query}.${2:filter} label "${3:Search}"', documentation: 'Binds a table search box to a text matching filter of the query supplying the rows. An optional label accepts quoted text or `$strings.<key>`.' },
     { label: 'column', insertText: 'column ${1:property} label "${2:text}"', documentation: 'A column bound to a property.' },
     { label: 'on row-click', insertText: 'on row-click navigate to ${1:ScreenName} by ${2:param}', documentation: 'Navigates when a row is clicked.' },
 ];

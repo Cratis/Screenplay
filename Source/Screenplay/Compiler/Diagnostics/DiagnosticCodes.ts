@@ -814,4 +814,6 @@ export const DiagnosticCodes = {
     ScreenDataFilterUnknown: 'PLAY1196',
     ScreenDataFilterValueMismatch: 'PLAY1197',
     ScreenDataFilterRepeated: 'PLAY1198',
+    QueryFilterTargetsChildCollection: 'PLAY1199',
+    MatchingFilterMembershipUnsupported: 'PLAY1200',
 } as const;

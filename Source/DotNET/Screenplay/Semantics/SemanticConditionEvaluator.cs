@@ -47,6 +47,11 @@ public static class SemanticConditionEvaluator
     {
         var left = Operand(comparison.Left, inputs);
         var right = Operand(comparison.Right, inputs);
+        if (comparison.Left.Member is { } member)
+        {
+            return right is not SemanticNullValue && left is SemanticArrayValue collection && collection.Values.OfType<SemanticCompositeValue>()
+                .Any(element => element.Properties.Any(property => property.TargetProperty == member && SemanticValueRules.AreEqual(property.Value, right)));
+        }
         if (inputs.DateTypes is not null && inputs.DateTypes.TryGetValue(comparison.Left.Property, out var primitive))
             return CompareDate(comparison.Operator, SemanticDateComparisons.Compare(left, right, primitive));
         if (comparison.Operator is SemanticComparisonOperator.Contains or SemanticComparisonOperator.StartsWith) return TextOrMembership(comparison.Operator, left, right, inputs.FoldCase);

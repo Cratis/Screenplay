@@ -3,39 +3,61 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
-import type { ConditionSyntax } from '../Syntax/Conditions';
-import type { ReadModelSyntax, TypeRefSyntax } from '../Syntax/Declarations';
+import type { ComparisonConditionSyntax, ConditionSyntax } from '../Syntax/Conditions';
+import type { PropertySyntax, ReadModelSyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import type { ScreenDataSyntax, ScreenSyntax } from '../Syntax/Screens';
 import type { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/Structure';
 import { screenDirectives } from './OutletInventory';
 import type { ParserContext } from './ParserContext';
+import { isPerformedQuery } from './QueryParser';
 import { requireToneStatusColumn, validateQueryTone } from './QueryToneValidator';
 
 interface Scoped<T> { readonly node: T; readonly scope: readonly string[] }
 
-export function validateTableSearches(application: ApplicationSyntax, context: ParserContext, tonesOnly = false): void {
+export function validateTableSearches(application: ApplicationSyntax, context: ParserContext, mergedOnly = false): void {
     const { slices } = new AuthoringProductionResolver(application);
     const queries = slices.flatMap(({ slice, scope }) => slice.queries.map(node => ({ node, scope })));
-    const matching = tonesOnly ? [] : queries.filter(({ node }) => node.filters.some(filter => filter.matching != null));
+    const filtered = queries.filter(({ node }) => node.filters.length > 0);
+    const models = slices.flatMap(({ slice, scope }) => slice.readModels.map(node => ({ node, scope })));
+    const propertiesOf = (name: string): readonly PropertySyntax[] | undefined => {
+        const types = application.types.filter(type => type.name === name);
+        return types.length === 1 ? types[0].properties : undefined;
+    };
     const toned = queries.filter(({ node }) => node.tones !== undefined);
-    if (tonesOnly && toned.length === 0) return;
-    if (matching.length > 0 || toned.length > 0) {
-        const models = slices.flatMap(({ slice, scope }) => slice.readModels.map(node => ({ node, scope })));
+    if (filtered.length > 0 || toned.length > 0) {
+        const scalarTypes = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name)]);
         const textTypes = new Set(['String', ...application.concepts.filter(concept => concept.type === 'String' && concept.values.length === 0).map(concept => concept.name)]);
         const primitiveOf = (name: string): string => application.concepts.find(concept => concept.name === name)?.type ?? name;
         for (const { node, scope } of toned) {
             const [model] = resolve(node.returnType.name, scope, models);
             validateQueryTone(node, model?.node, primitiveOf, context);
         }
-        for (const { node, scope } of matching) {
-            const [model] = resolve(node.returnType.name, scope, models);
+        for (const { node, scope } of filtered) {
+            const found = resolve(node.returnType.name, scope, models);
+            const model = found.length === 1 ? found[0].node : undefined;
             for (const filter of node.filters) {
-                if (filter.matching == null) continue;
-                if (!isText(filter.type, textTypes)) {
-                    context.error(DiagnosticCodes.MatchingFilterNeedsText, `Matching filter '${filter.name}' requires a String or String concept`, filter.location);
-                } else {
-                    for (const invalid of invalidComparisons(filter.matching, filter.name, model?.node, textTypes)) {
-                        context.error(DiagnosticCodes.MatchingFilterComparisonUnsupported, "Expected a matching condition comparing a read-model text property to the filter argument with 'contains' or 'starts with'", invalid.location);
+                if (filter.matching == null) {
+                    if (isPerformedQuery(node) || !node.returnType.isCollection || filter.source != null || node.by?.name === filter.name || model === undefined || model.properties.some(property => property.name === filter.name)) continue;
+                    const path = membershipSuggestion(filter.name, filter.type, model, scalarTypes, propertiesOf);
+                    if (path !== undefined) context.error(DiagnosticCodes.QueryFilterTargetsChildCollection, `Query '${node.name}' filter '${filter.name}' has no same-named read-model property; '${path.split('.')[0]}' is a collection: write 'matching ${path} contains ${filter.name}'`, filter.location);
+                    continue;
+                }
+                const leaves = [...comparisons(filter.matching)];
+                if ((leaves.length === 0 || leaves.some(leaf => !isMembership(leaf.left, model))) && !isText(filter.type, textTypes)) {
+                    if (!mergedOnly) context.error(DiagnosticCodes.MatchingFilterNeedsText, `Matching filter '${filter.name}' requires a String or String concept`, filter.location);
+                    continue;
+                }
+                for (const leaf of leaves) {
+                    const targetsArgument = leaf.leftExpression == null && leaf.right.kind === 'PathExpressionSyntax' && leaf.right.path === filter.name;
+                    if (isMembership(leaf.left, model)) {
+                        if (!targetsArgument || leaf.operator !== 'Contains' || (model !== undefined && !matchesMember(leaf.left, filter.type, model, scalarTypes, propertiesOf))) {
+                            context.error(DiagnosticCodes.MatchingFilterMembershipUnsupported, "Expected collection membership: use '<collection>[.<member>] contains <filter>' with a non-optional collection and a scalar element or member of the filter type", leaf.location);
+                        }
+                    } else if (!mergedOnly) {
+                        const property = model?.properties.find(candidate => candidate.name === leaf.left);
+                        if (!targetsArgument || (leaf.operator !== 'Contains' && leaf.operator !== 'StartsWith') || (model !== undefined && (property === undefined || !isText(property.type, textTypes)))) {
+                            context.error(DiagnosticCodes.MatchingFilterComparisonUnsupported, "Expected a matching condition comparing a read-model text property to the filter argument with 'contains' or 'starts with'", leaf.location);
+                        }
                     }
                 }
             }
@@ -79,18 +101,28 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
                 return resolved.length === 1 ? resolved[0].node.tones?.map(tone => tone.field) ?? [] : [];
             }));
             for (const status of statuses) requireToneStatusColumn(table, status, context);
-            if (tonesOnly || table.search == null) continue;
+            if (table.search == null) continue;
             const { query, parameter, location } = table.search;
             const candidates = resolve(query, scope, queries);
             if (candidates.length !== 1) {
+                if (mergedOnly) continue;
                 if (candidates.length === 0) context.warning(DiagnosticCodes.UnknownQuery, `Unknown query '${query}' - nothing in scope declares it`, location);
                 else context.warning(DiagnosticCodes.AmbiguousReference, `Ambiguous query '${query}' - it matches ${candidates.length} declarations equally well (${candidates.map(candidate => candidate.scope.join('.')).join(', ')}); qualify it to say which`, location);
                 continue;
             }
-            if (!candidates[0].node.filters.some(filter => filter.name === parameter && filter.matching != null)) {
-                context.error(DiagnosticCodes.TableSearchFilterUnknown, `Search sets '${query}.${parameter}', but query '${query}' has no matching filter '${parameter}'`, location);
+            const resolved = candidates[0];
+            const matching = resolved.node.filters.find(filter => filter.name === parameter && filter.matching != null)?.matching;
+            if (matching == null) {
+                if (!mergedOnly) context.error(DiagnosticCodes.TableSearchFilterUnknown, `Search sets '${query}.${parameter}', but query '${query}' has no matching filter '${parameter}'`, location);
+            } else {
+                const found = resolve(resolved.node.returnType.name, resolved.scope, models);
+                const model = found.length === 1 ? found[0].node : undefined;
+                const leaves = [...comparisons(matching)];
+                if (leaves.length > 0 && leaves.every(leaf => isMembership(leaf.left, model))) {
+                    context.error(DiagnosticCodes.TableSearchFilterUnknown, `Search sets '${query}.${parameter}', but query '${query}' requires a text matching filter for '${parameter}'`, location);
+                }
             }
-            if (sources.length > 0 && !sources.some(source => {
+            if (!mergedOnly && sources.length > 0 && !sources.some(source => {
                 const sourceQueries = resolve(source.query, scope, queries);
                 return sourceQueries.length === 1 && sourceQueries[0] === candidates[0];
             })) {
@@ -102,15 +134,31 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
 
 const isText = (type: TypeRefSyntax, textTypes: ReadonlySet<string>): boolean => !type.isCollection && textTypes.has(type.name);
 
-function* invalidComparisons(condition: ConditionSyntax, name: string, model: ReadModelSyntax | undefined, textTypes: ReadonlySet<string>): Generator<ConditionSyntax> {
+type PropertiesOf = (name: string) => readonly PropertySyntax[] | undefined;
+
+function* comparisons(condition: ConditionSyntax): Generator<ComparisonConditionSyntax> {
     if (condition.kind === 'LogicalConditionSyntax') {
-        yield* invalidComparisons(condition.left, name, model, textTypes);
-        yield* invalidComparisons(condition.right, name, model, textTypes);
-        return;
-    }
-    const property = model?.properties.find(candidate => candidate.name === condition.left);
-    if (condition.leftExpression != null || (condition.operator !== 'Contains' && condition.operator !== 'StartsWith') ||
-        condition.right.kind !== 'PathExpressionSyntax' || condition.right.path !== name || (model !== undefined && (property === undefined || !isText(property.type, textTypes)))) yield condition;
+        yield* comparisons(condition.left);
+        yield* comparisons(condition.right);
+    } else yield condition;
+}
+
+function isMembership(path: string, model: ReadModelSyntax | undefined): boolean {
+    return path.includes('.') || model?.properties.some(property => property.name === path && property.type.isCollection) === true;
+}
+
+function matchesMember(path: string, filter: TypeRefSyntax, model: ReadModelSyntax, scalarTypes: ReadonlySet<string>, propertiesOf: PropertiesOf): boolean {
+    const [root, member, ...rest] = path.split('.');
+    const collection = model.properties.find(property => property.name === root)?.type;
+    return !filter.isCollection && scalarTypes.has(filter.name) && collection?.isCollection === true && !collection.isOptional && rest.length === 0 &&
+        (member === undefined ? collection.name === filter.name : propertiesOf(collection.name)?.some(property => property.name === member && !property.type.isCollection && property.type.name === filter.name) === true);
+}
+
+function membershipSuggestion(name: string, filter: TypeRefSyntax, model: ReadModelSyntax, scalarTypes: ReadonlySet<string>, propertiesOf: PropertiesOf): string | undefined {
+    if (filter.isCollection || !scalarTypes.has(filter.name)) return undefined;
+    const collections = model.properties.filter(property => property.type.isCollection && !property.type.isOptional);
+    const composite = collections.find(property => matchesMember(`${property.name}.${name}`, filter, model, scalarTypes, propertiesOf));
+    return composite === undefined ? collections.find(property => property.type.name === filter.name)?.name : `${composite.name}.${name}`;
 }
 
 function resolve<T extends { readonly name: string }>(reference: string, scope: readonly string[], declarations: readonly Scoped<T>[]): Scoped<T>[] {

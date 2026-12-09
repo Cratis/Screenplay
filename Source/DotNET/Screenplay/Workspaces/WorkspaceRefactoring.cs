@@ -88,11 +88,12 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
                 .Select(application => new CompilationResult<ApplicationSyntax>(application, [])).ToArray()).Value!);
     }
 
-    static void RejectOpaque(ImmutableArray<WorkspaceDocument> documents, WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, WorkspaceRenameRequest request)
+    static void RejectOpaque(ImmutableArray<WorkspaceDocument> documents, WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, WorkspaceRenameRequest request, HashSet<WorkspaceNodeHandle> membershipUses)
     {
         foreach (var entry in index.Entries)
         {
-            var typedPath = target.Node is EventStreamIdPartSyntax ||
+            var typedPath = target.Node is EventStreamIdPartSyntax || membershipUses.Contains(entry.Handle) ||
+                (entry.Parent is { } enclosing && membershipUses.Contains(enclosing) && entry.Node is PathExpressionSyntax) ||
                 (target.Node is QueryParameterSyntax { Matching: not null } && entry.Node is PathExpressionSyntax or ComparisonConditionSyntax &&
                  Ancestors(entry, index).Any(ancestor => ancestor.Node is QueryParameterSyntax { Matching: not null }));
             var named = WorkspaceOpaqueText.Named(entry.Node, request.ExpectedName, request.NewName) ??
@@ -363,8 +364,12 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
         bool IsTarget(WorkspaceSyntaxEntry entry) => target.Address is { } address ? address.Equals(entry.Address) : target.Handle == entry.Handle;
 
-        if (target.Node is not (SpecificationParameterSyntax or SpecificationCaseSyntax)) RejectOpaque(workspace.Documents, index, target, request);
         var bindings = new WorkspaceReferenceBindings(index, includeStreamIdParts: true);
+        var membershipUses = compositeProperty && target.Parent is { } memberParent && index.Find(memberParent)?.Node is TypeSyntax declaringType
+            ? WorkspaceQueryMembershipReferences.Uses(index, bindings, declaringType.Name, request.ExpectedName).ToArray()
+            : [];
+        if (target.Node is not (SpecificationParameterSyntax or SpecificationCaseSyntax))
+            RejectOpaque(workspace.Documents, index, target, request, membershipUses.Select(use => use.Handle).ToHashSet());
         bindings.RequireNoCollisions(IsTarget, request.NewName);
         if (target.Node is EventStreamIdPartSyntax && bindings.Bindings.FirstOrDefault(binding => binding.Reference.Domain == WorkspaceReferenceDomain.EventStreamIdPart && binding.Target is null) is { } unprovenPart)
         {
@@ -450,6 +455,13 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
                 WorkspaceSyntaxMutation.Set(roots[binding.Reference.Entry.Handle.Document], binding.Reference.Path, replacement);
                 touched.Add(binding.Reference.Entry.Handle.Document);
             }
+        }
+
+        foreach (var use in membershipUses)
+        {
+            var path = ((ComparisonConditionSyntax)use.Node).Left;
+            WorkspaceSyntaxMutation.Set(roots[use.Handle.Document], $"{use.Handle.Path}/left", path[..(path.IndexOf('.') + 1)] + request.NewName);
+            touched.Add(use.Handle.Document);
         }
 
         // Only absence-key members bound to the renamed composite-type property are rewritten.

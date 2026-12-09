@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV66Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV67Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -191,6 +191,12 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V66,
             "An ESM v66 model must use a constant screen data filter.",
             "Constant screen data filters require ESM v66 or later.");
+        ValidateFeatureVersion(
+            UsesMembershipQueryFilters(application),
+            semanticVersion,
+            SemanticVersion.V67,
+            "An ESM v67 model must use a query membership filter.",
+            "Query membership filters require ESM v67 or later.");
         ValidateEnumMemberNumbersVersion(application, semanticVersion);
         ValidateEventRoutesVersion(application, semanticVersion);
         ValidatePublicEventsVersion(application, semanticVersion);

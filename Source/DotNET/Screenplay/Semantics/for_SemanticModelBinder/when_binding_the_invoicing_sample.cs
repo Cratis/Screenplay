@@ -86,6 +86,17 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
     }
 
     [Fact]
+    void should_pin_the_living_samples_query_refusal_while_admitting_membership()
+    {
+        var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;
+        var source = File.ReadAllText(Path.Combine(root, "Samples/Invoicing/invoicing.play"));
+        var diagnostics = Bind(source).Diagnostics;
+        Assert.Single(diagnostics.Where(diagnostic => Matches(diagnostic, (Unsupported, "Query 'ListInvoices' filter 'tenantId' uses 'from'"))));
+        diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Message.Contains("FindInvoicesByQuantity", StringComparison.Ordinal))
+            .Select(Describe).ShouldBeEmpty();
+    }
+
+    [Fact]
     void should_admit_the_living_samples_sparse_enum_numbers()
     {
         var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;

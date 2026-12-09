@@ -10,6 +10,12 @@ sealed class WorkspacePropertyReaders(WorkspaceSyntaxIndex index, string? newNam
 {
     internal void Rewrite(WorkspaceSyntaxEntry occurrence, WorkspacePropertyLink link)
     {
+        if (link.Reference.Role == "membership-root" && occurrence.Node is ComparisonConditionSyntax comparison)
+        {
+            apply(new(occurrence.Handle, "left", newName + comparison.Left[comparison.Left.IndexOf('.')..]));
+            return;
+        }
+
         var expressions = Expressions(occurrence, link).ToArray();
         if (expressions.Length > 0)
         {

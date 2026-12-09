@@ -181,6 +181,8 @@ export const diagnosticCodes = {
     screenDataFilterUnknown: 'PLAY1196',
     screenDataFilterValueMismatch: 'PLAY1197',
     screenDataFilterRepeated: 'PLAY1198',
+    queryFilterTargetsChildCollection: 'PLAY1199',
+    matchingFilterMembershipUnsupported: 'PLAY1200',
     localizedQueryToneLabelUnsupported: 'PLAY1186',
     conflictingScreenDataBinding: 'PLAY0530',
     screenDataQueryMismatch: 'PLAY0531',

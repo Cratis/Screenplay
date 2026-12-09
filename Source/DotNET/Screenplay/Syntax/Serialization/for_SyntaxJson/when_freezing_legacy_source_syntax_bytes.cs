@@ -157,7 +157,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleAvailability(WithoutSampleGraphs(legacy));
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleSystemConfiguration(legacy);
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(legacy);
-            if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleScreenDataAdditions(legacy);
+            if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleMembershipFilters(WithoutSampleScreenDataAdditions(legacy));
 
             // Screen visuals and slice placements have their own conformance vector; the frozen bytes predate them.
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutVisualsAndPlacements(legacy);
@@ -422,6 +422,21 @@ public partial class when_freezing_legacy_source_syntax_bytes
             Commands = slice.Commands.Select(command => command with { Reads = command.Reads?.Select(read => read with { Message = null }) })
         }),
         Features = feature.Features.Select(WithoutReadMessages)
+    };
+
+    static ApplicationSyntax WithoutSampleMembershipFilters(ApplicationSyntax application) => application with
+    {
+        Modules = application.Modules.Select(module => module with { Features = module.Features.Select(WithoutMembershipFilters) })
+    };
+
+    static FeatureSyntax WithoutMembershipFilters(FeatureSyntax feature) => feature with
+    {
+        Slices = feature.Slices.Select(slice => slice with
+        {
+            Queries = slice.Queries.Where(query => query.Name != "FindInvoicesByQuantity"),
+            Specifications = slice.Specifications.Where(specification => specification.Name != "FindingAnInvoiceByLineQuantity")
+        }),
+        Features = feature.Features.Select(WithoutMembershipFilters)
     };
 
     // A screen title bound to its own item data (#1210) has parser, printer, binder and conformance specs; the frozen bytes predate it.

@@ -112,6 +112,9 @@ public sealed record SemanticConditionOperand(SemanticId Property, SemanticValue
     /// Gets whether the operand is the caller's identifier - <c>$identity.id</c> - which a policy state condition compares a read property with (ESM v48).
     /// </summary>
     public bool CallerId { get; init; }
+
+    /// <summary>Gets the direct member of each collection element in a query membership test (ESM v67).</summary>
+    public SemanticId? Member { get; init; }
 }
 
 /// <summary>

@@ -4828,4 +4828,10 @@ public static class DiagnosticCodes
 
     /// <summary>A screen sets the same query filter more than once.</summary>
     public const string ScreenDataFilterRepeated = "PLAY1198";
+
+    /// <summary>A bare filter can explicitly match a value in a child collection.</summary>
+    public const string QueryFilterTargetsChildCollection = "PLAY1199";
+
+    /// <summary>The matching filter does not specify supported collection membership.</summary>
+    public const string MatchingFilterMembershipUnsupported = "PLAY1200";
 }

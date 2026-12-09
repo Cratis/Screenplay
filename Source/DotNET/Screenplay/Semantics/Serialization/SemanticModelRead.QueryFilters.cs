@@ -32,7 +32,7 @@ internal static partial class SemanticModelRead
         public static readonly FieldTable<QueryFilterState> Fields = TableFor<QueryFilterState>("query filter")
             .Add("type", (ref Utf8JsonReader reader, QueryFilterState state, string property) => state.Type = Nested(ref reader, TypeReference, property))
             .Add("property", (ref Utf8JsonReader reader, QueryFilterState state, string property) => state.Property = String(ref reader, property))
-            .Add("match", LanguageVersion.V61.Major, (ref Utf8JsonReader reader, QueryFilterState state, string property) => state.Match = Nested(ref reader, (ref Utf8JsonReader item) => Condition(ref item, state.SchemaVersion), property));
+            .Add("match", LanguageVersion.V61.Major, (ref Utf8JsonReader reader, QueryFilterState state, string property) => state.Match = Nested(ref reader, (ref Utf8JsonReader item) => Condition(ref item, state.SchemaVersion, queryMatch: true), property));
 
         public SemanticTypeReference? Type { get; set; }
 

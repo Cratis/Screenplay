@@ -128,8 +128,23 @@ internal static partial class ScreenplayValidator
             return false;
         }
 
-        if (!query.Value.Node.Filters.Any(filter => filter.Name == search.Parameter && filter.Matching is not null))
+        var node = query.Value.Node;
+        var match = node.Filters.FirstOrDefault(filter => filter.Name == search.Parameter && filter.Matching is not null)?.Matching;
+        if (match is null)
+        {
             context.Error(DiagnosticCodes.TableSearchFilterUnknown, $"Search sets '{search.Query}.{search.Parameter}', but query '{search.Query}' has no matching filter '{search.Parameter}'", search.Location);
+        }
+        else
+        {
+            var properties = declarations.ViewProperties(node.ReturnType.Name, query.Value.Scope);
+            var comparisons = MatchingQueryFilterValidator.Comparisons(match).ToArray();
+            bool IsCollection(string name) => properties?.Any(property => property.Name == name && property.Type.IsCollection) == true;
+            if (comparisons.Length > 0 && comparisons.All(comparison => MatchingQueryFilterValidator.IsMembership(comparison.Left, IsCollection)))
+            {
+                context.Error(DiagnosticCodes.TableSearchFilterUnknown, MatchingQueryFilterValidator.SearchRequiresText(search.Query, search.Parameter), search.Location);
+            }
+        }
+
         return true;
     }
 
