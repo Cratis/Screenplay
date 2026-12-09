@@ -1,5 +1,5 @@
 // Storefront: what a shopper sees and does. Module skeleton (features are filled by the Storefront slices).
-// The storefront has its own light top navigation, so the module OVERRIDES the application's topbar.
+// The storefront has its own top navigation, so the module OVERRIDES the application's topbar.
 module Shop
   description "Browse, basket and checkout"
   authorize IsShopper

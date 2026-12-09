@@ -51,6 +51,11 @@ design system AcmeDesign
         background = color.surface-card
         radius     = radius.control
         padding    = space.md
+    Shell
+      parts background, text
+      variant default
+        background = color.surface
+        text       = color.text
 
   words
     voice
