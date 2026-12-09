@@ -18,7 +18,7 @@ Descriptions on InvoiceId, IsAuthenticated, RegisterInvoiceForm, UniqueInvoiceNu
 
 ## Search invoices
 
-The invoice list sends search text to `ListInvoices.search`. The query matches invoice numbers without regard to case, before paging. The query specifications cover a mixed-case match, an empty search that leaves the list unfiltered, and a non-match.
+The invoice list sends search text to `ListInvoices.search`. The query matches invoice numbers without regard to case, before paging. The query specifications cover a mixed-case match, an empty search that leaves the list unfiltered, and a non-match. `FindInvoicesByQuantity` instead filters by exact membership: an invoice matches if one of its projected line items has the requested `quantity`.
 
 `CancelInvoice` maps `refundDueBy = today + 14 days` next to `requestedAt = $context.occurred`. The deadline is an event value, not a command input. `CancellingAnInvoiceWithARefund` pins both values with `given clock`.
 

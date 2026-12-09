@@ -1604,6 +1604,8 @@ QueryKeyPart   = Ident, TypeRef, [ FromClause ], NL ;
 (* Single and block by forms are mutually exclusive. Single-instance queries
    supply every declared key part; collection queries may filter by a subset. *)
 FilterClause   = "filter", Ident, TypeRef, [ FromClause ], [ "matching", Condition ], NL ;
+(* A matching contains comparison may test a collection, or one direct member
+   of its elements: <collection>[.<member>] contains <filter>. *)
 
 QueryToneDecl  = "tone", Ident, NL, INDENT, QueryToneCase, { QueryToneCase },
                  [ "otherwise", RowTone, LocalizableString, NL ], DEDENT ;

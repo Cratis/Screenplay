@@ -2057,9 +2057,9 @@ query SearchBooks => Book[]
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1176` | Error | A matching filter needs a scalar `String` or a String concept. |
-| `PLAY1177` | Error | Each comparison must use `contains` or `starts with` on a read-model text property and refer to this filter argument on the right. |
-| `PLAY1178` | Error | Table search must name a matching filter, not an equality filter or a missing parameter. |
+| `PLAY1176` | Error | A text matching filter needs a scalar `String` or a String concept. |
+| `PLAY1177` | Error | Each text comparison must use `contains` or `starts with` on a read-model text property and refer to this filter argument on the right. |
+| `PLAY1178` | Error | Table search must name a text matching filter, not an equality filter, a membership-only filter, or a missing parameter. For example, `search sets ListTasks.label` cannot use `filter label LabelTitle optional matching labels.label contains label`. |
 | `PLAY1179` | Warning | The search binding names a different query from the one supplying the table's rows. |
 | `PLAY1180` | Error | A table can declare only one search binding. |
 | `PLAY1181` | Error | A clock mapping requires a compatible scalar `Date` or `DateTime` event property. A bare name may instead refer to a command property. |
@@ -2090,6 +2090,8 @@ These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compilin
 | `PLAY1196` | Error | A fixed screen filter must name a caller-supplied argument, not a `by` key, a `from`-sourced argument, or an undeclared filter. |
 | `PLAY1197` | Error | A fixed screen filter must pass a non-null scalar literal compatible with the filter type. |
 | `PLAY1198` | Error | A screen cannot set an argument twice, including through a table's `search sets`. |
+| `PLAY1199` | Error | A bare query filter has no same-named read-model property but can match a child collection. For example, use `matching labels.label contains label` to match the `label` member of any element in `labels`. |
+| `PLAY1200` | Error | A collection membership comparison must use `contains` with the filter on the right, and a non-optional collection of same-typed scalars or a same-typed direct scalar member on the left. |
 
 ## Application calendar and clock operands
 

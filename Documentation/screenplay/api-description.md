@@ -38,6 +38,8 @@ with its value names in `x-enum-varnames`. Responses are wrapped in the
 The document's `info.version` is the executable model's revision, and the
 same model always gives the same bytes.
 
+A [child-collection membership filter](queries.md#filter-by-a-value-in-a-child-collection) exposes its scalar filter argument, not the collection path, as a query parameter. For example, send `?label=urgent` to match a row with an `urgent` label.
+
 ## Routes
 
 A route is `/api/` followed by the kebab-cased module, feature and slice

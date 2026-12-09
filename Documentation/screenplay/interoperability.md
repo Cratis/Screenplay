@@ -330,6 +330,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 64.0 | A protected command read can name its refusal with `message` ([schema](esm/esm-v64.schema.json)). | 64 | [0179](../../decisions/0179-a-protected-read-names-its-refusal.md) | `full-esm-v64.json` | `EsmGoldenVectors.Get(64)` |
 | 65.0 | A screen heading and breadcrumb can read a property from its single-item data ([schema](esm/esm-v65.schema.json)). | 65 | [0180](../../decisions/0180-a-screen-title-reads-its-own-data.md) |
 | 66.0 | Screen data can supply fixed caller-owned query filters by identity ([schema](esm/esm-v66.schema.json)). | 66 | [0181](../../decisions/0181-a-screen-supplies-fixed-query-filters.md) |
+| 67.0 | A query can filter by exact scalar or direct-member collection membership ([schema](esm/esm-v67.schema.json)). | 67 | [0182](../../decisions/0182-query-child-collection-membership.md) | `full-esm-v67.json` | `EsmGoldenVectors.Get(67)` |
 
 A model that declares a `set once` projection mapping or a children `insert first` or `sort by` selects language/semantic `43.0` and `schemaVersion: 43`, also when its screens are admitted; the version number is provisional until it is admitted by consumers; see [decision 0150](https://github.com/Cratis/Screenplay/blob/main/decisions/0150-projection-parity-esm-v43.md). `insert last` is what a children block does without an ordering and keeps the model's version.
 

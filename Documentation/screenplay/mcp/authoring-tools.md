@@ -562,6 +562,8 @@ parent/child operations. See [the authoring contract](../ast-authoring.md).
 
 `syntax-schema` describes caller-supplied equality filters on collection queries as admitted by ESM v14. Filter names match scalar primitive/concept/enum read-model properties; their types match ignoring optionality. Optional filters may be omitted, but supplied null is refused. Filters combine with `by` using AND; policies still see only `by`. Context-sourced and single-result filters, explicit scopes and performers remain refused with `PLAY0268`. Query specifications match collection rows by read model and key without regard to order. Consumers must explicitly admit v14; see [Queries](../queries.md).
 
+The `QueryParameterSyntax.matching` condition can also express [exact child-collection membership](../queries.md#filter-by-a-value-in-a-child-collection), admitted by ESM v67: `labels.label contains label` uses one direct member; `tags contains tag` uses scalar elements. If a bare equality filter appears to target a child collection, PLAY1199 suggests the explicit form. Use a reviewed typed AST edit to set `matching`; `search sets` still needs a text matching filter.
+
 ## Scaffold a standard record
 
 Use `propose-records` to start a record with add, edit and remove commands and
