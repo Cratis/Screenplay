@@ -42,7 +42,7 @@ public static class SemanticDecisionReadRefusalKeywords
     public static string Remedy(this SemanticDecisionReadRefusal refusal) => refusal switch
     {
         SemanticDecisionReadRefusal.Reducer => "A reducer builds the view. Build the view with a projection, or read a different view.",
-        SemanticDecisionReadRefusal.Join => "The projection joins, including a removal join. Fill the view from the events of its own instance only; remove 'join' and 'remove via join'.",
+        SemanticDecisionReadRefusal.Join => "The projection joins, including a removal join. A protected read is filled from the events of its own instance only. Remove 'join' and 'remove via join' from this read model, or read a separate read model without the join and keep the join in a list or view read model.",
         SemanticDecisionReadRefusal.Children => "The projection has children or nested scopes. Read a flat view; keep the nested shape in a separate read model.",
         SemanticDecisionReadRefusal.OpenSubscription => "The projection declares 'every' or 'all'. Replace it with explicit 'from <Event>' subscriptions.",
         SemanticDecisionReadRefusal.PayloadKey => "An instance is routed by event payload instead of event-source identity. Key the view by '$eventSourceId'.",
