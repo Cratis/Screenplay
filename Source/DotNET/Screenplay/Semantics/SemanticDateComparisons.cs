@@ -96,7 +96,10 @@ public static class SemanticDateComparisons
             dateTypes.GetValueOrDefault(property.Id) == SemanticPrimitiveType.DateTime &&
             inputs.FirstOrDefault(value => value?.TargetProperty == property.Id)?.Value is SemanticTextValue text && !TryParseInstant(text.Value, out _));
 
-        return invalid is null ? null : new SemanticValidationFailure($"DateTime command property '{invalid.Name}' requires an explicit offset or Z.", SemanticValidationSeverity.Error);
+        return invalid is null ? null : new SemanticValidationFailure($"DateTime command property '{invalid.Name}' requires an explicit offset or Z.", SemanticValidationSeverity.Error)
+        {
+            Members = [invalid.Name]
+        };
     }
 
     internal static SemanticPrimitiveType Primitive(SemanticApplication application, SemanticTypeReference type) => type.Kind switch
