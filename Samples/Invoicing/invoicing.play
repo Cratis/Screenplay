@@ -1129,6 +1129,7 @@ module Invoicing
       // A picker over the rows a list query returns. A field whose concept keys a read model one list query returns is a picker without this line.
       choose from query ListExchangeRates show currency
     field paymentTerms
+    field minimumPaymentDays label "Minimum days to pay"
     field dueDate        label "Due date"
     field isProForma     label "Pro forma"
 
@@ -1339,6 +1340,7 @@ module Invoicing
         billingContact BillingContact
         currency       CurrencyCode
         paymentTerms   PaymentTerms
+        minimumPaymentDays Int
         dueDate        Date
         isProForma     Bool
 
@@ -1358,6 +1360,8 @@ module Invoicing
           // The ledger opened in 2020; imported invoices cannot predate it.
           dueDate >= "2020-01-01"                  message "Due date must not predate the invoicing ledger"
           dueDate > today                          message "Due date must be in the future"
+          require dueDate >= today + minimumPaymentDays days
+            message "The due date must allow the stated payment window"
           // A customer is a real identity, never the nil Uuid.
           require customerId != "00000000-0000-0000-0000-000000000000"
             message "A customer is required"
@@ -1505,6 +1509,7 @@ module Invoicing
           email = "ada@acme.test"
         currency       = "NOK"
         paymentTerms   = "net30"
+        minimumPaymentDays = 30
         dueDate        = "2026-12-31"
         isProForma     = false
 
@@ -1516,6 +1521,7 @@ module Invoicing
         given CustomerRegistered
           for "3fa85f64-5717-4562-b3fc-2c963f66afa6"
           name = "Acme Corp"
+        given clock "2026-11-30T12:00:00Z"
         when AcmeInvoice
         then events in any order
         then InvoiceRegistered
@@ -1535,6 +1541,7 @@ module Invoicing
         given caller
           authenticated
           role "Accountant"
+        given clock "2026-11-30T12:00:00Z"
         when AcmeInvoice isProForma = true
           invoiceId     = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
           invoiceNumber = "INV-000124"
@@ -1546,6 +1553,7 @@ module Invoicing
               unitPrice   = 500
           currency      = "USD"
           paymentTerms  = "immediate"
+          minimumPaymentDays = 0
         then InvoiceRegistered
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
           currency = "USD"

@@ -3620,6 +3620,18 @@
                       "kind": "PropertySyntax",
                       "isGenerated": false,
                       "isIdentifier": false,
+                      "name": "minimumPaymentDays",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
                       "name": "dueDate",
                       "type": {
                         "kind": "TypeRefSyntax",
@@ -4335,6 +4347,14 @@
                     },
                     {
                       "kind": "PropertyMappingSyntax",
+                      "property": "minimumPaymentDays",
+                      "source": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": 30
+                      }
+                    },
+                    {
+                      "kind": "PropertyMappingSyntax",
                       "property": "dueDate",
                       "source": {
                         "kind": "LiteralExpressionSyntax",
@@ -4438,7 +4458,10 @@
                     ]
                   },
                   "givenCaptures": [],
-                  "givenClock": null,
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-30T12:00:00Z"
+                  },
                   "givenOperationFailures": [],
                   "givenReadModels": [],
                   "name": "RegisteringADraftInvoice",
@@ -4562,7 +4585,10 @@
                     ]
                   },
                   "givenCaptures": [],
-                  "givenClock": null,
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-30T12:00:00Z"
+                  },
                   "givenOperationFailures": [],
                   "givenReadModels": [],
                   "name": "RegisteringAProFormaInvoiceInForeignCurrency",
@@ -4731,6 +4757,14 @@
                         "source": {
                           "kind": "LiteralExpressionSyntax",
                           "value": "immediate"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "minimumPaymentDays",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 0
                         }
                       }
                     ]
