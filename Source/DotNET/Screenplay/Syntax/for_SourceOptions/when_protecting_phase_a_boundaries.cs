@@ -87,7 +87,7 @@ public class when_protecting_phase_a_boundaries
     [InlineData("capture C\n  numbers exact\n", "PLAY0079")]
     [InlineData("capture C\n  nested item\n    numbers exact\n", "PLAY0091")]
     [InlineData("capture C\n  map\n    bad line\n", "PLAY0080")]
-    [InlineData("capture C\n  append invalid\n", "PLAY0084")]
+    [InlineData("capture C\n  append 1invalid\n", "PLAY0084")]
     void should_report_native_exact_capture_diagnostics(string text, string code)
     {
         var result = _compiler.CompileCapture("numbers exact\n" + text);
