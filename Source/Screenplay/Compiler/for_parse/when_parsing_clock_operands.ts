@@ -65,6 +65,16 @@ describe('when parsing clock operands', () => {
     });
 
     it.each([
+        'now *+ minimumNotice minutes',
+        'now + *minimumNotice minutes',
+        'now + minimumNotice *minutes',
+    ])('should reject unsupported tokens inside the required operand %s', operand => {
+        const result = parse(`${prefix}        validate\n          require startsAt >= ${operand}\n`);
+
+        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0158']);
+    });
+
+    it.each([
         ['date of now', 'DateOfExpressionSyntax'],
         ['date of today - 1 days', 'DateOfExpressionSyntax'],
         ['now - 30 minutes', 'ClockOffsetExpressionSyntax'],

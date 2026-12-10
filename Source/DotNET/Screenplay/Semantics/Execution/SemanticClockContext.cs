@@ -31,7 +31,7 @@ internal sealed class SemanticClockContext(DateTimeOffset instant, TimeZoneInfo 
         {
             return operand.Kind == SemanticClockKind.Today
                 ? Date(LocalDate(Instant).AddDays(checked((int)amount * operand.Amount)))
-                : FormatInstant(operand, Instant.AddTicks(DurationTicks(operand.Unit, amount, operand.Amount)));
+                : FormatInstant(operand, Instant.ToUniversalTime().AddTicks(DurationTicks(operand.Unit, amount, operand.Amount)));
         }
         catch (Exception exception) when (exception is ArgumentOutOfRangeException or OverflowException)
         {

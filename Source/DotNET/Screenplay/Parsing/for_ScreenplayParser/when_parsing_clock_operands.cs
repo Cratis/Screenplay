@@ -130,6 +130,18 @@ public class when_parsing_clock_operands : Specification
         parsed.Success.ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("now *+ minimumNotice minutes")]
+    [InlineData("now + *minimumNotice minutes")]
+    [InlineData("now + minimumNotice *minutes")]
+    public void should_reject_unsupported_tokens_inside_a_required_clock_offset(string operand)
+    {
+        var parsed = new ScreenplayCompiler().Parse(Source($"        validate\n          require startsAt >= {operand}\n"));
+
+        parsed.Success.ShouldBeFalse();
+        parsed.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual([DiagnosticCodes.UnexpectedTokenInCondition]);
+    }
+
     [Fact]
     void should_round_trip_through_json_and_canonical_source()
     {

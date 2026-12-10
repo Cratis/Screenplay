@@ -37,7 +37,19 @@ public class with_value_offsets : Specification
         result.Kind.ShouldEqual(expected);
     }
 
-    static SemanticExecutionResult Execute(string position, string clock, string unit, SemanticValue amount, string startsAt)
+    [Theory]
+    [InlineData(0)]
+    [InlineData(45)]
+    public void should_apply_a_now_offset_to_the_same_instant_regardless_of_utc_offset(int utcOffsetMinutes)
+    {
+        var instant = new DateTimeOffset(9999, 12, 31, 23, 0, 0, TimeSpan.Zero).ToOffset(TimeSpan.FromMinutes(utcOffsetMinutes));
+
+        var result = Execute("require", "now", "minutes", SemanticValue.Number(30), "9999-12-31T23:30:00.0000000Z", instant);
+
+        result.Kind.ShouldEqual(SemanticExecutionOutcomeKind.Accepted);
+    }
+
+    static SemanticExecutionResult Execute(string position, string clock, string unit, SemanticValue amount, string startsAt, DateTimeOffset? instant = null)
     {
         var comparison = $"startsAt >= {clock} + notice {unit}";
         var declarations = position switch
@@ -64,7 +76,7 @@ public class with_value_offsets : Specification
             [Value("id", SemanticValue.Text("a")), Value("startsAt", SemanticValue.Text(startsAt)), Value("notice", amount)],
             []) with
         {
-            Occurrence = new(DateTimeOffset.UnixEpoch, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true }
+            Occurrence = new(instant ?? DateTimeOffset.UnixEpoch, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true }
         };
 
         return new SemanticEvaluator().Execute(SemanticExecutionPlan.Compile(model).Plan!, SemanticWorld.Empty, request);

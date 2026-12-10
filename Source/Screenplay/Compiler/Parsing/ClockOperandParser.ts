@@ -23,37 +23,40 @@ const isAmountPath = (text: string): boolean => /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-
 
 // Decisions 0106/0107. Bare today/now stay ordinary names; only an offset or 'date of' gets a new node.
 // null means no clock operand; a null expression means a malformed clock operand, already diagnosed.
-export function parseClockOperand(context: ParserContext, tokens: readonly string[], position: number, location: SourceLocation): Operand | null {
-    if (tokens[position] === 'date' && tokens[position + 1] === 'of') return parseDateOf(context, tokens, position + 2, location);
-    return startsOffset(tokens, position) ? parseOffset(context, tokens, position, location) : null;
+export function parseClockOperand(context: ParserContext, tokens: readonly string[], position: number, location: SourceLocation, skippedTokenBefore?: (index: number) => string | undefined): Operand | null {
+    if (tokens[position] === 'date' && tokens[position + 1] === 'of') return parseDateOf(context, tokens, position + 2, location, skippedTokenBefore);
+    return startsOffset(tokens, position) ? parseOffset(context, tokens, position, location, skippedTokenBefore) : null;
 }
 
-function parseDateOf(context: ParserContext, tokens: readonly string[], position: number, location: SourceLocation): Operand {
+function parseDateOf(context: ParserContext, tokens: readonly string[], position: number, location: SourceLocation, skippedTokenBefore?: (index: number) => string | undefined): Operand {
     if (position >= tokens.length) {
         context.error(DiagnosticCodes.ExpectedComparisonValue, "Expected an operand after 'date of'", location);
         return { expression: null, text: '', position };
     }
     const operand = startsOffset(tokens, position)
-        ? parseOffset(context, tokens, position, location)
+        ? parseOffset(context, tokens, position, location, skippedTokenBefore)
         : { expression: parseModeledMappingSource(tokens[position], location, context), text: tokens[position], position: position + 1 };
     return { expression: operand.expression === null ? null : { kind: 'DateOfExpressionSyntax', operand: operand.expression, location }, text: `date of ${operand.text}`, position: operand.position };
 }
 
-function readAmount(tokens: readonly string[], position: number, sign: string): { text: string; position: number } {
+function readAmount(tokens: readonly string[], position: number, sign: string, skippedTokenBefore?: (index: number) => string | undefined): { text: string; position: number } {
+    const beforeSign = skippedTokenBefore?.(position - 1);
+    if (beforeSign !== undefined) return { text: beforeSign, position };
     if (sign.length > 1) return { text: sign.slice(1), position };
-    return position < tokens.length ? { text: tokens[position], position: position + 1 } : { text: '', position };
+    const text = skippedTokenBefore?.(position) ?? tokens[position] ?? '';
+    return { text, position: position < tokens.length ? position + 1 : position };
 }
 
-function parseOffset(context: ParserContext, tokens: readonly string[], position: number, location: SourceLocation): Operand {
+function parseOffset(context: ParserContext, tokens: readonly string[], position: number, location: SourceLocation, skippedTokenBefore?: (index: number) => string | undefined): Operand {
     const clock = tokens[position++];
     const sign = tokens[position++];
-    const amountToken = readAmount(tokens, position, sign);
+    const amountToken = readAmount(tokens, position, sign, skippedTokenBefore);
     const amountText = amountToken.text;
     position = amountToken.position;
     const amount = parseLiteral(amountText);
     const path = amount === undefined ? amountText : undefined;
     if (path !== undefined && !isAmountPath(path)) return refuseOffset(context, location, `${clock} ${sign[0]}`, path, position);
-    const unit = tokens[position] ?? '';
+    const unit = skippedTokenBefore?.(position) ?? tokens[position] ?? '';
     if (!isUnit(unit)) return refuseOffset(context, location, `${clock} ${sign[0]}`, unit, position);
     const magnitude = amount ?? 1;
     const negative = sign[0] === '-' && magnitude !== 0;

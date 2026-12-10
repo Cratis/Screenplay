@@ -13,13 +13,16 @@ namespace Cratis.Screenplay.Parsing;
 /// <param name="context">The <see cref="ParserContext"/> to report diagnostics to.</param>
 /// <param name="tokens">The condition tokens.</param>
 /// <param name="location">The <see cref="SourceLocation"/> of the condition.</param>
-internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<string> tokens, SourceLocation location)
+/// <param name="skippedTokenBefore">The first unsupported token skipped before a legacy offset token, if any.</param>
+internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<string> tokens, SourceLocation location, Func<int, string?>? skippedTokenBefore = null)
 {
     static readonly string[] _units = ["day", "days", "hour", "hours", "minute", "minutes"];
 
     int _position;
 
     internal bool Malformed { get; private set; }
+
+    internal IReadOnlyList<string> Tokens => tokens;
 
     bool HasMore => _position < tokens.Count;
 
@@ -73,10 +76,14 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
 
     bool StartsOffset() => HasMore && (Current == "today" || Current == "now") && NextIsSign;
 
+    string OffsetToken => skippedTokenBefore?.Invoke(_position) ?? (HasMore ? Current : string.Empty);
+
     string ReadAmountText(string sign)
     {
         if (sign.Length > 1) return sign[1..];
-        return HasMore ? tokens[_position++] : string.Empty;
+        var token = OffsetToken;
+        if (HasMore) _position++;
+        return token;
     }
 
     DateOfExpressionSyntax? ParseDateOf()
@@ -97,12 +104,12 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
     {
         var clock = tokens[_position++];
         var sign = tokens[_position++];
-        var amountText = ReadAmountText(sign);
         Malformed = true;
+        var amountText = skippedTokenBefore?.Invoke(_position - 1) ?? ReadAmountText(sign);
         var literal = IsAmount(amountText, out var amount);
         if (!literal && !IsAmountPath(amountText)) return RefuseOffset(clock, sign[0], amountText);
 
-        var unit = HasMore ? Current : string.Empty;
+        var unit = OffsetToken;
         if (!_units.Contains(unit)) return RefuseOffset(clock, sign[0], unit);
 
         _position++;
