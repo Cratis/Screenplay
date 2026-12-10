@@ -544,7 +544,7 @@ internal static partial class CaptureParser
     [GeneratedRegex(@"^[\w.]+$", RegexOptions.NonBacktracking)]
     private static partial Regex TargetRegex();
 
-    [GeneratedRegex(@"^append\s+([A-Z]\w*)$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^append\s+([A-Za-z]\w*(?:-\w+)*)$", RegexOptions.NonBacktracking)]
     private static partial Regex AppendRegex();
 
     [GeneratedRegex("\"" + StringLiteral.BodyPattern + "\"|[^\\s]+", RegexOptions.NonBacktracking)]
@@ -562,6 +562,6 @@ internal static partial class CaptureParser
     [GeneratedRegex(@"^nested\s+([\w.]+)$", RegexOptions.NonBacktracking)]
     private static partial Regex NestedRegex();
 
-    [GeneratedRegex(@"^[A-Za-z_][\w.]*$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^[A-Za-z_][\w.-]*$", RegexOptions.NonBacktracking)]
     private static partial Regex EventNameRegex();
 }

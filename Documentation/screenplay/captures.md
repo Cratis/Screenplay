@@ -73,6 +73,8 @@ A first record already marked `"betalt"` does not trigger either status append: 
 
 The same root `id` also owns the child and nested events. `children lineItems identified by lineNumber` matches each line against its earlier value, independently of list position; a new line appends `InvoiceLineItemAdded` and a removed line appends `InvoiceLineItemRemoved`. Within those mappings, `$.lineNumber` reads the line and `$.id` falls back to the enclosing invoice. `nested billingContact` compares one contact object and appends `BillingContactUpdated` when its email changes.
 
+In a standalone capture an `append` names the event type by its id, so an id with hyphens works: `append vessel-registered` appends the registered event type `vessel-registered`. See the [capture grammar](captures/grammar.md#append-block).
+
 ## Capturing from public events
 
 When another application supplies public events instead of API records, use `source events` in an inbound `Translate` slice. The capture reads each incoming event's content and appends private events owned by your application. In this example, the first shipment observation for an order records `OrderShipped`:

@@ -103,7 +103,7 @@ export class CompletionProvider implements languages.CompletionItemProvider {
     }
 
     private isAfterAppendKeyword(context: CompletionContext): boolean {
-        return /\bappend\s+[\w.]*$/.test(context.textBeforeCursor);
+        return /\bappend\s+[\w.-]*$/.test(context.textBeforeCursor);
     }
 
     private isAfterWhenKeyword(context: CompletionContext): boolean {

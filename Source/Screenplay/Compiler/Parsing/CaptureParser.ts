@@ -20,9 +20,9 @@ import { tryParseStructuredMapping } from './StructuredBlockParser';
 // The grammar Legacy already modeled keeps its original patterns; native patterns apply to Exact documents.
 const grammar = (source: string): { legacy: RegExp; native: RegExp } => ({ legacy: legacyPattern(source), native: pattern(source) });
 const headerRules = grammar('^capture\\s+([A-Za-z_]\\w*)$');
-const eventNameRules = /^[A-Za-z_][\w.]*$/;
+const eventNameRules = /^[A-Za-z_][\w.-]*$/;
 const eventSourceKeyRules = /\s+is\s+event\s+source$/;
-const appendRules = grammar('^append\\s+([A-Z]\\w*)$');
+const appendRules = grammar('^append\\s+([A-Za-z]\\w*(?:-\\w+)*)$');
 const childrenRules = grammar('^children\\s+([a-z_]\\w*)\\s+identified\\s+by\\s+([\\w.]+)$');
 const nestedRules = grammar('^nested\\s+([\\w.]+)$');
 const select = (context: ParserContext, rules: { legacy: RegExp; native: RegExp }): RegExp => context.sourceOptions.numericMode === 'exact' ? rules.native : rules.legacy;

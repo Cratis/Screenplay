@@ -113,6 +113,8 @@ export const monarchLanguage: languages.IMonarchLanguage = {
             [/\$identity(?:\.\w+)*/, 'variable.predefined'],
             [/\$env(?:\.[A-Z_][A-Z0-9_]*)?/, 'variable.predefined'],
             [/@[a-zA-Z_$][\w$]*/, 'identifier.escape'],
+            // The event type an append names is an id, and a kebab-case one (`vessel-registered`) is one token, whatever words it holds.
+            [/(append)(\s+)([A-Za-z]\w*(?:-\w+)*)/, ['keyword', 'white', 'identifier']],
             [
                 /[A-Z][a-zA-Z_$][\w$]*/,
                 {

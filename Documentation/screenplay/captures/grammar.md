@@ -294,17 +294,21 @@ split contactName by ","
 Declares the event to append and the trigger condition:
 
 ```ebnf
-AppendBlock = "append", Ident, NL,
+AppendBlock = "append", EventTypeId, NL,
               INDENT,
                 { TagDecl },
                 ( WhenClause, INDENT, { PropertyMapping }, DEDENT
                 | { PropertyMapping } ),
               DEDENT ;
 
+EventTypeId = Letter, { Letter | Digit | "_" }, { "-", ( Letter | Digit | "_" ), { Letter | Digit | "_" } } ;
+
 TagDecl = "tag", ( Ident | StringLiteral | MappingSource ), NL ;
 
 PropertyMapping = Path, "=", MappingSource, NL ;
 ```
+
+**Event type ids:** the name after `append` is the event type's id, as the runtime looks it up, so a kebab-case id such as `vessel-registered` is as valid as `VesselRegistered`. Hyphens separate words: they cannot lead, trail or double (`vessel-`, `-vessel` and `vessel--registered` are `PLAY0084`). The same holds for the `from` lines of an events source. In an assembled model events are declared by identifier, so an append naming a kebab-case id there reads as an unknown event (`PLAY0166`, a warning); use it in standalone captures that name event types registered elsewhere.
 
 **Note:** when an `append` declares a `when` clause, its property mappings are indented one level deeper than `when` (the mappings belong to the trigger). An `append` may omit `when` entirely, in which case its property mappings sit directly under `append`.
 

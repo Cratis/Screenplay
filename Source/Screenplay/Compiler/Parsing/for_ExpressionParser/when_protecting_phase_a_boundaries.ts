@@ -60,7 +60,7 @@ describe('when protecting Phase A source boundaries', () => {
         ['capture C\n  numbers exact\n', 'PLAY0079'],
         ['capture C\n  nested item\n    numbers exact\n', 'PLAY0091'],
         ['capture C\n  map\n    bad line\n', 'PLAY0080'],
-        ['capture C\n  append invalid\n', 'PLAY0084'],
+        ['capture C\n  append 1invalid\n', 'PLAY0084'],
         ['capture C\n  children invalid\n', 'PLAY0065'],
         ['capture C\n  nested invalid value\n', 'PLAY0066'],
         ['capture C\n  map\n    split invalid\n', 'PLAY0082'],
