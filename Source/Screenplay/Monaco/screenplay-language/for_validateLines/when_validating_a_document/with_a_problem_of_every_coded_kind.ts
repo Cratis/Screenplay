@@ -183,7 +183,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         ];
         issues.push(...validateLines(authorizationRefusal));
         // Interaction recovery findings come from the parser both compilers share.
-        const nested = Array.from({ length: 20 }, (_, depth) => `${' '.repeat(4 + depth * 4)}execute Save\n${' '.repeat(6 + depth * 4)}on success`);
+        const nested = Array.from({ length: 20 }, (_, depth) => [`${' '.repeat(4 + depth * 4)}execute Save`, `${' '.repeat(6 + depth * 4)}on success`]).flat();
         const interactions = [
             ['screen Home', '  uses Missing extra', '    target item.id', '  title "Sibling"'],
             ['screen Home', '  on click extra', '    dance', '  title "Sibling"'],
