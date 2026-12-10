@@ -322,6 +322,177 @@
                   "whenClock": null,
                   "whenQuery": null,
                   "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "NoticeSet",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "notice"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "minutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 0.5
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-03-10T12:00:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AtCommandBoundary",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "Scheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "notice"
+                      },
+                      "values": []
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "Schedule",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "id",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "notice"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-03-10T12:02:00Z"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "minimumNotice",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 2
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "NoticeSet",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "notice"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "minutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 0.5
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-03-10T12:00:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "BeforeCommandBoundary",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": "The appointment is too soon."
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "Schedule",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "id",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "notice"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-03-10T12:01:00Z"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "minimumNotice",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 2
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
                 }
               ],
               "type": "StateChange"

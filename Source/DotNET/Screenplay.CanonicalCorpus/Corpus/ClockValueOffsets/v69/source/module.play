@@ -39,6 +39,27 @@ module Scheduling
           startsAt = "2026-03-10T12:02:29Z"
           minimumNotice = 2
         then error "The appointment is before the required notice period."
+      specification AtCommandBoundary
+        given NoticeSet
+          for "notice"
+          minutes = 0.5
+        given clock "2026-03-10T12:00:00Z"
+        when Schedule
+          id = "notice"
+          startsAt = "2026-03-10T12:02:00Z"
+          minimumNotice = 2
+        then Scheduled
+          for "notice"
+      specification BeforeCommandBoundary
+        given NoticeSet
+          for "notice"
+          minutes = 0.5
+        given clock "2026-03-10T12:00:00Z"
+        when Schedule
+          id = "notice"
+          startsAt = "2026-03-10T12:01:00Z"
+          minimumNotice = 2
+        then error "The appointment is too soon."
     slice StateView Lookup
       readmodel NoticeById
         id String key

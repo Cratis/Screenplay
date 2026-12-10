@@ -33,7 +33,7 @@ public static class ClockValueOffsetsCorpus
     /// <summary>Gets the version-69 model and expected specification outcomes.</summary>
     public static CanonicalCorpusVector V69 => new()
     {
-        Name = "projection-templates/v69",
+        Name = "clock-value-offsets/v69",
         ApplicationName = Application,
         ApplicationIdentity = ApplicationIdentity.Create(Application),
         RuntimeStreamId = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -43,7 +43,9 @@ public static class ClockValueOffsetsCorpus
         SpecificationExpectations =
         [
             Expect("AtBoundary", SemanticExecutionOutcomeKind.Accepted, 2),
-            Expect("BeforeBoundary", SemanticExecutionOutcomeKind.Rejected, 1)
+            Expect("BeforeBoundary", SemanticExecutionOutcomeKind.Rejected, 1),
+            Expect("AtCommandBoundary", SemanticExecutionOutcomeKind.Accepted, 2),
+            Expect("BeforeCommandBoundary", SemanticExecutionOutcomeKind.Rejected, 1)
         ]
     };
 
