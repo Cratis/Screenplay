@@ -17,5 +17,5 @@ public class and_a_join : given.a_protected_read_model
     [Fact] void should_name_the_read() => _diagnostic.Arguments["read"].ShouldEqual(DiagnosticArgument.Text("View"));
     [Fact] void should_name_the_read_model() => _diagnostic.Arguments["readModel"].ShouldEqual(DiagnosticArgument.Declaration("readmodel", ["M", "F", "Lookup", "View"]));
     [Fact] void should_publish_the_reason_keyword() => _diagnostic.Arguments["reason"].ShouldEqual(DiagnosticArgument.Keyword("join"));
-    [Fact] void should_keep_the_message_wording() => _diagnostic.Message.ShouldEqual("Read 'View' cannot be protected (join): The projection joins, including a removal join. Fill the view from the events of its own instance only; remove 'join' and 'remove via join'.");
+    [Fact] void should_keep_the_message_wording() => _diagnostic.Message.ShouldEqual("Read 'View' cannot be protected (join): The projection joins, including a removal join. A protected read is filled from the events of its own instance only. Remove 'join' and 'remove via join' from this read model, or read a separate read model without the join and keep the join in a list or view read model.");
 }

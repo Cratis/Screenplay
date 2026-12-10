@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { beforeAll, describe, it } from 'vitest';
+import { DiagnosticCodes } from '../../Diagnostics/DiagnosticCodes';
 import { parse } from '../../ScreenplayCompiler';
 import { InteractionActionSyntax, InteractionTriggerSyntax } from '../../Syntax/Interactions';
 import { sourceLocation } from '../../Diagnostics/SourceLocation';
@@ -15,7 +16,7 @@ class RecordingWalker extends ScreenplaySyntaxWalker {
     override visitNode(node: SyntaxNode): void { this.nodes.push(node); }
 }
 
-const triggers = ['click', 'double click', 'select', 'submit', 'change', 'load', 'unload', 'enter', 'leave', 'event Work.Changed', 'interval 2 seconds', 'interval 3 minutes', 'interval 4 hours', 'interval 5 days', 'Work.Tick', 'chosen'];
+const triggers = ['click', 'double click', 'select', 'submit', 'change', 'load', 'unload', 'enter', 'leave', 'event Work.Changed', 'interval 2 seconds', 'interval 3 minutes', 'interval 4 hours', 'interval 5 days', 'Work.Tick'];
 const source = `numbers exact\nbehavior Triggers\n${triggers.map(trigger => `  on ${trigger}\n    navigate back`).join('\n')}`;
 
 describe('when retaining interaction triggers', () => {
@@ -37,8 +38,34 @@ describe('when retaining interaction triggers', () => {
         parsed.slice(10, 14).map(trigger => trigger.kind === 'IntervalInteractionTriggerSyntax' ? [trigger.amount, trigger.unit] : null).should.deep.equal([[2, 'Seconds'], [3, 'Minutes'], [4, 'Hours'], [5, 'Days']]);
     });
 
-    it('should retain application triggers and component signals as named triggers', () => {
-        parsed.slice(14).map(trigger => trigger.kind === 'ApplicationTriggerInteractionTriggerSyntax' ? trigger.triggerName : null).should.deep.equal(['Work.Tick', 'chosen']);
+    it('should retain application triggers as named triggers', () => {
+        parsed.slice(14).map(trigger => trigger.kind === 'ApplicationTriggerInteractionTriggerSyntax' ? trigger.triggerName : null).should.deep.equal(['Work.Tick']);
+    });
+
+    it('should retain lowercase signal triggers only on extension components', () => {
+        const result = parse(`numbers exact
+behavior Recovery
+  on chosen
+    navigate back
+  on leave
+    navigate back
+screen Home
+  on chosen
+    navigate back
+  component BuiltIn ordinary
+    on chosen
+      navigate back
+  component App.Card extension
+    on chosen
+      navigate back`);
+        const [ordinary, extension] = result.value.screens![0].directives;
+        if (ordinary.kind !== 'ScreenComponentSyntax' || extension.kind !== 'ScreenComponentSyntax') throw new Error('Missing components');
+        (ordinary.behaviors ?? []).should.deep.equal([]);
+        result.value.behaviors![0].bindings.map(binding => binding.trigger.kind).should.deep.equal(['BuiltInInteractionTriggerSyntax']);
+        const chosen = extension.behaviors![0].bindings[0].trigger;
+        if (chosen.kind !== 'ApplicationTriggerInteractionTriggerSyntax') throw new Error('Missing named trigger');
+        chosen.triggerName.should.equal('chosen');
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(Array(3).fill(DiagnosticCodes.InvalidInteractionTrigger));
     });
 
     it('should keep the native visitor fallback for a future trigger subtype', () => {

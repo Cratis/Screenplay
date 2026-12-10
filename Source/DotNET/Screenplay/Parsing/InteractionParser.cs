@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
@@ -246,17 +247,7 @@ internal static partial class InteractionParser
         var interval = IntervalTriggerRegex().Match(text);
         if (interval.Success)
         {
-            var amount = int.Parse(interval.Groups[1].Value);
-            var unit = ParseIntervalUnit(interval.Groups[2].Value);
-            if (ToSeconds(amount, unit) < MinimumIntervalSeconds)
-            {
-                context.Warning(
-                    DiagnosticCodes.IntervalBelowFloor,
-                    $"An interval of {amount} {interval.Groups[2].Value} is below the {MinimumIntervalSeconds} second floor - a client cannot usefully honour it",
-                    line.Location);
-            }
-
-            return new IntervalInteractionTriggerSyntax(amount, unit, line.Location);
+            return ParseInterval(context, line, interval);
         }
 
         if (ApplicationTriggerRegex().IsMatch(text) || (context.AcceptsSignalTriggers && SignalTriggerRegex().IsMatch(text)))
@@ -269,6 +260,29 @@ internal static partial class InteractionParser
             $"Invalid interaction trigger 'on {text}' - expected one of {string.Join(", ", BuiltInTriggerNames)}, 'event <Event>', 'interval <n> <unit>', or a declared application trigger name",
             line.Location);
         return null;
+    }
+
+    static IntervalInteractionTriggerSyntax? ParseInterval(ParserContext context, SourceLine line, Match interval)
+    {
+        if (!int.TryParse(interval.Groups[1].Value, CultureInfo.InvariantCulture, out var amount))
+        {
+            context.Error(
+                DiagnosticCodes.InvalidInteractionTrigger,
+                $"Invalid interaction trigger '{line.Content}' - interval amount must be between 0 and {int.MaxValue}",
+                line.Location);
+            return null;
+        }
+
+        var unit = ParseIntervalUnit(interval.Groups[2].Value);
+        if (ToSeconds(amount, unit) < MinimumIntervalSeconds)
+        {
+            context.Warning(
+                DiagnosticCodes.IntervalBelowFloor,
+                $"An interval of {amount} {interval.Groups[2].Value} is below the {MinimumIntervalSeconds} second floor - a client cannot usefully honour it",
+                line.Location);
+        }
+
+        return new(amount, unit, line.Location);
     }
 
     static InteractionActionSyntax? ParseAction(ParserContext context, SourceLine line, int depth)

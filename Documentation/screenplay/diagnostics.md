@@ -837,12 +837,12 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 
 `PLAY0781` reasons are `reducer`, `join` (including removal joins), `children` (including nested scopes), `open-subscription`, `payload-key`, `by-parts`, `no-removal`, `empty-handled-set`, `named-source-or-stream`, `singleton`, `key-type`, `generated-key`, `optional-key` and `collection-key`. Both `every` and `all` map to `open-subscription`. There is no derivative construct or reserved derivative reason. `reads … via query` retains its parser refusal, `PLAY0175`; it has no binder refusal enum value.
 
-The `PLAY0781` message names the reason keyword and quotes its meaning and fix from the table below. Hosts read the refusal from the `reason` argument instead of the message text. Its values are the lowercase, hyphenated keywords above, which are published and never change; they are not the names of the C# `SemanticDecisionReadRefusal` enum. A host must tolerate values it does not know. `PLAY0784` and `PLAY0785` always carry the `command` that declares the read path. The `read` argument is the alias when the command gives one, otherwise the read model name.
+The `PLAY0781` message names the reason keyword and quotes its meaning and fix from the table below. Hosts read the refusal from the `reason` argument instead of the message text. Its values are the lowercase, hyphenated keywords above, which are published and never change; they are not the names of the C# `SemanticDecisionReadRefusal` enum. A host must tolerate values it does not know. A refused read reports `PLAY0781` once; its `read.property` paths do not add `PLAY0784`, which stays for reads never declared. `PLAY0784` and `PLAY0785` always carry the `command` that declares the read path. The `read` argument is the alias when the command gives one, otherwise the read model name.
 
 | Reason | Meaning | How to fix |
 |---|---|---|
 | `reducer` | A reducer builds the view. | Build the view with a projection, or read a different view. |
-| `join` | The projection joins, including a removal join. | Fill the view from the events of its own instance only; remove `join` and `remove via join`. |
+| `join` | The projection joins, including a removal join. | A protected read is filled from the events of its own instance only. Remove `join` and `remove via join` from this read model, or read a separate read model without the join and keep the join in a list or view read model. |
 | `children` | The projection has children or nested scopes. | Read a flat view; keep the nested shape in a separate read model. |
 | `open-subscription` | The projection declares `every` or `all`. | Replace it with explicit `from <Event>` subscriptions. |
 | `payload-key` | An instance is routed by event payload instead of event-source identity. | Key the view by `$eventSourceId`. |
@@ -1384,7 +1384,7 @@ A behavior is *deferred* from the backend ESM v1 profile in the same way every o
 | `PLAY0304` | Error | A behavior declares the same parameter name more than once. |
 | `PLAY0305` | Error | A behavior `order` is not an integer. |
 | `PLAY0306` | Warning | A behavior declares no bindings, so nothing it is attached to can run anything. |
-| `PLAY0307` | Error | An `on` clause names neither a built-in interaction kind, an `event`, an `interval`, nor a declared application trigger. |
+| `PLAY0307` | Error | An `on` clause does not name a valid trigger. Use a built-in interaction kind, an `event`, an `interval` with an integer amount from 0 to 2,147,483,647, a declared application trigger, or a signal inside an extension component. |
 | `PLAY0308` | Error | An interaction binding declares no actions. |
 | `PLAY0309` | Error | An interaction binding declares `where` more than once. |
 | `PLAY0310` | Error | A line where an action was expected does not name one of the action kinds. |
