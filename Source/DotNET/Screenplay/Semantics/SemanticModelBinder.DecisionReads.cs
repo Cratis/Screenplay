@@ -15,6 +15,7 @@ public sealed partial class SemanticModelBinder
     {
         readonly Dictionary<ProjectionSyntax, ImmutableArray<SemanticProjection>> _decisionProjections = [];
         readonly Dictionary<string, (SemanticDecisionRead Read, BoundReadModel View)> _commandReads = new(StringComparer.Ordinal);
+        readonly HashSet<string> _refusedReads = new(StringComparer.Ordinal);
         readonly HashSet<string> _ambiguousReadViews = new(StringComparer.Ordinal);
         Dictionary<SemanticId, SemanticConcept> _decisionReadConcepts = [];
         DiagnosticArgument? _decisionReadCommand;
@@ -34,6 +35,7 @@ public sealed partial class SemanticModelBinder
         ImmutableArray<SemanticDecisionRead> BindDecisionReads(CommandSyntax command, Dictionary<string, SemanticProperty> properties, DeclarationScope scope)
         {
             _commandReads.Clear();
+            _refusedReads.Clear();
             _ambiguousReadViews.Clear();
             var commandArgument = DiagnosticArgument.Declaration("command", [.. scope.Segments, command.Name]);
             _decisionReadCommand = commandArgument;
@@ -77,6 +79,7 @@ public sealed partial class SemanticModelBinder
                         .With("read", DiagnosticArgument.Text(read.Alias ?? read.ReadModel))
                         .With("readModel", DiagnosticArgument.Declaration("readmodel", _readModelPaths[read.ReadModel]))
                         .With("reason", DiagnosticArgument.Keyword(refusal.Keyword())));
+                    _refusedReads.Add(read.Alias ?? read.ReadModel);
                     continue;
                 }
                 var name = read.Alias ?? read.ReadModel;
@@ -125,6 +128,7 @@ public sealed partial class SemanticModelBinder
                 Error(DiagnosticCodes.AmbiguousReadPath, $"Read path '{path}' must use an alias because '{parts[0]}' is read more than once.", location, ReadPathArguments(path).With("read", DiagnosticArgument.Text(parts[0])));
                 return null;
             }
+            if (_refusedReads.Contains(parts[0])) return null;
             if (!_commandReads.TryGetValue(parts[0], out var read) || !read.View.Properties.TryGetValue(parts[1], out var property))
             {
                 Error(DiagnosticCodes.UnknownReadPath, $"Read path '{path}' does not resolve to a declared read and view property.", location, ReadPathArguments(path).With("read", DiagnosticArgument.Text(parts[0])));
