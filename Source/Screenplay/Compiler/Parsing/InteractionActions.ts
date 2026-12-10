@@ -1,11 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { InteractionActionSyntax, InteractionArgumentSyntax } from '../Syntax/Interactions';
+import { dotNetWhitespace, pattern } from '../Text/patterns';
+import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
 import { SourceLine, locationOf } from './SourceLine';
-import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 
 interface ActionBody {
     readonly arguments: InteractionArgumentSyntax[];
@@ -33,24 +35,36 @@ const levels = { info: 'Info', warning: 'Warning', error: 'Error' } as const;
 const continuationMembers = { success: 'onSuccess', failure: 'onFailure', result: 'onResult' } as const;
 interface TargetAction { readonly pattern: RegExp; readonly build: (value: string) => ActionHead }
 const targetedActions: Readonly<Record<string, TargetAction>> = {
-    execute: { pattern: new RegExp(`^execute\\s+${target}$`), build: command => ({ kind: 'ExecuteCommandActionSyntax', command }) },
+    execute: { pattern: pattern(`^execute${dotNetWhitespace}+${target}$`), build: command => ({ kind: 'ExecuteCommandActionSyntax', command }) },
     navigate: { pattern: new RegExp(`^navigate\\s+to\\s+${target}$`), build: screen => ({ kind: 'NavigateActionSyntax', screen }) },
     open: { pattern: new RegExp(`^open\\s+dialog\\s+${target}$`), build: dialogTemplate => ({ kind: 'OpenDialogActionSyntax', dialogTemplate }) },
     refresh: { pattern: new RegExp(`^refresh\\s+${target}$`), build: query => ({ kind: 'RefreshQueryActionSyntax', query }) },
     raise: { pattern: new RegExp(`^raise\\s+${target}$`), build: trigger => ({ kind: 'RaiseTriggerActionSyntax', trigger }) },
 };
 
+const maximumActionDepth = 16;
+
+function validateActionDepth(context: ParserContext, line: SourceLine, depth: number): boolean {
+    if (depth <= maximumActionDepth) return true;
+    context.error(DiagnosticCodes.InteractionNestingTooDeep, `Interaction nesting is deeper than ${maximumActionDepth} levels at '${line.content}' - extract the inner actions into a named behavior`, locationOf(line));
+    return false;
+}
+
 /** The same action grammar serves inline bindings, alternatives and all three continuations. */
-export function parseInteractionAction(context: ParserContext, line: SourceLine, depth = 0): InteractionActionSyntax | null {
+export function parseInteractionAction(context: ParserContext, line: SourceLine, depth = 1): InteractionActionSyntax | null {
+    if (!validateActionDepth(context, line, depth)) {
+        context.skipBlock(line.indent);
+        return null;
+    }
     const head = actionHead(line.content);
-    if (head === null || depth >= 16) {
+    if (head === null) {
         context.skipBlock(line.indent);
         return null;
     }
     return { ...head, ...parseActionBody(context, line, head.kind, depth), location: locationOf(line) };
 }
 
-export function parseInteractionActionList(context: ParserContext, header: SourceLine, depth = 0): InteractionActionSyntax[] {
+export function parseInteractionActionList(context: ParserContext, header: SourceLine, depth = 1): InteractionActionSyntax[] {
     const actions: InteractionActionSyntax[] = [];
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();

@@ -51,13 +51,29 @@ describe('when recovering interactions', () => {
         parsed[0].arguments.map(argument => argument.name).should.deep.equal(['id']);
     });
 
-    it('should retain valid uses assignments after a malformed assignment and preserve the next directive', () => {
-        const result = parseForAuthoring('numbers exact\nscreen Home\n  uses Missing extra\n    lonely\n    target item.id\n  title "Sibling"');
-        const [uses, title] = result.value.screens![0].directives;
+    it.each([
+        { header: 'uses Missing extra', child: 'target item.id', code: DiagnosticCodes.InvalidUsesDeclaration },
+        { header: 'on click extra', child: 'dance', code: DiagnosticCodes.InvalidInteractionTrigger },
+    ])('should drop the invalid $header attachment and preserve the next directive', ({ header, child, code }) => {
+        const result = parseForAuthoring(`numbers exact\nscreen Home\n  ${header}\n    ${child}\n  title "Sibling"`);
+        result.value.screens![0].directives.map(directive => directive.kind).should.deep.equal(['ScreenTitleSyntax']);
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([code]);
+    });
+
+    it('should retain valid uses assignments after a malformed assignment', () => {
+        const result = parseForAuthoring('numbers exact\nscreen Home\n  uses Selection\n    lonely\n    target item.id');
+        const [uses] = result.value.screens![0].directives;
         if (uses.kind !== 'ScreenUsesBehaviorSyntax') throw new Error('Missing uses wrapper');
-        uses.uses.behavior.should.equal('');
         uses.uses.arguments.map(argument => [argument.name, argument.value]).should.deep.equal([['target', 'item.id']]);
-        title.kind.should.equal('ScreenTitleSyntax');
+    });
+
+    it('should omit an overflowing interval and retain the largest representable amount', () => {
+        const result = named('  on interval 2147483648 seconds\n    navigate back\n  on interval 2147483647 seconds\n    navigate back');
+        const [interval, sibling] = result.value.behaviors![0].bindings;
+        if (interval.trigger.kind !== 'IntervalInteractionTriggerSyntax') throw new Error('Missing interval trigger');
+        interval.trigger.amount.should.equal(2_147_483_647);
+        sibling.trigger.kind.should.equal('BuiltInInteractionTriggerSyntax');
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([DiagnosticCodes.InvalidInteractionTrigger]);
     });
 
     it('should retain unsupported alternatives while reporting their existing diagnostic once', () => {
@@ -97,10 +113,15 @@ describe('when recovering interactions', () => {
         diagnostics(body, DiagnosticCodes.ExpectedComparisonOperator).should.equal(1);
     });
 
-    it('should reject inline alternative shorthand once without consuming the next binding', () => {
+    it('should report the inline alternative shorthand once but retain the execute action and the next binding', () => {
         const body = '  on click\n    when item.enabled == true execute Save';
-        named(body).value.behaviors![0].bindings.should.have.lengthOf(2);
-        diagnostics(body, DiagnosticCodes.InlineInteractionAlternative).should.equal(1);
+        const result = named(body);
+        const [binding, sibling] = result.value.behaviors![0].bindings;
+        const [action] = binding.alternatives[0].actions;
+        if (action.kind !== 'ExecuteCommandActionSyntax') throw new Error('Missing execute action');
+        action.command.should.equal('Save');
+        sibling.actions[0].kind.should.equal('NavigateBackActionSyntax');
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([DiagnosticCodes.InlineInteractionAlternative]);
     });
 
     it('should discard outcome-less and unsupported continuations without consuming following actions', () => {
@@ -111,11 +132,13 @@ describe('when recovering interactions', () => {
 
     it('should stop recursive action retention at the native limit and preserve the next binding', () => {
         const nested = Array.from({ length: 20 }, (_, depth) => `${' '.repeat(4 + depth * 4)}execute Save\n${' '.repeat(6 + depth * 4)}on success`).join('\n');
-        const behavior = named(`  on click\n${nested}`).value.behaviors![0];
+        const result = named(`  on click\n${nested}`);
+        const behavior = result.value.behaviors![0];
         let retained: readonly InteractionActionSyntax[] = behavior.bindings[0].actions;
         let depth = 0;
         while (retained.length > 0) { depth++; retained = retained[0].onSuccess; }
         depth.should.equal(16);
+        result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.location.line]).should.deep.equal([[DiagnosticCodes.InteractionNestingTooDeep, 36]]);
         behavior.bindings[1].actions[0].kind.should.equal('NavigateBackActionSyntax');
     });
 

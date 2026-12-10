@@ -226,11 +226,14 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.ProjectionTemplateTargetNotText, DiagnosticCodes.ProjectionTemplateInKey, DiagnosticCodes.ProjectionTemplateInGraphMapping,
         DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, DiagnosticCodes.LiteralTemplateInterpolationOpener,
     ]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, individuallyForwardedCodes];
+    const interactionCodes = new Set<string>([DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep]);
+    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {
         const line = diagnostic.location.line - 1;
+        // A compiler may place a finding past the editor's lines (a trailing recovery); there is no line to mark.
+        if (line < 0 || line >= lines.length) continue;
         const memberType = isMemberTypeDiagnostic(diagnostic);
         if (memberType) memberTypeLines.add(line);
         const forwarded = memberType

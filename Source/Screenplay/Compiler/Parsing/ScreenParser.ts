@@ -27,7 +27,7 @@ import { parseCondition } from './ConditionParser';
 import { ConditionSyntax } from '../Syntax/Conditions';
 import { ComponentSignalUse, componentSignalUses } from './ComponentSignalUses';
 import { BehaviorSyntax, UsesBehaviorSyntax } from '../Syntax/Interactions';
-import { interactionAttachments, parseInlineBehavior, parseUsesBehavior, prepareInteractionBody, readInlineBehavior } from './InteractionParser';
+import { interactionAttachments, parseInlineBehavior, parseUsesBehavior } from './InteractionParser';
 import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
 import { isValidTemplateVersionRange, parseBlueprintReference, startsBlueprintReference } from './TemplateReferenceText';
@@ -222,10 +222,14 @@ export function parseDirective(context: ParserContext, line: SourceLine, screenB
             return parseNavigate(context, line.content, line);
         case 'show':
             return parseShow(context, line);
-        case 'on':
-            return { kind: 'ScreenBehaviorSyntax', behavior: parseInlineBehavior(context, line), location: locationOf(line) };
-        case 'uses':
-            return { kind: 'ScreenUsesBehaviorSyntax', uses: parseUsesBehavior(context, line), location: locationOf(line) };
+        case 'on': {
+            const parsed = parseInlineBehavior(context, line);
+            return parsed === null ? undefined : { kind: 'ScreenBehaviorSyntax', behavior: parsed.behavior, location: locationOf(line) };
+        }
+        case 'uses': {
+            const uses = parseUsesBehavior(context, line);
+            return uses === null ? undefined : { kind: 'ScreenUsesBehaviorSyntax', uses, location: locationOf(line) };
+        }
         default:
             if (isCodeLine(context, line)) {
                 return parseCode(context, line);
@@ -424,9 +428,11 @@ function parseTable(context: ParserContext, line: SourceLine): ScreenTableSyntax
         } else if (clickMatch !== null) {
             click = parseNavigate(context, clickMatch[1], child) ?? null;
         } else if (firstWord(child.content) === 'on') {
-            behaviors.push(parseInlineBehavior(context, child));
+            const parsed = parseInlineBehavior(context, child);
+            if (parsed !== null) behaviors.push(parsed.behavior);
         } else if (isInteraction(child)) {
-            usedBehaviors.push(parseUsesBehavior(context, child));
+            const uses = parseUsesBehavior(context, child);
+            if (uses !== null) usedBehaviors.push(uses);
         } else {
             context.error(DiagnosticCodes.UnknownTableDirective, `Unexpected '${child.content}' in table - expected 'search sets ...', 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'`, locationOf(child));
         }
@@ -503,16 +509,22 @@ function parseComponent(context: ParserContext, line: SourceLine): ScreenCompone
                 break;
             }
             case 'on': {
-                hasInteractions = true;
-                const { body, lines } = prepareInteractionBody(context, child);
-                signalUses.push(signalUseOf(lines));
-                behaviors.push(readInlineBehavior(body, child));
+                const parsed = parseInlineBehavior(context, child, match[1].split('.').length === 2);
+                if (parsed !== null) {
+                    hasInteractions = true;
+                    signalUses.push(signalUseOf(parsed.lines));
+                    behaviors.push(parsed.behavior);
+                }
                 break;
             }
-            case 'uses':
-                hasInteractions = true;
-                usedBehaviors.push(parseUsesBehavior(context, child));
+            case 'uses': {
+                const uses = parseUsesBehavior(context, child);
+                if (uses !== null) {
+                    hasInteractions = true;
+                    usedBehaviors.push(uses);
+                }
                 break;
+            }
             default:
                 context.error(DiagnosticCodes.UnknownScreenDirective, `Unexpected '${child.content}' in component - expected context, id, property, icon, presentation, exposes, slot, on or uses`, locationOf(child));
                 context.skipBlock(child.indent);

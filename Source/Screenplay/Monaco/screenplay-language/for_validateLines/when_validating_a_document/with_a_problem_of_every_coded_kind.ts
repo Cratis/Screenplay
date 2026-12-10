@@ -182,6 +182,14 @@ describe('when validating a document with a problem of every coded kind', () => 
             '              acknowledge',
         ];
         issues.push(...validateLines(authorizationRefusal));
+        // Interaction recovery findings come from the parser both compilers share.
+        const nested = Array.from({ length: 20 }, (_, depth) => [`${' '.repeat(4 + depth * 4)}execute Save`, `${' '.repeat(6 + depth * 4)}on success`]).flat();
+        const interactions = [
+            ['screen Home', '  uses Missing extra', '    target item.id', '  title "Sibling"'],
+            ['screen Home', '  on click extra', '    dance', '  title "Sibling"'],
+            ['behavior Recovery', '  on click', ...nested, '  on leave', '    navigate back'],
+        ];
+        issues.push(...interactions.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         // Timeline findings come from the compiler, which reads the whole document's order.
         const timelines = [
             ['module M', '  feature F', '    slice StateView View', '      projection P', '        from E', '    slice StateChange Write', '      event E'],

@@ -272,7 +272,7 @@ describe('when parsing invalid screen release component declarations', () => {
             '        component',
             '          property title = "Ignored"',
             '        component scene.web.DataGrid invoices',
-            '          on changed',
+            '          on change',
             '            set state selected from data selectedItem',
         );
     });

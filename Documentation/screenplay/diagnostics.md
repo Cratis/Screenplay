@@ -1382,7 +1382,7 @@ A behavior is *deferred* from the backend ESM v1 profile in the same way every o
 | `PLAY0304` | Error | A behavior declares the same parameter name more than once. |
 | `PLAY0305` | Error | A behavior `order` is not an integer. |
 | `PLAY0306` | Warning | A behavior declares no bindings, so nothing it is attached to can run anything. |
-| `PLAY0307` | Error | An `on` clause names neither a built-in interaction kind, an `event`, an `interval`, nor a declared application trigger. |
+| `PLAY0307` | Error | An `on` clause does not name a valid trigger. Use a built-in interaction kind, an `event`, an `interval` with an integer amount from 0 to 2,147,483,647, a declared application trigger, or a signal inside an extension component. |
 | `PLAY0308` | Error | An interaction binding declares no actions. |
 | `PLAY0309` | Error | An interaction binding declares `where` more than once. |
 | `PLAY0310` | Error | A line where an action was expected does not name one of the action kinds. |
