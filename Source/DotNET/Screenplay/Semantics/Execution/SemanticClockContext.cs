@@ -31,7 +31,7 @@ internal sealed class SemanticClockContext(DateTimeOffset instant, TimeZoneInfo 
         {
             return operand.Kind == SemanticClockKind.Today
                 ? Date(LocalDate(Instant).AddDays(checked((int)amount * operand.Amount)))
-                : FormatInstant(operand, Offset(operand.Unit, (double)amount * operand.Amount));
+                : FormatInstant(operand, Instant.AddTicks(DurationTicks(operand.Unit, amount, operand.Amount)));
         }
         catch (Exception exception) when (exception is ArgumentOutOfRangeException or OverflowException)
         {
@@ -52,6 +52,17 @@ internal sealed class SemanticClockContext(DateTimeOffset instant, TimeZoneInfo 
         SemanticNumberValue number => number.Value,
         _ => throw new InvalidClockAmount($"Clock offset '{path}' is not numeric.")
     };
+
+    static long DurationTicks(SemanticClockUnit unit, decimal amount, int sign)
+    {
+        var ticksPerUnit = unit switch
+        {
+            SemanticClockUnit.Hour => TimeSpan.TicksPerHour,
+            SemanticClockUnit.Minute => TimeSpan.TicksPerMinute,
+            _ => TimeSpan.TicksPerDay
+        };
+        return checked((long)(amount * ticksPerUnit * sign));
+    }
 
     static SemanticValue Date(DateOnly date) => SemanticValue.Text(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 

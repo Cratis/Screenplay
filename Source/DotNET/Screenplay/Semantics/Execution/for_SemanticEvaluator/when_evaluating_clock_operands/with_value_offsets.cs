@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using Cratis.Screenplay.Semantics.given;
 
 namespace Cratis.Screenplay.Semantics.Execution.for_SemanticEvaluator.when_evaluating_clock_operands;
@@ -16,7 +17,29 @@ public class with_value_offsets : Specification
     [InlineData("require", "today", "1.5")]
     public void should_refuse_an_invalid_amount_without_changing_the_world(string position, string clock, string? amount)
     {
-        var comparison = $"startsAt >= {clock} + notice days";
+        var startsAt = clock == "today" ? "2026-03-12" : "2026-03-12T00:00:00Z";
+        var result = Execute(position, clock, "days", amount is null ? new SemanticNullValue() : SemanticValue.Number(decimal.Parse(amount, CultureInfo.InvariantCulture)), startsAt);
+
+        var rejection = Assert.IsType<SemanticRejected>(result);
+        rejection.Category.ShouldEqual(SemanticRejectionCategory.Contract);
+        rejection.World.Facts.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0, SemanticExecutionOutcomeKind.Accepted)]
+    [InlineData(-1, SemanticExecutionOutcomeKind.Rejected)]
+    public void should_preserve_a_fraction_of_a_minute_at_a_distant_boundary(int ticksFromBoundary, SemanticExecutionOutcomeKind expected)
+    {
+        var boundary = DateTimeOffset.UnixEpoch.AddTicks(600_000_000_000_000_003L + ticksFromBoundary);
+
+        var result = Execute("require", "now", "minutes", SemanticValue.Number(1_000_000_000.000000005m), boundary.ToString("O", CultureInfo.InvariantCulture));
+
+        result.Kind.ShouldEqual(expected);
+    }
+
+    static SemanticExecutionResult Execute(string position, string clock, string unit, SemanticValue amount, string startsAt)
+    {
+        var comparison = $"startsAt >= {clock} + notice {unit}";
         var declarations = position switch
         {
             "validate" => $"validate\n          {comparison}\n        produces Scheduled\n          for id",
@@ -38,18 +61,13 @@ public class with_value_offsets : Specification
         var command = model.Application.Modules.Single().Features.Single().Slices.Single().Commands.Single();
         var request = SemanticExecutionRequest.Create(
             command.Id,
-            [Value("id", SemanticValue.Text("a")), Value("startsAt", SemanticValue.Text(clock == "today" ? "2026-03-12" : "2026-03-12T00:00:00Z")),
-                Value("notice", amount is null ? new SemanticNullValue() : SemanticValue.Number(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture)))],
+            [Value("id", SemanticValue.Text("a")), Value("startsAt", SemanticValue.Text(startsAt)), Value("notice", amount)],
             []) with
         {
             Occurrence = new(DateTimeOffset.UnixEpoch, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true }
         };
 
-        var result = new SemanticEvaluator().Execute(SemanticExecutionPlan.Compile(model).Plan!, SemanticWorld.Empty, request);
-
-        var rejection = Assert.IsType<SemanticRejected>(result);
-        rejection.Category.ShouldEqual(SemanticRejectionCategory.Contract);
-        rejection.World.Facts.ShouldBeEmpty();
+        return new SemanticEvaluator().Execute(SemanticExecutionPlan.Compile(model).Plan!, SemanticWorld.Empty, request);
 
         SemanticPropertyValue Value(string name, SemanticValue value) => new(command.Properties.Single(property => property.Name == name).Id, value);
     }
