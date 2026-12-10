@@ -83,8 +83,8 @@ public class when_binding_the_invoicing_sample : Specification
         diagnostic.Arguments["reason"] == DiagnosticArgument.Keyword(reason));
 
     [Fact]
-    void should_pin_the_path_of_the_refused_read() => _diagnostics.Any(diagnostic =>
-        diagnostic.Code == DiagnosticCodes.UnknownReadPath && diagnostic.Message.Contains("balance.outstanding", StringComparison.Ordinal)).ShouldBeTrue();
+    void should_report_the_refused_read_once_without_a_path_cascade() => _diagnostics.Any(diagnostic =>
+        diagnostic.Code == DiagnosticCodes.UnknownReadPath && diagnostic.Message.Contains("balance.outstanding", StringComparison.Ordinal)).ShouldBeFalse();
 
     [Fact]
     void should_not_treat_opted_in_command_reads_as_legacy() => _diagnostics.Any(diagnostic =>
