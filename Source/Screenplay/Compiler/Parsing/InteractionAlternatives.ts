@@ -47,22 +47,22 @@ export function interactionAncestry(lines: readonly SourceLine[]): ReadonlyMap<n
     return result;
 }
 
-const inline = pattern(`^when${dotNetWhitespace}+([^\\n]+)${dotNetWhitespace}+execute${dotNetWhitespace}+([A-Za-z_]\\w*(?:\\.\\w+)*)$`);
+export const inlineInteractionAlternative = pattern(`^when${dotNetWhitespace}+([^\\n]+)${dotNetWhitespace}+execute${dotNetWhitespace}+([A-Za-z_]\\w*(?:\\.\\w+)*)$`);
 const trigger = pattern(`^on${dotNetWhitespace}+([^\\n]+)$`);
 const where = pattern(`^where${dotNetWhitespace}+([^\\n]+)$`);
 const actions = new Set(['execute', 'navigate', 'open', 'close', 'refresh', 'set', 'notify', 'confirm', 'raise']);
 const behavior = pattern(`^behavior${dotNetWhitespace}+([A-Za-z_]\\w*)$`);
-const uses = pattern(`^uses${dotNetWhitespace}+([A-Za-z_]\\w*)$`);
+export const usesBehaviorHeader = pattern(`^uses${dotNetWhitespace}+([A-Za-z_]\\w*)$`);
 const behaviorArgument = pattern(`^([A-Za-z_]\\w*)${dotNetWhitespace}+([^\\n]+)$`);
 
-// Interaction bodies remain opaque in the TS AST. Check their structure instead of silently accepting
-// alternatives the C# compiler refuses. Input collection supplies only significant, non-fenced lines.
-export function validateInteractionBodies(context: ParserContext, lines: readonly SourceLine[]): void {
+// Check alternatives and collect authoring facts for bindings retained by the syntax parser.
+// Input collection supplies only significant, non-fenced lines.
+export function validateInteractionBodies(context: ParserContext, lines: readonly SourceLine[], isBinding: (line: SourceLine) => boolean = () => true): void {
     const declaration = behavior.exec(lines[0]?.content ?? '');
     if (declaration !== null) context.interactionBehaviors.push({ name: declaration[1], location: locationOf(lines[0]) });
     for (let index = 0; index < lines.length; index++) {
         const header = lines[index];
-        const attachment = uses.exec(header.content);
+        const attachment = usesBehaviorHeader.exec(header.content);
         if (attachment !== null) context.interactionUses.push({
             behavior: attachment[1], location: locationOf(header), ancestors: context.interactionAncestors.get(header.number) ?? [],
             arguments: interactionBody(lines, header).flatMap(line => {
@@ -71,7 +71,7 @@ export function validateInteractionBodies(context: ParserContext, lines: readonl
             }),
         });
         const on = trigger.exec(header.content);
-        if (on === null || on[1].startsWith('row-click ')) continue;
+        if (on === null || on[1].startsWith('row-click ') || !isBinding(header)) continue;
         const body: SourceLine[] = [];
         for (let child = index + 1; child < lines.length && lines[child].indent > header.indent; child++) body.push(lines[child]);
         const children = body.filter(line => line.indent === body[0]?.indent);
@@ -84,7 +84,7 @@ export function validateInteractionBodies(context: ParserContext, lines: readonl
         let sawOtherwise = false;
         for (const branch of branches) {
             const isWhen = firstWord(branch.content) === 'when';
-            const match = isWhen ? inline.exec(branch.content) : null;
+            const match = isWhen ? inlineInteractionAlternative.exec(branch.content) : null;
             if (isWhen) {
                 if (sawOtherwise) context.error(DiagnosticCodes.MisplacedActionOtherwise, "A 'when' alternative must precede 'otherwise'", locationOf(branch));
                 const condition = parseCondition(context, match?.[1] ?? branch.content.slice(4).trim(), locationOf(branch), true);

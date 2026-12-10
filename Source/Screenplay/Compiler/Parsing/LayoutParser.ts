@@ -76,8 +76,16 @@ function readMember(context: ParserContext, line: SourceLine, { owner, name }: D
         case 'exposes': readExposed(context, line, body); break;
         case 'slot': body.recursiveSlots.push({ kind: 'TemplateSlotSyntax', name: line.content.slice(word.length).trim(), location: locationOf(line) }); break;
         case 'outlet': readOutlet(context, line, { owner, name }, body); break;
-        case 'on': body.behaviors.push(parseInlineBehavior(context, line)); break;
-        case 'uses': body.usedBehaviors.push(parseUsesBehavior(context, line)); break;
+        case 'on': {
+            const parsed = parseInlineBehavior(context, line);
+            if (parsed !== null) body.behaviors.push(parsed.behavior);
+            break;
+        }
+        case 'uses': {
+            const uses = parseUsesBehavior(context, line);
+            if (uses !== null) body.usedBehaviors.push(uses);
+            break;
+        }
         default: readSlot(context, line, body); break;
     }
 }
