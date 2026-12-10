@@ -290,7 +290,9 @@ export function planCompletions(
     if (clockChain.includes('command') && (clockChain[0] === 'validate' || (clockChain[0] === 'command' && /^\s*produces\s+when\b/.test(textBefore))) &&
         /^\s*(?:require\s+|produces\s+when\s+)?[a-z_]\w*(?:\.\w+)*\s*(?:==|!=|>=|<=|>|<)\s+(?:[a-z ]*)$/.test(textBefore)) {
         const afterDateOf = /\bdate\s+of\s+\w*$/.test(textBefore);
-        return { kind: 'entries', entries: afterDateOf ? items.clockOperandItems.filter(item => ['today', 'now'].includes(item.label)) : items.clockOperandItems };
+        if (afterDateOf) return { kind: 'entries', entries: items.clockOperandItems.filter(item => ['today', 'now'].includes(item.label)) };
+        const read = /^\s*require\s/.test(textBefore) && lines.some(line => /^command reads protected\s*$/.test(line));
+        return { kind: 'entries', entries: [...items.clockOperandItems, items.clockValueOffsetItem, ...(read ? [items.clockReadOffsetItem] : [])] };
     }
     const contextVariableMatch = textBefore.match(/\$[\w.]*$/);
     if (contextVariableMatch) {

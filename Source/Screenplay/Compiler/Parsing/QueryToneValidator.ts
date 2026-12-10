@@ -59,7 +59,7 @@ function* comparisons(condition: ConditionSyntax | null): Generator<ComparisonCo
 
 function isToday(expression: ExpressionSyntax): boolean {
     return (expression.kind === 'PathExpressionSyntax' && expression.path === 'today') ||
-        (expression.kind === 'ClockOffsetExpressionSyntax' && expression.clock === 'today' && ['day', 'days'].includes(expression.unit));
+        (expression.kind === 'ClockOffsetExpressionSyntax' && expression.amountPath === undefined && expression.clock === 'today' && ['day', 'days'].includes(expression.unit));
 }
 
 function invalidComparison(comparison: ComparisonConditionSyntax, type: TypeRefSyntax | undefined, primitive: string | undefined): [string, string] | undefined {

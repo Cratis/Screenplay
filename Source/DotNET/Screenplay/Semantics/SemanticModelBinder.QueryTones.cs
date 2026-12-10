@@ -44,7 +44,7 @@ public sealed partial class SemanticModelBinder
             if (QueryToneValidator.IsToday(comparison.Right))
             {
                 var offset = comparison.Right as ClockOffsetExpressionSyntax ?? new ClockOffsetExpressionSyntax("today", 0, "day", comparison.Right.Location);
-                return BindClockCondition(comparison with { Right = offset }, scalar);
+                return BindClockCondition(comparison with { Right = offset }, scalar, "query tone");
             }
 
             if (comparison.Right is not LiteralExpressionSyntax literal) return null;

@@ -228,3 +228,5 @@ To hold a new construct to the C# compiler, add it to `Conformance/constructs.pl
 Invalid documents are held to the C# compiler the same way. `Conformance/diagnostics.json` lists invalid documents together with the diagnostics they must produce: the code, the line and the order. Specs on both sides hold their compiler to that list. When the TypeScript compiler starts reporting something new, add a case for it there.
 
 The compiler's specs also enforce coverage. `yarn workspace @cratis/screenplay-compiler test` fails when the share of code they exercise drops below the thresholds in its `vitest.config.mts`, so new code arrives with its specs.
+
+The TypeScript parser recognizes v69 clock value offsets and keeps `amountPath` in the shared syntax tree. Native binding checks the amount type and whether the position admits a protected read; execution stays native.

@@ -15,7 +15,7 @@ internal static class SemanticClockComparison
     {
         var clock = inputs.Clock ?? throw new InvalidSemanticContract("A clock operand needs the instant and calendar zone of the command.");
         var primitive = Primitive(comparison, clock);
-        return SemanticConditionEvaluator.CompareDate(comparison.Operator, SemanticDateComparisons.Compare(Operand(comparison.Left, inputs.Values, clock), Operand(comparison.Right, inputs.Values, clock), primitive));
+        return SemanticConditionEvaluator.CompareDate(comparison.Operator, SemanticDateComparisons.Compare(Operand(comparison.Left, inputs, clock), Operand(comparison.Right, inputs, clock), primitive));
     }
 
     static SemanticPrimitiveType Primitive(SemanticComparison comparison, SemanticClockContext clock)
@@ -26,9 +26,9 @@ internal static class SemanticClockComparison
 
     static bool Uses(SemanticConditionOperand operand) => operand.Clock is not null || operand.DateOf;
 
-    static SemanticValue Operand(SemanticConditionOperand operand, IReadOnlyDictionary<SemanticId, SemanticValue> values, SemanticClockContext clock)
+    static SemanticValue Operand(SemanticConditionOperand operand, SemanticConditionInputs inputs, SemanticClockContext clock)
     {
-        if (operand.Clock is { } clockOperand) return clock.Value(clockOperand);
-        return operand.DateOf ? clock.DateOf(values[operand.Property]) : values[operand.Property];
+        if (operand.Clock is { } clockOperand) return clock.Value(clockOperand, inputs);
+        return operand.DateOf ? clock.DateOf(inputs.Values[operand.Property]) : inputs.Values[operand.Property];
     }
 }

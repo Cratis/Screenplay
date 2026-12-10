@@ -27,6 +27,13 @@ sealed class SemanticDecisionExecution(SemanticExecutionPlan plan, SemanticWorld
             return SemanticDecision.Refused(new SemanticRejected(world, SemanticRejectionCategory.Contract, null, "Execution request query collection cannot be default."));
         }
 
-        return new SemanticCommandExecution(plan, world, command, request, rules, reducers, policies, handlers, commitRun, cancellationToken).Decide();
+        try
+        {
+            return new SemanticCommandExecution(plan, world, command, request, rules, reducers, policies, handlers, commitRun, cancellationToken).Decide();
+        }
+        catch (InvalidClockAmount exception)
+        {
+            return SemanticDecision.Refused(SemanticExecutionFailure.From(exception).Rejected(world));
+        }
     }
 }

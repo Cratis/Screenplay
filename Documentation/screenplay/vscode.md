@@ -99,6 +99,12 @@ The editors preserve native `PLAY0661`, scoped `PLAY0662` and `PLAY0666` finding
 
 The board shows named key parts, each production override and observer descriptions. See [Read-model keys](readmodels.md#keys) and [Event sources](event-sources.md).
 
+## Clock comparisons
+
+The editor highlights the clock and duration unit in literal offsets and in value offsets such as
+`now + minimumNotice minutes` or `now + Terms.noticeHours hours`. Native ESM v69 admission checks
+the property type and restricts protected read amounts to `require`.
+
 ## Generated values and responses
 
 The editor recognizes [generated command values and response contracts](commands.md#generated-values-and-responses), including fixture and assertion fields, inferred response types and generated-not-input hints. Completion uses the current source, including unsaved edits. Hover and completion identify these constructs as executable in ESM v7; the editor no longer reports syntax-only response information markers. Compiler diagnostics validate syntax, not semantic binding or execution: pre-generation references and generated-concept rules are checked by the C# semantic binder. Missing reference-execution fixtures and other unadmitted constructs still prevent successful execution.

@@ -13,6 +13,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 /// non-configurable <c>"UTC"</c>. A command <c>calendar</c> carries exactly one of <c>timeZone</c> or <c>contextMember</c>.
 /// A clock operand is <c>{ "kind": "today"|"now", "offset"?: { "amount", "unit": "day"|"hour"|"minute" }, "dateOf"?: true }</c>;
 /// a zero offset in days and a false <c>dateOf</c> are omitted. Below v37 every clock member is refused, never dropped.
+/// ESM v69 also admits an offset with <c>amountFrom</c> and <c>sign</c> in place of a literal <c>amount</c>.
 /// </remarks>
 public static partial class SemanticModelCanonicalJson
 {
@@ -64,7 +65,18 @@ public static partial class SemanticModelCanonicalJson
         if (clock.Amount != 0 || clock.Unit != SemanticClockUnit.Day)
         {
             writer.WriteStartObject("offset");
-            writer.WriteNumber("amount", clock.Amount);
+            if (clock.AmountFrom is { } reference)
+            {
+                writer.WriteStartObject("amountFrom");
+                writer.WriteString("property", reference.Property.ToString());
+                if (reference.Read is { } read) CanonicalJson.WriteString(writer, "read", read);
+                writer.WriteEndObject();
+                writer.WriteNumber("sign", clock.Amount);
+            }
+            else
+            {
+                writer.WriteNumber("amount", clock.Amount);
+            }
             writer.WriteString("unit", clock.Unit switch
             {
                 SemanticClockUnit.Day => "day",

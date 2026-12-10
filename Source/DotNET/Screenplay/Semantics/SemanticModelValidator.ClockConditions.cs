@@ -5,6 +5,19 @@ namespace Cratis.Screenplay.Semantics;
 
 internal static partial class SemanticModelValidator
 {
+    internal static bool UsesClockValueOffsets(SemanticApplication application) => application.Modules.SelectMany(module => module.Features).SelectMany(Slices)
+        .SelectMany(slice => slice.Commands)
+        .Any(command => command.Validations.Any(rule => rule.ClockOperand?.AmountFrom is not null) ||
+                        command.Requirements.Any(requirement => UsesClockValueOffset(requirement.Condition)) ||
+                        command.Produces.Any(produced => UsesClockValueOffset(produced.When)));
+
+    static bool UsesClockValueOffset(SemanticCondition? condition) => condition switch
+    {
+        SemanticLogicalCondition logical => UsesClockValueOffset(logical.Left) || UsesClockValueOffset(logical.Right),
+        SemanticComparison comparison => comparison.Left.Clock?.AmountFrom is not null || comparison.Right.Clock?.AmountFrom is not null,
+        _ => false
+    };
+
     private sealed partial class ValidationContext
     {
         static void ValidateClockOperand(SemanticClockOperand clock)
@@ -23,10 +36,21 @@ internal static partial class SemanticModelValidator
         static bool IsScalarClockRule(SemanticValidationRule validation, SemanticTypeReference propertyType) =>
             validation.Operand is null && !propertyType.IsCollection && SemanticDateComparison.IsComparison(validation.Kind);
 
-        static SemanticPrimitiveType ClockPrimitive(SemanticConditionOperand operand, SemanticClockOperand clock)
+        void ValidateClockAmount(SemanticClockOperand clock, Dictionary<SemanticId, SemanticProperty> properties)
+        {
+            if (clock.AmountFrom is not { } reference) return;
+            if (!_semanticVersion.IsAtLeast(SemanticVersion.V69) || clock.Amount is not (1 or -1))
+                throw new InvalidSemanticContract("Clock value offsets require ESM v69 and a sign of 1 or -1.");
+            var type = ConditionOperandType(new SemanticConditionOperand(reference.Property, null) { Read = reference.Read }, properties);
+            if (type.IsOptional || type.IsCollection || !IsNumber(UnderlyingPrimitive(type)))
+                throw new InvalidSemanticContract("A clock offset amount must be a required Int or Decimal command property or read value.");
+        }
+
+        SemanticPrimitiveType ClockPrimitive(SemanticConditionOperand operand, SemanticClockOperand clock, Dictionary<SemanticId, SemanticProperty> properties)
         {
             if (operand.Property.IsSet || operand.DateOf) throw new InvalidSemanticContract("A clock operand must not also reference a property.");
             ValidateClockOperand(clock);
+            ValidateClockAmount(clock, properties);
             return Primitive(clock);
         }
 
@@ -44,7 +68,7 @@ internal static partial class SemanticModelValidator
         {
             if (operand is null || operand.Value is not null || operand.Read is not null)
                 throw new InvalidSemanticContract("A clock comparison operand must be a clock or a command property.");
-            return operand.Clock is { } clock ? ClockPrimitive(operand, clock) : PropertyPrimitive(operand, properties);
+            return operand.Clock is { } clock ? ClockPrimitive(operand, clock, properties) : PropertyPrimitive(operand, properties);
         }
 
         SemanticPrimitiveType PropertyPrimitive(SemanticConditionOperand operand, Dictionary<SemanticId, SemanticProperty> properties)

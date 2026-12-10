@@ -45,6 +45,7 @@ sealed class WorkspacePropertyReaders(WorkspaceSyntaxIndex index, string? newNam
 
     static string? ReaderMember(SyntaxNode node) => node switch
     {
+        ClockOffsetExpressionSyntax => "amountPath",
         ComparisonConditionSyntax => "left",
         ValidationRuleSyntax or PropertyResponseSourceSyntax or UniquePropertyConstraintSyntax => "property",
         QueryParameterSyntax => "name",

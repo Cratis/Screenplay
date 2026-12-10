@@ -32,6 +32,8 @@ describe('when tokenizing clock operands', () => {
             ['require dueDate > today - 7 days', ['today', 'days']],
             ['require dueDate > date of now + 2 hours', ['date', 'of', 'now', 'hours']],
             ['require instant > now + 30 minutes', ['now', 'minutes']],
+            ['require instant > now + notice minutes', ['now', 'minutes']],
+            ['require instant > now - Terms.graceHours hours', ['now', 'hours']],
         ] as const) for (const word of words) typeAt(line, word).should.equal('keyword.play');
     });
     it('should not reserve ordinary property names or dotted members', () => {

@@ -56,7 +56,7 @@ internal static partial class SemanticModelRead
             .Add("member", (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Member = String(ref reader, property))
             .Add("read", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Read = String(ref reader, property))
             .Add("property", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.ReadProperty = Identifier(ref reader, property))
-            .Add("clock", LanguageVersion.V62.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Clock = Nested(ref reader, ClockOperand, property));
+            .Add("clock", LanguageVersion.V62.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Clock = Nested(ref reader, (ref Utf8JsonReader item) => ClockOperand(ref item, state.SchemaVersion), property));
 
         public SemanticExpressionKind? Kind { get; set; }
 

@@ -21,6 +21,7 @@ const clockRules: MonarchTokenRules = [
     [/^(\s*)(given)(\s+)(clock)(?=\s+")/, ['white', 'keyword', 'white', 'keyword']],
     [/\b(date)(\s+)(of)(\s+)(today|now)\b/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
     [/\b(today|now)(\s*)([+-])(\s*)(\d+)(\s+)(days?|hours?|minutes?)\b/, ['keyword', 'white', 'operator', 'white', 'number', 'white', 'keyword']],
+    [/\b(today|now)(\s*)([+-])(\s*)([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)?)(\s+)(days?|hours?|minutes?)\b/, ['keyword', 'white', 'operator', 'white', 'identifier', 'white', 'keyword']],
     [/([<>=!]=?\s+)(now|today)\b/, ['operator', 'keyword']],
 ];
 

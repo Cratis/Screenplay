@@ -15,6 +15,7 @@ export interface ClockOffsetExpressionSyntax extends SyntaxNode {
     readonly kind: 'ClockOffsetExpressionSyntax';
     readonly clock: string;
     readonly amount: number;
+    readonly amountPath?: string;
     readonly unit: string;
 }
 

@@ -1,0 +1,50 @@
+command reads protected
+module Scheduling
+  feature Notice
+    slice StateChange Schedule
+      event NoticeSet
+        minutes Decimal
+      event NoticeRemoved
+      event Scheduled
+      command Schedule
+        id String identifier
+        startsAt DateTime
+        minimumNotice Int
+        reads NoticeById by id
+        validate
+          require startsAt >= now + minimumNotice minutes
+            message "The appointment is too soon."
+          require startsAt >= now + NoticeById.minutes minutes
+            message "The appointment is before the required notice period."
+        produces Scheduled
+          for id
+      specification AtBoundary
+        given NoticeSet
+          for "notice"
+          minutes = 2.5
+        given clock "2026-03-10T12:00:00Z"
+        when Schedule
+          id = "notice"
+          startsAt = "2026-03-10T12:02:30Z"
+          minimumNotice = 2
+        then Scheduled
+          for "notice"
+      specification BeforeBoundary
+        given NoticeSet
+          for "notice"
+          minutes = 2.5
+        given clock "2026-03-10T12:00:00Z"
+        when Schedule
+          id = "notice"
+          startsAt = "2026-03-10T12:02:29Z"
+          minimumNotice = 2
+        then error "The appointment is before the required notice period."
+    slice StateView Lookup
+      readmodel NoticeById
+        id String key
+        minutes Decimal
+      projection Build => NoticeById
+        from NoticeSet
+          id = $eventSourceId
+          minutes = minutes
+        remove with NoticeRemoved

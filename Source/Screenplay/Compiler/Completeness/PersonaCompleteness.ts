@@ -128,7 +128,7 @@ function literalText(expression: LiteralExpressionSyntax): string {
 
 function clockOffsetText(expression: ClockOffsetExpressionSyntax): string {
     const sign = expression.amount < 0 ? '-' : '+';
-    return `${expression.clock} ${sign} ${Math.abs(expression.amount)} ${expression.unit}`;
+    return `${expression.clock} ${sign} ${expression.amountPath ?? Math.abs(expression.amount)} ${expression.unit}`;
 }
 
 function templatePartText(part: TemplateTextSyntax | TemplateInterpolationSyntax): string {

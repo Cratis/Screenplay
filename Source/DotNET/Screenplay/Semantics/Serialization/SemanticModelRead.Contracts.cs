@@ -147,7 +147,7 @@ internal static partial class SemanticModelRead
             .Add("severity", (ref Utf8JsonReader reader, ValidationState state, string property) => state.Severity = ParseSeverity(String(ref reader, property)))
             .Add("name", (ref Utf8JsonReader reader, ValidationState state, string property) => state.PredicateName = String(ref reader, property))
             .Add("requirementId", (ref Utf8JsonReader reader, ValidationState state, string property) => state.RequirementId = String(ref reader, property))
-            .Add("clock", LanguageVersion.V37.Major, (ref Utf8JsonReader reader, ValidationState state, string property) => state.Clock = Nested(ref reader, ClockOperand, property));
+            .Add("clock", LanguageVersion.V37.Major, (ref Utf8JsonReader reader, ValidationState state, string property) => state.Clock = Nested(ref reader, (ref Utf8JsonReader item) => ClockOperand(ref item, state.SchemaVersion), property));
 
         public SemanticId PropertyId { get; set; }
 

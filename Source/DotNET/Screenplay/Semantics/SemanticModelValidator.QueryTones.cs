@@ -68,7 +68,7 @@ internal static partial class SemanticModelValidator
         {
             if (comparison.Right.Clock is { } clock)
             {
-                if (clock is not { Kind: SemanticClockKind.Today, Unit: SemanticClockUnit.Day, DateOf: false })
+                if (clock is not { Kind: SemanticClockKind.Today, Unit: SemanticClockUnit.Day, DateOf: false, AmountFrom: null })
                     throw new InvalidSemanticContract("A query tone clock operand must be today, with a whole day offset.");
             }
             else if (comparison.Right.Value is SemanticNullValue && comparison.Operator == SemanticComparisonOperator.Equal)

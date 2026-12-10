@@ -67,46 +67,76 @@ internal static partial class SemanticModelRead
         return new(zone, member);
     }
 
-    internal static SemanticClockOperand ClockOperand(ref Utf8JsonReader reader)
+    internal static SemanticClockOperand ClockOperand(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "clock operand");
         var seen = NewSeen();
         SemanticClockKind? kind = null;
-        (int Amount, SemanticClockUnit Unit) offset = (0, SemanticClockUnit.Day);
+        (int Amount, SemanticClockUnit Unit, SemanticClockAmountReference? Reference) offset = (0, SemanticClockUnit.Day, null);
         var dateOf = false;
         while (NextProperty(ref reader, seen, "clock operand") is { } property)
         {
             switch (property)
             {
                 case "kind": kind = ClockKind(String(ref reader, property)); break;
-                case "offset": offset = Nested(ref reader, ClockOffset, property); break;
+                case "offset": offset = Nested(ref reader, (ref item) => ClockOffset(ref item, schemaVersion), property); break;
                 case "dateOf": dateOf = OnlyTrue(ref reader, property, "clock operand"); break;
                 default: throw Unknown(property, "clock operand");
             }
         }
 
         Required(kind is not null, "clock operand");
-        return new(kind!.Value, offset.Amount, offset.Unit) { DateOf = dateOf };
+        return new(kind!.Value, offset.Amount, offset.Unit) { DateOf = dateOf, AmountFrom = offset.Reference };
     }
 
-    static (int Amount, SemanticClockUnit Unit) ClockOffset(ref Utf8JsonReader reader)
+    static (int Amount, SemanticClockUnit Unit, SemanticClockAmountReference? Reference) ClockOffset(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "clock offset");
         var seen = NewSeen();
         int? amount = null;
         SemanticClockUnit? unit = null;
+        int? sign = null;
+        SemanticClockAmountReference? reference = null;
         while (NextProperty(ref reader, seen, "clock offset") is { } property)
         {
             switch (property)
             {
                 case "amount": amount = Int32(ref reader, property); break;
+                case "amountFrom" when schemaVersion >= LanguageVersion.V69.Major: reference = Nested(ref reader, ClockAmountReference, property); break;
+                case "sign" when schemaVersion >= LanguageVersion.V69.Major: sign = Int32(ref reader, property); break;
                 case "unit": unit = ClockUnit(String(ref reader, property)); break;
                 default: throw Unknown(property, "clock offset");
             }
         }
 
-        Required(IsWrittenOffset(amount, unit), "clock offset");
-        return (amount!.Value, unit!.Value);
+        if (reference is null)
+        {
+            Required(sign is null && IsWrittenOffset(amount, unit), "clock offset");
+            return (amount!.Value, unit!.Value, null);
+        }
+
+        Required(amount is null && sign is 1 or -1 && unit is not null, "clock value offset");
+        return (sign!.Value, unit!.Value, reference);
+    }
+
+    static SemanticClockAmountReference ClockAmountReference(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "clock offset amount reference");
+        var seen = NewSeen();
+        SemanticId id = default;
+        string? read = null;
+        while (NextProperty(ref reader, seen, "clock offset amount reference") is { } property)
+        {
+            switch (property)
+            {
+                case "property": id = SemanticId.Parse(String(ref reader, property)); break;
+                case "read": read = String(ref reader, property); break;
+                default: throw Unknown(property, "clock offset amount reference");
+            }
+        }
+
+        Required(id.IsSet, "clock offset amount reference");
+        return new(id, read);
     }
 
     static SemanticClockKind ClockKind(string kind) => kind switch

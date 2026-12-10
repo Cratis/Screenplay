@@ -18,11 +18,40 @@ internal sealed class SemanticClockContext(DateTimeOffset instant, TimeZoneInfo 
 
     internal SemanticValue Value(SemanticClockOperand operand) => operand.Kind == SemanticClockKind.Today ? Today(operand) : Now(operand);
 
+    internal SemanticValue Value(SemanticClockOperand operand, SemanticConditionInputs inputs)
+    {
+        if (operand.AmountFrom is not { } reference) return Value(operand);
+        var path = reference.Read is { } read ? $"{read}.{reference.Property}" : reference.Property.ToString();
+        var values = reference.Read is { } alias ? inputs.Reads?.GetValueOrDefault(alias) : inputs.Values;
+        var amount = ReadAmount(values?.GetValueOrDefault(reference.Property), path);
+        if (operand.Kind == SemanticClockKind.Today && decimal.Truncate(amount) != amount)
+            throw new InvalidClockAmount($"Clock offset '{path}' must be whole for 'today'.");
+
+        try
+        {
+            return operand.Kind == SemanticClockKind.Today
+                ? Date(LocalDate(Instant).AddDays(checked((int)amount * operand.Amount)))
+                : FormatInstant(operand, Offset(operand.Unit, (double)amount * operand.Amount));
+        }
+        catch (Exception exception) when (exception is ArgumentOutOfRangeException or OverflowException)
+        {
+            throw new InvalidClockAmount($"Clock offset '{path}' is out of range.");
+        }
+    }
+
     // 'date of x': the local date of the instant x in the resolved zone.
     internal SemanticValue DateOf(SemanticValue instant) =>
         instant is SemanticTextValue text && SemanticDateComparisons.TryParseInstant(text.Value, out var moment)
             ? Date(LocalDate(moment))
             : throw new InvalidSemanticContract("'date of' requires a date-time with an explicit offset.");
+
+    static decimal ReadAmount(SemanticValue? value, string path) => value switch
+    {
+        null or SemanticNullValue => throw new InvalidClockAmount($"Clock offset '{path}' is null."),
+        SemanticNumberValue { Value: < 0 } => throw new InvalidClockAmount($"Clock offset '{path}' is negative."),
+        SemanticNumberValue number => number.Value,
+        _ => throw new InvalidClockAmount($"Clock offset '{path}' is not numeric.")
+    };
 
     static SemanticValue Date(DateOnly date) => SemanticValue.Text(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
@@ -36,17 +65,16 @@ internal sealed class SemanticClockContext(DateTimeOffset instant, TimeZoneInfo 
         return Date(LocalDate(Instant).AddDays(operand.Amount));
     }
 
-    SemanticValue Now(SemanticClockOperand operand)
-    {
-        var moment = Offset(operand);
-        return operand.DateOf ? Date(LocalDate(moment)) : SemanticValue.Text(moment.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
-    }
+    SemanticValue Now(SemanticClockOperand operand) => FormatInstant(operand, Offset(operand.Unit, operand.Amount));
 
-    DateTimeOffset Offset(SemanticClockOperand operand) => operand.Unit switch
+    SemanticValue FormatInstant(SemanticClockOperand operand, DateTimeOffset moment) =>
+        operand.DateOf ? Date(LocalDate(moment)) : SemanticValue.Text(moment.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
+
+    DateTimeOffset Offset(SemanticClockUnit unit, double amount) => unit switch
     {
-        SemanticClockUnit.Hour => Instant.AddHours(operand.Amount),
-        SemanticClockUnit.Minute => Instant.AddMinutes(operand.Amount),
-        _ => Instant.AddHours(24d * operand.Amount)
+        SemanticClockUnit.Hour => Instant.AddHours(amount),
+        SemanticClockUnit.Minute => Instant.AddMinutes(amount),
+        _ => Instant.AddHours(24d * amount)
     };
 
     DateOnly LocalDate(DateTimeOffset moment) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, Zone).DateTime);

@@ -154,7 +154,7 @@ internal static partial class SemanticModelRead
             switch (property)
             {
                 case "read" when schemaVersion >= LanguageVersion.V25.Major: read = String(ref reader, property); break;
-                case "clock" when schemaVersion >= LanguageVersion.V37.Major: clock = Nested(ref reader, ClockOperand, property); break;
+                case "clock" when schemaVersion >= LanguageVersion.V37.Major: clock = Nested(ref reader, (ref item) => ClockOperand(ref item, schemaVersion), property); break;
                 case "dateOf" when schemaVersion >= LanguageVersion.V37.Major: dateOf = OnlyTrue(ref reader, property, "condition operand"); break;
                 case "callerId" when schemaVersion >= LanguageVersion.V49.Major: callerId = OnlyTrue(ref reader, property, "condition operand"); break;
                 case "member" when queryMatch && schemaVersion >= LanguageVersion.V67.Major: member = SemanticId.Parse(String(ref reader, property)); break;

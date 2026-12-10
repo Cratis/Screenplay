@@ -29,6 +29,8 @@ released version from 1.0 on; version 39 was never released.
 
 Projection text templates select [ESM v68](esm/esm-v68.schema.json). The `template` projection value carries an ordered, nonempty `parts` array. Each part contains either `text` or a `value` that reads a scalar event property, source identity, or admitted event context member. Strict readers reject misplaced or malformed templates, date-time holes, and literal interpolation openers. The [projection template contract](projections/semantic-model.md#template-lowering-and-formatting) describes the admission rules. Older schemas do not carry `parts` on projection values.
 
+Clock value offsets select [ESM v69](esm/esm-v69.schema.json). A dynamic `clock.offset` is `{amountFrom: {property, read?}, sign, unit}` rather than the literal `{amount, unit}`. `property` is a semantic identity, `read` is the protected read alias when applicable, and `sign` is `1` or `-1`. An offset contains exactly one of these forms. Older schemas and literal offsets keep their previous shape; older readers must refuse the new version.
+
 ## Validate a document
 
 This Node example validates a document with [Ajv](https://ajv.js.org):

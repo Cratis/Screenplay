@@ -169,7 +169,7 @@ function expressionText(expression: ExpressionSyntax): string {
         case 'LiteralExpressionSyntax': return typeof expression.value === 'object' && expression.value !== null ? expression.value.value : JSON.stringify(expression.value);
         case 'ListExpressionSyntax': return expression.items.length === 0 ? 'none' : `(${expression.items.map(item => `item ${expressionText(item)}`).join(', ')})`;
         case 'ObjectExpressionSyntax': return expression.members.length === 0 ? 'empty' : `(${expression.members.map(member => `${memberName(member.name)} = ${expressionText(member.value)}`).join(', ')})`;
-        case 'ClockOffsetExpressionSyntax': return `${expression.clock} ${expression.amount < 0 ? '-' : '+'} ${Math.abs(expression.amount)} ${expression.unit}`;
+        case 'ClockOffsetExpressionSyntax': return `${expression.clock} ${expression.amount < 0 ? '-' : '+'} ${expression.amountPath ?? Math.abs(expression.amount)} ${expression.unit}`;
         case 'DateOfExpressionSyntax': return `date of ${expressionText(expression.operand)}`;
         case 'RawExpressionSyntax': return expression.text;
         case 'CaseValueExpressionSyntax': return `case.${expression.parameter}`;
