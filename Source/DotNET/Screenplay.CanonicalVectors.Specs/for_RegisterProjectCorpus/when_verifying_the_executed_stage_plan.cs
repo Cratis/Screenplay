@@ -90,7 +90,8 @@ public class when_verifying_the_executed_stage_plan : Specification
 
     [Fact] void should_satisfy_every_authored_assertion() => _unmetAssertions.ShouldBeEmpty();
 
-    [Fact] void should_pin_artifacts_matching_the_manifest_exactly()
+    [Fact]
+    void should_pin_artifacts_matching_the_manifest_exactly()
     {
         var manifestArtifacts = _manifest.RootElement.GetProperty("artifacts").EnumerateArray()
             .Select(artifact => new ArtifactReference(

@@ -70,7 +70,13 @@ internal sealed partial class PortableMatchParser
         if (escape is 'd' or 'D' or 'w' or 'W' or 's' or 'S') return MatchCharacterSet.Escape(escape);
         var literal = escape switch
         {
-            't' => '\t', 'n' => '\n', 'r' => '\r', 'f' => '\f', 'v' => '\v', '0' => '\0', _ => escape
+            't' => '\t',
+            'n' => '\n',
+            'r' => '\r',
+            'f' => '\f',
+            'v' => '\v',
+            '0' => '\0',
+            _ => escape
         };
         if (escape == '0' && _offset < pattern.Length && char.IsAsciiDigit(pattern[_offset])) Refuse("octal escape", start);
         else if (escape is 't' or 'n' or 'r' or 'f' or 'v' or '0') return MatchCharacterSet.Character(literal);

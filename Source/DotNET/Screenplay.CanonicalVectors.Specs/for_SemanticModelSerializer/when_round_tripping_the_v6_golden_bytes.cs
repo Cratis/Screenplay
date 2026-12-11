@@ -21,13 +21,15 @@ public class when_round_tripping_the_v6_golden_bytes : Specification
     [Fact] void should_retain_v5_absence() => _model.Application.Modules.Single().Features.SelectMany(AllSlices).SelectMany(_ => _.Specifications).Any(_ => !_.ThenAbsentReadModels.IsEmpty).ShouldBeTrue();
     [Fact] void should_hold_the_application_trigger() => _model.Application.Triggers.Single().Name.ShouldEqual("BatchArrived");
     [Fact] void should_hold_reactions_and_a_capture() => _model.Application.Modules.Single().Features.SelectMany(AllSlices).Sum(_ => _.Reactions.Length + _.Captures.Length).ShouldEqual(4);
-    [Fact] void should_reject_v6_without_v6_constructs()
+    [Fact]
+    void should_reject_v6_without_v6_constructs()
     {
         var module = _model.Application.Modules.Single();
         var changed = _model.Application with { Triggers = [], Modules = [module with { Features = [.. module.Features.Where(_ => _.Name != "Automation")] }] };
         Catch.Exception(() => ExecutableSemanticModel.Create(LanguageVersion.V6, SemanticVersion.V6, changed)).ShouldBeOfExactType<InvalidSemanticContract>();
     }
-    [Fact] void should_reject_v6_fields_in_a_v5_document()
+    [Fact]
+    void should_reject_v6_fields_in_a_v5_document()
     {
         var bytes = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(canonical_serialization_golden_bytes.SemanticModelV5)
             .Replace("\"thenReadModels\":", "\"givenClock\":\"2026-10-02T09:00:00.0000000Z\",\"thenReadModels\":", StringComparison.Ordinal));

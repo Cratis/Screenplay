@@ -9,7 +9,8 @@ public class an_empty_complete_run_without_eligible_fixtures : given.a_ledger
 
     void Because() => _verdict = _ledger.Reconcile([], requireCompleteRun: true);
 
-    [Fact] void should_report_every_reason_in_order() => string.Join('|', _verdict.Vacuous.Select(_ => _.Message)).ShouldEqual(string.Join(
+    [Fact]
+    void should_report_every_reason_in_order() => string.Join('|', _verdict.Vacuous.Select(_ => _.Message)).ShouldEqual(string.Join(
         '|',
         "No fixture was observed.",
         "A complete run must name its eligible fixtures.",
