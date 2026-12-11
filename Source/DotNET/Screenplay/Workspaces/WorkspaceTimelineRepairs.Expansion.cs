@@ -24,15 +24,16 @@ internal static partial class WorkspaceTimelineRepairs
         var expanded = ExpandedTargets(scope.Timeline, document, removed);
         if (!IsExpandable(scope.Timeline, expanded)) return null;
 
-        var expansion = new ImportExpansion(scope, document, span, expanded, removed);
+        return ExpandInEitherDirection(new ImportExpansion(scope, document, span, expanded, removed));
+    }
+
+    static TimelineRecipe? ExpandInEitherDirection(ImportExpansion expansion)
+    {
         foreach (var after in new[] { false, true })
         {
-            var ranks = SafeExpansionMove(scope, after);
-            if (ranks is null) continue;
-            var paths = ExpandedOrder(expansion, after);
-            if (paths is null) continue;
-
-            return ExpandedRecipe(expansion, ranks, paths);
+            var ranks = SafeExpansionMove(expansion.Scope, after);
+            var paths = ranks is null ? null : ExpandedOrder(expansion, after);
+            if (paths is not null) return ExpandedRecipe(expansion, ranks!, paths);
         }
 
         return null;
