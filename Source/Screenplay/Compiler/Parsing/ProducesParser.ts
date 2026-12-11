@@ -60,7 +60,7 @@ export function parseProduces(context: ParserContext, header: SourceLine, inComm
         name = inline[1];
         targetColumn = header.indent + header.content.match(/^produces\s+event\s+/)![0].length + 1;
     } else if (conditional.test(header.content)) {
-        when = parseCondition(context, conditional.exec(header.content)![1], locationOf(header));
+        when = parseCondition(context, conditional.exec(header.content)![1], locationOf(header), { arithmetic: inCommand });
         const child = context.peekChild(header.indent);
         if (child === undefined || !eventName.test(child.content)) {
             context.error(DiagnosticCodes.ProducesWhenWithoutEvent, "Expected an event name on the line after 'produces when'", locationOf(header));

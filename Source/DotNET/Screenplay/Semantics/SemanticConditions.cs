@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
+
 namespace Cratis.Screenplay.Semantics;
 
 /// <summary>
@@ -93,6 +95,9 @@ public sealed record SemanticLogicalCondition(SemanticCondition Left, SemanticLo
 /// <param name="Value">The constant, or null for a property reference.</param>
 public sealed record SemanticConditionOperand(SemanticId Property, SemanticValue? Value)
 {
+    /// <summary>Gets the ordered signed terms, only for arithmetic on the left of a comparison (ESM v70).</summary>
+    public ImmutableArray<SemanticArithmeticTerm> Arithmetic { get; init; }
+
     /// <summary>
     /// Gets the protected read name when the property belongs to its view rather than the command.
     /// </summary>

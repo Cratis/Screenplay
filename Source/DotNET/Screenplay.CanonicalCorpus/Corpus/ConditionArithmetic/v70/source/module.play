@@ -1,0 +1,58 @@
+command reads protected
+module Scheduling
+  feature Hours
+    slice StateChange Reserve
+      event ClosingSet
+        minute Decimal
+      event ClosingRemoved
+      event Reserved
+      command Reserve
+        id String identifier
+        startMinute Int
+        lengthMinutes Int
+        reads ClosingById by id
+        validate
+          require startMinute + lengthMinutes <= 1440
+            message "A reservation cannot end after midnight."
+          require startMinute + lengthMinutes - 0.5 <= ClosingById.minute
+            message "A reservation cannot end after the last bookable minute."
+        produces when startMinute + lengthMinutes <= 1440
+          Reserved
+            for id
+      specification AtLimit
+        given ClosingSet
+          for "room"
+          minute = 1439.5
+        when Reserve
+          id = "room"
+          startMinute = 1400
+          lengthMinutes = 40
+        then Reserved
+          for "room"
+      specification OnePastLimit
+        given ClosingSet
+          for "room"
+          minute = 1440.5
+        when Reserve
+          id = "room"
+          startMinute = 1400
+          lengthMinutes = 41
+        then error "A reservation cannot end after midnight."
+      specification AfterClosing
+        given ClosingSet
+          for "room"
+          minute = 1439
+        when Reserve
+          id = "room"
+          startMinute = 1400
+          lengthMinutes = 40
+        then error "A reservation cannot end after the last bookable minute."
+    slice StateView Closing
+      readmodel ClosingById
+        id String key
+        minute Decimal
+      projection Build => ClosingById
+        from ClosingSet
+          id = $eventSourceId
+          minute = minute
+        remove with ClosingRemoved

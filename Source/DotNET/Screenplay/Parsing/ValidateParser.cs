@@ -44,7 +44,7 @@ internal static class ValidateParser
                 // property subject - a property actually named 'require' cannot be ruled on declaratively.
                 if (LineText.FirstWord(child.Content) == "require")
                 {
-                    if (RequirementParser.Parse(context, child) is { } requirement)
+                    if (RequirementParser.Parse(context, child, owner) is { } requirement)
                     {
                         requirements.Add(requirement);
                     }

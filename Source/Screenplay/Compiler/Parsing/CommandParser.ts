@@ -4,7 +4,7 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { validateHandlerContracts } from './CommandHandlerValidator';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
-import { RequirementSyntax } from '../Syntax/Conditions';
+import { ConditionSyntax, RequirementSyntax } from '../Syntax/Conditions';
 import { misplacedRuleHintForCommand } from './MisplacedRuleHint';
 import { parseCondition } from './ConditionParser';
 import { parseClockOperand } from './ClockOperandParser';
@@ -288,9 +288,59 @@ function buildCommand(context: ParserContext, line: SourceLine, state: CommandBo
     const { response, removed } = resolveResponse(context, state, discoveredNames);
     validateHandlerContracts(handlers, handler, produces.length > 0, context);
     const syntax: CommandSyntax = { kind: 'CommandSyntax', name, description, documentation, authorize, ...(available.length > 0 ? { available } : {}), properties: properties.filter(property => !removed.has(property)), validations, produces, handler, response, stream, streamCandidates, ...(calendar === null ? {} : { calendar }), location: locationOf(line) };
+    if (discoveredNames === undefined) validateArithmeticRequirements(context, syntax, referenceReads);
     commandReadSources.set(syntax, reads);
     dependencySources.set(syntax, { reads: referenceReads, concurrency });
     return syntax;
+}
+
+function validateArithmeticRequirements(context: ParserContext, command: CommandSyntax, reads: readonly ReadsSyntax[]): void {
+    const scope = { command: command.name, properties: new Set(command.properties.map(property => property.name)), reads };
+    const requirements = command.validations.flatMap(validation => validation.kind === 'DeclarativeValidateSyntax' ? validation.requirements ?? [] : []);
+    for (const requirement of requirements) {
+        for (const operand of arithmeticRequirementPaths(requirement.condition)) {
+            validateRequirementOperand(context, operand, requirement.location, scope);
+        }
+    }
+}
+
+function* arithmeticRequirementPaths(condition: ConditionSyntax): Iterable<string> {
+    if (condition.kind === 'LogicalConditionSyntax') {
+        yield* arithmeticRequirementPaths(condition.left);
+        yield* arithmeticRequirementPaths(condition.right);
+    } else if (condition.leftExpression?.kind === 'ArithmeticExpressionSyntax') {
+        yield* arithmeticOperandPaths(condition.leftExpression);
+        yield* arithmeticOperandPaths(condition.right);
+    }
+}
+
+function* arithmeticOperandPaths(expression: ExpressionSyntax): Iterable<string> {
+    if (expression.kind === 'ArithmeticExpressionSyntax') {
+        yield* arithmeticOperandPaths(expression.left);
+        yield* arithmeticOperandPaths(expression.right);
+    } else if (expression.kind === 'PathExpressionSyntax' && !clockPaths.has(expression.path)) {
+        yield expression.path;
+    }
+}
+
+const clockPaths = new Set(['today', 'now']);
+
+type RequirementScope = { command: string; properties: ReadonlySet<string>; reads: readonly ReadsSyntax[] };
+
+function validateRequirementOperand(context: ParserContext, operand: string, location: SourceLocation, { command, properties, reads }: RequirementScope): void {
+    const dot = operand.indexOf('.');
+    if (dot === -1) {
+        if (!properties.has(operand)) context.warning(DiagnosticCodes.UnknownRequirementOperand, `Command '${command}' requires '${operand}', which is neither one of its properties nor state it reads`, location);
+        return;
+    }
+
+    const source = operand.substring(0, dot);
+    const models = reads.filter(read => read.readModel === source);
+    if (models.length === 1 || reads.some(read => read.alias === source)) return;
+    const aliases = models.flatMap(read => read.alias === null ? [] : [read.alias]);
+    context.warning(DiagnosticCodes.UnknownRequirementOperandSource, models.length > 1
+        ? `Command '${command}' requires '${operand}', but reads '${source}' more than once; qualify the path with one of its aliases (${aliases.join(', ')}).`
+        : `Command '${command}' requires '${operand}', but does not declare 'reads ${source}'`, location);
 }
 
 function addProperty(context: ParserContext, properties: PropertySyntax[], property: PropertySyntax, commandName: string, line: SourceLine, identifier: PropertySyntax | undefined): PropertySyntax | undefined {
@@ -362,7 +412,7 @@ export function parseValidate(context: ParserContext, line: SourceLine, owner: '
             }
             if (firstWord(child.content) === 'require') {
                 // Keep legacy operand enrichment quiet, but never discard the depth refusal.
-                const condition = parseCondition(owner === 'concept' ? context.valueContext : context, child.content.substring('require'.length).trim(), locationOf(child), { requirementContext: context });
+                const condition = parseCondition(owner === 'concept' ? context.valueContext : context, child.content.substring('require'.length).trim(), locationOf(child), { requirementContext: context, arithmetic: owner === 'command' });
                 let message: string | null = null;
                 let severity: ValidationSeverity = 'Error';
                 let hasSeverity = false;

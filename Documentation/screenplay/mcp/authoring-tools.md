@@ -568,6 +568,8 @@ ESM v68 admits `TemplateExpressionSyntax` in scalar text `set` and `set once` ma
 
 ESM v69 admits `ClockOffsetExpressionSyntax.amountPath` in command conditions and property rules. With `amountPath` present, `amount` is the sign (`1` or `-1`); without it, `amount` remains the signed whole literal. An `alias.property` path can supply the amount only inside a protected command `require`. Use `run-specifications` with a fixed `given clock` to check a boundary.
 
+ESM v70 admits `ArithmeticExpressionSyntax` on the left of a numeric command comparison, for example `require available - requested >= 0`. In `require`, a term can use a protected read; in `produces when`, terms use only command properties or numeric literals. Use `run-specifications` to check equality at the limit and rejection beyond it.
+
 ## Scaffold a standard record
 
 Use `propose-records` to start a record with add, edit and remove commands and

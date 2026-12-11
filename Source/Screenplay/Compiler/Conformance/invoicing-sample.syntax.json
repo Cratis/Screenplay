@@ -12793,6 +12793,34 @@
                   "validations": [
                     {
                       "kind": "DeclarativeValidateSyntax",
+                      "requirements": [
+                        {
+                          "kind": "RequirementSyntax",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "balance.outstanding - amount",
+                            "leftExpression": {
+                              "kind": "ArithmeticExpressionSyntax",
+                              "left": {
+                                "kind": "PathExpressionSyntax",
+                                "path": "balance.outstanding"
+                              },
+                              "operator": "-",
+                              "right": {
+                                "kind": "PathExpressionSyntax",
+                                "path": "amount"
+                              }
+                            },
+                            "operator": "GreaterThanOrEqual",
+                            "right": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": 0
+                            }
+                          },
+                          "message": "A payment cannot exceed what is outstanding",
+                          "severity": "Error"
+                        }
+                      ],
                       "rules": [
                         {
                           "kind": "ValidationRuleSyntax",

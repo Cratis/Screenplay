@@ -490,7 +490,7 @@ public record ComparisonConditionSyntax(
     SourceLocation Location) : ConditionSyntax(Location)
 {
     /// <summary>
-    /// Gets the left operand when it is a clock or <c>date of</c> expression instead of a bare name; <see cref="Left"/> then holds its text.
+    /// Gets the left operand when it is a clock, <c>date of</c> or arithmetic expression instead of a bare name; <see cref="Left"/> then holds its text.
     /// </summary>
     public ExpressionSyntax? LeftExpression { get; init; }
 }

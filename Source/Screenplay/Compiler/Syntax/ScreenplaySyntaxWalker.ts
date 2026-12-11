@@ -1357,6 +1357,9 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
             syntax.items.forEach(item => this.visitExpression(item));
         } else if (syntax.kind === 'ObjectExpressionSyntax') {
             syntax.members.forEach(member => this.visitObjectMember(member));
+        } else if (syntax.kind === 'ArithmeticExpressionSyntax') {
+            this.visitExpression(syntax.left);
+            this.visitExpression(syntax.right);
         } else if (syntax.kind === 'DateOfExpressionSyntax') {
             this.visitExpression(syntax.operand);
         } else if (syntax.kind === 'TemplateExpressionSyntax') {

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
 using System.Text.Json;
 
 namespace Cratis.Screenplay.Semantics.Serialization;
@@ -46,7 +47,19 @@ public static partial class SemanticModelCanonicalJson
     {
         writer.WritePropertyName(name);
         writer.WriteStartObject();
-        if (operand.Clock is not null)
+        if (!operand.Arithmetic.IsDefault)
+        {
+            writer.WriteStartArray("arithmetic");
+            foreach (var term in operand.Arithmetic)
+            {
+                writer.WriteStartObject();
+                writer.WriteNumber("sign", term.Sign);
+                WriteConditionOperand(writer, "operand", term.Operand);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }
+        else if (operand.Clock is not null)
         {
             WriteClockOperand(writer, operand.Clock);
         }
@@ -104,7 +117,7 @@ internal static partial class SemanticModelRead
                 case "left":
                     RequiredToken(ref reader, JsonTokenType.StartObject, property);
                     if (kind == "and" || kind == "or") logicalLeft = Condition(ref reader, schemaVersion, queryMatch);
-                    else comparisonLeft = ConditionOperand(ref reader, schemaVersion, queryMatch);
+                    else comparisonLeft = ConditionOperand(ref reader, schemaVersion, queryMatch, allowArithmetic: !queryMatch);
                     break;
                 case "right":
                     RequiredToken(ref reader, JsonTokenType.StartObject, property);
@@ -137,7 +150,7 @@ internal static partial class SemanticModelRead
         throw new InvalidSemanticContract("Condition shape is invalid or out of order.");
     }
 
-    internal static SemanticConditionOperand ConditionOperand(ref Utf8JsonReader reader, uint schemaVersion, bool queryMatch = false)
+    internal static SemanticConditionOperand ConditionOperand(ref Utf8JsonReader reader, uint schemaVersion, bool queryMatch = false, bool allowArithmetic = false)
     {
         Object(ref reader, "condition operand");
         var seen = NewSeen();
@@ -149,10 +162,14 @@ internal static partial class SemanticModelRead
         var dateOf = false;
         var callerId = false;
         SemanticId? member = null;
+        ImmutableArray<SemanticArithmeticTerm> arithmetic = default;
         while (NextProperty(ref reader, seen, "condition operand") is { } property)
         {
             switch (property)
             {
+                case "arithmetic" when allowArithmetic && schemaVersion >= LanguageVersion.V70.Major:
+                    arithmetic = Array(ref reader, (ref item) => ArithmeticTerm(ref item, schemaVersion), property);
+                    break;
                 case "read" when schemaVersion >= LanguageVersion.V25.Major: read = String(ref reader, property); break;
                 case "clock" when schemaVersion >= LanguageVersion.V37.Major: clock = Nested(ref reader, (ref item) => ClockOperand(ref item, schemaVersion), property); break;
                 case "dateOf" when schemaVersion >= LanguageVersion.V37.Major: dateOf = OnlyTrue(ref reader, property, "condition operand"); break;
@@ -165,6 +182,12 @@ internal static partial class SemanticModelRead
         }
 
         Required(member is null || (member.Value.IsSet && propertyId.IsSet && !valueRead && read is null && !dateOf && !callerId && clock is null), "condition operand member");
+        if (!arithmetic.IsDefault)
+        {
+            Required(!propertyId.IsSet && !valueRead && read is null && !dateOf && !callerId && clock is null, "condition operand");
+            return new(default, null) { Arithmetic = arithmetic };
+        }
+
         var fields = new ConditionOperandFields(propertyId, value, valueRead, read, dateOf);
         if (callerId)
         {
@@ -196,6 +219,26 @@ internal static partial class SemanticModelRead
 
         Required(condition is not null && messageRead, "requirement");
         return new(condition!, message) { Severity = severity };
+    }
+
+    static SemanticArithmeticTerm ArithmeticTerm(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        Object(ref reader, "arithmetic term");
+        var seen = NewSeen();
+        var sign = 0;
+        SemanticConditionOperand? operand = null;
+        while (NextProperty(ref reader, seen, "arithmetic term") is { } property)
+        {
+            switch (property)
+            {
+                case "sign": sign = Int32(ref reader, property); break;
+                case "operand": operand = Nested(ref reader, (ref item) => ConditionOperand(ref item, schemaVersion), property); break;
+                default: throw Unknown(property, "arithmetic term");
+            }
+        }
+
+        Required(sign is 1 or -1 && operand is not null, "arithmetic term");
+        return new(sign, operand!);
     }
 
     readonly record struct ConditionOperandFields(SemanticId PropertyId, SemanticValue? Value, bool ValueRead, string? Read, bool DateOf)

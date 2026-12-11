@@ -1043,7 +1043,7 @@
                     "name": "support.type.primitive.screenplay"
                 },
                 {
-                    "match": "=>|==|!=|>=|<=|[><=:?]",
+                    "match": "=>|==|!=|>=|<=|[><=:?+\\-]",
                     "name": "keyword.operator.screenplay"
                 },
                 {

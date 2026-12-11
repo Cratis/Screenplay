@@ -73,6 +73,9 @@ public abstract partial class ScreenplaySyntaxWalker
             case TemplateExpressionSyntax template:
                 VisitTemplateExpression(template);
                 break;
+            case ArithmeticExpressionSyntax arithmetic:
+                VisitArithmeticExpression(arithmetic);
+                break;
             case ClockOffsetExpressionSyntax clockOffset:
                 VisitClockOffsetExpression(clockOffset);
                 break;
@@ -204,6 +207,15 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The <see cref="CausedByExpressionSyntax"/> to visit.</param>
     public virtual void VisitCausedByExpression(CausedByExpressionSyntax syntax) => VisitNode(syntax);
+
+    /// <summary>Visits an arithmetic expression and its operands.</summary>
+    /// <param name="syntax">The expression to visit.</param>
+    public virtual void VisitArithmeticExpression(ArithmeticExpressionSyntax syntax)
+    {
+        VisitNode(syntax);
+        VisitExpression(syntax.Left);
+        VisitExpression(syntax.Right);
+    }
 
     /// <summary>
     /// Visits a <see cref="ClockOffsetExpressionSyntax"/> node.

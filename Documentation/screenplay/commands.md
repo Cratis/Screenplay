@@ -443,6 +443,20 @@ Every failed rule and requirement **rejects** the command, even at warning or in
 
 An operand is either a property of the command or a path into state the command declares it reads (qualified by its alias, or by its view name if unambiguous). Anything else is a warning — a requirement a reader cannot resolve says less than it appears to. A rule whose logic is not a comparison at all still belongs in a named `rule` or an inline block, as below; `require` is for the rules that *can* be stated.
 
+#### Arithmetic on the left of a comparison
+
+Use spaces around `+` and `-`. A command `require` can add and subtract required scalar `Int` and `Decimal` values before comparing the result:
+
+```screenplay
+validate
+  require balance.outstanding - amount >= 0
+    message "A payment cannot exceed what is outstanding"
+```
+
+Terms can be command properties, protected read values, or numeric literals. They are evaluated from left to right (`a - b - c` means subtract `b`, then `c`). A Decimal term widens the result to Decimal. The right side must be one numeric literal or a property of the result's numeric type. Parentheses group whole comparisons, not arithmetic terms. Text operators and clock operands cannot be mixed with arithmetic. `produces when` also accepts left-side arithmetic, but cannot use read values.
+
+Both compilers warn when an arithmetic `require` operand names an unknown command property (`PLAY0182`) or an undeclared read source (`PLAY0181`). These comparisons require [ESM v70](interoperability.md). Binding rejects numeric literals outside the Decimal range on either side of the comparison with `PLAY0268`. At execution, missing values or a result outside the Decimal range reject the command as an invalid contract, not as a failed requirement.
+
 #### A rule that only applies sometimes
 
 A rule that holds only under a condition — "an extension has to move the end date out, but a renewal need not" — is a requirement like any other. State it as an implication rather than reaching for a second construct:

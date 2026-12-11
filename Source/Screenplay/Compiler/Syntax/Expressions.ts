@@ -11,6 +11,14 @@ export type { RefusalExpressionSyntax } from './RefusalExpressionSyntax';
 export type { InvocationValueExpressionSyntax } from './InvocationValueExpressionSyntax';
 
 // 'today - 7 days', 'now + 2 hours' - a clock keyword with a signed offset (decisions 0106/0107). A bare 'today' or 'now' stays a path.
+/** A left-associative addition or subtraction in a command comparison. */
+export interface ArithmeticExpressionSyntax extends SyntaxNode {
+    readonly kind: 'ArithmeticExpressionSyntax';
+    readonly left: ExpressionSyntax;
+    readonly operator: '+' | '-';
+    readonly right: ExpressionSyntax;
+}
+
 export interface ClockOffsetExpressionSyntax extends SyntaxNode {
     readonly kind: 'ClockOffsetExpressionSyntax';
     readonly clock: string;
@@ -123,6 +131,7 @@ export type ExpressionSyntax =
     | EventContextExpressionSyntax
     | CausedByExpressionSyntax
     | TemplateExpressionSyntax
+    | ArithmeticExpressionSyntax
     | ClockOffsetExpressionSyntax
     | DateOfExpressionSyntax
     | LiteralExpressionSyntax

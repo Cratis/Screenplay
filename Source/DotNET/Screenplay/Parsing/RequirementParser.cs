@@ -18,8 +18,9 @@ internal static partial class RequirementParser
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to parse in.</param>
     /// <param name="line">The consumed <see cref="SourceLine"/> holding the <c>require</c> line.</param>
+    /// <param name="owner">The kind of declaration owning the requirement.</param>
     /// <returns>The parsed <see cref="RequirementSyntax"/>, or <c>null</c> when the rule is malformed.</returns>
-    public static RequirementSyntax? Parse(ParserContext context, SourceLine line)
+    public static RequirementSyntax? Parse(ParserContext context, SourceLine line, ValidationOwnerKind owner)
     {
         var match = RequireRegex().Match(line.Content);
         if (!match.Success)
@@ -32,7 +33,7 @@ internal static partial class RequirementParser
             return null;
         }
 
-        var condition = ConditionParser.ParseRequirement(context, match.Groups[1].Value, line.Location);
+        var condition = ConditionParser.ParseRequirement(context, match.Groups[1].Value, line.Location, owner == ValidationOwnerKind.Command);
         string? message = null;
         var severity = ValidationSeverity.Error;
         var hasSeverity = false;

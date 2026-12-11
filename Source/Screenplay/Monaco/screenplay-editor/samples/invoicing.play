@@ -3123,7 +3123,7 @@ module Invoicing
 
         validate
           amount > 0  message "A payment must be positive"
-          require amount <= balance.outstanding
+          require balance.outstanding - amount >= 0
             message "A payment cannot exceed what is outstanding"
 
         produces PaymentRecorded

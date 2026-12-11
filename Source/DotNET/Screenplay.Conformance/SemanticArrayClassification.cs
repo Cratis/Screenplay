@@ -49,6 +49,7 @@ internal static class SemanticArrayClassification
         "application/provides", "modules/provides", "features/provides", "slices/provides",
         "modules/available", "features/available", "slices/available", "commands/available", "queries/available", "screens/available", "actions/available", "data/available",
         "availabilities/requirements", "source/by",
+        "left/arithmetic",
         "appends/mappings", "appends/tags", "thenEvents/expectedTags",
         "captures/appends", "captures/children", "captures/map", "captures/nested", "captures/sourceEvents",
         "children/appends", "children/map", "nested/appends", "nested/map",

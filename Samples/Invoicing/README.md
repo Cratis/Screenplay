@@ -191,7 +191,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | inline `produces event`, typed mappings, event `description` and Markdown `documentation`, implicit identifier destination | TagInvoice |
 | command `description`, `identifier`, multi-line `authorize`, every validation rule, named-rule `implementation` hints with the existing file link, `severity`, `require`, inline `validate` block, `$strings` messages | RegisterInvoice, CancelInvoice, TagInvoice, ProcessInvoiceBatch, ApplyDiscount |
 | `produces` with `for`, `tag`, every mapping source (`$identity.*`, `$context.*`, `$env`, `$strings`, literals, Booleans, lists, expressions); `produces when` with `and`/`or`/parentheses, `contains`, `starts with` | RegisterInvoice, ApplyDiscount, RecordPayment, NotifyCustomerOnInvoiceRegistered |
-| `reads … as … by` and `require` over read state; `reads … message $strings.<key>` naming the refusal when the instance is missing (ESM v64) | RecordPayment, ReserveInvoiceNumber |
+| `reads … as … by` and `require` over read state (including left-side arithmetic in ESM v70); `reads … message $strings.<key>` naming the refusal when the instance is missing (ESM v64) | RecordPayment, ReserveInvoiceNumber |
 | `title … from data`: the invoice number is the detail heading and breadcrumb; "Invoice" stays the fallback (ESM v65) | InvoiceDetails |
 | `filter status = "overdue"` under `data … via query`: show overdue invoices using a fixed query argument, preserving the query's own tenant narrowing | InvoiceList |
 | `readmodel` with explicit `passive`, consumed only by a command `reads` | InvoiceReservations |

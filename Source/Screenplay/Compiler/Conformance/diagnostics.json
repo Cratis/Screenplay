@@ -2,6 +2,120 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "Arithmetic outside a command condition",
+            "source": ["concept Capacity : Int", "  validate", "    require value - 1 >= 0", "      message \"Too small\""],
+            "diagnostics": ["PLAY0161@3"],
+            "messages": ["Expected a comparison operator after 'value'"]
+        },
+        {
+            "name": "Unknown command property in an arithmetic requirement",
+            "validate": true,
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        capacity Int", "        validate", "          require capacity + missing <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0182@7"],
+            "severities": ["warning"],
+            "messages": ["Command 'Apply' requires 'missing', which is neither one of its properties nor state it reads"]
+        },
+        {
+            "name": "Undeclared read paths on either side of an arithmetic comparison",
+            "validate": true,
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        capacity Int", "        validate", "          require capacity + stock.reserved <= limits.maximum", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0181@7", "PLAY0181@7"],
+            "severities": ["warning", "warning"],
+            "messages": ["Command 'Apply' requires 'stock.reserved', but does not declare 'reads stock'", "Command 'Apply' requires 'limits.maximum', but does not declare 'reads limits'"]
+        },
+        {
+            "name": "An arithmetic requirement qualifies repeated reads by alias",
+            "validate": true,
+            "source": ["module Math", "  feature Guard", "    slice StateView Track", "      readmodel Stock", "        capacity Int", "    slice StateChange Apply", "      command Apply", "        capacity Int", "        reads Stock as initial", "        reads Stock as current", "        validate", "          require capacity + initial.capacity <= current.capacity and capacity - Stock.capacity >= 0", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0181@12"],
+            "severities": ["warning"],
+            "messages": ["Command 'Apply' requires 'Stock.capacity', but reads 'Stock' more than once; qualify the path with one of its aliases (initial, current)."]
+        },
+        {
+            "name": "Arithmetic without comparison",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + extra", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0161@8"],
+            "messages": ["Expected a comparison operator (==, !=, <, <=, >, >=) after 'amount + extra'; the left side may add or subtract numeric values."]
+        },
+        {
+            "name": "Arithmetic on the comparison right",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount <= extra - 1", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0161@8"],
+            "messages": ["Only the left side of a comparison may add or subtract numeric values; the right side must be a single operand."]
+        },
+        {
+            "name": "Arithmetic without a term",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + <= extra", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a numeric operand after '+' on the left of the comparison."]
+        },
+        {
+            "name": "Clock and numeric arithmetic",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require now + 1 days + extra <= amount", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0161@8"],
+            "messages": ["Numeric arithmetic on the left of a comparison cannot be combined with a clock operand."]
+        },
+        {
+            "name": "Unsupported operator before the first arithmetic term",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require *amount + extra <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a numeric operand after '+' on the left of the comparison."]
+        },
+        {
+            "name": "Unsupported operator before a sign",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount * + extra <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a numeric operand after '+' on the left of the comparison."]
+        },
+        {
+            "name": "Unsupported operator after a sign",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + * extra <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a numeric operand after '+' on the left of the comparison."]
+        },
+        {
+            "name": "Unsupported operator before the comparison",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + extra * <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0161@8"],
+            "messages": ["Expected a comparison operator (==, !=, <, <=, >, >=) after 'amount + extra'; the left side may add or subtract numeric values."]
+        },
+        {
+            "name": "Unsupported operator before the right operand",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + extra <= *10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a single numeric operand on the right of the comparison."]
+        },
+        {
+            "name": "Unsupported operator after the right operand",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + extra <= 10*", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a single numeric operand on the right of the comparison."]
+        },
+        {
+            "name": "Comparison without a right operand",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + extra <=", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a value to compare against"]
+        },
+        {
+            "name": "Arithmetic with an unclosed term",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + (extra <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a numeric operand after '+' on the left of the comparison."]
+        },
+        {
+            "name": "Arithmetic with a second sign",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + - extra <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0162@8"],
+            "messages": ["Expected a numeric operand after '+' on the left of the comparison."]
+        },
+        {
+            "name": "Arithmetic exceeding the supported depth",
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra + extra <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0861@8"],
+            "messages": ["Condition nesting or expression depth exceeds the supported limit of 128."]
+        },
+        {
             "name": "Projection templates reject occurrence date-times and direct or nested date-time properties",
             "source": ["concept RecordedAt : DateTime", "type Metadata", "  at RecordedAt", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        label String", "      event Recorded", "        instant DateTime", "        metadata Metadata", "      projection Project => Row", "        from Recorded", "          label = `${$eventContext.occurred}`", "          label = `${instant}`", "          label = `${metadata.at}`"],
             "validate": true,

@@ -32,6 +32,8 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
 
     string OffsetToken => skippedTokenBefore?.Invoke(_position) ?? (HasMore ? Current : string.Empty);
 
+    internal string? SkippedTokenBefore(int position) => skippedTokenBefore?.Invoke(position);
+
     internal ExpressionSyntax? TryParse(ref int position)
     {
         _position = position;

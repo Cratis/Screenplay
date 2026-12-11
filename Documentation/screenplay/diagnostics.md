@@ -779,7 +779,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0158` | Error | A condition holds a token the language has no reading for. |
 | `PLAY0159` | Error | A condition is expected and nothing is written. |
 | `PLAY0160` | Error | A group opened in a condition is never closed. |
-| `PLAY0161` | Error | A comparison states what is compared and not how. |
+| `PLAY0161` | Error | Expected a comparison operator. In command requirements and production guards, only the left side may add or subtract numeric values. |
 | `PLAY0162` | Error | A comparison states nothing to compare against. |
 
 ### Inline code

@@ -333,6 +333,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 67.0 | A query can filter by exact scalar or direct-member collection membership ([schema](esm/esm-v67.schema.json)). | 67 | [0182](../../decisions/0182-query-child-collection-membership.md) | `full-esm-v67.json` | `EsmGoldenVectors.Get(67)` |
 | 68.0 | Text templates in projection `from` and `join` mappings ([schema](esm/esm-v68.schema.json)). | 68 | [0183](../../decisions/0183-projection-text-templates-esm-v68.md) | `full-esm-v68.json` | `ProjectionTemplatesCorpus.V68` |
 | 69.0 | Value offsets on `now` and `today` ([schema](esm/esm-v69.schema.json)). | 69 | [0185](../../decisions/0185-clock-value-offsets-and-condition-arithmetic.md) | `full-esm-v69.json` | `ClockValueOffsetsCorpus.V69` |
+| 70.0 | Numeric addition and subtraction on the left of a command comparison ([schema](esm/esm-v70.schema.json)). | 70 | [0185](../../decisions/0185-clock-value-offsets-and-condition-arithmetic.md) | `full-esm-v70.json` | `ConditionArithmeticCorpus.V70` |
 
 A model that declares a `set once` projection mapping or a children `insert first` or `sort by` selects language/semantic `43.0` and `schemaVersion: 43`, also when its screens are admitted; the version number is provisional until it is admitted by consumers; see [decision 0150](https://github.com/Cratis/Screenplay/blob/main/decisions/0150-projection-parity-esm-v43.md). `insert last` is what a children block does without an ordering and keeps the model's version.
 

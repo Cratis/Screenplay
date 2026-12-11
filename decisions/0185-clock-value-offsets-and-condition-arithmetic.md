@@ -1,6 +1,6 @@
 # 0185 — Value offsets on clock operands and arithmetic on the left of require
 
-- **Status:** Accepted for clock value offsets; condition arithmetic is not implemented here
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Issue:** #1228
 
@@ -16,6 +16,8 @@ The amount is unsigned; `+` or `-` selects the direction. `now` takes fractional
 
 A model using the feature selects ESM v69. Value offsets write `{amountFrom: {property, read?}, sign, unit}`, with `sign` either `1` or `-1`. Literal offsets retain `{amount, unit}` and do not select v69. Readers that do not support v69 must refuse the model.
 
-## Separate slice: left-side numeric arithmetic
+## Decision: left-side numeric arithmetic (ESM v70)
 
-Numeric `a + b` and `a - b` on the left of `require` are reserved for the second slice of #1228 (planned ESM v70). This change neither parses nor executes that general form.
+A command `require` or `produces when` comparison can add and subtract required scalar `Int` and `Decimal` values on the left. Terms are command properties or literals, with protected reads allowed only in `require`. A decimal term widens the result to Decimal. The comparison takes a numeric operator and a single right-hand numeric literal or property of the result type. Clock operands are a separate form; neither general precedence nor arithmetic on the right is introduced.
+
+The executable operand carries an ordered `arithmetic` list of signed terms. Evaluate them left to right with Decimal arithmetic. A missing value or Decimal overflow rejects with a Contract failure. A model using this form selects v70; v69 and older documents retain their shape and cannot carry the new operand.

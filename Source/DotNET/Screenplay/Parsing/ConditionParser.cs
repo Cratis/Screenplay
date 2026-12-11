@@ -30,10 +30,13 @@ internal static partial class ConditionParser
     /// <param name="strict">Whether to reject unsupported characters in a guarded action condition.</param>
     /// <returns>The parsed <see cref="ConditionSyntax"/>, or <c>null</c> when the condition is malformed.</returns>
     public static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, bool strict = false) =>
-        Parse(context, text, location, (strict, _diagnostics));
+        Parse(context, text, location, (strict, _diagnostics, false));
 
-    internal static ConditionSyntax? ParseRequirement(ParserContext context, string text, SourceLocation location) =>
-        Parse(context, text, location, (false, _requirementDiagnostics));
+    internal static ConditionSyntax? ParseRequirement(ParserContext context, string text, SourceLocation location, bool command) =>
+        Parse(context, text, location, (false, _requirementDiagnostics, command));
+
+    internal static ConditionSyntax? ParseProduction(ParserContext context, string text, SourceLocation location, bool command) =>
+        Parse(context, text, location, (false, _diagnostics, command));
 
     internal static IEnumerable<string> Tokenize(Regex regex, string text)
     {
@@ -83,7 +86,7 @@ internal static partial class ConditionParser
         };
     }
 
-    static ComparisonConditionSyntax? ParseComparison(ParserContext context, ClockOperandParser operands, ref int position, SourceLocation location)
+    static ComparisonConditionSyntax? ParseComparison(ParserContext context, ClockOperandParser operands, ref int position, SourceLocation location, ConditionDepthBudget? arithmeticBudget = null)
     {
         var tokens = operands.Tokens;
         if (position >= tokens.Count)
@@ -92,22 +95,66 @@ internal static partial class ConditionParser
             return null;
         }
 
-        var leftExpression = operands.TryParse(ref position);
-        if (operands.Malformed) return null;
-        var left = leftExpression is null ? tokens[position++] : ScreenplaySyntaxText.Expression(leftExpression);
-        if (position >= tokens.Count || ParseOperator(tokens, position, out var width) is not { } comparison)
+        if (ParseLeft(context, operands, ref position, location, arithmeticBudget) is not { } left) return null;
+        var hasArithmetic = left.Expression is ArithmeticExpressionSyntax;
+        var operatorSkipped = hasArithmetic && operands.SkippedTokenBefore(position) is not null;
+        if (position >= tokens.Count || operatorSkipped || ParseOperator(tokens, position, out var width) is not { } comparison)
         {
-            context.Error(DiagnosticCodes.ExpectedComparisonOperator, $"Expected a comparison operator after '{left}'", location);
+            var message = arithmeticBudget is null
+                ? $"Expected a comparison operator after '{left.Text}'"
+                : $"Expected a comparison operator (==, !=, <, <=, >, >=) after '{left.Text}'; the left side may add or subtract numeric values.";
+            context.Error(DiagnosticCodes.ExpectedComparisonOperator, message, location);
             return null;
         }
 
         position += width;
-        return operands.ParseRight(ref position) is { } right
-            ? new ComparisonConditionSyntax(left, comparison, right, location) { LeftExpression = leftExpression }
+        return ParseRight(context, operands, ref position, location, (arithmeticBudget is not null, hasArithmetic)) is { } right
+            ? new ComparisonConditionSyntax(left.Text, comparison, right, location) { LeftExpression = left.Expression }
             : null;
     }
 
-    static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, (bool Strict, LogicalConditionDiagnostics Diagnostics) options)
+    static (string Text, ExpressionSyntax? Expression)? ParseLeft(
+        ParserContext context, ClockOperandParser operands, ref int position, SourceLocation location, ConditionDepthBudget? budget)
+    {
+        var clock = operands.TryParse(ref position);
+        if (operands.Malformed) return null;
+        var start = position;
+        var tokens = operands.Tokens;
+        var left = clock is null ? tokens[position++] : ScreenplaySyntaxText.Expression(clock);
+        if (budget is null || !IsArithmeticOperator(tokens, position)) return (left, clock);
+        if (clock is not null)
+        {
+            context.Error(DiagnosticCodes.ExpectedComparisonOperator, "Numeric arithmetic on the left of a comparison cannot be combined with a clock operand.", location);
+            return null;
+        }
+
+        return ParseArithmetic(context, operands, (start, location, budget), ref position) is { } arithmetic
+            ? (string.Join(' ', tokens.Skip(start).Take(position - start)), arithmetic)
+            : null;
+    }
+
+    static ExpressionSyntax? ParseRight(
+        ParserContext context, ClockOperandParser operands, ref int position, SourceLocation location, (bool Allowed, bool OnLeft) arithmetic)
+    {
+        var afterOperator = position;
+        if (arithmetic.OnLeft && operands.SkippedTokenBefore(afterOperator) is not null) return InvalidRight();
+        if (operands.ParseRight(ref position) is not { } right) return null;
+        if (arithmetic.Allowed && IsArithmeticOperator(operands.Tokens, position))
+        {
+            context.Error(DiagnosticCodes.ExpectedComparisonOperator, "Only the left side of a comparison may add or subtract numeric values; the right side must be a single operand.", location);
+            return null;
+        }
+
+        return arithmetic.OnLeft && operands.SkippedTokenBefore(position) is not null ? InvalidRight() : right;
+
+        ExpressionSyntax? InvalidRight()
+        {
+            context.Error(DiagnosticCodes.ExpectedComparisonValue, "Expected a single numeric operand on the right of the comparison.", location);
+            return null;
+        }
+    }
+
+    static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, (bool Strict, LogicalConditionDiagnostics Diagnostics, bool Arithmetic) options)
     {
         var regex = (context.SourceOptions.NumericMode, options.Strict) switch
         {
@@ -122,16 +169,53 @@ internal static partial class ConditionParser
         }
 
         var (tokens, skippedTokenBefore) = TokenizeComparison(regex, text, !options.Strict && context.SourceOptions.NumericMode != NumericMode.Exact);
+        var budget = new ConditionDepthBudget(context, location);
         return LogicalConditionParser.Parse<ConditionSyntax>(
             context,
             tokens,
             location,
             ParseOperand,
             static (left, @operator, right, location) => new LogicalConditionSyntax(left, @operator, right, location),
-            options.Diagnostics);
+            options.Diagnostics,
+            budget: budget);
 
         ConditionSyntax? ParseOperand(ParserContext parserContext, IReadOnlyList<string> comparisonTokens, ref int position, SourceLocation operandLocation) =>
-            ParseComparison(parserContext, new ClockOperandParser(parserContext, comparisonTokens, operandLocation, skippedTokenBefore), ref position, operandLocation);
+            ParseComparison(parserContext, new ClockOperandParser(parserContext, comparisonTokens, operandLocation, skippedTokenBefore), ref position, operandLocation, options.Arithmetic ? budget : null);
+    }
+
+    static bool IsArithmeticOperator(IReadOnlyList<string> tokens, int position) => position < tokens.Count && (tokens[position] == "+" || tokens[position] == "-");
+
+    static ExpressionSyntax? ParseArithmetic(
+        ParserContext context, ClockOperandParser operands, (int Start, SourceLocation Location, ConditionDepthBudget Budget) options, ref int position)
+    {
+        var tokens = operands.Tokens;
+        var left = ExpressionParser.ParseMappingSource(context, tokens[options.Start], options.Location);
+        var skippedStart = operands.SkippedTokenBefore(options.Start) is not null;
+        while (IsArithmeticOperator(tokens, position))
+        {
+            if (skippedStart || !IsArithmeticTerm(operands, position))
+            {
+                context.Error(DiagnosticCodes.ExpectedComparisonValue, $"Expected a numeric operand after '{tokens[position]}' on the left of the comparison.", options.Location);
+                return null;
+            }
+
+            var sign = tokens[position++];
+            var right = ExpressionParser.ParseMappingSource(context, tokens[position++], options.Location);
+            var previous = left;
+            var expression = options.Budget.Build(() => new ArithmeticExpressionSyntax(previous, sign, right, options.Location), previous, right);
+            if (expression is null) return null;
+            left = expression;
+        }
+
+        return left;
+    }
+
+    static bool IsArithmeticTerm(ClockOperandParser operands, int sign)
+    {
+        var tokens = operands.Tokens;
+        var next = sign + 1;
+        if (next >= tokens.Count || IsArithmeticOperator(tokens, next) || ParseOperator(tokens, next, out _) is not null) return false;
+        return tokens[next] != "(" && tokens[next] != ")" && operands.SkippedTokenBefore(sign) is null && operands.SkippedTokenBefore(next) is null;
     }
 
     static (IReadOnlyList<string> Tokens, Func<int, string?>? SkippedTokenBefore) TokenizeComparison(Regex regex, string text, bool legacy)
@@ -145,9 +229,9 @@ internal static partial class ConditionParser
 
     static string? SkippedTokenBefore(string text, MatchCollection matches, int index)
     {
-        var previous = matches[index - 1];
+        var previousEnd = index == 0 ? 0 : matches[index - 1].Index + matches[index - 1].Length;
         var end = index < matches.Count ? matches[index].Index : text.Length;
-        for (var start = previous.Index + previous.Length; start < end; start++)
+        for (var start = previousEnd; start < end; start++)
         {
             if (!char.IsWhiteSpace(text[start])) return text.Substring(start, char.IsSurrogatePair(text, start) ? 2 : 1);
         }

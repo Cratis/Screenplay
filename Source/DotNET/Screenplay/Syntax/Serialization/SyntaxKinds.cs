@@ -54,6 +54,7 @@ internal static class SyntaxKinds
         typeof(CaptureTranslationSyntax),
         typeof(CaptureWhenSyntax),
         typeof(CausedByExpressionSyntax),
+        typeof(ArithmeticExpressionSyntax),
         typeof(ClockOffsetExpressionSyntax),
         typeof(CommandCalendarSyntax),
         typeof(DateOfExpressionSyntax),

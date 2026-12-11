@@ -112,7 +112,7 @@ internal static partial class SemanticModelValidator
             {
                 if (requirement is null || requirement.Message?.Length == 0) throw new InvalidSemanticContract("A requirement or its message is invalid.");
                 ValidateEnum(requirement.Severity, (SemanticValidationSeverity)(-1), "requirement severity");
-                ValidateCondition(requirement.Condition, properties, allowCommandComparisons: true);
+                ValidateCondition(requirement.Condition, properties, allowCommandComparisons: true, allowArithmeticReads: true);
             }
         }
 

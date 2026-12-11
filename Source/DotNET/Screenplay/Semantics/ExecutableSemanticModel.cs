@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV69Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV70Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -209,6 +209,12 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V69,
             "An ESM v69 model must use a clock value offset.",
             "Clock value offsets require ESM v69 or later.");
+        ValidateFeatureVersion(
+            UsesConditionArithmetic(application),
+            semanticVersion,
+            SemanticVersion.V70,
+            "An ESM v70 model must use condition arithmetic.",
+            "Condition arithmetic requires ESM v70 or later.");
         ValidateEnumMemberNumbersVersion(application, semanticVersion);
         ValidateEventRoutesVersion(application, semanticVersion);
         ValidatePublicEventsVersion(application, semanticVersion);

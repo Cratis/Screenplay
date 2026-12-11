@@ -64,7 +64,7 @@ internal static partial class ProducesParser
         var conditional = ProducesWhenRegex().Match(line.Content);
         if (conditional.Success)
         {
-            var condition = ConditionParser.Parse(context, conditional.Groups[1].Value, line.Location);
+            var condition = ConditionParser.ParseProduction(context, conditional.Groups[1].Value, line.Location, inCommand);
             if (!context.TryPeekChild(line.Indent, out var eventLine) || !EventNameRegex().IsMatch(eventLine.Content))
             {
                 context.Error(DiagnosticCodes.ProducesWhenWithoutEvent, "Expected an event name on the line after 'produces when'", line.Location);
