@@ -57,8 +57,7 @@ public sealed partial class SemanticModelBinder
         {
             if (expression is LiteralExpressionSyntax { Value: double value })
             {
-                var number = BindNumber(value);
-                return (new(default, SemanticValue.Number(number)), decimal.Truncate(number) == number ? SemanticPrimitiveType.WholeNumber : SemanticPrimitiveType.DecimalNumber);
+                return BindNumericConditionLiteral(value, expression.Location);
             }
 
             if (expression is PathExpressionSyntax path && path.Path is not ("now" or "today"))
@@ -81,5 +80,19 @@ public sealed partial class SemanticModelBinder
             CommandValidationSubject(property.Name, property.Type).Primitive is (SemanticPrimitiveType.WholeNumber or SemanticPrimitiveType.DecimalNumber) and var type
                 ? type
                 : null;
+
+        (SemanticConditionOperand Operand, SemanticPrimitiveType Type)? BindNumericConditionLiteral(double value, SourceLocation location)
+        {
+            try
+            {
+                var number = BindNumber(value);
+                return (new(default, SemanticValue.Number(number)), decimal.Truncate(number) == number ? SemanticPrimitiveType.WholeNumber : SemanticPrimitiveType.DecimalNumber);
+            }
+            catch (OverflowException)
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A numeric literal in an arithmetic comparison must fit in the ESM Decimal range.", location);
+                return null;
+            }
+        }
     }
 }

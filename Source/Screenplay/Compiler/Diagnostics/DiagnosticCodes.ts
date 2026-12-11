@@ -5,6 +5,8 @@
 // not imply TypeScript validation support; see Documentation/screenplay/editor-diagnostics.md.
 export const DiagnosticCodes = {
     InvalidLayoutSlotName: 'PLAY0025',
+    UnknownRequirementOperandSource: 'PLAY0181',
+    UnknownRequirementOperand: 'PLAY0182',
     UnknownQuery: 'PLAY0196',
     UnknownScreen: 'PLAY0197',
     DuplicateOutletItem: 'PLAY0905',

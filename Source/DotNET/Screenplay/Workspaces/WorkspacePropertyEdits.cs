@@ -2,12 +2,15 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Indexing;
+using Cratis.Screenplay.Printing;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Projections;
+using Cratis.Screenplay.Syntax.Serialization;
 
 namespace Cratis.Screenplay.Workspaces;
 
@@ -150,7 +153,7 @@ sealed class WorkspacePropertyEdits(
         }
         if (Reader(link.Reference.Role))
         {
-            new WorkspacePropertyReaders(index, request.NewName, Set).Rewrite(occurrence, link);
+            new WorkspacePropertyReaders(index, request.NewName, Set, SynchronizeArithmeticLeft).Rewrite(occurrence, link);
             return;
         }
         throw new InvalidWorkspaceAuthoring($"UnsupportedPropertySpan: {link.Reference.Role} at {link.Reference.Location} requires an explicit edit.");
@@ -181,6 +184,13 @@ sealed class WorkspacePropertyEdits(
     }
 
     string SelectedName(AuthoredDeclaration declaration) => selected.Any(member => member.Declaration == declaration) ? request.NewName! : declaration.Name;
+
+    void SynchronizeArithmeticLeft(WorkspaceNodeHandle comparison)
+    {
+        var left = WorkspaceSyntaxMutation.At(_roots[comparison.Document], $"{comparison.Path}/leftExpression");
+        var expression = (ExpressionSyntax)SyntaxJson.Deserialize(JsonSerializer.SerializeToElement(left));
+        Set(new(comparison, "left", ScreenplaySyntaxText.Expression(expression)));
+    }
 
     void Set(WorkspacePropertyMutation mutation)
     {

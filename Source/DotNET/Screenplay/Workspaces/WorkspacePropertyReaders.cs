@@ -6,7 +6,11 @@ using Cratis.Screenplay.Syntax.Captures;
 
 namespace Cratis.Screenplay.Workspaces;
 
-sealed class WorkspacePropertyReaders(WorkspaceSyntaxIndex index, string? newName, Action<WorkspacePropertyMutation> apply)
+sealed class WorkspacePropertyReaders(
+    WorkspaceSyntaxIndex index,
+    string? newName,
+    Action<WorkspacePropertyMutation> apply,
+    Action<WorkspaceNodeHandle> synchronizeArithmeticLeft)
 {
     internal void Rewrite(WorkspaceSyntaxEntry occurrence, WorkspacePropertyLink link)
     {
@@ -56,7 +60,16 @@ sealed class WorkspacePropertyReaders(WorkspaceSyntaxIndex index, string? newNam
     IEnumerable<WorkspaceSyntaxEntry> Expressions(WorkspaceSyntaxEntry occurrence, WorkspacePropertyLink link) => index.Entries.Where(entry => SourcePath(entry.Node) == link.Reference.Name &&
         (entry.Handle == occurrence.Handle || WorkspacePropertyPlan.Parents(entry, index).Any(parent => parent.Handle == occurrence.Handle)));
 
-    void RewriteExpression(WorkspaceSyntaxEntry expression) => apply(new(expression.Handle, "path", RenamedPath(ExpressionPath(expression.Node))));
+    void RewriteExpression(WorkspaceSyntaxEntry expression)
+    {
+        apply(new(expression.Handle, "path", RenamedPath(ExpressionPath(expression.Node))));
+        var comparison = WorkspacePropertyPlan.Parents(expression, index)
+            .FirstOrDefault(parent => parent.Node is ComparisonConditionSyntax { LeftExpression: ArithmeticExpressionSyntax });
+        if (comparison is not null && expression.Handle.Path.StartsWith($"{comparison.Handle.Path}/leftExpression/", StringComparison.Ordinal))
+        {
+            synchronizeArithmeticLeft(comparison.Handle);
+        }
+    }
 
     bool RewriteCollection(WorkspaceSyntaxEntry occurrence, WorkspacePropertyLink link)
     {

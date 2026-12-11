@@ -2,7 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { readFileSync } from 'node:fs';
+import { parseForAuthoring } from '@cratis/screenplay-compiler';
 import { describe, expect, it } from 'vitest';
+import { exampleAnalysis } from '../example-analysis';
 import { exampleCompletions } from '../example-authoring';
 import { completionEntriesFor } from '../completion-planner';
 import { hoverContent } from '../hover-content';
@@ -57,6 +59,19 @@ describe('when authoring typed examples', () => {
         expect(hover(fixture, 'given RootInvoice total = 3000', 'RootInvoice')).toContain('for "11111111-1111-1111-1111-111111111111" — example RootInvoice');
         expect(hover(fixture, 'when FeatureInput', 'FeatureInput')).toContain('total = 7000 — override');
         expect(hover(fixture, 'example RootInvoice : Invoices.Registration.RegisterInvoice.InvoiceRegistered', 'RootInvoice')).toContain('total = 1000 — example RootInvoice');
+    });
+    it('should render arithmetic when an example value is supplied as an expression tree', () => {
+        const path = 'example.play';
+        const { value: syntax, diagnostics } = parseForAuthoring(fixture.join('\n'), path);
+        const [example] = syntax.examples!;
+        const [value] = example.values;
+        const { source, location } = value;
+        const exampleWithArithmetic = { ...example, values: [{ ...value, source: {
+            kind: 'ArithmeticExpressionSyntax' as const, left: source, operator: '-' as const,
+            right: { kind: 'LiteralExpressionSyntax' as const, value: 2, location }, location,
+        } }] };
+        const analysis = exampleAnalysis({ ...syntax, examples: [exampleWithArithmetic] }, path, fixture, line => [line], new Set(), diagnostics);
+        expect(analysis.hover(example.location.line - 1, 9, 20)).toContain('total = 1000 - 2');
     });
     it('should not show example hovers for plain types, including a wrong-kind step', () => {
         const plain = fixture.map(line => line.replace('when AcmeInput total = 5000', 'when RegisterInvoice total = 5000'));

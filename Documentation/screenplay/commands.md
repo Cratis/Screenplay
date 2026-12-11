@@ -455,7 +455,7 @@ validate
 
 Terms can be command properties, protected read values, or numeric literals. They are evaluated from left to right (`a - b - c` means subtract `b`, then `c`). A Decimal term widens the result to Decimal. The right side must be one numeric literal or a property of the result's numeric type. Parentheses group whole comparisons, not arithmetic terms. Text operators and clock operands cannot be mixed with arithmetic. `produces when` also accepts left-side arithmetic, but cannot use read values.
 
-These comparisons require [ESM v70](interoperability.md). Missing values or a result outside the Decimal range reject the command as an invalid contract, not as a failed requirement.
+Both compilers warn when an arithmetic `require` operand names an unknown command property (`PLAY0182`) or an undeclared read source (`PLAY0181`). These comparisons require [ESM v70](interoperability.md). Binding rejects numeric literals outside the Decimal range on either side of the comparison with `PLAY0268`. At execution, missing values or a result outside the Decimal range reject the command as an invalid contract, not as a failed requirement.
 
 #### A rule that only applies sometimes
 

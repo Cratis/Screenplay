@@ -9,9 +9,15 @@ const issues = (condition: string) => validateLines([
     'module Inventory', '  feature Reservations', '    slice StateChange Reserve', '      command Reserve',
     '        capacity Int', '        requested Int', '        validate', `          require ${condition}`,
     '            message "Unavailable"',
-]).filter(issue => issue.code === DiagnosticCodes.ExpectedComparisonOperator);
+]);
 
 describe('when authoring a command requirement with condition arithmetic', () => {
     it('accepts an arithmetic subject', () => expect(issues('capacity - requested >= 0')).toEqual([]));
-    it('flags arithmetic on the right at the requirement', () => expect(issues('requested <= capacity - 1').map(issue => issue.line)).toEqual([7]));
+    it.each([
+        ['requested <= capacity - 1', DiagnosticCodes.ExpectedComparisonOperator, 'error'],
+        ['capacity + missing <= 10', DiagnosticCodes.UnknownRequirementOperand, 'warning'],
+        ['capacity + requested <= stock.reserved', DiagnosticCodes.UnknownRequirementOperandSource, 'warning'],
+    ])('flags %s at the requirement', (condition, code, severity) => {
+        expect(issues(condition)).toContainEqual(expect.objectContaining({ line: 7, code, severity }));
+    });
 });

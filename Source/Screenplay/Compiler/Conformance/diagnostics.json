@@ -8,6 +8,30 @@
             "messages": ["Expected a comparison operator after 'value'"]
         },
         {
+            "name": "Unknown command property in an arithmetic requirement",
+            "validate": true,
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        capacity Int", "        validate", "          require capacity + missing <= 10", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0182@7"],
+            "severities": ["warning"],
+            "messages": ["Command 'Apply' requires 'missing', which is neither one of its properties nor state it reads"]
+        },
+        {
+            "name": "Undeclared read paths on either side of an arithmetic comparison",
+            "validate": true,
+            "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        capacity Int", "        validate", "          require capacity + stock.reserved <= limits.maximum", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0181@7", "PLAY0181@7"],
+            "severities": ["warning", "warning"],
+            "messages": ["Command 'Apply' requires 'stock.reserved', but does not declare 'reads stock'", "Command 'Apply' requires 'limits.maximum', but does not declare 'reads limits'"]
+        },
+        {
+            "name": "An arithmetic requirement qualifies repeated reads by alias",
+            "validate": true,
+            "source": ["module Math", "  feature Guard", "    slice StateView Track", "      readmodel Stock", "        capacity Int", "    slice StateChange Apply", "      command Apply", "        capacity Int", "        reads Stock as initial", "        reads Stock as current", "        validate", "          require capacity + initial.capacity <= current.capacity and capacity - Stock.capacity >= 0", "            message \"Outside range\""],
+            "diagnostics": ["PLAY0181@12"],
+            "severities": ["warning"],
+            "messages": ["Command 'Apply' requires 'Stock.capacity', but reads 'Stock' more than once; qualify the path with one of its aliases (initial, current)."]
+        },
+        {
             "name": "Arithmetic without comparison",
             "source": ["module Math", "  feature Guard", "    slice StateChange Apply", "      command Apply", "        amount Int", "        extra Int", "        validate", "          require amount + extra", "            message \"Outside range\""],
             "diagnostics": ["PLAY0161@8"],

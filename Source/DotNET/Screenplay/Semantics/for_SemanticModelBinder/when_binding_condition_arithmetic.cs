@@ -32,6 +32,13 @@ public class when_binding_condition_arithmetic : a_semantic_binder
         """;
 
     [Theory]
+    [InlineData("capacity + 100000000000000000000000000000 <= available")]
+    [InlineData("capacity + available <= 100000000000000000000000000000")]
+    void should_diagnose_literals_outside_the_decimal_range(string condition) =>
+        Bind(Source.Replace("capacity - available >= 0", condition, StringComparison.Ordinal))
+            .Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax);
+
+    [Theory]
     [InlineData("capacity - affected >= 0")]
     [InlineData("capacity - optionalCount >= 0")]
     [InlineData("capacity - limits >= 0")]
