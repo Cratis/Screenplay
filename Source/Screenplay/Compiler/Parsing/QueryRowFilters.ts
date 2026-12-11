@@ -5,6 +5,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import type { ComparisonConditionSyntax } from '../Syntax/Conditions';
 import type { ReadModelSyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import type { QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
+import { dotNetWhitespace, nativePattern } from '../Text/patterns';
 import { parseCondition } from './ConditionParser';
 import { ParserContext } from './ParserContext';
 import { isPerformedQuery } from './QueryParser';
@@ -16,7 +17,9 @@ const invalidFilter = DiagnosticCodes.InvalidQueryRowFilter;
 // The .NET Decimal maximum rounds to this boundary when parsed through a double.
 const decimalExclusiveLimit = 2 ** 96;
 
-export const isRowPredicate = (text: string): boolean => /^(?:\(|date\s+of\s|[\p{L}\p{N}_.$]+\s*(?:[=!<>+-]|\s+(?:contains|starts\s+with)\s+"))/u.test(text);
+const predicateStart = nativePattern(`^(?:\\(|date${dotNetWhitespace}+of${dotNetWhitespace}|[\\w.$]+${dotNetWhitespace}*(?:[=!<>+-]|${dotNetWhitespace}+(?:contains|starts${dotNetWhitespace}+with)${dotNetWhitespace}+"))`);
+
+export const isRowPredicate = (text: string): boolean => predicateStart.test(text);
 
 export function parseQueryRowFilter(context: ParserContext, line: SourceLine, text: string): QueryRowFilterSyntax | undefined {
     const location = locationOf(line);

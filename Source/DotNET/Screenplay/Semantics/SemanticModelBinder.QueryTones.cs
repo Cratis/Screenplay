@@ -34,7 +34,15 @@ public sealed partial class SemanticModelBinder
                     second);
             }
 
-            if (condition is not ComparisonConditionSyntax comparison || !row.TryGetValue(comparison.Left, out var property)) return null;
+            if (condition is not ComparisonConditionSyntax comparison)
+            {
+                if (fixedFilter) Error(DiagnosticCodes.InvalidQueryRowFilter, "Query filter condition requires a scalar row comparison", condition.Location);
+                return null;
+            }
+
+            row.TryGetValue(comparison.Left, out var property);
+            if (fixedFilter && !ValidateRowFilterComparison(comparison, property)) return null;
+            if (property is null) return null;
 
             // Command comparisons assume required operands. Query tones check for null before using the same comparator.
             var scalar = new Dictionary<string, SemanticProperty>(StringComparer.Ordinal)

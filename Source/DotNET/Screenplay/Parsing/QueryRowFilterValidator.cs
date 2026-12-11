@@ -31,14 +31,40 @@ internal static class QueryRowFilterValidator
         _ => null
     };
 
+    internal static Diagnostic? ShapeDiagnostic(QuerySyntax query) =>
+        query.RowFilters.FirstOrDefault() is { } filter && !IsUnkeyedCollection(query)
+            ? Diagnostic.Error(InvalidFilter, "Fixed query filters require an unkeyed declarative read-model collection query", filter.Location)
+            : null;
+
+    internal static (string Code, string Message)? CheckComparison(ComparisonConditionSyntax comparison, (bool IsCollection, string? Primitive)? field)
+    {
+        var right = comparison.Right;
+        if (comparison.LeftExpression is not null || UnsupportedOperand(right))
+            return (DiagnosticCodes.UnsupportedSemanticSyntax, UnsupportedOperands);
+        if (field is not { IsCollection: false } scalar)
+            return (InvalidFilter, $"Query filter condition requires a scalar row field, not '{comparison.Left}'");
+
+        var clock = ClockName(right);
+        if (comparison.Operator is not (ComparisonOperator.Equal or ComparisonOperator.NotEqual or ComparisonOperator.LessThan or
+            ComparisonOperator.LessThanOrEqual or ComparisonOperator.GreaterThan or ComparisonOperator.GreaterThanOrEqual) ||
+            (clock is null && right is not LiteralExpressionSyntax))
+        {
+            return (InvalidFilter, "Query filter condition expects a row field compared with a literal, 'today' or 'now' using ==, !=, <, <=, > or >=");
+        }
+
+        if (clock is not null)
+            return CheckClock(clock, comparison.Left, scalar.Primitive);
+        return CheckLiteral(right, comparison.Operator);
+    }
+
     static bool IsUnkeyedCollection(QuerySyntax query) =>
         query.ReturnType.IsCollection && query.By is null && !query.ByParts.Any() && query.Performer is null;
 
     static void ValidateQuery(QuerySyntax query, IEnumerable<PropertySyntax>? row, ILookup<string, ConceptSyntax> concepts, ParserContext context)
     {
-        if (!IsUnkeyedCollection(query))
+        if (ShapeDiagnostic(query) is { } invalid)
         {
-            context.Error(InvalidFilter, "Fixed query filters require an unkeyed declarative read-model collection query", query.RowFilters.First().Location);
+            context.Add(invalid);
             return;
         }
 
@@ -47,35 +73,21 @@ internal static class QueryRowFilterValidator
         foreach (var comparison in query.RowFilters.SelectMany(filter => QueryToneValidator.Comparisons(filter.Condition)))
         {
             var type = properties[comparison.Left].FirstOrDefault()?.Type;
-            if (CheckComparison(comparison, type, concepts) is { } diagnostic)
+            if (CheckComparison(comparison, type is null ? null : (type.IsCollection, concepts[type.Name].FirstOrDefault()?.Type ?? type.Name)) is { } diagnostic)
                 context.Error(diagnostic.Code, diagnostic.Message, comparison.Location);
         }
-    }
-
-    static (string Code, string Message)? CheckComparison(ComparisonConditionSyntax comparison, TypeRefSyntax? type, ILookup<string, ConceptSyntax> concepts)
-    {
-        var right = comparison.Right;
-        if (comparison.LeftExpression is not null || UnsupportedOperand(right))
-            return (DiagnosticCodes.UnsupportedSemanticSyntax, UnsupportedOperands);
-        if (type is not { IsCollection: false })
-            return (InvalidFilter, $"Query filter condition requires a scalar row field, not '{comparison.Left}'");
-
-        var clock = ClockName(right);
-        if (comparison.Operator is ComparisonOperator.Contains or ComparisonOperator.StartsWith || (clock is null && right is not LiteralExpressionSyntax))
-            return (InvalidFilter, "Query filter condition expects a row field compared with a literal, 'today' or 'now' using ==, !=, <, <=, > or >=");
-        if (clock is not null)
-            return CheckClock(clock, comparison.Left, concepts[type.Name].FirstOrDefault()?.Type ?? type.Name);
-        return CheckLiteral(right, comparison.Operator);
     }
 
     static bool UnsupportedOperand(ExpressionSyntax right) => right switch
     {
         DateOfExpressionSyntax or ClockOffsetExpressionSyntax { AmountPath: not null } => true,
-        ClockOffsetExpressionSyntax offset when string.Equals(offset.Clock, "today", StringComparison.Ordinal) => offset.Unit is not ("day" or "days"),
+        ClockOffsetExpressionSyntax { Clock: "today" } offset => offset.Unit is not ("day" or "days"),
+        ClockOffsetExpressionSyntax { Clock: "now" } offset => offset.Unit is not ("day" or "days" or "hour" or "hours" or "minute" or "minutes"),
+        ClockOffsetExpressionSyntax => true,
         _ => false
     };
 
-    static (string Code, string Message)? CheckClock(string clock, string field, string primitive) => (clock, primitive) switch
+    static (string Code, string Message)? CheckClock(string clock, string field, string? primitive) => (clock, primitive) switch
     {
         ("today", "DateTime") => (DiagnosticCodes.UnsupportedSemanticSyntax, "Query filters cannot compare a DateTime field with 'today'; use 'now - N days' instead (#1229)"),
         ("today", not "Date") => (InvalidFilter, $"Query filter comparison with 'today' requires a Date field, not '{field}'"),
