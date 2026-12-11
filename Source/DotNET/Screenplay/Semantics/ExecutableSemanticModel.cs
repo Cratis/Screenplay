@@ -106,6 +106,40 @@ public sealed record ExecutableSemanticModel
 
 internal static partial class SemanticModelValidator
 {
+    static readonly Action<SemanticApplication, SemanticVersion>[] _behaviourValidations =
+    [
+        ValidateEventSourceVersion,
+        ValidateEventLineageVersion,
+        ValidateReadModelAbsenceVersion,
+        ValidateAutomationVersion,
+        ValidateResponseVersion,
+        ValidateImplementationAttachmentVersion,
+        ValidateLifecycleVersion,
+        ValidateClockVersion,
+        ValidateGraphVersion,
+        ValidateGraphQueryVersion,
+        ValidateGraphForEachVersion,
+        ValidateGraphCollectVersion,
+        ValidateGraphProjectionDeclaringSlices,
+    ];
+
+    static readonly Action<SemanticApplication, SemanticVersion>[] _surfaceValidations =
+    [
+        ValidateAgents,
+        ValidateSystems,
+        ValidateScreenVersion,
+        ValidateFreeScreenVersion,
+        ValidateExtensionComponentVersion,
+        ValidateAvailabilityVersion,
+        ValidateExpectedTagsVersion,
+        ValidateProjectionParityVersion,
+        ValidateStatePolicyVersion,
+        ValidateTextOperatorVersion,
+        ValidatePolicyInputVersion,
+        ValidateNarrowingVersion,
+        ValidateCallerIdentityVersion,
+    ];
+
     public static void Validate(SemanticApplication application, SemanticVersion semanticVersion = default, int? utcAssessmentYear = null) =>
         Validate(application, semanticVersion, utcAssessmentYear, null);
 
@@ -134,12 +168,22 @@ internal static partial class SemanticModelValidator
         var assessmentYear = utcAssessmentYear ?? DateTimeOffset.UtcNow.Year;
         var context = new ValidationContext(semanticVersion == default ? SemanticVersion.V1 : semanticVersion, application, assessmentYear, failures);
         context.RegisterApplication(application);
-        if (application.ReactionProductionMode is { } mode &&
-            (mode != SemanticReactionProductionMode.Atomic || !semanticVersion.IsAtLeast(SemanticVersion.V22)))
+        if (IsInvalidReactionProductionMode(application, semanticVersion))
         {
             throw new InvalidSemanticContract("Reaction production mode must be atomic and requires ESM v22 or later.");
         }
 
+        ValidateCoreVersions(application, semanticVersion, assessmentYear);
+        ValidateFeatureGates(application, semanticVersion);
+        ValidateRoutingVersions(application, semanticVersion);
+        context.ValidateReferences(application);
+        ValidateNumberLiteralsVersion(semanticVersion, context.UsesExactNumberLiterals);
+        ValidateBehaviourVersions(application, semanticVersion);
+        ValidateSurfaceVersions(application, semanticVersion);
+    }
+
+    static void ValidateCoreVersions(SemanticApplication application, SemanticVersion semanticVersion, int assessmentYear)
+    {
         SemanticReadModelPropertyOrder.ValidateVersion(application, semanticVersion, assessmentYear);
         ValidateCompositeReadModelKeyVersion(application, semanticVersion);
         ValidateDecisionReadVersion(application, semanticVersion);
@@ -161,6 +205,10 @@ internal static partial class SemanticModelValidator
         ValidateGenerationVersion(application, semanticVersion, assessmentYear);
         ValidateComplianceVersion(application, semanticVersion);
         ValidateQueryFilterVersion(application, semanticVersion);
+    }
+
+    static void ValidateFeatureGates(SemanticApplication application, SemanticVersion semanticVersion)
+    {
         ValidateFeatureVersion(
             SemanticClockUsage.UsesMappings(application),
             semanticVersion,
@@ -197,6 +245,11 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V67,
             "An ESM v67 model must use a query membership filter.",
             "Query membership filters require ESM v67 or later.");
+        ValidateLaterFeatureGates(application, semanticVersion);
+    }
+
+    static void ValidateLaterFeatureGates(SemanticApplication application, SemanticVersion semanticVersion)
+    {
         ValidateFeatureVersion(
             UsesProjectionTemplates(application),
             semanticVersion,
@@ -233,38 +286,32 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V73,
             "An ESM v73 model must use an interval constraint.",
             "Interval constraints need ESM v73 or later.");
+    }
+
+    static void ValidateRoutingVersions(SemanticApplication application, SemanticVersion semanticVersion)
+    {
         ValidateEnumMemberNumbersVersion(application, semanticVersion);
         ValidateEventRoutesVersion(application, semanticVersion);
         ValidatePublicEventsVersion(application, semanticVersion);
         ValidateReactionIdentityVersion(application, semanticVersion);
-        context.ValidateReferences(application);
-        ValidateNumberLiteralsVersion(semanticVersion, context.UsesExactNumberLiterals);
-        ValidateEventSourceVersion(application, semanticVersion);
-        ValidateEventLineageVersion(application, semanticVersion);
-        ValidateReadModelAbsenceVersion(application, semanticVersion);
-        ValidateAutomationVersion(application, semanticVersion);
-        ValidateResponseVersion(application, semanticVersion);
-        ValidateImplementationAttachmentVersion(application, semanticVersion);
-        ValidateLifecycleVersion(application, semanticVersion);
-        ValidateClockVersion(application, semanticVersion);
-        ValidateGraphVersion(application, semanticVersion);
-        ValidateGraphQueryVersion(application, semanticVersion);
-        ValidateGraphForEachVersion(application, semanticVersion);
-        ValidateGraphCollectVersion(application, semanticVersion);
-        ValidateGraphProjectionDeclaringSlices(application, semanticVersion);
-        ValidateAgents(application, semanticVersion);
-        ValidateSystems(application, semanticVersion);
-        ValidateScreenVersion(application, semanticVersion);
-        ValidateFreeScreenVersion(application, semanticVersion);
-        ValidateExtensionComponentVersion(application, semanticVersion);
-        ValidateAvailabilityVersion(application, semanticVersion);
-        ValidateExpectedTagsVersion(application, semanticVersion);
-        ValidateProjectionParityVersion(application, semanticVersion);
-        ValidateStatePolicyVersion(application, semanticVersion);
-        ValidateTextOperatorVersion(application, semanticVersion);
-        ValidatePolicyInputVersion(application, semanticVersion);
-        ValidateNarrowingVersion(application, semanticVersion);
-        ValidateCallerIdentityVersion(application, semanticVersion);
+    }
+
+    static void ValidateBehaviourVersions(SemanticApplication application, SemanticVersion semanticVersion) =>
+        RunValidations(_behaviourValidations, application, semanticVersion);
+
+    static void ValidateSurfaceVersions(SemanticApplication application, SemanticVersion semanticVersion) =>
+        RunValidations(_surfaceValidations, application, semanticVersion);
+
+    static bool IsInvalidReactionProductionMode(SemanticApplication application, SemanticVersion semanticVersion) =>
+        application.ReactionProductionMode is { } mode &&
+        (mode != SemanticReactionProductionMode.Atomic || !semanticVersion.IsAtLeast(SemanticVersion.V22));
+
+    static void RunValidations(Action<SemanticApplication, SemanticVersion>[] validations, SemanticApplication application, SemanticVersion semanticVersion)
+    {
+        foreach (var validation in validations)
+        {
+            validation(application, semanticVersion);
+        }
     }
 
     static void RejectDuplicateRequirementIds(IEnumerable<string?> requirementIds, string owner)
