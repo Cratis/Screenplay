@@ -49,6 +49,8 @@ internal static partial class SemanticModelValidator
 
         void ValidateQueryWhere(SemanticKeyedQuery query, SemanticReadModel readModel)
         {
+            if (query.Calendar is not null && !_semanticVersion.IsAtLeast(SemanticVersion.V72))
+                throw new InvalidSemanticContract("Query calendars need ESM v72.");
             if (query.Where is not { } where) return;
             if (!_semanticVersion.IsAtLeast(SemanticVersion.V71)) throw new InvalidSemanticContract("Query row filters need ESM v71 or later.");
             if (query.Cardinality != SemanticQueryCardinality.Many || query.Argument is not null || query.KeyProperty is not null || !query.KeyParts.IsEmpty)

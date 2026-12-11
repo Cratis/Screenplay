@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes, legacyOptionalTypeLength, nameSuggestionSuffix } from '@cratis/screenplay-compiler';
+import { ResponseAnalysis } from './ResponseAnalysis';
 import { AnalysisDiagnostic, responseAnalysis } from './response-analysis';
 import { validateInlineEvents } from './inline-event-validation';
 import { causedByProperties, contextRoots, identityProperties, primitiveTypes, sliceTypes } from './language';
@@ -155,7 +156,7 @@ function policyNames(expression: string): string[] {
     return (expression.match(/[A-Za-z_]\w*/g) ?? []).filter((token) => !policyOperators.has(token));
 }
 
-const individuallyForwardedCodes = new Set<string>([DiagnosticCodes.ExpectedComparisonOperator, DiagnosticCodes.ExpectedComparisonValue, DiagnosticCodes.UnknownRequirementOperandSource, DiagnosticCodes.UnknownRequirementOperand, DiagnosticCodes.ReducerIdentityMismatch, DiagnosticCodes.InvalidSpecificationExampleBody, DiagnosticCodes.UnknownRuleImplementationDirective, DiagnosticCodes.InvalidValidationRule, DiagnosticCodes.RepeatedDeclarationAcrossFiles, DiagnosticCodes.ClockMappingTypeMismatch, DiagnosticCodes.InvalidQueryTone, DiagnosticCodes.TonedTableWithoutStatusColumn, DiagnosticCodes.LocalizedQueryToneLabelUnsupported]);
+const individuallyForwardedCodes = new Set<string>([DiagnosticCodes.ExpectedComparisonOperator, DiagnosticCodes.ExpectedComparisonValue, DiagnosticCodes.UnknownRequirementOperandSource, DiagnosticCodes.UnknownRequirementOperand, DiagnosticCodes.ReducerIdentityMismatch, DiagnosticCodes.InvalidSpecificationExampleBody, DiagnosticCodes.UnknownRuleImplementationDirective, DiagnosticCodes.InvalidValidationRule, DiagnosticCodes.RepeatedDeclarationAcrossFiles, DiagnosticCodes.ClockMappingTypeMismatch, DiagnosticCodes.InvalidQueryTone, DiagnosticCodes.InvalidQueryCalendar, DiagnosticCodes.TonedTableWithoutStatusColumn, DiagnosticCodes.LocalizedQueryToneLabelUnsupported]);
 const forwardedCodePattern = /^PLAY049[0-9]$|^PLAY050[0-7]$|^PLAY054[7-9]$|^PLAY055[01]$|^PLAY048[2-9]$|^PLAY004[56]$|^PLAY053[0-9]$|^PLAY054[0-6]$|^PLAY034[1-8]$|^PLAY0557$|^PLAY060[7-9]$|^PLAY061[0-9]$|^PLAY0620$|^PLAY062[1-9]$|^PLAY063[0-9]$|^PLAY064[0-9]$|^PLAY065[0-2]$|^PLAY065[4-6]$|^PLAY066[0-6]$|^PLAY072[0-2]$|^PLAY089[0-9]$|^PLAY090[0-9]$|^PLAY091[0-9]$|^PLAY092[0-9]$|^PLAY093[0-9]$|^PLAY095[013-5]$|^PLAY096[4-9]$|^PLAY097[0-9]$|^PLAY098[0-2]$|^PLAY1142$|^PLAY1167$|^PLAY074[14]$/;
 
 function isMemberTypeDiagnostic(diagnostic: AnalysisDiagnostic): boolean {
@@ -253,6 +254,16 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
     return { unknownEventLines, memberTypeLines };
 }
 
+function validateCalendarContext(lines: string[], calendar: ResponseAnalysis['calendarContext']): ValidationIssue[] {
+    if (!calendar) return [];
+    return [...calendar.reads].flatMap(([index, member]) => {
+        if (member === null || calendar.members.includes(member)) return [];
+        return [tokenIssue('warning', index, lines[index], `$context.${member}`,
+            `Unknown calendar context member '${member}' — expected one of ${calendar.members.join(', ')}.`,
+            diagnosticCodes.unknownContextPath)];
+    });
+}
+
 export function validateLines(lines: string[], context: ValidationContext = {}): ValidationIssue[] {
     const fences = fenceMap(lines);
     const scanned = scanDocument(lines);
@@ -287,6 +298,8 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
     };
 
     let authorizeIndent = -1;
+    const calendar = analysis.calendarContext;
+    issues.push(...validateCalendarContext(lines, calendar));
 
     for (let index = 0; index < lines.length; index++) {
         const line = lines[index];
@@ -419,8 +432,8 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
             }
         }
 
-        // Every $context. path must name something CommandContext or QueryContext carries.
-        for (const path of line.match(/\$context\.[\w.]+/g) ?? []) {
+        // Other $context. paths name values CommandContext or QueryContext carries, not calendar members.
+        for (const path of calendar?.reads.has(index) ? [] : line.match(/\$context\.[\w.]+/g) ?? []) {
             const segments = path.substring('$context.'.length).split('.');
             // A provide in scope (or the reserved audiences) names the root, so it is not unknown.
             if (!contextRoots.includes(segments[0]) && segments[0] !== 'audiences' && !providedValueAt(lines, index, segments[0])) {

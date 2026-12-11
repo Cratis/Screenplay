@@ -14,6 +14,7 @@ import { addAvailabilityGate, isAvailabilityGate } from './AvailabilityParser';
 import { CommandSyntax, ValidateSyntax, ValidationRuleKind, ValidationRuleSyntax, ValidationSeverity } from '../Syntax/Commands';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { CommandCalendarSyntax } from '../Syntax/Calendar';
+import { parseCalendarDeclaration } from './CalendarDeclarationParser';
 import { CommandStreamSyntax } from '../Syntax/EventSources';
 import { parseCommandStream } from './EventSourceParser';
 import { ExpressionSyntax } from '../Syntax/Expressions';
@@ -45,7 +46,6 @@ import { isFileDirectiveAmongProperties } from './FileReferences';
 const header = pattern('^command\\s+([A-Za-z_]\\w*)$');
 const routeHeader = sourceStreamPattern('^stream\\s+[A-Za-z_]\\w*\\.[A-Za-z_]\\w*$');
 const calendarPrefix = pattern('^calendar\\s+(?:"|from\\s+\\$context\\.)');
-const calendarPattern = pattern(`^calendar\\s+(?:"(${stringBodyPattern})"|from\\s+\\$context\\.([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*))$`);
 const severityPattern = pattern('\\bseverity\\s+(\\S+)$');
 const messagePattern = pattern(`\\bmessage\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\S*))$`);
 const rulePattern = pattern('^([\\w.]+)\\s+(.+)$');
@@ -185,11 +185,11 @@ function addPropertyDirective(context: ParserContext, child: SourceLine, state: 
 }
 
 function parseCalendarDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
-    const match = calendarPattern.exec(child.content);
-    if (state.calendar !== null || match === null) {
+    const calendar = parseCalendarDeclaration(child);
+    if (state.calendar !== null || calendar === null) {
         context.error(DiagnosticCodes.InvalidCommandCalendar, 'A command declares at most one \'calendar "<id>"\' or \'calendar from $context.<member>\'.', locationOf(child));
     } else {
-        state.calendar = { kind: 'CommandCalendarSyntax', id: match[1] === undefined ? null : unescapeString(match[1]), contextMember: match[2] ?? null, location: locationOf(child) };
+        state.calendar = calendar;
     }
 }
 

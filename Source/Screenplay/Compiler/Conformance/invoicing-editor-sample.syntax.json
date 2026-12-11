@@ -409,6 +409,16 @@
       ]
     }
   ],
+  "context": {
+    "kind": "ApplicationContextSyntax",
+    "description": "The trusted settings of the accountant reading invoices",
+    "members": [
+      {
+        "kind": "ContextMemberSyntax",
+        "name": "accountantTimeZone"
+      }
+    ]
+  },
   "designSystems": [
     {
       "kind": "DesignSystemSyntax",
@@ -8565,6 +8575,11 @@
                     }
                   },
                   "by": null,
+                  "calendar": {
+                    "kind": "CommandCalendarSyntax",
+                    "contextMember": "accountantTimeZone",
+                    "id": null
+                  },
                   "description": "Invoices past their due date that have not been paid",
                   "filters": [],
                   "isObservable": true,
@@ -9431,6 +9446,153 @@
                     "id": "Europe/Oslo"
                   },
                   "name": "InvoiceBecomesOverdueAtLocalMidnight",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [
+                    {
+                      "kind": "SpecificationQueryResultSyntax",
+                      "exactly": false,
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [],
+                    "query": "ListOverdueInvoices"
+                  },
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-14T23:30:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "InvoiceListReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "dueDate",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-14"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "status",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "sent"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "customerId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "customer-100"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceNumber",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-0102"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "currency",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "NOK"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lineCount",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 1
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "channel",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "online"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "touched",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": true
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lastActivityAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-05-31T10:00:00Z"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenTimeZone": {
+                    "kind": "SpecificationTimeZoneSyntax",
+                    "id": "Europe/Oslo"
+                  },
+                  "name": "ListOverdueInvoicesAtTheAccountantsMidnight",
                   "thenCompensated": [],
                   "thenDenied": null,
                   "thenErrors": [],

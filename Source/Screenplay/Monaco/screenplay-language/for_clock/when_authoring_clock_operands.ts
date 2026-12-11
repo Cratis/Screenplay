@@ -45,6 +45,11 @@ describe('when authoring clock operands', () => {
         }
         contextVariableItems.some(entry => entry.label === '$context.timeZone').should.equal(false);
     });
+    it('should complete query calendars and declared context members', () => {
+        const query = 'context\n  readerZone time zone\nmodule Sales\n  feature Billing\n    slice StateView Invoices\n      query List => Invoice[]\n';
+        entries(query + '        ').map(entry => entry.label).should.include.members(['calendar', 'calendar from']);
+        entries(query + '        calendar from $context.').map(entry => entry.label).should.have.members(['$context.timeZone', '$context.readerZone']);
+    });
     it('should offer deterministic scenario fixtures and calendar declarations', () => {
         entries('specification Example\n  ').map(entry => entry.label).should.include.members(['given clock', 'given time zone']);
         entries(command + '        ').map(entry => entry.label).should.include.members(['calendar', 'calendar from']);

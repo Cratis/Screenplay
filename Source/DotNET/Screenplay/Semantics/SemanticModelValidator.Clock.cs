@@ -27,7 +27,15 @@ internal static partial class SemanticModelValidator
         ValidateContextMembers(members);
         foreach (var calendar in SlicesOf(application).SelectMany(slice => slice.Commands).Select(command => command.Calendar).OfType<SemanticCommandCalendar>())
         {
-            ValidateCommandCalendar(calendar, members);
+            ValidateCalendar(calendar, members, "command");
+        }
+
+        foreach (var query in SlicesOf(application).SelectMany(slice => slice.Queries))
+        {
+            if (query.Calendar is not { } calendar) continue;
+            ValidateCalendar(calendar, members, "query");
+            if (!SemanticClockUsage.UsesQueryClock(query.Tones, query.Where))
+                throw new InvalidSemanticContract("A query calendar requires clock-based tones or fixed row filters.");
         }
     }
 
@@ -37,13 +45,13 @@ internal static partial class SemanticModelValidator
         if (members.Distinct(StringComparer.Ordinal).Count() != members.Length) throw new InvalidSemanticContract("Declared context members must be unique.");
     }
 
-    static void ValidateCommandCalendar(SemanticCommandCalendar calendar, ImmutableArray<string> members)
+    static void ValidateCalendar(SemanticCommandCalendar calendar, ImmutableArray<string> members, string kind)
     {
-        if ((calendar.TimeZone is null) == (calendar.ContextMember is null)) throw new InvalidSemanticContract("A command calendar names exactly one time zone or context member.");
-        if (calendar.TimeZone is { } literal && !IanaTimeZones.IsKnown(literal)) throw new InvalidSemanticContract("A command calendar time zone must be an IANA time zone id.");
+        if ((calendar.TimeZone is null) == (calendar.ContextMember is null)) throw new InvalidSemanticContract($"A {kind} calendar names exactly one time zone or context member.");
+        if (calendar.TimeZone is { } literal && !IanaTimeZones.IsKnown(literal)) throw new InvalidSemanticContract($"A {kind} calendar time zone must be an IANA time zone id.");
         if (calendar.ContextMember is { } member && member != SemanticTypedContextCatalog.CalendarContextMember && !members.Contains(member, StringComparer.Ordinal))
         {
-            throw new InvalidSemanticContract("A command calendar reads an undeclared context member.");
+            throw new InvalidSemanticContract($"A {kind} calendar reads an undeclared context member.");
         }
     }
 }

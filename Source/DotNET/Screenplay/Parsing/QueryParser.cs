@@ -55,12 +55,14 @@ internal static partial class QueryParser
         NarrowSyntax? narrow = null;
         QueryToneSyntax? tone = null;
         var sawTone = false;
+        CommandCalendarSyntax? calendar = null;
+        var sawCalendar = false;
         var directiveLocations = new Dictionary<string, SourceLocation>();
 
         while (context.TryPeekChild(header.Indent, out var line))
         {
             context.Reader.TakeSignificant();
-            switch (LineText.FirstWord(line.Content))
+            switch (CommandCalendarParser.IsKeyword(line.Content) ? "calendar" : LineText.FirstWord(line.Content))
             {
                 case "description":
                     var previousDescription = description;
@@ -111,6 +113,22 @@ internal static partial class QueryParser
                     break;
                 case "available" when AvailabilityParser.IsGate(line.Content):
                     AvailabilityParser.AddGate(context, line, available);
+                    break;
+                case "calendar":
+                    if (sawCalendar || CommandCalendarParser.Parse(line) is not { } parsedCalendar)
+                    {
+                        context.Error(DiagnosticCodes.InvalidQueryCalendar, "A query declares at most one 'calendar \"<id>\"' or 'calendar from $context.<member>'.", line.Location);
+                    }
+                    else if (context.TryPeekChild(line.Indent, out var nested))
+                    {
+                        context.Error(DiagnosticCodes.InvalidQueryCalendar, "A query calendar does not accept nested declarations.", nested.Location);
+                    }
+                    else
+                    {
+                        calendar = parsedCalendar;
+                    }
+                    sawCalendar = true;
+                    context.SkipBlock(line.Indent);
                     break;
                 case "tone":
                     if (sawTone) QueryToneParser.Duplicate(context, line);
@@ -163,7 +181,7 @@ internal static partial class QueryParser
 
                     break;
                 default:
-                    context.Error(DiagnosticCodes.UnknownQueryDirective, $"Unexpected '{line.Content}' in query body - expected description, by, filter, authorize, available, narrow, scoped or performer", line.Location);
+                    context.Error(DiagnosticCodes.UnknownQueryDirective, $"Unexpected '{line.Content}' in query body - expected description, by, filter, calendar, authorize, available, narrow, scoped or performer", line.Location);
                     context.SkipBlock(line.Indent);
                     break;
             }
@@ -176,6 +194,7 @@ internal static partial class QueryParser
             ByParts = byParts,
             Tones = tone is null ? [] : [tone],
             RowFilters = rowFilters,
+            Calendar = calendar,
             DirectiveLocations = directiveLocations,
             Available = available
         };

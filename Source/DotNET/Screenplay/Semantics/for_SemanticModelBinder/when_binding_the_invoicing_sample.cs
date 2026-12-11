@@ -96,13 +96,13 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
     }
 
     [Fact]
-    void should_admit_the_living_samples_fixed_query_filters()
+    void should_admit_the_living_samples_fixed_query_filters_and_query_calendar()
     {
         var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;
         var source = File.ReadAllText(Path.Combine(root, "Samples/Invoicing/invoicing.play"));
-        Bind(source).Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error &&
+        Bind(source).Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidQueryCalendar || (diagnostic.Severity == DiagnosticSeverity.Error &&
             (diagnostic.Code == DiagnosticCodes.InvalidQueryRowFilter || diagnostic.Message.Contains("ListOverdueInvoices", StringComparison.Ordinal) ||
-             diagnostic.Message.Contains("ListDormantInvoices", StringComparison.Ordinal))).Select(Describe).ShouldBeEmpty();
+             diagnostic.Message.Contains("ListDormantInvoices", StringComparison.Ordinal)))).Select(Describe).ShouldBeEmpty();
     }
 
     [Fact]

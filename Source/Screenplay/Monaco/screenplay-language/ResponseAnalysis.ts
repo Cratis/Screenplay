@@ -9,6 +9,10 @@ import { OperationAnalysis } from './OperationAnalysis';
 
 export interface ResponseAnalysis {
     readonly identityDetails?: readonly { readonly name: string; readonly type: string; readonly line: number }[];
+    readonly calendarContext?: {
+        readonly members: readonly string[];
+        readonly reads: ReadonlyMap<number, string | null>;
+    };
     readonly continuationResponses?: ReadonlyMap<number, readonly ContinuationResponseField[]>;
     readonly commands: ReadonlyMap<number, AnalysisCommand>;
     readonly specifications: ReadonlyMap<number, AnalysisSpecification>;

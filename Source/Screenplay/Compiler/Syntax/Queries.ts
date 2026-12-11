@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { CommandCalendarSyntax } from './Calendar';
 import { AuthorizeSyntax } from './Authorization';
 import { ConditionSyntax } from './Conditions';
 import type { AvailableSyntax } from './Availability';
@@ -32,6 +33,7 @@ export interface QuerySyntax extends SyntaxNode {
     readonly byParts?: readonly QueryParameterSyntax[];
     readonly filters: readonly QueryParameterSyntax[];
     readonly rowFilters?: readonly QueryRowFilterSyntax[];
+    readonly calendar?: CommandCalendarSyntax | null;
     readonly description: string | null;
     readonly isObservable: boolean;
     readonly scope: string | null;

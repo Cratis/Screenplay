@@ -174,3 +174,4 @@
 | [0183](0183-projection-text-templates-esm-v68.md) | Text templates in executable projection mappings | accepted | none | 2026-12-09 | Cratis/Screenplay#1227 |
 | [0185](0185-clock-value-offsets-and-condition-arithmetic.md) | Value offsets on clock operands and arithmetic on the left of require | accepted | none | 2026-12-10 | Cratis/Screenplay#1228 |
 | [0186](0186-fixed-query-row-filters.md) | Fixed query row filters (ESM v71) | accepted | none | 2026-12-10 | Cratis/Screenplay#1229 |
+| [0187](0187-query-calendars.md) | Query calendars (ESM v72) | accepted | none | 2026-12-11 | Cratis/Screenplay#1235 |

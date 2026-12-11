@@ -1,0 +1,43 @@
+context
+  readerZone time zone
+
+module Work
+  feature Tasks
+    slice StateView ClockViews
+      readmodel TaskView
+        name String key
+        dueOn Date
+      query ClassifyTasks => observable TaskView[]
+        calendar "Europe/Oslo"
+        tone dueState
+          danger "Overdue" when dueOn < today
+          otherwise success "Not due"
+      query OverdueTasks => observable TaskView[]
+        calendar from $context.readerZone
+        filter dueOn < today
+      specification LiteralWinsOverScenarioZone
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "UTC"
+        given readmodel TaskView
+          name = "boundary"
+          dueOn = "2026-11-14"
+        when query ClassifyTasks
+        then result
+          name = "boundary"
+          dueState = "Overdue"
+          dueStateTone = "danger"
+      specification FixtureSuppliesQueryContext
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "Europe/Oslo"
+        given readmodel TaskView
+          name = "boundary"
+          dueOn = "2026-11-14"
+        when query OverdueTasks
+        then result
+          name = "boundary"
+    slice StateView ByApplicationDate
+      readmodel ApplicationTask
+        name String key
+        dueOn Date
+      query ApplicationOverdueTasks => ApplicationTask[]
+        filter dueOn < today

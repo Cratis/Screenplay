@@ -94,6 +94,7 @@
             ]
         },
         "calendar-declarations": {
+            "comment": "Shared command and query (ESM v72) calendar declaration.",
             "patterns": [
                 { "match": "^(default)(\\s+)(locale)(?=\\s+[A-Za-z])", "captures": { "1": { "name": "keyword.control.screenplay" }, "3": { "name": "keyword.other.screenplay" } } },
                 { "match": "^(time)(\\s+)(zone)(\\s+)(configurable\\s+default\\s+)?(?=\")", "captures": { "1": { "name": "keyword.control.screenplay" }, "3": { "name": "keyword.other.screenplay" }, "5": { "name": "keyword.other.screenplay" } } },

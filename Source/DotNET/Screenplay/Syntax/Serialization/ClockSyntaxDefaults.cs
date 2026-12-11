@@ -14,6 +14,7 @@ internal static class ClockSyntaxDefaults
         [typeof(CommandSyntax)] = "calendar",
         [typeof(ClockOffsetExpressionSyntax)] = "amountPath",
         [typeof(ComparisonConditionSyntax)] = "leftExpression",
+        [typeof(QuerySyntax)] = "calendar",
         [typeof(Specifications.SpecificationSyntax)] = "givenTimeZone"
     };
 

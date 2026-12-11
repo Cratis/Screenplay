@@ -34,6 +34,7 @@ public abstract partial class ScreenplaySyntaxWalker
         }
 
         foreach (var filter in syntax.RowFilters) VisitQueryRowFilter(filter);
+        if (syntax.Calendar is not null) VisitCommandCalendar(syntax.Calendar);
 
         if (syntax.Authorize is not null)
         {
