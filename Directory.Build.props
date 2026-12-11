@@ -59,6 +59,18 @@
         <Configuration>Debug</Configuration>
     </PropertyGroup>
 
+    <!--
+        Opt-in fast local loop: dotnet build -p:AffectedLoop=true. Debug only; it turns the analyzers and the
+        code-style enforcement off so an edit-build-spec cycle skips their cost. It is never a gate: a full-analyzer
+        build of the touched projects (without this property) is required before pushing, and Release and CI ignore it.
+    -->
+    <PropertyGroup Condition="'$(AffectedLoop)'=='true' AND '$(Configuration)'=='Debug'">
+        <RunAnalyzers>false</RunAnalyzers>
+        <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
+        <RunAnalyzersDuringLiveAnalysis>false</RunAnalyzersDuringLiveAnalysis>
+        <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    </PropertyGroup>
+
     <PropertyGroup Condition="'$(Configuration)'=='Release'">
         <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     </PropertyGroup>
