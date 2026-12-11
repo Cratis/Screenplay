@@ -33,7 +33,8 @@ public class when_binding_equivalent_reducer_bodies : given.a_semantic_binder
     }
 
     [Fact] void should_bind_both_forms() => (_file.Success && _inline.Success).ShouldBeTrue();
-    [Fact] void should_have_identical_portable_contract_bytes() =>
+    [Fact]
+    void should_have_identical_portable_contract_bytes() =>
         SemanticModelSerializer.Serialize(_file.Value!.Model).SequenceEqual(SemanticModelSerializer.Serialize(_inline.Value!.Model)).ShouldBeTrue();
     [Fact] void should_share_the_requirement_identity() => _file.ImplementationRequirements.Single().RequirementId.ShouldEqual(_inline.ImplementationRequirements.Single().RequirementId);
 }

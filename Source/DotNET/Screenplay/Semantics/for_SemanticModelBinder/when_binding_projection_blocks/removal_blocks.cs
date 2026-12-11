@@ -20,7 +20,8 @@ public class removal_blocks : given.a_projection_block_binder
     void Because() => _result = BindProjection("projection Orders => OrderView", Body);
 
     [Fact] void should_bind() => _result.Success.ShouldBeTrue();
-    [Fact] void should_remove_with_the_declared_key() =>
+    [Fact]
+    void should_remove_with_the_declared_key() =>
         ((SemanticProjectionEventProperty)((SemanticProjectionValueKey)Scope.Removals[0].Key).Value).Path.Single().ShouldEqual(EventProperty("OrderCancelled", "orderId"));
     [Fact] void should_clear_with_the_default_key() => Scope.Removals[1].Key.ShouldEqual(SemanticProjectionKey.EventSourceIdentity);
     [Fact] void should_remove_via_join() => Scope.JoinRemovals.Single().EventContract.ShouldEqual(EventId("CustomerClosed"));

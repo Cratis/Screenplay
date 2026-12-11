@@ -45,24 +45,29 @@ public class affected_instances : given.a_projection_block_binder
     }
 
     [Fact] void should_bind() => _result.Success.ShouldBeTrue();
-    [Fact] void should_bind_from_as_one_by_key() =>
+    [Fact]
+    void should_bind_from_as_one_by_key() =>
         _affected.Single(_ => _.Block == SemanticAffectedProjectionBlock.From && _.Path.IsEmpty).Match.ShouldEqual(SemanticAffectedProjectionMatch.OneByKey);
-    [Fact] void should_bind_all_as_one_by_event_source_with_an_open_subscription()
+    [Fact]
+    void should_bind_all_as_one_by_event_source_with_an_open_subscription()
     {
         var all = _affected.Single(_ => _.Block == SemanticAffectedProjectionBlock.All);
         all.Match.ShouldEqual(SemanticAffectedProjectionMatch.OneByEventSource);
         all.EventContract.ShouldBeNull();
     }
-    [Fact] void should_bind_a_root_join_as_many_by_property_and_event_source()
+    [Fact]
+    void should_bind_a_root_join_as_many_by_property_and_event_source()
     {
         var join = _affected.Single(_ => _.Block == SemanticAffectedProjectionBlock.Join && _.Path.IsEmpty);
         join.Match.ShouldEqual(SemanticAffectedProjectionMatch.ManyByPropertyAndEventSource);
         join.Property.ShouldEqual(ReadModelProperty("OrderView", "customerId"));
         join.EventContract.ShouldEqual(EventId("CustomerRegistered"));
     }
-    [Fact] void should_bind_removal_as_one_by_key() =>
+    [Fact]
+    void should_bind_removal_as_one_by_key() =>
         _affected.Single(_ => _.Block == SemanticAffectedProjectionBlock.Removal).Match.ShouldEqual(SemanticAffectedProjectionMatch.OneByKey);
-    [Fact] void should_bind_a_child_join_as_many_across_parents()
+    [Fact]
+    void should_bind_a_child_join_as_many_across_parents()
     {
         var join = _affected.Single(_ => _.Block == SemanticAffectedProjectionBlock.Join && !_.Path.IsEmpty);
         join.Match.ShouldEqual(SemanticAffectedProjectionMatch.ManyChildrenByKey);
@@ -71,15 +76,18 @@ public class affected_instances : given.a_projection_block_binder
         join.Property.ShouldNotEqual(TypeProperty("OrderLine", "productId"));
         join.EventContract.ShouldEqual(EventId("ProductUpdated"));
     }
-    [Fact] void should_bind_remove_via_join_as_many_across_parents()
+    [Fact]
+    void should_bind_remove_via_join_as_many_across_parents()
     {
         var removal = _affected.Single(_ => _.Block == SemanticAffectedProjectionBlock.JoinRemoval);
         removal.Match.ShouldEqual(SemanticAffectedProjectionMatch.ManyChildrenByKey);
         removal.Property.ShouldEqual(TypeProperty("OrderLine", "lineNumber"));
         removal.EventContract.ShouldEqual(EventId("LineRemoved"));
     }
-    [Fact] void should_report_unverified_root_join_removal_without_throwing() =>
+    [Fact]
+    void should_report_unverified_root_join_removal_without_throwing() =>
         _rootJoinRemoval.Match.ShouldEqual(SemanticAffectedProjectionMatch.Unverified);
-    [Fact] void should_not_warn_about_unexpressed_transition_cardinalities() =>
+    [Fact]
+    void should_not_warn_about_unexpressed_transition_cardinalities() =>
         _result.Diagnostics.Any(_ => _.Code == DiagnosticCodes.DeprecatedProjectionTransitionCardinality).ShouldBeFalse();
 }

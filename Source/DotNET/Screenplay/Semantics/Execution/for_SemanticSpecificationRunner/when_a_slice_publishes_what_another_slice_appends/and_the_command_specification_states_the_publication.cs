@@ -28,6 +28,7 @@ public class and_the_command_specification_states_the_publication : given.a_publ
         Stated,
         StringComparison.Ordinal));
 
-    [Fact] void should_call_the_other_slices_event_unreachable() =>
+    [Fact]
+    void should_call_the_other_slices_event_unreachable() =>
         _syntax.Diagnostics.Select(_ => _.Code).ShouldContain(DiagnosticCodes.UnreachableSpecificationOutcome);
 }

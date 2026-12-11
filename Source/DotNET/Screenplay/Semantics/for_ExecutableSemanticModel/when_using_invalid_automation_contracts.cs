@@ -19,20 +19,26 @@ public class when_using_invalid_automation_contracts : Specification
     [Fact] void should_refuse_an_empty_interval() => Refuses(Trigger(SemanticReactionTriggerKind.Interval, trigger => trigger with { Every = 0 }));
     [Fact] void should_refuse_a_schedule_on_both_a_weekday_and_a_day_of_the_month() => Refuses(Trigger(SemanticReactionTriggerKind.Interval, _ => new(SemanticReactionTriggerKind.Schedule) { At = 0, OnDayOfWeek = 1, OnDayOfMonth = 1 }));
     [Fact] void should_refuse_a_time_of_day_past_midnight() => Refuses(Trigger(SemanticReactionTriggerKind.Interval, _ => new(SemanticReactionTriggerKind.Schedule) { At = 86_400 }));
-    [Fact] void should_refuse_a_clock_reaction_without_an_event_source() =>
+    [Fact]
+    void should_refuse_a_clock_reaction_without_an_event_source() =>
         Refuses(Trigger(SemanticReactionTriggerKind.Interval, trigger => trigger with { Produces = [trigger.Produces.Single() with { Destination = null, DestinationType = null }] }));
-    [Fact] void should_refuse_a_capture_condition_outside_the_template_grammar() =>
+    [Fact]
+    void should_refuse_a_capture_condition_outside_the_template_grammar() =>
         Refuses(Slice("LegacySync", slice => slice with
         {
             Captures = [slice.Captures.Single() with { Appends = [.. slice.Captures.Single().Appends.Select(append => append with { When = new(SemanticCaptureConditionKind.Expression, []) { Expression = "`status ~ 1`" } })] }]
         }));
-    [Fact] void should_refuse_a_specification_with_two_actions() =>
+    [Fact]
+    void should_refuse_a_specification_with_two_actions() =>
         Refuses(Specifications("Automations", specification => specification with { WhenClock = "2026-10-05T10:00:00.0000000Z", GivenClock = "2026-10-05T09:00:00.0000000Z" }));
-    [Fact] void should_refuse_a_clock_that_moves_back() =>
+    [Fact]
+    void should_refuse_a_clock_that_moves_back() =>
         Refuses(Specifications("Automations", specification => specification.WhenClock is null ? specification : specification with { WhenClock = "2026-10-05T06:00:00.0000000Z" }));
-    [Fact] void should_refuse_a_clock_that_is_not_round_trip_utc() =>
+    [Fact]
+    void should_refuse_a_clock_that_is_not_round_trip_utc() =>
         Refuses(Specifications("Automations", specification => specification.GivenClock is null ? specification : specification with { GivenClock = "2026-10-05T09:00:00Z" }));
-    [Fact] void should_refuse_a_capture_record_without_its_key() =>
+    [Fact]
+    void should_refuse_a_capture_record_without_its_key() =>
         Refuses(Specifications("LegacySync", specification => specification with { WhenCapture = specification.WhenCapture! with { Record = new([.. specification.WhenCapture.Record.Fields.Where(field => field.Name != "id")]) } }));
 
     [Fact]

@@ -33,7 +33,8 @@ public class when_refusing_ambiguous_query_references : given.a_model_with_same_
         result.Diagnostics.Single().Message.ShouldEqual($"Specification query '{reference}' is unresolved.");
     }
 
-    [Fact] void should_refuse_qualified_suffixes_that_match_multiple_modules()
+    [Fact]
+    void should_refuse_qualified_suffixes_that_match_multiple_modules()
     {
         var source = WithReference("Views.First.All").Replace("    slice StateView Second", "module Other\n  feature Views\n    slice StateView First", StringComparison.Ordinal);
         var result = Bind(source);

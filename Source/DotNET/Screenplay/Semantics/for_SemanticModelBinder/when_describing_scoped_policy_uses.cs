@@ -29,7 +29,8 @@ public class when_describing_scoped_policy_uses : given.a_semantic_binder
         """);
 
     [Fact] void should_bind_the_scoped_authorization() => _result.Success.ShouldBeTrue();
-    [Fact] void should_publish_one_use_site_per_command_even_with_repeated_nested_references()
+    [Fact]
+    void should_publish_one_use_site_per_command_even_with_repeated_nested_references()
     {
         var descriptors = _result.TypedContextDescriptors.Where(value => value.Role == SemanticImplementationRole.PolicyPredicate).ToArray();
         descriptors.Length.ShouldEqual(4);

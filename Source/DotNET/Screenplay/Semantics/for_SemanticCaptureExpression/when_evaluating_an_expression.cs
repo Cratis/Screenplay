@@ -33,7 +33,8 @@ public class when_evaluating_an_expression : Specification
     [InlineData("``")]
     void should_refuse_what_the_grammar_does_not_hold(string text) => SemanticCaptureExpression.TryParse(text, out _).ShouldBeFalse();
 
-    [Fact] void should_refuse_to_order_text() =>
+    [Fact]
+    void should_refuse_to_order_text() =>
         Catch.Exception(() => SemanticCaptureExpression.Evaluate(Parse("`status > \"a\"`"), field => _fields.GetValueOrDefault(field))).ShouldBeOfExactType<InvalidSemanticContract>();
 
     static SemanticCaptureExpression.Node Parse(string text)

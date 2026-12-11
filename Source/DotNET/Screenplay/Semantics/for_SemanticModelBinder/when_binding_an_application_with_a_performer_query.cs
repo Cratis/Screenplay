@@ -49,7 +49,8 @@ public class when_binding_an_application_with_a_performer_query : given.a_semant
     [Fact] void should_report_no_errors() => _result.Diagnostics.Where(_ => _.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
     [Fact] void should_report_the_performer_query_as_an_opaque_read() => _result.Diagnostics.ShouldContain(_ => _.Severity == DiagnosticSeverity.Information && _.Message.Contains("Query 'CurrentFigures' is performed by code", StringComparison.Ordinal));
     [Fact] void should_still_list_the_performer_as_code_the_model_needs() => _result.ImplementationRequirements.Select(value => value.Role).ShouldContain(SemanticImplementationRole.QueryPerformer);
-    [Fact] void should_keep_the_declarative_specification_executable()
+    [Fact]
+    void should_keep_the_declarative_specification_executable()
     {
         var plan = SemanticExecutionPlan.Compile(_result.Value!.Model).Plan!;
         plan.Specifications.Values.Select(_ => _.Name).ShouldContain("RemovingAnInvoice");

@@ -22,7 +22,8 @@ public class and_owner_and_specification_order_is_preserved : given.a_lifecycle_
 
     void Because() => _results = SemanticLifecycleRunner.RunAll(Model);
 
-    [Fact] void should_preserve_owner_and_specification_order() => _results.Select(result => $"{result.Owner}.{result.Name}").ToArray().ShouldEqual(new[]
+    [Fact]
+    void should_preserve_owner_and_specification_order() => _results.Select(result => $"{result.Owner}.{result.Name}").ToArray().ShouldEqual(new[]
     {
         "Second.AnOverdueInvoiceIsOverdue", "Second.SendingStartsTheCollection",
         "InvoiceLifecycle.SendingStartsTheCollection", "InvoiceLifecycle.AnOverdueInvoiceIsOverdue",

@@ -85,7 +85,8 @@ public sealed partial class SemanticModelBinder
             AddError(Diagnostic.Error(
                 DiagnosticCodes.UnsupportedSemanticSyntax,
                 $"The {description} expression '{expression.GetType().Name}' is not admitted by ESM v1.{hint}",
-                expression.Location) with { Guidance = guidance });
+                expression.Location) with
+            { Guidance = guidance });
             return null;
         }
     }

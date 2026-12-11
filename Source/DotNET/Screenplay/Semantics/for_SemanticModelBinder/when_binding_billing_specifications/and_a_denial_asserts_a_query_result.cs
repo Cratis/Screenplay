@@ -30,7 +30,8 @@ public class and_a_denial_asserts_a_query_result : given.a_semantic_binder
     void Because() => _result = Bind(Source);
 
     [Fact] void should_refuse_binding() => _result.Success.ShouldBeFalse();
-    [Fact] void should_report_the_missing_action_before_the_conflicting_outcome() =>
+    [Fact]
+    void should_report_the_missing_action_before_the_conflicting_outcome() =>
         _result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.Code)
             .ShouldEqual(DiagnosticCodes.InvalidWhenlessSpecification, DiagnosticCodes.InvalidSpecificationDenied);
 }

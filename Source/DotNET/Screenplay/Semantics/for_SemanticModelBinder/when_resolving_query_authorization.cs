@@ -28,7 +28,8 @@ public class when_resolving_query_authorization : given.a_model_with_same_named_
         result.Diagnostics.ShouldBeEmpty();
     }
 
-    [Fact] void should_require_a_caller_for_a_qualified_reference_to_a_later_slice()
+    [Fact]
+    void should_require_a_caller_for_a_qualified_reference_to_a_later_slice()
     {
         var source = Authorized(Source).Replace("then query All\n          result\n            id = \"first\"", "then query Second.All\n          result\n            id = \"first\"", StringComparison.Ordinal)
             .Replace("specification FirstRows\n        given caller\n          authenticated\n", "specification FirstRows\n", StringComparison.Ordinal);
@@ -37,7 +38,8 @@ public class when_resolving_query_authorization : given.a_model_with_same_named_
         result.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.MissingSpecificationCaller);
     }
 
-    [Fact] void should_resolve_local_authorization_independently()
+    [Fact]
+    void should_resolve_local_authorization_independently()
     {
         var source = Authorized(Source).Replace("specification SecondRows\n        given caller\n          authenticated\n", "specification SecondRows\n", StringComparison.Ordinal);
         var result = Bind(source);

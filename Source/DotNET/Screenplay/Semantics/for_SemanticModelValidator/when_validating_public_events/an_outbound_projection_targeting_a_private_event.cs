@@ -15,7 +15,8 @@ public class an_outbound_projection_targeting_a_private_event : given.a_model_to
     }
 
     [Fact] void should_refuse_the_model() => _error.ShouldBeOfExactType<InvalidSemanticContract>();
-    [Fact] void should_say_it_may_target_only_its_own_public_event()
+    [Fact]
+    void should_say_it_may_target_only_its_own_public_event()
     {
         _error.ShouldNotBeNull();
         _error.Message.ShouldContain("may target only its own public event");

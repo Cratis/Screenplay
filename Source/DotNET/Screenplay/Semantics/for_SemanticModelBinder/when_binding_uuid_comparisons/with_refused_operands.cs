@@ -87,7 +87,8 @@ public class with_refused_operands : given.a_uuid_comparison
 
     [Fact] void should_examine_every_refused_position() => _results.Count.ShouldEqual(68);
     [Fact] void should_refuse_them_all() => Assert.True(_results.TrueForAll(result => !result.Success), string.Join('\n', _results.Where(result => result.Success).Select(_ => "bound")));
-    [Fact] void should_report_only_the_admission_diagnostic() => Assert.True(
+    [Fact]
+    void should_report_only_the_admission_diagnostic() => Assert.True(
         _results.TrueForAll(result => result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax) && result.Diagnostics.All(diagnostic => diagnostic.Code != DiagnosticCodes.InvalidSemanticBinding)),
         string.Join('\n', _results.SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.ToString())));
 }

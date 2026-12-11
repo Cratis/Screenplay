@@ -44,7 +44,8 @@ public class when_serializing_a_reducer : Specification
     }
 
     [Fact] void should_use_schema_v3_only_for_bodied_reducers() => _schemaVersion.ShouldEqual(3);
-    [Fact] void should_pin_the_complete_reducer_shape()
+    [Fact]
+    void should_pin_the_complete_reducer_shape()
     {
         var reducer = _model.Application.Modules.Single().Features.Single().Slices.Single().Reducers.Single();
         var expected = $"{{\"name\":\"BalanceReducer\",\"readModel\":\"{reducer.ReadModel}\",\"key\":\"eventSourceId\",\"initialState\":null,\"result\":\"stateOrDelete\",\"transitions\":[{{\"eventContract\":\"{reducer.Transitions.Single().EventContract}\",\"requirementId\":\"{_requirement.RequirementId}\"}}]}}";

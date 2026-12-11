@@ -10,7 +10,8 @@ public class when_checking_failed_rules : given.rule_examples
     void Because() => _results = [.. Examples.Select(example => SemanticValidationRules.Check(example.Rule, example.Failed))];
 
     [Fact] void should_fail_every_rule() => _results.ShouldEachConformTo(check => check.Status == SemanticRuleStatus.Failed);
-    [Fact] void should_describe_each_failure() => _results.Select(check => check.Message).ShouldEqual([
+    [Fact]
+    void should_describe_each_failure() => _results.Select(check => check.Message).ShouldEqual([
         "A required value is empty.",
         "A value must be at most 2.",
         "A value must be at least 2.",

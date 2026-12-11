@@ -22,14 +22,16 @@ public class when_round_tripping_the_v36_golden : Specification
     [Fact] void should_round_trip_strictly() => SemanticModelSerializer.Serialize(SemanticModelSerializer.Deserialize(_bytes)).ShouldEqual(_bytes);
     [Fact] void should_select_v36() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V36);
     [Fact] void should_leave_earlier_readers_unextended() => EsmSchemaV34Support.Supports(LanguageVersion.V36, SemanticVersion.V36).ShouldBeFalse();
-    [Fact] void should_write_the_state_machines_and_workflows()
+    [Fact]
+    void should_write_the_state_machines_and_workflows()
     {
         var text = Encoding.UTF8.GetString(_bytes);
         text.ShouldContain("\"stateMachines\":[");
         text.ShouldContain("\"workflows\":[");
     }
 
-    [Fact] void should_write_every_node_kind()
+    [Fact]
+    void should_write_every_node_kind()
     {
         var text = Encoding.UTF8.GetString(_bytes);
         foreach (var kind in new[] { "trigger", "action", "decision", "wait", "approval", "forEach", "join" }) text.ShouldContain($"\"kind\":\"{kind}\"");

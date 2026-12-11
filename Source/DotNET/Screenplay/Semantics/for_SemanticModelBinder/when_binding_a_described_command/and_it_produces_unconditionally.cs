@@ -34,7 +34,8 @@ public class and_it_produces_unconditionally : given.a_semantic_binder
     [Fact] void should_not_claim_a_body() => (_requirement.File, _requirement.Language, _requirement.BodySpan).ShouldEqual((null, null, null));
     [Fact] void should_not_claim_content() => _requirement.ContentHash.ShouldEqual(string.Empty);
     [Fact] void should_emit_the_command_context() => _result.TypedContextDescriptors.Single().RequirementId.ShouldEqual(_requirement.RequirementId);
-    [Fact] void should_match_the_authoring_inventory()
+    [Fact]
+    void should_match_the_authoring_inventory()
     {
         var workspace = ScreenplayWorkspace.Create("Projects", [WorkspaceDocument.Create("application-document", PortablePlayPath.Parse("application.play"), Encoding.UTF8.GetBytes(Source))], SemanticIdentityCatalog.Empty(_applicationIdentity));
         WorkspaceImplementationInventory.Create(workspace).Entries.Single().RequirementId.ShouldEqual(_requirement.RequirementId);

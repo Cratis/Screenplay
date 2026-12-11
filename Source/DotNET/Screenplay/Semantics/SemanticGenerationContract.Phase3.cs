@@ -17,7 +17,9 @@ internal static partial class SemanticGenerationContract
         if (generation?.Kind == "random") return new GenerationIntegerRange(generation.Minimum!.Value, generation.Maximum!.Value).Count;
         var source = generation is null ? null : new Syntax.GenerationSyntax(generation.Kind, Diagnostics.SourceLocation.Start)
         {
-            Size = generation.Size, Alphabet = generation.Alphabet, Count = generation.Count
+            Size = generation.Size,
+            Alphabet = generation.Alphabet,
+            Count = generation.Count
         };
 
         return GenerationEntropy.ExactSupportCount(source, utcYear);

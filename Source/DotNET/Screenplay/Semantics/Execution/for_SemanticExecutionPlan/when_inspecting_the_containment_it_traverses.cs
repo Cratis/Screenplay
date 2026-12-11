@@ -41,10 +41,12 @@ public class when_inspecting_the_containment_it_traverses : Specification
             .Select(property => property.Name)];
     }
 
-    [Fact] void should_only_contain_the_levels_the_plan_walks() =>
+    [Fact]
+    void should_only_contain_the_levels_the_plan_walks() =>
         _containment.ShouldContainOnly(["SemanticApplication.Modules", "SemanticModule.Features", "SemanticFeature.Features", "SemanticFeature.Slices"]);
 
-    [Fact] void should_traverse_specifications_with_or_without_a_command() =>
+    [Fact]
+    void should_traverse_specifications_with_or_without_a_command() =>
         new NullabilityInfoContext().Create(typeof(SemanticSpecification).GetProperty(nameof(SemanticSpecification.When))!).ReadState
             .ShouldEqual(NullabilityState.Nullable);
 
@@ -52,13 +54,16 @@ public class when_inspecting_the_containment_it_traverses : Specification
     // the commands and queries they reference are indexed through their slices. Availability gates and provided values (ESM v53)
     // are decided by the host before a request reaches the plan; specifications always run with everything available, so the
     // reference evaluator treats every gate as available and never reads them.
-    [Fact] void should_only_carry_the_slice_members_the_plan_indexes() =>
+    [Fact]
+    void should_only_carry_the_slice_members_the_plan_indexes() =>
         _sliceMembers.ShouldContainOnly(["Events", "Commands", "ReadModels", "Projections", "Queries", "Specifications", "Constraints", "Available", "Provides", "Reducers", "Reactions", "Captures", "Screens", "Adoptions"]);
 
-    [Fact] void should_only_nest_the_projection_levels_the_executor_walks() =>
+    [Fact]
+    void should_only_nest_the_projection_levels_the_executor_walks() =>
         _projectionContainment.ShouldContainOnly(["SemanticProjection.Scope", "SemanticProjectionScope.Children", "SemanticProjectionScope.Nested", "SemanticProjectionChildren.Scope", "SemanticProjectionNested.Scope"]);
 
-    [Fact] void should_only_carry_the_scope_members_the_executor_handles() =>
+    [Fact]
+    void should_only_carry_the_scope_members_the_executor_handles() =>
         _scopeMembers.ShouldContainOnly(["From", "Joins", "Children", "Nested", "Every", "Removals", "JoinRemovals"]);
 
     static Type ElementType(Type type) =>

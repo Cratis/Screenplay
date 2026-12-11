@@ -32,8 +32,17 @@ public class when_validating_enum_member_numbers : Specification
     [Fact] void should_refuse_v12_without_numbered_members() => Refuse(_enum with { Numbers = null });
 
     [Theory]
-    [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)]
-    [InlineData(7)] [InlineData(8)] [InlineData(9)] [InlineData(10)] [InlineData(11)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
+    [InlineData(11)]
     void should_refuse_numbers_in_every_older_contract(uint version)
     {
         Catch.Exception(() => ExecutableSemanticModel.Create(new(version, 0), new(version, 0), Application(_enum))).ShouldBeOfExactType<InvalidSemanticContract>();
@@ -45,9 +54,16 @@ public class when_validating_enum_member_numbers : Specification
     }
 
     [Theory]
-    [InlineData("[2147483648,4]")] [InlineData("[-2147483649,4]")]
-    [InlineData("[1.5,4]")] [InlineData("[\"1\",4]")] [InlineData("[null,4]")]
-    [InlineData("null")] [InlineData("[4]")] [InlineData("[4,4]")] [InlineData("[0,1]")] [InlineData("[]")]
+    [InlineData("[2147483648,4]")]
+    [InlineData("[-2147483649,4]")]
+    [InlineData("[1.5,4]")]
+    [InlineData("[\"1\",4]")]
+    [InlineData("[null,4]")]
+    [InlineData("null")]
+    [InlineData("[4]")]
+    [InlineData("[4,4]")]
+    [InlineData("[0,1]")]
+    [InlineData("[]")]
     void should_refuse_invalid_json_numbers(string numbers)
     {
         var json = Json().Replace("\"numbers\":[-1,4]", $"\"numbers\":{numbers}", StringComparison.Ordinal);

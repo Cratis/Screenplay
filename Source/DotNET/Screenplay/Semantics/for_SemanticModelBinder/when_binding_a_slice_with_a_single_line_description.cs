@@ -30,9 +30,11 @@ public class when_binding_a_slice_with_a_single_line_description : given.a_seman
     [Fact] void should_map_exactly_one_description_entry_for_the_slice() => _result.Value!.SourceMap.Entries.Count(entry => entry.SemanticId == SliceId && entry.Role == SemanticSourceMapRole.Description).ShouldEqual(1);
     [Fact] void should_give_the_declaration_entry_a_zero_length_span() => _result.Value!.SourceMap.Entries.Single(entry => entry.SemanticId == SliceId && entry.Role == SemanticSourceMapRole.Declaration).Span.Length.ShouldEqual(0);
     [Fact] void should_give_the_description_entry_a_non_zero_span() => _result.Value!.SourceMap.Entries.Single(entry => entry.SemanticId == SliceId && entry.Role == SemanticSourceMapRole.Description).Span.Length.ShouldEqual(Description.Length);
-    [Fact] void should_decode_the_description_span_to_the_exact_text() =>
+    [Fact]
+    void should_decode_the_description_span_to_the_exact_text() =>
         DescriptionText(_result).ShouldEqual(Description);
-    [Fact] void should_be_deterministic_across_binds() => _result.Value!.SourceMap.Entries
+    [Fact]
+    void should_be_deterministic_across_binds() => _result.Value!.SourceMap.Entries
         .Select(entry => (entry.SemanticId, entry.Span, entry.Role, entry.Origin))
         .SequenceEqual(_repeat.Value!.SourceMap.Entries.Select(entry => (entry.SemanticId, entry.Span, entry.Role, entry.Origin)))
         .ShouldBeTrue();

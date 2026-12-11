@@ -27,7 +27,8 @@ public class when_registering_performed_queries_with_mixed_admission : given.a_s
         """);
 
     [Fact] void should_refuse_to_publish_a_model() => _result.Value.ShouldBeNull();
-    [Fact] void should_report_the_admitted_query_before_refusing_the_next() => _result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
+    [Fact]
+    void should_report_the_admitted_query_before_refusing_the_next() => _result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
         DiagnosticCodes.ReportOnlySemanticSyntax,
         DiagnosticCodes.ContextSourcedPerformedQueryArgument);
     [Fact] void should_keep_only_the_admitted_query_requirement() => _result.ImplementationRequirements.Single().Role.ShouldEqual(SemanticImplementationRole.QueryPerformer);

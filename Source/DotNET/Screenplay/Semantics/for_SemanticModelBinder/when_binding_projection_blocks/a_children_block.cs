@@ -32,9 +32,11 @@ public class a_children_block : given.a_projection_block_binder
     [Fact] void should_bind() => _result.Success.ShouldBeTrue();
     [Fact] void should_bind_the_collection_property() => _children.Property.ShouldEqual(ReadModelProperty("OrderView", "lines"));
     [Fact] void should_identify_children_by_the_element_property() => _children.IdentifiedBy.ShouldEqual(TypeProperty("OrderLine", "lineNumber"));
-    [Fact] void should_key_the_child_on_the_event_property() =>
+    [Fact]
+    void should_key_the_child_on_the_event_property() =>
         ((SemanticProjectionEventProperty)((SemanticProjectionValueKey)_children.Scope.From[0].Key).Value).Path.Single().ShouldEqual(EventProperty("LineAdded", "lineNumber"));
-    [Fact] void should_bind_the_declared_parent_key() =>
+    [Fact]
+    void should_bind_the_declared_parent_key() =>
         ((SemanticProjectionEventProperty)((SemanticProjectionValueKey)_children.Scope.From[0].ParentKey!).Value).Path.Single().ShouldEqual(EventProperty("LineAdded", "orderId"));
     [Fact] void should_default_an_absent_parent_key_to_the_event_source() => _children.Scope.From[1].ParentKey.ShouldEqual(SemanticProjectionKey.EventSourceIdentity);
     [Fact] void should_remove_one_child() => _children.Scope.Removals.Single().EventContract.ShouldEqual(EventId("LineRemoved"));

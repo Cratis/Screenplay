@@ -44,10 +44,13 @@ public class when_appending_an_event_and_comparing_properties : given.a_bound_re
         _exact = Run(appended with { ThenReadModels = [subset with { Exactly = true }] });
         _assertedEvent = Run(appended with { ThenEvents = [fact], ThenEventsInAnyOrder = true });
         _extraEvent = Run(appended with { ThenEvents = [fact, fact] });
-        _exactQuery = Run(appended with { ThenQueries = [original.ThenQueries.Single() with
+        _exactQuery = Run(appended with
+        {
+            ThenQueries = [original.ThenQueries.Single() with
         {
             Results = [subset], Exactly = true
-        }] });
+        }]
+        });
     }
 
     [Fact] void should_project_appended_event_without_a_command() => _subset.Passed.ShouldBeTrue();

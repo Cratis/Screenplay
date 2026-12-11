@@ -146,7 +146,8 @@ internal static partial class SemanticModelValidator
                     {
                         case SemanticWorkflowTriggerKind.Event when _events.ContainsKey(node.Event): break;
                         case SemanticWorkflowTriggerKind.StateEntered when node.StateMachine is not null && node.State is not null &&
-                            application.StateMachines.FirstOrDefault(machine => machine.Name == node.StateMachine) is { } machine && machine.States.Any(state => state.Name == node.State): break;
+                            application.StateMachines.FirstOrDefault(machine => machine.Name == node.StateMachine) is { } machine && machine.States.Any(state => state.Name == node.State):
+                            break;
                         case SemanticWorkflowTriggerKind.Schedule when node.Every is > 0 || node.At is not null: break;
                         case SemanticWorkflowTriggerKind.Manual: break;
                         default: throw new InvalidSemanticContract($"The trigger {where} is malformed or names something unknown.");
