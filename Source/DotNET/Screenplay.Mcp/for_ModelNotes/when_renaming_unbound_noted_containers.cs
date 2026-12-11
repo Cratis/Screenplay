@@ -20,8 +20,12 @@ public class when_renaming_unbound_noted_containers : given.an_unbound_persisted
         var entry = Index.Entries.First(entry => entry.Address?.Equals(assignment.Address) == true);
         var renamed = Result(Workspaces.Rename(Arguments(new
         {
-            expectedRevision = Opened.GetProperty("revision").GetString(), expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString(),
-            target = McpAstHandles.Describe(entry.Handle), expectedName = assignment.Address.Name, newName = "Renamed", formatting = "CanonicalizeTouchedDocuments"
+            expectedRevision = Opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString(),
+            target = McpAstHandles.Describe(entry.Handle),
+            expectedName = assignment.Address.Name,
+            newName = "Renamed",
+            formatting = "CanonicalizeTouchedDocuments"
         })));
         Assert.True(renamed.GetProperty("success").GetBoolean(), renamed.GetRawText());
         renamed.GetProperty("orphanedNotes").GetArrayLength().ShouldEqual(0);

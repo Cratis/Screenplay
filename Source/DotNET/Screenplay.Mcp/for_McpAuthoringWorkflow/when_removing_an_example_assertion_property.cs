@@ -44,7 +44,10 @@ public class when_removing_an_example_assertion_property : given.an_authoring_co
         {
             expectedRevision = revision,
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            action = "remove", target, expectedName = "name", eventNeverPersisted = true,
+            action = "remove",
+            target,
+            expectedName = "name",
+            eventNeverPersisted = true,
             formatting = "CanonicalizeTouchedDocuments"
         });
         _review = Result("read-proposal", new { proposalId = _proposal.GetProperty("proposalId").GetString(), view = "semantic-diff" });

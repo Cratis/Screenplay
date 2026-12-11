@@ -27,7 +27,9 @@ public class when_proposing_an_ambiguous_reference_move : given.an_authoring_con
         {
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            formatting = "PreserveExactSource", validation = "Authoring", referencePolicy = "Safe",
+            formatting = "PreserveExactSource",
+            validation = "Authoring",
+            referencePolicy = "Safe",
             documents = new[] { new { operation = "replace-document", documentId = _documentId, source = Left.Replace("    depends on Helper\n", string.Empty, StringComparison.Ordinal) + Right + "    depends on Helper\n" } }
         }).GetProperty("result");
         _isError = response.GetProperty("isError").GetBoolean();

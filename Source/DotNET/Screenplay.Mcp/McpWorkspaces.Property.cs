@@ -70,26 +70,26 @@ internal sealed partial class McpWorkspaces
     static object DescribePropertyCandidate(WorkspacePropertyCandidate candidate) => new { address = McpSemanticAddresses.Describe(candidate.Address), candidate.Kind, candidate.Role, candidate.Location };
 
     WorkspacePropertyRequest ReadPropertyRequest(JsonElement arguments, McpPropertyOptions options) => new()
-        {
-            ExpectedRevision = WorkspaceRevision.Parse(McpJson.RequiredString(arguments, "expectedRevision")),
-            ExpectedCatalogRevision = CatalogRevision.Parse(McpJson.RequiredString(arguments, "expectedCatalogRevision")),
-            Action = options.Action,
-            Target = arguments.TryGetProperty("target", out var target) ? McpAstHandles.Read(target) : null,
-            ExpectedName = arguments.TryGetProperty("expectedName", out _) ? McpJson.RequiredString(arguments, "expectedName") : null,
-            Owner = arguments.TryGetProperty("owner", out var owner) ? McpAstHandles.Read(owner) : null,
-            ExpectedOwnerName = arguments.TryGetProperty("expectedOwnerName", out _) ? McpJson.RequiredString(arguments, "expectedOwnerName") : null,
-            Name = arguments.TryGetProperty("name", out _) ? McpJson.RequiredString(arguments, "name") : null,
-            Type = arguments.TryGetProperty("type", out _) ? McpJson.RequiredString(arguments, "type") : null,
-            Optional = McpJson.Boolean(arguments, "optional"),
-            Hops = PropertyHops(arguments),
-            FixtureValue = arguments.TryGetProperty("fixtureValue", out _) ? McpJson.RequiredString(arguments, "fixtureValue") : null,
-            NewName = options.NewName(arguments),
-            AlsoRename = PropertySelections(arguments, "alsoRename"),
-            AlsoRemove = PropertySelections(arguments, "alsoRemove"),
-            NewGeneration = options.NewGeneration,
-            EventNeverPersisted = options.NeverPersisted,
-            ReleaseBaseline = _planningBaseline?.Read,
-            Formatting = McpJson.Enumeration(arguments, "formatting", WorkspaceAuthoringFormatting.PreserveTrivia),
-            Validation = McpJson.Enumeration(arguments, "validation", WorkspaceAuthoringValidation.Authoring)
-        };
+    {
+        ExpectedRevision = WorkspaceRevision.Parse(McpJson.RequiredString(arguments, "expectedRevision")),
+        ExpectedCatalogRevision = CatalogRevision.Parse(McpJson.RequiredString(arguments, "expectedCatalogRevision")),
+        Action = options.Action,
+        Target = arguments.TryGetProperty("target", out var target) ? McpAstHandles.Read(target) : null,
+        ExpectedName = arguments.TryGetProperty("expectedName", out _) ? McpJson.RequiredString(arguments, "expectedName") : null,
+        Owner = arguments.TryGetProperty("owner", out var owner) ? McpAstHandles.Read(owner) : null,
+        ExpectedOwnerName = arguments.TryGetProperty("expectedOwnerName", out _) ? McpJson.RequiredString(arguments, "expectedOwnerName") : null,
+        Name = arguments.TryGetProperty("name", out _) ? McpJson.RequiredString(arguments, "name") : null,
+        Type = arguments.TryGetProperty("type", out _) ? McpJson.RequiredString(arguments, "type") : null,
+        Optional = McpJson.Boolean(arguments, "optional"),
+        Hops = PropertyHops(arguments),
+        FixtureValue = arguments.TryGetProperty("fixtureValue", out _) ? McpJson.RequiredString(arguments, "fixtureValue") : null,
+        NewName = options.NewName(arguments),
+        AlsoRename = PropertySelections(arguments, "alsoRename"),
+        AlsoRemove = PropertySelections(arguments, "alsoRemove"),
+        NewGeneration = options.NewGeneration,
+        EventNeverPersisted = options.NeverPersisted,
+        ReleaseBaseline = _planningBaseline?.Read,
+        Formatting = McpJson.Enumeration(arguments, "formatting", WorkspaceAuthoringFormatting.PreserveTrivia),
+        Validation = McpJson.Enumeration(arguments, "validation", WorkspaceAuthoringValidation.Authoring)
+    };
 }

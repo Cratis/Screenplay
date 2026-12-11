@@ -19,8 +19,12 @@ public class when_readding_retired_unbound_containers : given.an_unbound_persist
         {
             var rename = Result(Workspaces.Rename(Arguments(new
             {
-                expectedRevision = Opened.GetProperty("revision").GetString(), expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString(),
-                target = McpAstHandles.Describe(Index.Entries.Single(entry => entry.Address?.Kind == SemanticKind.Slice).Handle), expectedName = "PlaceOrder", newName = "Renamed", formatting = "CanonicalizeTouchedDocuments"
+                expectedRevision = Opened.GetProperty("revision").GetString(),
+                expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString(),
+                target = McpAstHandles.Describe(Index.Entries.Single(entry => entry.Address?.Kind == SemanticKind.Slice).Handle),
+                expectedName = "PlaceOrder",
+                newName = "Renamed",
+                formatting = "CanonicalizeTouchedDocuments"
             })));
             Assert.True(rename.GetProperty("success").GetBoolean(), rename.GetRawText());
             Apply(rename);

@@ -29,8 +29,17 @@ public class when_proposing_a_property_add : given.an_authoring_connection
         var before = File.ReadAllBytes(Path.Combine(RootPath, "application.play"));
         _proposal = Result("propose-property", new
         {
-            expectedRevision = revision, expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(), action = "add", owner, expectedOwnerName = "RegisterProject", name = "priority", type = "String",
-            hops = new object[] { new { at = @event, name = "priority" }, new { at = production, value = "priority" } }, eventNeverPersisted = true, formatting = "CanonicalizeTouchedDocuments", validation = "Executable"
+            expectedRevision = revision,
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            action = "add",
+            owner,
+            expectedOwnerName = "RegisterProject",
+            name = "priority",
+            type = "String",
+            hops = new object[] { new { at = @event, name = "priority" }, new { at = production, value = "priority" } },
+            eventNeverPersisted = true,
+            formatting = "CanonicalizeTouchedDocuments",
+            validation = "Executable"
         });
         _candidate = Candidate(_proposal);
         var id = _proposal.GetProperty("proposalId").GetString();

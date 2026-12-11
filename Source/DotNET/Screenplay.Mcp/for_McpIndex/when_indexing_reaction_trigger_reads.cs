@@ -18,9 +18,11 @@ public class when_indexing_reaction_trigger_reads : Specification
                   reads OrderStatus
         """)]).Index;
 
-    [Fact] void should_index_the_view_as_an_explicit_read_reference() =>
+    [Fact]
+    void should_index_the_view_as_an_explicit_read_reference() =>
         _index.References.Count(reference => reference.Role == "reads" && reference.Name == "OrderStatus").ShouldEqual(1);
 
-    [Fact] void should_resolve_the_read_to_the_declared_view() =>
+    [Fact]
+    void should_resolve_the_read_to_the_declared_view() =>
         _index.Resolve(_index.References.Single(reference => reference.Role == "reads")).Single().Kind.ShouldEqual("ReadModel");
 }

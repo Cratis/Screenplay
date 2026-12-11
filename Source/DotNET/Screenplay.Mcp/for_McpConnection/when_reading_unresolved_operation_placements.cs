@@ -21,7 +21,8 @@ public class when_reading_unresolved_operation_placements : given.a_connection
         _details = Call("read-workspace", new { expectedRevision = revision, view = "operation-intent-details", authoringKey = "unknown" }).GetProperty("result");
     }
 
-    [Fact] void should_disclose_unresolved_placement_without_inventing_an_owner()
+    [Fact]
+    void should_disclose_unresolved_placement_without_inventing_an_owner()
     {
         _inventory.GetProperty("unresolvedPlacementCount").GetInt32().ShouldEqual(1);
         var item = _inventory.GetProperty("page").GetProperty("items")[0];
@@ -29,7 +30,8 @@ public class when_reading_unresolved_operation_placements : given.a_connection
         item.TryGetProperty("authoringKey", out _).ShouldBeFalse();
         item.TryGetProperty("semanticId", out _).ShouldBeFalse();
     }
-    [Fact] void should_return_a_typed_conflict_instead_of_an_internal_selection_exception()
+    [Fact]
+    void should_return_a_typed_conflict_instead_of_an_internal_selection_exception()
     {
         _details.GetProperty("isError").GetBoolean().ShouldBeTrue();
         _details.GetProperty("content")[0].GetProperty("text").GetString()!.ShouldContain("UnresolvedPlacement:");

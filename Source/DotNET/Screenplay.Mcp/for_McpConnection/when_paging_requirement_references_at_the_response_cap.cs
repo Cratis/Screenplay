@@ -25,7 +25,8 @@ public class when_paging_requirement_references_at_the_response_cap : given.a_co
         _page = Call("read-workspace", new { expectedRevision = revision, view = "implementation-requirements", limit = 200 }).GetProperty("result").GetProperty("structuredContent");
     }
 
-    [Fact] void should_return_all_references_under_the_response_cap()
+    [Fact]
+    void should_return_all_references_under_the_response_cap()
     {
         _page.GetProperty("page").GetProperty("items").GetArrayLength().ShouldEqual(200);
         Encoding.UTF8.GetByteCount(_page.GetRawText()).ShouldBeLessThan(McpJson.MaximumStructuredResponseBytes);

@@ -59,9 +59,12 @@ public class an_export : for_McpConnection.given.a_connection
             if (page.GetProperty("nextOffset").ValueKind == JsonValueKind.Null) break;
             page = Content("read-workspace", new
             {
-                expectedRevision = revision, view = "executable-model",
-                offset = page.GetProperty("nextOffset").GetInt32(), limit = 17,
-                expectedModelRevision = modelRevision, expectedAttachmentManifestRevision = manifestRevision
+                expectedRevision = revision,
+                view = "executable-model",
+                offset = page.GetProperty("nextOffset").GetInt32(),
+                limit = 17,
+                expectedModelRevision = modelRevision,
+                expectedAttachmentManifestRevision = manifestRevision
             }).GetProperty("page");
         }
 

@@ -25,7 +25,8 @@ public class when_reading_handler_intents : given.a_connection
 
     [Fact] void should_disclose_handler_only_coverage() => _page.GetProperty("coverage").GetString().ShouldEqual("CommandHandler");
     [Fact] void should_expose_pending_intent_without_esm() => _page.GetProperty("page").GetProperty("items")[0].GetProperty("state").GetString().ShouldEqual("pending");
-    [Fact] void should_expose_an_authoring_handle()
+    [Fact]
+    void should_expose_an_authoring_handle()
     {
         var handle = _page.GetProperty("page").GetProperty("items")[0].GetProperty("handle");
         handle.GetProperty("revision").GetString().ShouldNotBeEmpty();

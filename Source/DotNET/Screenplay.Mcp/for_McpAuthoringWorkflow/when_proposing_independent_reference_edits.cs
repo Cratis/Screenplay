@@ -54,7 +54,9 @@ public class when_proposing_independent_reference_edits : given.an_authoring_con
         {
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            formatting = "PreserveExactSource", validation = "Authoring", referencePolicy = "Safe",
+            formatting = "PreserveExactSource",
+            validation = "Authoring",
+            referencePolicy = "Safe",
             documents = new[] { new { operation = "replace-document", documentId = document.GetProperty("documentId").GetString(), source = changed } }
         });
     }

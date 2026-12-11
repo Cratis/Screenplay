@@ -17,8 +17,11 @@ public class when_renaming_a_noted_slice : given.a_notes_workspace
         var target = WorkspaceSyntaxIndex.Create(Original).Entries.Single(entry => entry.Address?.Kind == SemanticKind.Slice);
         _proposal = Result(Workspaces.Rename(Arguments(new
         {
-            expectedRevision = Original.Revision.ToString(), expectedCatalogRevision = Original.IdentityCatalog.Revision.ToString(),
-            target = McpAstHandles.Describe(target.Handle), expectedName = "RegisterProject", newName = "StartProject"
+            expectedRevision = Original.Revision.ToString(),
+            expectedCatalogRevision = Original.IdentityCatalog.Revision.ToString(),
+            target = McpAstHandles.Describe(target.Handle),
+            expectedName = "RegisterProject",
+            newName = "StartProject"
         })));
         _ = Apply(_proposal);
         var after = McpState.Deserialize(Files.Read(McpState.FileName)!).Open(Root);

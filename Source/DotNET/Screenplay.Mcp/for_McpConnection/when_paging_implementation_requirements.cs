@@ -30,7 +30,8 @@ public class when_paging_implementation_requirements : given.a_connection
     [Fact] void should_list_the_handler_role() => _first.GetProperty("items")[0].GetProperty("role").GetString().ShouldEqual("CommandHandler");
     [Fact] void should_list_the_authored_file() => _first.GetProperty("items")[0].GetProperty("file").GetString().ShouldEqual("Handlers/RegisterProject.cs");
     [Fact] void should_name_the_stable_requirement() => _first.GetProperty("items")[0].GetProperty("requirementId").GetString()!.Length.ShouldEqual(64);
-    [Fact] void should_reference_the_handler_context_without_embedding_members()
+    [Fact]
+    void should_reference_the_handler_context_without_embedding_members()
     {
         var reference = _first.GetProperty("items")[0].GetProperty("typedContext");
         reference.GetProperty("count").GetInt32().ShouldEqual(1);
@@ -43,14 +44,16 @@ public class when_paging_implementation_requirements : given.a_connection
     [Fact] void should_not_claim_to_have_hashed_the_file() => _first.GetProperty("items")[0].GetProperty("contentHash").GetString().ShouldBeEmpty();
     [Fact] void should_report_unresolved_file_content() => _first.GetProperty("items")[0].GetProperty("attachmentResolution").GetString().ShouldEqual("UnresolvedFile");
     [Fact] void should_page_the_validation_role() => _second.GetProperty("items")[0].GetProperty("role").GetString().ShouldEqual("CommandValidation");
-    [Fact] void should_map_the_inline_body_in_the_second_page()
+    [Fact]
+    void should_map_the_inline_body_in_the_second_page()
     {
         var item = _second.GetProperty("items")[0];
         item.GetProperty("bodyLines")[0].GetProperty("line").GetInt32().ShouldEqual(14);
         item.GetProperty("bodyLines")[0].GetProperty("column").GetInt32().ShouldEqual(11);
         item.GetProperty("bodySpan").GetProperty("startLine").GetInt32().ShouldEqual(14);
     }
-    [Fact] void should_encode_only_consecutive_lines_with_the_same_column_in_one_run()
+    [Fact]
+    void should_encode_only_consecutive_lines_with_the_same_column_in_one_run()
     {
         var lines = _second.GetProperty("items")[0].GetProperty("bodyLines");
         lines.GetArrayLength().ShouldEqual(3);

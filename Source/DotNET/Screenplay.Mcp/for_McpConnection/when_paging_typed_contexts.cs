@@ -22,7 +22,8 @@ public class when_paging_typed_contexts : given.a_connection
 
     [Fact] void should_expose_handler_on_failed_compilation() => _first.GetProperty("page").GetProperty("items")[0].GetProperty("role").GetString().ShouldEqual("CommandHandler");
     [Fact] void should_expose_the_command_properties() => _first.GetProperty("page").GetProperty("items")[0].GetProperty("members")[0].GetProperty("type").GetProperty("properties").GetArrayLength().ShouldEqual(2);
-    [Fact] void should_expose_portable_property_type_and_source_identity()
+    [Fact]
+    void should_expose_portable_property_type_and_source_identity()
     {
         var item = _first.GetProperty("page").GetProperty("items")[0];
         var property = item.GetProperty("members")[0].GetProperty("type").GetProperty("properties")[0];

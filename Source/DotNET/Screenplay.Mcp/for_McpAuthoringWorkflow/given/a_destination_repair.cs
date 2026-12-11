@@ -65,8 +65,10 @@ public class a_destination_repair : an_authoring_connection
 
         return new JsonObject
         {
-            ["expectedRevision"] = Revision, ["expectedCatalogRevision"] = Catalog,
-            ["diagnosticCode"] = "PLAY0470", ["subject"] = JsonNode.Parse(rows[0].GetProperty("command").GetRawText()),
+            ["expectedRevision"] = Revision,
+            ["expectedCatalogRevision"] = Catalog,
+            ["diagnosticCode"] = "PLAY0470",
+            ["subject"] = JsonNode.Parse(rows[0].GetProperty("command").GetRawText()),
             ["formatting"] = "CanonicalizeTouchedDocuments",
             ["destinationIntent"] = new JsonObject { ["version"] = 1, ["productions"] = productions }
         };
@@ -92,8 +94,10 @@ public class a_destination_repair : an_authoring_connection
         var intent = McpDestinationIntent.Read(Arguments(DestinationRequest()).GetProperty("destinationIntent"));
         var result = WorkspaceProductionDestinationRepairs.Propose(workspace, rows[0].Command, intent, new()
         {
-            ExpectedRevision = workspace.Revision, ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
-            Validation = WorkspaceAuthoringValidation.Executable, Formatting = WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments,
+            ExpectedRevision = workspace.Revision,
+            ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
+            Validation = WorkspaceAuthoringValidation.Executable,
+            Formatting = WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments,
             AttachmentLoader = documents => McpAttachmentContents.Load(Root, documents)
         });
         result.Accepted.ShouldBeTrue();

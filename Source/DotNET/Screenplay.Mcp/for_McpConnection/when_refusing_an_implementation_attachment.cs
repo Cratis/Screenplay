@@ -36,7 +36,8 @@ public class when_refusing_an_implementation_attachment : given.a_connection
         _sourceMap.GetProperty("executableDiagnosticsCount").GetInt32().ShouldEqual(_diagnostics.GetProperty("page").GetProperty("totalCount").GetInt32());
         _sourceMap.GetProperty("executableDiagnosticsView").GetString().ShouldEqual("executable-diagnostics");
     }
-    [Fact] void should_keep_the_requirement_unresolved_and_unhashed()
+    [Fact]
+    void should_keep_the_requirement_unresolved_and_unhashed()
     {
         var requirement = _requirements.GetProperty("page").GetProperty("items")[0];
         requirement.GetProperty("attachmentResolution").GetString().ShouldEqual("UnresolvedFile");
