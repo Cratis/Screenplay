@@ -20,7 +20,7 @@ public class when_printing_a_regular_expression_operand : given.a_printer
 
     const string Expected = @"^INV-\d{6}$";
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

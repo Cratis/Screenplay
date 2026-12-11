@@ -143,7 +143,7 @@ public sealed partial class SemanticModelBinder
             }
 
             var itemContext = context with { RouteLiteral = false };
-            var items = CollectCompleteValues<ExpressionSyntax, SemanticValue>(list.Items, item =>
+            var items = CollectCompleteValues(list.Items, item =>
                 BindConcreteValue(item, target with { IsCollection = false, IsOptional = false }, itemContext));
             return items is null ? null : SemanticValue.Array(items.ToImmutable());
         }
@@ -215,7 +215,7 @@ public sealed partial class SemanticModelBinder
             var declared = declaration.Properties.GroupBy(property => property.Name, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.Count() == 1 ? group.Single() : null, StringComparer.Ordinal);
             var members = new StructuredMemberBindings(declaration, declared, assigned);
-            var properties = CollectCompleteValues<ObjectMemberSyntax, SemanticPropertyValue>(expression.Members, member => BindStructuredMember(member, members, context));
+            var properties = CollectCompleteValues(expression.Members, member => BindStructuredMember(member, members, context));
             var complete = ValidateStructuredMembers(expression, members, context);
             return complete && properties is not null ? SemanticValue.Composite(properties.ToImmutable()) : null;
         }

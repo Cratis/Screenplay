@@ -20,7 +20,7 @@ public class when_printing_all_block_with_dynamic_dictionary_key : given.a_print
                   lastOccurred = $eventContext.occurred
         """;
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

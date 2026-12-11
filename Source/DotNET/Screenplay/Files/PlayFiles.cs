@@ -30,7 +30,7 @@ public class PlayFiles : IPlayFiles
 
         return [.. matcher.Execute(new DirectoryInfoWrapper(directory))
             .Files
-            .Select(match => new PlayFile(System.IO.Path.GetFullPath(System.IO.Path.Combine(directory.FullName, match.Path)), match.Path.Replace('\\', '/')))
+            .Select(match => new PlayFile(Path.GetFullPath(Path.Combine(directory.FullName, match.Path)), match.Path.Replace('\\', '/')))
             .OrderBy(file => file.RelativePath, StringComparer.Ordinal)];
     }
 

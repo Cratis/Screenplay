@@ -173,7 +173,7 @@ internal static partial class ConditionParser
 
         var (tokens, skippedTokenBefore) = TokenizeComparison(regex, text, !options.Strict && context.SourceOptions.NumericMode != NumericMode.Exact);
         var budget = new ConditionDepthBudget(context, location);
-        return LogicalConditionParser.Parse<ConditionSyntax>(
+        return LogicalConditionParser.Parse(
             context,
             tokens,
             location,

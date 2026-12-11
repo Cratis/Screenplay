@@ -76,7 +76,7 @@ internal sealed class HookValidator
     }
 
     static IEnumerable<ToolbarButtonSyntax> Buttons(IEnumerable<OutletItemSyntax> items) =>
-        items.SelectMany<OutletItemSyntax, ToolbarButtonSyntax>(item => item switch
+        items.SelectMany(item => item switch
         {
             ToolbarButtonSyntax button => [button],
             OutletGroupSyntax group => group.Buttons,

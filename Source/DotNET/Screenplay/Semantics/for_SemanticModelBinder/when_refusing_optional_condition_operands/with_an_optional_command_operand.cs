@@ -5,7 +5,7 @@ using Cratis.Screenplay.Diagnostics;
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_refusing_optional_condition_operands;
 
-public class with_an_optional_command_operand : for_SemanticModelBinder.given.a_semantic_binder
+public class with_an_optional_command_operand : given.a_semantic_binder
 {
     [Theory]
     [InlineData("optionalValue == \"active\"")]

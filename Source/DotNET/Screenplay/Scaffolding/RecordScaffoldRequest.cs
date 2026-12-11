@@ -14,7 +14,7 @@ namespace Cratis.Screenplay.Scaffolding;
 /// <param name="Module">The module that receives the declarations.</param>
 /// <param name="Feature">The feature that receives the slices.</param>
 /// <param name="Plural">The plural of the record name.</param>
-/// <param name="Slices">The slices to write, from <see cref="RecordScaffoldRequest.AllSlices"/>.</param>
+/// <param name="Slices">The slices to write, from <see cref="AllSlices"/>.</param>
 /// <param name="Search">The properties the optional search query filters on.</param>
 /// <param name="References">The existing records this one points at.</param>
 public sealed partial record RecordScaffoldRequest(

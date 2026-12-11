@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using Cratis.Screenplay.Semantics.Serialization;
 using Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_lifecycles.given;
+using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_possible_events;
 

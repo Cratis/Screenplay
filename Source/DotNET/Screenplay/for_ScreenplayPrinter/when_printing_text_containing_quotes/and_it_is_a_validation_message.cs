@@ -20,7 +20,7 @@ public class and_it_is_a_validation_message : given.a_printer
 
     const string Expected = "Must start with \"INV-\"";
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

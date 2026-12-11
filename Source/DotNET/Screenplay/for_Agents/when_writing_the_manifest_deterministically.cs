@@ -15,7 +15,7 @@ public class when_writing_the_manifest_deterministically : given.a_manifest_mode
     {
         var source = BindableModel + "\n" + Allowlist;
         var bytes = Write(source);
-        var reversed = "agents\n  tokens personal\n" + string.Join("\n", Allowlist.Split("\n").Skip(2).Chunk(3).Reverse().SelectMany(lines => lines));
+        var reversed = "agents\n  tokens personal\n" + string.Join('\n', Allowlist.Split("\n").Skip(2).Chunk(3).Reverse().SelectMany(lines => lines));
         var previous = CultureInfo.CurrentCulture;
         try
         {
@@ -29,7 +29,7 @@ public class when_writing_the_manifest_deterministically : given.a_manifest_mode
         }
 
         var json = Encoding.UTF8.GetString(bytes);
-        json.EndsWith("\n", StringComparison.Ordinal).ShouldBeTrue();
+        json.EndsWith('\n').ShouldBeTrue();
         json.EndsWith("\n\n", StringComparison.Ordinal).ShouldBeFalse();
         json.Contains('\r').ShouldBeFalse();
         json.Split('\n').All(line => line == line.TrimEnd()).ShouldBeTrue();

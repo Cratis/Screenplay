@@ -5,7 +5,7 @@ using Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_clock_ope
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_clock_operands;
 
-public class with_a_property_rule_against_today : given.a_clock_binder
+public class with_a_property_rule_against_today : a_clock_binder
 {
     CompilationResult<ClockOperandsBinding> _result = null!;
 
