@@ -9,6 +9,7 @@ internal static class SyntaxJsonDefaults
 {
     internal static bool Omit(SyntaxNode node, string member, object? value) =>
         ClockSyntaxDefaults.Omit(node, member, value) ||
+        (node is ConstraintSyntax && (member == "bufferBefore" || member == "bufferAfter") && value is null) ||
         InvocationSyntaxDefaults.Omit(node, member, value) ||
         CompositionDefaults.Omit(node, member, value) ||
         OmitScreenDefaults(node, member, value) ||

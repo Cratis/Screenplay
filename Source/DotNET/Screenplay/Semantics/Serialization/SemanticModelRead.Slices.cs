@@ -93,7 +93,7 @@ internal static partial class SemanticModelRead
             .Add("reducers", (ref Utf8JsonReader reader, SliceState state, string property) => state.Reducers = Array(ref reader, (ref Utf8JsonReader item) => Reducer(ref item, state.SchemaVersion), property))
             .Add("queries", (ref Utf8JsonReader reader, SliceState state, string property) => state.Queries = Array(ref reader, (ref Utf8JsonReader item) => Query(ref item, state.SchemaVersion), property))
             .Add("specifications", (ref Utf8JsonReader reader, SliceState state, string property) => state.Specifications = Array(ref reader, (ref Utf8JsonReader item) => Specification(ref item, state.SchemaVersion), property))
-            .Add("constraints", (ref Utf8JsonReader reader, SliceState state, string property) => state.Constraints = Array(ref reader, Constraint, property))
+            .Add("constraints", (ref Utf8JsonReader reader, SliceState state, string property) => state.Constraints = Array(ref reader, (ref Utf8JsonReader item) => Constraint(ref item, state.SchemaVersion), property))
             .Add("reactions", 6, (ref Utf8JsonReader reader, SliceState state, string property) => state.Reactions = Array(ref reader, (ref Utf8JsonReader item) => Reaction(ref item, state.SchemaVersion), property))
             .Add("captures", 6, (ref Utf8JsonReader reader, SliceState state, string property) => state.Captures = Array(ref reader, (ref Utf8JsonReader item) => Capture(ref item, state.SchemaVersion), property))
             .Add("direction", LanguageVersion.V9.Major, (ref Utf8JsonReader reader, SliceState state, string property) => state.Direction = ParseDirection(String(ref reader, property)))

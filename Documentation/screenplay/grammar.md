@@ -1927,10 +1927,16 @@ ConstraintBody = { ConstraintOption }, UniquePropertyRule,
                    { UniquePropertyRule | ConstraintOption }
                | { ConstraintOption }, UniqueEventRule,
                    { UniqueEventRule | ConstraintOption }
+               | { ConstraintOption | BufferOption }, OverlapRule,
+                   { OverlapRule | ConstraintOption | BufferOption }
                | FileDirective ;  (* file <Path>: Chronicle IConstraint, uniqueness only;
                                      PLAY0396 warns; ESM rejects with PLAY0268 *)
 UniquePropertyRule = "unique", Ident, { ",", Ident }, "on", Ident, NL ;
 UniqueEventRule = "unique", "event", Ident, NL ;
+OverlapRule = "no", "overlap", Ident, IntervalEnd, "on", Ident,
+              [ "per", Ident, { ",", Ident } ], NL ;
+IntervalEnd = "for", ( Integer | Ident ), ClockUnit | "until", Ident ;
+BufferOption = "buffer", ( "before" | "after" ), Integer, ClockUnit, NL ;
 ConstraintOption = "released", "by", Ident, NL
                  | "message", String, NL
                  | "ignore", "casing", NL ;  (* property rules only *)

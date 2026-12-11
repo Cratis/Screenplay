@@ -1,15 +1,15 @@
 ---
-title: "Screenplay constraints: enforce uniqueness before append"
-description: "Declare Screenplay uniqueness constraints for event properties or event types. Chronicle checks them before append; a violation rejects the command."
+title: "Screenplay constraints: enforce uniqueness and interval clearance"
+description: "Declare Screenplay constraints for unique values, event occurrences and non-overlapping intervals. A violation rejects the command before append."
 ---
 
 # Constraints
 
-A constraint in Cratis Screenplay declares a uniqueness rule that Cratis Chronicle checks before an event append commits. Use one to stop two invoices claiming the same number, or to prevent a payment attempt from being recorded twice. A violation rejects the command without committing any of its events.
+A constraint in Cratis Screenplay protects unique values, event occurrences or time intervals before an event append commits. Chronicle checks uniqueness; the runner checks interval overlap. Use one to stop two invoices claiming the same number, or to prevent a payment attempt from being recorded twice. A violation rejects the command without committing any of its events.
 
-This protects uniqueness, not the sequence of an order's lifecycle. A [state machine](statemachines.md) observes recorded facts; it does not stop an invalid command. Put state-dependent decisions in command validation or a protected `require` condition, as described [below](#what-cannot-be-said-yet).
+This does not protect the sequence of an order's lifecycle. A [state machine](statemachines.md) observes recorded facts; it does not stop an invalid command. Put state-dependent decisions in command validation or a protected `require` condition, as described [below](#what-cannot-be-said-yet).
 
-The two declarative `unique` forms describe enforceable rules. A `file` form names a hand-written Chronicle `IConstraint` class, but cannot add an arbitrary append-time rule.
+Both declarative `unique` forms and `no overlap` describe enforceable rules. A `file` form names a hand-written Chronicle `IConstraint` class, but cannot add an arbitrary append-time rule.
 
 ## Syntax
 
@@ -24,7 +24,7 @@ constraint <Name>
   unique <property> on <EventType>
   unique <property> on <OtherEventType>
   released by <ReleaseEventType>           ← repeatable
-  ignore casing                            ← property constraints only
+  ignore casing                            ← property or interval rules only
   message "<text>"
 
 constraint <Name>
@@ -37,8 +37,10 @@ A constraint can also have one quoted or fenced-text `description` body line (`P
 | --- | --- |
 | `unique <property>[, <property>...] on <EventType>` | No two event sources may hold the same value (or composite value) for those properties. Repeat the line for other event types that share the claim. |
 | `unique event <EventType>` | The event type may occur at most once per event source. |
+| `no overlap <start> for <amount-or-property> <unit> on <EventType> [per <properties>]` | No other event source in the same scope may hold an overlapping interval. Use `until <end>` instead of `for …` for an explicit end. |
+| `buffer before/after <amount> <unit>` | Keeps other intervals clear of the core. Only for `no overlap`. |
 | `released by <EventType>` | Release the claim when this event occurs on the claiming event source. Repeat for independent release events. |
-| `ignore casing` | Compare property values without regard to casing. Not valid for unique events (`PLAY0393`). |
+| `ignore casing` | Compare property values without regard to casing (String scope values only for `no overlap`). Not valid for unique events (`PLAY0393`). |
 | `message "<text>"` | Use this exact violation message; a `$strings.*` key is kept as written, not resolved. |
 | `file <Path>` | Names a hand-written Chronicle `IConstraint` class in a repository-relative file. Chronicle's builder supports only unique property and unique event-type constraints; the parser warns with `PLAY0396`, and the executable semantic model rejects this form (`PLAY0268`). Prefer a declarative `unique` rule. |
 
@@ -56,18 +58,18 @@ constraint OneRegistrationPerInvoice
 
 ## What a constraint means
 
-Both `unique` forms are part of the executable semantic model. A runtime that admits them must enforce their uniqueness semantics. Keep the index and composite-value differences described [below](#when-a-constraint-is-violated) in mind when moving between the reference executor and Chronicle.
+All three declarative forms are part of the executable semantic model. A runtime that admits them must enforce their semantics. Keep the index and composite-value differences described [below](#when-a-constraint-is-violated) in mind when moving between the reference executor and Chronicle.
 
 ### The name is the constraint's identity
 
-A constraint's name is what the event store knows it by. The name keys the index a unique property constraint keeps, it is what a violation reports, and it is how a constraint is looked up. Two consequences follow:
+A constraint's name is what a violation reports and how the constraint is looked up. For a unique property constraint, the name also keys the event store's index. Two consequences follow:
 
 - A name is unique across the whole application, not just its slice. Declaring the same name twice is an error (`PLAY0392`).
-- Renaming a constraint does not carry its history over. The renamed constraint starts from an empty index, so values claimed under the old name are no longer protected by the new one.
+- Renaming a unique property constraint starts it from an empty index, so values claimed under the old name are no longer protected by the new one. Interval claims are read from events, not a named index.
 
 ### Where it applies
 
-The constraint applies across the event sequence within a namespace, not just the slice that declares it. A unique property claim can therefore conflict with another event source anywhere in that sequence; a unique event rule still checks each source separately. Screenplay cannot declare a narrower scope; see [what cannot be said yet](#what-cannot-be-said-yet).
+The constraint applies across the event sequence within a namespace, not just the slice that declares it. A unique property claim can therefore conflict with another event source anywhere in that sequence; a unique event rule still checks each source separately. An interval rule may key competition by event properties with `per`, not by stream routing; see [what cannot be said yet](#what-cannot-be-said-yet).
 
 ### Unique property values
 
@@ -85,6 +87,26 @@ The property must be one the event declares directly (`PLAY0391`), and the event
 
 `unique event <EventType>` means an event source may have the event at most once. A second occurrence for the same event source is a violation; the same event for a different event source is not. Several `unique event` lines under one name are mutually exclusive: once any listed event occurs, another listed event violates the rule until a `released by` event ends the cycle. Do not mix event and property rules under one name.
 
+## Intervals that must not overlap
+
+```screenplay
+constraint NoDoubleBooking
+  no overlap startsAt for lengthMinutes minutes on BookingMade per resourceId
+  no overlap startsAt until endsAt on BookingMoved per resourceId
+  buffer before 10 minutes
+  buffer after 15 minutes
+  released by BookingCancelled
+  message "The resource is already booked at that time"
+```
+
+Each booking must be its own event source; key the scope with `per resourceId`. Routing events to the resource instead means bookings replace each other instead of competing (`PLAY1212`). The newest target event replaces a source's previous claim, even when it changes resource. Cancellation releases the claim. Without `per`, every target in the event sequence competes. Use the resource, not the resource and a day: a booking can cross midnight. Target rules under one name must agree on the interval and scope types.
+
+Intervals are half-open: an interval ending at 10:30 does not overlap one starting at 10:30. A buffer keeps the other interval's **core** out; buffers may overlap each other. With 10 minutes before and 15 minutes after, the required gap is `max(10, 15) = 15 minutes`: if a booking ends at 10:30, the next may start at 10:45, but not 10:44.
+
+Start and `until` properties must be required scalar Dates or DateTimes (including concepts), of the same primitive type. A `for` length is a positive integer literal or a required `Int` property. Use minutes, hours or days; Dates only take days. DateTimes compare as UTC instants at tick precision; a day is 24 hours. There is no clock or calendar, and past claims remain until released or replaced. Scope keys are required direct scalar properties. Invalid or missing values needed for the check, inverted or empty intervals and arithmetic overflow reject as `Contract` rather than being skipped. Guard business inputs such as length with validation.
+
+The reference evaluator supports this form in ESM v73. Chronicle has no append-time interval check. A runner reads claims and appends with a concurrency scope over the target and release event types, using the last observed sequence number. It must re-decide or refuse as `Concurrency` on conflict. This serializes writers of those types unless routing supports narrowing to one stream per scope. Hosts that do not implement this must refuse the model and must not count its sandbox specs as passes.
+
 ## When a constraint is violated
 
 Handle a constraint violation as a business rejection. One violating event rejects the whole command, so none of that command's events are committed. The rejection identifies the constraint and the kind of rule that failed:
@@ -92,6 +114,7 @@ Handle a constraint violation as a business rejection. One violating event rejec
 | Form | Message |
 | --- | --- |
 | `unique <property> on <EventType>` | `Constraint '<Name>' is violated: another event source already holds the constrained value.` |
+| `no overlap … on <EventType>` | `Constraint '<Name>' is violated: another event source already holds an overlapping interval.` |
 | `unique event <EventType>` | `Constraint '<Name>' is violated: the event source already has the constrained event.` |
 
 The reference executor compares composite constraint values component-wise; Chronicle currently joins components with `-` before hashing, so values containing `-` can collide there until [Cratis/Chronicle#4131](https://github.com/Cratis/Chronicle/issues/4131) is fixed.
@@ -162,7 +185,7 @@ The `given` claims the email on the first event source; the command then tries t
 
 ## What cannot be said yet
 
-Chronicle can enforce more than the language can declare. The language cannot yet express **narrower scope**: limiting a constraint to an event source type, an event stream type or an event stream. The default remains the event sequence within a namespace.
+Chronicle can enforce more than the language can declare. The language cannot yet express **narrower stream scope**: limiting a constraint to an event source type, an event stream type or an event stream. The default remains the event sequence within a namespace.
 
 A `file <Path>` constraint names a hand-written Chronicle `IConstraint` class, not a general C# predicate. The Chronicle builder can only declare unique property or unique event-type constraints. Keep existing files parseable, but new declarations should use `unique` so they are portable (`PLAY0396`). The executable semantic model rejects `file` constraints (`PLAY0268`) rather than silently treating them as enforceable rules.
 
@@ -170,7 +193,7 @@ A state-transition rule is not uniqueness. Express it with command validation or
 
 ## Guidance
 
-Place the constraint in the `StateChange` slice whose events it guards, and choose its name as carefully as an event name. Renaming starts a new, empty index rather than migrating the existing claims.
+Place the constraint in the `StateChange` slice whose events it guards, and choose its name as carefully as an event name. For uniqueness, renaming starts a new, empty index rather than migrating the existing claims.
 
 Chronicle checks uniqueness before the append commits, but updates the index used by later checks after the commit. Index update failures are logged, not rolled back ([Cratis/Chronicle#4123](https://github.com/Cratis/Chronicle/issues/4123)); this is not an atomic index-and-append guarantee.
 

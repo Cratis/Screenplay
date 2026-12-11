@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { ConstraintSyntax } from '../Syntax/Constraints';
+import { ConstraintSyntax, IntervalBuffer, IntervalConstraintSyntax } from '../Syntax/Constraints';
 import { pattern } from '../Text/patterns';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { isFileDirective } from './FileReferences';
@@ -14,6 +14,9 @@ import { locationOf, SourceLine } from './SourceLine';
 const header = pattern('^constraint\\s+([A-Za-z_]\\w*)$');
 const uniqueEventPattern = pattern('^unique\\s+event\\s+([A-Z]\\w*)$');
 const uniquePropertyPattern = pattern('^unique\\s+([a-z_][\\w.]*(?:\\s*,\\s*[a-z_][\\w.]*)*)\\s+on\\s+([A-Z]\\w*)$');
+const overlapPrefix = pattern('^no\\s+overlap(?:\\s|$)');
+const overlapPattern = pattern('^no\\s+overlap\\s+([A-Za-z_]\\w*)\\s+(?:for\\s+([0-9]+|[A-Za-z_]\\w*)\\s+(minutes?|hours?|days?)|until\\s+([A-Za-z_]\\w*))\\s+on\\s+([A-Z]\\w*)(?:\\s+per\\s+([A-Za-z_]\\w*(?:\\s*,\\s*[A-Za-z_]\\w*)*))?$');
+const bufferPattern = pattern('^buffer\\s+(before|after)\\s+([0-9]+)\\s+(minutes?|hours?|days?)$');
 const releasePattern = pattern('^released\\s+by\\s+([A-Z]\\w*)$');
 const messagePattern = pattern(`^message\\s+"(${stringBodyPattern})"$`);
 
@@ -31,6 +34,7 @@ export function parseConstraint(context: ParserContext, line: SourceLine): Const
     const releases: string[] = [];
     const releasedEvents = new Set<string>();
     const targets = new Set<string>();
+    const buffers = new Map<string, { value: IntervalBuffer; line: SourceLine }>();
     let message: string | null = null;
     let description: string | null = null;
     let ignoreCasing = false;
@@ -60,6 +64,8 @@ export function parseConstraint(context: ParserContext, line: SourceLine): Const
                 context.error(DiagnosticCodes.DuplicateConstraintBody, `Constraint '${name}' already ignores casing`, locationOf(child));
             }
             ignoreCasing = true;
+        } else if (firstWord(child.content) === 'buffer') {
+            parseBuffer(context, name, child, buffers);
         } else {
             addRule(context, name, child, rules, targets);
         }
@@ -71,10 +77,19 @@ export function parseConstraint(context: ParserContext, line: SourceLine): Const
         context.error(DiagnosticCodes.ConstraintWithoutRule, `Constraint '${name}' must declare 'unique ... on ...', 'unique event ...' or 'file ...'`, locationOf(line));
         rules.push(rule(name, locationOf(line), { kind: 'UniqueEventConstraintSyntax', event: '' }));
     }
+    if (rules[0].kind !== 'IntervalConstraintSyntax') {
+        for (const [side, buffer] of buffers) {
+            context.error(DiagnosticCodes.InvalidIntervalConstraint, `Constraint '${name}' can only use 'buffer ${side}' with 'no overlap'`, locationOf(buffer.line));
+        }
+        buffers.clear();
+    }
     if (rules[0].kind === 'FileConstraintSyntax' && (releases.length > 0 || message !== null || ignoreCasing)) {
         context.error(DiagnosticCodes.InvalidConstraintBody, `File constraint '${name}' cannot have declarative options`, locationOf(line));
     }
-    return { ...rules[0], additionalRules: rules.slice(1), releasedBy: releases, message, ignoreCasing, description };
+    const before = buffers.get('before');
+    const after = buffers.get('after');
+    return { ...rules[0], additionalRules: rules.slice(1), releasedBy: releases, message, ignoreCasing, description,
+        ...(before === undefined ? {} : { bufferBefore: before.value }), ...(after === undefined ? {} : { bufferAfter: after.value }) };
 }
 
 function addRule(context: ParserContext, name: string, line: SourceLine, rules: ConstraintSyntax[], targets: Set<string>): void {
@@ -82,8 +97,7 @@ function addRule(context: ParserContext, name: string, line: SourceLine, rules: 
     if (parsed === undefined) {
         return;
     }
-    if (rules.length > 0 && (parsed.kind === 'FileConstraintSyntax' || rules[0].kind === 'FileConstraintSyntax' ||
-        (parsed.kind === 'UniqueEventConstraintSyntax') !== (rules[0].kind === 'UniqueEventConstraintSyntax'))) {
+    if (rules.length > 0 && (parsed.kind === 'FileConstraintSyntax' || parsed.kind !== rules[0].kind)) {
         context.error(DiagnosticCodes.DuplicateConstraintBody, `Constraint '${name}' cannot mix constraint kinds`, locationOf(line));
         return;
     }
@@ -98,6 +112,7 @@ function addRule(context: ParserContext, name: string, line: SourceLine, rules: 
 
 function parseRule(context: ParserContext, name: string, line: SourceLine): ConstraintSyntax | undefined {
     const location = locationOf(line);
+    if (overlapPrefix.test(line.content)) return parseInterval(context, name, line);
     const uniqueEvent = uniqueEventPattern.exec(line.content);
     if (uniqueEvent !== null) {
         return rule(name, location, { kind: 'UniqueEventConstraintSyntax', event: uniqueEvent[1] });
@@ -120,7 +135,44 @@ function parseRule(context: ParserContext, name: string, line: SourceLine): Cons
     return undefined;
 }
 
+function parseInterval(context: ParserContext, name: string, line: SourceLine): ConstraintSyntax | undefined {
+    const match = overlapPattern.exec(line.content);
+    const length = match?.[2];
+    const scope = match?.[6]?.split(',').map(property => property.trim()) ?? [];
+    const literal = length !== undefined && /^[0-9]/u.test(length);
+    const amount = literal ? positiveAmount(length) : null;
+    if (match === null || (literal && amount === null) || new Set(scope).size !== scope.length) {
+        context.error(DiagnosticCodes.InvalidIntervalConstraint, `Invalid interval rule in constraint '${name}': '${line.content}'`, locationOf(line));
+        return undefined;
+    }
+    return rule(name, locationOf(line), {
+        kind: 'IntervalConstraintSyntax', start: match[1], event: match[5], end: match[4] ?? null,
+        lengthAmount: amount, lengthProperty: literal ? null : length ?? null, lengthUnit: match[3] ?? null, scope,
+    });
+}
+
+function parseBuffer(context: ParserContext, name: string, line: SourceLine, buffers: Map<string, { value: IntervalBuffer; line: SourceLine }>): void {
+    const match = bufferPattern.exec(line.content);
+    const amount = match === null ? null : positiveAmount(match[2]);
+    if (match === null || amount === null) {
+        context.error(DiagnosticCodes.InvalidIntervalConstraint, `Invalid interval buffer in constraint '${name}': '${line.content}'`, locationOf(line));
+        return;
+    }
+    const side = match[1];
+    if (buffers.has(side)) {
+        context.error(DiagnosticCodes.InvalidIntervalConstraint, `Constraint '${name}' already has a 'buffer ${side}'`, locationOf(line));
+        return;
+    }
+    buffers.set(side, { value: { amount, unit: match[3] }, line });
+}
+
+function positiveAmount(value: string): number | null {
+    const amount = Number(value);
+    return amount >= 1 && amount <= 2147483647 ? amount : null;
+}
+
 type RuleShape =
+    | Pick<IntervalConstraintSyntax, 'kind' | 'start' | 'event' | 'end' | 'lengthAmount' | 'lengthProperty' | 'lengthUnit' | 'scope'>
     | { kind: 'UniqueEventConstraintSyntax'; event: string }
     | { kind: 'UniquePropertyConstraintSyntax'; property: string; additionalProperties: string[]; event: string }
     | { kind: 'FileConstraintSyntax'; file: { kind: 'FileReferenceSyntax'; path: string; location: ReturnType<typeof locationOf> } };

@@ -13,6 +13,19 @@ internal static class SyntaxScalars
     internal static object Read(JsonElement value, Type type, string path)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
+        if (type == typeof(IntervalBuffer))
+        {
+            if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Count() != 2 ||
+                !value.TryGetProperty("amount", out var amount) || amount.ValueKind != JsonValueKind.Number ||
+                !amount.TryGetInt32(out var count) || count < 1 || !value.TryGetProperty("unit", out var unit) ||
+                unit.ValueKind != JsonValueKind.String || unit.GetString() is not ("minute" or "minutes" or "hour" or "hours" or "day" or "days"))
+            {
+                throw new InvalidSyntaxJson($"{path}: an interval buffer requires a positive integer amount and a minute, hour or day unit.");
+            }
+
+            return new IntervalBuffer(count, unit.GetString()!);
+        }
+
         if (type == typeof(SourceOptions))
         {
             if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Count() != 1 ||
@@ -76,6 +89,11 @@ internal static class SyntaxScalars
     internal static object Write(object value, Type type, string path)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
+        if (type == typeof(IntervalBuffer) && value is IntervalBuffer buffer)
+        {
+            return new Dictionary<string, object?> { ["amount"] = buffer.Amount, ["unit"] = buffer.Unit };
+        }
+
         if (type == typeof(SourceOptions) && value is SourceOptions source && Enum.IsDefined(source.NumericMode))
         {
             return new Dictionary<string, object?> { ["numericMode"] = source.NumericMode == NumericMode.Exact ? "exact" : "legacy" };

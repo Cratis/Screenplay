@@ -370,25 +370,39 @@ internal sealed partial class SemanticCommandExecution(
         return Settle(commitWorld, response, run.Evaluator.ReducerBodies, run.Evaluator.PolicyBodies);
     }
 
+    SemanticRejected? RejectConstraints(SemanticWorld world)
+    {
+        try
+        {
+            if (request.CollectRefusalDetails)
+            {
+                var violations = SemanticConstraintEnforcement.FindViolations(plan, world, _facts.ToImmutable()).ToArray();
+                if (violations.Length > 0)
+                {
+                    return SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Constraint, violations[0].Name, SemanticConstraintEnforcement.MessageFor(violations[0])) with
+                    {
+                        ConstraintFailures = [.. violations.Select(constraint => new SemanticConstraintFailure(constraint.Name, SemanticConstraintEnforcement.MessageFor(constraint)))]
+                    };
+                }
+            }
+            else if (SemanticConstraintEnforcement.FindViolation(plan, world, _facts.ToImmutable()) is { } violated)
+            {
+                return SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated));
+            }
+
+            return null;
+        }
+        catch (InvalidIntervalFact invalid)
+        {
+            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, invalid.Message);
+        }
+    }
+
     SemanticExecutionResult Settle(SemanticWorld world, SemanticExecutionResponse? response, SemanticReducerBodyExecution reducerExecution, SemanticPolicyBodyExecution policyExecution)
     {
         // A violation is an outcome, not a failure: the command is rejected and the world is unchanged.
         if (RejectReusedGeneratedSource(world) is { } reused) return reused;
-        if (request.CollectRefusalDetails)
-        {
-            var violations = SemanticConstraintEnforcement.FindViolations(plan, world, _facts.ToImmutable()).ToArray();
-            if (violations.Length > 0)
-            {
-                return SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Constraint, violations[0].Name, SemanticConstraintEnforcement.MessageFor(violations[0])) with
-                {
-                    ConstraintFailures = [.. violations.Select(constraint => new SemanticConstraintFailure(constraint.Name, SemanticConstraintEnforcement.MessageFor(constraint)))]
-                };
-            }
-        }
-        else if (SemanticConstraintEnforcement.FindViolation(plan, world, _facts.ToImmutable()) is { } violated)
-        {
-            return SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated));
-        }
+        if (RejectConstraints(world) is { } rejected) return rejected;
 
         if (SemanticEvaluator.ReachedReducer(plan, _facts.ToImmutable(), reducerExecution) is { } reachedReducer)
         {

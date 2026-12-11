@@ -28,7 +28,12 @@ public enum SemanticConstraintKind
     /// <summary>
     /// A constrained event may occur at most once per event source.
     /// </summary>
-    UniqueEventOccurrence = 1
+    UniqueEventOccurrence = 1,
+
+    /// <summary>
+    /// No two event sources in the same key scope may hold overlapping intervals (ESM v73).
+    /// </summary>
+    NonOverlappingInterval = 2
 }
 
 /// <summary>
@@ -61,13 +66,34 @@ public enum SemanticConstraintScope
 /// <param name="EventContract">The constrained event contract.</param>
 /// <param name="Properties">
 /// The constrained event properties, in key order, for <see cref="SemanticConstraintKind.UniquePropertyValue"/>;
-/// empty for <see cref="SemanticConstraintKind.UniqueEventOccurrence"/>.
+/// empty for <see cref="SemanticConstraintKind.UniqueEventOccurrence"/>; the optional scope key for interval constraints.
 /// </param>
 /// <remarks>
 /// More than one property forms a composite key: Chronicle joins the non-null values in order before comparing
 /// them (Chronicle <c>Kernel/Core/Events/Constraints/UniqueConstraintDefinitionExtensions.cs:32-61</c>).
 /// </remarks>
-public sealed record SemanticConstraintTarget(SemanticId EventContract, ImmutableArray<SemanticId> Properties);
+public sealed record SemanticConstraintTarget(SemanticId EventContract, ImmutableArray<SemanticId> Properties)
+{
+    /// <summary>Gets the interval described by this event, for a non-overlap constraint.</summary>
+    public SemanticConstraintInterval? Interval { get; init; }
+}
+
+/// <summary>The properties defining an interval start and exactly one of its end or length.</summary>
+/// <param name="Start">The start property.</param>
+/// <param name="End">The end property, when specified.</param>
+/// <param name="Length">The length, when specified.</param>
+public sealed record SemanticConstraintInterval(SemanticId Start, SemanticId? End, SemanticIntervalLength? Length);
+
+/// <summary>A positive length, given by a literal or by an event property.</summary>
+/// <param name="Amount">The literal amount, when specified.</param>
+/// <param name="Property">The amount property, when specified.</param>
+/// <param name="Unit">The unit.</param>
+public sealed record SemanticIntervalLength(int? Amount, SemanticId? Property, SemanticClockUnit Unit);
+
+/// <summary>Clearance that keeps other claims out of the core of an interval.</summary>
+/// <param name="Before">The literal buffer before the start.</param>
+/// <param name="After">The literal buffer after the end.</param>
+public sealed record SemanticConstraintBuffer(SemanticIntervalLength? Before, SemanticIntervalLength? After);
 
 /// <summary>
 /// Represents a portable append-time constraint.
@@ -115,4 +141,8 @@ public sealed record SemanticConstraint(
     ImmutableArray<SemanticConstraintTarget> Targets,
     ImmutableArray<SemanticId> ReleasedBy,
     bool IgnoreCasing,
-    string? Message);
+    string? Message)
+{
+    /// <summary>Gets the optional clearance for an interval constraint.</summary>
+    public SemanticConstraintBuffer? Buffer { get; init; }
+}

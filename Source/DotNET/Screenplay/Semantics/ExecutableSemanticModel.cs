@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV72Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV73Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -227,6 +227,12 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V72,
             "An ESM v72 model must use a query calendar.",
             "Query calendars need ESM v72 or later.");
+        ValidateFeatureVersion(
+            EsmSchemaV73Support.UsesIntervalConstraints(application),
+            semanticVersion,
+            SemanticVersion.V73,
+            "An ESM v73 model must use an interval constraint.",
+            "Interval constraints need ESM v73 or later.");
         ValidateEnumMemberNumbersVersion(application, semanticVersion);
         ValidateEventRoutesVersion(application, semanticVersion);
         ValidatePublicEventsVersion(application, semanticVersion);

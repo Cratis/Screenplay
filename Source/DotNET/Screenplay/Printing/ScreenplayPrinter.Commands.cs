@@ -62,6 +62,11 @@ public partial class ScreenplayPrinter
             case UniquePropertyConstraintSyntax unique:
                 writer.DirectiveLine($"unique {string.Join(", ", new[] { unique.Property }.Concat(unique.AdditionalProperties))} on {unique.Event}", rule, "rule");
                 break;
+            case IntervalConstraintSyntax interval:
+                var end = interval.End is not null ? $"until {interval.End}" : $"for {interval.LengthProperty ?? interval.LengthAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture)} {interval.LengthUnit}";
+                var scope = interval.Scope.Any() ? $" per {string.Join(", ", interval.Scope)}" : string.Empty;
+                writer.DirectiveLine($"no overlap {interval.Start} {end} on {interval.Event}{scope}", rule, "rule");
+                break;
             case UniqueEventConstraintSyntax uniqueEvent:
                 writer.DirectiveLine($"unique event {uniqueEvent.Event}", rule, "rule");
                 break;
@@ -246,6 +251,8 @@ public partial class ScreenplayPrinter
             WriteConstraintRule(writer, rule);
         }
 
+        if (constraint.BufferBefore is { } before) writer.DirectiveLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"buffer before {before.Amount} {before.Unit}"), constraint, "buffer before");
+        if (constraint.BufferAfter is { } after) writer.DirectiveLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"buffer after {after.Amount} {after.Unit}"), constraint, "buffer after");
         WriteConstraintReleases(writer, constraint);
         if (constraint.IgnoreCasing)
         {

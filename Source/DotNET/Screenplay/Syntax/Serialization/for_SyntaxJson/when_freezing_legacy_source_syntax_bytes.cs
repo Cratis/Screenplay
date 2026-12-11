@@ -18,6 +18,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "condition-arithmetic",
         "query-row-filters",
         "query-calendars",
+        "interval-constraints",
         "read-message",
         "state-policies",
         "policy-inputs",
@@ -162,6 +163,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleSystemConfiguration(legacy);
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(RestoreLegacyPaymentRequirement(legacy));
             if (name is "invoicing-sample" or "invoicing-editor-sample") legacy = WithoutSampleFixedRowFilters(legacy with { Context = null });
+            if (name is "invoicing-sample" or "invoicing-editor-sample") legacy = WithoutSampleIntervals(legacy);
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleMembershipFilters(WithoutSampleScreenDataAdditions(legacy));
 
             // Screen visuals and slice placements have their own conformance vector; the frozen bytes predate them.
@@ -437,6 +439,18 @@ public partial class when_freezing_legacy_source_syntax_bytes
             Commands = slice.Commands.Select(command => command with { Reads = command.Reads?.Select(read => read with { Message = null }) })
         }),
         Features = feature.Features.Select(WithoutReadMessages)
+    };
+
+    // These slices were added in v73; the ledger retains the sample before interval rules.
+    static ApplicationSyntax WithoutSampleIntervals(ApplicationSyntax application) => application with
+    {
+        Modules = application.Modules.Select(module => module with { Features = module.Features.Select(WithoutIntervals) })
+    };
+
+    static FeatureSyntax WithoutIntervals(FeatureSyntax feature) => feature with
+    {
+        Slices = feature.Slices.Where(slice => !slice.Constraints.OfType<IntervalConstraintSyntax>().Any()),
+        Features = feature.Features.Select(WithoutIntervals)
     };
 
     // This query was added in v71; the legacy sample did not expose it.

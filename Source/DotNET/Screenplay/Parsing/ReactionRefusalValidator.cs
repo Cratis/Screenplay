@@ -62,6 +62,7 @@ internal static class ReactionRefusalValidator
                     if (rules.Any(rule => rule is FileConstraintSyntax)) continue;
                     var targets = rules.Select(rule => rule switch
                     {
+                        IntervalConstraintSyntax value => declarations.Event(value.Event, resolved.Scope),
                         UniqueEventConstraintSyntax unique => declarations.Event(unique.Event, resolved.Scope),
                         UniquePropertyConstraintSyntax unique => declarations.Event(unique.Event, resolved.Scope),
                         _ => null

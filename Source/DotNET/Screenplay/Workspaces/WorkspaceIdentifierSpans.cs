@@ -74,6 +74,9 @@ internal static partial class WorkspaceIdentifierSpans
             (ProjectionEntersOnSyntax, "event") => keyword == "enters",
             (ReducerRuleSyntax, "event") => keyword == "on",
             (EventInteractionTriggerSyntax, "eventName") => keyword == "on",
+            (IntervalConstraintSyntax, "event" or "start" or "end" or "lengthProperty") => keyword == "no",
+            (IntervalConstraintSyntax, var reference) when reference.StartsWith("scope/", StringComparison.Ordinal) => keyword == "no",
+
             (UniquePropertyConstraintSyntax or UniqueEventConstraintSyntax, "event") => keyword == "unique",
             (ConstraintSyntax, var reference) when reference.StartsWith("releasedBy/", StringComparison.Ordinal) => keyword == "released",
             (SpecificationEventSyntax, "eventType") => keyword == "given" || keyword == "then" || keyword == "and" || keyword == "when",
@@ -113,6 +116,11 @@ internal static partial class WorkspaceIdentifierSpans
         if (WorkspaceProvideSpans.Find(node, member, line, expected) is { } provided)
         {
             return provided;
+        }
+
+        if (node is IntervalConstraintSyntax && member != "name" && !member.StartsWith("releasedBy/", StringComparison.Ordinal))
+        {
+            return FindIntervalReference(member, line, expected);
         }
 
         if (node is EventSyntax && member == "name")
@@ -218,6 +226,16 @@ internal static partial class WorkspaceIdentifierSpans
                 yield return (start, position - start);
             }
         }
+    }
+
+    static IEnumerable<(int Offset, int Length)> FindIntervalReference(string member, string line, string expected)
+    {
+        var comment = SourceLineSplitter.CommentStart(line);
+        var rule = ConstraintParser.IntervalRegex().Match((comment >= 0 ? line[..comment] : line).TrimEnd());
+        var name = member == "lengthProperty" ? "length" : member;
+        if (member.StartsWith("scope/", StringComparison.Ordinal)) name = "scope";
+        var group = rule.Groups[name];
+        return group.Success ? Find(group.Value, expected).Select(span => (group.Index + span.Offset, span.Length)) : [];
     }
 
     [GeneratedRegex(@"^search\s+sets\s+(?<query>[A-Za-z_]\w*(?:\.\w+)*)\.(?<parameter>[a-z_]\w*)", RegexOptions.NonBacktracking)]

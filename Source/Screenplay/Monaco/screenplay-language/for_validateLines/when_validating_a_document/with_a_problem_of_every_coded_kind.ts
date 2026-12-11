@@ -245,7 +245,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
         // Condition operands, graph query collects and query calendars share diagnostics with both compilers.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
-            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|114[4-7]|118[4-6]|119[3-9]|120[09])@/.test(diagnostic)));
+            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210)@/.test(diagnostic)));
         issues.push(...compilerVectors.flatMap(vector => validateLines(vector.source)));
         // Assembled compiler diagnostics must pass the editor gate without dropping an agents code.
         for (const [name, code] of Object.entries(diagnosticCodes).filter(([name]) => /agent/i.test(name))) {
@@ -264,7 +264,8 @@ describe('when validating a document with a problem of every coded kind', () => 
     it('should report each condition with the code the compiler reports it with', () => {
         const reported = new Set(issues.map((issue) => issue.code));
         // Keep the old constant in the exported API, but admitted v7 responses no longer emit it.
-        Object.values(diagnosticCodes).filter(code => code !== diagnosticCodes.unavailableResponseExecution)
+        const nativeOnly = [diagnosticCodes.invalidIntervalConstraintType, diagnosticCodes.intervalScopeIsEventSource];
+        Object.values(diagnosticCodes).filter(code => code !== diagnosticCodes.unavailableResponseExecution && !nativeOnly.some(native => native === code))
             .forEach((code) => reported.has(code).should.equal(true, `Missing diagnostic ${code}`));
         reported.has(diagnosticCodes.unavailableResponseExecution).should.be.false;
     });

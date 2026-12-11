@@ -23,7 +23,10 @@ internal sealed partial class WorkspacePropertyLinks
         switch (entry.Node)
         {
             case UniquePropertyConstraintSyntax constraint:
-                IndexConstraintReader(entry, constraint);
+                IndexConstraintReader(entry, constraint.Event, new[] { constraint.Property }.Concat(constraint.AdditionalProperties));
+                break;
+            case IntervalConstraintSyntax interval:
+                IndexConstraintReader(entry, interval.Event, interval.Properties);
                 break;
             case PropertyResponseSourceSyntax response:
                 Add(entry, "response", new(response.Property, SourceMembers(entry, response.Property), Incomplete: NestedSource(entry, response.Property)));
@@ -37,10 +40,10 @@ internal sealed partial class WorkspacePropertyLinks
         }
     }
 
-    void IndexConstraintReader(WorkspaceSyntaxEntry entry, UniquePropertyConstraintSyntax constraint)
+    void IndexConstraintReader(WorkspaceSyntaxEntry entry, string eventName, IEnumerable<string> properties)
     {
-        var events = Resolve(constraint.Event, ["Event"], entry);
-        foreach (var name in new[] { constraint.Property }.Concat(constraint.AdditionalProperties))
+        var events = Resolve(eventName, ["Event"], entry);
+        foreach (var name in properties)
         {
             Add(entry, "key", new(name, Members(events, name), Incomplete: events.Length != 1 || name.Contains('.')));
         }

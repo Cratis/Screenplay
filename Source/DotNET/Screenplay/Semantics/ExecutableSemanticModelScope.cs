@@ -35,6 +35,8 @@ public static class ExecutableSemanticModelScope
         var features = parts.Length == 1 ? module.Features : [SelectFeature(module.Features, parts[1..], scope)];
         var application = model.Application with { Modules = [module with { Features = features }] };
 
+        if (model.SemanticVersion == SemanticVersion.V73 && !EsmSchemaV73Support.UsesIntervalConstraints(application))
+            return CreateWithoutFeature(application, EsmSchemaV72Support.SemanticVersions, "interval constraints");
         if (model.SemanticVersion == SemanticVersion.V72 && !EsmSchemaV72Support.UsesQueryCalendars(application))
             return CreateWithoutFeature(application, EsmSchemaV71Support.SemanticVersions, "query calendars");
         if (model.SemanticVersion == SemanticVersion.V71 && !EsmSchemaV71Support.UsesRowFilters(application))
@@ -48,7 +50,7 @@ public static class ExecutableSemanticModelScope
         foreach (var semantic in versions)
         {
             var language = new LanguageVersion(semantic.Major, semantic.Minor);
-            if (EsmSchemaV71Support.Supports(language, semantic) && SemanticModelValidator.Collect(application, semantic).IsEmpty)
+            if (EsmSchemaV72Support.Supports(language, semantic) && SemanticModelValidator.Collect(application, semantic).IsEmpty)
                 return ExecutableSemanticModel.CreateValidated(language, semantic, application);
         }
 

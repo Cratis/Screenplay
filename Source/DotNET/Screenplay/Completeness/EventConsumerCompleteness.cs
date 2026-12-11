@@ -100,6 +100,7 @@ static class EventConsumerCompleteness
                 ReducerRuleSyntax rule => rule.Event,
                 NamedTriggerSourceSyntax trigger => trigger.Name,
                 UniquePropertyConstraintSyntax unique => unique.Event,
+                IntervalConstraintSyntax value => value.Event,
                 UniqueEventConstraintSyntax unique => unique.Event,
                 EventInteractionTriggerSyntax trigger => trigger.EventName,
                 _ => null

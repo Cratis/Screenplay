@@ -183,9 +183,16 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         SemanticPolicyBodyExecution? policies = null)
     {
         var facts = ImmutableArray.Create(fact);
-        if (SemanticConstraintEnforcement.FindViolation(plan, world, facts) is { } violated)
+        try
         {
-            return RejectWithMessage(world, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated));
+            if (SemanticConstraintEnforcement.FindViolation(plan, world, facts) is { } violated)
+            {
+                return RejectWithMessage(world, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated));
+            }
+        }
+        catch (InvalidIntervalFact invalid)
+        {
+            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, invalid.Message);
         }
 
         if (ReachedReducer(plan, facts, reducers) is { } reachedReducer)

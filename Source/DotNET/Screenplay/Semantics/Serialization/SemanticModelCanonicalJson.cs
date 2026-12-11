@@ -120,6 +120,8 @@ public static partial class SemanticModelCanonicalJson
         SemanticApplication application)
     {
         RefuseUnpublishedClock(application, semanticVersion);
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V73) && EsmSchemaV73Support.UsesIntervalConstraints(application))
+            throw new InvalidSemanticContract("Interval constraints need ESM v73 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V72) && EsmSchemaV72Support.UsesQueryCalendars(application))
             throw new InvalidSemanticContract("Query calendars need ESM v72 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V71) && EsmSchemaV71Support.UsesRowFilters(application))

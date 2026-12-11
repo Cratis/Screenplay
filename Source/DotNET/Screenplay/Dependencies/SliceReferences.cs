@@ -17,7 +17,7 @@ internal sealed class SliceReferences(string? readModel = null) : ScreenplaySynt
     internal static readonly IReadOnlyDictionary<string, string?> Classifications = new Dictionary<string, string?>(StringComparer.Ordinal)
     {
         ["from"] = "usesFactsFrom", ["join"] = "usesFactsFrom", ["remove"] = "usesFactsFrom", ["removeViaJoin"] = "usesFactsFrom",
-        ["clear"] = "usesFactsFrom", ["entersOn"] = "usesFactsFrom", ["reduces"] = "usesFactsFrom", ["uniqueEvent"] = "usesFactsFrom",
+        ["clear"] = "usesFactsFrom", ["entersOn"] = "usesFactsFrom", ["reduces"] = "usesFactsFrom", ["uniqueEvent"] = "usesFactsFrom", ["interval"] = "usesFactsFrom",
         ["uniqueProperty"] = "usesFactsFrom", ["concurrency"] = "usesFactsFrom", ["trigger"] = "reactsTo", ["reads"] = "decidesFrom",
         ["invokes"] = "asks", ["action"] = "asks", ["actionAlternative"] = "asks", ["actionOtherwise"] = "asks", ["formCommand"] = "asks", ["dataQuery"] = "shows", ["searchQuery"] = "shows", ["populate"] = "shows", ["navigate"] = "shows",
         ["whenRedeliveredEvent"] = "verifiedWith", ["redeliveryReaction"] = "verifiedWith", ["refusalConstraint"] = null, ["refusalProduces"] = null,
@@ -98,6 +98,7 @@ internal sealed class SliceReferences(string? readModel = null) : ScreenplaySynt
             ClearWithSyntax value => Reference(value.Event, "Event", "clear", node),
             ProjectionEntersOnSyntax value => Reference(value.Event, "Event", "entersOn", node),
             ReducerRuleSyntax value => Reference(value.Event, "Event", "reduces", node),
+            IntervalConstraintSyntax value => Reference(value.Event, "Event", "interval", node),
             UniqueEventConstraintSyntax value => Reference(value.Event, "Event", "uniqueEvent", node),
             UniquePropertyConstraintSyntax value => Reference(value.Event, "Event", "uniqueProperty", node),
             NamedTriggerSourceSyntax value => Reference(value.Name, "Event", "trigger", node),

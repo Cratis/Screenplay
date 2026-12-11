@@ -13,7 +13,7 @@ namespace Cratis.Screenplay.Syntax;
 public abstract record ConstraintSyntax(string Name, SourceLocation Location) : SyntaxNode(Location)
 {
     /// <summary>
-    /// Additional unique rules sharing this constraint's name and claim.
+    /// Additional rules sharing this constraint's name and claim.
     /// </summary>
     /// <remarks>
     /// Chronicle merges same-named unique event types as mutually exclusive alternatives
@@ -47,6 +47,12 @@ public abstract record ConstraintSyntax(string Name, SourceLocation Location) : 
     /// Gets the report-only description of this constraint, not its violation message.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>Gets the required clearance before an interval, when declared.</summary>
+    public IntervalBuffer? BufferBefore { get; init; }
+
+    /// <summary>Gets the required clearance after an interval, when declared.</summary>
+    public IntervalBuffer? BufferAfter { get; init; }
 }
 
 /// <summary>

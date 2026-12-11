@@ -42,9 +42,19 @@ internal sealed partial class SemanticReactionLoop
         var claims = new SemanticReactionBatchClaims(plan, World);
         for (var index = 0; index < facts.Length; index++)
         {
-            if (claims.Validate(facts[index]) is { } violated)
+            try
             {
-                return SemanticEvaluator.RejectWithMessage(World, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated)) with
+                if (claims.Validate(facts[index]) is { } violated)
+                {
+                    return SemanticEvaluator.RejectWithMessage(World, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated)) with
+                    {
+                        Production = new(index, facts[index].EventContract, facts[index].Route)
+                    };
+                }
+            }
+            catch (InvalidIntervalFact invalid)
+            {
+                return new SemanticRejected(World, SemanticRejectionCategory.Contract, null, invalid.Message)
                 {
                     Production = new(index, facts[index].EventContract, facts[index].Route)
                 };

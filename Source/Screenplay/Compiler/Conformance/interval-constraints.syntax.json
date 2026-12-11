@@ -1,0 +1,2183 @@
+{
+  "kind": "ApplicationSyntax",
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [
+    {
+      "kind": "ModuleSyntax",
+      "authorize": null,
+      "description": null,
+      "features": [
+        {
+          "kind": "FeatureSyntax",
+          "authorize": null,
+          "description": null,
+          "features": [],
+          "fileImports": [],
+          "isPlacement": false,
+          "name": "Reservations",
+          "slices": [
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "MakeBooking",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "BookingMade",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "startsAt"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "lengthMinutes"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "resourceId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "startsAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lengthMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                },
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "CancelBooking",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "BookingCancelled",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "end": null,
+                  "event": "BookingMade",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": "lengthMinutes",
+                  "lengthUnit": "minutes",
+                  "message": "The resource is already booked at that time",
+                  "name": "MakeBookingAvailability",
+                  "releasedBy": [
+                    "BookingCancelled"
+                  ],
+                  "scope": [
+                    "resourceId"
+                  ],
+                  "start": "startsAt"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "BookingMade",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "startsAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lengthMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                },
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "BookingCancelled",
+                  "properties": [],
+                  "tags": []
+                }
+              ],
+              "name": "MakeBooking",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RefusesOverlap",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": "The resource is already booked at that time"
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "MakeBooking",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAdjacency",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:30:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "MakeBooking",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:30:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "ReschedulesSameBooking",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:15:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "MakeBooking",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingCancelled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": []
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "ReleasesCancelledBooking",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:15:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "MakeBooking",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAnotherResource",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BookingMade",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:15:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "south"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "MakeBooking",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "south"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "BookWithCleanup",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "CleanupBooked",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "startsAt"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "lengthMinutes"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "resourceId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "startsAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lengthMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "bufferAfter": {
+                    "amount": 15,
+                    "unit": "minutes"
+                  },
+                  "end": null,
+                  "event": "CleanupBooked",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": "lengthMinutes",
+                  "lengthUnit": "minutes",
+                  "message": null,
+                  "name": "BookWithCleanupAvailability",
+                  "releasedBy": [],
+                  "scope": [
+                    "resourceId"
+                  ],
+                  "start": "startsAt"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "CleanupBooked",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "startsAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lengthMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "BookWithCleanup",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CleanupBooked",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAtAfterEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CleanupBooked",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:45:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "BookWithCleanup",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:45:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CleanupBooked",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RefusesInsideAfterEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": null
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "BookWithCleanup",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:44:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "BookWithSetup",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "SetupBooked",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "startsAt"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "lengthMinutes"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "resourceId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "startsAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lengthMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "bufferBefore": {
+                    "amount": 10,
+                    "unit": "minutes"
+                  },
+                  "end": null,
+                  "event": "SetupBooked",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": "lengthMinutes",
+                  "lengthUnit": "minutes",
+                  "message": null,
+                  "name": "BookWithSetupAvailability",
+                  "releasedBy": [],
+                  "scope": [
+                    "resourceId"
+                  ],
+                  "start": "startsAt"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "SetupBooked",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "startsAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lengthMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "BookWithSetup",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "SetupBooked",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:40:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAtBeforeEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "SetupBooked",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "BookWithSetup",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:00:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "SetupBooked",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "startsAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:40:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lengthMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RefusesInsideBeforeEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": null
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "BookWithSetup",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startsAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:01:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "OpenBillingPeriod",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "BillingPeriodOpened",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodStart",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "periodStart"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodEnd",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "periodEnd"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "resourceId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodStart",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodEnd",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "end": "periodEnd",
+                  "event": "BillingPeriodOpened",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": null,
+                  "lengthUnit": null,
+                  "message": null,
+                  "name": "OpenBillingPeriodAvailability",
+                  "releasedBy": [],
+                  "scope": [
+                    "resourceId"
+                  ],
+                  "start": "periodStart"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "BillingPeriodOpened",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodStart",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodEnd",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "resourceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "OpenBillingPeriod",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BillingPeriodOpened",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodStart",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodEnd",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAtPriorEndDate",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "BillingPeriodOpened",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodStart",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodEnd",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-12-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "resourceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "OpenBillingPeriod",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "periodStart",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-11-01"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "periodEnd",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-12-01"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "resourceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [],
+              "constraints": [],
+              "description": null,
+              "events": [],
+              "name": "ByApplicationDate",
+              "operations": [],
+              "projections": [],
+              "queries": [
+                {
+                  "kind": "QuerySyntax",
+                  "authorize": null,
+                  "by": null,
+                  "calendar": {
+                    "kind": "CommandCalendarSyntax",
+                    "contextMember": null,
+                    "id": "Europe/Oslo"
+                  },
+                  "description": null,
+                  "filters": [],
+                  "isObservable": false,
+                  "name": "ApplicationOverdueTasks",
+                  "returnType": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "ApplicationTask"
+                  },
+                  "rowFilters": [
+                    {
+                      "kind": "QueryRowFilterSyntax",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "dueOn",
+                        "operator": "LessThan",
+                        "right": {
+                          "kind": "PathExpressionSyntax",
+                          "path": "today"
+                        }
+                      }
+                    }
+                  ],
+                  "scope": null
+                }
+              ],
+              "reactions": [],
+              "readModels": [
+                {
+                  "kind": "ReadModelSyntax",
+                  "description": null,
+                  "name": "ApplicationTask",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "isKey": true,
+                      "name": "name",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "dueOn",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "screens": [],
+              "specifications": [],
+              "type": "StateView"
+            }
+          ]
+        }
+      ],
+      "fileImports": [],
+      "isPlacement": false,
+      "name": "Work"
+    }
+  ],
+  "personas": [],
+  "systems": [],
+  "types": []
+}

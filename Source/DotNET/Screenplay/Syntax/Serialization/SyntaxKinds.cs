@@ -392,6 +392,7 @@ internal static class SyntaxKinds
         typeof(TypeSyntax),
         typeof(UiBindingSyntax),
         typeof(UiProfileSyntax),
+        typeof(IntervalConstraintSyntax),
         typeof(UniqueEventConstraintSyntax),
         typeof(UniquePropertyConstraintSyntax),
         typeof(DependsOnSyntax),

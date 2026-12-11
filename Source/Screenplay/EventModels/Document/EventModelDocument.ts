@@ -144,7 +144,7 @@ export interface EventItemDocument {
     documentation?: string;
     schema: JsonSchemaObject;
     sourceEventId?: string;
-    constraints?: { unique?: EventConstraintDocument; uniqueEventType?: EventConstraintDocument };
+    constraints?: { unique?: EventConstraintDocument; uniqueEventType?: EventConstraintDocument; noOverlap?: EventConstraintDocument };
 }
 
 export interface CommandRuleDocument {

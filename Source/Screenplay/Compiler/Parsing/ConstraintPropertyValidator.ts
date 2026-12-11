@@ -14,10 +14,13 @@ export function validateConstraintProperties(application: ApplicationSyntax, con
     const events = slices.flatMap(eventDeclarations);
     for (const slice of slices) {
         for (const rule of slice.constraints.flatMap(constraint => [constraint, ...constraint.additionalRules])) {
-            if (rule.kind !== 'UniquePropertyConstraintSyntax') continue;
+            if (rule.kind !== 'UniquePropertyConstraintSyntax' && rule.kind !== 'IntervalConstraintSyntax') continue;
             const declarations = events.filter(event => event.name === rule.event);
             if (declarations.length === 0) continue;
-            for (const property of [rule.property, ...rule.additionalProperties]) {
+            const properties = rule.kind === 'IntervalConstraintSyntax'
+                ? new Set([rule.start, rule.end, rule.lengthProperty, ...rule.scope].filter(property => property !== null))
+                : [rule.property, ...rule.additionalProperties];
+            for (const property of properties) {
                 if (property.includes('.') || declarations.some(event => event.properties.some(field => field.name === property))) continue;
                 context.error(DiagnosticCodes.UnknownConstraintProperty,
                     `Constraint '${rule.name}' names property '${property}', which event '${rule.event}' does not declare.`, rule.location);

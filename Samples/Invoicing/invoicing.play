@@ -3487,6 +3487,321 @@ module Invoicing
           bucket    = "late"
           reminders = 0
 
+    slice StateChange ScheduleCollectionCall
+      command ScheduleCollectionCall
+        bookingId Uuid identifier
+        callAt DateTime
+        durationMinutes Int
+        accountantId String
+        authorize IsAccountant
+        produces CollectionCallScheduled
+          for bookingId
+          callAt = callAt
+          durationMinutes = durationMinutes
+          accountantId = accountantId
+
+      event CollectionCallScheduled
+        callAt DateTime
+        durationMinutes Int
+        accountantId String
+
+      event CollectionCallCancelled
+
+      command CancelCollectionCall
+        bookingId Uuid identifier
+        authorize IsAccountant
+        produces CollectionCallCancelled
+          for bookingId
+
+      constraint ScheduleCollectionCallAvailability
+        no overlap callAt for durationMinutes minutes on CollectionCallScheduled per accountantId
+        released by CollectionCallCancelled
+        message "The accountant is already booked at that time"
+
+      screen ScheduleCollectionCallScreen
+        template CommandDialog
+          body
+            title "Schedule collection call"
+          actions
+            action ScheduleCollectionCall
+            action CancelCollectionCall
+
+      specification RefusesOverlap
+        given caller
+          authenticated
+          role "Accountant"
+        given CollectionCallScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when ScheduleCollectionCall
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then error "The accountant is already booked at that time"
+
+      specification AllowsAdjacency
+        given caller
+          authenticated
+          role "Accountant"
+        given CollectionCallScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when ScheduleCollectionCall
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:30:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then CollectionCallScheduled
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:30:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+
+      specification ReschedulesSameBooking
+        given caller
+          authenticated
+          role "Accountant"
+        given CollectionCallScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when ScheduleCollectionCall
+          bookingId = "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then CollectionCallScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+
+      specification ReleasesCancelledBooking
+        given caller
+          authenticated
+          role "Accountant"
+        given CollectionCallScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        given CollectionCallCancelled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+        when ScheduleCollectionCall
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then CollectionCallScheduled
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+
+      specification AllowsAnotherResource
+        given caller
+          authenticated
+          role "Accountant"
+        given CollectionCallScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when ScheduleCollectionCall
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "south"
+        then CollectionCallScheduled
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "south"
+
+    slice StateChange ScheduleRecordedReview
+      command ScheduleRecordedReview
+        bookingId Uuid identifier
+        callAt DateTime
+        durationMinutes Int
+        accountantId String
+        authorize IsAccountant
+        produces RecordedReviewScheduled
+          for bookingId
+          callAt = callAt
+          durationMinutes = durationMinutes
+          accountantId = accountantId
+
+      event RecordedReviewScheduled
+        callAt DateTime
+        durationMinutes Int
+        accountantId String
+
+      constraint ScheduleRecordedReviewAvailability
+        no overlap callAt for durationMinutes minutes on RecordedReviewScheduled per accountantId
+        buffer after 15 minutes
+
+      screen ScheduleRecordedReviewScreen
+        template CommandDialog
+          body
+            title "Schedule recorded review"
+          actions
+            action ScheduleRecordedReview
+
+      specification AllowsAtAfterEdge
+        given caller
+          authenticated
+          role "Accountant"
+        given RecordedReviewScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when ScheduleRecordedReview
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:45:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then RecordedReviewScheduled
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:45:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+
+      specification RefusesInsideAfterEdge
+        given caller
+          authenticated
+          role "Accountant"
+        given RecordedReviewScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when ScheduleRecordedReview
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:44:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then error
+
+    slice StateChange SchedulePreparedReview
+      command SchedulePreparedReview
+        bookingId Uuid identifier
+        callAt DateTime
+        durationMinutes Int
+        accountantId String
+        authorize IsAccountant
+        produces PreparedReviewScheduled
+          for bookingId
+          callAt = callAt
+          durationMinutes = durationMinutes
+          accountantId = accountantId
+
+      event PreparedReviewScheduled
+        callAt DateTime
+        durationMinutes Int
+        accountantId String
+
+      constraint SchedulePreparedReviewAvailability
+        no overlap callAt for durationMinutes minutes on PreparedReviewScheduled per accountantId
+        buffer before 10 minutes
+
+      screen SchedulePreparedReviewScreen
+        template CommandDialog
+          body
+            title "Schedule prepared review"
+          actions
+            action SchedulePreparedReview
+
+      specification AllowsAtBeforeEdge
+        given caller
+          authenticated
+          role "Accountant"
+        given PreparedReviewScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:40:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when SchedulePreparedReview
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then PreparedReviewScheduled
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+
+      specification RefusesInsideBeforeEdge
+        given caller
+          authenticated
+          role "Accountant"
+        given PreparedReviewScheduled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt = "2026-10-15T10:40:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        when SchedulePreparedReview
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt = "2026-10-15T10:01:00.0000000+00:00"
+          durationMinutes = 30
+          accountantId = "north"
+        then error
+
+    slice StateChange OpenReviewPeriod
+      command OpenReviewPeriod
+        bookingId Uuid identifier
+        periodStart Date
+        periodEnd Date
+        accountantId String
+        authorize IsAccountant
+        produces ReviewPeriodOpened
+          for bookingId
+          periodStart = periodStart
+          periodEnd = periodEnd
+          accountantId = accountantId
+
+      event ReviewPeriodOpened
+        periodStart Date
+        periodEnd Date
+        accountantId String
+
+      constraint OpenReviewPeriodAvailability
+        no overlap periodStart until periodEnd on ReviewPeriodOpened per accountantId
+
+      screen OpenReviewPeriodScreen
+        template CommandDialog
+          body
+            title "Open review period"
+          actions
+            action OpenReviewPeriod
+
+      specification AllowsAtPriorEndDate
+        given caller
+          authenticated
+          role "Accountant"
+        given ReviewPeriodOpened
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          periodStart = "2026-10-01"
+          periodEnd = "2026-11-01"
+          accountantId = "north"
+        when OpenReviewPeriod
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          periodStart = "2026-11-01"
+          periodEnd = "2026-12-01"
+          accountantId = "north"
+        then ReviewPeriodOpened
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          periodStart = "2026-11-01"
+          periodEnd = "2026-12-01"
+          accountantId = "north"
+
     slice StateView CollectionsBoard
       purpose PaymentDisputes
       description "Every unpaid invoice is exactly one of due, overdue or settled"

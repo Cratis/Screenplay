@@ -52,6 +52,7 @@ static class SemanticConstraintEnforcement
                 {
                     SemanticConstraintKind.UniquePropertyValue => ViolatesUniqueValue(constraint, candidate, history),
                     SemanticConstraintKind.UniqueEventOccurrence => ViolatesUniqueOccurrence(constraint, candidate, history),
+                    SemanticConstraintKind.NonOverlappingInterval => SemanticIntervalEnforcement.ViolatesNonOverlappingInterval(plan, constraint, candidate, history),
                     _ => throw new InvalidSemanticContract($"Constraint '{constraint.Name}' kind '{constraint.Kind}' has no evaluator.")
                 };
 
@@ -71,6 +72,7 @@ static class SemanticConstraintEnforcement
     internal static string MessageFor(SemanticConstraint constraint) => constraint.Message ?? constraint.Kind switch
     {
         SemanticConstraintKind.UniquePropertyValue => $"Constraint '{constraint.Name}' is violated: another event source already holds the constrained value.",
+        SemanticConstraintKind.NonOverlappingInterval => $"Constraint '{constraint.Name}' is violated: another event source already holds an overlapping interval.",
         _ => $"Constraint '{constraint.Name}' is violated: the event source already has the constrained event."
     };
 
@@ -151,6 +153,6 @@ static class SemanticConstraintEnforcement
     internal static SemanticConstraintTarget? Target(SemanticConstraint constraint, SemanticId eventContract) =>
         constraint.Targets.FirstOrDefault(_ => _.EventContract == eventContract);
 
-    static SemanticValue SourceOf(SemanticFact fact, SemanticValue candidate) =>
+    internal static SemanticValue SourceOf(SemanticFact fact, SemanticValue candidate) =>
         fact.Destination is SemanticNullValue ? candidate : fact.Destination;
 }

@@ -15044,6 +15044,2325 @@
             {
               "kind": "SliceSyntax",
               "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "IsAccountant"
+                    }
+                  },
+                  "description": null,
+                  "handler": null,
+                  "name": "ScheduleCollectionCall",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "callAt"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "durationMinutes"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "accountantId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "callAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "durationMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                },
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "IsAccountant"
+                    }
+                  },
+                  "description": null,
+                  "handler": null,
+                  "name": "CancelCollectionCall",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "CollectionCallCancelled",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "end": null,
+                  "event": "CollectionCallScheduled",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": "durationMinutes",
+                  "lengthUnit": "minutes",
+                  "message": "The accountant is already booked at that time",
+                  "name": "ScheduleCollectionCallAvailability",
+                  "releasedBy": [
+                    "CollectionCallCancelled"
+                  ],
+                  "scope": [
+                    "accountantId"
+                  ],
+                  "start": "callAt"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "CollectionCallScheduled",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "callAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "durationMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                },
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "CollectionCallCancelled",
+                  "properties": [],
+                  "tags": []
+                }
+              ],
+              "name": "ScheduleCollectionCall",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [
+                {
+                  "kind": "ScreenSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenTemplateReferenceSyntax",
+                      "name": "CommandDialog",
+                      "slots": [
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenTitleSyntax",
+                              "text": "Schedule collection call"
+                            }
+                          ],
+                          "name": "body"
+                        },
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenActionSyntax",
+                              "command": "ScheduleCollectionCall",
+                              "label": null,
+                              "navigate": null
+                            },
+                            {
+                              "kind": "ScreenActionSyntax",
+                              "command": "CancelCollectionCall",
+                              "label": null,
+                              "navigate": null
+                            }
+                          ],
+                          "name": "actions"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "ScheduleCollectionCallScreen"
+                }
+              ],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RefusesOverlap",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": "The accountant is already booked at that time"
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ScheduleCollectionCall",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAdjacency",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:30:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ScheduleCollectionCall",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:30:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "ReschedulesSameBooking",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:15:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ScheduleCollectionCall",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallCancelled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": []
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "ReleasesCancelledBooking",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:15:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ScheduleCollectionCall",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAnotherResource",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "CollectionCallScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:15:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "south"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ScheduleCollectionCall",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:15:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "south"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "IsAccountant"
+                    }
+                  },
+                  "description": null,
+                  "handler": null,
+                  "name": "ScheduleRecordedReview",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "RecordedReviewScheduled",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "callAt"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "durationMinutes"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "accountantId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "callAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "durationMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "bufferAfter": {
+                    "amount": 15,
+                    "unit": "minutes"
+                  },
+                  "end": null,
+                  "event": "RecordedReviewScheduled",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": "durationMinutes",
+                  "lengthUnit": "minutes",
+                  "message": null,
+                  "name": "ScheduleRecordedReviewAvailability",
+                  "releasedBy": [],
+                  "scope": [
+                    "accountantId"
+                  ],
+                  "start": "callAt"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "RecordedReviewScheduled",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "callAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "durationMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "ScheduleRecordedReview",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [
+                {
+                  "kind": "ScreenSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenTemplateReferenceSyntax",
+                      "name": "CommandDialog",
+                      "slots": [
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenTitleSyntax",
+                              "text": "Schedule recorded review"
+                            }
+                          ],
+                          "name": "body"
+                        },
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenActionSyntax",
+                              "command": "ScheduleRecordedReview",
+                              "label": null,
+                              "navigate": null
+                            }
+                          ],
+                          "name": "actions"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "ScheduleRecordedReviewScreen"
+                }
+              ],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "RecordedReviewScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAtAfterEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "RecordedReviewScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:45:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ScheduleRecordedReview",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:45:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "RecordedReviewScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RefusesInsideAfterEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": null
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ScheduleRecordedReview",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:44:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "IsAccountant"
+                    }
+                  },
+                  "description": null,
+                  "handler": null,
+                  "name": "SchedulePreparedReview",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "PreparedReviewScheduled",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "callAt"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "durationMinutes"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "accountantId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "callAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "durationMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "bufferBefore": {
+                    "amount": 10,
+                    "unit": "minutes"
+                  },
+                  "end": null,
+                  "event": "PreparedReviewScheduled",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": "durationMinutes",
+                  "lengthUnit": "minutes",
+                  "message": null,
+                  "name": "SchedulePreparedReviewAvailability",
+                  "releasedBy": [],
+                  "scope": [
+                    "accountantId"
+                  ],
+                  "start": "callAt"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "PreparedReviewScheduled",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "callAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "durationMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "SchedulePreparedReview",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [
+                {
+                  "kind": "ScreenSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenTemplateReferenceSyntax",
+                      "name": "CommandDialog",
+                      "slots": [
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenTitleSyntax",
+                              "text": "Schedule prepared review"
+                            }
+                          ],
+                          "name": "body"
+                        },
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenActionSyntax",
+                              "command": "SchedulePreparedReview",
+                              "label": null,
+                              "navigate": null
+                            }
+                          ],
+                          "name": "actions"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "SchedulePreparedReviewScreen"
+                }
+              ],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "PreparedReviewScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:40:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAtBeforeEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "PreparedReviewScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:00:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "SchedulePreparedReview",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:00:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "PreparedReviewScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "callAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T10:40:00.0000000+00:00"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "durationMinutes",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 30
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RefusesInsideBeforeEdge",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": null
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "SchedulePreparedReview",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "callAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-10-15T10:01:00.0000000+00:00"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "durationMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 30
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "IsAccountant"
+                    }
+                  },
+                  "description": null,
+                  "handler": null,
+                  "name": "OpenReviewPeriod",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "ReviewPeriodOpened",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "bookingId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodStart",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "periodStart"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodEnd",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "periodEnd"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "accountantId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "bookingId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodStart",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodEnd",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [
+                {
+                  "kind": "IntervalConstraintSyntax",
+                  "additionalRules": [],
+                  "end": "periodEnd",
+                  "event": "ReviewPeriodOpened",
+                  "ignoreCasing": false,
+                  "lengthAmount": null,
+                  "lengthProperty": null,
+                  "lengthUnit": null,
+                  "message": null,
+                  "name": "OpenReviewPeriodAvailability",
+                  "releasedBy": [],
+                  "scope": [
+                    "accountantId"
+                  ],
+                  "start": "periodStart"
+                }
+              ],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "ReviewPeriodOpened",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodStart",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "periodEnd",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "accountantId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "OpenReviewPeriod",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [
+                {
+                  "kind": "ScreenSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenTemplateReferenceSyntax",
+                      "name": "CommandDialog",
+                      "slots": [
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenTitleSyntax",
+                              "text": "Open review period"
+                            }
+                          ],
+                          "name": "body"
+                        },
+                        {
+                          "kind": "ScreenSlotSyntax",
+                          "directives": [
+                            {
+                              "kind": "ScreenActionSyntax",
+                              "command": "OpenReviewPeriod",
+                              "label": null,
+                              "navigate": null
+                            }
+                          ],
+                          "name": "actions"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "OpenReviewPeriodScreen"
+                }
+              ],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "ReviewPeriodOpened",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodStart",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodEnd",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AllowsAtPriorEndDate",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "ReviewPeriodOpened",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodStart",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "periodEnd",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-12-01"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "accountantId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "north"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "OpenReviewPeriod",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "bookingId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "b4d5be68-c3bc-46fa-a131-ec4486985412"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "periodStart",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-11-01"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "periodEnd",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2026-12-01"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "accountantId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "north"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
               "commands": [],
               "constraints": [],
               "description": "Every unpaid invoice is exactly one of due, overdue or settled",

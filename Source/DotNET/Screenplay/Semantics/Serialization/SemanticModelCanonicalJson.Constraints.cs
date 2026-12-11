@@ -32,6 +32,13 @@ public static partial class SemanticModelCanonicalJson
         WriteSemanticIdArray(writer, "releasedBy", constraint.ReleasedBy);
         writer.WriteBoolean("ignoreCasing", constraint.IgnoreCasing);
         WriteOptionalString(writer, "message", constraint.Message);
+        if (constraint.Buffer is { } buffer)
+        {
+            writer.WriteStartObject("buffer");
+            if (buffer.Before is not null) WriteIntervalLength(writer, "before", buffer.Before);
+            if (buffer.After is not null) WriteIntervalLength(writer, "after", buffer.After);
+            writer.WriteEndObject();
+        }
         writer.WriteEndObject();
     }
 
@@ -42,6 +49,29 @@ public static partial class SemanticModelCanonicalJson
 
         // Property order is key order: Chronicle joins composite values in declaration order.
         WriteSemanticIdArray(writer, "properties", target.Properties);
+        if (target.Interval is { } interval)
+        {
+            writer.WriteStartObject("interval");
+            writer.WriteString("start", interval.Start.ToString());
+            if (interval.End is { } end) writer.WriteString("end", end.ToString());
+            if (interval.Length is not null) WriteIntervalLength(writer, "length", interval.Length);
+            writer.WriteEndObject();
+        }
+        writer.WriteEndObject();
+    }
+
+    static void WriteIntervalLength(Utf8JsonWriter writer, string name, SemanticIntervalLength length)
+    {
+        writer.WriteStartObject(name);
+        if (length.Amount is { } amount) writer.WriteNumber("amount", amount);
+        if (length.Property is { } property) writer.WriteString("property", property.ToString());
+        writer.WriteString("unit", length.Unit switch
+        {
+            SemanticClockUnit.Day => "day",
+            SemanticClockUnit.Hour => "hour",
+            SemanticClockUnit.Minute => "minute",
+            _ => throw Unknown(nameof(SemanticClockUnit), length.Unit)
+        });
         writer.WriteEndObject();
     }
 
@@ -60,6 +90,7 @@ public static partial class SemanticModelCanonicalJson
     static string ConstraintKind(SemanticConstraintKind value) => value switch
     {
         SemanticConstraintKind.UniquePropertyValue => "uniquePropertyValue",
+        SemanticConstraintKind.NonOverlappingInterval => "nonOverlappingInterval",
         SemanticConstraintKind.UniqueEventOccurrence => "uniqueEventOccurrence",
         _ => throw Unknown(nameof(SemanticConstraintKind), value)
     };

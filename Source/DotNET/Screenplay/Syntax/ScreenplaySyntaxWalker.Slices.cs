@@ -211,6 +211,9 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         switch (syntax)
         {
+            case IntervalConstraintSyntax interval:
+                VisitIntervalConstraint(interval);
+                break;
             case UniquePropertyConstraintSyntax uniqueProperty:
                 VisitUniquePropertyConstraint(uniqueProperty);
                 break;
@@ -230,6 +233,12 @@ public abstract partial class ScreenplaySyntaxWalker
             VisitConstraint(rule);
         }
     }
+
+    /// <summary>
+    /// Visits a <see cref="IntervalConstraintSyntax"/> node.
+    /// </summary>
+    /// <param name="syntax">The node to visit.</param>
+    public virtual void VisitIntervalConstraint(IntervalConstraintSyntax syntax) => VisitNode(syntax);
 
     /// <summary>
     /// Visits a <see cref="UniquePropertyConstraintSyntax"/> node.

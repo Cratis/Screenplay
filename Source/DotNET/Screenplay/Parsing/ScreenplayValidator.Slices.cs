@@ -67,21 +67,27 @@ internal static partial class ScreenplayValidator
     // which names the revision it was removed in.
     static void ValidateConstraintProperties(SliceSyntax slice, ILookup<string, EventSyntax> eventDeclarations, ParserContext context)
     {
-        foreach (var rule in slice.Constraints.SelectMany(constraint => new[] { constraint }.Concat(constraint.AdditionalRules)).OfType<UniquePropertyConstraintSyntax>())
+        foreach (var rule in slice.Constraints.SelectMany(constraint => new[] { constraint }.Concat(constraint.AdditionalRules)))
         {
-            var declarations = eventDeclarations[rule.Event].ToArray();
+            var (eventName, properties) = rule switch
+            {
+                IntervalConstraintSyntax interval => (interval.Event, interval.Properties),
+                UniquePropertyConstraintSyntax unique => (unique.Event, new[] { unique.Property }.Concat(unique.AdditionalProperties)),
+                _ => (string.Empty, Enumerable.Empty<string>())
+            };
+            var declarations = eventDeclarations[eventName].ToArray();
             if (declarations.Length == 0)
             {
                 continue;
             }
 
-            foreach (var property in new[] { rule.Property }.Concat(rule.AdditionalProperties)
+            foreach (var property in properties
                 .Where(property => !property.Contains('.', StringComparison.Ordinal) &&
                     !declarations.Any(declaration => declaration.Properties.Any(declared => declared.Name == property))))
             {
                 context.Error(
                     DiagnosticCodes.UnknownConstraintProperty,
-                    $"Constraint '{rule.Name}' names property '{property}', which event '{rule.Event}' does not declare.",
+                    $"Constraint '{rule.Name}' names property '{property}', which event '{eventName}' does not declare.",
                     rule.Location);
             }
         }
@@ -158,6 +164,7 @@ internal static partial class ScreenplayValidator
             var @event = constraint switch
             {
                 UniquePropertyConstraintSyntax unique => unique.Event,
+                IntervalConstraintSyntax value => value.Event,
                 UniqueEventConstraintSyntax unique => unique.Event,
                 _ => null
             };

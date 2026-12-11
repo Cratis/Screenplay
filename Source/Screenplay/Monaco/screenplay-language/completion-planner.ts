@@ -398,6 +398,9 @@ export function planCompletions(
     if (/\bwhen\s+\w*$/.test(textBefore) && chain.includes('reaction')) {
         return { kind: 'triggers' };
     }
+    if (chain.includes('constraint') && /^\s*(?:buffer\s+(?:before|after)\s+\d+|no\s+overlap\s+\w+\s+for\s+\w+)\s+\w*$/.test(textBefore)) {
+        return { kind: 'entries', entries: items.intervalUnitItems };
+    }
     if (/\bon\s+\w*$/.test(textBefore) && chain.includes('constraint')) {
         return { kind: 'events' };
     }

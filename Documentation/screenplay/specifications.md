@@ -172,7 +172,9 @@ a given is history of the event source the specification acts on (decision 0101)
   source.
 - A `unique event` constraint counts the given as already on that event source, so the command is refused. A
   `unique <property>` constraint treats the given's value as the command's own claim, so the command may claim it
-  again. A given with a different `for` holds its value for that other event source.
+  again. A given with a different `for` holds its value for that other event source. To test a competing
+  `no overlap` claim, use `given <Event> for "<other booking id>"` in the same scope. A sourceless given
+  instead shares the candidate's event source and is replaced, not compared.
 - No identity is invented. Whenever a projection needs the identity of a sourceless given, regardless of the action,
   the specification is reported as `Unsupported` with capability `Projection`. That is a projection keyed on the
   event source, including the default key. Givens are projected before the action runs, so this holds for

@@ -104,7 +104,7 @@ public sealed partial class SemanticModelBinder
         SemanticVersion semanticVersion,
         int utcAssessmentYear)
     {
-        EsmSchemaV72Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV73Support.EnsureSupported(languageVersion, semanticVersion);
         var failures = SemanticModelValidator.Collect(application, semanticVersion, utcAssessmentYear);
         if (failures.IsEmpty || semanticVersion.IsAtLeast(SemanticVersion.V29))
         {
@@ -118,7 +118,7 @@ public sealed partial class SemanticModelBinder
     }
 
     static (LanguageVersion Language, SemanticVersion Semantic)? SelectBoundVersions(SemanticApplication application, SemanticVersion semanticVersion, bool usesStoredEventNames) =>
-        EsmSchemaV72Support.SelectBoundVersions(application)
+        EsmSchemaV73Support.SelectBoundVersions(application)
         ?? FirstRequiredVersion(application, _featureVersions)
         ?? (usesStoredEventNames ? (LanguageVersion.V16, SemanticVersion.V16) : SelectNumberVersions(application, semanticVersion));
 

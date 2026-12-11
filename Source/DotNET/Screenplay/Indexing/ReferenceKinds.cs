@@ -88,6 +88,7 @@ static class ReferenceKinds
         ReducerRuleSyntax value => [(value.Event, ["Event"], "reduces")],
         NamedTriggerSourceSyntax value => [(value.Name, ["Event", "Trigger"], "trigger")],
         CaptureAppendSyntax value => [(value.Event, ["Event"], "appends")],
+        IntervalConstraintSyntax value => [(value.Event, ["Event"], "interval")],
         UniqueEventConstraintSyntax value => [(value.Event, ["Event"], "uniqueEvent")],
         UniquePropertyConstraintSyntax value => [(value.Event, ["Event"], "uniqueProperty")],
         SeedEventSyntax value => [(value.Event, ["Event"], "seed")],

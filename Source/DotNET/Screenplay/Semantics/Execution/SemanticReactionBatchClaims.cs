@@ -12,6 +12,7 @@ internal sealed class SemanticReactionBatchClaims(SemanticExecutionPlan plan, Se
     readonly SemanticConstraint[] _constraints = [.. plan.Constraints.Values.OrderBy(constraint => constraint.Name, StringComparer.Ordinal)];
     readonly Dictionary<string, List<(SemanticValue Owner, ImmutableArray<SemanticValue> Value)>> _reservations = new(StringComparer.Ordinal);
     readonly Dictionary<string, List<(SemanticValue Owner, bool Open)>> _cycles = new(StringComparer.Ordinal);
+    ImmutableArray<SemanticFact> _intervalHistory = world.Facts;
 
     internal SemanticConstraint? Validate(SemanticFact candidate)
     {
@@ -21,6 +22,7 @@ internal sealed class SemanticReactionBatchClaims(SemanticExecutionPlan plan, Se
             {
                 SemanticConstraintKind.UniquePropertyValue => ViolatesProperty(constraint, candidate),
                 SemanticConstraintKind.UniqueEventOccurrence => CycleIsOpen(constraint, candidate),
+                SemanticConstraintKind.NonOverlappingInterval => SemanticIntervalEnforcement.ViolatesNonOverlappingInterval(plan, constraint, candidate, _intervalHistory),
                 _ => throw new InvalidSemanticContract($"Constraint '{constraint.Name}' kind '{constraint.Kind}' has no batch evaluator.")
             };
             if (violated) return constraint;
@@ -41,6 +43,12 @@ internal sealed class SemanticReactionBatchClaims(SemanticExecutionPlan plan, Se
                 cycles.RemoveAll(claim => SemanticValueRules.AreEqual(claim.Owner, candidate.Destination));
                 cycles.Add((candidate.Destination, !constraint.ReleasedBy.Contains(candidate.EventContract)));
             }
+        }
+
+        if (_constraints.Any(constraint => constraint.Kind == SemanticConstraintKind.NonOverlappingInterval &&
+            (SemanticConstraintEnforcement.Target(constraint, candidate.EventContract) is not null || constraint.ReleasedBy.Contains(candidate.EventContract))))
+        {
+            _intervalHistory = _intervalHistory.Add(candidate);
         }
 
         return null;

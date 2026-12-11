@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
@@ -32,6 +33,7 @@ internal static partial class ConstraintParser
         string? message = null;
         string? description = null;
         var ignoreCasing = false;
+        var buffers = new Dictionary<string, IntervalBuffer>();
         while (context.TryPeekChild(header.Indent, out var line))
         {
             context.Reader.TakeSignificant();
@@ -83,31 +85,26 @@ internal static partial class ConstraintParser
                 continue;
             }
 
+            if (LineText.FirstWord(line.Content) == "buffer")
+            {
+                ParseBuffer(context, name, line, buffers, directiveLocations);
+                continue;
+            }
+
             var parsed = ParseRule(context, name, line);
             if (parsed is null)
             {
                 continue;
             }
 
-            if (rules.Count > 0 && (parsed is FileConstraintSyntax || rules[0] is FileConstraintSyntax ||
-                (parsed is UniqueEventConstraintSyntax) != (rules[0] is UniqueEventConstraintSyntax)))
+            if (rules.Count > 0 && (parsed is FileConstraintSyntax || parsed.GetType() != rules[0].GetType()))
             {
                 context.Error(DiagnosticCodes.DuplicateConstraintBody, $"Constraint '{name}' cannot mix constraint kinds", line.Location);
                 continue;
             }
 
-            var eventName = parsed switch
-            {
-                UniquePropertyConstraintSyntax property => property.Event,
-                UniqueEventConstraintSyntax occurrence => occurrence.Event,
-                _ => null
-            };
-            if (eventName is not null && rules.Exists(rule => rule switch
-            {
-                UniquePropertyConstraintSyntax property => property.Event == eventName,
-                UniqueEventConstraintSyntax occurrence => occurrence.Event == eventName,
-                _ => false
-            }))
+            var eventName = TargetOf(parsed);
+            if (eventName is not null && rules.Exists(rule => TargetOf(rule) == eventName))
             {
                 context.Error(DiagnosticCodes.DuplicateConstraintBody, $"Constraint '{name}' already targets event '{eventName}'", line.Location);
                 continue;
@@ -116,12 +113,7 @@ internal static partial class ConstraintParser
             rules.Add(parsed);
         }
 
-        foreach (var release in releases.Where(release => rules.Exists(rule => rule switch
-        {
-            UniquePropertyConstraintSyntax property => property.Event == release,
-            UniqueEventConstraintSyntax occurrence => occurrence.Event == release,
-            _ => false
-        })))
+        foreach (var release in releases.Where(release => rules.Exists(rule => TargetOf(rule) == release)))
         {
             context.Error(DiagnosticCodes.DuplicateConstraintBody, $"Constraint '{name}' cannot target and release event '{release}'", header.Location);
         }
@@ -130,6 +122,16 @@ internal static partial class ConstraintParser
         {
             context.Error(DiagnosticCodes.ConstraintWithoutRule, $"Constraint '{name}' must declare 'unique ... on ...', 'unique event ...' or 'file ...'", header.Location);
             rules.Add(new UniqueEventConstraintSyntax(name, string.Empty, header.Location));
+        }
+
+        if (rules[0] is not IntervalConstraintSyntax)
+        {
+            foreach (var side in buffers.Keys)
+            {
+                context.Error(DiagnosticCodes.InvalidIntervalConstraint, $"Constraint '{name}' can only use 'buffer {side}' with 'no overlap'", directiveLocations[$"buffer {side}"]);
+            }
+
+            buffers.Clear();
         }
 
         if (rules[0] is FileConstraintSyntax && (releases.Count > 0 || message is not null || ignoreCasing))
@@ -154,13 +156,20 @@ internal static partial class ConstraintParser
             AdditionalRules = [.. rules.Skip(1)],
             ReleasedBy = releases,
             Message = message,
+            BufferBefore = buffers.GetValueOrDefault("before"),
+            BufferAfter = buffers.GetValueOrDefault("after"),
             IgnoreCasing = ignoreCasing,
             DirectiveLocations = directiveLocations
         };
     }
 
+    [GeneratedRegex(@"^no\s+overlap\s+(?<start>[A-Za-z_]\w*)\s+(?:for\s+(?<length>[0-9]+|[A-Za-z_]\w*)\s+(?<unit>minutes?|hours?|days?)|until\s+(?<end>[A-Za-z_]\w*))\s+on\s+(?<event>[A-Z]\w*)(?:\s+per\s+(?<scope>[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*))?$", RegexOptions.NonBacktracking)]
+    internal static partial Regex IntervalRegex();
+
     static ConstraintSyntax? ParseRule(ParserContext context, string name, SourceLine line)
     {
+        if (OverlapPrefixRegex().IsMatch(line.Content)) return ParseInterval(context, name, line);
+
         if (UniqueEventRegex().Match(line.Content) is { Success: true } uniqueEvent)
         {
             return new UniqueEventConstraintSyntax(name, uniqueEvent.Groups[1].Value, line.Location)
@@ -200,6 +209,66 @@ internal static partial class ConstraintParser
         context.Error(DiagnosticCodes.InvalidConstraintBody, $"Invalid constraint body '{line.Content}'", line.Location);
         return null;
     }
+
+    static string? TargetOf(ConstraintSyntax rule) => rule switch
+    {
+        UniquePropertyConstraintSyntax property => property.Event,
+        UniqueEventConstraintSyntax occurrence => occurrence.Event,
+        IntervalConstraintSyntax interval => interval.Event,
+        _ => null
+    };
+
+    static IntervalConstraintSyntax? ParseInterval(ParserContext context, string name, SourceLine line)
+    {
+        var match = IntervalRegex().Match(line.Content);
+        var length = match.Groups["length"].Value;
+        var scope = match.Groups["scope"].Success ? match.Groups["scope"].Value.Split(',').Select(property => property.Trim()).ToArray() : [];
+        var literal = length.Length > 0 && char.IsAsciiDigit(length[0]);
+        var amount = 0;
+        if (!match.Success || (literal && !TryPositiveAmount(length, out amount)) || scope.Distinct(StringComparer.Ordinal).Count() != scope.Length)
+        {
+            context.Error(DiagnosticCodes.InvalidIntervalConstraint, $"Invalid interval rule in constraint '{name}': '{line.Content}'", line.Location);
+            return null;
+        }
+
+        return new IntervalConstraintSyntax(name, match.Groups["start"].Value, match.Groups["event"].Value, line.Location)
+        {
+            End = match.Groups["end"].Success ? match.Groups["end"].Value : null,
+            LengthAmount = literal ? amount : null,
+            LengthProperty = !literal && length.Length > 0 ? length : null,
+            LengthUnit = match.Groups["unit"].Success ? match.Groups["unit"].Value : null,
+            Scope = scope,
+            DirectiveLocations = new Dictionary<string, SourceLocation> { ["rule"] = line.Location }
+        };
+    }
+
+    static void ParseBuffer(ParserContext context, string name, SourceLine line, Dictionary<string, IntervalBuffer> buffers, Dictionary<string, SourceLocation> locations)
+    {
+        var match = BufferRegex().Match(line.Content);
+        if (!match.Success || !TryPositiveAmount(match.Groups[2].Value, out var amount))
+        {
+            context.Error(DiagnosticCodes.InvalidIntervalConstraint, $"Invalid interval buffer in constraint '{name}': '{line.Content}'", line.Location);
+            return;
+        }
+
+        var side = match.Groups[1].Value;
+        if (!buffers.TryAdd(side, new IntervalBuffer(amount, match.Groups[3].Value)))
+        {
+            context.Error(DiagnosticCodes.InvalidIntervalConstraint, $"Constraint '{name}' already has a 'buffer {side}'", line.Location);
+            return;
+        }
+
+        locations[$"buffer {side}"] = line.Location;
+    }
+
+    static bool TryPositiveAmount(string text, out int amount) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out amount) && amount > 0;
+
+    [GeneratedRegex(@"^no\s+overlap(?:\s|$)", RegexOptions.NonBacktracking)]
+    private static partial Regex OverlapPrefixRegex();
+
+    [GeneratedRegex(@"^buffer\s+(before|after)\s+([0-9]+)\s+(minutes?|hours?|days?)$", RegexOptions.NonBacktracking)]
+    private static partial Regex BufferRegex();
 
     static string ReportInvalidHeader(ParserContext context, SourceLine header)
     {

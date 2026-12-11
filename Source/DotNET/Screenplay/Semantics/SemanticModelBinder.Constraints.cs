@@ -14,6 +14,17 @@ public sealed partial class SemanticModelBinder
         // The name is the constraint's identity in the event store, so it is claimed across every slice.
         readonly HashSet<string> _constraintNames = new(StringComparer.Ordinal);
 
+        static SemanticIntervalLength? BindBuffer(IntervalBuffer? buffer) =>
+            buffer is null ? null : new(buffer.Amount, null, ConstraintClockUnit(buffer.Unit));
+
+        static SemanticClockUnit ConstraintClockUnit(string unit) => unit switch
+        {
+            "day" or "days" => SemanticClockUnit.Day,
+            "hour" or "hours" => SemanticClockUnit.Hour,
+            "minute" or "minutes" => SemanticClockUnit.Minute,
+            _ => (SemanticClockUnit)(-1)
+        };
+
         ImmutableArray<SemanticConstraint> BindConstraints(SemanticAddress owner, SliceSyntax slice) =>
             [.. slice.Constraints.Select(constraint => BindConstraint(owner, constraint)).Where(_ => _ is not null).Select(_ => _!)];
 
@@ -44,9 +55,15 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            var kind = constraint is UniquePropertyConstraintSyntax
-                ? SemanticConstraintKind.UniquePropertyValue
-                : SemanticConstraintKind.UniqueEventOccurrence;
+            var kind = constraint switch
+            {
+                IntervalConstraintSyntax => SemanticConstraintKind.NonOverlappingInterval,
+                UniquePropertyConstraintSyntax => SemanticConstraintKind.UniquePropertyValue,
+                _ => SemanticConstraintKind.UniqueEventOccurrence
+            };
+            var buffer = constraint.BufferBefore is not null || constraint.BufferAfter is not null
+                ? new SemanticConstraintBuffer(BindBuffer(constraint.BufferBefore), BindBuffer(constraint.BufferAfter))
+                : null;
             if (constraint.IgnoreCasing && kind is SemanticConstraintKind.UniqueEventOccurrence)
             {
                 Error(
@@ -59,7 +76,7 @@ public sealed partial class SemanticModelBinder
             var targets = new List<SemanticConstraintTarget>();
             foreach (var rule in new[] { constraint }.Concat(constraint.AdditionalRules))
             {
-                var target = BindConstraintTarget(rule);
+                var target = BindConstraintTarget(rule, buffer);
                 if (target is null)
                 {
                     return null;
@@ -67,6 +84,8 @@ public sealed partial class SemanticModelBinder
 
                 targets.Add(target);
             }
+
+            if (kind == SemanticConstraintKind.NonOverlappingInterval && !ValidateIntervalTargets(constraint, targets)) return null;
 
             var releasedBy = new List<SemanticId>();
             foreach (var name in constraint.ReleasedBy)
@@ -86,13 +105,14 @@ public sealed partial class SemanticModelBinder
                 [.. targets],
                 [.. releasedBy],
                 constraint.IgnoreCasing,
-                constraint.Message);
+                constraint.Message) { Buffer = buffer };
         }
 
-        SemanticConstraintTarget? BindConstraintTarget(ConstraintSyntax constraint)
+        SemanticConstraintTarget? BindConstraintTarget(ConstraintSyntax constraint, SemanticConstraintBuffer? buffer)
         {
             var eventName = constraint switch
             {
+                IntervalConstraintSyntax overlap => overlap.Event,
                 UniquePropertyConstraintSyntax property => property.Event,
                 UniqueEventConstraintSyntax occurrence => occurrence.Event,
                 _ => null
@@ -107,6 +127,8 @@ public sealed partial class SemanticModelBinder
             {
                 return null;
             }
+
+            if (constraint is IntervalConstraintSyntax interval) return BindIntervalTarget(interval, @event, buffer);
 
             if (constraint is not UniquePropertyConstraintSyntax unique)
             {
@@ -150,6 +172,63 @@ public sealed partial class SemanticModelBinder
 
             return new(@event.Contract.Id, [.. properties]);
         }
+
+        SemanticConstraintTarget? BindIntervalTarget(IntervalConstraintSyntax rule, BoundEvent @event, SemanticConstraintBuffer? buffer)
+        {
+            foreach (var name in rule.Properties.Where(name => !@event.Properties.ContainsKey(name)))
+            {
+                Error(DiagnosticCodes.UnknownConstraintProperty, $"Constraint '{rule.Name}' names property '{name}', which event '{rule.Event}' does not declare.", rule.Location);
+                return null;
+            }
+
+            SemanticId? Identity(string? name) => name is null ? null : @event.Properties[name].Id;
+            var start = @event.Properties[rule.Start].Id;
+            var length = rule.LengthUnit is null ? null : new SemanticIntervalLength(rule.LengthAmount, Identity(rule.LengthProperty), ConstraintClockUnit(rule.LengthUnit));
+            var target = new SemanticConstraintTarget(@event.Contract.Id, [.. rule.Scope.Select(name => @event.Properties[name].Id)])
+            {
+                Interval = new(start, Identity(rule.End), length)
+            };
+            var problem = SemanticIntervalContract.Problem(target, buffer, @event.Properties.Values.ToDictionary(property => property.Id), IntervalPrimitive);
+            if (problem is null) return target;
+            Error(DiagnosticCodes.InvalidIntervalConstraintType, $"Constraint '{rule.Name}' on event '{rule.Event}' {problem}.", rule.Location);
+            return null;
+        }
+
+        bool ValidateIntervalTargets(ConstraintSyntax constraint, List<SemanticConstraintTarget> targets)
+        {
+            SemanticPrimitiveType[] Shape(SemanticConstraintTarget target) => SemanticIntervalContract.Shape(
+                target,
+                _events.Values.First(@event => @event.Contract.Id == target.EventContract).Properties.Values.ToDictionary(property => property.Id),
+                IntervalPrimitive);
+            if (targets.Skip(1).Any(target => !Shape(target).SequenceEqual(Shape(targets[0]))))
+            {
+                Error(DiagnosticCodes.InvalidIntervalConstraintType, $"Constraint '{constraint.Name}' rules must agree on the interval primitive and the scope's arity and primitive types.", constraint.Location);
+                return false;
+            }
+
+            if (new[] { constraint }.Concat(constraint.AdditionalRules).OfType<IntervalConstraintSyntax>().All(ScopeIsEventSource))
+                Warning(DiagnosticCodes.IntervalScopeIsEventSource, $"Constraint '{constraint.Name}' cannot reject another booking: each booking must be its own event source; key the scope with `per resourceId`.", constraint.Location);
+            return true;
+        }
+
+        bool ScopeIsEventSource(IntervalConstraintSyntax rule)
+        {
+            var producers = AllSlices().SelectMany(entry => entry.Slice.Commands)
+                .SelectMany(command => command.Produces.Where(production => production.Event == rule.Event).Select(production => (command, production)))
+                .ToArray();
+            return producers.Length > 0 && producers.All(entry =>
+                (entry.production.For ?? (entry.command.Properties.FirstOrDefault(property => property.IsIdentifier) is { } identifier
+                    ? new PathExpressionSyntax(identifier.Name, identifier.Location)
+                    : null)) is PathExpressionSyntax source &&
+                entry.production.Mappings.Any(mapping => rule.Scope.Contains(mapping.Property) && mapping.Source is PathExpressionSyntax path && path.Path == source.Path));
+        }
+
+        SemanticPrimitiveType IntervalPrimitive(SemanticTypeReference type) => type.Kind switch
+        {
+            SemanticTypeReferenceKind.Primitive => type.Primitive,
+            SemanticTypeReferenceKind.Concept => ConceptShape(type.Target).Primitive,
+            _ => SemanticPrimitiveType.Unknown
+        };
 
         BoundEvent? ConstrainedEvent(string constraint, string name, SourceLocation location)
         {
