@@ -101,6 +101,7 @@ internal static partial class SemanticModelValidator
                 }
 
                 ValidateValidation(validation, false, property.Type);
+                if (validation.ClockOperand is { } clock) ValidateClockAmount(clock, properties);
             }
         }
 

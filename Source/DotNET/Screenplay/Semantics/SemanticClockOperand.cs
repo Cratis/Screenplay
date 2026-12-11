@@ -44,7 +44,7 @@ public enum SemanticClockUnit
 /// A clock operand: <c>today</c> or <c>now</c> with an optional signed offset, optionally reduced to its date.
 /// </summary>
 /// <param name="Kind">The clock.</param>
-/// <param name="Amount">The signed whole offset; zero when there is none.</param>
+/// <param name="Amount">The signed whole offset (zero when absent), or the sign when <see cref="AmountFrom"/> is set.</param>
 /// <param name="Unit">The offset unit; meaningful only when the amount is not zero.</param>
 public sealed record SemanticClockOperand(SemanticClockKind Kind, int Amount, SemanticClockUnit Unit)
 {
@@ -52,6 +52,9 @@ public sealed record SemanticClockOperand(SemanticClockKind Kind, int Amount, Se
     /// Gets a value indicating that the operand is the <c>Date</c> of the offset instant (<c>date of now + 2 hours</c>).
     /// </summary>
     public bool DateOf { get; init; }
+
+    /// <summary>Gets the property supplying an unsigned offset amount, if not a literal.</summary>
+    public SemanticClockAmountReference? AmountFrom { get; init; }
 }
 
 /// <summary>

@@ -1469,14 +1469,18 @@ ConditionAnd   = ConditionOperand, { "and", ConditionOperand } ;
 
 ConditionOperand = ( Path | ClockOffset | DateOf ), CompOp, ( Value | ClockOffset | DateOf )
                | "(", Condition, ")" ;
-ClockOffset    = ( "today" | "now" ), ( "+" | "-" ), Integer, ClockUnit ;
+ClockOffset    = ( "today" | "now" ), ( "+" | "-" ), ClockAmount, ClockUnit ;
+ClockAmount    = Integer | Identifier | Identifier, ".", Identifier ;
 ClockUnit      = "day" | "days" | "hour" | "hours" | "minute" | "minutes" ;
 DateOf         = "date", "of", ( Path | ClockOffset ) ;
 ClockOperand   = "today", [ ( "+" | "-" ), Integer, ( "day" | "days" ) ]
                | [ "date", "of" ], "now", [ ( "+" | "-" ), Integer, ClockUnit ] ;
 (* Clock offsets and date-of are admitted in command conditions and validate
    comparison rules (ESM v37, decisions 0106/0107); elsewhere they report PLAY0268.
-   Integer is nonnegative and at most 2147483647. Bare today/now remain paths;
+   Integer is nonnegative and at most 2147483647. ESM v69 admits a required
+   Int or Decimal command property as the amount, or a protected read value
+   in require only. today takes days only. ClockOperand in a mapping stays
+   literal-only. Bare today/now remain paths;
    property names are not globally reserved by these contextual spellings. *)
 
 CompOp         = "==" | "!=" | ">" | ">=" | "<" | "<="

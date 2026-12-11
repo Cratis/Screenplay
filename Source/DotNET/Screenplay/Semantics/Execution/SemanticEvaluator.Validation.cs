@@ -72,7 +72,7 @@ public sealed partial class SemanticEvaluator
             var value = valuesByTarget[validation.Property];
             var check = validation.ClockOperand is { } clockOperand
                 ? SemanticDateComparisons.Check(
-                    validation with { Operand = (clock ?? throw new InvalidSemanticContract("A clock operand needs the instant and calendar zone of the command.")).Value(clockOperand), ClockOperand = null },
+                    validation with { Operand = (clock ?? throw new InvalidSemanticContract("A clock operand needs the instant and calendar zone of the command.")).Value(clockOperand, new(valuesByTarget)), ClockOperand = null },
                     value,
                     clock.Primitive(clockOperand))
                 : SemanticDateComparisons.Check(validation, value, dateTypes.GetValueOrDefault(validation.Property));

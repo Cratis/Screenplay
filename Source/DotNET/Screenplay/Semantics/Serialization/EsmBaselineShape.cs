@@ -163,6 +163,7 @@ internal enum EsmBaselineShape
     CommandCalendar,
     ClockOperand,
     ClockOffset,
+    ClockAmountReference,
     ContextMember,
     Screen,
     ScreenData,

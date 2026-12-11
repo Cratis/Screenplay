@@ -566,6 +566,8 @@ The `QueryParameterSyntax.matching` condition can also express [exact child-coll
 
 ESM v68 admits `TemplateExpressionSyntax` in scalar text `set` and `set once` mappings of `from` and `join` projections. A hole cannot read a date-time, and there is no escape for literal `${` inside a template. Use `run-specifications` to check the computed text. Syntax acceptance elsewhere does not imply [executable admission](../diagnostics.md#executable-projection-mappings).
 
+ESM v69 admits `ClockOffsetExpressionSyntax.amountPath` in command conditions and property rules. With `amountPath` present, `amount` is the sign (`1` or `-1`); without it, `amount` remains the signed whole literal. An `alias.property` path can supply the amount only inside a protected command `require`. Use `run-specifications` with a fixed `given clock` to check a boundary.
+
 ## Scaffold a standard record
 
 Use `propose-records` to start a record with add, edit and remove commands and

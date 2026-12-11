@@ -92,6 +92,8 @@ public class when_parsing_clock_operands : Specification
     [InlineData("today -7 days", "LessThan", "today - 7 days")]
     [InlineData("today+1 day", "LessThan", "today + 1 day")]
     [InlineData("now - 30 minutes", "LessThan", "now - 30 minutes")]
+    [InlineData("now + minimumNotice minutes", "GreaterThan", "now + minimumNotice minutes")]
+    [InlineData("now - Terms.graceHours hours", "LessThan", "now - Terms.graceHours hours")]
     public void should_parse_a_clock_offset_on_the_right(string clock, string comparison, string printed)
     {
         var op = comparison == "LessThan" ? "<" : ">";
@@ -128,6 +130,18 @@ public class when_parsing_clock_operands : Specification
         parsed.Success.ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("now *+ minimumNotice minutes")]
+    [InlineData("now + *minimumNotice minutes")]
+    [InlineData("now + minimumNotice *minutes")]
+    public void should_reject_unsupported_tokens_inside_a_required_clock_offset(string operand)
+    {
+        var parsed = new ScreenplayCompiler().Parse(Source($"        validate\n          require startsAt >= {operand}\n"));
+
+        parsed.Success.ShouldBeFalse();
+        parsed.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual([DiagnosticCodes.UnexpectedTokenInCondition]);
+    }
+
     [Fact]
     void should_round_trip_through_json_and_canonical_source()
     {
@@ -147,6 +161,17 @@ public class when_parsing_clock_operands : Specification
         var reparsed = compiler.Parse(printed);
         reparsed.Success.ShouldBeTrue();
         SyntaxJson.Serialize(reparsed.Value!).GetRawText().ShouldEqual(json.GetRawText());
+    }
+
+    [Theory]
+    [InlineData("now + 3 minutes", false)]
+    [InlineData("now - Terms.graceHours hours", true)]
+    public void should_only_write_amount_path_for_a_value_offset(string clock, bool expected)
+    {
+        var expression = Condition($"        produces when value < {clock}\n          Recorded\n").Right;
+        var json = SyntaxJson.Serialize(expression);
+        json.TryGetProperty("amountPath", out _).ShouldEqual(expected);
+        ScreenplaySyntaxText.Expression((ExpressionSyntax)SyntaxJson.Deserialize(json)).ShouldEqual(clock);
     }
 
     [Fact]

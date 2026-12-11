@@ -56,7 +56,7 @@ public sealed partial class SemanticModelBinder
             _ => SemanticComparisonOperator.LessThanOrEqual
         };
 
-        ClockSide? ClockOperandSide(ClockOffsetExpressionSyntax offset, bool dateOf)
+        ClockSide? ClockOperandSide(ClockOffsetExpressionSyntax offset, bool dateOf, Dictionary<string, SemanticProperty> properties, string position)
         {
             var kind = offset.Clock == "today" ? SemanticClockKind.Today : SemanticClockKind.Now;
             var unit = offset.Unit.TrimEnd('s') switch
@@ -71,7 +71,46 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            return new(new(default, null) { Clock = new SemanticClockOperand(kind, offset.Amount, unit) { DateOf = dateOf } }, ClockPrimitive(kind, dateOf));
+            var amountFrom = offset.AmountPath is { } path ? BindClockAmount(path, properties, offset.Location, position) : null;
+            if (offset.AmountPath is not null && amountFrom is null) return null;
+
+            var clock = new SemanticClockOperand(kind, offset.Amount, unit) { DateOf = dateOf, AmountFrom = amountFrom };
+            return new(new(default, null) { Clock = clock }, ClockPrimitive(kind, dateOf));
+        }
+
+        SemanticClockAmountReference? BindClockAmount(string path, Dictionary<string, SemanticProperty> properties, SourceLocation location, string position)
+        {
+            if (position == "event mapping")
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, ClockMappingValidator.ValueOffsetMessage, location);
+                return null;
+            }
+
+            SemanticProperty? property;
+            string? read = null;
+            if (path.Contains('.'))
+            {
+                if (position != "require" || !ProtectedCommandReads)
+                {
+                    Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Read values are not available in {position}; use a command property.", location);
+                    return null;
+                }
+                if (BindReadPath(path, location, position) is not { } bound) return null;
+                (property, read) = bound;
+            }
+            else
+            {
+                properties.TryGetValue(path, out property);
+            }
+
+            if (property?.Type is { IsOptional: false, IsCollection: false } &&
+                CommandValidationSubject(property.Name, property.Type).Primitive is SemanticPrimitiveType.WholeNumber or SemanticPrimitiveType.DecimalNumber)
+            {
+                return new(property.Id, read);
+            }
+
+            Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A clock offset amount must be a required Int or Decimal command property or read value.", location);
+            return null;
         }
 
         SemanticClockExpression? BindClockMapping(PropertyMappingSyntax mapping, Dictionary<string, SemanticProperty> properties, SemanticProperty target)
@@ -82,7 +121,7 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            if (ClockOperandSide(source.Offset, source.DateOf) is not { } side) return null;
+            if (ClockOperandSide(source.Offset, source.DateOf, properties, "event mapping") is not { } side) return null;
             var subject = CommandValidationSubject(target.Name, target.Type);
             if (subject.IsCollection || subject.Primitive != side.Primitive)
             {
@@ -96,7 +135,7 @@ public sealed partial class SemanticModelBinder
 
         // The clock binding of a condition the clock-free path declined, or null when it is not a clock comparison.
         SemanticComparison? BindClockConditionOrNull(ConditionSyntax syntax, string position, Dictionary<string, SemanticProperty> properties) =>
-            IsClockComparison(syntax, position, properties, out var comparison) ? BindClockCondition(comparison, properties) : null;
+            IsClockComparison(syntax, position, properties, out var comparison) ? BindClockCondition(comparison, properties, position) : null;
 
         // The comparison the ordinary binding handles, or null when the clock binding does.
         ComparisonConditionSyntax? AdmitOrdinaryComparison(ConditionSyntax syntax, string position, Dictionary<string, SemanticProperty> properties) =>
@@ -117,10 +156,10 @@ public sealed partial class SemanticModelBinder
                 : BindValidationRule(rule, property, subject, requirementId);
         }
 
-        SemanticComparison? BindClockCondition(ComparisonConditionSyntax comparison, Dictionary<string, SemanticProperty> properties)
+        SemanticComparison? BindClockCondition(ComparisonConditionSyntax comparison, Dictionary<string, SemanticProperty> properties, string position)
         {
-            var left = BindClockSide(comparison.LeftExpression ?? new PathExpressionSyntax(comparison.Left, comparison.Location), properties, comparison.Location);
-            var right = BindClockSide(comparison.Right, properties, comparison.Location);
+            var left = BindClockSide(comparison.LeftExpression ?? new PathExpressionSyntax(comparison.Left, comparison.Location), properties, comparison.Location, position);
+            var right = BindClockSide(comparison.Right, properties, comparison.Location, position);
             if (left is null || right is null) return null;
             if (!AreComparable(left, right, comparison.Location)) return null;
             return new SemanticComparison(left.Operand, ComparisonOperatorFor(comparison.Operator), right.Operand);
@@ -139,18 +178,18 @@ public sealed partial class SemanticModelBinder
             return false;
         }
 
-        ClockSide? BindClockSide(ExpressionSyntax expression, Dictionary<string, SemanticProperty> properties, SourceLocation location)
+        ClockSide? BindClockSide(ExpressionSyntax expression, Dictionary<string, SemanticProperty> properties, SourceLocation location, string position)
         {
             switch (expression)
             {
                 case ClockOffsetExpressionSyntax offset:
-                    return ClockOperandSide(offset, dateOf: false);
+                    return ClockOperandSide(offset, dateOf: false, properties, position);
                 case PathExpressionSyntax path when IsBareClock(path, properties):
-                    return ClockOperandSide(new ClockOffsetExpressionSyntax(path.Path, 0, "day", path.Location), dateOf: false);
+                    return ClockOperandSide(new ClockOffsetExpressionSyntax(path.Path, 0, "day", path.Location), dateOf: false, properties, position);
                 case DateOfExpressionSyntax { Operand: ClockOffsetExpressionSyntax inner }:
-                    return ClockOperandSide(inner, dateOf: true);
+                    return ClockOperandSide(inner, dateOf: true, properties, position);
                 case DateOfExpressionSyntax { Operand: PathExpressionSyntax path } when IsBareClock(path, properties):
-                    return ClockOperandSide(new ClockOffsetExpressionSyntax(path.Path, 0, "day", path.Location), dateOf: true);
+                    return ClockOperandSide(new ClockOffsetExpressionSyntax(path.Path, 0, "day", path.Location), dateOf: true, properties, position);
                 case DateOfExpressionSyntax { Operand: PathExpressionSyntax path } when properties.TryGetValue(path.Path, out var property):
                     return BindPropertySide(property, location, dateOf: true);
                 case PathExpressionSyntax path when properties.TryGetValue(path.Path, out var property):
@@ -195,7 +234,7 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            var operand = BindClockSide(rule.Value!, properties, rule.Location);
+            var operand = BindClockSide(rule.Value!, properties, rule.Location, "validate");
             if (operand is null) return null;
             if (operand.Primitive != subject.Primitive)
             {

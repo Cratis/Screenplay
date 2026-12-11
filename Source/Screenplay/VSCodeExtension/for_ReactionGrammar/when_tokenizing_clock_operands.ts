@@ -35,6 +35,8 @@ describe('when TextMate tokenizes clock operands', () => {
             ['require dueDate > today - 7 days', ['today', 'days']],
             ['require dueDate > date of now + 2 hours', ['date', 'of', 'now', 'hours']],
             ['require instant > now + 30 minutes', ['now', 'minutes']],
+            ['require instant > now + notice minutes', ['now', 'minutes']],
+            ['require instant > now - Terms.graceHours hours', ['now', 'hours']],
         ] as const) for (const word of words) scopesAt(line, word).should.contain('keyword.other.screenplay');
     });
     it('should highlight mid-line clock operands before boolean conjunctions', () => {

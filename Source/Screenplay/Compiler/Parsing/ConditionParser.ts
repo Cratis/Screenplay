@@ -14,6 +14,7 @@ import { ParserContext } from './ParserContext';
 import { ConditionDepthBudget } from './ConditionDepthBudget';
 
 const operators: Record<string, ComparisonOperator> = { '==': 'Equal', '!=': 'NotEqual', '>': 'GreaterThan', '>=': 'GreaterThanOrEqual', '<': 'LessThan', '<=': 'LessThanOrEqual', contains: 'Contains', 'starts with': 'StartsWith' };
+const nonWhitespace = new RegExp(`[^${dotNetWhitespace.slice(1, -1)}]`, 'u');
 
 // The existing C# condition grammar: comparisons, left-associative and/or, and grouped conditions.
 // Previously omitted Legacy operands gain structure, not new parser diagnostics.
@@ -32,13 +33,17 @@ export function parseCondition(context: ParserContext, text: string, location: S
             return null;
         }
     }
-    const tokens = text.match(regex) ?? [];
+    const { tokens, skippedTokenBefore } = tokenizeComparison(regex, text, !strict && context.sourceOptions.numericMode !== 'exact');
     let position = 0;
+    let malformedClock = false;
     const operand = (missingCode: string, missingMessage: string): { text: string; expression: ExpressionSyntax | null } | null => {
-        const clock = parseClockOperand(clockContext, tokens, position, location);
+        const clock = parseClockOperand(clockContext, tokens, position, location, skippedTokenBefore);
         if (clock !== null) {
-            if (clock.expression === null) return null;
             position = clock.position;
+            if (clock.expression === null) {
+                malformedClock = true;
+                return null;
+            }
             return clock;
         }
         const text = tokens[position++];
@@ -101,10 +106,22 @@ export function parseCondition(context: ParserContext, text: string, location: S
         const token = tokens[position];
         const guidance = requirement && token === 'message' ? { guidance: indentedRequirementMessage } : {};
         budgetContext.report({ severity: 'error', code: DiagnosticCodes.UnexpectedTokenInCondition, message: `Unexpected '${token}' in condition`, location, arguments: {}, ...guidance });
-    } else if (!budget.exceeded && condition === null && !strict && context.sourceOptions.numericMode === 'exact') {
+    } else if (!budget.exceeded && condition === null && !malformedClock && !strict && context.sourceOptions.numericMode === 'exact') {
         context.error(DiagnosticCodes.ExpectedCondition, 'Expected a condition', location);
     }
     return condition;
+}
+
+function tokenizeComparison(regex: RegExp, text: string, legacy: boolean): { tokens: string[]; skippedTokenBefore?: (index: number) => string | undefined } {
+    if (!legacy) return { tokens: text.match(regex) ?? [] };
+
+    // Keep the gaps in legacy tokenization available to clock offsets without changing ordinary comparisons.
+    const matches = [...text.matchAll(regex)];
+    const skippedTokenBefore = (index: number): string | undefined => {
+        const previous = matches[index - 1];
+        return text.slice(previous.index + previous[0].length, matches[index]?.index ?? text.length).match(nonWhitespace)?.[0];
+    };
+    return { tokens: matches.map(match => match[0]), skippedTokenBefore };
 }
 
 function conditionPattern(context: ParserContext, strict: boolean): RegExp {

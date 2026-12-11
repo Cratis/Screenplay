@@ -46,29 +46,8 @@ internal static partial class ConditionParser
         }
     }
 
-    internal static ConditionSyntax? ParseComparison(ParserContext context, IReadOnlyList<string> tokens, ref int position, SourceLocation location)
-    {
-        if (position >= tokens.Count)
-        {
-            context.Error(DiagnosticCodes.ExpectedCondition, "Expected a condition", location);
-            return null;
-        }
-
-        var operands = new ClockOperandParser(context, tokens, location);
-        var leftExpression = operands.TryParse(ref position);
-        if (operands.Malformed) return null;
-        var left = leftExpression is null ? tokens[position++] : ScreenplaySyntaxText.Expression(leftExpression);
-        if (position >= tokens.Count || ParseOperator(tokens, position, out var width) is not { } comparison)
-        {
-            context.Error(DiagnosticCodes.ExpectedComparisonOperator, $"Expected a comparison operator after '{left}'", location);
-            return null;
-        }
-
-        position += width;
-        return operands.ParseRight(ref position) is { } right
-            ? new ComparisonConditionSyntax(left, comparison, right, location) { LeftExpression = leftExpression }
-            : null;
-    }
+    internal static ConditionSyntax? ParseComparison(ParserContext context, IReadOnlyList<string> tokens, ref int position, SourceLocation location) =>
+        ParseComparison(context, new ClockOperandParser(context, tokens, location), ref position, location);
 
     /// <summary>
     /// Reads the operator at a position, and how many tokens it spans.
@@ -104,6 +83,30 @@ internal static partial class ConditionParser
         };
     }
 
+    static ComparisonConditionSyntax? ParseComparison(ParserContext context, ClockOperandParser operands, ref int position, SourceLocation location)
+    {
+        var tokens = operands.Tokens;
+        if (position >= tokens.Count)
+        {
+            context.Error(DiagnosticCodes.ExpectedCondition, "Expected a condition", location);
+            return null;
+        }
+
+        var leftExpression = operands.TryParse(ref position);
+        if (operands.Malformed) return null;
+        var left = leftExpression is null ? tokens[position++] : ScreenplaySyntaxText.Expression(leftExpression);
+        if (position >= tokens.Count || ParseOperator(tokens, position, out var width) is not { } comparison)
+        {
+            context.Error(DiagnosticCodes.ExpectedComparisonOperator, $"Expected a comparison operator after '{left}'", location);
+            return null;
+        }
+
+        position += width;
+        return operands.ParseRight(ref position) is { } right
+            ? new ComparisonConditionSyntax(left, comparison, right, location) { LeftExpression = leftExpression }
+            : null;
+    }
+
     static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, (bool Strict, LogicalConditionDiagnostics Diagnostics) options)
     {
         var regex = (context.SourceOptions.NumericMode, options.Strict) switch
@@ -118,13 +121,38 @@ internal static partial class ConditionParser
             return null;
         }
 
+        var (tokens, skippedTokenBefore) = TokenizeComparison(regex, text, !options.Strict && context.SourceOptions.NumericMode != NumericMode.Exact);
         return LogicalConditionParser.Parse<ConditionSyntax>(
             context,
-            [.. Tokenize(regex, text)],
+            tokens,
             location,
-            ParseComparison,
+            ParseOperand,
             static (left, @operator, right, location) => new LogicalConditionSyntax(left, @operator, right, location),
             options.Diagnostics);
+
+        ConditionSyntax? ParseOperand(ParserContext parserContext, IReadOnlyList<string> comparisonTokens, ref int position, SourceLocation operandLocation) =>
+            ParseComparison(parserContext, new ClockOperandParser(parserContext, comparisonTokens, operandLocation, skippedTokenBefore), ref position, operandLocation);
+    }
+
+    static (IReadOnlyList<string> Tokens, Func<int, string?>? SkippedTokenBefore) TokenizeComparison(Regex regex, string text, bool legacy)
+    {
+        if (!legacy) return ([.. Tokenize(regex, text)], null);
+
+        // Keep the gaps in legacy tokenization available to clock offsets without changing ordinary comparisons.
+        var matches = regex.Matches(text);
+        return ([.. matches.Select(match => match.Value)], index => SkippedTokenBefore(text, matches, index));
+    }
+
+    static string? SkippedTokenBefore(string text, MatchCollection matches, int index)
+    {
+        var previous = matches[index - 1];
+        var end = index < matches.Count ? matches[index].Index : text.Length;
+        for (var start = previous.Index + previous.Length; start < end; start++)
+        {
+            if (!char.IsWhiteSpace(text[start])) return text.Substring(start, char.IsSurrogatePair(text, start) ? 2 : 1);
+        }
+
+        return null;
     }
 
     [GeneratedRegex("\"" + StringLiteral.BodyPattern + "\"|==|!=|>=|<=|>|<|\\(|\\)|(?<number>-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)(?:$|[\\s()])|[\\w.$-]+", RegexOptions.NonBacktracking)]

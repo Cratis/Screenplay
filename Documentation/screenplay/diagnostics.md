@@ -43,6 +43,8 @@ require quantity > 0
   message "Quantity must be positive"
 ```
 
+After `now +`, `now -`, `today +` or `today -`, write a whole number, a command property or a read value, then minutes, hours or days. For example, write `now + minimumNotice minutes`, not `now + 2.5 minutes` or `now + first + second minutes`. The [clock operand rules](commands.md#calendar-and-clock-operands) describe which forms bind in each position.
+
 ### PLAY0268
 
 This code covers several constructs the executable model cannot run. Some diagnostics name a supported alternative. For example, arithmetic on `$context.occurred` in an event mapping is not supported; map `occurredAt = $context.occurred` directly to a `DateTime` field instead.

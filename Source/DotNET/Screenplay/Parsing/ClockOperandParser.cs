@@ -13,7 +13,8 @@ namespace Cratis.Screenplay.Parsing;
 /// <param name="context">The <see cref="ParserContext"/> to report diagnostics to.</param>
 /// <param name="tokens">The condition tokens.</param>
 /// <param name="location">The <see cref="SourceLocation"/> of the condition.</param>
-internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<string> tokens, SourceLocation location)
+/// <param name="skippedTokenBefore">The first unsupported token skipped before a legacy offset token, if any.</param>
+internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<string> tokens, SourceLocation location, Func<int, string?>? skippedTokenBefore = null)
 {
     static readonly string[] _units = ["day", "days", "hour", "hours", "minute", "minutes"];
 
@@ -21,11 +22,15 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
 
     internal bool Malformed { get; private set; }
 
+    internal IReadOnlyList<string> Tokens => tokens;
+
     bool HasMore => _position < tokens.Count;
 
     string Current => tokens[_position];
 
     bool NextIsSign => _position + 1 < tokens.Count && IsSign(tokens[_position + 1]);
+
+    string OffsetToken => skippedTokenBefore?.Invoke(_position) ?? (HasMore ? Current : string.Empty);
 
     internal ExpressionSyntax? TryParse(ref int position)
     {
@@ -56,6 +61,13 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
         return text.Length > 0 && text.All(char.IsAsciiDigit) && int.TryParse(text, out amount);
     }
 
+    static bool IsAmountPath(string text)
+    {
+        var parts = text.Split('.');
+        return parts.Length <= 2 && parts.All(part => part.Length > 0 &&
+            (char.IsAsciiLetter(part[0]) || part[0] == '_') && part.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'));
+    }
+
     ExpressionSyntax? ParseClockOperand()
     {
         if (StartsDateOf()) return ParseDateOf();
@@ -69,7 +81,9 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
     string ReadAmountText(string sign)
     {
         if (sign.Length > 1) return sign[1..];
-        return HasMore ? tokens[_position++] : string.Empty;
+        var token = OffsetToken;
+        if (HasMore) _position++;
+        return token;
     }
 
     DateOfExpressionSyntax? ParseDateOf()
@@ -90,21 +104,26 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
     {
         var clock = tokens[_position++];
         var sign = tokens[_position++];
-        var amountText = ReadAmountText(sign);
         Malformed = true;
-        if (!IsAmount(amountText, out var amount))
-        {
-            context.Error(DiagnosticCodes.UnexpectedTokenInCondition, $"Expected a whole number of days, hours or minutes after '{clock} {sign[0]}', got '{amountText}'", location);
-            return null;
-        }
+        var amountText = skippedTokenBefore?.Invoke(_position - 1) ?? ReadAmountText(sign);
+        var literal = IsAmount(amountText, out var amount);
+        if (!literal && !IsAmountPath(amountText)) return RefuseOffset(clock, sign[0], amountText);
 
-        if (!HasMore || !_units.Contains(Current))
-        {
-            context.Error(DiagnosticCodes.UnexpectedTokenInCondition, $"Expected a unit (day, hour or minute) after '{clock} {sign[0]} {amountText}'", location);
-            return null;
-        }
+        var unit = OffsetToken;
+        if (!_units.Contains(unit)) return RefuseOffset(clock, sign[0], unit);
 
+        _position++;
         Malformed = false;
-        return new ClockOffsetExpressionSyntax(clock, sign[0] == '-' ? -amount : amount, tokens[_position++], location);
+        var magnitude = literal ? amount : 1;
+        return new ClockOffsetExpressionSyntax(clock, sign[0] == '-' ? -magnitude : magnitude, unit, location)
+        {
+            AmountPath = literal ? null : amountText
+        };
+    }
+
+    ClockOffsetExpressionSyntax? RefuseOffset(string clock, char sign, string unexpected)
+    {
+        context.Error(DiagnosticCodes.UnexpectedTokenInCondition, $"Expected a whole number, a command property or a read value, then minutes, hours or days after '{clock} {sign}', got '{unexpected}'.", location);
+        return null;
     }
 }

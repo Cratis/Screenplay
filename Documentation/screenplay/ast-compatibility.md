@@ -49,7 +49,9 @@ it contains canonical text and `LeftExpression` holds the structured expression.
 `ClockOffsetExpressionSyntax` and `DateOfExpressionSyntax` may appear on either side.
 A bare `today` or `now` is still a path, not a globally reserved keyword.
 
-A model that uses these additions binds to ESM v37 (decisions 0106 and 0107). See
+The literal forms require ESM v37 (decisions 0106 and 0107). A value offset adds the optional
+`amountPath` member in ESM v69. When present, `amount` is the sign. It stays the signed whole
+number when `amountPath` is absent, and literal syntax JSON is unchanged. See
 [commands](commands.md#calendar-and-clock-operands).
 
 ## What the tree is

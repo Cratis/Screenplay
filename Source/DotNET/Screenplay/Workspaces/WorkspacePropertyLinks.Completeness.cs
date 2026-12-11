@@ -33,7 +33,7 @@ internal sealed partial class WorkspacePropertyLinks
 
     static bool NamesProperty(IEnumerable<string> texts, string name) => texts.SelectMany(WorkspaceOpaqueText.Identifiers).Contains(name, StringComparer.OrdinalIgnoreCase);
 
-    static bool ClassifiedPropertySpan(SyntaxNode node) => node is PropertyMappingSyntax or MappingSyntax or PathExpressionSyntax or ContextExpressionSyntax or SourceItemExpressionSyntax;
+    static bool ClassifiedPropertySpan(SyntaxNode node) => node is PropertyMappingSyntax or MappingSyntax or PathExpressionSyntax or ClockOffsetExpressionSyntax or ContextExpressionSyntax or SourceItemExpressionSyntax;
 
     static bool SameNamedResolvedMember(WorkspacePropertyLink link, AuthoredDeclaration property)
     {

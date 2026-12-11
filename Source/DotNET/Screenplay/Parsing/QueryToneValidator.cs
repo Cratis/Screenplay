@@ -38,7 +38,7 @@ internal static class QueryToneValidator
     internal static bool IsToday(ExpressionSyntax expression) => expression switch
     {
         PathExpressionSyntax path => path.Path == "today",
-        ClockOffsetExpressionSyntax offset => offset.Clock == "today" && (offset.Unit == "day" || offset.Unit == "days"),
+        ClockOffsetExpressionSyntax { AmountPath: null } offset => offset.Clock == "today" && (offset.Unit == "day" || offset.Unit == "days"),
         _ => false
     };
 

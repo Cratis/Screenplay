@@ -34,6 +34,11 @@ interface ClockTarget {
 }
 
 function validateMapping({ mapping, operand, target, primitive }: ClockTarget, context: ParserContext): void {
+    const source = mapping.source.kind === 'DateOfExpressionSyntax' ? mapping.source.operand : mapping.source;
+    if (source.kind === 'ClockOffsetExpressionSyntax' && source.amountPath !== undefined) {
+        context.error(DiagnosticCodes.UnsupportedSemanticSyntax, 'Clock value offsets are not admitted in event mappings.', mapping.source.location);
+        return;
+    }
     if (operand === undefined) {
         if (mapping.source.kind === 'DateOfExpressionSyntax') {
             context.error(DiagnosticCodes.UnsupportedSemanticSyntax,

@@ -988,7 +988,7 @@ The RequirementId and ESM payload do not change when a pending intent becomes at
 
 [Query tone cases](queries.md#row-tone) admit `today` and whole-day offsets against a `Date` field from ESM v63.
 
-[Command `produces` mappings](#mapping-a-clock-value) can use these operands starting in ESM v62.
+[Command `produces` mappings](#mapping-a-clock-value) can use literal clock operands starting in ESM v62.
 
 Decisions 0106, 0107 and 0132 admit application-root `time zone "Europe/Oslo"` (or
 `time zone configurable default "Europe/Oslo"`), command `calendar "Europe/Oslo"`
@@ -1005,7 +1005,17 @@ A clock is compared with a required scalar command property of the same primitiv
 for hours or minutes. Clock operands in other positions, such as concepts, reactions and screens,
 report `PLAY0268`.
 
-A model that uses any of these forms selects ESM v37 (see [interoperability](interoperability.md)).
+Those literal forms require ESM v37 (see [interoperability](interoperability.md)). From ESM v69,
+write `now + minimumNotice minutes`, `today - graceDays days`, or `now + Terms.noticeHours hours`.
+The amount must be a required scalar `Int` or `Decimal` command property. A protected read value
+such as `Terms.noticeHours` is allowed only in `require`, not in a `validate` property rule or
+`produces when`. Value offsets are not admitted in event mappings or query tones.
+
+The sign is in the expression: a missing, null, negative, or out-of-range amount rejects the command
+with a Contract failure. A fractional `Decimal` is valid with `now` (a day is 24 hours). With `today`,
+a `Decimal` amount must be whole and the offset counts calendar days. Out-of-range results also
+reject with a Contract failure.
+
 A command evaluates its clock in its calendar; without one, the application time zone applies, and
 an application without a declared zone uses UTC, never the machine's zone. Zone ids must be
 canonical, exact-case IANA ids. A specification fixes the clock with `given clock` and the zone

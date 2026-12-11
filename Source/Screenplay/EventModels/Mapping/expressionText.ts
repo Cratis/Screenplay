@@ -21,7 +21,7 @@ export function expressionText(expression: ExpressionSyntax): string {
         case 'EventContextExpressionSyntax': return `$eventContext.${expression.path}`;
         case 'CausedByExpressionSyntax': return expression.property === null ? '$causedBy' : `$causedBy.${expression.property}`;
         case 'TemplateExpressionSyntax': return `\`${expression.parts.map(part => part.kind === 'TemplateTextSyntax' ? part.text : `\${${expressionText(part.expression)}}`).join('')}\``;
-        case 'ClockOffsetExpressionSyntax': return `${expression.clock} ${expression.amount < 0 ? '-' : '+'} ${Math.abs(expression.amount)} ${expression.unit}`;
+        case 'ClockOffsetExpressionSyntax': return `${expression.clock} ${expression.amount < 0 ? '-' : '+'} ${expression.amountPath ?? Math.abs(expression.amount)} ${expression.unit}`;
         case 'DateOfExpressionSyntax': return `date of ${expressionText(expression.operand)}`;
         case 'RawExpressionSyntax': return expression.text;
         case 'ListExpressionSyntax': return expression.items.length === 0 ? 'none' : `(${expression.items.map(item => `item ${expressionText(item)}`).join(', ')})`;

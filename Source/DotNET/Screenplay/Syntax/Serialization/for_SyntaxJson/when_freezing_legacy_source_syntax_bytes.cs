@@ -90,6 +90,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "work-orders-sample",
         "bookings-sample",
         "clock-operands",
+        "clock-value-offsets",
         "clock-mapping",
         "query-text-search",
         "query-tones",
@@ -214,6 +215,12 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace("{\"kind\":\"IdentityExpressionSyntax\",\"path\":\"userName\"}", "{\"kind\":\"ContextExpressionSyntax\",\"path\":\"identity.userName\"}", StringComparison.Ordinal);
             }
 
+            // The samples demonstrate clock value offsets (#1228), which have their own conformance vector; the frozen bytes predate them.
+            text = text.Replace("{\"kind\":\"PropertySyntax\",\"isGenerated\":false,\"isIdentifier\":false,\"name\":\"minimumPaymentDays\",\"type\":{\"kind\":\"TypeRefSyntax\",\"isCollection\":false,\"isOptional\":false,\"name\":\"Int\"}},", string.Empty, StringComparison.Ordinal);
+            text = text.Replace("{\"kind\":\"FormFieldSyntax\",\"composeUsing\":null,\"from\":null,\"label\":\"Minimum days to pay\",\"property\":\"minimumPaymentDays\"},", string.Empty, StringComparison.Ordinal);
+            text = ClockOffsetSampleMapping().Replace(text, string.Empty)
+                .Replace("\"givenClock\":{\"kind\":\"SpecificationClockSyntax\",\"instant\":\"2026-11-30T12:00:00Z\"}", "\"givenClock\":null", StringComparison.Ordinal);
+
             // The samples name their shell with root template; the frozen bytes predate it and carry the same name as the legacy layout.
             text = LayoutShell().Replace(text, "\"layout\":\"$2\",$1");
 
@@ -266,6 +273,10 @@ public partial class when_freezing_legacy_source_syntax_bytes
     {
         Handler = command.Handler with { Code = command.Handler.Code with { Code = body }, PossibleEvents = null }
     } : command;
+
+    [GeneratedRegex("""\{"kind":"PropertyMappingSyntax","property":"minimumPaymentDays","source":\{"kind":"LiteralExpressionSyntax","value":\d+\}\},?""", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ClockOffsetSampleMapping();
+
     [GeneratedRegex("\"layout\":null,(\"name\":\"[^\"]*\",\"packages\":\\[[^\\]]*\\],\"platforms\":\\[[^\\]]*\\]),\"root\":\\{\"kind\":\"RootTemplateSyntax\",\"blueprint\":null,\"name\":\"([^\"]*)\",\"options\":\\[\\],\"version\":null\\}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LayoutShell();
 
@@ -816,7 +827,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
                                 }),
 
                                 // The shared vectors do not model command requirements. Omit only the new nil-customer requirement.
-                                Requirements = block.Requirements?.Where(requirement => requirement.Message != "A customer is required")
+                                Requirements = block.Requirements?.Where(requirement => requirement.Message != "A customer is required" && requirement.Message != "The due date must allow the stated payment window")
                             } : validation)
                         } : command),
                         Specifications = slice.Specifications.Where(specification => specification.Name != "RejectingAServiceRegisteringAnInvoice")

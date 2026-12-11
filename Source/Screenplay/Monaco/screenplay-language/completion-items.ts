@@ -576,6 +576,9 @@ export const clockOperandItems: CompletionEntry[] = [
     { label: 'date of now + hours', insertText: 'date of now + ${1:2} hours', documentation: 'Apply the duration before calendar date conversion (ESM v37).' },
 ];
 
+export const clockValueOffsetItem: CompletionEntry = { label: 'now + property minutes', insertText: 'now + ${1:minimumNotice} ${2|minutes,hours,days|}', documentation: 'Use a required scalar Int or Decimal command property as the amount (ESM v69).' };
+export const clockReadOffsetItem: CompletionEntry = { label: 'now + read.property minutes', insertText: 'now + ${1:Terms}.${2:notice} ${3|minutes,hours,days|}', documentation: 'Use a protected read value as the amount in require only (ESM v69).' };
+
 export const clockMappingItems: CompletionEntry[] = clockOperandItems.map(item => ({
     ...item,
     documentation: `ESM v62 command produces mapping source. Requires a scalar ${item.label.startsWith('now') ? 'DateTime' : 'Date'} target. Reads the command occurrence and calendar, not a command input.`,

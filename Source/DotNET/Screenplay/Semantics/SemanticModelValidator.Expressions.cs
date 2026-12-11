@@ -68,6 +68,7 @@ internal static partial class SemanticModelValidator
             if (!_semanticVersion.IsAtLeast(SemanticVersion.V62)) throw new InvalidSemanticContract("Clock mappings require ESM v62 or later.");
             RejectNull(clock.Operand, "clock operand");
             ValidateClockOperand(clock.Operand);
+            if (clock.Operand.AmountFrom is not null) throw new InvalidSemanticContract("Clock value offsets are not admitted in event mappings.");
             ValidateTypeReference(clock.Type);
             if (clock.Type != target || target.IsCollection || UnderlyingPrimitive(target) != Primitive(clock.Operand))
                 throw new InvalidSemanticContract("The clock mapping source must have the same Date or DateTime type as the scalar target.");
