@@ -228,6 +228,7 @@ public sealed partial class ScreenplayPrinter :
         WriteSection(writer, application.Policies, WritePolicy);
         WriteSection(writer, application.Audiences, WriteAudience);
         WriteSection(writer, application.Availabilities, WriteAvailability);
+        WriteSection(writer, application.Rehearsals, WriteRehearsal);
         WriteSection(writer, application.Personas ?? [], WritePersona);
         WriteSection(writer, application.Users, WriteUser);
         WriteSection(writer, application.Sinks, WriteSink);

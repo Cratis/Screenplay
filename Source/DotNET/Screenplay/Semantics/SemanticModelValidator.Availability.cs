@@ -13,6 +13,9 @@ internal static partial class SemanticModelValidator
     };
 
     // ESM v53 constructs: audiences, availabilities, availability gates and provided values.
+    // ESM v74 construct: a rehearsal with its availability preset.
+    internal static bool UsesRehearsals(SemanticApplication application) => !application.Rehearsals.IsDefaultOrEmpty;
+
     internal static bool UsesAvailability(SemanticApplication application) =>
         !application.Audiences.IsDefaultOrEmpty ||
         !application.Availabilities.IsDefaultOrEmpty ||
@@ -88,6 +91,13 @@ internal static partial class SemanticModelValidator
     static void ValidateAvailabilityVersion(SemanticApplication application, SemanticVersion version)
     {
         ValidateFeatureVersion(
+            UsesRehearsals(application),
+            version,
+            SemanticVersion.V74,
+            "An ESM v74 model must declare a rehearsal.",
+            "Rehearsals require ESM v74.");
+        if (UsesRehearsals(application)) ValidateRehearsals(application);
+        ValidateFeatureVersion(
             UsesElementGates(application),
             version,
             SemanticVersion.V59,
@@ -139,6 +149,23 @@ internal static partial class SemanticModelValidator
             ValidateGates(module.Available, availabilities);
             ValidateProvides(module.Provides, queries, $"module '{module.Name}'");
             foreach (var feature in module.Features) ValidateFeatureAvailability(feature, availabilities, queries);
+        }
+    }
+
+    static void ValidateRehearsals(SemanticApplication application)
+    {
+        var audiences = (application.Audiences.IsDefault ? [] : application.Audiences).Select(audience => audience.Name).ToHashSet(StringComparer.Ordinal);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rehearsal in application.Rehearsals)
+        {
+            if (string.IsNullOrEmpty(rehearsal.Name) || !SemanticRehearsals.IsValidName(rehearsal.Name))
+                throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' must start with a letter followed by up to 31 letters, digits or hyphens, and must not be 'Production' or 'Main'.");
+            if (!names.Add(rehearsal.Name)) throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' is declared more than once; rehearsal names compare ignoring case.");
+            if (rehearsal.Grants.IsDefault || rehearsal.Suspends.IsDefault) throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' must carry its grants and suspensions.");
+            foreach (var audience in rehearsal.Grants.Where(audience => !audiences.Contains(audience)))
+                throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' grants audience '{audience}', which is not declared.");
+            foreach (var path in rehearsal.Suspends.Where(path => !SemanticRehearsals.IsPartPath(path)))
+                throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' suspends '{path}', which is not a Module[/Feature...][/Slice] path.");
         }
     }
 

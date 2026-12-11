@@ -742,6 +742,29 @@
                     "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "keyword.other.screenplay" } }
                 },
                 {
+                    "comment": "A system setting given a value in one rehearsal: setting <name> in <Rehearsal> from secret <Name>.",
+                    "match": "^\\s*(setting)\\s+([A-Za-z_]\\w*)\\s+(in)\\s+([A-Za-z][A-Za-z0-9-]*)\\s+(from)\\s+(secret)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.other.screenplay" }, "3": { "name": "keyword.other.screenplay" }, "4": { "name": "entity.name.type.screenplay" }, "5": { "name": "keyword.other.screenplay" }, "6": { "name": "keyword.other.screenplay" }, "7": { "name": "entity.name.type.screenplay" } }
+                },
+                {
+                    "comment": "A system setting given a literal in one rehearsal: setting <name> in <Rehearsal> = <literal>. The literal is highlighted by the value rules.",
+                    "match": "^\\s*(setting)\\s+([A-Za-z_]\\w*)\\s+(in)\\s+([A-Za-z][A-Za-z0-9-]*)(?=\\s*=)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.other.screenplay" }, "3": { "name": "keyword.other.screenplay" }, "4": { "name": "entity.name.type.screenplay" } }
+                },
+                {
+                    "match": "^(rehearsal)\\s+([A-Za-z][A-Za-z0-9-]*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.control.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                {
+                    "comment": "The availability preset of a rehearsal: the audiences it grants and the parts it suspends.",
+                    "match": "^\\s+(grants)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                {
+                    "match": "^\\s+(suspends)\\s+([A-Za-z_]\\w*(?:/[A-Za-z_]\\w*)*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                {
                     "match": "^(secret)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
                     "captures": { "1": { "name": "keyword.control.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
                 },

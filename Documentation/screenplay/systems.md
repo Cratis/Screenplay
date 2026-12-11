@@ -187,4 +187,5 @@ Reactions, workflow actions and state entries that invoke an ability select [exe
 - [Reactions](reactions.md), [workflows](workflows.md) and [state machines](statemachines.md) are where invocations belong.
 - [Extension contracts](extension-contracts.md) is the reference for the contract file, the `extension` reference, the lock and restore.
 - [Environments](environments.md#system-settings-and-named-secrets) covers extension settings, named secrets and activation.
+- [Settings in a rehearsal](environments.md#settings-in-a-rehearsal) covers the value a setting has in one [rehearsal](rehearsals.md).
 - [Grammar](grammar.md) holds the productions.

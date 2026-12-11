@@ -1942,7 +1942,7 @@ Secrets and the settings a `system` maps, see [Environments](environments.md#sys
 | `PLAY0991` | Error | Two `secret` declarations have names that are equal ignoring case. |
 | `PLAY0992` | Error | A system setting maps `from secret` a name that no `secret` declaration provides. |
 | `PLAY0993` | Error | A declared `secret` is not mapped by any system setting. |
-| `PLAY0994` | Error | A system maps the same setting more than once. |
+| `PLAY0994` | Error | A system maps the same setting more than once for production, or more than once for the same rehearsal. |
 | `PLAY0995` | Error | A system maps a setting that its extension's contract does not declare. Reported when the model is bound against the extension's [contract](extension-contracts.md). |
 | `PLAY0996` | Error | A system gives a literal value to a setting its extension's contract declares secret. Reported when the model is bound against the extension's [contract](extension-contracts.md). |
 | `PLAY0997` | Error | A system maps a secret to a setting its extension's contract declares public, which could reach the browser. Reported when the model is bound against the extension's [contract](extension-contracts.md). |
@@ -2226,6 +2226,18 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | `PLAY1210` | Error | Malformed `no overlap` rule or `buffer` directive. Supply `for` with a positive length and a minute, hour or day unit, or `until` with an end property. Name the target with `on` and use distinct properties after `per`. Declare a positive literal buffer at most once per side, only for `no overlap`. |
 | `PLAY1211` | Error | Interval binding requires compatible required scalar properties: Date or DateTime endpoints of the same type, `Int` length properties, days for Date intervals, and scope properties of matching arity and primitive types across rules. |
 | `PLAY1212` | Warning | Every resolved producer maps the event source to the same scope-key position across the constraint's rules, so the constraint cannot reject another booking. Each booking must be its own event source; key the scope with `per resourceId`. |
+
+## Rehearsals
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1213` | Error | A `rehearsal` declaration is malformed: a header without one name, a line other than `description`, `grants <Audience>` or `suspends <Module>[/<Feature>[/<Slice>]]`, or a `grants` or `suspends` line with something indented under it. |
+| `PLAY1214` | Error | A rehearsal name does not start with a letter followed by up to 31 letters, digits or hyphens. The name travels in the `x-cratis-rehearsal` header and in physical database names, so it is held to that shape. |
+| `PLAY1215` | Error | A rehearsal is named `Production` or `Main`, in any casing. Production is where no rehearsal is selected, so neither name can be declared. |
+| `PLAY1216` | Error | The same rehearsal is declared more than once. Rehearsal names compare ignoring case. |
+| `PLAY1217` | Error | A rehearsal `grants` an audience that is not declared. Declare it with `audience <Name>`. |
+| `PLAY1218` | Error | A rehearsal `suspends` a path that names no module, feature or slice. Write the path from the module down, separated by `/`. Renaming a module, feature or slice does not rewrite the paths that name it, so this is reported after such a rename. |
+| `PLAY1219` | Error | A system `setting <name> in <Rehearsal>` names a rehearsal that is not declared. Rehearsal names compare ignoring case. |
 
 ## Retired codes
 

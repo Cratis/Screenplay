@@ -40,6 +40,24 @@ public static partial class SemanticModelCanonicalJson
         }
 
         WriteProvides(writer, application.Provides, version);
+        WriteRehearsals(writer, application, version);
+    }
+
+    static void WriteRehearsals(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version)
+    {
+        if (application.Rehearsals.IsDefaultOrEmpty) return;
+        if (!version.IsAtLeast(SemanticVersion.V74)) throw new InvalidSemanticContract("Rehearsals require ESM v74 or later.");
+        WriteArray(writer, "rehearsals", application.Rehearsals.OrderBy(_ => _.Name, StringComparer.Ordinal), WriteRehearsal);
+    }
+
+    static void WriteRehearsal(Utf8JsonWriter writer, SemanticRehearsal rehearsal)
+    {
+        writer.WriteStartObject();
+        CanonicalJson.WriteString(writer, "name", rehearsal.Name);
+        if (rehearsal.Description is not null) CanonicalJson.WriteString(writer, "description", rehearsal.Description);
+        WriteArray(writer, "grants", rehearsal.Grants, CanonicalJson.WriteStringValue);
+        WriteArray(writer, "suspends", rehearsal.Suspends, CanonicalJson.WriteStringValue);
+        writer.WriteEndObject();
     }
 
     static void RequireV53(SemanticVersion version, string what)

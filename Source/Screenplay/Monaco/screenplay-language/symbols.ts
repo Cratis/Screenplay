@@ -112,6 +112,7 @@ export interface DocumentSymbols {
     policies: PolicySymbol[];
     audiences: NamedLineSymbol[];
     availabilities: NamedLineSymbol[];
+    rehearsals: NamedLineSymbol[];
     events: EventSymbol[];
     commands: CommandSymbol[];
     queries: QuerySymbol[];
@@ -216,6 +217,7 @@ export function scanDocument(lines: string[]): DocumentSymbols {
         policies: [],
         audiences: [],
         availabilities: [],
+        rehearsals: [],
         events: [],
         commands: [],
         queries: [],
@@ -296,6 +298,12 @@ export function scanDocument(lines: string[]): DocumentSymbols {
         const availabilityMatch = trimmed.match(/^availability\s+(\w+)\s*$/);
         if (availabilityMatch && indent === 0) {
             symbols.availabilities.push({ name: availabilityMatch[1], line: index });
+            continue;
+        }
+
+        const rehearsalMatch = trimmed.match(/^rehearsal\s+([A-Za-z][A-Za-z0-9-]*)\s*$/);
+        if (rehearsalMatch && indent === 0) {
+            symbols.rehearsals.push({ name: rehearsalMatch[1], line: index });
             continue;
         }
 
@@ -445,6 +453,7 @@ export function mergeSymbols(...documents: DocumentSymbols[]): DocumentSymbols {
         policies: documents.flatMap((document) => document.policies),
         audiences: documents.flatMap((document) => document.audiences),
         availabilities: documents.flatMap((document) => document.availabilities),
+        rehearsals: documents.flatMap((document) => document.rehearsals),
         events: documents.flatMap((document) => document.events),
         commands: documents.flatMap((document) => document.commands),
         queries: documents.flatMap((document) => document.queries),

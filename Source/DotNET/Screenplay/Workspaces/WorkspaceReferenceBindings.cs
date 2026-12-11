@@ -139,6 +139,7 @@ sealed class WorkspaceReferenceBindings
                 AvailabilitySyntax => WorkspaceReferenceDomain.Availability,
                 SinkSyntax => WorkspaceReferenceDomain.Sink,
                 SecretSyntax => WorkspaceReferenceDomain.Secret,
+                RehearsalSyntax => WorkspaceReferenceDomain.Rehearsal,
                 SpecificationParameterSyntax => WorkspaceReferenceDomain.SpecificationParameter,
                 TriggerSyntax => WorkspaceReferenceDomain.Trigger,
                 StateMachineSyntax => WorkspaceReferenceDomain.StateMachine,

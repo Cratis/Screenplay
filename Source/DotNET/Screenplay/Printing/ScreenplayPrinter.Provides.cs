@@ -28,6 +28,18 @@ public partial class ScreenplayPrinter
         }
     }
 
+    void WriteRehearsal(ScreenplayWriter writer, RehearsalSyntax rehearsal)
+    {
+        using var anchor = writer.Anchor(rehearsal);
+        writer.Line($"rehearsal {rehearsal.Name}");
+        using (writer.Indent())
+        {
+            WriteDescription(writer, rehearsal.Description, rehearsal);
+            foreach (var grant in rehearsal.Grants) writer.Line($"grants {grant.Audience}", grant);
+            foreach (var suspension in rehearsal.Suspends) writer.Line($"suspends {suspension.Path}", suspension);
+        }
+    }
+
     void WriteAvailability(ScreenplayWriter writer, AvailabilitySyntax availability)
     {
         using var anchor = writer.Anchor(availability);

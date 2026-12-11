@@ -1,0 +1,28 @@
+// Rehearsals (Cratis/Architecture#71): stages inside the production deployment with an availability preset, and
+// system settings that differ in a rehearsal. Bound into ESM v74; the settings are realization metadata.
+audience Preview
+  description "Tenants taking part in the preview"
+
+rehearsal Staging
+  description "Against partners' test systems"
+  grants Preview
+  suspends Payments/Settlement/SettleInvoice
+
+rehearsal Load-Test
+  suspends Payments
+
+secret PartnerKey
+
+secret PartnerSandboxKey
+
+system PartnerApi
+  setting baseUrl = "https://api.partner.com"
+  setting baseUrl in Staging = "https://sandbox.partner.com"
+  setting apiKey from secret PartnerKey
+  setting apiKey in Staging from secret PartnerSandboxKey
+
+module Payments
+  feature Settlement
+    slice StateChange SettleInvoice
+      event InvoiceSettled
+        invoiceId Uuid

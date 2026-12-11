@@ -154,7 +154,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | --- | --- |
 | `domain` with a qualified name, `import` | top of the file |
 | `system` with `ability` blocks: the three effect classes (`safe`, `idempotent`, the `once` default), `returns`, `outcome`, `answers later` and an `implementation` with a hint and a `file`; a model that declares abilities selects ESM v50 | PaymentGateway, after the composite types |
-| `secret` with a `description`; a `system` that names an `extension` and maps its settings `from secret` or to a literal, and overrides `activation` (`always`, or `on demand` with an `idle after` timeout) | `MailerApiKey`, `Mailer` |
+| `secret` with a `description`; a `system` that names an `extension` and maps its settings `from secret` or to a literal, gives two of them their own value `in` a rehearsal, and overrides `activation` (`always`, or `on demand` with an `idle after` timeout) | `MailerApiKey`, `MailerSandboxApiKey`, `Mailer` |
 | The extension's contract and the lock that pins it: `screenplay.lock` records the version, digest, contract hash and publisher of `ghcr.io/cratis/extension-mail`, and the vendored `extensions/` folder holds the contract the compiler reads (see [extension contracts](../../Documentation/screenplay/extension-contracts.md)) | `screenplay.lock`, `extensions/` |
 | A screen that places a component the extension provides with `component <System>.<Component>`: `property` lines and `on <signal>` handled and checked against the contract, and the contract's `platform web ios android` covering both `ui profile`s | `InvoiceBalance` (`Mailer.MailPreview`) |
 | `storyline` with a title, a description, step notes and every step kind | GetPaid, at the end of the file |
@@ -169,6 +169,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `persona` with single-line and fenced descriptions; `given caller as` with a deterministic authenticated witness | Authorization; StartingAnInvoiceDraft |
 | `authentication` with named providers | Authorization |
 | `audience` and `availability` (`for`, `when`), persona `audience` lines, a module `provide` and `available for` (including `not <Audience>`) / `available when` / `available with` gates, which [decide before `authorize`](../../Documentation/screenplay/availability.md), and an `available` gate on a screen `data` element that narrows what its query allows | Authorization; Auditing |
+| A [`rehearsal`](../../Documentation/screenplay/rehearsals.md) with a `description` and a preset that `grants` an audience and `suspends` a module | `Staging` |
 | A module `provide` whose value comes from a file (`Provides/CreditCeiling.cs`) and one from an inline `csharp` block: implementation attachments the reference evaluator treats as opaque (ESM v55) | Invoicing |
 | `onboarding` with open self-signup, tenant and member invitations, legal terms, an offering and email templates; the sender and mail server are [environment values](../../Documentation/screenplay/environments.md) | Authorization |
 | `trigger` with `description`, `file`, typed and untyped values | Triggers |

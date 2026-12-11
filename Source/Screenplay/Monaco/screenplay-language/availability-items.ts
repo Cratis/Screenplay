@@ -14,6 +14,14 @@ export const availableItems: CompletionEntry[] = [
 export const availabilityDeclarationItems: CompletionEntry[] = [
     { label: 'audience', insertText: 'audience ${1:Name}\n    description "${2:who this audience is}"', documentation: 'Declares a named audience that gates (`available for`) and personas (`audience`) refer to.' },
     { label: 'availability', insertText: 'availability ${1:Name}\n    description "${2:when this holds}"\n    for ${3:Audience}', documentation: 'Declares a reusable availability: the lines `for`, `when` and `with` must all hold. Gates refer to it with `available with`.' },
+    { label: 'rehearsal', insertText: 'rehearsal ${1:Staging}\n    description "${2:what this rehearsal is for}"', documentation: 'Declares a rehearsal: a stage inside the production deployment an authorized caller selects per request, with its own data and configuration. It grants audiences and suspends parts on top of production. `Production` and `Main` are reserved.' },
+];
+
+/** What a rehearsal's body holds: its description and its availability preset. */
+export const rehearsalItems: CompletionEntry[] = [
+    { label: 'description', insertText: 'description "${1:what this rehearsal is for}"', documentation: 'Shown to the people who switch to the rehearsal.' },
+    { label: 'grants', insertText: 'grants ${1:Audience}', documentation: 'Every caller in the rehearsal holds the audience, so what it gates is there. A rehearsal is a fourth grant level next to tenant, user and system.' },
+    { label: 'suspends', insertText: 'suspends ${1:Module}/${2:Feature}', documentation: 'The module, feature or slice is not there in the rehearsal. Write the path from the module down: `Module`, `Module/Feature` or `Module/Feature/Slice`.' },
 ];
 
 /** What a persona lists inside its body. */

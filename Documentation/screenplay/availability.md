@@ -78,6 +78,7 @@ screen VesselScreen
 - **Specifications always run with everything available.** They verify behavior, not entitlement, so there is no `given availability` form, and the reference evaluator treats every gate as available.
 - **Personas carry audiences for authoring only.** `audience Plus` under a `persona` tells the board, Studio and documentation which audiences the persona is in. It changes nothing at runtime and is not part of the executable model.
 - **The runtime context carries `$context.audiences`**, the union of the tenant's, the user's and the system caller's audiences. Withdrawing a grant removes it from its own level only.
+- **A rehearsal is a fourth grant level.** A request in a [rehearsal](rehearsals.md) also holds the audiences the rehearsal `grants`, and the parts it `suspends` are suspended for it. The preset is applied on top of production and never removes a grant.
 
 ## Values a condition may read
 
@@ -113,7 +114,7 @@ Chronicle routes events with its own audience label, which stays in event option
 | Piece | Owns |
 | --- | --- |
 | Choreography | The engine that evaluates an availability for a request: available, unavailable with a reason, or unknown, which denies |
-| Showrunner | The audience contracts: public events that grant and withdraw an audience for a tenant, a user or the system; the newest wins |
+| Showrunner | The audience contracts: public events that grant and withdraw an audience for a tenant, a user, the system or a rehearsal; the newest wins |
 | Arc | Enforcement at the command and query boundary, before authorization |
 
 Applications never call these directly; the model says what is gated and the runtime enforces it.
@@ -125,6 +126,7 @@ Audiences are a separate mechanism beside Box Office module entitlements, which 
 ## See also
 
 - [Policies](policies.md) for `authorize`
+- [Rehearsals](rehearsals.md) for the preset a rehearsal applies
 - [Personas](personas.md) for persona `audience` lines
 - [Contexts](context.md) for `provide` and `$context`
 - [Grammar](grammar.md) for the productions

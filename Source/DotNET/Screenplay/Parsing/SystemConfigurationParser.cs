@@ -64,18 +64,15 @@ internal static partial class SystemConfigurationParser
     {
         SkipChildren(context, line);
         var fromSecret = SettingFromSecretRegex().Match(line.Content);
-        if (fromSecret.Success) return new(fromSecret.Groups[1].Value, fromSecret.Groups[2].Value, null, null, line.Location);
+        if (fromSecret.Success) return new(fromSecret.Groups[1].Value, fromSecret.Groups[3].Value, null, null, line.Location) { Rehearsal = RehearsalOf(fromSecret) };
 
         var literal = SettingLiteralRegex().Match(line.Content);
-        if (literal.Success)
+        if (literal.Success && ParseLiteral(literal.Groups[3].Value) is { } value)
         {
-            var text = literal.Groups[2].Value;
-            if (text.Length > 1 && text[0] == '"' && text[^1] == '"' && StringBodyRegex().IsMatch(text)) return new(literal.Groups[1].Value, null, StringLiteral.Unescape(text[1..^1]), "string", line.Location);
-            if (string.Equals(text, "true", StringComparison.Ordinal) || string.Equals(text, "false", StringComparison.Ordinal)) return new(literal.Groups[1].Value, null, text, "boolean", line.Location);
-            if (NumberRegex().IsMatch(text)) return new(literal.Groups[1].Value, null, text, "number", line.Location);
+            return new(literal.Groups[1].Value, null, value.Text, value.Kind, line.Location) { Rehearsal = RehearsalOf(literal) };
         }
 
-        context.Error(DiagnosticCodes.InvalidSystemDeclaration, "Expected 'setting <name> from secret <Name>' or 'setting <name> = <string, number or true or false>'.", line.Location);
+        context.Error(DiagnosticCodes.InvalidSystemDeclaration, "Expected 'setting <name> [in <Rehearsal>] from secret <Name>' or 'setting <name> [in <Rehearsal>] = <string, number or true or false>'.", line.Location);
         return null;
     }
 
@@ -100,6 +97,16 @@ internal static partial class SystemConfigurationParser
         return new(false, amount, match.Groups[3].Value.TrimEnd('s'), line.Location);
     }
 
+    static string? RehearsalOf(Match match) => match.Groups[2].Success ? match.Groups[2].Value : null;
+
+    static (string Text, string Kind)? ParseLiteral(string text)
+    {
+        if (text.Length > 1 && text[0] == '"' && text[^1] == '"' && StringBodyRegex().IsMatch(text)) return (StringLiteral.Unescape(text[1..^1]), "string");
+        if (string.Equals(text, "true", StringComparison.Ordinal) || string.Equals(text, "false", StringComparison.Ordinal)) return (text, "boolean");
+        if (NumberRegex().IsMatch(text)) return (text, "number");
+        return null;
+    }
+
     static void SkipChildren(ParserContext context, SourceLine line)
     {
         if (!context.TryPeekChild(line.Indent, out var child)) return;
@@ -113,10 +120,10 @@ internal static partial class SystemConfigurationParser
     [GeneratedRegex(@"^extension\s+""((?:[^""\\]|\\.)*)""(?:\s+version\s+(\S+))?$", RegexOptions.NonBacktracking)]
     private static partial Regex ExtensionRegex();
 
-    [GeneratedRegex(@"^setting\s+([A-Za-z_]\w*)\s+from\s+secret\s+([A-Za-z_]\w*)$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^setting\s+([A-Za-z_]\w*)(?:\s+in\s+([^\s=]+))?\s+from\s+secret\s+([A-Za-z_]\w*)$", RegexOptions.NonBacktracking)]
     private static partial Regex SettingFromSecretRegex();
 
-    [GeneratedRegex(@"^setting\s+([A-Za-z_]\w*)\s*=\s*(\S.*)$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^setting\s+([A-Za-z_]\w*)(?:\s+in\s+([^\s=]+))?\s*=\s*(\S.*)$", RegexOptions.NonBacktracking)]
     private static partial Regex SettingLiteralRegex();
 
     [GeneratedRegex(@"^""(?:[^""\\]|\\.)*""$", RegexOptions.NonBacktracking)]

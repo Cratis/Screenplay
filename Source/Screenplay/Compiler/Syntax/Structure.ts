@@ -4,6 +4,7 @@
 import { StorylineSyntax } from './Storylines';
 import type { AgentsSyntax } from './Agents';
 import type { AudienceSyntax, AvailabilitySyntax, AvailableSyntax } from './Availability';
+import type { RehearsalSyntax } from './Rehearsal';
 import type { DefaultLocaleSyntax, TimeZoneSyntax } from './Calendar';
 import { CommandReadMode } from './CommandReadMode';
 import type { DesignProfileFacts, DesignSystemSyntax, ThemeSyntax } from './DesignSystemSyntax';
@@ -165,6 +166,8 @@ export interface ApplicationSyntax extends SyntaxNode {
     // The 'audience' and 'availability' declarations, written only when present.
     readonly audiences?: readonly AudienceSyntax[];
     readonly availabilities?: readonly AvailabilitySyntax[];
+    // The 'rehearsal' declarations, written only when present.
+    readonly rehearsals?: readonly RehearsalSyntax[];
     readonly reactionProductionMode?: ReactionProductionMode | null;
     readonly commandReadMode?: CommandReadMode | null;
     readonly timeZone?: TimeZoneSyntax | null;

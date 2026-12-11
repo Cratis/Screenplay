@@ -39,6 +39,8 @@ Interval constraints select [ESM v73](esm/esm-v73.schema.json). `nonOverlappingI
 
 Chronicle has no append-time interval constraint. A runner must evaluate active claims and concurrency-scope the append to target and release event types, then re-decide or reject as `Concurrency` on conflict. See [interval semantics](constraints.md#intervals-that-must-not-overlap). Stage must realize the contract or refuse with `STAGE-ESM-014`; its sandbox must report the specifications as refused or unsupported, never passed.
 
+Rehearsals select [ESM v74](esm/esm-v74.schema.json). `application.rehearsals` holds one object per declared rehearsal, ordered by name: `name`, an optional `description`, `grants` (the audience names it grants) and `suspends` (the `/`-separated module, feature or slice paths it suspends), both in declaration order. Strict readers reject it below v74. A model without rehearsals keeps its earlier version. The value a system setting has in a rehearsal is realization metadata and is not carried. See [rehearsals](rehearsals.md).
+
 Fixed query row predicates select [ESM v71](esm/esm-v71.schema.json). A declarative unkeyed collection query may carry `where`, one existing `Condition` tree. Its comparisons read scalar properties of the returned read model; the right operand is a literal or a fixed `today` (`Date`) or `now` (`DateTime`) clock operand. No `amountFrom`, `dateOf` or arithmetic is admitted in `where`. Omit `where` for queries without a predicate. Existing query versions and canonical bytes are unchanged.
 
 ## Validate a document

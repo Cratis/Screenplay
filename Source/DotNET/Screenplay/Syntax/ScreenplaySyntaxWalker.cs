@@ -97,6 +97,7 @@ public abstract partial class ScreenplaySyntaxWalker
         foreach (var provide in syntax.Provides) VisitProvide(provide);
         foreach (var audience in syntax.Audiences) VisitAudience(audience);
         foreach (var availability in syntax.Availabilities) VisitAvailability(availability);
+        foreach (var rehearsal in syntax.Rehearsals) VisitRehearsal(rehearsal);
 
         foreach (var policy in syntax.Policies)
         {

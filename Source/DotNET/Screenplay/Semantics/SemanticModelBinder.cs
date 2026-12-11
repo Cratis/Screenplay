@@ -290,7 +290,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 system.Name,
                 system.Extension?.Reference,
                 system.Extension?.Version,
-                [.. system.Settings.Select(setting => new SemanticSystemSetting(setting.Name, setting.Secret, setting.Value))],
+                [.. system.Settings.Select(setting => new SemanticSystemSetting(setting.Name, setting.Secret, setting.Value) { Rehearsal = setting.Rehearsal })],
                 system.Activation is { } activation ? new SemanticSystemActivation(activation.Always, activation.IdleAmount, activation.IdleUnit) : null))];
 
         internal ImmutableDictionary<SemanticId, string> ReadModelSinks => _readModelSinks.ToImmutableDictionary();
@@ -457,6 +457,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 Policies = policies,
                 Audiences = SemanticAvailabilityBinder.Audiences(syntax.Audiences),
                 Availabilities = SemanticAvailabilityBinder.Availabilities(syntax.Availabilities),
+                Rehearsals = SemanticAvailabilityBinder.Rehearsals(syntax.Rehearsals),
                 Provides = BindProvides(SemanticAddress.ForApplication(_applicationIdentity), syntax.Provides),
                 Triggers = triggers,
                 Systems = systems,

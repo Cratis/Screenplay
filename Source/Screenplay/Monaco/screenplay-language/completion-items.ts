@@ -166,6 +166,8 @@ export const systemItems: CompletionEntry[] = [
     { label: 'extension', insertText: 'extension "${1:ghcr.io/org/extension}" version ${2:1}', documentation: 'The extension that realizes the system. Realization metadata; it changes no executable-model bytes.' },
     { label: 'setting from secret', insertText: 'setting ${1:name} from secret ${2:SecretName}', documentation: 'Maps an extension setting to a named secret. The deployment binds the secret name to its store.' },
     { label: 'setting', insertText: 'setting ${1:name} = ${2:"value"}', documentation: 'A literal value for a non-secret extension setting. A setting not mentioned is read from systems.<System>.<setting>.' },
+    { label: 'setting in rehearsal', insertText: 'setting ${1:name} in ${2:Rehearsal} = ${3:"value"}', documentation: 'The value the setting has in one rehearsal. Without one, the rehearsal uses the production value, or rehearsals.<Rehearsal>.systems.<System>.<setting> from configuration.' },
+    { label: 'setting in rehearsal from secret', insertText: 'setting ${1:name} in ${2:Rehearsal} from secret ${3:SecretName}', documentation: 'Maps the setting to a named secret in one rehearsal. Without one, the rehearsal uses the production value.' },
     { label: 'activation', insertText: 'activation ${1|always,on demand|}', documentation: 'Overrides how the extension is activated: always, or on demand with an optional idle after <n> <unit>.' },
     { label: 'ability', insertText: 'ability ${1:Name} ${2|safe,idempotent,once|}\n    ${3:input} ${4:Type}\n    outcome ${5:Refusal}', documentation: 'One typed thing the system can be asked to do, with an effect class (default once).' },
 ];

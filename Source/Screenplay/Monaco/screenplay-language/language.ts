@@ -30,6 +30,7 @@ export const constructKeywords = [
     'audience',
     'availability',
     'available',
+    'rehearsal',
     'persona',
     'user',
     'storyline',
@@ -106,6 +107,8 @@ export const designKeywords = [
 export const typeModifierKeywords = ['optional'];
 
 export const clauseKeywords = [
+    'grants',
+    'suspends',
     'tone',
     'goal',
     'colour',

@@ -122,6 +122,12 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
                             symbolItem(availability.name, kinds.Reference, 'availability'),
                         ),
                     };
+                case 'rehearsals':
+                    return {
+                        suggestions: symbols.rehearsals.map((rehearsal) =>
+                            symbolItem(rehearsal.name, kinds.Reference, 'rehearsal'),
+                        ),
+                    };
                 case 'events':
                     return { suggestions: eventNames() };
                 case 'triggers':

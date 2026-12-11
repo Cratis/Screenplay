@@ -40,14 +40,15 @@ public partial class ScreenplayPrinter
 
     void WriteSystemSetting(ScreenplayWriter writer, SystemSettingSyntax setting)
     {
+        var name = setting.Rehearsal is null ? setting.Name : $"{setting.Name} in {setting.Rehearsal}";
         if (setting.Secret is not null)
         {
-            writer.Line($"setting {setting.Name} from secret {setting.Secret}", setting);
+            writer.Line($"setting {name} from secret {setting.Secret}", setting);
             return;
         }
 
         var value = string.Equals(setting.ValueKind, "string", StringComparison.Ordinal) ? StringLiteral.Quote(setting.Value ?? string.Empty) : setting.Value;
-        writer.Line($"setting {setting.Name} = {value}", setting);
+        writer.Line($"setting {name} = {value}", setting);
     }
 
     void WriteSystemActivation(ScreenplayWriter writer, SystemActivationSyntax activation)

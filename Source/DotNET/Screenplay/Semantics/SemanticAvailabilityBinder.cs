@@ -34,6 +34,17 @@ internal static class SemanticAvailabilityBinder
         [.. availabilities.Select(availability => new SemanticAvailability(availability.Name, [.. availability.Requirements.Select(Requirement)]))];
 
     /// <summary>
+    /// Binds the rehearsals of an application with their availability presets (ESM v74).
+    /// </summary>
+    /// <param name="rehearsals">The <see cref="RehearsalSyntax">rehearsals</see>.</param>
+    /// <returns>The bound rehearsals.</returns>
+    internal static ImmutableArray<SemanticRehearsal> Rehearsals(IEnumerable<RehearsalSyntax> rehearsals) =>
+        [.. rehearsals.Select(rehearsal => new SemanticRehearsal(
+            rehearsal.Name,
+            [.. rehearsal.Grants.Select(grant => grant.Audience)],
+            [.. rehearsal.Suspends.Select(suspension => suspension.Path)]) { Description = rehearsal.Description })];
+
+    /// <summary>
     /// Binds the gates of a construct.
     /// </summary>
     /// <param name="gates">The <see cref="AvailableSyntax">gates</see>.</param>

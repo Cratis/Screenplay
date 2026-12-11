@@ -15,6 +15,7 @@ import type { IdentitySourceSyntax } from './IdentitySourceSyntax';
 import type { IdentitySyntax } from './IdentitySyntax';
 import type { PurposeReferenceSyntax, PurposeSyntax, PurposeTransferSyntax } from './Purposes';
 import type { QueryIdentitySourceSyntax } from './QueryIdentitySourceSyntax';
+import type { RehearsalGrantSyntax, RehearsalSuspensionSyntax, RehearsalSyntax } from './Rehearsal';
 import { ScreenPresentationSyntaxWalker } from './ScreenPresentationSyntaxWalker';
 import type { SeedSyntax } from './Seeds';
 import type { ScreenProvisionSyntax, ShapeSyntax, UsesScreenSyntax } from './Shapes';
@@ -96,6 +97,7 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
         syntax.provides?.forEach(node => this.visitProvide(node));
         syntax.audiences?.forEach(node => this.visitAudience(node));
         syntax.availabilities?.forEach(node => this.visitAvailability(node));
+        syntax.rehearsals?.forEach(node => this.visitRehearsal(node));
     }
 
     private walkApplicationContents(syntax: ApplicationSyntax): void {
@@ -181,6 +183,16 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
     visitCodeIdentitySource(syntax: CodeIdentitySourceSyntax): void { this.visitNode(syntax); this.visitCodeBlock(syntax.code); }
 
     visitFileIdentitySource(syntax: FileIdentitySourceSyntax): void { this.visitNode(syntax); this.visitFileReference(syntax.file); }
+
+    visitRehearsal(syntax: RehearsalSyntax): void {
+        this.visitNode(syntax);
+        syntax.grants.forEach(node => this.visitRehearsalGrant(node));
+        syntax.suspends.forEach(node => this.visitRehearsalSuspension(node));
+    }
+
+    visitRehearsalGrant(syntax: RehearsalGrantSyntax): void { this.visitNode(syntax); }
+
+    visitRehearsalSuspension(syntax: RehearsalSuspensionSyntax): void { this.visitNode(syntax); }
 
     visitPurpose(syntax: PurposeSyntax): void {
         this.visitNode(syntax);

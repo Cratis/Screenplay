@@ -1,0 +1,163 @@
+{
+  "kind": "ApplicationSyntax",
+  "audiences": [
+    {
+      "kind": "AudienceSyntax",
+      "description": "Tenants taking part in the preview",
+      "name": "Preview"
+    }
+  ],
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [
+    {
+      "kind": "ModuleSyntax",
+      "authorize": null,
+      "description": null,
+      "features": [
+        {
+          "kind": "FeatureSyntax",
+          "authorize": null,
+          "description": null,
+          "features": [],
+          "fileImports": [],
+          "isPlacement": false,
+          "name": "Settlement",
+          "slices": [
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [],
+              "constraints": [],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "InvoiceSettled",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "invoiceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Uuid"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "name": "SettleInvoice",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [],
+              "type": "StateChange"
+            }
+          ]
+        }
+      ],
+      "fileImports": [],
+      "isPlacement": false,
+      "name": "Payments"
+    }
+  ],
+  "personas": [],
+  "rehearsals": [
+    {
+      "kind": "RehearsalSyntax",
+      "description": "Against partners' test systems",
+      "grants": [
+        {
+          "kind": "RehearsalGrantSyntax",
+          "audience": "Preview"
+        }
+      ],
+      "name": "Staging",
+      "suspends": [
+        {
+          "kind": "RehearsalSuspensionSyntax",
+          "path": "Payments/Settlement/SettleInvoice"
+        }
+      ]
+    },
+    {
+      "kind": "RehearsalSyntax",
+      "grants": [],
+      "name": "Load-Test",
+      "suspends": [
+        {
+          "kind": "RehearsalSuspensionSyntax",
+          "path": "Payments"
+        }
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "kind": "SecretSyntax",
+      "description": null,
+      "name": "PartnerKey"
+    },
+    {
+      "kind": "SecretSyntax",
+      "description": null,
+      "name": "PartnerSandboxKey"
+    }
+  ],
+  "systems": [
+    {
+      "kind": "SystemSyntax",
+      "description": null,
+      "name": "PartnerApi",
+      "settings": [
+        {
+          "kind": "SystemSettingSyntax",
+          "name": "baseUrl",
+          "secret": null,
+          "value": "https://api.partner.com",
+          "valueKind": "string"
+        },
+        {
+          "kind": "SystemSettingSyntax",
+          "name": "baseUrl",
+          "rehearsal": "Staging",
+          "secret": null,
+          "value": "https://sandbox.partner.com",
+          "valueKind": "string"
+        },
+        {
+          "kind": "SystemSettingSyntax",
+          "name": "apiKey",
+          "secret": "PartnerKey",
+          "value": null,
+          "valueKind": null
+        },
+        {
+          "kind": "SystemSettingSyntax",
+          "name": "apiKey",
+          "rehearsal": "Staging",
+          "secret": "PartnerSandboxKey",
+          "value": null,
+          "valueKind": null
+        }
+      ]
+    }
+  ],
+  "types": []
+}

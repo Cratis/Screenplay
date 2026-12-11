@@ -35,6 +35,9 @@ context
 secret MailerApiKey
   description "The API key of the transactional mail service"
 
+secret MailerSandboxApiKey
+  description "The API key of the mail service's sandbox, which delivers nothing"
+
 // Reports are stored apart from the operational read models. 'Reporting' is a
 // logical sink the deployment maps to real storage; every read model that names
 // no sink stays in the default one.
@@ -288,7 +291,9 @@ system Mailer
   description "The transactional mail service that sends invoices and receipts"
   extension "ghcr.io/cratis/extension-mail" version 2
   setting apiKey from secret MailerApiKey
+  setting apiKey in Staging from secret MailerSandboxApiKey
   setting senderName = "Invoicing"
+  setting senderName in Staging = "Invoicing (staging)"
   setting retries = 3
   setting trackOpens = false
   activation on demand idle after 10 minutes
@@ -418,6 +423,14 @@ availability AuditTrailEnabled
   description "Sold with the audit trail, in the preview region"
   for AuditTrail or Preview
   when $context.region == "Nordics"
+
+// A rehearsal is a stage inside the production deployment, selected per request, with its own
+// data. Its preset applies on top of production: it grants audiences and suspends parts. A system
+// setting can have its own value in it; without one the rehearsal uses the production value.
+rehearsal Staging
+  description "Try invoicing against the mail sandbox before it reaches customers"
+  grants Preview
+  suspends PublicVerification
 
 persona Auditor
   description "Reviews what happened, never changes it"

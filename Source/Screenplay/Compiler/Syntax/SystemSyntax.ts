@@ -39,6 +39,8 @@ export interface SystemSettingSyntax extends SyntaxNode {
     readonly secret: string | null;
     readonly value: string | null;
     readonly valueKind: string | null;
+    /** The rehearsal the value is for (`setting <name> in <Rehearsal> ...`); written only when present. Absent means production. */
+    readonly rehearsal?: string;
 }
 
 /** The `activation always` or `activation on demand [idle after <n> <unit>]` line of a system. */

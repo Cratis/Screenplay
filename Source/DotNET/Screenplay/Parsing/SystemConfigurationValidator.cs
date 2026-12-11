@@ -24,15 +24,16 @@ internal static class SystemConfigurationValidator
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var system in application.Systems)
         {
-            var mapped = new HashSet<string>(StringComparer.Ordinal);
+            var mapped = new HashSet<(string Name, string Rehearsal)>();
             if (system.Extension is not null && system.Abilities.Any())
                 context.Error(DiagnosticCodes.SystemAbilitiesBesideExtension, $"System '{system.Name}' names extension '{system.Extension.Reference}' and declares abilities; the extension's contract is the only source of its abilities.", system.Abilities.First().Location);
 
             foreach (var setting in system.Settings)
             {
-                if (!mapped.Add(setting.Name))
+                if (!mapped.Add((setting.Name, setting.Rehearsal?.ToUpperInvariant() ?? string.Empty)))
                 {
-                    context.Error(DiagnosticCodes.DuplicateSystemSetting, $"System '{system.Name}' maps setting '{setting.Name}' more than once.", setting.Location);
+                    var scope = setting.Rehearsal is null ? string.Empty : $" in rehearsal '{setting.Rehearsal}'";
+                    context.Error(DiagnosticCodes.DuplicateSystemSetting, $"System '{system.Name}' maps setting '{setting.Name}'{scope} more than once.", setting.Location);
                     continue;
                 }
 

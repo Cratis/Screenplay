@@ -115,6 +115,9 @@ public sealed record SemanticApplication(
     /// <summary>Gets the reusable availabilities the application declares; empty for models before ESM v53.</summary>
     public ImmutableArray<SemanticAvailability> Availabilities { get; init; } = [];
 
+    /// <summary>Gets the rehearsals the application declares, with their availability presets; empty for models before ESM v74.</summary>
+    public ImmutableArray<SemanticRehearsal> Rehearsals { get; init; } = [];
+
     /// <summary>
     /// Gets the values this application adds to the request context for everything beneath it. ESM v53.
     /// </summary>
