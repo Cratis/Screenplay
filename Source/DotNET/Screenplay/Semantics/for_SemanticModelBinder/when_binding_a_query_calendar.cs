@@ -14,6 +14,7 @@ public class when_binding_a_query_calendar : given.a_semantic_binder
     [Theory]
     [InlineData("calendar from $context.unknown", DiagnosticCodes.InvalidCalendarContextMember)]
     [InlineData("calendar \"Not/AZone\"", DiagnosticCodes.UnknownTimeZone)]
+    [InlineData("calendar \"europe/oslo\"", DiagnosticCodes.UnknownTimeZone)]
     void should_refuse_an_invalid_zone_source(string declaration, string code)
     {
         var result = Bind(Source(declaration, "filter dueOn < today"));

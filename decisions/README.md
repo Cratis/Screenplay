@@ -175,3 +175,4 @@
 | [0185](0185-clock-value-offsets-and-condition-arithmetic.md) | Value offsets on clock operands and arithmetic on the left of require | accepted | none | 2026-12-10 | Cratis/Screenplay#1228 |
 | [0186](0186-fixed-query-row-filters.md) | Fixed query row filters (ESM v71) | accepted | none | 2026-12-10 | Cratis/Screenplay#1229 |
 | [0187](0187-query-calendars.md) | Query calendars (ESM v72) | accepted | none | 2026-12-11 | Cratis/Screenplay#1235 |
+| [0188](0188-host-independent-iana-zone-registry.md) | A host-independent IANA time zone registry | accepted | none | 2026-12-11 | Cratis/Screenplay#1127 |
