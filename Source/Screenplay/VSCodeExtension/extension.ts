@@ -35,7 +35,7 @@ export function activate(context: vscode.ExtensionContext): { readonly repairObs
     registerCodeActions(context, index);
     registerRepairCodeActions(context, index);
     registerFileLinks(context);
-    registerEventModelBoard(context);
+    registerEventModelBoard(context, index);
     void index.load();
     void registerSpellCheckerWords(context);
     return Object.freeze({ repairObservation: Object.freeze({ read: readRepairObservation }) });

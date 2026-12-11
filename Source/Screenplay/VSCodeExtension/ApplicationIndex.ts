@@ -29,6 +29,7 @@ export class ApplicationIndex implements vscode.Disposable {
     readonly #changed = new vscode.EventEmitter<void>();
     readonly #subscriptions: vscode.Disposable[] = [];
     #pending: ReturnType<typeof setTimeout> | undefined;
+    #loading: Promise<void> = Promise.resolve();
 
     readonly onDidChange = this.#changed.event;
 
@@ -48,7 +49,19 @@ export class ApplicationIndex implements vscode.Disposable {
     }
 
     // Reads every .play file of every workspace folder into the application it belongs to.
-    async load(): Promise<void> {
+    load(): Promise<void> {
+        this.#loading = this.#load();
+        return this.#loading;
+    }
+
+    // The application rooted in a folder, once the workspace has been read - undefined when no application is
+    // rooted there.
+    async applicationAt(root: vscode.Uri): Promise<WorkspaceApplication | undefined> {
+        await this.#loading;
+        return this.#applications.get(root.fsPath);
+    }
+
+    async #load(): Promise<void> {
         this.#applications.clear();
         for (const folder of vscode.workspace.workspaceFolders ?? []) {
             this.#applications.set(folder.uri.fsPath, new WorkspaceApplication());
