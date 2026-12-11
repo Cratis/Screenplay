@@ -15,7 +15,7 @@ public class when_resolving_stored_shapes : given.a_baseline_workspace
     void should_expand_composites_compliance_and_numbered_enums()
     {
         var json = Encoding.UTF8.GetString(ReleaseSchemaCanonical.Serialize(Baseline.Entries[0].Schema));
-        json.ShouldEqual("{\"eventType\":\"Recorded\",\"properties\":[{\"name\":\"details\",\"optional\":false,\"collection\":true,\"type\":{\"kind\":\"composite\",\"properties\":[{\"name\":\"status\",\"optional\":false,\"collection\":false,\"type\":{\"kind\":\"enum\",\"members\":[{\"name\":\"draft\",\"number\":1},{\"name\":\"sent\",\"number\":4}]}},{\"name\":\"value\",\"optional\":false,\"collection\":false,\"type\":{\"kind\":\"primitive\",\"primitive\":\"Text\",\"compliance\":{\"personal\":{\"special\":\"health\",\"criminal\":true}}}}]}}]}");
+        json.ShouldEqual(/*lang=json,strict*/ "{\"eventType\":\"Recorded\",\"properties\":[{\"name\":\"details\",\"optional\":false,\"collection\":true,\"type\":{\"kind\":\"composite\",\"properties\":[{\"name\":\"status\",\"optional\":false,\"collection\":false,\"type\":{\"kind\":\"enum\",\"members\":[{\"name\":\"draft\",\"number\":1},{\"name\":\"sent\",\"number\":4}]}},{\"name\":\"value\",\"optional\":false,\"collection\":false,\"type\":{\"kind\":\"primitive\",\"primitive\":\"Text\",\"compliance\":{\"personal\":{\"special\":\"health\",\"criminal\":true}}}}]}}]}");
         Baseline.Entries[0].SchemaHash.ShouldEqual("rsh1:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant());
     }
 

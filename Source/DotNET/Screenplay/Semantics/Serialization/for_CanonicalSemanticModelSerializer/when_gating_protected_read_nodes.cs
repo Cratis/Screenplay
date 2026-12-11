@@ -28,7 +28,7 @@ public class when_gating_protected_read_nodes : Specification
     {
         foreach (var version in EsmSchemaV24Support.LanguageVersions)
         {
-            var error = Catch.Exception(() => Expression("{\"kind\":\"readPath\"}", version.Major));
+            var error = Catch.Exception(() => Expression(/*lang=json,strict*/ "{\"kind\":\"readPath\"}", version.Major));
             error.ShouldBeOfExactType<InvalidSemanticContract>();
             error.Message.ShouldContain("requires schema v25");
         }

@@ -15,6 +15,6 @@ public class when_serializing_an_invocation_outcome : Specification
 
     void Because() => _serialized = Encoding.UTF8.GetString(SemanticModelCanonicalJson.SerializeExpressionVector([_outcome]));
 
-    [Fact] void should_write_the_source_without_a_member_suffix() => _serialized.ShouldEqual("""[{"kind":"invocationValue","member":"outcome","type":{"kind":"primitive","primitive":"string","target":null,"collection":false,"optional":false}}]""");
+    [Fact] void should_write_the_source_without_a_member_suffix() => _serialized.ShouldEqual(/*lang=json,strict*/ """[{"kind":"invocationValue","member":"outcome","type":{"kind":"primitive","primitive":"string","target":null,"collection":false,"optional":false}}]""");
 }
 #endif

@@ -21,5 +21,5 @@ public class and_the_rule_is_code_validation : a_valid_semantic_model
 
     void Because() => _serialized = SemanticModelSerializer.Serialize(_source);
 
-    [Fact] void should_write_the_exact_validation_bytes() => _serialized.AsSpan().IndexOf("""{"property":null,"kind":"codeValidation","operand":null,"message":null,"name":"Valid","requirementId":"code"}"""u8).ShouldNotEqual(-1);
+    [Fact] void should_write_the_exact_validation_bytes() => _serialized.AsSpan().IndexOf(/*lang=json,strict*/ """{"property":null,"kind":"codeValidation","operand":null,"message":null,"name":"Valid","requirementId":"code"}"""u8).ShouldNotEqual(-1);
 }

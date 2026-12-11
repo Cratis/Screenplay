@@ -8,7 +8,7 @@ namespace Cratis.Screenplay.Semantics.Serialization.for_CanonicalSemanticModelSe
 
 public class when_reading_policy_negation : Specification
 {
-    const string Condition = "{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"}}";
+    const string Condition = /*lang=json,strict*/ "{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"}}";
     string _json;
 
     void Establish()
@@ -19,13 +19,13 @@ public class when_reading_policy_negation : Specification
     }
 
     [Fact] void should_round_trip_the_unary_variant() => Encoding.UTF8.GetString(SemanticModelSerializer.Serialize(SemanticModelSerializer.Deserialize(Encoding.UTF8.GetBytes(_json)))).ShouldEqual(_json);
-    [Fact] void should_refuse_a_missing_operand() => Refuse("{\"kind\":\"not\"}", "The negated policy condition is missing one or more required fields.");
-    [Fact] void should_refuse_a_null_operand() => Refuse("{\"kind\":\"not\",\"operand\":null}", "The operand value must be StartObject.");
-    [Fact] void should_refuse_a_duplicate_operand() => Refuse("{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"},\"operand\":{\"kind\":\"authenticated\"}}", "The policy condition contains duplicate property 'operand'.");
-    [Fact] void should_refuse_an_unknown_member() => Refuse("{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"},\"extra\":true}", "Unknown property 'extra' in policy condition.");
-    [Fact] void should_refuse_an_extraneous_role() => Refuse("{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"},\"role\":\"Admin\"}", "The negated policy condition is missing one or more required fields.");
-    [Fact] void should_refuse_an_opaque_operand() => Refuse("{\"kind\":\"not\",\"operand\":{\"kind\":\"opaque\"}}", "The policy condition value must be one exact policy condition variant.");
-    [Fact] void should_refuse_an_operand_on_another_variant() => Refuse("{\"kind\":\"authenticated\",\"operand\":{\"kind\":\"authenticated\"}}", "Unknown property 'operand' in policy condition.");
+    [Fact] void should_refuse_a_missing_operand() => Refuse(/*lang=json,strict*/ "{\"kind\":\"not\"}", "The negated policy condition is missing one or more required fields.");
+    [Fact] void should_refuse_a_null_operand() => Refuse(/*lang=json,strict*/ "{\"kind\":\"not\",\"operand\":null}", "The operand value must be StartObject.");
+    [Fact] void should_refuse_a_duplicate_operand() => Refuse(/*lang=json,strict*/ "{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"},\"operand\":{\"kind\":\"authenticated\"}}", "The policy condition contains duplicate property 'operand'.");
+    [Fact] void should_refuse_an_unknown_member() => Refuse(/*lang=json,strict*/ "{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"},\"extra\":true}", "Unknown property 'extra' in policy condition.");
+    [Fact] void should_refuse_an_extraneous_role() => Refuse(/*lang=json,strict*/ "{\"kind\":\"not\",\"operand\":{\"kind\":\"authenticated\"},\"role\":\"Admin\"}", "The negated policy condition is missing one or more required fields.");
+    [Fact] void should_refuse_an_opaque_operand() => Refuse(/*lang=json,strict*/ "{\"kind\":\"not\",\"operand\":{\"kind\":\"opaque\"}}", "The policy condition value must be one exact policy condition variant.");
+    [Fact] void should_refuse_an_operand_on_another_variant() => Refuse(/*lang=json,strict*/ "{\"kind\":\"authenticated\",\"operand\":{\"kind\":\"authenticated\"}}", "Unknown property 'operand' in policy condition.");
 
     [Fact]
     void should_refuse_negation_in_a_pre_v7_contract()
