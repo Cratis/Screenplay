@@ -79,14 +79,26 @@ export function toSpecifications(
             document.when = commandId === undefined ? when : { ...when, commandId };
             if (specification.when.generatedValues?.length) document.when.generatedValues = valuesOf(specification.when.generatedValues);
         } else {
-            const action = actionOf(specification);
-            if (action !== undefined) document.when = { id: at('when', 0), ...action };
+            const query = performedQuery(specification);
+            const action = query === undefined ? actionOf(specification) : undefined;
+            if (query !== undefined) document.whenQuery = { queryItemId: scope.idOf('query', query.query.split('.').at(-1)), name: query.query, arguments: valuesOf(query.arguments) };
+            else if (action !== undefined) document.when = { id: at('when', 0), ...action };
         }
         return document;
     });
 }
 
-// What sets a specification off when it is neither a command nor an appended event. The board has one
+// The query a specification performs: its 'when query', or the one query a rejection is expected from. The board
+// draws it as the When query card, with its arguments - not as a command, and not beside the slice's events.
+function performedQuery(specification: SpecificationSyntax): { query: string; arguments: readonly PropertyMappingSyntax[] } | undefined {
+    if (specification.whenRedelivered != null || specification.whenClock !== null || specification.whenTrigger !== null || specification.whenCapture !== null) return undefined;
+    if (specification.whenQuery !== null) return specification.whenQuery;
+    if (specification.thenErrors.length !== 1) return undefined;
+    const [query, ...others] = specification.thenQueries ?? [];
+    return query === undefined || others.length > 0 || query.results.length > 0 ? undefined : query;
+}
+
+// What sets a specification off when it is neither a command, an appended event nor a query. The board has one
 // place for the action, so the kind is part of its name - 'clock 2026-10-05T08:00:00Z', 'trigger DirectoryChanged' - and the values travel
 // with it as a command's would.
 function actionOf(specification: SpecificationSyntax): { name: string; values: Record<string, unknown> } | undefined {
@@ -94,16 +106,7 @@ function actionOf(specification: SpecificationSyntax): { name: string; values: R
     if (specification.whenClock !== null) return { name: `clock ${specification.whenClock.instant}`, values: {} };
     if (specification.whenTrigger !== null) return { name: `trigger ${specification.whenTrigger.trigger}`, values: valuesOf(specification.whenTrigger.values) };
     if (specification.whenCapture !== null) return { name: `capture ${specification.whenCapture.capture}`, values: valuesOf(specification.whenCapture.record) };
-    if (specification.whenQuery !== null) return { name: `query ${specification.whenQuery.query}`, values: valuesOf(specification.whenQuery.arguments) };
-    return queryRejectionAction(specification);
-}
-
-function queryRejectionAction(specification: SpecificationSyntax): { name: string; values: Record<string, unknown> } | undefined {
-    if (specification.thenErrors.length !== 1) return undefined;
-    const [query, ...others] = specification.thenQueries ?? [];
-    if (query === undefined || others.length > 0) return undefined;
-    if (query.results.length > 0) return undefined;
-    return { name: `query ${query.query}`, values: valuesOf(query.arguments) };
+    return undefined;
 }
 
 // The board renders the specification name in its header. Everything the specification states that the cards

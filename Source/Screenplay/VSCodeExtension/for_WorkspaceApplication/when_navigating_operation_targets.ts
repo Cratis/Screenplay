@@ -12,7 +12,7 @@ import { reset, state } from '../vscode.stub';
 function definitions(source: string, application?: WorkspaceApplication) {
     const uri = vscode.Uri.file('/workspace/current.play');
     const eventDefinitions = vi.fn(() => [new vscode.Location(uri, new vscode.Position(50, 0))]);
-    const index = { fileOf: () => application ? { path: 'current.play', application } : undefined, eventDefinitions, declarations: () => [] } as unknown as ApplicationIndex;
+    const index = { fileOf: () => application ? { path: 'current.play', root: vscode.Uri.file('/workspace'), application } : undefined, eventDefinitions, declarations: () => [] } as unknown as ApplicationIndex;
     registerDefinitions({ subscriptions: [] } as unknown as vscode.ExtensionContext, index);
     const provider = state.definitionProviders.at(-1)!.provider as vscode.DefinitionProvider;
     const lines = source.split('\n');
@@ -116,7 +116,7 @@ describe('when navigating to any other declaration', () => {
         application.set('shared/concepts.play', 'concept TalkId : Uuid');
         const uri = vscode.Uri.file('/workspace/current.play');
         const declarations = vi.fn(() => [new vscode.Location(vscode.Uri.file('/workspace/shared/concepts.play'), new vscode.Position(0, 8))]);
-        const index = { fileOf: () => ({ path: 'current.play', application }), eventDefinitions: () => [], declarations } as unknown as ApplicationIndex;
+        const index = { fileOf: () => ({ path: 'current.play', root: vscode.Uri.file('/workspace'), application }), eventDefinitions: () => [], declarations } as unknown as ApplicationIndex;
         registerDefinitions({ subscriptions: [] } as unknown as vscode.ExtensionContext, index);
         const provider = state.definitionProviders.at(-1)!.provider as vscode.DefinitionProvider;
         const lines = ['command Submit', '  talkId TalkId identifier'];

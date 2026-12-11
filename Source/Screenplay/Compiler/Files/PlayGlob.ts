@@ -44,32 +44,50 @@ export function staticFolderOf(resolvedPattern: string): string {
 // Whether a normalized portable path is a .play file a resolved pattern names.
 export function matchesPlayPattern(resolvedPattern: string, path: string): boolean {
     if (path.slice(-5).toLowerCase() !== '.play') return false;
-    const states = patternStates(resolvedPattern);
-    let reachable = Array<boolean>(states.length + 1).fill(false);
-    let next = Array<boolean>(states.length + 1).fill(false);
-    reachable[0] = true;
+    const { prefix, states } = compiledPattern(resolvedPattern);
+    // Every character before the first wildcard is consumed literally, so a path without that prefix cannot match.
+    if (!path.startsWith(prefix)) return false;
+    let reachable = new Uint8Array(states.length + 1);
+    let next = new Uint8Array(states.length + 1);
+    reachable[0] = 1;
     // Epsilon transitions only advance, so one forward pass closes each rolling state set.
     for (const character of path) {
-        next.fill(false);
+        next.fill(0);
         for (let state = 0; state < states.length; state++) {
             if (!reachable[state]) continue;
             const { skip, consume } = states[state]!;
-            if (skip > 0) reachable[state + skip] = true;
+            if (skip > 0) reachable[state + skip] = 1;
             const target = consume(character);
-            if (target >= 0) next[target] = true;
+            if (target >= 0) next[target] = 1;
         }
         const previous = reachable;
         reachable = next;
         next = previous;
     }
     for (let state = 0; state < states.length; state++) {
-        if (reachable[state] && states[state]!.skip > 0) reachable[state + states[state]!.skip] = true;
+        if (reachable[state] && states[state]!.skip > 0) reachable[state + states[state]!.skip] = 1;
     }
-    return reachable[states.length]!;
+    return reachable[states.length] === 1;
 }
 
-function patternStates(pattern: string): { skip: number; consume: (character: string) => number }[] {
-    const states: { skip: number; consume: (character: string) => number }[] = [];
+type PatternState = { skip: number; consume: (character: string) => number };
+
+// A workspace matches the same few patterns against every file, so each pattern is compiled once.
+const compiledPatterns = new Map<string, { prefix: string; states: PatternState[] }>();
+
+function compiledPattern(pattern: string): { prefix: string; states: PatternState[] } {
+    let compiled = compiledPatterns.get(pattern);
+    if (compiled === undefined) {
+        if (compiledPatterns.size >= 1024) compiledPatterns.clear();
+        const wildcard = pattern.search(/[*?]/);
+        compiled = { prefix: wildcard < 0 ? pattern : pattern.substring(0, wildcard), states: patternStates(pattern) };
+        compiledPatterns.set(pattern, compiled);
+    }
+    return compiled;
+}
+
+function patternStates(pattern: string): PatternState[] {
+    const states: PatternState[] = [];
     const segments = pattern.split('/');
     for (let segment = 0; segment < segments.length; segment++) {
         const index = states.length;

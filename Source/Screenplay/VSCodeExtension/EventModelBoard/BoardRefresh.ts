@@ -69,13 +69,26 @@ export class BoardRefresh implements vscode.Disposable {
     }
 
     async #compile(request: number): Promise<void> {
-        const compilation = await compileForBoard(this.document);
+        let compilation: Awaited<ReturnType<typeof compileForBoard>>;
+        try {
+            compilation = await compileForBoard(this.document);
+        } catch (error) {
+            // A failure must reach the board, or it would say it is compiling forever.
+            if (!this.#disposed && request === this.#latest) {
+                void this.webview.postMessage({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
+            }
+            return;
+        }
         if (this.#disposed || request !== this.#latest) {
             return;
         }
         this.#watch(compilation.root);
         this.#files = new Set(compilation.files);
-        void this.webview.postMessage(boardFor(compilation.result, compilation.name, compilation.wholeApplication));
+        try {
+            void this.webview.postMessage(boardFor(compilation.result, compilation.name, compilation.wholeApplication));
+        } catch (error) {
+            void this.webview.postMessage({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
+        }
     }
 
     #concerns(uri: vscode.Uri): boolean {

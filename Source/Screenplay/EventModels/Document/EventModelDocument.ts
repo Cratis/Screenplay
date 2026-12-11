@@ -238,6 +238,8 @@ export interface SliceSpecificationDocument {
     given: SpecificationStepDocument[];
     when?: { id: string; commandId?: string; name: string; values: Record<string, unknown>; generatedValues?: Record<string, unknown> };
     whenEvent?: SpecificationWhenEventDocument;
+    // The query a specification performs - its own When card, never a command's.
+    whenQuery?: { queryItemId: string; name: string; arguments: Record<string, unknown> };
     caller?: SpecificationCallerDocument;
     givenReadModel?: SpecificationReadModelDocument;
     thenEvents: SpecificationStepDocument[];

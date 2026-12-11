@@ -46,6 +46,8 @@ export class Range {
 }
 
 export class Uri {
+    readonly scheme = 'file';
+
     private constructor(readonly fsPath: string) {}
 
     static file(path: string): Uri {

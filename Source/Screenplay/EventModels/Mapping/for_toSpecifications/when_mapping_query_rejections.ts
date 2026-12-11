@@ -17,14 +17,16 @@ describe('when mapping query rejection specifications', () => {
         parsed.diagnostics.should.be.empty;
         specifications = slice_named(toEventModelDocument(parsed.value, 'Billing'), 'Lookup').specifications;
     });
-    it('should retain the when-query name and malformed argument', () => {
-        specifications[0].when!.name.should.equal('query GetInvoice');
-        specifications[0].when!.values.should.deep.equal({ number: 'A' });
+    it('should draw the when-query as the query card with its malformed argument', () => {
+        specifications[0].whenQuery!.name.should.equal('GetInvoice');
+        specifications[0].whenQuery!.arguments.should.deep.equal({ number: 'A' });
     });
-    it('should retain the then-query name and malformed argument', () => {
-        specifications[1].when!.name.should.equal('query GetInvoice');
-        specifications[1].when!.values.should.deep.equal({ number: 'A' });
+    it('should draw the then-query as the query card with its malformed argument', () => {
+        specifications[1].whenQuery!.name.should.equal('GetInvoice');
+        specifications[1].whenQuery!.arguments.should.deep.equal({ number: 'A' });
     });
+    it('should point the query card at the slice query', () => specifications[0].whenQuery!.queryItemId.should.equal(slice_named(toEventModelDocument(parse(source).value, 'Billing'), 'Lookup').queries![0].id));
+    it('should not draw the query as a command', () => (specifications[0].when === undefined).should.be.true);
     it('should retain the named rejection', () => specifications[0].thenErrors[0].message!.should.equal('Invoice number is too short'));
     it('should retain a bare rejection without inventing its message', () => (specifications[1].thenErrors[0].message === undefined).should.be.true);
     it('should keep genuine absence separate from rejection', () => specifications[2].thenErrors.should.be.empty);

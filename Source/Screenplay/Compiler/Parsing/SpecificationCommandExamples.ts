@@ -40,10 +40,15 @@ export function specificationExamples(application: ApplicationSyntax) {
     for (const node of application.concepts) entries.push({ name: node.name, scope: [], kind: 'concept' });
     for (const node of application.types) entries.push({ name: node.name, scope: [], kind: 'type' });
     for (const module of application.modules) { examples(module.examples, [module.name]); features(module.features, [module.name]); }
+    const byName = new Map<string, typeof entries>();
+    for (const entry of entries) {
+        const named = byName.get(entry.name);
+        if (named === undefined) byName.set(entry.name, [entry]); else named.push(entry);
+    }
     const resolveCandidates = (reference: string, scope: readonly string[]) => {
         const candidates = (reference: string) => {
             const parts = reference.split('.');
-            const named = entries.filter(entry => entry.name === parts.at(-1));
+            const named = byName.get(parts.at(-1)!) ?? [];
             const qualifiers = parts.slice(0, -1);
             if (qualifiers.length) return named.filter(entry => qualifiers.length <= entry.scope.length && qualifiers.every((part, index) => entry.scope[entry.scope.length - qualifiers.length + index] === part));
             for (let depth = scope.length; depth >= 0; depth--) {
