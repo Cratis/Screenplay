@@ -45,7 +45,8 @@ public class when_printing_a_scoped_query : given.a_printer
     // The tenant a query runs for is the default, so a query scoped to it says nothing - the absence is
     // what states it, and printing must not invent a scope that was never written.
     [Fact] void should_leave_the_default_scope_unstated() => Query("ForTenant").Scope.ShouldBeNull();
-    [Fact] void should_not_print_a_scope_that_was_not_declared() =>
+    [Fact]
+    void should_not_print_a_scope_that_was_not_declared() =>
         _roundtrip.Printed.ShouldContain("query ForTenant => TimesheetReadModel[]\n");
 
     QuerySyntax Query(string name) =>

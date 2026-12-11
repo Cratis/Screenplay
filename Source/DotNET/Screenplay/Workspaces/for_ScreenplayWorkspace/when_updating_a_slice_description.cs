@@ -21,7 +21,8 @@ public class when_updating_a_slice_description : given.a_workspace_with_a_descri
     [Fact] void should_plan_a_replacement() => _result.WritePlan!.Entries.Single().Kind.ShouldEqual(WorkspaceWriteKind.Replaced);
     [Fact] void should_replace_the_registration_document() => _result.WritePlan!.Entries.Single().Document.ShouldEqual(Registration.Id);
     [Fact] void should_preserve_the_untouched_concepts_document_instance() => ReferenceEquals(_result.Workspace!.Documents.Single(document => document.Id == Concepts.Id), Concepts).ShouldBeTrue();
-    [Fact] void should_only_change_the_description_text() => _result.Workspace!.Documents.Single(document => document.Id == Registration.Id).Text
+    [Fact]
+    void should_only_change_the_description_text() => _result.Workspace!.Documents.Single(document => document.Id == Registration.Id).Text
         .ShouldEqual(RegistrationSource.Replace(OriginalDescription, NewDescription));
     [Fact] void should_keep_the_semantic_compilation_valid() => _result.Workspace!.Compilation.Success.ShouldBeTrue();
     [Fact] void should_preserve_the_slice_identity() => _result.Workspace!.Compilation.Value!.Model.Application.Modules.Single().Features.Single().Slices.Single().Id.ShouldEqual(SliceId);

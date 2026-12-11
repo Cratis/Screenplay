@@ -33,7 +33,8 @@ public class when_deriving_the_keys_of_a_model : Specification
     [Fact] void should_key_the_other_open_id_provider_by_its_own_name() => KeysOf("authentication.providers.Supplier.").Length.ShouldEqual(3);
     [Fact] void should_not_key_a_provider_by_its_kind_when_it_has_an_alias() => KeysOf("authentication.providers.OpenId.").ShouldBeEmpty();
     [Fact] void should_need_the_mail_settings_for_onboarding() => KeysOf("onboarding.").ShouldContainOnly("onboarding.email.sender", "onboarding.email.server.host", "onboarding.email.server.port", "onboarding.email.server.username", "onboarding.email.server.password");
-    [Fact] void should_mark_secrets() => _requirements.Secrets.Select(_ => _.Key).ShouldContainOnly(
+    [Fact]
+    void should_mark_secrets() => _requirements.Secrets.Select(_ => _.Key).ShouldContainOnly(
         "authentication.providers.EntraId.clientSecret",
         "authentication.providers.GitHub.clientSecret",
         "authentication.providers.Partner.clientSecret",

@@ -316,12 +316,12 @@ public partial class ScreenplayPrinter
                 WriteDeclarativeValidation(writer, declarative, impliedSubject);
                 break;
             case CodeValidateSyntax or FileValidateSyntax:
-            {
-                writer.Line("validate", validate);
-                using var indent = writer.Indent();
-                WriteValidationImplementation(writer, validate);
-                break;
-            }
+                {
+                    writer.Line("validate", validate);
+                    using var indent = writer.Indent();
+                    WriteValidationImplementation(writer, validate);
+                    break;
+                }
             default:
                 throw new UnsupportedSyntaxForPrinting("validation", validate.GetType().Name);
         }

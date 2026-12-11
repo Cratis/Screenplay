@@ -30,12 +30,14 @@ public class with_invalid_properties : Specification
     [Fact] void should_clear_the_identifier() => Nested.IsIdentifier.ShouldBeFalse();
     [Fact] void should_name_the_identifier_property_in_the_diagnostic() => _context.Diagnostics.Single(diagnostic => string.Equals(diagnostic.Code, DiagnosticCodes.IdentifierOutsideCommand, StringComparison.Ordinal)).Message.ShouldContain("'nested'");
     [Fact] void should_show_the_expected_property_syntax() => _context.Diagnostics.Single(diagnostic => string.Equals(diagnostic.Code, DiagnosticCodes.InvalidPropertyDeclaration, StringComparison.Ordinal)).Message.ShouldContain("'<name> <Type>'");
-    [Fact] void should_report_modifier_conflicts_before_the_invalid_declaration() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
+    [Fact]
+    void should_report_modifier_conflicts_before_the_invalid_declaration() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
         DiagnosticCodes.InvalidReadModelKey,
         DiagnosticCodes.InvalidReadModelKey,
         DiagnosticCodes.IdentifierOutsideCommand,
         DiagnosticCodes.InvalidPropertyDeclaration);
-    [Fact] void should_report_each_diagnostic_at_its_property() => _context.Diagnostics.Select(diagnostic => diagnostic.Location).ShouldEqual(
+    [Fact]
+    void should_report_each_diagnostic_at_its_property() => _context.Diagnostics.Select(diagnostic => diagnostic.Location).ShouldEqual(
         new SourceLocation(3, 5),
         new SourceLocation(3, 5),
         new SourceLocation(3, 5),

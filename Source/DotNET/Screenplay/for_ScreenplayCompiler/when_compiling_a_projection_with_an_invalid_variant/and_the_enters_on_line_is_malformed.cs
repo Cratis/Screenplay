@@ -19,6 +19,7 @@ public class and_the_enters_on_line_is_malformed : given.a_compiler
 
     void Because() => _result = _compiler.CompileProjection(Source);
 
-    [Fact] void should_report_the_invalid_enters_on_declaration() =>
+    [Fact]
+    void should_report_the_invalid_enters_on_declaration() =>
         _result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidEntersOnDeclaration);
 }

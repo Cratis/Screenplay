@@ -67,7 +67,9 @@ internal static class SyntaxSchemaWriter
         {
             return new Dictionary<string, object?>
             {
-                ["type"] = "object", ["additionalProperties"] = false, ["required"] = new[] { "amount", "unit" },
+                ["type"] = "object",
+                ["additionalProperties"] = false,
+                ["required"] = new[] { "amount", "unit" },
                 ["properties"] = new Dictionary<string, object?>
                 {
                     ["amount"] = new Dictionary<string, object?> { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = int.MaxValue },
@@ -80,7 +82,9 @@ internal static class SyntaxSchemaWriter
         {
             return new Dictionary<string, object?>
             {
-                ["type"] = "object", ["additionalProperties"] = false, ["required"] = new[] { "numericMode" },
+                ["type"] = "object",
+                ["additionalProperties"] = false,
+                ["required"] = new[] { "numericMode" },
                 ["properties"] = new Dictionary<string, object?>
                 {
                     ["numericMode"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = new[] { "legacy", "exact" } }

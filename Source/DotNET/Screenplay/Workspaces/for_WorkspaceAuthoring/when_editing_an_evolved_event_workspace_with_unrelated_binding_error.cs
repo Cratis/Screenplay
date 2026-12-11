@@ -40,6 +40,7 @@ public class when_editing_an_evolved_event_workspace_with_unrelated_binding_erro
     }
 
     [Fact] void should_accept_the_unrelated_authorable_edit() => Assert.True(_result.Accepted, string.Join("; ", _result.Conflicts.Select(conflict => conflict.Message)));
-    [Fact] void should_preserve_generation_qualified_property_ids() => _before.Semantics.Where(assignment => assignment.Address.Kind == SemanticKind.Property)
+    [Fact]
+    void should_preserve_generation_qualified_property_ids() => _before.Semantics.Where(assignment => assignment.Address.Kind == SemanticKind.Property)
         .All(assignment => _result.Workspace.IdentityCatalog.Semantics.Any(current => current.Address.Equals(assignment.Address) && current.Id == assignment.Id)).ShouldBeTrue();
 }

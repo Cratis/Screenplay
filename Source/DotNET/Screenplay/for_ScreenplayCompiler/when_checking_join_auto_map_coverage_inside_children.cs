@@ -40,8 +40,10 @@ public class when_checking_join_auto_map_coverage_inside_children : given.a_comp
         _joinedWithAutoMap = _compiler.Compile(Source.Replace("LEVEL", "no automap", StringComparison.Ordinal).Replace("JOINED", "automap", StringComparison.Ordinal));
     }
 
-    [Fact] void should_report_the_field_a_joined_event_without_auto_map_leaves_unpopulated() =>
+    [Fact]
+    void should_report_the_field_a_joined_event_without_auto_map_leaves_unpopulated() =>
         _joinedWithoutAutoMap.Diagnostics.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}").ShouldContainOnly("PLAY0284: Projection block 'rows' never populates field 'name' of element type 'Row'");
-    [Fact] void should_count_the_field_a_joined_event_with_auto_map_populates() =>
+    [Fact]
+    void should_count_the_field_a_joined_event_with_auto_map_populates() =>
         _joinedWithAutoMap.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldNotContain("PLAY0284");
 }

@@ -15,7 +15,8 @@ public class and_the_same_text_appears_elsewhere : given.a_document_with_literal
         ReplaceSource("channel", new LiteralExpressionSyntax("store", SourceLocation.Start), 1));
 
     [Fact] void should_accept_the_edit() => Result.Accepted.ShouldBeTrue();
-    [Fact] void should_rewrite_only_the_addressed_literals() => Candidate().ShouldEqual(Bytes(
+    [Fact]
+    void should_rewrite_only_the_addressed_literals() => Candidate().ShouldEqual(Bytes(
         $"{OrderSource[..^LastValue.Length].Replace("channel = \"web\"  // web", "channel = \"store\"  // web", StringComparison.Ordinal)}channel = \"store\""));
     [Fact] void should_keep_the_same_text_in_comments() => Result.Workspace!.Documents.Single().Text.Contains("// Orders keep their channel: channel = \"web\"", StringComparison.Ordinal).ShouldBeTrue();
 }

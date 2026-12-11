@@ -26,7 +26,8 @@ public class when_renaming_an_audience_a_gate_negates : given.a_refactoring_work
     void Because() => _result = Workspace.ProposeRename(Rename<AudienceSyntax>("Incident", "Outage"));
 
     [Fact] void should_accept() => _result.Accepted.ShouldBeTrue();
-    [Fact] void should_rename_the_declaration_and_the_negated_reference() => _result.Workspace.Documents.Single().Text.ShouldEqual(Source
+    [Fact]
+    void should_rename_the_declaration_and_the_negated_reference() => _result.Workspace.Documents.Single().Text.ShouldEqual(Source
         .Replace("audience Incident", "audience Outage", StringComparison.Ordinal)
         .Replace("not Incident", "not Outage", StringComparison.Ordinal));
 }

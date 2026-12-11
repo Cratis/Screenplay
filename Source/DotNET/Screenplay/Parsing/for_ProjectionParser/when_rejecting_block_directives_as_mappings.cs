@@ -26,17 +26,20 @@ public class when_rejecting_block_directives_as_mappings : Specification
 
     void Because() => _projection = ProjectionParser.Parse(_context, _context.Reader.TakeSignificant());
 
-    [Fact] void should_reject_only_the_unescaped_directives() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
+    [Fact]
+    void should_reject_only_the_unescaped_directives() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
         [DiagnosticCodes.InvalidProjectionMapping, DiagnosticCodes.InvalidProjectionMapping, DiagnosticCodes.InvalidProjectionMapping]);
 
-    [Fact] void should_keep_the_directive_hints() => _context.Diagnostics.Select(diagnostic => diagnostic.Message).ShouldEqual(
+    [Fact]
+    void should_keep_the_directive_hints() => _context.Diagnostics.Select(diagnostic => diagnostic.Message).ShouldEqual(
         [
             "Invalid mapping 'remove via join on items' - 'remove via' is a block directive of the projection or children body, not a mapping line",
             "Invalid mapping 'remove via' - 'remove via' is a block directive and needs an event type; to remove a property named 'via', write 'remove @via'",
             "Invalid mapping 'clear with' - 'clear with' is a block directive and needs an event type; to clear a property named 'with', write 'clear @with'"
         ]);
 
-    [Fact] void should_keep_the_diagnostic_subjects() => _context.Diagnostics.Select(diagnostic => diagnostic.Arguments["text"]).ShouldEqual(
+    [Fact]
+    void should_keep_the_diagnostic_subjects() => _context.Diagnostics.Select(diagnostic => diagnostic.Arguments["text"]).ShouldEqual(
         [DiagnosticArgument.Text("remove via join on items"), DiagnosticArgument.Text("remove via"), DiagnosticArgument.Text("clear with")]);
 
     [Fact] void should_keep_the_escaped_property() => From.Mappings.OfType<RemoveKeyMappingSyntax>().Single().Property.ShouldEqual("via.$eventContent.id");

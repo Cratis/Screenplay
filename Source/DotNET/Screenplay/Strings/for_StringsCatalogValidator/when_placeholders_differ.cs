@@ -15,14 +15,17 @@ public class when_placeholders_differ : Specification
         new("app.de.strings", "title = \"{surname} {given}\""),
         new("app.en.strings", "title = \"{last} {first}\"")]);
 
-    [Fact] void should_use_english_even_when_another_locale_sorts_first() =>
+    [Fact]
+    void should_use_english_even_when_another_locale_sorts_first() =>
         _diagnostics.Select(diagnostic => diagnostic.Location.Path).SequenceEqual(["app.de.strings", "app.nb.strings"]).ShouldBeTrue();
 
-    [Fact] void should_report_an_error_on_the_translation_that_differs_from_english() =>
+    [Fact]
+    void should_report_an_error_on_the_translation_that_differs_from_english() =>
         (Norwegian.Code, Norwegian.Severity, Norwegian.Location)
         .ShouldEqual(("PLAY1188", DiagnosticSeverity.Error, new SourceLocation(2, 1, "app.nb.strings")));
 
-    [Fact] void should_report_the_sorted_missing_and_extra_names() =>
+    [Fact]
+    void should_report_the_sorted_missing_and_extra_names() =>
         Norwegian.Arguments.ShouldEqual(DiagnosticArguments.Empty
             .With("key", DiagnosticArgument.Text("title"))
             .With("locale", DiagnosticArgument.Text("nb"))

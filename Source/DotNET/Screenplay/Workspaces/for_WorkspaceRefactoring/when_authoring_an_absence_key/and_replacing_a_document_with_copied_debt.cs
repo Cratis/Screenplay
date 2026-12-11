@@ -22,7 +22,8 @@ public class and_replacing_a_document_with_copied_debt : given.a_workspace_with_
     [Fact] void should_refuse_under_safe() => _safe.Accepted.ShouldBeFalse();
     [Fact] void should_refuse_under_draft() => _draft.Accepted.ShouldBeFalse();
     [Fact] void should_explain_the_ambiguous_correspondence() => _draft.Conflicts.Single().Message.ShouldContain("ambiguous");
-    [Fact] void should_not_return_write_plans()
+    [Fact]
+    void should_not_return_write_plans()
     {
         _safe.WritePlan.ShouldBeNull();
         _draft.WritePlan.ShouldBeNull();

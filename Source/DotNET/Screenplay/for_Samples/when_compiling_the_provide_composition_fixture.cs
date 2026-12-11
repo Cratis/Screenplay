@@ -25,13 +25,15 @@ public class when_compiling_the_provide_composition_fixture : Specification
         _compilation = new PlayFileCompiler().CompileFolder(Path.Combine(root!.FullName, "Documentation", "screenplay", "fixtures", "provide-composition"));
     }
 
-    [Fact] void should_compile_without_errors_or_warnings() =>
+    [Fact]
+    void should_compile_without_errors_or_warnings() =>
         _compilation.Result.Diagnostics
             .Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning)
             .ShouldBeEmpty();
 
     [Fact] void should_reach_every_file() => _compilation.Sources.Count().ShouldEqual(4);
 
-    [Fact] void should_declare_the_module_value_and_the_slice_override() =>
+    [Fact]
+    void should_declare_the_module_value_and_the_slice_override() =>
         _compilation.Result.Value!.Modules.Single().Provides.Count().ShouldEqual(1);
 }

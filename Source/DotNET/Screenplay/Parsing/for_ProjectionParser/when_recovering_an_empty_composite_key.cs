@@ -29,7 +29,8 @@ public class when_recovering_an_empty_composite_key : Specification
     [Fact] void should_keep_no_parts() => Key.Parts.ShouldBeEmpty();
     [Fact] void should_keep_the_following_mapping() => From.Mappings.OfType<SetMappingSyntax>().Single().Property.ShouldEqual("total");
 
-    [Fact] void should_report_the_empty_key_after_its_invalid_part() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
+    [Fact]
+    void should_report_the_empty_key_after_its_invalid_part() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
         [DiagnosticCodes.RedundantCompositeKeyBraces, DiagnosticCodes.InvalidCompositeKeyPart, DiagnosticCodes.EmptyCompositeKey]);
 
     [Fact] void should_report_the_empty_key_at_its_header() => _context.Diagnostics.Last().Location.ShouldEqual(new SourceLocation(3, 5));

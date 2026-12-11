@@ -11,6 +11,7 @@ public class with_scoped_producers : given.a_reducer_identity_model
     [Fact] void should_resolve_fully_qualified_cross_module_productions() => Warnings(Model + Other.Replace("produces Recorded", "produces Work.Reporting.Totals.Recorded", StringComparison.Ordinal)).Single().Message.StartsWith("Reducer 'Fold'", StringComparison.Ordinal).ShouldBeTrue();
     [Fact] void should_resolve_nested_features() => Warnings(string.Join('\n', Model.Split('\n').Select(line => line switch { "  feature Reporting" => "  feature Outer\n    feature Reporting", _ when line.StartsWith("    ", StringComparison.Ordinal) => "  " + line, _ => line }))).Length.ShouldEqual(1);
     [Fact] void should_not_depend_on_first_producer_order() => Warnings(Model + SecondCommand).Single().Message.ShouldEqual(Warnings(Model.Replace("    slice StateChange Record", SecondCommand.TrimStart('\n') + "\n    slice StateChange Record", StringComparison.Ordinal)).Single().Message);
-    [Fact] void should_skip_an_ambiguous_observed_event() => Warnings(Model.Replace("      event Recorded\n        resource ResourceId\n", string.Empty, StringComparison.Ordinal)
+    [Fact]
+    void should_skip_an_ambiguous_observed_event() => Warnings(Model.Replace("      event Recorded\n        resource ResourceId\n", string.Empty, StringComparison.Ordinal)
         + "\n    slice StateChange First\n      event Recorded\n\n    slice StateChange Second\n      event Recorded\n").ShouldBeEmpty();
 }

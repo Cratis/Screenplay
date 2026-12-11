@@ -24,7 +24,8 @@ public class when_compiling_a_provider_with_configuration : given.a_compiler
     // would leave a reader believing the configuration is part of the declaration.
     [Fact] void should_not_succeed() => _result.Success.ShouldBeFalse();
     [Fact] void should_report_every_configuration_line() => _result.Diagnostics.Count().ShouldEqual(2);
-    [Fact] void should_report_them_as_configuration_that_does_not_belong() =>
+    [Fact]
+    void should_report_them_as_configuration_that_does_not_belong() =>
         _result.Diagnostics.All(_ => _.Code == DiagnosticCodes.ProviderWithConfiguration).ShouldBeTrue();
     [Fact] void should_still_declare_the_provider() => _result.Value!.Authentication!.Providers.Single().Name.ShouldEqual("EntraId");
 }

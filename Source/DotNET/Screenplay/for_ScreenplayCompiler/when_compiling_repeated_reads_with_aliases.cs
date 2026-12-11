@@ -48,12 +48,15 @@ public class when_compiling_repeated_reads_with_aliases : given.a_compiler
     [Fact] void should_keep_both_instances_of_the_view() => Reads.Select(read => read.ReadModel).ShouldEqual("Account", "Account");
     [Fact] void should_keep_distinct_aliases() => Reads.Select(read => read.Alias).ShouldEqual("source", "destination");
     [Fact] void should_keep_each_key() => Reads.Select(read => read.By).ShouldEqual("sourceId", "destinationId");
-    [Fact] void should_retain_the_alias_qualified_requirement() =>
+    [Fact]
+    void should_retain_the_alias_qualified_requirement() =>
         ((ComparisonConditionSyntax)((LogicalConditionSyntax)((DeclarativeValidateSyntax)Command.Validations.Single()).Requirements!.Single().Condition).Left)
             .Left.ShouldEqual("source.balance");
-    [Fact] void should_keep_the_alias_qualified_mapping() =>
+    [Fact]
+    void should_keep_the_alias_qualified_mapping() =>
         ((PathExpressionSyntax)Command.Produces.Single().Mappings.Single().Source).Path.ShouldEqual("source.balance");
-    [Fact] void should_round_trip_the_alias_in_typed_json() =>
+    [Fact]
+    void should_round_trip_the_alias_in_typed_json() =>
         SyntaxJson.StructurallyEqual(Command, SyntaxJson.Deserialize(SyntaxJson.Serialize(Command))).ShouldBeTrue();
 
     CommandSyntax Command => _result.Value!.Modules.Single().Features.Single().Slices.First().Commands.Single();

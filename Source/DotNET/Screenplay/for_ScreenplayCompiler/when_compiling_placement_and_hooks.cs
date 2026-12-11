@@ -30,7 +30,8 @@ public class when_compiling_placement_and_hooks : given.a_placement_document
     [Fact] void should_read_the_confirmation() => Withdraw.Confirm.ShouldEqual("Withdraw this product?");
     [Fact] void should_let_a_screenless_slice_be_issued_by_a_runs_hook() => Slice("WithdrawProduct").Screens.ShouldBeEmpty();
     [Fact] void should_read_a_picker_field() => _result.Value!.Modules.Single().Forms!.Single().Fields.First().Choices.ShouldEqual(new FormFieldChoicesSyntax("AllCategories", "name", new SourceLocation(15, 7)));
-    [Fact] void should_read_what_a_slot_shows() => Slice("ProductCatalog").Screens.Single().Directives.OfType<ScreenTemplateReferenceSyntax>().Single().Slots.Last().Directives.Single()
+    [Fact]
+    void should_read_what_a_slot_shows() => Slice("ProductCatalog").Screens.Single().Directives.OfType<ScreenTemplateReferenceSyntax>().Single().Slots.Last().Directives.Single()
         .ShouldEqual(new ScreenShowSyntax("ProductDetails", "sku", "products", new SourceLocation(78, 13)));
     [Fact] void should_count_a_runs_hook_as_issuing_its_command() => ModelCompleteness.Check(_result, CompletenessChecks.None).ShouldBeEmpty();
 }

@@ -15,6 +15,7 @@ public class when_merging_a_policy_repeated_within_the_first_file : given.a_comp
         _compiler.Parse("policy Access\n  require authenticated", "b.play")
     ]);
 
-    [Fact] void should_report_the_repetition_within_the_first_file_and_the_one_across_files() =>
+    [Fact]
+    void should_report_the_repetition_within_the_first_file_and_the_one_across_files() =>
         _result.Diagnostics.Select(diagnostic => $"{diagnostic.Code}@{diagnostic.Location.Path}:{diagnostic.Location.Line}").ShouldContainOnly("PLAY0168@a.play:3", "PLAY0173@b.play:1");
 }

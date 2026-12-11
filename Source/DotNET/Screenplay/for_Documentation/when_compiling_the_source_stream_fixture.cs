@@ -25,7 +25,8 @@ public class when_compiling_the_source_stream_fixture : Specification
     [Fact] void should_compile_without_source_diagnostics() => _syntax.Diagnostics.ShouldBeEmpty();
     [Fact] void should_accept_the_source_fixture() => _syntax.Success.ShouldBeTrue();
     [Fact] void should_admit_the_executable_fixture() => _workspace.Compilation.Success.ShouldBeTrue();
-    [Fact] void should_select_event_routes_and_bind_both_stream_shapes()
+    [Fact]
+    void should_select_event_routes_and_bind_both_stream_shapes()
     {
         _workspace.Compilation.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V8);
         var streams = _workspace.Compilation.Value.Model.Application.EventSources.Single().Streams;

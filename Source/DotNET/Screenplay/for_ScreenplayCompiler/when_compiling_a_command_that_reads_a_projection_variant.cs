@@ -48,6 +48,7 @@ public class when_compiling_a_command_that_reads_a_projection_variant : given.a_
     void Because() => _result = _compiler.Compile(Source);
 
     [Fact] void should_compile_without_diagnostics() => _result.Diagnostics.ShouldBeEmpty();
-    [Fact] void should_not_report_the_variant_as_an_unknown_read_model() =>
+    [Fact]
+    void should_not_report_the_variant_as_an_unknown_read_model() =>
         _result.Diagnostics.Any(_ => _.Code == DiagnosticCodes.UnknownReadModel).ShouldBeFalse();
 }

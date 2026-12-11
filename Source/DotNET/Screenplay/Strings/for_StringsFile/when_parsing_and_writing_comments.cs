@@ -20,7 +20,8 @@ public class when_parsing_and_writing_comments : Specification
     }
 
     [Fact] void should_keep_the_comments_in_place() => _written.ShouldEqual(Written);
-    [Fact] void should_keep_entries_comments_and_blank_lines_in_order() => _file.Lines.SequenceEqual([
+    [Fact]
+    void should_keep_entries_comments_and_blank_lines_in_order() => _file.Lines.SequenceEqual([
         new StringsComment(" Header"),
         new StringsBlankLine(),
         new StringsEntry("short", "Short"),

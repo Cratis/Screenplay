@@ -35,7 +35,8 @@ public class when_nested_join_is_not_applied_by_chronicle : given.a_compiler
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_report_both_fields_as_unpopulated() => _result.Diagnostics.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}").ShouldContainOnly(
+    [Fact]
+    void should_report_both_fields_as_unpopulated() => _result.Diagnostics.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}").ShouldContainOnly(
         "PLAY0284: Projection block 'detail' never populates field 'explicitName' of element type 'Detail' (Chronicle does not currently apply joins inside 'nested' blocks; Cratis/Chronicle#4125)",
         "PLAY0284: Projection block 'detail' never populates field 'autoName' of element type 'Detail' (Chronicle does not currently apply joins inside 'nested' blocks; Cratis/Chronicle#4125)");
     [Fact] void should_fail_compilation() => _result.Success.ShouldBeFalse();

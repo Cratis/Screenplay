@@ -37,7 +37,8 @@ public class when_printing_reaction_trigger_reads : given.a_printer
     [Fact] void should_print_the_read_with_alias_and_key() => _roundtrip.Printed.ShouldContain("reads Status as current by key");
     [Fact] void should_print_the_clock_reads() => _roundtrip.Printed.Split("reads Status\n").Length.ShouldEqual(3);
     [Fact] void should_escape_a_value_named_reads() => _roundtrip.Printed.ShouldContain("@reads String");
-    [Fact] void should_reparse_every_read() => _roundtrip.Reparsed.Value!.Modules.Single().Features.Single().Slices.Last()
+    [Fact]
+    void should_reparse_every_read() => _roundtrip.Reparsed.Value!.Modules.Single().Features.Single().Slices.Last()
         .Reactions.Single().Triggers.Sum(trigger => (trigger.Reads ?? []).Count()).ShouldEqual(3);
     [Fact] void should_preserve_syntax() => SyntaxJson.StructurallyEqual(_roundtrip.Original!.Value!, _roundtrip.Reparsed.Value!).ShouldBeTrue();
     [Fact] void should_stabilize_on_second_print() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);

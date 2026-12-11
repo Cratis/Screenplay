@@ -55,7 +55,8 @@ public class when_printing_a_command_that_appends_across_streams : given.a_print
     [Fact] void should_leave_the_implicit_stream_unstated() => Produces("RequestActivated").For.ShouldBeNull();
     [Fact] void should_state_the_contract_stream() => ((PathExpressionSyntax)Produces("ContractPolicyActivated").For!).Path.ShouldEqual("contractId");
     [Fact] void should_state_the_candidate_stream() => ((PathExpressionSyntax)Produces("CandidateEngaged").For!).Path.ShouldEqual("candidateId");
-    [Fact] void should_print_the_target_before_the_mappings() =>
+    [Fact]
+    void should_print_the_target_before_the_mappings() =>
         _roundtrip.Printed.ShouldContain("produces ContractPolicyActivated\n          for contractId\n          contractId = contractId");
 
     ProducesSyntax Produces(string @event) => Command.Produces.Single(_ => _.Event == @event);

@@ -29,7 +29,8 @@ public class when_compiling_reaction_trigger_reads : given.a_compiler
 
     CompilationResult<ApplicationSyntax> CompileTrigger(string trigger) => _compiler.Compile(Prefix + "\n" + trigger);
 
-    [Fact] void should_parse_a_named_trigger_read_with_alias_and_key()
+    [Fact]
+    void should_parse_a_named_trigger_read_with_alias_and_key()
     {
         var result = CompileTrigger("        when Signal\n          key\n          reads Status as current by key");
         result.Diagnostics.ShouldBeEmpty();
@@ -39,7 +40,8 @@ public class when_compiling_reaction_trigger_reads : given.a_compiler
         read.By.ShouldEqual("key");
     }
 
-    [Fact] void should_parse_an_event_read_with_alias_and_key()
+    [Fact]
+    void should_parse_an_event_read_with_alias_and_key()
     {
         var result = CompileTrigger("        when Placed\n          key\n          reads Status as current by key");
         result.Diagnostics.ShouldBeEmpty();
@@ -77,34 +79,41 @@ public class when_compiling_reaction_trigger_reads : given.a_compiler
         result.Success.ShouldBeFalse();
     }
 
-    [Fact] void should_report_an_unknown_trigger_value()
+    [Fact]
+    void should_report_an_unknown_trigger_value()
     {
         var diagnostic = CompileTrigger("        when Signal\n          key\n          reads Status by missing").Diagnostics
             .Single(d => d.Code == DiagnosticCodes.UnknownReactionReadsKey);
         diagnostic.Severity.ShouldEqual(DiagnosticSeverity.Warning);
     }
 
-    [Fact] void should_report_an_unknown_view() =>
+    [Fact]
+    void should_report_an_unknown_view() =>
         CompileTrigger("        when Signal\n          reads Missing").Diagnostics
             .Count(d => d.Code == DiagnosticCodes.UnknownReadModel).ShouldEqual(1);
 
-    [Fact] void should_require_aliases_on_every_repeated_view() =>
+    [Fact]
+    void should_require_aliases_on_every_repeated_view() =>
         CompileTrigger("        when Signal\n          reads Status\n          reads Status as other").Diagnostics
             .Count(d => d.Code == DiagnosticCodes.MissingReadsAlias).ShouldEqual(1);
 
-    [Fact] void should_reject_duplicate_aliases() =>
+    [Fact]
+    void should_reject_duplicate_aliases() =>
         CompileTrigger("        when Signal\n          reads Status as same\n          reads Status as same").Diagnostics
             .Count(d => d.Code == DiagnosticCodes.DuplicateReadsAlias).ShouldEqual(1);
 
-    [Fact] void should_report_an_alias_that_conflicts_with_a_trigger_value() =>
+    [Fact]
+    void should_report_an_alias_that_conflicts_with_a_trigger_value() =>
         CompileTrigger("        when Signal\n          key\n          reads Status as key by key").Diagnostics
             .Count(d => d.Code == DiagnosticCodes.ReadsAliasConflictsWithProperty).ShouldEqual(1);
 
-    [Fact] void should_report_a_malformed_read_instead_of_dropping_it() =>
+    [Fact]
+    void should_report_a_malformed_read_instead_of_dropping_it() =>
         CompileTrigger("        when Signal\n          reads Status by").Diagnostics
             .Count(d => d.Code == DiagnosticCodes.InvalidReadsDeclaration).ShouldEqual(1);
 
-    [Fact] void should_suggest_escaping_a_bare_reads_value()
+    [Fact]
+    void should_suggest_escaping_a_bare_reads_value()
     {
         var result = CompileTrigger("        when Signal\n          reads");
         var diagnostic = result.Diagnostics.Single(d => d.Code == DiagnosticCodes.InvalidReadsDeclaration);
@@ -127,7 +136,8 @@ public class when_compiling_reaction_trigger_reads : given.a_compiler
         trigger.Reads!.Single().ReadModel.ShouldEqual(primitive);
     }
 
-    [Fact] void should_not_treat_a_view_read_as_a_trigger_value()
+    [Fact]
+    void should_not_treat_a_view_read_as_a_trigger_value()
     {
         var trigger = CompileTrigger("        when Signal\n          reads Status").Value!.Modules.Single().Features.Single()
             .Slices.Last().Reactions.Single().Triggers.Single();
@@ -135,11 +145,13 @@ public class when_compiling_reaction_trigger_reads : given.a_compiler
         trigger.Data.ShouldBeEmpty();
     }
 
-    [Fact] void should_keep_an_escaped_reads_value() =>
+    [Fact]
+    void should_keep_an_escaped_reads_value() =>
         CompileTrigger("        when Signal\n          @reads String").Value!.Modules.Single().Features.Single().Slices.Last()
             .Reactions.Single().Triggers.Single().Data.Single().Name.ShouldEqual("reads");
 
-    [Fact] void should_walk_reaction_reads()
+    [Fact]
+    void should_walk_reaction_reads()
     {
         var walker = new ReadsWalker();
         walker.VisitApplication(CompileTrigger("        when Signal\n          reads Status").Value!);

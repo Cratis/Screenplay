@@ -13,7 +13,8 @@ public class when_placeholders_differ_without_an_english_catalog : Specification
         new("app.nb.strings", "title = \"{name} {date}\""),
         new("app.de.strings", "title = \"{name}\"")]);
 
-    [Fact] void should_compare_against_the_first_locale_in_ordinal_order() =>
+    [Fact]
+    void should_compare_against_the_first_locale_in_ordinal_order() =>
         _diagnostics.Single().Arguments.ShouldEqual(DiagnosticArguments.Empty
             .With("key", DiagnosticArgument.Text("title"))
             .With("locale", DiagnosticArgument.Text("nb"))

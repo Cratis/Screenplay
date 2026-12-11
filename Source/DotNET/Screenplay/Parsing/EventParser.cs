@@ -24,7 +24,7 @@ internal static partial class EventParser
         var name = HeaderRegex().Match(header.Content);
         if (!name.Success)
         {
-            context.Error(DiagnosticCodes.InvalidEventDeclaration, $"Invalid event declaration '{header.Content}' - expected '[public] event <Name> [generation <N>] [from \"<origin>\"]'",  header.Location);
+            context.Error(DiagnosticCodes.InvalidEventDeclaration, $"Invalid event declaration '{header.Content}' - expected '[public] event <Name> [generation <N>] [from \"<origin>\"]'", header.Location);
         }
 
         var origin = name.Groups["origin"].Success ? StringLiteral.Unescape(name.Groups["origin"].Value) : null;

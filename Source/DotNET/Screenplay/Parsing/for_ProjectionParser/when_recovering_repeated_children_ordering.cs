@@ -32,7 +32,8 @@ public class when_recovering_repeated_children_ordering : Specification
     [Fact] void should_keep_the_first_ordering_location() => Children.Ordering!.Location.ShouldEqual(new SourceLocation(3, 5));
     [Fact] void should_continue_after_the_orderings() => Children.Blocks.OfType<FromSyntax>().Single().Mappings.OfType<SetMappingSyntax>().Single().Property.ShouldEqual("total");
 
-    [Fact] void should_distinguish_identical_and_conflicting_orderings() => _context.Diagnostics.Select(diagnostic => diagnostic.Message).ShouldEqual(
+    [Fact]
+    void should_distinguish_identical_and_conflicting_orderings() => _context.Diagnostics.Select(diagnostic => diagnostic.Message).ShouldEqual(
         [
             "Children ordering 'insert first' takes no indented lines",
             "Children 'children items identified by id' declares its ordering twice - a children block takes one 'insert first', 'insert last' or 'sort by' line",

@@ -21,10 +21,12 @@ public class when_validating_placements : Specification
     public void should_warn_about_an_element_nobody_declares(string line) =>
         Validate("ReviewBooks", line).ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownPlacedElement && diagnostic.Severity == DiagnosticSeverity.Warning);
 
-    [Fact] void should_warn_about_showing_an_element_the_slice_declares() =>
+    [Fact]
+    void should_warn_about_showing_an_element_the_slice_declares() =>
         Validate("AddBook", "shows event BookAdded").ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.RedundantSlicePlacement);
 
-    [Fact] void should_warn_about_showing_an_element_twice() =>
+    [Fact]
+    void should_warn_about_showing_an_element_twice() =>
         Validate("ReviewBooks", "shows event BookAdded\n      shows event BookAdded").Count(diagnostic => diagnostic.Code == DiagnosticCodes.RedundantSlicePlacement).ShouldEqual(1);
 
     static IEnumerable<Diagnostic> Validate(string slice, string lines)

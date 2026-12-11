@@ -30,7 +30,8 @@ internal static class ReadModelMemberTypeValidator
                 context.Add(Diagnostic.Error(
                     DiagnosticCodes.InvalidSemanticBinding,
                     $"Read model '{model.Name}' member '{property.Name}' references unsupported type '{type}'{punctuation} Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types.",
-                    property.Type.Location) with { Guidance = guidance });
+                    property.Type.Location) with
+                { Guidance = guidance });
             }
         }
     }

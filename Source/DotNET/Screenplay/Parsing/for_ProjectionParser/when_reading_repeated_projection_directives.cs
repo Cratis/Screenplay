@@ -43,7 +43,8 @@ public class when_reading_repeated_projection_directives : Specification
     [Fact] void should_keep_the_last_key() => _projection.Key!.Location.ShouldEqual(new SourceLocation(8, 3));
     [Fact] void should_keep_both_variants() => _projection.Blocks.OfType<ProjectionVariantSyntax>().Count().ShouldEqual(2);
 
-    [Fact] void should_report_directives_before_variant_validation() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
+    [Fact]
+    void should_report_directives_before_variant_validation() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
         [DiagnosticCodes.RepeatedProjectionAutoMap, DiagnosticCodes.UnusedProjectionKey, DiagnosticCodes.UnusedProjectionKey, DiagnosticCodes.DuplicateProjectionKey, DiagnosticCodes.DuplicateProjectionVariant, DiagnosticCodes.DuplicateVariantEnteringEvent]);
 
     [Fact] void should_report_at_the_repeated_declarations() => _context.Diagnostics.Select(diagnostic => diagnostic.Location.Line).ShouldEqual([6, 7, 8, 8, 11, 12]);

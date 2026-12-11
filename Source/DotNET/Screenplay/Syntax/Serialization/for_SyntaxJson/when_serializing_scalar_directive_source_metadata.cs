@@ -14,30 +14,36 @@ public class when_serializing_scalar_directive_source_metadata : Specification
         DirectiveLocations = new Dictionary<string, SourceLocation> { ["target platform"] = new(2, 3), ["package:4:core:0"] = new(5, 5) }
     };
 
-    [Fact] void should_preserve_the_profile_json_contract() => SyntaxJson.Serialize(_profile).GetRawText().ShouldEqual(
+    [Fact]
+    void should_preserve_the_profile_json_contract() => SyntaxJson.Serialize(_profile).GetRawText().ShouldEqual(
         "{\"kind\":\"UiProfileSyntax\",\"appearance\":null,\"defaultSizeClass\":\"expanded\",\"icons\":[],\"identity\":null,\"layout\":\"Main\",\"name\":\"Desktop\",\"newScreenTemplate\":null,\"packages\":[\"core\"],\"platforms\":[\"web\"],\"root\":null,\"sampleData\":null,\"theme\":\"Aurora\"}");
 
-    [Fact] void should_preserve_the_theme_json_contract() => SyntaxJson.Serialize(new ThemeSyntax("Aurora", ["core"], SourceLocation.Start)
+    [Fact]
+    void should_preserve_the_theme_json_contract() => SyntaxJson.Serialize(new ThemeSyntax("Aurora", ["core"], SourceLocation.Start)
     {
         DirectiveLocations = new Dictionary<string, SourceLocation> { ["compatible:4:core:0"] = new(2, 3) }
     }).GetRawText().ShouldEqual("{\"kind\":\"ThemeSyntax\",\"compatibleWith\":[\"core\"],\"name\":\"Aurora\"}");
 
-    [Fact] void should_preserve_the_persona_json_contract() => SyntaxJson.Serialize(new PersonaSyntax("Clerk", null, ["Member"], SourceLocation.Start)
+    [Fact]
+    void should_preserve_the_persona_json_contract() => SyntaxJson.Serialize(new PersonaSyntax("Clerk", null, ["Member"], SourceLocation.Start)
     {
         DirectiveLocations = new Dictionary<string, SourceLocation> { ["policy:6:Member:0"] = new(2, 3) }
     }).GetRawText().ShouldEqual("{\"kind\":\"PersonaSyntax\",\"description\":null,\"name\":\"Clerk\",\"policies\":[\"Member\"]}");
 
-    [Fact] void should_preserve_the_concept_json_contract() => SyntaxJson.Serialize(new ConceptSyntax("State", "Enum", [], ["active"], SourceLocation.Start)
+    [Fact]
+    void should_preserve_the_concept_json_contract() => SyntaxJson.Serialize(new ConceptSyntax("State", "Enum", [], ["active"], SourceLocation.Start)
     {
         DirectiveLocations = new Dictionary<string, SourceLocation> { ["value:6:active:0"] = new(2, 3) }
     }).GetRawText().ShouldEqual("{\"kind\":\"ConceptSyntax\",\"attributes\":[],\"file\":null,\"name\":\"State\",\"type\":\"Enum\",\"validations\":[],\"values\":[\"active\"]}");
 
-    [Fact] void should_preserve_the_contribution_json_contract() => SyntaxJson.Serialize(new ContributionSyntax("Navigation", null, "Shop", 1, SourceLocation.Start)
+    [Fact]
+    void should_preserve_the_contribution_json_contract() => SyntaxJson.Serialize(new ContributionSyntax("Navigation", null, "Shop", 1, SourceLocation.Start)
     {
         DirectiveLocations = new Dictionary<string, SourceLocation> { ["label"] = new(2, 3) }
     }).GetRawText().ShouldEqual("{\"kind\":\"ContributionSyntax\",\"contributionPoint\":\"Navigation\",\"label\":\"Shop\",\"navigate\":null,\"order\":1}");
 
-    [Fact] void should_preserve_the_action_json_contract() => SyntaxJson.Serialize(new ScreenActionSyntax("Open", "Open", null, SourceLocation.Start)
+    [Fact]
+    void should_preserve_the_action_json_contract() => SyntaxJson.Serialize(new ScreenActionSyntax("Open", "Open", null, SourceLocation.Start)
     {
         DirectiveLocations = new Dictionary<string, SourceLocation> { ["label"] = new(2, 3) }
     }).GetRawText().ShouldEqual("{\"kind\":\"ScreenActionSyntax\",\"command\":\"Open\",\"label\":\"Open\",\"navigate\":null}");

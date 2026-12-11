@@ -50,7 +50,8 @@ public class when_printing_a_combined_authorize : given.a_printer
     [Fact] void should_print_the_group_that_is_load_bearing() => _roundtrip.Printed.ShouldContain("authorize (IsAccountant or IsFinance) and IsAdmin");
 
     // The flat view still answers "which policies are involved", which is all a resolver needs.
-    [Fact] void should_still_list_every_policy_it_references() =>
+    [Fact]
+    void should_still_list_every_policy_it_references() =>
         Authorize("WriteOff").References().Select(_ => _.Name).ShouldContainOnly("IsAccountant", "IsFinance", "OwnsInvoice");
 
     string Describe(string command) => Describe(Authorize(command).Requirement);

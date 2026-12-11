@@ -16,7 +16,8 @@ public class when_resolving_old_context_names : Specification
 
     [Fact] void should_forward_every_public_context_type() => typeof(ScreenplayCompiler).Assembly.GetForwardedTypes().OrderBy(_ => _.FullName).ShouldEqual(MovedTypes.OrderBy(_ => _.FullName));
 
-    [Fact] void should_resolve_old_assembly_qualified_names()
+    [Fact]
+    void should_resolve_old_assembly_qualified_names()
     {
         foreach (var type in MovedTypes)
         {
@@ -27,7 +28,8 @@ public class when_resolving_old_context_names : Specification
 
     [Fact] void should_preserve_the_default_and_implicit_operator() => ((string)TenantId.Default).ShouldEqual("00000000-0000-0000-0000-000000000000");
 
-    [Fact] void should_preserve_context_constructors_and_generic_accessors()
+    [Fact]
+    void should_preserve_context_constructors_and_generic_accessors()
     {
         var context = new ReducerContext(null, new Claim("subject", "42"), "42", TenantId.Default, DateTimeOffset.UnixEpoch, 1);
         context.EventAs<Claim>().Value.ShouldEqual("42");

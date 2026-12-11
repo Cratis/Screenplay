@@ -45,7 +45,8 @@ public class when_printing_a_command_that_reads_state : given.a_printer
     [Fact] void should_print_the_key_it_reads_by() => _roundtrip.Printed.ShouldContain("reads EngagementScope by engagementId");
     [Fact] void should_print_a_read_model_that_has_no_key() => _roundtrip.Printed.ShouldContain("reads WorkingCalendar");
     [Fact] void should_keep_both_declarations() => Command.Reads!.Count().ShouldEqual(2);
-    [Fact] void should_keep_the_mapping_from_state() =>
+    [Fact]
+    void should_keep_the_mapping_from_state() =>
         ((PathExpressionSyntax)Command.Produces.Single().Mappings.Single(mapping => mapping.Property == "consultantId").Source)
             .Path.ShouldEqual("EngagementScope.consultantId");
 

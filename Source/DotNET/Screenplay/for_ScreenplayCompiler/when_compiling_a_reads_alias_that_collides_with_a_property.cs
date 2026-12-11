@@ -22,6 +22,7 @@ public class when_compiling_a_reads_alias_that_collides_with_a_property : given.
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_report_the_property_collision() =>
+    [Fact]
+    void should_report_the_property_collision() =>
         _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.ReadsAliasConflictsWithProperty).ShouldEqual(1);
 }

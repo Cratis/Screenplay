@@ -36,7 +36,8 @@ public class when_compiling_a_read_model_built_twice : given.a_compiler
 
     [Fact] void should_not_succeed() => _result.Success.ShouldBeFalse();
     [Fact] void should_report_it_once() => _result.Diagnostics.Count(_ => _.Code == DiagnosticCodes.ReadModelBuiltMoreThanOnce).ShouldEqual(1);
-    [Fact] void should_report_it_as_an_error() =>
+    [Fact]
+    void should_report_it_as_an_error() =>
         _result.Diagnostics.Single(_ => _.Code == DiagnosticCodes.ReadModelBuiltMoreThanOnce).Severity.ShouldEqual(DiagnosticSeverity.Error);
 
     // Still parses both, so a tool can show the reader what the conflict is between.

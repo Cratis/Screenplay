@@ -32,6 +32,7 @@ public class and_the_models_have_no_identities : given.two_models
 
     void Because() => _result = ModelComparison.Compare(ComparedModel.WithoutIdentities(_before), ComparedModel.WithoutIdentities(_after));
 
-    [Fact] void should_not_report_the_event_the_projection_targets_as_an_uncomparable_view() =>
+    [Fact]
+    void should_not_report_the_event_the_projection_targets_as_an_uncomparable_view() =>
         _result.Sections.SelectMany(section => section.Gaps).Any(gap => gap.Kind == ComparisonGapKind.NotComparableIndexed).ShouldBeFalse();
 }
