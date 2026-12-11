@@ -91,7 +91,8 @@ public class when_expanding_scalar_directives_with_comments : given.an_authoring
     [Fact] void should_keep_profile_theme_comment() => _rootSource.ShouldContain("// selected theme\n  theme Aurora // theme note");
     [Fact] void should_keep_contribution_label_comment() => _moduleSource.ShouldContain("// contribution label\n    label \"Shop\" // label note");
     [Fact] void should_keep_contribution_order_comment() => _moduleSource.ShouldContain("// contribution order\n    order 1 // order note");
-    [Fact] void should_keep_command_subdirective_comments()
+    [Fact]
+    void should_keep_command_subdirective_comments()
     {
         var slice = _moduleSource;
         foreach (var (comment, directive) in new[]
@@ -113,7 +114,8 @@ public class when_expanding_scalar_directives_with_comments : given.an_authoring
         }
     }
 
-    [Fact] void should_attach_omitted_default_severity_comments_to_requirement()
+    [Fact]
+    void should_attach_omitted_default_severity_comments_to_requirement()
     {
         _moduleSource.ShouldContain("// default severity comment\n          require id == \"b\" // second requirement note\n          // default severity note");
         _moduleSource.ShouldNotContain("severity error");

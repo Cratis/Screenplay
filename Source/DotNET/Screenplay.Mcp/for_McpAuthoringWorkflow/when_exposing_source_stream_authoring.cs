@@ -102,8 +102,10 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
         node["streamId"]!["source"] = JsonNode.Parse("{\"kind\":\"LiteralExpressionSyntax\",\"value\":7}");
         var proposal = Result("propose-ast", new
         {
-            expectedRevision = revision, expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = revision,
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new[] { new { operation = "replace", target = route.GetProperty("handle"), node } }
         });
         proposal.GetProperty("success").GetBoolean().ShouldBeTrue();
@@ -127,8 +129,10 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
         node["streamId"]!["source"] = JsonNode.Parse("{\"kind\":\"LiteralExpressionSyntax\",\"value\":7}");
         var proposal = Result("propose-ast", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new[] { new { operation = "replace", target = route.GetProperty("handle"), node } }
         });
         proposal.GetProperty("success").GetBoolean().ShouldBeTrue();
@@ -145,7 +149,9 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
         var application = Node("ApplicationSyntax", opened.GetProperty("revision").GetString());
         var added = Edit(opened, new
         {
-            operation = "add", parent = application.GetProperty("handle"), member = "eventSources",
+            operation = "add",
+            parent = application.GetProperty("handle"),
+            member = "eventSources",
             node = new { kind = "EventSourceSyntax", name = "Additional", streams = new[] { new { kind = "EventStreamSyntax", name = "Ledger" } } }
         });
         opened = Apply(opened, added).GetProperty("workspace");
@@ -173,8 +179,11 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
         node["name"] = "Other";
         var refused = Call("propose-ast", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", referencePolicy = "Draft", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            referencePolicy = "Draft",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new[] { new { operation = "replace", target = declaration.GetProperty("handle"), node } }
         });
         refused.GetProperty("result").GetProperty("isError").GetBoolean().ShouldBeTrue();
@@ -188,8 +197,11 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
 
     JsonElement Edit(JsonElement opened, object operation, JsonElement[]? retiredSemanticAddresses = null) => Result("propose-ast", new
     {
-        expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-        validation = "Authoring", formatting = "CanonicalizeTouchedDocuments", operations = new[] { operation },
+        expectedRevision = opened.GetProperty("revision").GetString(),
+        expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+        validation = "Authoring",
+        formatting = "CanonicalizeTouchedDocuments",
+        operations = new[] { operation },
         retiredSemanticAddresses = retiredSemanticAddresses ?? []
     });
 
@@ -222,8 +234,11 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
         node["streamCandidates"] = new JsonArray();
         var proposal = Result("propose-ast", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", referencePolicy = "Draft", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            referencePolicy = "Draft",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new[] { new { operation = "replace", target = command.GetProperty("handle"), node } }
         });
         proposal.GetProperty("success").GetBoolean().ShouldBeTrue();
@@ -246,8 +261,10 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
         node["streamCandidates"] = new JsonArray();
         var proposal = Result("propose-ast", new
         {
-            expectedRevision = revision, expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = revision,
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new object[] { new { operation = "replace", target = command.GetProperty("handle"), node }, new { operation = "remove", target = import.GetProperty("handle") } }
         });
         proposal.GetProperty("success").GetBoolean().ShouldBeTrue();
@@ -270,8 +287,10 @@ public class when_exposing_source_stream_authoring : given.an_authoring_connecti
         node["streamCandidates"] = new JsonArray();
         var proposal = Result("propose-ast", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new object[] { new { operation = "replace", target = command.GetProperty("handle"), node }, new { operation = "remove", target = Node("ImportSyntax", opened.GetProperty("revision").GetString()).GetProperty("handle") } }
         });
         proposal.GetProperty("success").GetBoolean().ShouldBeTrue();

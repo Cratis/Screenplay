@@ -17,7 +17,11 @@ public class and_replacing_a_bom_document_with_crlf : given.an_exact_source_conn
 
     void Because() => Apply(Opened, Result("propose-source", Arguments(ReplaceSource(Supplied), new
     {
-        operation = "create-document", path = "Notifications/Notifications.play", stableKey = "notifications", encoding = "Utf8WithBom", source = Notifications.Replace("\n", "\r\n", StringComparison.Ordinal)
+        operation = "create-document",
+        path = "Notifications/Notifications.play",
+        stableKey = "notifications",
+        encoding = "Utf8WithBom",
+        source = Notifications.Replace("\n", "\r\n", StringComparison.Ordinal)
     })));
 
     [Fact] void should_keep_the_original_bom_and_supplied_crlf_without_a_final_newline() => File.ReadAllBytes(ApplicationPath).SequenceEqual([.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(Supplied)]).ShouldBeTrue();

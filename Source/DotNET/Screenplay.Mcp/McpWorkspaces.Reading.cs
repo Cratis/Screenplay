@@ -203,7 +203,8 @@ internal sealed partial class McpWorkspaces
             summary = McpDestinationIntent.Summary(report),
             authoringDiagnosticCount = authored.Result.AuthoringDiagnostics.Length,
             executableDiagnosticCount = authored.Result.ExecutableDiagnostics.Length,
-            diagnosticsView = "diagnostics", executableDiagnosticsView = "executable-diagnostics",
+            diagnosticsView = "diagnostics",
+            executableDiagnosticsView = "executable-diagnostics",
             page = McpPaging.BoundedSourcePage(identities ? report.NewIdentities.Cast<object>() : report.Rows.Select(McpDestinationIntent.Describe), arguments, proposal.Workspace.Revision.ToString())
         };
     }
@@ -230,11 +231,19 @@ internal sealed partial class McpWorkspaces
     static object DescribeNamedRuleIntent(WorkspaceNamedRuleIntentEntry entry) => new
     {
         handle = McpAstHandles.Describe(entry.Handle),
-        owner = McpSemanticAddresses.Describe(entry.Owner), ownerName = entry.Owner.Name,
-        ownerId = entry.OwnerId.ToString(), identityOrigin = entry.IdentityOrigin.ToString(),
-        entry.IsProvisional, entry.IsAmbiguous, member = entry.Member,
-        requirementId = entry.RequirementId, state = entry.State, file = entry.File, language = entry.Language,
-        hintCount = entry.Hints.Length, executionEvidence = false,
+        owner = McpSemanticAddresses.Describe(entry.Owner),
+        ownerName = entry.Owner.Name,
+        ownerId = entry.OwnerId.ToString(),
+        identityOrigin = entry.IdentityOrigin.ToString(),
+        entry.IsProvisional,
+        entry.IsAmbiguous,
+        member = entry.Member,
+        requirementId = entry.RequirementId,
+        state = entry.State,
+        file = entry.File,
+        language = entry.Language,
+        hintCount = entry.Hints.Length,
+        executionEvidence = false,
         executionReadiness = entry.State == "pending" ? "Unsupported: no predicate attachment (PLAY0268)." : "Opaque predicate; execution requires an admitting target, not the reference runner."
     };
 
@@ -405,9 +414,16 @@ internal sealed partial class McpWorkspaces
     {
         "repair-intents" => McpJson.ToolResult(new
         {
-            workspace = McpWorkspaceTransport.Describe(workspace), intentVersion = 1,
-            expressionSchema = "syntax-schema:ExpressionSyntax", requiredFormatting = "CanonicalizeTouchedDocuments", requiredValidation = "Executable",
-            baselineExecutableAvailable = false, preservationProven = false, individualReviewRequired = true, canFixAll = false, pinRepairEvidence = false,
+            workspace = McpWorkspaceTransport.Describe(workspace),
+            intentVersion = 1,
+            expressionSchema = "syntax-schema:ExpressionSyntax",
+            requiredFormatting = "CanonicalizeTouchedDocuments",
+            requiredValidation = "Executable",
+            baselineExecutableAvailable = false,
+            preservationProven = false,
+            individualReviewRequired = true,
+            canFixAll = false,
+            pinRepairEvidence = false,
             page = McpPaging.BoundedSourcePage(WorkspaceProductionDestinationRepairs.Discover(workspace).Select(McpDestinationIntent.Describe), arguments, workspace.Revision.ToString())
         }),
         "executable-model" => ReadExecutableModelView(workspace, arguments, view),

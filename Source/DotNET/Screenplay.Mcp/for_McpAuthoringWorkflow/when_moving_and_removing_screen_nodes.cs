@@ -119,7 +119,7 @@ public class when_moving_and_removing_screen_nodes : given.an_authoring_connecti
         Transcript("remove package", () => MoveValue("packages", ["scene.web"]));
         _missingPackage = Call("propose-ast", ProposalArguments(ProfileReplacement("packages", ["Cratis.Components"]))).GetProperty("result");
         Transcript("remove icon", () => MoveValue("icons", ["scene.icons"]));
-            }
+    }
 
     [Fact] void should_remove_a_screen() => Text("remove screen").ShouldNotContain("screen Register");
     [Fact] void should_keep_the_slice_when_removing_its_screen() => Text("remove screen").ShouldContain("slice StateChange Register");

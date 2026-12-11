@@ -43,7 +43,8 @@ public class when_paging_protocol_diagnostic_severities : given.a_connection
     }
 
     [Fact] void should_page_an_error_severity() => _diagnostics.GetProperty("page").GetProperty("items")[0].GetProperty("severity").GetString().ShouldEqual("Error");
-    [Fact] void should_keep_full_diagnostic_totals_when_paging()
+    [Fact]
+    void should_keep_full_diagnostic_totals_when_paging()
     {
         var summary = _diagnostics.GetProperty("summary");
         summary.GetProperty("errors").GetInt32().ShouldBeGreaterThan(0);
@@ -52,7 +53,8 @@ public class when_paging_protocol_diagnostic_severities : given.a_connection
     }
     [Fact] void should_keep_the_warning_severity_in_source_diagnostics() => _allDiagnostics.GetProperty("page").GetProperty("items").EnumerateArray().Any(item => item.GetProperty("severity").GetString() == "Warning").ShouldBeTrue();
     [Fact] void should_include_the_duplicate_reads_alias() => Diagnostic(_allDiagnostics, "PLAY0411").GetProperty("severity").GetString().ShouldEqual("Error");
-    [Fact] void should_include_mixed_and_duplicate_policy_errors_in_executable_diagnostics()
+    [Fact]
+    void should_include_mixed_and_duplicate_policy_errors_in_executable_diagnostics()
     {
         Diagnostic(_executable, "PLAY0440").GetProperty("severity").GetString().ShouldEqual("Error");
         Diagnostic(_executable, "PLAY0441").GetProperty("severity").GetString().ShouldEqual("Error");

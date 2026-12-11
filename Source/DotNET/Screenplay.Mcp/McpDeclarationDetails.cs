@@ -113,13 +113,13 @@ static class McpDeclarationDetails
             "cases" when declaration.Syntax is SpecificationSyntax table => McpPaging.Page(
                 table.Cases,
                 row => new
-            {
-                row.Name,
-                effectiveName = $"{table.Name}_{row.Name}",
-                effectiveAddress = string.Join('.', declaration.Scope.Append($"{table.Name}_{row.Name}")),
-                row.Location,
-                row.Values
-            },
+                {
+                    row.Name,
+                    effectiveName = $"{table.Name}_{row.Name}",
+                    effectiveAddress = string.Join('.', declaration.Scope.Append($"{table.Name}_{row.Name}")),
+                    row.Location,
+                    row.Values
+                },
                 arguments,
                 snapshot.SourceRevision),
             "inputs" when declaration.Syntax is OperationSyntax operation => McpPaging.Page(operation.Inputs, arguments, snapshot.SourceRevision),

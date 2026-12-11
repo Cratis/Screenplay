@@ -37,7 +37,8 @@ public class when_exposing_composite_stream_ids : given.an_authoring_connection
         {
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new[] { new { operation = "add", parent = stream.GetProperty("handle"), member = "streamIdParts", node = new { kind = "EventStreamIdPartSyntax", name = "three", type = new { kind = "TypeRefSyntax", name = "String", isOptional = false, isCollection = false } } } }
         });
         proposal.GetProperty("success").GetBoolean().ShouldBeTrue();

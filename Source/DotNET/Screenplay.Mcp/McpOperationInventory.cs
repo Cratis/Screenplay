@@ -129,11 +129,18 @@ sealed class McpOperationInventory
                 else if (owners is [var owner] && owner.Location == command.Location && resolution.Resolution == "resolved") targetKind = resolution.Targets.Single().Kind;
                 yield return new
                 {
-                    kind = "production", command = command.Name, scope, commandHandle = McpAstHandles.Describe(entry.Handle), order,
+                    kind = "production",
+                    command = command.Name,
+                    scope,
+                    commandHandle = McpAstHandles.Describe(entry.Handle),
+                    order,
                     target = production.Event,
                     targetKind,
                     candidates = resolution.Targets.Select(McpReadResults.Summary),
-                    handle = Handle(production), production.Location, production.When, production.Mappings,
+                    handle = Handle(production),
+                    production.Location,
+                    production.When,
+                    production.Mappings,
                     executionAvailable = false
                 };
             }

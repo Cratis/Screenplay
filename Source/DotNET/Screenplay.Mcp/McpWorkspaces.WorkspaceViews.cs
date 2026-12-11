@@ -107,8 +107,11 @@ internal sealed partial class McpWorkspaces
 
         return McpJson.ToolResult(new
         {
-            workspace = McpWorkspaceTransport.Describe(workspace), view, syntaxOnly = analysis.Source.Index.Readiness.ModelSyntaxOnly,
-            executionAvailable = workspace.Compilation.Success, executionReadiness = analysis.Source.Index.Readiness.ModelExecutionReadiness,
+            workspace = McpWorkspaceTransport.Describe(workspace),
+            view,
+            syntaxOnly = analysis.Source.Index.Readiness.ModelSyntaxOnly,
+            executionAvailable = workspace.Compilation.Success,
+            executionReadiness = analysis.Source.Index.Readiness.ModelExecutionReadiness,
             inventoryComplete = inventory.View.IsComplete,
             authoringDiagnosticsCount = inventory.View.Diagnostics.Length,
             authoringDiagnosticsView = "event-source-diagnostics",
@@ -120,8 +123,11 @@ internal sealed partial class McpWorkspaces
 
     static object UnresolvedPlacementEntry(WorkspaceDocument document) => new
     {
-        kind = "unresolved-placement", documentId = document.Id.ToString(), path = document.Path.Value,
-        executionAvailable = false, action = "Repair conflicting or cyclic imports before selecting an authoring owner."
+        kind = "unresolved-placement",
+        documentId = document.Id.ToString(),
+        path = document.Path.Value,
+        executionAvailable = false,
+        action = "Repair conflicting or cyclic imports before selecting an authoring owner."
     };
 
     static IEnumerable<object> EventSourceValues(McpWorkspaceAnalysis analysis, JsonElement arguments, string view)
@@ -175,8 +181,10 @@ internal sealed partial class McpWorkspaces
         var values = OperationIntentValues(analysis, arguments, view);
         return McpJson.ToolResult(new
         {
-            workspace = McpWorkspaceTransport.Describe(workspace), view,
-            executionAvailable = false, executionReadiness = "Not admitted by any supported executable model (ESM) version yet (PLAY0268) (#301).",
+            workspace = McpWorkspaceTransport.Describe(workspace),
+            view,
+            executionAvailable = false,
+            executionReadiness = "Not admitted by any supported executable model (ESM) version yet (PLAY0268) (#301).",
             authoringDiagnosticsCount = analysis.Syntax.Diagnostics.Length,
             unresolvedPlacementCount = analysis.Syntax.UnresolvedPlacementDocuments.Length,
             page = McpPaging.Page(values, arguments, workspace.Revision.ToString())
@@ -233,7 +241,8 @@ internal sealed partial class McpWorkspaces
                     : "UnresolvedPlacement: no uniquely placed handler has that identity. Read handler-intents for unresolved documents and repair conflicting or cyclic imports before requesting details.");
             return McpJson.ToolResult(new
             {
-                workspace = McpWorkspaceTransport.Describe(workspace), view,
+                workspace = McpWorkspaceTransport.Describe(workspace),
+                view,
                 coverage = WorkspaceImplementationInventory.Coverage,
                 handler = DescribeHandlerIntent(entry, workspace.Compilation),
                 page = McpPaging.Page(entry.Hints, arguments, workspace.Revision.ToString())
@@ -250,7 +259,8 @@ internal sealed partial class McpWorkspaces
         });
         return McpJson.ToolResult(new
         {
-            workspace = McpWorkspaceTransport.Describe(workspace), view,
+            workspace = McpWorkspaceTransport.Describe(workspace),
+            view,
             coverage = WorkspaceImplementationInventory.Coverage,
             unresolvedPlacementCount = inventory.UnresolvedPlacementDocuments.Length,
             page = McpPaging.Page(inventory.Entries.Select(entry => DescribeHandlerIntent(entry, workspace.Compilation)).Concat(unresolved), arguments, workspace.Revision.ToString())
@@ -266,7 +276,8 @@ internal sealed partial class McpWorkspaces
             var entry = SelectNamedRuleIntent(workspace, arguments, inventory);
             return McpJson.ToolResult(new
             {
-                workspace = McpWorkspaceTransport.Describe(workspace), view,
+                workspace = McpWorkspaceTransport.Describe(workspace),
+                view,
                 coverage = WorkspaceNamedRuleIntentInventory.Coverage,
                 rule = DescribeNamedRuleIntent(entry),
                 page = McpPaging.Page(entry.Hints, arguments, workspace.Revision.ToString())
@@ -275,13 +286,16 @@ internal sealed partial class McpWorkspaces
 
         var unresolved = inventory.UnresolvedPlacementDocuments.Select(document => (object)new
         {
-            placementStatus = "unresolved", conflictKind = "UnresolvedPlacement",
-            documentId = document.Id.ToString(), path = document.Path.Value,
+            placementStatus = "unresolved",
+            conflictKind = "UnresolvedPlacement",
+            documentId = document.Id.ToString(),
+            path = document.Path.Value,
             action = "Repair conflicting or cyclic imports before selecting a command named-rule owner."
         });
         return McpJson.ToolResult(new
         {
-            workspace = McpWorkspaceTransport.Describe(workspace), view,
+            workspace = McpWorkspaceTransport.Describe(workspace),
+            view,
             coverage = WorkspaceNamedRuleIntentInventory.Coverage,
             unresolvedPlacementCount = inventory.UnresolvedPlacementDocuments.Length,
             page = McpPaging.Page(inventory.Entries.Select(DescribeNamedRuleIntent).Concat(unresolved), arguments, workspace.Revision.ToString())

@@ -31,7 +31,10 @@ sealed class McpEventSourceInventory
 
     internal string? Key(WorkspaceSyntaxEntry entry) => View.HasResolvedPlacement(entry) && Name(entry).Length > 0 ? JsonSerializer.Serialize(new
     {
-        application = _workspace.IdentityCatalog.Application.ToString(), kind = Kind(entry), scope = Scope(entry), name = Name(entry)
+        application = _workspace.IdentityCatalog.Application.ToString(),
+        kind = Kind(entry),
+        scope = Scope(entry),
+        name = Name(entry)
     }) : null;
 
     internal EventSourceReadResolution Confidence(WorkspaceSyntaxEntry entry) => entry.Node is EventSourceSyntax source
@@ -42,22 +45,37 @@ sealed class McpEventSourceInventory
 
     internal object Summary(WorkspaceSyntaxEntry entry) => new
     {
-        authoringKey = Key(entry), keyKind = "logical-authoring-only", semanticId = SemanticIdentity(entry), kind = Kind(entry), name = Name(entry), scope = Scope(entry),
-        handle = McpAstHandles.Describe(entry.Handle), entry.Location, ownership = Ownership(entry), confidenceReasons = Confidence(entry).Reasons,
-        placementResolved = View.HasResolvedPlacement(entry), inventoryComplete = View.IsComplete, readOnly = true,
-        identifier = (entry.Node as EventSourceSyntax)?.Identifier, streamId = (entry.Node as EventStreamSyntax)?.StreamId,
+        authoringKey = Key(entry),
+        keyKind = "logical-authoring-only",
+        semanticId = SemanticIdentity(entry),
+        kind = Kind(entry),
+        name = Name(entry),
+        scope = Scope(entry),
+        handle = McpAstHandles.Describe(entry.Handle),
+        entry.Location,
+        ownership = Ownership(entry),
+        confidenceReasons = Confidence(entry).Reasons,
+        placementResolved = View.HasResolvedPlacement(entry),
+        inventoryComplete = View.IsComplete,
+        readOnly = true,
+        identifier = (entry.Node as EventSourceSyntax)?.Identifier,
+        streamId = (entry.Node as EventStreamSyntax)?.StreamId,
         streamIdParts = (entry.Node as EventStreamSyntax)?.StreamIdParts.Select(part => new { part.Name, part.Type }),
         id = Inline(Pin(entry)),
         description = Inline(Description(entry)),
         metadata = Metadata(entry),
-        syntaxOnly = Readiness.SyntaxOnly(entry.Node), executionAvailable = _workspace.Compilation.Success, executionReadiness = Readiness.ExecutionReadiness(entry.Node)
+        syntaxOnly = Readiness.SyntaxOnly(entry.Node),
+        executionAvailable = _workspace.Compilation.Success,
+        executionReadiness = Readiness.ExecutionReadiness(entry.Node)
     };
 
     internal IEnumerable<object> Details(WorkspaceSyntaxEntry entry)
     {
         yield return new
         {
-            kind = "declaration", detailShape = "compact-header-v1", declaration = Summary(entry),
+            kind = "declaration",
+            detailShape = "compact-header-v1",
+            declaration = Summary(entry),
             streamCount = entry.Node is EventSourceSyntax source ? source.Streams.Count() : 0,
             description = Inline(Description(entry)),
             fullSyntax = new { tool = "read-ast", expectedRevision = _workspace.Revision.ToString(), documentId = entry.Handle.Document.ToString(), path = entry.Handle.Path, includeContent = true },
@@ -78,18 +96,33 @@ sealed class McpEventSourceInventory
             {
                 yield return new
                 {
-                    kind = "production-route", command = command.Name, @event = produced.Event, scope = Scope(entry), handle = McpAstHandles.Describe(entry.Handle),
-                    authoredRoute = produced.Stream, placementResolved = View.HasResolvedPlacement(entry), inventoryComplete = View.IsComplete,
-                    syntaxOnly = Readiness.SyntaxOnly(command), executionAvailable = _workspace.Compilation.Success, executionReadiness = Readiness.ExecutionReadiness(command)
+                    kind = "production-route",
+                    command = command.Name,
+                    @event = produced.Event,
+                    scope = Scope(entry),
+                    handle = McpAstHandles.Describe(entry.Handle),
+                    authoredRoute = produced.Stream,
+                    placementResolved = View.HasResolvedPlacement(entry),
+                    inventoryComplete = View.IsComplete,
+                    syntaxOnly = Readiness.SyntaxOnly(command),
+                    executionAvailable = _workspace.Compilation.Success,
+                    executionReadiness = Readiness.ExecutionReadiness(command)
                 };
             }
             if (command.Stream is null && !command.StreamCandidates.Any()) continue;
             yield return new
             {
-                kind = "command-route", command = command.Name, scope = Scope(entry), handle = McpAstHandles.Describe(entry.Handle),
-                authoredRoute = command.Stream, ambiguousStreamCandidates = command.StreamCandidates,
-                placementResolved = View.HasResolvedPlacement(entry), inventoryComplete = View.IsComplete,
-                syntaxOnly = Readiness.SyntaxOnly(command), executionAvailable = _workspace.Compilation.Success, executionReadiness = Readiness.ExecutionReadiness(command)
+                kind = "command-route",
+                command = command.Name,
+                scope = Scope(entry),
+                handle = McpAstHandles.Describe(entry.Handle),
+                authoredRoute = command.Stream,
+                ambiguousStreamCandidates = command.StreamCandidates,
+                placementResolved = View.HasResolvedPlacement(entry),
+                inventoryComplete = View.IsComplete,
+                syntaxOnly = Readiness.SyntaxOnly(command),
+                executionAvailable = _workspace.Compilation.Success,
+                executionReadiness = Readiness.ExecutionReadiness(command)
             };
         }
     }

@@ -24,7 +24,8 @@ public class when_reading_ambiguous_handler_intents : given.a_connection
         _details = Call("read-workspace", new { expectedRevision = revision, view = "handler-intent-details", requirementId = id }).GetProperty("result");
     }
 
-    [Fact] void should_report_both_occurrences_without_inventing_requirement_identity()
+    [Fact]
+    void should_report_both_occurrences_without_inventing_requirement_identity()
     {
         var items = _page.GetProperty("page").GetProperty("items").EnumerateArray().ToArray();
         items.Length.ShouldEqual(2);
@@ -34,7 +35,8 @@ public class when_reading_ambiguous_handler_intents : given.a_connection
         Workspace().Compilation.Success.ShouldBeFalse();
     }
 
-    [Fact] void should_refuse_details_as_an_actionable_tool_conflict_not_an_internal_exception()
+    [Fact]
+    void should_refuse_details_as_an_actionable_tool_conflict_not_an_internal_exception()
     {
         _details.GetProperty("isError").GetBoolean().ShouldBeTrue();
         var text = _details.GetProperty("content")[0].GetProperty("text").GetString()!;
@@ -44,7 +46,8 @@ public class when_reading_ambiguous_handler_intents : given.a_connection
         text.Contains("Sequence contains", StringComparison.Ordinal).ShouldBeFalse();
     }
 
-    [Fact] void should_cache_model_only_inventory_per_immutable_snapshot()
+    [Fact]
+    void should_cache_model_only_inventory_per_immutable_snapshot()
     {
         var workspace = Workspace();
         var analysis = McpWorkspaceAnalysis.For(workspace);

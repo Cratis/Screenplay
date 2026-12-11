@@ -19,7 +19,8 @@ public class when_relocating_a_source : given.an_authoring_connection
         {
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            formatting = "PreserveExactSource", validation = "Executable",
+            formatting = "PreserveExactSource",
+            validation = "Executable",
             documents = new[] { new { operation = "move-document", documentId = document.Id.ToString(), path = "sources.play" } }
         });
         var candidate = Candidate(proposal);

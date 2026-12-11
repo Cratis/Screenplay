@@ -63,7 +63,10 @@ public class when_reading_errorful_source_streams : given.an_authoring_connectio
         var source = Page("event-sources", revision).EnumerateArray().Single(source => source.GetProperty("location").GetProperty("path").GetString() == (reverse ? "sources.play" : "duplicate.play"));
         var refused = Call("propose-ast", new
         {
-            expectedRevision = revision, expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(), validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = revision,
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new[] { new { operation = "remove", target = source.GetProperty("handle") } }
         });
         (refused.TryGetProperty("error", out _) || refused.GetProperty("result").GetProperty("isError").GetBoolean()).ShouldBeTrue();

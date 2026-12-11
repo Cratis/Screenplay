@@ -27,7 +27,10 @@ public class when_proposing_a_property_removal : given.a_property_generation_con
         {
             expectedRevision = revision,
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            action = "remove", target, expectedName = "name", newGeneration = true,
+            action = "remove",
+            target,
+            expectedName = "name",
+            newGeneration = true,
             formatting = "CanonicalizeTouchedDocuments"
         });
         _after = Candidate(_proposal);

@@ -28,7 +28,8 @@ public class when_reading_operation_intents : given.a_connection
     }
 
     [Fact] void should_work_without_an_executable_model() => _inventory.GetProperty("executionAvailable").GetBoolean().ShouldBeFalse();
-    [Fact] void should_expose_authoring_keys_without_fabricating_semantic_ids()
+    [Fact]
+    void should_expose_authoring_keys_without_fabricating_semantic_ids()
     {
         var entry = _inventory.GetProperty("page").GetProperty("items")[0];
         entry.GetProperty("kind").GetString().ShouldEqual("Operation");
@@ -38,13 +39,15 @@ public class when_reading_operation_intents : given.a_connection
         entry.GetProperty("execute").GetProperty("sourceHandle").GetProperty("path").GetString().ShouldNotBeEmpty();
         entry.GetProperty("compensate").GetProperty("state").GetString().ShouldEqual("pending");
     }
-    [Fact] void should_page_typed_inputs_and_ordered_hints()
+    [Fact]
+    void should_page_typed_inputs_and_ordered_hints()
     {
         var items = _details.GetProperty("page").GetProperty("items").EnumerateArray().ToArray();
         items.Single(item => item.GetProperty("kind").GetString() == "input").GetProperty("type").GetProperty("isOptional").GetBoolean().ShouldBeTrue();
         items.Where(item => item.GetProperty("kind").GetString() == "hint").Select(item => item.GetProperty("text").GetString()).SequenceEqual(["First", "Second"]).ShouldBeTrue();
     }
-    [Fact] void should_preserve_all_ordered_production_occurrences()
+    [Fact]
+    void should_preserve_all_ordered_production_occurrences()
     {
         var items = _productions.GetProperty("page").GetProperty("items").EnumerateArray().ToArray();
         items.Select(item => item.GetProperty("targetKind").GetString()).SequenceEqual(["Event", "Operation", "Event"]).ShouldBeTrue();

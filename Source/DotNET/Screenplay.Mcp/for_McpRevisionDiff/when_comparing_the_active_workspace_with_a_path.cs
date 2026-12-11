@@ -16,8 +16,11 @@ public class when_comparing_the_active_workspace_with_a_path : given.comparison_
     {
         var proposed = Call("propose", new
         {
-            operation = "move-document", documentId = Root.Read()[0].Id.ToString(), path = "renamed.play",
-            expectedRevision = Opened.GetProperty("revision").GetString(), expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString()
+            operation = "move-document",
+            documentId = Root.Read()[0].Id.ToString(),
+            path = "renamed.play",
+            expectedRevision = Opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString()
         }).GetProperty("result").GetProperty("structuredContent");
         _proposalId = proposed.GetProperty("proposalId").GetString()!;
         _changed = Source.Replace("Registers a new project", "Registers a project", StringComparison.Ordinal);

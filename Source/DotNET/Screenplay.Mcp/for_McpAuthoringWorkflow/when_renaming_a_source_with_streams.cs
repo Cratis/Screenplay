@@ -49,7 +49,9 @@ public class when_renaming_a_source_with_streams : given.an_authoring_connection
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
             target = Node("EventSourceSyntax", opened.GetProperty("revision").GetString()!).GetProperty("handle"),
-            expectedName = "Account", newName = "Customer", validation = "Executable"
+            expectedName = "Account",
+            newName = "Customer",
+            validation = "Executable"
         });
         var candidate = Candidate(proposal);
         candidate.Compilation.Success.ShouldBeTrue();

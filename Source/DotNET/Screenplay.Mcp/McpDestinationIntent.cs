@@ -54,8 +54,14 @@ internal static class McpDestinationIntent
 
     internal static object Describe(ProductionDestinationDescriptor row) => new
     {
-        command = McpAstHandles.Describe(row.Command), row.Diagnostics, subject = McpAstHandles.Describe(row.Subject),
-        row.Event, row.Condition, row.ExistingFor, row.AuthoredRoute, row.EffectiveRoute,
+        command = McpAstHandles.Describe(row.Command),
+        row.Diagnostics,
+        subject = McpAstHandles.Describe(row.Subject),
+        row.Event,
+        row.Condition,
+        row.ExistingFor,
+        row.AuthoredRoute,
+        row.EffectiveRoute,
         route = Describe(row.Route)
     };
 
@@ -67,22 +73,38 @@ internal static class McpDestinationIntent
         }
         return route.Kind == "Legacy" ? new { route.Kind } : new
         {
-            route.Kind, source = McpAstHandles.Describe(route.Source!), stream = McpAstHandles.Describe(route.Stream!)
+            route.Kind,
+            source = McpAstHandles.Describe(route.Source!),
+            stream = McpAstHandles.Describe(route.Stream!)
         };
     }
 
     internal static object Describe(ProductionDestinationRow row) => new
     {
-        original = Describe(row.Original), selectedFor = row.Selection.For, routeConfirmation = Describe(row.Selection.Route),
-        row.Omission, row.Classification, row.EffectiveClassification, resolvedProperty = row.Property, candidate = row.Candidate
+        original = Describe(row.Original),
+        selectedFor = row.Selection.For,
+        routeConfirmation = Describe(row.Selection.Route),
+        row.Omission,
+        row.Classification,
+        row.EffectiveClassification,
+        resolvedProperty = row.Property,
+        candidate = row.Candidate
     };
 
     internal static object Summary(ProductionDestinationReport report) => new
     {
-        report.BaselineExecutableAvailable, report.PreservationProven, report.BindingSucceeded,
-        report.LanguageVersion, report.SemanticVersion, intentVersion = report.Intent.Version,
-        commandDefaultDestination = report.Command.Destination, commandRoute = report.Command.Route,
-        productionCount = report.Rows.Length, changedCount = report.Rows.Count(row => row.Classification == "MadeExplicit"),
-        existingIdentitiesPreserved = true, newlyEnrolledIdentityCount = report.NewIdentities.Length, report.OtherCommands
+        report.BaselineExecutableAvailable,
+        report.PreservationProven,
+        report.BindingSucceeded,
+        report.LanguageVersion,
+        report.SemanticVersion,
+        intentVersion = report.Intent.Version,
+        commandDefaultDestination = report.Command.Destination,
+        commandRoute = report.Command.Route,
+        productionCount = report.Rows.Length,
+        changedCount = report.Rows.Count(row => row.Classification == "MadeExplicit"),
+        existingIdentitiesPreserved = true,
+        newlyEnrolledIdentityCount = report.NewIdentities.Length,
+        report.OtherCommands
     };
 }

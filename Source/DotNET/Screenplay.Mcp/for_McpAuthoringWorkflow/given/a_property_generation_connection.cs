@@ -61,9 +61,13 @@ public class a_property_generation_connection : an_authoring_connection
         {
             expectedRevision = revision,
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            action = "rename", target, expectedName = "name", newName = "label",
+            action = "rename",
+            target,
+            expectedName = "name",
+            newName = "label",
             alsoRename = selected.Select(node => new { target = node.GetProperty("handle"), expectedName = "name" }),
-            newGeneration = advance, eventNeverPersisted = !advance,
+            newGeneration = advance,
+            eventNeverPersisted = !advance,
             formatting = "CanonicalizeTouchedDocuments"
         });
         After = Candidate(Proposal);

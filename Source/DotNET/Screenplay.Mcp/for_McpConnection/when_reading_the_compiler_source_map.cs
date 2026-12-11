@@ -59,13 +59,15 @@ public class when_reading_the_compiler_source_map : given.a_connection
     [Fact] void should_page_source_map_entries() => _first.GetProperty("page").GetProperty("nextOffset").GetInt32().ShouldEqual(1);
     [Fact] void should_preserve_revision_on_continuation() => _second.GetProperty("page").GetProperty("revision").GetString().ShouldEqual(_revision);
     IEnumerable<JsonElement> Entries() => _first.GetProperty("page").GetProperty("items").EnumerateArray().Concat(_second.GetProperty("page").GetProperty("items").EnumerateArray());
-    [Fact] void should_report_the_split_file_declaration_at_the_original_line()
+    [Fact]
+    void should_report_the_split_file_declaration_at_the_original_line()
     {
         var entry = Entries().First(item => item.GetProperty("role").GetString() == "Declaration" && item.GetProperty("path").GetString() == "slice.play" && item.GetProperty("span").GetProperty("startLine").GetInt32() == 3);
         entry.GetProperty("span").GetProperty("length").GetInt32().ShouldEqual(0);
         entry.GetProperty("semanticId").GetString().ShouldNotBeEmpty();
     }
-    [Fact] void should_report_a_split_file_description_with_an_exact_span()
+    [Fact]
+    void should_report_a_split_file_description_with_an_exact_span()
     {
         var entry = Entries().First(item => item.GetProperty("role").GetString() == "Description");
         entry.GetProperty("path").GetString().ShouldEqual("slice.play");
@@ -89,7 +91,8 @@ public class when_reading_the_compiler_source_map : given.a_connection
     [Fact] void should_refuse_stale_revision() => _stale.GetProperty("result").GetProperty("isError").GetBoolean().ShouldBeTrue();
     [Fact] void should_point_to_bounded_executable_diagnostics() => _first.GetProperty("executableDiagnosticsView").GetString().ShouldEqual("executable-diagnostics");
     [Fact] void should_count_warnings_even_when_the_map_is_available() => _first.GetProperty("executableDiagnosticsCount").GetInt32().ShouldBeGreaterThan(0);
-    [Fact] void should_not_misrepresent_a_failed_compilation_as_an_empty_successful_map()
+    [Fact]
+    void should_not_misrepresent_a_failed_compilation_as_an_empty_successful_map()
     {
         _failed.GetProperty("available").GetBoolean().ShouldBeFalse();
         _failed.GetProperty("executableDiagnosticsCount").GetInt32().ShouldBeGreaterThan(0);

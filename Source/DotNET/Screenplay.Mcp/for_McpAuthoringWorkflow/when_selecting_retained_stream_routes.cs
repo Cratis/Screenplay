@@ -37,8 +37,12 @@ public class when_selecting_retained_stream_routes : given.an_authoring_connecti
         }
         var response = Call("propose-ast", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", referencePolicy = "Draft", formatting = change == "preserve-trivia" ? "PreserveTrivia" : "CanonicalizeTouchedDocuments", operations
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            referencePolicy = "Draft",
+            formatting = change == "preserve-trivia" ? "PreserveTrivia" : "CanonicalizeTouchedDocuments",
+            operations
         });
         response.GetProperty("result").GetProperty("isError").GetBoolean().ShouldBeTrue();
         response.GetRawText().ShouldContain("ProposalRejected");
@@ -55,8 +59,10 @@ public class when_selecting_retained_stream_routes : given.an_authoring_connecti
         var before = ScreenplayWorkspaceSerializer.Deserialize(Result("export-workspace", new { expectedRevision = opened.GetProperty("revision").GetString() }).GetProperty("bytesBase64").GetBytesFromBase64());
         var proposal = Result("propose-ast", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             operations = new object[] { new { operation = "replace", target = command.GetProperty("handle"), node = Selected(command) }, new { operation = "remove", target = Node("ImportSyntax", opened.GetProperty("revision").GetString()).GetProperty("handle") } }
         });
         var candidate = Candidate(proposal);
@@ -76,7 +82,8 @@ public class when_selecting_retained_stream_routes : given.an_authoring_connecti
         source.Streams.Single(stream => stream.Name == "Transactions").StreamKind.ShouldEqual("StoredTransactions");
         var stale = Call("apply", new
         {
-            expectedRevision = candidate.Revision.ToString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            expectedRevision = candidate.Revision.ToString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
             proposalId = proposal.GetProperty("proposalId").GetString()
         });
         stale.GetProperty("result").GetProperty("isError").GetBoolean().ShouldBeTrue();
@@ -84,7 +91,8 @@ public class when_selecting_retained_stream_routes : given.an_authoring_connecti
         File.WriteAllText(Path.Combine(RootPath, "application.play"), Source + "// new revision\n");
         var refused = Call("apply", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
             proposalId = proposal.GetProperty("proposalId").GetString()
         });
         refused.GetProperty("result").GetProperty("isError").GetBoolean().ShouldBeTrue();

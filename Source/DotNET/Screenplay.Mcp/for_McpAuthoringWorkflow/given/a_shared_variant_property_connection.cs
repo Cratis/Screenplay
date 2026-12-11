@@ -36,8 +36,13 @@ public class a_shared_variant_property_connection : an_authoring_connection
         {
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            action = "rename", target, expectedName = "name", newName = "label",
-            newGeneration = advance, eventNeverPersisted = !advance, formatting = "CanonicalizeTouchedDocuments"
+            action = "rename",
+            target,
+            expectedName = "name",
+            newName = "label",
+            newGeneration = advance,
+            eventNeverPersisted = !advance,
+            formatting = "CanonicalizeTouchedDocuments"
         });
         After = Candidate(Proposal);
         var id = Proposal.GetProperty("proposalId").GetString();

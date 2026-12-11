@@ -16,13 +16,17 @@ public class when_continuing_after_the_active_workspace_changes : given.comparis
         _revision = first.GetProperty("structuredContent").GetProperty("sourceRevision").GetString()!;
         var proposed = Call("propose", new
         {
-            operation = "move-document", documentId = Root.Read()[0].Id.ToString(), path = "renamed.play",
-            expectedRevision = Opened.GetProperty("revision").GetString(), expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString()
+            operation = "move-document",
+            documentId = Root.Read()[0].Id.ToString(),
+            path = "renamed.play",
+            expectedRevision = Opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString()
         }).GetProperty("result").GetProperty("structuredContent");
         var applied = Call("apply", new
         {
             proposalId = proposed.GetProperty("proposalId").GetString(),
-            expectedRevision = Opened.GetProperty("revision").GetString(), expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString()
+            expectedRevision = Opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = Opened.GetProperty("catalogRevision").GetString()
         }).GetProperty("result");
         applied.GetProperty("isError").GetBoolean().ShouldBeFalse();
     }

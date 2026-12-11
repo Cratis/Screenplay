@@ -46,7 +46,9 @@ public class when_moving_unbound_noted_containers : for_McpConnection.given.a_co
         var assignment = _workspace.IdentityCatalog.Semantics.Single(assignment => assignment.Address.Kind == kind && assignment.Address.Name == (kind == SemanticKind.Slice ? "PlaceOrder" : "Fulfilment"));
         var note = Result(_workspaces.ProposeNotes(Arguments(new
         {
-            expectedRevision = _opened.GetProperty("revision").GetString(), expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString(), expectedNotesRevision = _opened.GetProperty("notesRevision").GetString(),
+            expectedRevision = _opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString(),
+            expectedNotesRevision = _opened.GetProperty("notesRevision").GetString(),
             operations = new[] { new { operation = "add", kind = "note", text = "Ready?", author = "team", anchor = new { semanticId = assignment.Id.ToString() } } }
         })));
         Apply(note);
@@ -54,8 +56,11 @@ public class when_moving_unbound_noted_containers : for_McpConnection.given.a_co
         var parent = _workspace.IdentityCatalog.Semantics.Single(assignment => assignment.Address.Kind == parentKind && assignment.Address.Name == (parentKind == SemanticKind.Feature ? "Pending" : "Shipping"));
         var moved = Result(_workspaces.Move(Arguments(new
         {
-            expectedRevision = _opened.GetProperty("revision").GetString(), expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString(),
-            target = McpSemanticAddresses.Describe(assignment.Address), newParent = McpSemanticAddresses.Describe(parent.Address), formatting = "CanonicalizeTouchedDocuments"
+            expectedRevision = _opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString(),
+            target = McpSemanticAddresses.Describe(assignment.Address),
+            newParent = McpSemanticAddresses.Describe(parent.Address),
+            formatting = "CanonicalizeTouchedDocuments"
         })));
         Assert.True(moved.GetProperty("success").GetBoolean(), moved.GetRawText());
         moved.GetProperty("orphanedNotes").GetArrayLength().ShouldEqual(0);
@@ -67,8 +72,10 @@ public class when_moving_unbound_noted_containers : for_McpConnection.given.a_co
         var source = _workspace.Documents.Single().Text.Replace("reads Stock by orderId", string.Empty, StringComparison.Ordinal);
         var fixedModel = Result(_workspaces.ProposeAst(Arguments(new
         {
-            expectedRevision = _opened.GetProperty("revision").GetString(), expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString(),
-            validation = "Authoring", formatting = "CanonicalizeTouchedDocuments",
+            expectedRevision = _opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString(),
+            validation = "Authoring",
+            formatting = "CanonicalizeTouchedDocuments",
             documents = new[] { new { operation = "replace-document", documentId = _workspace.Documents.Single().Id.ToString(), source } }
         }),
             source: true));
@@ -87,7 +94,9 @@ public class when_moving_unbound_noted_containers : for_McpConnection.given.a_co
     {
         var applied = Result(_workspaces.Apply(Arguments(new
         {
-            proposalId = proposal.GetProperty("proposalId").GetString(), expectedRevision = _opened.GetProperty("revision").GetString(), expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString()
+            proposalId = proposal.GetProperty("proposalId").GetString(),
+            expectedRevision = _opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = _opened.GetProperty("catalogRevision").GetString()
         })));
         Assert.True(applied.GetProperty("success").GetBoolean(), applied.GetRawText());
         _opened = Result(_workspaces.Open(McpJson.Empty));

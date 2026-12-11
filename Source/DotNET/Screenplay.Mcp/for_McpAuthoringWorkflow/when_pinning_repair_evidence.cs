@@ -350,7 +350,9 @@ public class when_pinning_repair_evidence : given.an_authoring_connection
         {
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            diagnosticCode = "PLAY0478", subject = repair.GetProperty("subject"), formatting = "CanonicalizeTouchedDocuments"
+            diagnosticCode = "PLAY0478",
+            subject = repair.GetProperty("subject"),
+            formatting = "CanonicalizeTouchedDocuments"
         });
         var id = proposal.GetProperty("proposalId").GetString();
         string Hash() => Result("read-proposal", new { proposalId = id, view = "implementation-requirements" }).GetProperty("result").GetProperty("items")[0].GetProperty("contentHash").GetString()!;
@@ -582,8 +584,12 @@ public class when_pinning_repair_evidence : given.an_authoring_connection
         var repair = discovery.GetProperty("page").GetProperty("items")[0];
         Failure(Call("propose-repair", new
         {
-            expectedRevision = opened.GetProperty("revision").GetString(), expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
-            diagnosticCode = "PLAY0478", subject = repair.GetProperty("subject"), formatting = "CanonicalizeTouchedDocuments", pinRepairEvidence = true
+            expectedRevision = opened.GetProperty("revision").GetString(),
+            expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
+            diagnosticCode = "PLAY0478",
+            subject = repair.GetProperty("subject"),
+            formatting = "CanonicalizeTouchedDocuments",
+            pinRepairEvidence = true
         })).ShouldEqual("InvalidArguments");
     }
 
@@ -627,7 +633,9 @@ public class when_pinning_repair_evidence : given.an_authoring_connection
             expectedRevision = opened.GetProperty("revision").GetString(),
             expectedCatalogRevision = opened.GetProperty("catalogRevision").GetString(),
             diagnosticCode = repair.GetProperty("diagnosticCode").GetString(),
-            subject = repair.GetProperty("subject"), formatting = "CanonicalizeTouchedDocuments", pinRepairEvidence = true,
+            subject = repair.GetProperty("subject"),
+            formatting = "CanonicalizeTouchedDocuments",
+            pinRepairEvidence = true,
             expectedRepairEvidenceRevision = discovery.GetProperty("repairEvidenceRevision").GetString()
         };
     }

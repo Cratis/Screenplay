@@ -36,11 +36,14 @@ public class multifile_imports : given.a_multifile_model
     {
         const string path = "Projects/Registration/RenameProject.play";
         var feature = File.ReadAllText(Path.Combine(RootPath, "Projects/Registration/feature.play"));
-        var result = Call("visualize-model", new { sketch = new[]
+        var result = Call("visualize-model", new
+        {
+            sketch = new[]
         {
             new { path = "Projects/Registration/feature.play", source = feature + "\n  import \"RenameProject.play\"" },
             new { path, source = Slice.Replace("RegisterProject", "RenameProject", StringComparison.Ordinal).Replace("ProjectRegistered", "ProjectRenamed", StringComparison.Ordinal) }
-        } }).GetProperty("result");
+        }
+        }).GetProperty("result");
         result.GetProperty("isError").GetBoolean().ShouldBeFalse();
         var content = result.GetProperty("structuredContent");
         content.GetProperty("proposed").GetProperty("slices").GetInt32().ShouldEqual(2);
