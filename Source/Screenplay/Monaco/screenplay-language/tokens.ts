@@ -64,7 +64,7 @@ export const commonTokenRules: MonarchTokenRules = [
     [/\d+(?:ms|s|m|h|d)\b/, 'number'],
     [/-?\d+\.\d+/, 'number.float'],
     [/-?\d+/, 'number'],
-    [/=>|==|!=|>=|<=|[><=:?+\-]/, 'operator'],
+    [/=>|==|!=|>=|<=|[><=:?+-]/, 'operator'],
     [/[[\](),.]/, 'delimiter'],
     [/\s+/, 'white'],
 ];
