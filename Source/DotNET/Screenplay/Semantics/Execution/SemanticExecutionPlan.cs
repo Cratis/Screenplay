@@ -223,6 +223,7 @@ public sealed class SemanticExecutionPlan
     /// </summary>
     /// <param name="slice">The semantic identity of the slice.</param>
     /// <returns>The isolated plan.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public SemanticExecutionPlan IsolatedTo(SemanticId slice)
     {
         var owner = AllSlices(Model.Application).SingleOrDefault(candidate => candidate.Id == slice)

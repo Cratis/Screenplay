@@ -153,6 +153,7 @@ internal static partial class ScreenplaySyntaxText
     /// </summary>
     /// <param name="requirement">The <see cref="AvailabilityRequirementSyntax"/> to render.</param>
     /// <returns>The rendered requirement.</returns>
+    /// <exception cref="UnsupportedSyntaxForPrinting"></exception>
     public static string AvailabilityRequirement(AvailabilityRequirementSyntax requirement) => requirement switch
     {
         ConditionAvailabilityRequirementSyntax condition => $"when {Condition(condition.Condition)}",
@@ -402,6 +403,7 @@ internal static partial class ScreenplaySyntaxText
     /// <param name="operator"></param>
     /// <param name="right"></param>
     /// <param name="rightOperator"></param>
+    /// <param name="requirement"></param>
     /// <remarks>
     /// <c>and</c> binds tighter than <c>or</c> and both are left associative, so an operand needs its
     /// parentheses when it is itself a combination and either sits on the right - where left association
@@ -410,6 +412,7 @@ internal static partial class ScreenplaySyntaxText
     /// reads back the same without them, but a document is written to be read by someone who should not
     /// have to know the precedence table to know what it says.
     /// </remarks>
+    /// <exception cref="UnsupportedSyntaxForPrinting"></exception>
     static string AvailabilityNames(AvailabilityRequirementSyntax requirement) => requirement switch
     {
         AudienceAvailabilityRequirementSyntax audience => audience.Negated ? $"not {audience.Audience}" : audience.Audience,

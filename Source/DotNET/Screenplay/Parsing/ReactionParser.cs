@@ -143,6 +143,7 @@ internal static partial class ReactionParser
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to parse in.</param>
     /// <param name="line">The consumed <see cref="SourceLine"/> holding the <c>invokes</c> keyword.</param>
+    /// <param name="allowBranches"></param>
     /// <returns>The parsed <see cref="InvokesSyntax"/>, or <c>null</c> when the declaration is malformed.</returns>
     public static InvokesSyntax? ParseInvokes(ParserContext context, SourceLine line, bool allowBranches = true)
     {

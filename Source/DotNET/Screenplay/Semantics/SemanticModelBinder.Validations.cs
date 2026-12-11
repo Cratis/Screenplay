@@ -17,6 +17,8 @@ public sealed partial class SemanticModelBinder
     /// <param name="IsCollection">Whether the subject is a collection.</param>
     /// <param name="Values">The declared members when the subject is an enumeration.</param>
     /// <param name="IsStringConcept">Whether the subject is the value of a String concept, not a command property.</param>
+    /// <param name="Owner"></param>
+    /// <param name="Property"></param>
     sealed record ValidationSubject(
         string Description,
         SemanticPrimitiveType Primitive,

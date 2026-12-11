@@ -15,6 +15,9 @@ namespace Cratis.Screenplay.Workspaces;
 /// The PLAY0397 operation replaces its subject with itself: canonical printing migrates the entire touched
 /// document, potentially normalizing other legacy forms. A repair is refused if any comment would be lost.
 /// </summary>
+/// <param name="DiagnosticCode"></param>
+/// <param name="Subject"></param>
+/// <param name="Operations"></param>
 public sealed record WorkspaceDiagnosticRepair(
     string DiagnosticCode,
     WorkspaceNodeHandle Subject,

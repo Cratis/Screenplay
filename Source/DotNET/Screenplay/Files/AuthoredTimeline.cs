@@ -8,6 +8,13 @@ namespace Cratis.Screenplay.Files;
 /// <summary>
 /// Snapshot-local presentation evidence, separate from the executable model and its identity catalog.
 /// </summary>
+/// <param name="Root"></param>
+/// <param name="Application"></param>
+/// <param name="Documents"></param>
+/// <param name="Ranks"></param>
+/// <param name="Origins"></param>
+/// <param name="Findings"></param>
+/// <param name="SourceValid"></param>
 internal sealed record AuthoredTimeline(
     string? Root,
     ApplicationSyntax? Application,

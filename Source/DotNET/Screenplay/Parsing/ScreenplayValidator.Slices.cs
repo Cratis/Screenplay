@@ -11,6 +11,8 @@ internal static partial class ScreenplayValidator
     /// <summary>
     /// Validates the range, uniqueness and consecutive numbering of event generations in one slice.
     /// </summary>
+    /// <param name="slice"></param>
+    /// <param name="context"></param>
     static void ValidateEventGenerations(SliceSyntax slice, ParserContext context)
     {
         // The same event name denotes one contract only within one owning slice.

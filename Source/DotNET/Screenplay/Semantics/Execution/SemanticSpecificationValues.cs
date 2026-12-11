@@ -8,6 +8,7 @@ using System.Text;
 namespace Cratis.Screenplay.Semantics.Execution;
 
 /// <summary>Formats values for specification reports, using the declared types to withhold protected values.</summary>
+/// <param name="application"></param>
 internal sealed class SemanticSpecificationValues(SemanticApplication application)
 {
     internal bool HasProtectedConcepts => application.Concepts.Any(SemanticPropertyTypeMismatch.IsWithheld);

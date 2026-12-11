@@ -313,6 +313,8 @@ internal static partial class ExpressionParser
     /// Warns when a <c>$context.</c> path does not name something the command or query context carries.
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to report the diagnostic to.</param>
+    /// <param name="text"></param>
+    /// <param name="location"></param>
     /// <param name="expression">The <see cref="ContextExpressionSyntax"/> to check.</param>
     /// <remarks>
     /// The path is the declarative half of the same context a handler or performer compiles against, so a

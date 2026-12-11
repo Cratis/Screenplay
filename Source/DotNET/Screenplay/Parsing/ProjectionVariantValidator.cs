@@ -19,6 +19,8 @@ internal static class ProjectionVariantValidator
     /// <summary>
     /// Validates all projections in the declaration set.
     /// </summary>
+    /// <param name="declarations"></param>
+    /// <param name="context"></param>
     public static void Validate(ConsistencyDeclarations declarations, ParserContext context)
     {
         foreach (var (slice, scope) in declarations.Slices)

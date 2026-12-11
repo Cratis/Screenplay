@@ -9,6 +9,10 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>
 /// Validates sample fields against their declared properties, recursively for composite collection rows.
 /// </summary>
+/// <param name="application"></param>
+/// <param name="pack"></param>
+/// <param name="set"></param>
+/// <param name="context"></param>
 internal sealed class SampleDataFieldValidator(
     ApplicationSyntax application,
     SampleDataPackSyntax pack,

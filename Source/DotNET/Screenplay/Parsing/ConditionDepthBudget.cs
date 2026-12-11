@@ -6,6 +6,8 @@ using Cratis.Screenplay.Diagnostics;
 namespace Cratis.Screenplay.Parsing;
 
 /// <summary>Tracks supported nesting and constructed condition depth for one requirement.</summary>
+/// <param name="context"></param>
+/// <param name="location"></param>
 internal sealed class ConditionDepthBudget(ParserContext context, SourceLocation location)
 {
     const int Limit = 128;

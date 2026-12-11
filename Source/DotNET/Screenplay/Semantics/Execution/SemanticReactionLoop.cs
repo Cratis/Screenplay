@@ -156,6 +156,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// Runs the reactions to every fact taken, and to what they set off, until none remain.
     /// </summary>
     /// <returns>The rejected or unsupported result, or <see langword="null"/> when the reactions settled.</returns>
+    /// <exception cref="InvalidOperationException"></exception>
     public SemanticExecutionResult? Settle()
     {
         var settlement = SettleAsync(CancellationToken.None);
@@ -216,6 +217,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// <param name="cause">The fact that set the reaction off, when an event did.</param>
     /// <param name="occurred">When the occurrence happened, or <see langword="null"/> when the scenario states no clock.</param>
     /// <returns>The rejected or unsupported result, or <see langword="null"/> when the reaction ran or its 'where' excluded it.</returns>
+    /// <exception cref="InvalidOperationException"></exception>
     public SemanticExecutionResult? Fire(
         SemanticReaction reaction,
         SemanticReactionTrigger trigger,

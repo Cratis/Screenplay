@@ -12,6 +12,7 @@ namespace Cratis.Screenplay.Semantics;
 /// <summary>
 /// Attaches the owning declaration as the <c>subject</c> argument of binder refusals, by source position.
 /// </summary>
+/// <param name="includeImports"></param>
 /// <remarks>
 /// Reporting sites do not know their enclosing declaration, and some refusals are produced before binding starts or
 /// re-coded afterwards, so attribution runs once over everything <see cref="SemanticModelBinder"/> returns. A diagnostic is

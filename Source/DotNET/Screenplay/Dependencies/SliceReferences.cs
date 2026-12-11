@@ -12,6 +12,7 @@ namespace Cratis.Screenplay.Dependencies;
 /// <summary>
 /// Collects explicit slice references without resolving names or interpreting code and expressions.
 /// </summary>
+/// <param name="readModel"></param>
 internal sealed class SliceReferences(string? readModel = null) : ScreenplaySyntaxWalker
 {
     internal static readonly IReadOnlyDictionary<string, string?> Classifications = new Dictionary<string, string?>(StringComparer.Ordinal)
