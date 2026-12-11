@@ -30,9 +30,15 @@ public sealed partial class SemanticModelBinder
             return new SemanticTimeZone(zone.Id, zone.Configurable);
         }
 
-        SemanticCommandCalendar? BindCalendar(CommandCalendarSyntax? calendar, string subject)
+        SemanticCommandCalendar? BindCalendar(CommandCalendarSyntax? calendar, string subject, string invalidCalendarCode)
         {
             if (calendar is null) return null;
+            if ((calendar.Id is null) == (calendar.ContextMember is null))
+            {
+                Error(invalidCalendarCode, $"The calendar of {subject} must specify exactly one time zone or context member.", calendar.Location);
+                return null;
+            }
+
             if (calendar.ContextMember is { } member)
             {
                 if (IsCalendarContextMember(member))

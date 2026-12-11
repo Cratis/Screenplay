@@ -243,9 +243,9 @@ describe('when validating a document with a problem of every coded kind', () => 
             '      screen Review', '        image', '        image Screens/review.pdf'];
         issues.push(...validateLines(visuals, { compilerDiagnostics: parse(visuals.join('\n')).diagnostics }));
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
-        // Condition operands and graph query collects share diagnostic fixtures with both compilers.
+        // Condition operands, graph query collects and query calendars share diagnostics with both compilers.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
-            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|114[4-7]|118[4-6]|119[3-9]|1200)@/.test(diagnostic)));
+            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|114[4-7]|118[4-6]|119[3-9]|120[09])@/.test(diagnostic)));
         issues.push(...compilerVectors.flatMap(vector => validateLines(vector.source)));
         // Assembled compiler diagnostics must pass the editor gate without dropping an agents code.
         for (const [name, code] of Object.entries(diagnosticCodes).filter(([name]) => /agent/i.test(name))) {

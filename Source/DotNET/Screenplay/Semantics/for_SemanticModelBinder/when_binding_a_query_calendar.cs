@@ -1,7 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Syntax;
+using Cratis.Screenplay.Syntax.Serialization;
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder;
 
@@ -16,6 +20,29 @@ public class when_binding_a_query_calendar : given.a_semantic_binder
 
         result.Success.ShouldBeFalse();
         result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == code && diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Theory]
+    [InlineData("Europe/Oslo", "timeZone")]
+    [InlineData(null, null)]
+    void should_refuse_a_transported_calendar_without_exactly_one_source(string? id, string? member)
+    {
+        const string Key = "model";
+        const string Path = "model.play";
+        var source = Source("calendar \"UTC\"", "filter dueOn < today");
+        var parsed = new ScreenplayCompiler().Parse(source, Path).Value!;
+        var json = JsonNode.Parse(SyntaxJson.Serialize(parsed).GetRawText())!;
+        var calendar = json["modules"]![0]!["features"]![0]!["slices"]![0]!["queries"]![0]!["calendar"]!;
+        calendar["id"] = id;
+        calendar["contextMember"] = member;
+        var transported = (ApplicationSyntax)SyntaxJson.Deserialize(JsonSerializer.SerializeToElement(json));
+        var catalog = SemanticIdentityCatalog.Empty(_applicationIdentity);
+        var document = SemanticSourceDocument.Create(catalog.ResolveDocument(Key), Key, Path, source);
+
+        var result = _binder.Bind("Projects", transported, SemanticDocumentSet.Create([document], catalog));
+
+        result.Success.ShouldBeFalse();
+        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidQueryCalendar && diagnostic.Severity == DiagnosticSeverity.Error);
     }
 
     [Theory]

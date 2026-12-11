@@ -90,7 +90,7 @@ public sealed partial class SemanticModelBinder
                 Information(DiagnosticCodes.ReportOnlySemanticSyntax, $"Query '{query.Name}' description is authoring metadata.", query.Location);
             }
 
-            var calendar = BindCalendar(query.Calendar, $"query '{query.Name}'");
+            var calendar = BindCalendar(query.Calendar, $"query '{query.Name}'", DiagnosticCodes.InvalidQueryCalendar);
             if (query.Performer is not null)
             {
                 WarnUnusedQueryCalendar(query);

@@ -4865,6 +4865,6 @@ public static class DiagnosticCodes
     /// <summary>A fixed query row filter has an invalid shape or comparison.</summary>
     public const string InvalidQueryRowFilter = "PLAY1208";
 
-    /// <summary>A query calendar is malformed, duplicated or has no effect because the query does not read the clock.</summary>
+    /// <summary>A query calendar is malformed, duplicated, has a nested declaration or has no effect because the query does not read the clock.</summary>
     public const string InvalidQueryCalendar = "PLAY1209";
 }

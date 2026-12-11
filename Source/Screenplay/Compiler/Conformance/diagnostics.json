@@ -2,6 +2,28 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "A query calendar ends before trailing NEL",
+            "source": ["module Work", "  feature Tasks", "    slice StateView Browse", "      readmodel Task", "        dueOn Date", "      query Overdue => Task[]", "        calendar \"Europe/Oslo\"\u0085", "        filter dueOn < today"],
+            "diagnostics": []
+        },
+        {
+            "name": "A trailing BOM is not query calendar whitespace",
+            "source": ["module Work", "  feature Tasks", "    slice StateView Browse", "      readmodel Task", "        dueOn Date", "      query Overdue => Task[]", "        calendar \"Europe/Oslo\"\ufeff", "        filter dueOn < today"],
+            "diagnostics": ["PLAY1209@7"],
+            "messages": ["A query declares at most one 'calendar \"<id>\"' or 'calendar from $context.<member>'."]
+        },
+        {
+            "name": "A query calendar literal can escape a line separator",
+            "source": ["module Work", "  feature Tasks", "    slice StateView Browse", "      readmodel Task", "        dueOn Date", "      query Overdue => Task[]", "        calendar \"Europe/\\\u2028Oslo\"", "        filter dueOn < today"],
+            "diagnostics": []
+        },
+        {
+            "name": "A query calendar cannot contain a fixed row filter",
+            "source": ["module Work", "  feature Tasks", "    slice StateView Browse", "      readmodel Task", "        dueOn Date", "      query Overdue => Task[]", "        calendar \"Europe/Oslo\"", "          filter dueOn < today"],
+            "diagnostics": ["PLAY1209@8"],
+            "messages": ["A query calendar does not accept nested declarations."]
+        },
+        {
             "name": "A query calendar refuses a second declaration",
             "source": ["module Work", "  feature Tasks", "    slice StateView Browse", "      readmodel Task", "        name String", "        dueOn Date", "      query Overdue => Task[]", "        filter dueOn < today", "        calendar \"UTC\"", "        calendar from $context.timeZone"],
             "diagnostics": ["PLAY1209@10"],

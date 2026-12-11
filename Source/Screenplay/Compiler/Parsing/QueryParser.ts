@@ -97,8 +97,11 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
             }
         } else if (queryCalendarKeyword.test(child.content)) {
             const declaration = parseCalendarDeclaration(child);
+            const nested = context.peekChild(child.indent);
             if (sawCalendar || declaration === null) {
                 context.error(DiagnosticCodes.InvalidQueryCalendar, `A query declares at most one 'calendar "<id>"' or 'calendar from $context.<member>'.`, locationOf(child));
+            } else if (nested !== undefined) {
+                context.error(DiagnosticCodes.InvalidQueryCalendar, 'A query calendar does not accept nested declarations.', locationOf(nested));
             } else {
                 calendar = declaration;
             }

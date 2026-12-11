@@ -5,7 +5,8 @@ import { dotNetWhitespace } from '../Text/patterns';
 import { SourceLine } from './SourceLine';
 
 const dependencyPrefix = new RegExp(`^depends${dotNetWhitespace}+on(?:${dotNetWhitespace}|$)`, 'u');
-const dependencyTrailingWhitespace = new RegExp(`${dotNetWhitespace}+$`, 'u');
+const calendarPrefix = new RegExp(`^calendar${dotNetWhitespace}+(?:"|from${dotNetWhitespace}+\\$context\\.)`, 'u');
+const dotNetTrailingWhitespace = new RegExp(`${dotNetWhitespace}+$`, 'u');
 
 // Splits a document into lines the way the C# SourceLineSplitter does: a line's indent is its leading
 // whitespace, and its content is what follows with any comment and trailing whitespace removed. A comment
@@ -19,8 +20,8 @@ export function splitLines(source: string, hashComments = false, path?: string):
         const line = raw.endsWith('\r') ? raw.replace(/\r+$/, '') : raw;
         const indent = line.length - line.trimStart().length;
         const body = stripComment(line.substring(indent), hashComments);
-        // Dependency grammar follows .NET's whitespace exactly, including NEL but not FEFF.
-        const content = dependencyPrefix.test(body) ? body.replace(dependencyTrailingWhitespace, '') : body.trimEnd();
+        // Match .NET's trailing whitespace for these declarations without changing legacy line grammars.
+        const content = dependencyPrefix.test(body) || calendarPrefix.test(body) ? body.replace(dotNetTrailingWhitespace, '') : body.trimEnd();
         result.push(path === undefined
             ? { number, raw: line, indent, content, startOffset: offset }
             : { number, raw: line, indent, content, path, startOffset: offset });

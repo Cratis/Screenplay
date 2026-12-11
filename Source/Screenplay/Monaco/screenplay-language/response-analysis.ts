@@ -89,6 +89,7 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
     const parsed = parsePlacedDocuments([...preparedDocuments.slice(1), prepared], undefined, true);
     const commands = new Map<number, CommandSyntax>();
     const specifications = new Map<number, SpecificationSyntax>();
+    const calendarReads = new Map<number, string | null>();
     const visited = new WeakSet<object>();
     const walk = (value: unknown): void => {
         if (value === null || typeof value !== 'object' || visited.has(value)) return;
@@ -106,6 +107,7 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
         if ((node.location as { path?: string; line: number } | undefined)?.path === path) {
             if (node.kind === 'CommandSyntax') commands.set((node.location as { line: number }).line - 1, value as CommandSyntax);
             if (node.kind === 'SpecificationSyntax') specifications.set((node.location as { line: number }).line - 1, value as SpecificationSyntax);
+            if (node.kind === 'CommandCalendarSyntax') calendarReads.set((node.location as { line: number }).line - 1, typeof node.contextMember === 'string' ? node.contextMember : null);
         }
     };
     walk(parsed.value);
@@ -307,7 +309,8 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
         continuationResponses.set(use.location.line - 1, [...fields.values()]);
     }
     const identityDetails = (parsed.value.identity?.details ?? []).map(detail => ({ name: detail.name, type: `${detail.type.name}${detail.type.isCollection ? '[]' : ''}${detail.type.isOptional ? ' optional' : ''}`, line: detail.location.line - 1 }));
-    return { identityDetails, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels: productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) }))), examples, personas: personaAnalysis(parsed.value, lines), dependencies };
+    const calendarContext = { members: ['timeZone', ...(parsed.value.context?.members.map(member => member.name) ?? [])], reads: calendarReads };
+    return { identityDetails, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels: productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) }))), examples, personas: personaAnalysis(parsed.value, lines), dependencies };
 }
 
 export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {

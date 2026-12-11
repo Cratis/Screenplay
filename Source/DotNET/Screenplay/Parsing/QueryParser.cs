@@ -119,6 +119,10 @@ internal static partial class QueryParser
                     {
                         context.Error(DiagnosticCodes.InvalidQueryCalendar, "A query declares at most one 'calendar \"<id>\"' or 'calendar from $context.<member>'.", line.Location);
                     }
+                    else if (context.TryPeekChild(line.Indent, out var nested))
+                    {
+                        context.Error(DiagnosticCodes.InvalidQueryCalendar, "A query calendar does not accept nested declarations.", nested.Location);
+                    }
                     else
                     {
                         calendar = parsedCalendar;

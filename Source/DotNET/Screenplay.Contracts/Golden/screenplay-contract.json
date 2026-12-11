@@ -106373,7 +106373,7 @@
         "error",
         "warning"
       ],
-      "title": "A query calendar is malformed, duplicated or has no effect because the query does not read the clock.",
+      "title": "A query calendar is malformed, duplicated, has a nested declaration or has no effect because the query does not read the clock.",
       "reserved": false,
       "retired": false
     }

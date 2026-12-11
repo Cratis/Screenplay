@@ -137,7 +137,7 @@ The [Invoicing sample](../../Samples/Invoicing/invoicing.play) declares `account
 
 The same calendar and captured instant apply to tones and fixed filters for that evaluation. The zone determines `today`, not the `now` instant. Observable queries use the selected zone for local-date boundaries. Specifications set the instant with `given clock` and supply a context-backed calendar with `given time zone`.
 
-Declare at most one calendar. A malformed or duplicate declaration reports `PLAY1209`; the executable binder warns with the same code and omits the calendar when the query has no applicable clock operand, including performer-backed queries. Unknown IANA zones and undeclared context members are errors (`PLAY0852`, `PLAY0853`). Models with an effective query calendar select ESM v72; the versions and bytes of other models are unchanged.
+Declare at most one calendar, with no indented block. Write `tone` and `filter` at the same indentation as `calendar`. A malformed or duplicate declaration reports `PLAY1209`; the executable binder warns with the same code and omits the calendar when the query has no applicable clock operand, including performer-backed queries. Unknown IANA zones and undeclared context members are errors (`PLAY0852`, `PLAY0853`). Models with an effective query calendar select ESM v72; the versions and bytes of other models are unchanged.
 
 ## What the caller sees
 

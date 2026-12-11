@@ -2049,7 +2049,7 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1209` | Error / Warning | Declare at most one `calendar "<IANA id>"` or `calendar from $context.<member>` per query. The executable binder warns when the query does not read the calendar in a tone or fixed row filter. |
+| `PLAY1209` | Error / Warning | Declare at most one `calendar "<IANA id>"` or `calendar from $context.<member>` per query. A calendar does not take an indented block. The executable binder warns when the query does not read the calendar in a tone or fixed row filter. |
 
 ## Toolbar buttons
 
