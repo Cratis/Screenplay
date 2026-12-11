@@ -69,6 +69,9 @@ public record QuerySyntax(
     /// Gets the policy that narrows the rows of a collection result, <see langword="null"/> when every row is returned.
     /// </summary>
     public NarrowSyntax? Narrow { get; init; }
+
+    /// <summary>Gets the fixed predicates, in declaration order.</summary>
+    public IEnumerable<QueryRowFilterSyntax> RowFilters { get; init; } = [];
 }
 
 /// <summary>

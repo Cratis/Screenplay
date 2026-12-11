@@ -120,6 +120,8 @@ public static partial class SemanticModelCanonicalJson
         SemanticApplication application)
     {
         RefuseUnpublishedClock(application, semanticVersion);
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V71) && EsmSchemaV71Support.UsesRowFilters(application))
+            throw new InvalidSemanticContract("Query row filters require ESM v71 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V65) && SemanticModelValidator.UsesScreenTitleBindings(application))
             throw new InvalidSemanticContract("A data-bound screen title requires ESM v65 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V64) && EsmSchemaV64Support.UsesReadMessages(application))
@@ -587,6 +589,11 @@ public static partial class SemanticModelCanonicalJson
         }
         WriteAvailable(writer, query.Available, version);
         if (query.Tones is { } tone) WriteQueryTones(writer, tone);
+        if (query.Where is { } where)
+        {
+            writer.WritePropertyName("where");
+            WriteCondition(writer, where);
+        }
         writer.WriteEndObject();
     }
 

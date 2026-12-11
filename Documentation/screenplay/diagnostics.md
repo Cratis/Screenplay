@@ -2041,6 +2041,7 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 | `PLAY1205` | Error | `every` and `all` cannot map a template. Move the assignment to a `from` or `join` block. |
 | `PLAY1206` | Error | A template part must be literal text without backticks or interpolation openers, or read an admitted scalar event or context value. Date-times are not admitted, including DateTime-based concepts and `$eventContext.occurred`. Map the date-time separately or read a property that already contains the intended display text. |
 | `PLAY1207` | Error | A template cannot contain a literal `${` or escape a hole with `\${`. Assign a plain string or read the literal text from a source property. |
+| `PLAY1208` | Error | Invalid fixed query row filter. Use a scalar field and a supported comparison on an unkeyed declarative collection query. |
 
 `PLAY1201`, the previous blanket template refusal, is retired and will not be reused.
 

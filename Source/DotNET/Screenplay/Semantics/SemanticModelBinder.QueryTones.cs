@@ -22,29 +22,39 @@ public sealed partial class SemanticModelBinder
             return new(tone.Field, [.. cases], tone.Otherwise is { } fallback ? ToneOutcome(fallback) : null);
         }
 
-        SemanticCondition? BindToneCondition(ConditionSyntax condition, Dictionary<string, SemanticProperty> row)
+        SemanticCondition? BindToneCondition(ConditionSyntax condition, Dictionary<string, SemanticProperty> row, bool fixedFilter = false)
         {
             if (condition is LogicalConditionSyntax logical)
             {
-                var first = BindToneCondition(logical.Left, row);
-                var second = BindToneCondition(logical.Right, row);
+                var first = BindToneCondition(logical.Left, row, fixedFilter);
+                var second = BindToneCondition(logical.Right, row, fixedFilter);
                 return first is null || second is null ? null : new SemanticLogicalCondition(
                     first,
                     logical.Operator == LogicalOperator.And ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or,
                     second);
             }
 
-            if (condition is not ComparisonConditionSyntax comparison || !row.TryGetValue(comparison.Left, out var property)) return null;
+            if (condition is not ComparisonConditionSyntax comparison)
+            {
+                if (fixedFilter) Error(DiagnosticCodes.InvalidQueryRowFilter, "Query filter condition requires a scalar row comparison", condition.Location);
+                return null;
+            }
+
+            row.TryGetValue(comparison.Left, out var property);
+            if (fixedFilter && !ValidateRowFilterComparison(comparison, property)) return null;
+            if (property is null) return null;
 
             // Command comparisons assume required operands. Query tones check for null before using the same comparator.
             var scalar = new Dictionary<string, SemanticProperty>(StringComparer.Ordinal)
             {
                 [property.Name] = property with { Type = property.Type with { IsOptional = false } }
             };
-            if (QueryToneValidator.IsToday(comparison.Right))
+            var clock = QueryRowFilterValidator.ClockName(comparison.Right);
+            if (!fixedFilter && !QueryToneValidator.IsToday(comparison.Right)) clock = null;
+            if (clock is not null)
             {
-                var offset = comparison.Right as ClockOffsetExpressionSyntax ?? new ClockOffsetExpressionSyntax("today", 0, "day", comparison.Right.Location);
-                return BindClockCondition(comparison with { Right = offset }, scalar, "query tone");
+                var offset = comparison.Right as ClockOffsetExpressionSyntax ?? new ClockOffsetExpressionSyntax(clock, 0, "day", comparison.Right.Location);
+                return BindClockCondition(comparison with { Right = offset }, scalar, fixedFilter ? "query filter" : "query tone");
             }
 
             if (comparison.Right is not LiteralExpressionSyntax literal) return null;

@@ -2,6 +2,149 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "Fixed query filters recognize a combining mark in a row field",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView Overdue", "      readmodel TaskView", "        d\u0301ue Date", "      query OverdueTasks => TaskView[]", "        filter d\u0301ue < today"],
+            "diagnostics": []
+        },
+        {
+            "name": "Oversized fixed numeric literal is diagnosed",
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter interval > 1000000000000000000000000000000"],
+            "validate": true,
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Query filter numeric literal is outside the portable Decimal range"]
+        },
+        {
+            "name": "Fixed predicates reject a keyed query",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        by name String optional", "        filter dueOn < today"],
+            "diagnostics": ["PLAY1208@12"],
+            "messages": ["Fixed query filters require an unkeyed declarative read-model collection query"]
+        },
+        {
+            "name": "Fixed predicates reject a performer",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        performer", "          ```csharp", "          return readModels;", "          ```", "        filter dueOn < today"],
+            "diagnostics": ["PLAY1208@15"],
+            "messages": ["Fixed query filters require an unkeyed declarative read-model collection query"]
+        },
+        {
+            "name": "Oversized clock offset is diagnosed",
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter lastActivityAt < now - 99999999999999999999 days"],
+            "diagnostics": ["PLAY1208@11"]
+        },
+        {
+            "name": "A fixed filter can compare a date concept with today",
+            "validate": true,
+            "source": ["concept Deadline : Date", "module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Deadline", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter (dueOn < today + 2 days or name == \"late\") and dueOn != today"],
+            "diagnostics": []
+        },
+        {
+            "name": "Fixed query filter rejects a single equals sign",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter dueOn = today"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Expected 'filter <field> <op> <value>' with ==, !=, <, <=, > or >="]
+        },
+        {
+            "name": "Fixed query filter rejects an undeclared field",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter missing < today"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Query filter condition requires a scalar row field, not 'missing'"]
+        },
+        {
+            "name": "Fixed query filter rejects a collection-valued field",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter dates < today"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Query filter condition requires a scalar row field, not 'dates'"]
+        },
+        {
+            "name": "Fixed query filter rejects a DateTime against today",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter lastActivityAt < today"],
+            "diagnostics": ["PLAY0268@11"],
+            "messages": ["Query filters cannot compare a DateTime field with 'today'; use 'now - N days' instead (#1229)"]
+        },
+        {
+            "name": "Fixed query filter rejects a Date against now",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter dueOn < now"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Query filter comparison with 'now' requires a DateTime field, not 'dueOn'"]
+        },
+        {
+            "name": "Fixed query filter rejects a string against today",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter name < today"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Query filter comparison with 'today' requires a Date field, not 'name'"]
+        },
+        {
+            "name": "Fixed query filter rejects a path",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter interval < dueOn"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Query filter condition expects a row field compared with a literal, 'today' or 'now' using ==, !=, <, <=, > or >="]
+        },
+        {
+            "name": "Fixed query filter rejects text matching",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter name contains \"x\""],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Query filter condition expects a row field compared with a literal, 'today' or 'now' using ==, !=, <, <=, > or >="]
+        },
+        {
+            "name": "Fixed query filter rejects null inequality",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter dueOn != null"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["A query filter can only test null with '=='"]
+        },
+        {
+            "name": "Fixed query filter rejects a property-based offset",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter lastActivityAt < now - interval days"],
+            "diagnostics": ["PLAY0268@11"],
+            "messages": ["Query filters admit literals, 'today' with whole days and 'now' with whole days, hours or minutes; date of, value offsets and arithmetic are not admitted (#1229)"]
+        },
+        {
+            "name": "Fixed query filter rejects left arithmetic",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter interval + 1 < 7"],
+            "diagnostics": ["PLAY0268@11"],
+            "messages": ["Query filters admit literals, 'today' with whole days and 'now' with whole days, hours or minutes; date of, value offsets and arithmetic are not admitted (#1229)"]
+        },
+        {
+            "name": "Fixed query filter rejects right arithmetic",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter interval < 7 - 1"],
+            "diagnostics": ["PLAY0268@11"],
+            "messages": ["Query filters admit literals, 'today' with whole days and 'now' with whole days, hours or minutes; date of, value offsets and arithmetic are not admitted (#1229)"]
+        },
+        {
+            "name": "Fixed query filter rejects calendar conversion",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter date of lastActivityAt < today"],
+            "diagnostics": ["PLAY0268@11"],
+            "messages": ["Query filters admit literals, 'today' with whole days and 'now' with whole days, hours or minutes; date of, value offsets and arithmetic are not admitted (#1229)"]
+        },
+        {
+            "name": "Fixed query filter rejects fractional calendar days",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OverdueTasks => TaskView[]", "        filter dueOn < today - 2 hours"],
+            "diagnostics": ["PLAY0268@11"],
+            "messages": ["Query filters admit literals, 'today' with whole days and 'now' with whole days, hours or minutes; date of, value offsets and arithmetic are not admitted (#1229)"]
+        },
+        {
+            "name": "Fixed query filters reject single-row queries",
+            "validate": true,
+            "source": ["module Work", "  feature Tasks", "    slice StateView List", "      readmodel TaskView", "        name String", "        dueOn Date", "        lastActivityAt DateTime", "        dates Date[]", "        interval Int", "      query OneTask => TaskView optional", "        filter dueOn < today"],
+            "diagnostics": ["PLAY1208@11"],
+            "messages": ["Fixed query filters require an unkeyed declarative read-model collection query"]
+        },
+        {
             "name": "Arithmetic outside a command condition",
             "source": ["concept Capacity : Int", "  validate", "    require value - 1 >= 0", "      message \"Too small\""],
             "diagnostics": ["PLAY0161@3"],
@@ -230,9 +373,9 @@
             "diagnostics": ["PLAY1184@11"]
         },
         {
-            "name": "Inline row tone is not table syntax, and filters and guarded actions do not gain clock operands",
+            "name": "Inline row tone is not table syntax and guarded actions do not gain clock operands",
             "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        dueDate Date", "      query List => Row[]", "        filter dueDate < today", "      screen Table", "        data Row[] via query List", "        table Row", "          row tone danger when item.dueDate < today", "        template CommandDialog", "          actions", "            action \"Pay\"", "              when item.dueDate < today execute Pay", "              otherwise hidden"],
-            "diagnostics": ["PLAY0049@7", "PLAY0110@11", "PLAY0344@15"]
+            "diagnostics": ["PLAY0110@11", "PLAY0344@15"]
         },
         {
             "name": "Query tone fields cannot replace either read-model field",
@@ -6003,7 +6146,7 @@
         {"name": "A layout outlet is declared once", "validate": true, "source": ["layout A","  main page","  outlet actions of actions in main","  outlet actions of actions in main","module M"], "diagnostics": ["PLAY0904@4", "PLAY0720@1"], "severities": ["error", "warning"], "messages": ["The layout 'A' already declares outlet 'actions' - an outlet is declared once", "The layout 'A' declares no 'category' - every template needs one so a template picker can group it; a blueprint package build rejects a missing category"]},
         {"name": "A runs hook finds required input on any command of the slice", "validate": true, "source": ["layout Shell", "  category application", "  main page routed primary", "  outlet actions of actions for item in main", "module M", "  feature F", "    slice StateChange Both", "      command First", "      command Second", "        name String", "  outlet actions overrides", "    button b title \"B\" slice Both", "      runs"], "diagnostics": ["PLAY0907@12"], "severities": ["error"]},
         {"name": "A navigation slot only a screen template declares is not a layout slot", "validate": true, "source": ["layout Shell", "  category application", "  main page", "  outlet nav of navigation in main", "module M", "  screen template T", "    category application", "    outlet side of navigation", "    local pane", "  feature F", "    slice StateView V", "      screen V", "  outlet nav extends", "    item i title \"I\" target M slot local"], "diagnostics": ["PLAY0749@14"], "severities": ["error"]},
-        {"name": "search filters require matching keyword", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter title contains search"], "diagnostics": ["PLAY0049@7"], "severities": ["error"], "messages": ["Invalid 'filter' parameter 'filter title contains search' - expected 'filter <name> <Type> [from <source>] [matching <condition>]'"]},
+        {"name": "search filters require matching keyword", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter title contains search"], "diagnostics": ["PLAY0049@7"], "severities": ["error"], "messages": ["Invalid 'filter' parameter 'filter title contains search' - expected 'filter <name> <Type> [from <source>] [matching <condition>] or filter <field> <op> <value>'"]},
         {"name": "matching filter needs text", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        bookId String key", "        title String", "      query SearchBooks => Book[]", "        filter search Int optional matching title contains search"], "diagnostics": ["PLAY1176@8"], "severities": ["error"], "validate": true},
         {"name": "matching filter comparison is scoped to its argument", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        bookId String key", "        title String", "      query SearchBooks => Book[]", "        filter search String optional matching title contains \"x\""], "diagnostics": ["PLAY1177@8"], "severities": ["error"], "validate": true},
         {"name": "search binding needs a matching filter", "source": ["module Catalog", "  feature Browsing", "    slice StateView Browse", "      readmodel Book", "        title String", "      query SearchBooks => Book[]", "        filter title String optional", "      screen Books", "        data Book[] via query SearchBooks", "        table Book", "          search sets SearchBooks.title"], "diagnostics": ["PLAY1178@11"], "severities": ["error"], "validate": true},

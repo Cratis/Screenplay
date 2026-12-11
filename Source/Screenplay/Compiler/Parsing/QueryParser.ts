@@ -5,7 +5,8 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
 import { addAvailabilityGate, isAvailabilityGate } from './AvailabilityParser';
-import { NarrowSyntax, QueryParameterSyntax, QuerySyntax } from '../Syntax/Queries';
+import { NarrowSyntax, QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
+import { isRowPredicate, parseQueryRowFilter } from './QueryRowFilters';
 import type { QueryToneSyntax } from '../Syntax/QueryTones';
 import { parseQueryTone, rejectDuplicateQueryTone } from './QueryToneParser';
 import { pattern } from '../Text/patterns';
@@ -51,6 +52,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
     const byParts: QueryParameterSyntax[] = [];
     let hasBy = false;
     const filters: QueryParameterSyntax[] = [];
+    const rowFilters: QueryRowFilterSyntax[] = [];
     let description: string | null = null;
     let scope: string | null = null;
     let narrow: NarrowSyntax | undefined;
@@ -94,9 +96,13 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
             else tone = parseQueryTone(context, child);
             sawTone = true;
         } else if (keyword === 'filter') {
-            const filter = parseParameter(context, child, 'filter');
-            if (filter !== undefined) {
-                filters.push(filter);
+            const text = child.content.slice('filter'.length).trimStart();
+            if (isRowPredicate(text)) {
+                const filter = parseQueryRowFilter(context, child, text);
+                if (filter !== undefined) rowFilters.push(filter);
+            } else {
+                const filter = parseParameter(context, child, 'filter');
+                if (filter !== undefined) filters.push(filter);
             }
         } else if (keyword === 'authorize') {
             const next = parseAuthorize(context, child);
@@ -133,6 +139,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
         by,
         ...(byParts.length > 0 ? { byParts } : {}),
         filters,
+        ...(rowFilters.length > 0 ? { rowFilters } : {}),
         description,
         isObservable: match[2] !== undefined,
         scope,
@@ -153,7 +160,7 @@ function parseParameter(context: ParserContext, line: SourceLine, keyword: strin
     const matchingAt = matchingParameter(parameter);
     const match = parameterPattern.exec((matchingAt < 0 ? parameter : parameter.slice(0, matchingAt)).trim());
     if (match === null || (matchingAt >= 0 && keyword !== 'filter')) {
-        const form = keyword === 'filter' ? 'filter <name> <Type> [from <source>] [matching <condition>]' : `${keyword} <name> <Type> [from <source>]`;
+        const form = keyword === 'filter' ? 'filter <name> <Type> [from <source>] [matching <condition>] or filter <field> <op> <value>' : `${keyword} <name> <Type> [from <source>]`;
         context.error(DiagnosticCodes.InvalidQueryParameter, `Invalid '${keyword}' parameter '${line.content}' - expected '${form}'`, locationOf(line));
         return undefined;
     }

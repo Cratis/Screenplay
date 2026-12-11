@@ -549,6 +549,9 @@ public sealed record SemanticKeyedQuery(
 
     /// <summary>Gets the optional server-computed row status (ESM v63).</summary>
     public SemanticQueryTone? Tones { get; init; }
+
+    /// <summary>Gets the fixed predicate over result rows (ESM v71).</summary>
+    public SemanticCondition? Where { get; init; }
 }
 
 /// <summary>

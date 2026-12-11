@@ -106,6 +106,23 @@ Compare scalar row fields to literals, combining comparisons with `and` or `or`.
 
 Show `column dueState` in the query's [table](screens.md). The words and icon provide a cue beyond row colour. A table that shares a row type across multiple queries on the same screen does not receive a row tint unless the table target identifies one query. Query tones require ESM v63; models without them keep their previous version and bytes.
 
+## Fixed row filters (ESM v71)
+
+`filter <field> <op> <operand>` keeps only rows that satisfy the predicate. It declares no argument and cannot be switched off by callers. Use it on an unkeyed declarative collection query, including an `observable` one, not on a `by` query or a query with a `performer`.
+
+```screenplay
+query StaleOverdueInvoices => observable InvoiceListReadModel[]
+  filter dueDate < today
+  filter lastActivityAt <= now - 7 days
+  filter status String optional
+```
+
+`==`, `!=`, `<`, `<=`, `>` and `>=` compare a scalar row field to a literal or a clock operand. Combine comparisons with `and`, `or` and parentheses; separate filter lines are ANDed. A missing or null field does not match an ordinary comparison; `field == null` explicitly matches absence.
+
+`today` is a `Date` in the application's time zone (UTC by default), with optional whole-day offsets. `now` is the evaluation instant, with optional fixed offsets in whole days (24 hours), hours or minutes. Compare `DateTime` fields with `now`, not `today`. `date of`, value offsets and arithmetic are not admitted in fixed filters. `now` remains unavailable in tones.
+
+The host applies fixed filters after authorization, caller filters and narrowing, but before tones, without changing row order. Capture one clock per evaluation and reevaluate observable results when data or the clock boundary can change membership; neither the browser nor a projection should decide membership. The reference runner evaluates on query execution. Specifications fix the instant with `given clock` and may override the zone with `given time zone`. Per-user zones and clock-triggered projection refresh are not part of this contract. Runtimes without v71 support must refuse the form; use a `performer` for host-owned filtering.
+
 ## What the caller sees
 
 `authorize` says *who may call* a query. In the executable semantic model, declarative gates on optional keyed lookups, unkeyed list queries and keyed list queries run before the lookup. A keyed query compares a supplied caller against the `by` argument; an unkeyed list query has no query-key artifact. A missing caller or failed gate yields `Unauthorized`; module and feature gates also apply by AND. If evaluation reaches an opaque ESM v3 policy predicate, the reference evaluator returns `SemanticUnsupported` instead of guessing a decision. Caller-supplied equality filters on collection queries are admitted by ESM v14. Policies still see only the `by` argument, not filters. A policy that names a query filter reports `PLAY0273`; declare that argument with `by` instead to authorize by it. Explicit scopes and context-sourced filters remain authoring syntax and are not admitted into the reference evaluator. A performer-backed query is an opaque read (see [below](#a-query-a-performer-answers-is-an-opaque-read)). It says nothing about *what they get back* — and in a real application those are different questions. `All` and `Mine` may admit exactly the same callers and return entirely different rows, and that difference is the access model a reader needs.

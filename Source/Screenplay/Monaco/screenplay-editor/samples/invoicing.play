@@ -2169,6 +2169,17 @@ module Invoicing
         filter tenantId   TenantId from $context.tenant
         authorize CanManageInvoice
 
+      query ListOverdueInvoices => observable InvoiceListReadModel[]
+        description "Invoices past their due date that have not been paid"
+        filter dueDate < today
+        filter status != "paid"
+        authorize CanManageInvoice
+
+      query ListDormantInvoices => observable InvoiceListReadModel[]
+        description "Invoices with no activity for at least thirty days"
+        filter lastActivityAt <= now - 30 days
+        authorize CanManageInvoice
+
       projection InvoiceList => InvoiceListReadModel
         description "Build the finance team's searchable invoice list"
         every
@@ -2239,6 +2250,32 @@ module Invoicing
             invoiceId = "018f0000-0000-7000-8000-000000000001"
             dueState = "Overdue"
             dueStateTone = "danger"
+
+      specification InvoiceBecomesOverdueAtLocalMidnight
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "Europe/Oslo"
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
+          dueDate = "2026-11-14"
+          status = "sent"
+        when query ListOverdueInvoices
+        then result
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
+
+      specification IncludeInvoicesAtTheDormancyCutoff
+        given clock "2026-11-14T23:30:00Z"
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
+          lastActivityAt = "2026-10-15T23:30:00Z"
+        when query ListDormantInvoices
+        then result
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
 
       specification FindInvoiceByNumber
         given caller

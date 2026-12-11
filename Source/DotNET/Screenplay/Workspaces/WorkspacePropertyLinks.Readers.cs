@@ -56,7 +56,7 @@ internal sealed partial class WorkspacePropertyLinks
         ComparisonConditionSyntax { LeftExpression: ArithmeticExpressionSyntax } => null,
         ComparisonConditionSyntax condition => condition.Left,
         ValidationRuleSyntax validation => validation.Property,
-        PathExpressionSyntax when Parents(entry).Any(parent => parent.Node is QueryParameterSyntax { Matching: not null } or QueryToneCaseSyntax) => null,
+        PathExpressionSyntax when Parents(entry).Any(parent => parent.Node is QueryParameterSyntax { Matching: not null } or QueryToneCaseSyntax or QueryRowFilterSyntax) => null,
         PathExpressionSyntax expression when Parents(entry).Any(parent => parent.Node is ConditionSyntax or PolicyConditionSyntax) => expression.Path,
         _ => null
     };

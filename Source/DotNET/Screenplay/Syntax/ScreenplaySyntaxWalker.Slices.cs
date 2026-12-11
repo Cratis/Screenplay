@@ -33,6 +33,8 @@ public abstract partial class ScreenplaySyntaxWalker
             VisitQueryParameter(filter);
         }
 
+        foreach (var filter in syntax.RowFilters) VisitQueryRowFilter(filter);
+
         if (syntax.Authorize is not null)
         {
             VisitAuthorize(syntax.Authorize);
@@ -49,6 +51,14 @@ public abstract partial class ScreenplaySyntaxWalker
         {
             VisitPerformer(syntax.Performer);
         }
+    }
+
+    /// <summary>Visits a fixed query filter and its condition.</summary>
+    /// <param name="syntax">The fixed filter.</param>
+    public virtual void VisitQueryRowFilter(QueryRowFilterSyntax syntax)
+    {
+        VisitNode(syntax);
+        VisitCondition(syntax.Condition);
     }
 
     /// <summary>Visits a query tone and its cases.</summary>

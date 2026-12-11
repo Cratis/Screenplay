@@ -285,6 +285,14 @@ export function planCompletions(
         const prefix = textBefore.match(/\$[\w.]*$/)?.[0];
         return { kind: 'entries', entries: items.calendarContextEntries(lines, prefix) };
     }
+    if (clockChain[0] === 'query') {
+        if (/^\s*filter\s+\(?\s*[a-z_]\w*\s+$/.test(textBefore)) {
+            return { kind: 'entries', entries: ['==', '!=', '<', '<=', '>', '>='].map(operator => ({ label: operator, insertText: operator + ' ', documentation: 'Compare a scalar row field in a fixed query filter.' })) };
+        }
+        if (/^\s*filter\s+\(?\s*[a-z_]\w*\s*(?:==|!=|<=|>=|<|>)\s+\w*$/.test(textBefore)) {
+            return { kind: 'entries', entries: items.clockOperandItems.filter(item => !item.label.startsWith('date of')) };
+        }
+    }
     const clockMapping = clockMappingEntries(clockChain, textBefore);
     if (clockMapping !== undefined) return { kind: 'entries', entries: clockMapping };
     if (clockChain.includes('command') && (clockChain[0] === 'validate' || (clockChain[0] === 'command' && /^\s*produces\s+when\b/.test(textBefore))) &&

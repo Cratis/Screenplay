@@ -80,6 +80,12 @@ public sealed partial class SemanticModelBinder
 
         SemanticClockAmountReference? BindClockAmount(string path, Dictionary<string, SemanticProperty> properties, SourceLocation location, string position)
         {
+            if (position == "query filter")
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, QueryRowFilterValidator.UnsupportedOperands, location);
+                return null;
+            }
+
             if (position == "event mapping")
             {
                 Error(DiagnosticCodes.UnsupportedSemanticSyntax, ClockMappingValidator.ValueOffsetMessage, location);

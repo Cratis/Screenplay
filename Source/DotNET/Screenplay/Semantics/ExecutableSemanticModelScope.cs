@@ -35,7 +35,22 @@ public static class ExecutableSemanticModelScope
         var features = parts.Length == 1 ? module.Features : [SelectFeature(module.Features, parts[1..], scope)];
         var application = model.Application with { Modules = [module with { Features = features }] };
 
-        return ExecutableSemanticModel.CreateValidated(model.LanguageVersion, model.SemanticVersion, application);
+        return model.SemanticVersion == SemanticVersion.V71 && !EsmSchemaV71Support.UsesRowFilters(application)
+            ? CreateWithoutRowFilters(application)
+            : ExecutableSemanticModel.CreateValidated(model.LanguageVersion, model.SemanticVersion, application);
+    }
+
+    static ExecutableSemanticModel CreateWithoutRowFilters(SemanticApplication application)
+    {
+        // The retained graph can still require a previous feature version. Use the first contract that admits it.
+        foreach (var semantic in EsmSchemaV70Support.SemanticVersions)
+        {
+            var language = new LanguageVersion(semantic.Major, semantic.Minor);
+            if (EsmSchemaV70Support.Supports(language, semantic) && SemanticModelValidator.Collect(application, semantic).IsEmpty)
+                return ExecutableSemanticModel.CreateValidated(language, semantic, application);
+        }
+
+        throw new InvalidSemanticModelScope("The selected scope cannot be represented by a supported ESM version without query row filters.");
     }
 
     static SemanticFeature SelectFeature(ImmutableArray<SemanticFeature> features, string[] parts, string scope)

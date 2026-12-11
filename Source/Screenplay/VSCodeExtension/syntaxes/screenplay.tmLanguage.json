@@ -989,6 +989,11 @@
                     "captures": { "2": { "name": "keyword.other.screenplay" }, "4": { "name": "keyword.other.screenplay" } }
                 },
                 {
+                    "comment": "A fixed row predicate (ESM v71), not a parameter or screen binding.",
+                    "match": "^\\s*(filter)\\s+(?:\\(\\s*)?([a-z_]\\w*)\\s*(==|!=|<=|>=|<|>)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.other.screenplay" }, "3": { "name": "keyword.operator.screenplay" } }
+                },
+                {
                     "match": "^\\s*(?:tone(?=\\s+[a-z_]\\w*\\s*(?://.*)?$)|(?:otherwise\\s+)?(?:success|warning|danger)(?=\\s+\"))",
                     "name": "keyword.control.screenplay"
                 },

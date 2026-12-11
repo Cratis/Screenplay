@@ -26,7 +26,7 @@ public sealed record SemanticQueryTone(string Field, ImmutableArray<SemanticQuer
 
     internal SemanticProperty ToneProperty(SemanticId query) => ResultProperty(query, ToneField);
 
-    static bool UsesClockIn(SemanticCondition condition) => condition switch
+    internal static bool UsesClockIn(SemanticCondition condition) => condition switch
     {
         SemanticLogicalCondition logical => UsesClockIn(logical.Left) || UsesClockIn(logical.Right),
         SemanticComparison comparison => comparison.Right.Clock is not null,

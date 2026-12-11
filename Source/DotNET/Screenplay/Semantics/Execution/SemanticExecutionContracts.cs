@@ -218,7 +218,7 @@ public sealed record SemanticQueryRequest(SemanticId Query, SemanticValue Key)
     public ImmutableArray<SemanticQueryFilterValue> Filters { get; init; } = [];
 
     // A clock fixture for row tones is not an occurrence observed by an authorization policy.
-    internal DateTimeOffset? ToneClock { get; init; }
+    internal DateTimeOffset? QueryClock { get; init; }
 }
 
 /// <summary>

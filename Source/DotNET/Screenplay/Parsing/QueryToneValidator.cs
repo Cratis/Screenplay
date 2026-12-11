@@ -48,6 +48,13 @@ internal static class QueryToneValidator
             context.Warning(DiagnosticCodes.TonedTableWithoutStatusColumn, $"Table '{table.Target}' must show 'column {status}' so its row tint is not the only cue", table.Location);
     }
 
+    internal static IEnumerable<ComparisonConditionSyntax> Comparisons(ConditionSyntax? condition) => condition switch
+    {
+        LogicalConditionSyntax logical => Comparisons(logical.Left).Concat(Comparisons(logical.Right)),
+        ComparisonConditionSyntax comparison => [comparison],
+        _ => []
+    };
+
     static void ValidateQuery(QuerySyntax query, IEnumerable<PropertySyntax>? row, ILookup<string, ConceptSyntax> concepts, ParserContext context)
     {
         var tone = query.Tones.Single();
@@ -76,13 +83,6 @@ internal static class QueryToneValidator
         if (ValidateComparison(comparison, type, primitive, context) is { } message)
             context.Error(DiagnosticCodes.InvalidQueryTone, message, comparison.Location);
     }
-
-    static IEnumerable<ComparisonConditionSyntax> Comparisons(ConditionSyntax? condition) => condition switch
-    {
-        LogicalConditionSyntax logical => Comparisons(logical.Left).Concat(Comparisons(logical.Right)),
-        ComparisonConditionSyntax comparison => [comparison],
-        _ => []
-    };
 
     static string? ValidateComparison(ComparisonConditionSyntax comparison, TypeRefSyntax? type, string? primitive, ParserContext context)
     {

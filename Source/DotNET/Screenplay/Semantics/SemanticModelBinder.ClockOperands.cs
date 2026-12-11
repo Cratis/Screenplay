@@ -93,6 +93,10 @@ public sealed partial class SemanticModelBinder
         {
         }
 
+        public override void VisitQueryRowFilter(QueryRowFilterSyntax syntax)
+        {
+        }
+
         public override void VisitClockOffsetExpression(ClockOffsetExpressionSyntax syntax) => Nodes.Add(syntax);
 
         public override void VisitDateOfExpression(DateOfExpressionSyntax syntax) => Nodes.Add(syntax);

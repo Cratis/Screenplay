@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Semantics;
@@ -72,6 +73,12 @@ public sealed partial class SemanticModelBinder
 
         SemanticKeyedQuery? BindQuery(SemanticAddress slice, QuerySyntax query)
         {
+            if (QueryRowFilterValidator.ShapeDiagnostic(query) is { } invalidFilter)
+            {
+                AddError(invalidFilter);
+                return null;
+            }
+
             if (query.ByParts.Any() && (query.ReturnType.IsCollection || !query.ReturnType.IsOptional || query.ByParts.Any(part => part.Source is not null)))
             {
                 Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Query '{query.Name}' by block requires a caller-supplied complete key and an optional single read model; use equality filters for collections.", query.Location);
@@ -167,7 +174,8 @@ public sealed partial class SemanticModelBinder
                 Filters = BindQueryFilters(address, query, readModel),
                 KeyParts = BindQueryKeyParts(address, query, readModel),
                 Narrowing = narrowing,
-                Tones = BindQueryTone(query, readModel)
+                Tones = BindQueryTone(query, readModel),
+                Where = BindQueryRowFilters(query, readModel)
             };
         }
 

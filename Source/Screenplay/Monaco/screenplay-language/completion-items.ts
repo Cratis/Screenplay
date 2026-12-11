@@ -303,6 +303,7 @@ export const queryItems: CompletionEntry[] = [
     { label: 'by', insertText: 'by ${1:param} ${2:Type}', documentation: 'Declares the identifying parameter of the query.' },
     { label: 'by parts', insertText: 'by\n  ${1:part} ${2:Type}\n  ${3:part} ${4:Type}', documentation: 'Declares a composite lookup. Supply every key part for a single instance.' },
     { label: 'filter', insertText: 'filter ${1:param} ${2:Type} optional', documentation: 'Declares an optional filter parameter supplied by the caller.' },
+    { label: 'filter rows', insertText: 'filter ${1:dueOn} < ${2:today}', documentation: 'Keeps rows matching a fixed predicate (ESM v71); no argument. Use today for Date and now for DateTime.' },
     { label: 'filter membership', insertText: 'filter ${1:label} ${2:String} optional matching ${3:labels.label} contains $1', documentation: 'Uses exact scalar or direct-member equality in a read-model collection (ESM v67). Use the collection name alone for scalar elements.' },
     { label: 'filter matching', insertText: 'filter ${1:search} String optional matching ${2:property} contains $1', documentation: 'Matches scalar read-model text without regard to case; an empty argument leaves the collection unfiltered (ESM v61).' },
     { label: 'filter from context', insertText: 'filter ${1:param} ${2:Type} from $context.${3|tenant,causedBy.subject,occurred|}', documentation: 'Declares a parameter filled from the query context instead of the caller.' },
@@ -568,8 +569,8 @@ export const tableItems: CompletionEntry[] = [
 ];
 
 export const clockOperandItems: CompletionEntry[] = [
-    { label: 'today', insertText: 'today', documentation: 'ESM v37 calendar date; only integral day offsets. Command conditions, property rules and query tones.' },
-    { label: 'now', insertText: 'now', documentation: 'ESM v37 instant; integral day/hour/minute offsets. Command conditions and property rules only.' },
+    { label: 'today', insertText: 'today', documentation: 'ESM v37 calendar date; only integral day offsets. Command conditions, property rules, query tones and fixed query filters.' },
+    { label: 'now', insertText: 'now', documentation: 'ESM v37 instant; integral day/hour/minute offsets. Command conditions, property rules and fixed query filters (ESM v71).' },
     { label: 'today - days', insertText: 'today - ${1:7} days', documentation: 'Subtract integral calendar days, not hours or minutes (ESM v37).' },
     { label: 'now + hours', insertText: 'now + ${1:2} hours', documentation: 'Add an integral duration to the instant (ESM v37).' },
     { label: 'date of now', insertText: 'date of now', documentation: 'Convert the instant to the selected calendar date (ESM v37).' },
