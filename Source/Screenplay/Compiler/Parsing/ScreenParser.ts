@@ -3,6 +3,7 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { parsePlainScreenAction } from './ScreenActionParser';
+import { childrenOf } from './ArrangementParser';
 import {
     ComponentExposedValueSyntax, ComponentSlotSyntax, ComponentPropertySyntax, PresentationValueSyntax,
     ScreenActionSyntax, ScreenGuardedActionSyntax, ScreenCodeSyntax, ScreenColumnSyntax, ScreenComponentSyntax, ScreenDataFilterSyntax, ScreenDataSyntax, ScreenDirectiveSyntax, ScreenFieldSyntax, ScreenNeedSyntax,
@@ -89,41 +90,65 @@ const field = pattern(`^field\\s+([\\w.]+)\\s+label\\s+${operand}$`);
 const operandText = (match: RegExpExecArray, quotedGroup: number): string =>
     match[quotedGroup] !== undefined ? unescapeString(match[quotedGroup]) : match[quotedGroup + 1];
 
-const isInteraction = (line: SourceLine): boolean => ['on', 'uses'].includes(firstWord(line.content));
+function optionalField<Key extends string, Value>(key: Key, value: Value | undefined): Partial<Record<Key, Value>> {
+    return value === undefined ? {} : { [key]: value } as Record<Key, Value>;
+}
+
+function nonEmptyField<Key extends string, Value>(key: Key, values: Value[]): Partial<Record<Key, Value[]>> {
+    return optionalField(key, values.length > 0 ? values : undefined);
+}
+
+const isAvailabilityLine = (line: SourceLine): boolean => firstWord(line.content) === 'available' && isAvailabilityGate(line.content);
 
 const isCodeLine = (context: ParserContext, line: SourceLine): boolean => line.content.startsWith('```') || context.languages.has(line.content);
+
+interface ScreenBody {
+    name: string;
+    directives: ScreenDirectiveSyntax[];
+    description: string | null;
+    available: AvailableSyntax[];
+    contributions: ScreenContributionSyntax[];
+    outlets: OutletSyntax[];
+    fits?: ScreenFit[];
+    visuals: ScreenVisualSyntax[];
+}
+
+const screenChildParsers = new Map<string, (context: ParserContext, line: SourceLine, body: ScreenBody) => void>([
+    ['fits', (context, line, body) => { body.fits = parseFits(context, line, body.name, body.fits); }],
+    ['contribute', (context, line, body) => {
+        const parsed = parseScreenContribution(context, line);
+        if (parsed !== undefined) body.contributions.push(parsed);
+    }],
+    ['outlet', (context, line, body) => addOutletOverride(context, line, 'screen', body.outlets)],
+    ['description', (context, line, body) => { body.description = parseDescription(context, line, body.description, `Screen '${body.name}'`); }],
+]);
 
 export function parseScreen(context: ParserContext, line: SourceLine): ScreenSyntax {
     const match = header.exec(line.content);
     if (match === null) {
         context.error(DiagnosticCodes.InvalidScreenDeclaration, `Invalid screen declaration '${line.content}' - expected 'screen <Name>'`, locationOf(line));
     }
-    const directives: ScreenDirectiveSyntax[] = [];
-    const contributions: ScreenContributionSyntax[] = [];
-    const outlets: OutletSyntax[] = [];
-    let description: string | null = null;
-    let fits: ScreenFit[] | undefined;
-    const visuals: ScreenVisualSyntax[] = [];
-    const available: AvailableSyntax[] = [];
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        if (parseScreenVisual(context, child, visuals)) continue;
-        if (firstWord(child.content) === 'available' && isAvailabilityGate(child.content)) {
-            addAvailabilityGate(context, child, available);
-        } else if (firstWord(child.content) === 'fits') {
-            fits = parseFits(context, child, match?.[1] ?? '', fits);
-        } else if (firstWord(child.content) === 'contribute') {
-            const parsed = parseScreenContribution(context, child);
-            if (parsed !== undefined) contributions.push(parsed);
-        } else if (firstWord(child.content) === 'outlet') {
-            addOutletOverride(context, child, 'screen', outlets);
-        } else if (firstWord(child.content) === 'description') {
-            description = parseDescription(context, child, description, `Screen '${match?.[1] ?? ''}'`);
-        } else if (!isFileDirective(child)) {
-            pushDirective(context, child, directives, true);
-        }
+    const body: ScreenBody = {
+        name: match?.[1] ?? '', directives: [], description: null, available: [], contributions: [], outlets: [], visuals: [],
+    };
+    for (const child of childrenOf(context, line)) parseScreenChild(context, child, body);
+    return {
+        kind: 'ScreenSyntax', name: body.name, directives: body.directives, description: body.description,
+        ...nonEmptyField('available', body.available), ...nonEmptyField('contributions', body.contributions),
+        ...nonEmptyField('outlets', body.outlets), ...nonEmptyField('fits', body.fits ?? []), ...nonEmptyField('visuals', body.visuals),
+        location: locationOf(line),
+    };
+}
+
+function parseScreenChild(context: ParserContext, line: SourceLine, body: ScreenBody): void {
+    if (parseScreenVisual(context, line, body.visuals)) return;
+    if (isAvailabilityLine(line)) {
+        addAvailabilityGate(context, line, body.available);
+        return;
     }
-    return { kind: 'ScreenSyntax', name: match?.[1] ?? '', directives, description, ...(available.length > 0 ? { available } : {}), ...(contributions.length > 0 ? { contributions } : {}), ...(outlets.length > 0 ? { outlets } : {}), ...(fits !== undefined && fits.length > 0 ? { fits } : {}), ...(visuals.length > 0 ? { visuals } : {}), location: locationOf(line) };
+    const read = screenChildParsers.get(firstWord(line.content));
+    if (read !== undefined) read(context, line, body);
+    else if (!isFileDirective(line)) pushDirective(context, line, body.directives, true);
 }
 
 // 'fits <role>, ...' - the places a slice's screen fits, in order of preference (PLAY0906).
@@ -197,47 +222,40 @@ function parseDirectives(context: ParserContext, parent: SourceLine, screenBody 
     return directives;
 }
 
+const directiveParsers = new Map<string, (context: ParserContext, line: SourceLine, screenBody: boolean) => ScreenDirectiveSyntax | undefined>([
+    ['data', parseData],
+    ['action', parseAction],
+    ['template', parseTemplateReference],
+    ['section', parseSection],
+    ['title', parseTitle],
+    ['table', parseTable],
+    ['summary', parseSummary],
+    ['component', parseComponent],
+    ['toolbar', parseToolbar],
+    ['navigate', (context, line) => parseNavigate(context, line.content, line)],
+    ['show', parseShow],
+    ['on', parseScreenBehavior],
+    ['uses', parseScreenUsesBehavior],
+]);
+
 export function parseDirective(context: ParserContext, line: SourceLine, screenBody = false): ScreenDirectiveSyntax | undefined {
     validateNonActionSubjectClause(context, line);
-    switch (firstWord(line.content)) {
-        case 'data':
-            return parseData(context, line);
-        case 'action':
-            return parseAction(context, line);
-        case 'template':
-            return parseTemplateReference(context, line, screenBody);
-        case 'section':
-            return parseSection(context, line, screenBody);
-        case 'title':
-            return parseTitle(context, line, screenBody);
-        case 'table':
-            return parseTable(context, line);
-        case 'summary':
-            return parseSummary(context, line);
-        case 'component':
-            return parseComponent(context, line);
-        case 'toolbar':
-            return parseToolbar(context, line);
-        case 'navigate':
-            return parseNavigate(context, line.content, line);
-        case 'show':
-            return parseShow(context, line);
-        case 'on': {
-            const parsed = parseInlineBehavior(context, line);
-            return parsed === null ? undefined : { kind: 'ScreenBehaviorSyntax', behavior: parsed.behavior, location: locationOf(line) };
-        }
-        case 'uses': {
-            const uses = parseUsesBehavior(context, line);
-            return uses === null ? undefined : { kind: 'ScreenUsesBehaviorSyntax', uses, location: locationOf(line) };
-        }
-        default:
-            if (isCodeLine(context, line)) {
-                return parseCode(context, line);
-            }
-            context.error(DiagnosticCodes.UnknownScreenDirective, `Unexpected '${line.content}' in screen body`, locationOf(line));
-            context.skipBlock(line.indent);
-            return undefined;
-    }
+    const read = directiveParsers.get(firstWord(line.content));
+    if (read !== undefined) return read(context, line, screenBody);
+    if (isCodeLine(context, line)) return parseCode(context, line);
+    context.error(DiagnosticCodes.UnknownScreenDirective, `Unexpected '${line.content}' in screen body`, locationOf(line));
+    context.skipBlock(line.indent);
+    return undefined;
+}
+
+function parseScreenBehavior(context: ParserContext, line: SourceLine): ScreenDirectiveSyntax | undefined {
+    const parsed = parseInlineBehavior(context, line);
+    return parsed === null ? undefined : { kind: 'ScreenBehaviorSyntax', behavior: parsed.behavior, location: locationOf(line) };
+}
+
+function parseScreenUsesBehavior(context: ParserContext, line: SourceLine): ScreenDirectiveSyntax | undefined {
+    const uses = parseUsesBehavior(context, line);
+    return uses === null ? undefined : { kind: 'ScreenUsesBehaviorSyntax', uses, location: locationOf(line) };
 }
 
 // Whether a module-level line declares a screen template ('screen template <Name>') rather than a screen.
@@ -256,33 +274,50 @@ function parseData(context: ParserContext, line: SourceLine): ScreenDataSyntax |
     const available: AvailableSyntax[] = [];
     const filters: ScreenDataFilterSyntax[] = [];
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        const keyword = firstWord(child.content);
-        if (keyword === 'available' && isAvailabilityGate(child.content)) {
-            context.reader.takeSignificant();
-            addAvailabilityGate(context, child, available);
-        } else if (keyword === 'filter') {
-            context.reader.takeSignificant();
-            const filter = dataFilter.exec(child.content);
-            if (filter === null) {
-                context.error(DiagnosticCodes.InvalidDataDirective, `Invalid data filter '${child.content}' - expected 'filter <argument> = <value>'`, locationOf(child));
-                continue;
-            }
-            const text = filter[2];
-            const location = locationOf(child);
-            const valueLocation = { ...location, column: location.column + filter.indices![2]![0] };
-            const value = text.startsWith('"') || text.startsWith("'")
-                ? dataFilterString.test(text) ? parseLiteral(text, valueLocation, context) : undefined
-                : parseLiteral(text, valueLocation, context);
-            filters.push({ kind: 'ScreenDataFilterSyntax', argument: filter[1], value: value ?? { kind: 'RawExpressionSyntax', text, location: valueLocation }, location });
-        } else break;
+        if (!isDataChild(child)) break;
+        context.reader.takeSignificant();
+        if (isAvailabilityLine(child)) addAvailabilityGate(context, child, available);
+        else parseDataFilter(context, child, filters);
     }
-    return { kind: 'ScreenDataSyntax', type: parseTypeRef(match[1], locationOf(line)), query: match[2], by: match[3] ?? null, ...(available.length > 0 ? { available } : {}), ...(filters.length > 0 ? { filters } : {}), location: locationOf(line) };
+    return {
+        kind: 'ScreenDataSyntax', type: parseTypeRef(match[1], locationOf(line)), query: match[2], by: match[3] ?? null,
+        ...nonEmptyField('available', available), ...nonEmptyField('filters', filters), location: locationOf(line),
+    };
 }
 
+function isDataChild(line: SourceLine): boolean {
+    return firstWord(line.content) === 'filter' || isAvailabilityLine(line);
+}
+
+function parseDataFilter(context: ParserContext, line: SourceLine, filters: ScreenDataFilterSyntax[]): void {
+    const match = dataFilter.exec(line.content);
+    if (match === null) {
+        context.error(DiagnosticCodes.InvalidDataDirective, `Invalid data filter '${line.content}' - expected 'filter <argument> = <value>'`, locationOf(line));
+        return;
+    }
+    const text = match[2];
+    const location = locationOf(line);
+    const valueLocation = { ...location, column: location.column + match.indices![2]![0] };
+    const value = isDataFilterLiteralCandidate(text) ? parseLiteral(text, valueLocation, context) : undefined;
+    filters.push({ kind: 'ScreenDataFilterSyntax', argument: match[1], value: value ?? { kind: 'RawExpressionSyntax', text, location: valueLocation }, location });
+}
+
+function isDataFilterLiteralCandidate(text: string): boolean {
+    const startsQuoted = text.startsWith('"') || text.startsWith("'");
+    return !startsQuoted || dataFilterString.test(text);
+}
+
+const subjectClauseGrammars = new Map<string, (content: string) => boolean>([
+    ['data', content => data.test(content) || need.test(content)],
+    ['navigate', content => navigate.test(content)],
+    ['component', content => component.test(content)],
+    ['title', content => title.test(content)],
+]);
+
 function validateNonActionSubjectClause(context: ParserContext, line: SourceLine): void {
-    const grammar = new Map<string, { test(content: string): boolean }>([['data', { test: (content: string) => data.test(content) || need.test(content) }], ['navigate', navigate], ['component', component], ['title', title]]).get(firstWord(line.content));
+    const test = subjectClauseGrammars.get(firstWord(line.content));
     // Expressions, code and open-ended template references belong to their own parsers.
-    if (grammar !== undefined) parseSubjectClause(context, line, false, content => grammar.test(content));
+    if (test !== undefined) parseSubjectClause(context, line, false, test);
 }
 
 function parseAction(context: ParserContext, line: SourceLine): ScreenActionSyntax | ScreenGuardedActionSyntax | undefined {
@@ -342,23 +377,10 @@ export function parseNavigate(context: ParserContext, text: string, line: Source
 }
 
 function parseTemplateReference(context: ParserContext, line: SourceLine, screenBody: boolean): ScreenTemplateReferenceSyntax {
-    let name = line.content.substring('template'.length).trim();
-    let blueprint: string | null = null;
-    let version: string | null = null;
-    if (startsBlueprintReference(name)) {
-        const reference = parseBlueprintReference(name);
-        if (reference === undefined) {
-            context.error(DiagnosticCodes.UnknownLayoutDirective, `Invalid template reference '${line.content}' - expected 'template <Name>' or 'template blueprint <Blueprint> <Name> [version "<range>"]'`, locationOf(line));
-        } else {
-            ({ blueprint, name, version } = reference);
-            if (version !== null && !isValidTemplateVersionRange(version)) {
-                context.error(DiagnosticCodes.InvalidTemplateVersionRange, `The template version range '${version}' is not one Scene understands - use '*', an exact version or a ^, ~, >=, >, <= or < range such as "^1.2"`, locationOf(line));
-            }
-        }
-    }
+    const text = line.content.substring('template'.length).trim();
+    const { name, blueprint, version } = readTemplateReference(context, line, text);
     const slots: ScreenSlotSyntax[] = [];
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
+    for (const child of childrenOf(context, line)) {
         if (!slot.test(child.content)) {
             context.error(DiagnosticCodes.InvalidScreenLayoutSlot, `Expected a slot name in template '${name}', got '${child.content}'`, locationOf(child));
             context.skipBlock(child.indent);
@@ -366,7 +388,22 @@ function parseTemplateReference(context: ParserContext, line: SourceLine, screen
         }
         slots.push({ kind: 'ScreenSlotSyntax', name: child.content, directives: parseDirectives(context, child, screenBody), location: locationOf(child) });
     }
-    return { kind: 'ScreenTemplateReferenceSyntax', name, slots, ...(blueprint === null ? {} : { blueprint }), ...(version === null ? {} : { version }), location: locationOf(line) };
+    return { kind: 'ScreenTemplateReferenceSyntax', name, slots, ...optionalField('blueprint', blueprint ?? undefined), ...optionalField('version', version ?? undefined), location: locationOf(line) };
+}
+
+function readTemplateReference(context: ParserContext, line: SourceLine, name: string) {
+    const plainReference = { name, blueprint: null, version: null };
+    if (!startsBlueprintReference(name)) return plainReference;
+    const reference = parseBlueprintReference(name);
+    if (reference === undefined) {
+        context.error(DiagnosticCodes.UnknownLayoutDirective, `Invalid template reference '${line.content}' - expected 'template <Name>' or 'template blueprint <Blueprint> <Name> [version "<range>"]'`, locationOf(line));
+        return plainReference;
+    }
+    const { version } = reference;
+    if (version !== null && !isValidTemplateVersionRange(version)) {
+        context.error(DiagnosticCodes.InvalidTemplateVersionRange, `The template version range '${version}' is not one Scene understands - use '*', an exact version or a ^, ~, >=, >, <= or < range such as "^1.2"`, locationOf(line));
+    }
+    return reference;
 }
 
 function parseSection(context: ParserContext, line: SourceLine, screenBody: boolean): ScreenSectionSyntax {
@@ -399,45 +436,63 @@ function parseTitle(context: ParserContext, line: SourceLine, screenBody: boolea
     return { ...syntax, binding: parseFromClause(context, clause, location) };
 }
 
+interface TableBody {
+    columns: ScreenColumnSyntax[];
+    rowClick: ScreenNavigateSyntax | null;
+    search?: ScreenTableSearchSyntax;
+    behaviors: BehaviorSyntax[];
+    usedBehaviors: UsesBehaviorSyntax[];
+}
+
 function parseTable(context: ParserContext, line: SourceLine): ScreenTableSyntax {
     const target = line.content.substring('table'.length).trim();
-    const columns: ScreenColumnSyntax[] = [];
-    const behaviors: BehaviorSyntax[] = [];
-    const usedBehaviors: UsesBehaviorSyntax[] = [];
-    let click: ScreenNavigateSyntax | null = null;
-    let search: ScreenTableSearchSyntax | undefined;
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        if (firstWord(child.content) === 'search') {
-            const binding = tableSearch.exec(child.content);
-            if (search !== undefined) {
-                context.error(DiagnosticCodes.DuplicateTableSearch, "A table declares at most one 'search' binding", locationOf(child));
-            } else if (binding === null) {
-                context.error(DiagnosticCodes.UnknownTableDirective, 'Expected \'search sets <Query>.<filter> [label "<text>" or $strings.<key>]\'', locationOf(child));
-            } else {
-                const labelled = binding[3] !== undefined || binding[4] !== undefined;
-                search = { kind: 'ScreenTableSearchSyntax', query: binding[1], parameter: binding[2], label: labelled ? operandText(binding, 3) : null, location: locationOf(child) };
-            }
-            continue;
-        }
-        const columnMatch = column.exec(child.content);
-        const clickMatch = rowClick.exec(child.content);
-        if (columnMatch !== null) {
-            const labelled = columnMatch[2] !== undefined || columnMatch[3] !== undefined;
-            columns.push({ kind: 'ScreenColumnSyntax', property: columnMatch[1], label: labelled ? operandText(columnMatch, 2) : null, location: locationOf(child) });
-        } else if (clickMatch !== null) {
-            click = parseNavigate(context, clickMatch[1], child) ?? null;
-        } else if (firstWord(child.content) === 'on') {
-            const parsed = parseInlineBehavior(context, child);
-            if (parsed !== null) behaviors.push(parsed.behavior);
-        } else if (isInteraction(child)) {
-            const uses = parseUsesBehavior(context, child);
-            if (uses !== null) usedBehaviors.push(uses);
-        } else {
-            context.error(DiagnosticCodes.UnknownTableDirective, `Unexpected '${child.content}' in table - expected 'search sets ...', 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'`, locationOf(child));
-        }
+    const body: TableBody = { columns: [], rowClick: null, behaviors: [], usedBehaviors: [] };
+    for (const child of childrenOf(context, line)) parseTableChild(context, child, body);
+    return {
+        kind: 'ScreenTableSyntax', target, columns: body.columns, rowClick: body.rowClick, ...optionalField('search', body.search),
+        ...interactionAttachments(body.behaviors, body.usedBehaviors), location: locationOf(line),
+    };
+}
+
+function parseTableChild(context: ParserContext, line: SourceLine, body: TableBody): void {
+    const keyword = firstWord(line.content);
+    if (keyword === 'search') {
+        body.search = parseTableSearch(context, line, body.search);
+        return;
     }
-    return { kind: 'ScreenTableSyntax', target, columns, rowClick: click, ...(search === undefined ? {} : { search }), ...interactionAttachments(behaviors, usedBehaviors), location: locationOf(line) };
+    const parsedColumn = column.exec(line.content);
+    if (parsedColumn !== null) {
+        body.columns.push({ kind: 'ScreenColumnSyntax', property: parsedColumn[1], label: operandText(parsedColumn, 2) ?? null, location: locationOf(line) });
+        return;
+    }
+    const click = rowClick.exec(line.content);
+    if (click !== null) body.rowClick = parseNavigate(context, click[1], line) ?? null;
+    else if (keyword === 'on') addTableBehavior(context, line, body);
+    else if (keyword === 'uses') addUsedBehavior(context, line, body.usedBehaviors);
+    else context.error(DiagnosticCodes.UnknownTableDirective, `Unexpected '${line.content}' in table - expected 'search sets ...', 'column ...', 'on row-click navigate to ...', 'on <trigger>' or 'uses <Behavior>'`, locationOf(line));
+}
+
+function parseTableSearch(context: ParserContext, line: SourceLine, existing: ScreenTableSearchSyntax | undefined): ScreenTableSearchSyntax | undefined {
+    if (existing !== undefined) {
+        context.error(DiagnosticCodes.DuplicateTableSearch, "A table declares at most one 'search' binding", locationOf(line));
+        return existing;
+    }
+    const binding = tableSearch.exec(line.content);
+    if (binding === null) {
+        context.error(DiagnosticCodes.UnknownTableDirective, 'Expected \'search sets <Query>.<filter> [label "<text>" or $strings.<key>]\'', locationOf(line));
+        return undefined;
+    }
+    return { kind: 'ScreenTableSearchSyntax', query: binding[1], parameter: binding[2], label: operandText(binding, 3) ?? null, location: locationOf(line) };
+}
+
+function addTableBehavior(context: ParserContext, line: SourceLine, body: TableBody): void {
+    const parsed = parseInlineBehavior(context, line);
+    if (parsed !== null) body.behaviors.push(parsed.behavior);
+}
+
+function addUsedBehavior(context: ParserContext, line: SourceLine, behaviors: UsesBehaviorSyntax[]): void {
+    const uses = parseUsesBehavior(context, line);
+    if (uses !== null) behaviors.push(uses);
 }
 
 function parseSummary(context: ParserContext, line: SourceLine): ScreenSummarySyntax {
@@ -459,6 +514,33 @@ function parseSummary(context: ParserContext, line: SourceLine): ScreenSummarySy
 const componentsWithInteractions = new WeakSet<ScreenComponentSyntax>();
 export const hasComponentInteractions = (component: ScreenComponentSyntax): boolean => componentsWithInteractions.has(component);
 
+interface ComponentBody {
+    context: ScreenComponentSyntax['context'];
+    stableId: string | null;
+    icon: string | null;
+    properties: ComponentPropertySyntax[];
+    exposes: ComponentExposedValueSyntax[];
+    presentation: PresentationValueSyntax[];
+    slots: ComponentSlotSyntax[];
+    signalUses: ComponentSignalUse[];
+    behaviors: BehaviorSyntax[];
+    usedBehaviors: UsesBehaviorSyntax[];
+    acceptsSignals: boolean;
+}
+
+const componentChildParsers = new Map<string, (context: ParserContext, line: SourceLine, body: ComponentBody) => void>([
+    ['context', (context, line, body) => { body.context = parseUiContext(context, line); }],
+    ['id', (context, line, body) => { body.stableId = parseStableId(context, line); }],
+    ['property', (context, line, body) => parseComponentProperty(context, line, body.properties)],
+    ['icon', (_context, line, body) => { body.icon = line.content.substring('icon'.length).trim(); }],
+    ['presentation', (context, line, body) => parsePresentationValue(context, line, body.presentation)],
+    ['exposes', (context, line, body) => parseExposedValue(context, line, body.exposes)],
+    ['slot', (context, line, body) => addComponentSlot(context, line, body, line.content.substring('slot'.length).trim())],
+    ['outlet', parseRemovedComponentOutlet],
+    ['on', addComponentBehavior],
+    ['uses', (context, line, body) => addUsedBehavior(context, line, body.usedBehaviors)],
+]);
+
 function parseComponent(context: ParserContext, line: SourceLine): ScreenComponentSyntax | undefined {
     const match = component.exec(line.content);
     if (match === null) {
@@ -466,76 +548,50 @@ function parseComponent(context: ParserContext, line: SourceLine): ScreenCompone
         context.skipBlock(line.indent);
         return undefined;
     }
-
-    let dataContext = null;
-    let componentStableId = null;
-    let icon = null;
-    const properties: ComponentPropertySyntax[] = [];
-    const exposedValues: ComponentExposedValueSyntax[] = [];
-    const presentationValues: PresentationValueSyntax[] = [];
-    const slots: ComponentSlotSyntax[] = [];
-    const signalUses: ComponentSignalUse[] = [];
-    let hasInteractions = false;
-    const behaviors: BehaviorSyntax[] = [];
-    const usedBehaviors: UsesBehaviorSyntax[] = [];
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        switch (firstWord(child.content)) {
-            case 'context':
-                dataContext = parseUiContext(context, child);
-                break;
-            case 'id':
-                componentStableId = parseStableId(context, child);
-                break;
-            case 'property':
-                parseComponentProperty(context, child, properties);
-                break;
-            case 'icon':
-                icon = child.content.substring('icon'.length).trim();
-                break;
-            case 'presentation':
-                parsePresentationValue(context, child, presentationValues);
-                break;
-            case 'exposes':
-                parseExposedValue(context, child, exposedValues);
-                break;
-            case 'slot':
-                slots.push({ kind: 'ComponentSlotSyntax', name: child.content.substring('slot'.length).trim(), directives: parseDirectives(context, child), location: locationOf(child) });
-                break;
-            case 'outlet': {
-                const renamed = child.content.substring('outlet'.length).trim();
-                context.error(DiagnosticCodes.RemovedComponentOutlet, renamedForSlotsAndOutlets(`'outlet ${renamed}' in a component`, `slot ${renamed}`), locationOf(child));
-                slots.push({ kind: 'ComponentSlotSyntax', name: renamed, directives: parseDirectives(context, child), location: locationOf(child) });
-                break;
-            }
-            case 'on': {
-                const parsed = parseInlineBehavior(context, child, match[1].split('.').length === 2);
-                if (parsed !== null) {
-                    hasInteractions = true;
-                    signalUses.push(signalUseOf(parsed.lines));
-                    behaviors.push(parsed.behavior);
-                }
-                break;
-            }
-            case 'uses': {
-                const uses = parseUsesBehavior(context, child);
-                if (uses !== null) {
-                    hasInteractions = true;
-                    usedBehaviors.push(uses);
-                }
-                break;
-            }
-            default:
-                context.error(DiagnosticCodes.UnknownScreenDirective, `Unexpected '${child.content}' in component - expected context, id, property, icon, presentation, exposes, slot, on or uses`, locationOf(child));
-                context.skipBlock(child.indent);
-                break;
-        }
-    }
-
-    const placed: ScreenComponentSyntax = { kind: 'ScreenComponentSyntax', component: match[1], name: match[2], stableId: componentStableId, context: dataContext, properties, exposes: exposedValues, presentation: presentationValues, icon, slots, ...interactionAttachments(behaviors, usedBehaviors), location: locationOf(line) };
-    if (signalUses.length > 0) componentSignalUses.set(placed, signalUses);
-    if (hasInteractions) componentsWithInteractions.add(placed);
+    const body: ComponentBody = {
+        context: null, stableId: null, icon: null, properties: [], exposes: [], presentation: [], slots: [],
+        signalUses: [], behaviors: [], usedBehaviors: [], acceptsSignals: match[1].split('.').length === 2,
+    };
+    for (const child of childrenOf(context, line)) parseComponentChild(context, child, body);
+    const placed: ScreenComponentSyntax = {
+        kind: 'ScreenComponentSyntax', component: match[1], name: match[2], stableId: body.stableId, context: body.context,
+        properties: body.properties, exposes: body.exposes, presentation: body.presentation, icon: body.icon, slots: body.slots,
+        ...interactionAttachments(body.behaviors, body.usedBehaviors), location: locationOf(line),
+    };
+    if (body.signalUses.length > 0) componentSignalUses.set(placed, body.signalUses);
+    if (hasInteractions(body)) componentsWithInteractions.add(placed);
     return placed;
+}
+
+function hasInteractions(body: ComponentBody): boolean {
+    return body.behaviors.length > 0 || body.usedBehaviors.length > 0;
+}
+
+function parseComponentChild(context: ParserContext, line: SourceLine, body: ComponentBody): void {
+    const read = componentChildParsers.get(firstWord(line.content));
+    if (read !== undefined) {
+        read(context, line, body);
+        return;
+    }
+    context.error(DiagnosticCodes.UnknownScreenDirective, `Unexpected '${line.content}' in component - expected context, id, property, icon, presentation, exposes, slot, on or uses`, locationOf(line));
+    context.skipBlock(line.indent);
+}
+
+function addComponentSlot(context: ParserContext, line: SourceLine, body: ComponentBody, name: string): void {
+    body.slots.push({ kind: 'ComponentSlotSyntax', name, directives: parseDirectives(context, line), location: locationOf(line) });
+}
+
+function parseRemovedComponentOutlet(context: ParserContext, line: SourceLine, body: ComponentBody): void {
+    const renamed = line.content.substring('outlet'.length).trim();
+    context.error(DiagnosticCodes.RemovedComponentOutlet, renamedForSlotsAndOutlets(`'outlet ${renamed}' in a component`, `slot ${renamed}`), locationOf(line));
+    addComponentSlot(context, line, body, renamed);
+}
+
+function addComponentBehavior(context: ParserContext, line: SourceLine, body: ComponentBody): void {
+    const parsed = parseInlineBehavior(context, line, body.acceptsSignals);
+    if (parsed === null) return;
+    body.signalUses.push(signalUseOf(parsed.lines));
+    body.behaviors.push(parsed.behavior);
 }
 
 // The trigger an 'on' line names and the 'signal.<value>' reads of the actions below it.
@@ -622,6 +678,177 @@ export function parseToolbar(context: ParserContext, line: SourceLine): ScreenTo
 const toolbarButtonExpected = 'button <id> title "<text>" [slice <Module>.<Feature>.<Slice>] [emphasis primary|secondary|quiet] [icon <name>] [runs close|submit|refresh] [for item|for screen] [opens dialog|drawer|in slot <name>]';
 const builtInRuns = new Set(['close', 'submit', 'refresh']);
 
+type ButtonOpening = { kind: HookOpening; slot?: string };
+
+interface ButtonParts {
+    title?: string;
+    slice?: string;
+    emphasis?: ToolbarEmphasis;
+    icon?: string;
+    runs?: string;
+    for?: ScreenActionSubjectKind;
+    opens?: ButtonOpening;
+}
+
+interface ButtonOperand {
+    form: 'quoted' | 'localized' | 'bare' | 'slot';
+    value: string;
+}
+
+interface ButtonPart<Key extends keyof ButtonParts = keyof ButtonParts> extends ButtonOperand {
+    key: Key;
+    end: number;
+}
+
+interface ButtonState {
+    id: string;
+    parts: ButtonParts;
+    authorize: AuthorizeSyntax | null;
+    confirm?: string;
+    enabledWhen?: ConditionSyntax | null;
+    position?: OutletPositionSyntax;
+}
+
+const toolbarEmphases = new Map<string, ToolbarEmphasis>([['primary', 'Primary'], ['secondary', 'Secondary'], ['quiet', 'Quiet']]);
+const toolbarSubjects = new Map<string, ScreenActionSubjectKind>([['item', 'Item'], ['screen', 'Screen']]);
+const toolbarOpenings = new Map<string, HookOpening>([['dialog', 'Dialog'], ['drawer', 'Drawer']]);
+
+function bareValue<T>(part: ButtonOperand, values: ReadonlyMap<string, T>): T | undefined {
+    return part.form === 'bare' ? values.get(part.value) : undefined;
+}
+
+function parseButtonOpening(part: ButtonOperand): ButtonOpening | undefined {
+    if (part.form === 'slot') return { kind: 'Slot', slot: part.value };
+    const kind = bareValue(part, toolbarOpenings);
+    return kind === undefined ? undefined : { kind };
+}
+
+type ButtonPartRule<T> = (part: ButtonOperand) => { value: T } | { invalid: string; expected: string };
+
+function validateButtonPart<T>(read: (part: ButtonOperand) => T | undefined, invalid: (value: string) => string, expected: string): ButtonPartRule<T> {
+    return part => {
+        const value = read(part);
+        return value === undefined ? { invalid: invalid(part.value), expected } : { value };
+    };
+}
+
+const buttonPartRules: { [Key in keyof ButtonParts]-?: ButtonPartRule<NonNullable<ButtonParts[Key]>> } = {
+    title: validateButtonPart(part => part.form === 'bare' ? undefined : part.value,
+        value => `title '${value}'`, 'expected a quoted string or a $strings.<key> token'),
+    slice: validateButtonPart(part => part.form === 'bare' && toolbarSlicePath.test(part.value) ? part.value : undefined,
+        value => `slice '${value}'`, 'expected <Module>.<Feature>.<Slice>'),
+    emphasis: validateButtonPart(part => bareValue(part, toolbarEmphases), value => `emphasis '${value}'`, 'expected primary, secondary or quiet'),
+    icon: part => ({ value: part.value }),
+    runs: validateButtonPart(part => part.form === 'bare' && builtInRuns.has(part.value) ? part.value : undefined,
+        value => `runs '${value}'`, "a button runs one of the built-ins 'close', 'submit' or 'refresh'"),
+    for: validateButtonPart(part => bareValue(part, toolbarSubjects), value => `'for ${value}'`, "a button acts 'for item' or 'for screen'"),
+    opens: validateButtonPart(parseButtonOpening, value => `'opens ${value}'`, 'a button opens dialog, drawer or in slot <name>'),
+};
+
+// The longer 'opens in slot' form takes precedence over the ordinary 'opens' part.
+function nextButtonPart(text: string, offset: number): ButtonPart | undefined {
+    toolbarOpensSlot.lastIndex = offset;
+    const slotMatch = toolbarOpensSlot.exec(text);
+    if (slotMatch !== null) return { key: 'opens', form: 'slot', value: slotMatch[1], end: toolbarOpensSlot.lastIndex };
+    toolbarButtonPart.lastIndex = offset;
+    const match = toolbarButtonPart.exec(text);
+    if (match === null) return undefined;
+    const key = match[1] as keyof ButtonParts;
+    return { key, ...buttonOperand(match), end: toolbarButtonPart.lastIndex };
+}
+
+function buttonOperand(match: RegExpExecArray): ButtonOperand {
+    if (match[2] !== undefined) return { form: 'quoted', value: unescapeString(match[2]) };
+    if (match[3] !== undefined) return { form: 'localized', value: match[3] };
+    return { form: 'bare', value: match[4] };
+}
+
+function readButtonPart<Key extends keyof ButtonParts>(context: ParserContext, line: SourceLine, { id, parts }: ButtonState, part: ButtonPart<Key>): boolean {
+    const { key } = part;
+    if (parts[key] !== undefined) {
+        context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' states '${key}' more than once`, locationOf(line));
+        return true;
+    }
+    const result = buttonPartRules[key](part);
+    if ('invalid' in result) {
+        context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid ${result.invalid} on toolbar button '${id}' - ${result.expected}`, locationOf(line));
+        return false;
+    }
+    parts[key] = result.value as ButtonParts[Key];
+    return true;
+}
+
+function parseButtonParts(context: ParserContext, line: SourceLine, button: ButtonState, text: string): void {
+    let valid = true;
+    for (let offset = 0; offset < text.length;) {
+        const part = nextButtonPart(text, offset);
+        if (part === undefined) {
+            context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid toolbar button '${line.content}' - unexpected '${text.substring(offset).trim()}'; expected ${toolbarButtonExpected}`, locationOf(line));
+            return;
+        }
+        offset = part.end;
+        if (!readButtonPart(context, line, button, part)) valid = false;
+    }
+    const { id, parts } = button;
+    if (valid && parts.title === undefined) {
+        context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' has no title - expected 'button ${id} title "<text>"'`, locationOf(line));
+    }
+}
+
+function parseButtonRuns(context: ParserContext, line: SourceLine, { id, parts }: ButtonState): void {
+    if (parts.runs !== undefined) {
+        context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' runs the built-in '${parts.runs}' and its slice - a button runs one or the other`, locationOf(line));
+        return;
+    }
+    if (parts.opens !== undefined) {
+        const stated = parts.opens.kind === 'Runs' ? "states 'runs' more than once" : 'both runs and opens - a button that runs its slice opens nothing';
+        context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' ${stated}`, locationOf(line));
+        return;
+    }
+    parts.opens = { kind: 'Runs' };
+}
+
+function addButtonPosition(context: ParserContext, line: SourceLine, button: ButtonState): boolean {
+    const position = parseOutletPosition(line);
+    if (position === undefined) return false;
+    if (button.position !== undefined) reportRepeatedPosition(context, line, button.id);
+    button.position ??= position;
+    return true;
+}
+
+function parseToolbarCondition(context: ParserContext, line: SourceLine, existing: ConditionSyntax | null | undefined): ConditionSyntax | null | undefined {
+    if (existing !== undefined) return undefined;
+    const match = enabledWhenPattern.exec(line.content);
+    return match === null ? undefined : parseEnabledWhen(context, line, match[1]);
+}
+
+function readButtonConfirm(line: SourceLine, button: ButtonState): boolean {
+    if (button.confirm !== undefined) return false;
+    const match = confirmPattern.exec(line.content);
+    if (match === null) return false;
+    button.confirm = operandText(match, 1);
+    return true;
+}
+
+function parseButtonChild(context: ParserContext, child: SourceLine, button: ButtonState): void {
+    if (firstWord(child.content) === 'authorize' && button.authorize === null) {
+        button.authorize = parseAuthorize(context, child);
+        return;
+    }
+    if (child.content === 'runs') {
+        parseButtonRuns(context, child, button);
+        return;
+    }
+    const enabledWhen = parseToolbarCondition(context, child, button.enabledWhen);
+    if (enabledWhen !== undefined) {
+        button.enabledWhen = enabledWhen;
+        return;
+    }
+    if (readButtonConfirm(child, button)) return;
+    context.error(DiagnosticCodes.InvalidToolbarButton, `Unexpected '${child.content}' under toolbar button '${button.id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line and nothing else`, locationOf(child));
+    context.skipBlock(child.indent);
+}
+
 // A button is one line; the C# compiler checks what it names (PLAY0761-PLAY0765), this one reads its grammar.
 export function parseToolbarButton(context: ParserContext, line: SourceLine, allowPosition = false): ToolbarButtonSyntax | undefined {
     const head = toolbarButton.exec(line.content);
@@ -630,140 +857,32 @@ export function parseToolbarButton(context: ParserContext, line: SourceLine, all
         context.skipBlock(line.indent);
         return undefined;
     }
-    const id = head[1] !== undefined ? unescapeString(head[1]) : head[2];
-    const rest = head[3] ?? '';
-    let buttonTitle: string | undefined;
-    let slice: string | undefined;
-    let icon: string | undefined;
-    let emphasis: ToolbarEmphasis | undefined;
-    let runs: string | undefined;
-    let subject: ScreenActionSubjectKind | undefined;
-    let opens: HookOpening | undefined;
-    let opensSlot: string | undefined;
-    let valid = true;
-    let position = 0;
-    while (position < rest.length) {
-        toolbarOpensSlot.lastIndex = position;
-        const slotMatch = toolbarOpensSlot.exec(rest);
-        if (slotMatch !== null) {
-            position = slotMatch.index + slotMatch[0].length;
-            if (opens !== undefined) {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' states 'opens' more than once`, locationOf(line));
-                continue;
-            }
-            opens = 'Slot';
-            opensSlot = slotMatch[1];
-            continue;
-        }
-        toolbarButtonPart.lastIndex = position;
-        const part = toolbarButtonPart.exec(rest);
-        if (part === null) {
-            context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid toolbar button '${line.content}' - unexpected '${rest.substring(position).trim()}'; expected ${toolbarButtonExpected}`, locationOf(line));
-            valid = false;
-            break;
-        }
-        position = part.index + part[0].length;
-        const key = part[1];
-        const quoted = part[2] !== undefined;
-        const localized = part[3] !== undefined;
-        const value = quoted ? unescapeString(part[2]) : localized ? part[3] : part[4];
-        const repeated = key === 'title' ? buttonTitle !== undefined : key === 'slice' ? slice !== undefined : key === 'icon' ? icon !== undefined : key === 'runs' ? runs !== undefined
-            : key === 'for' ? subject !== undefined : key === 'opens' ? opens !== undefined : emphasis !== undefined;
-        if (repeated) {
-            context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' states '${key}' more than once`, locationOf(line));
-            continue;
-        }
-        if (key === 'title') {
-            if (quoted || localized) buttonTitle = value;
-            else {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid title '${value}' on toolbar button '${id}' - expected a quoted string or a $strings.<key> token`, locationOf(line));
-                valid = false;
-            }
-        } else if (key === 'slice') {
-            if (!quoted && !localized && toolbarSlicePath.test(value)) slice = value;
-            else {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid slice '${value}' on toolbar button '${id}' - expected <Module>.<Feature>.<Slice>`, locationOf(line));
-                valid = false;
-            }
-        } else if (key === 'emphasis') {
-            if (!quoted && !localized && ['primary', 'secondary', 'quiet'].includes(value)) emphasis = value === 'primary' ? 'Primary' : value === 'secondary' ? 'Secondary' : 'Quiet';
-            else {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid emphasis '${value}' on toolbar button '${id}' - expected primary, secondary or quiet`, locationOf(line));
-                valid = false;
-            }
-        } else if (key === 'runs') {
-            if (!quoted && !localized && builtInRuns.has(value)) runs = value;
-            else {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid runs '${value}' on toolbar button '${id}' - a button runs one of the built-ins 'close', 'submit' or 'refresh'`, locationOf(line));
-                valid = false;
-            }
-        } else if (key === 'for') {
-            if (!quoted && !localized && (value === 'item' || value === 'screen')) subject = value === 'item' ? 'Item' : 'Screen';
-            else {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid 'for ${value}' on toolbar button '${id}' - a button acts 'for item' or 'for screen'`, locationOf(line));
-                valid = false;
-            }
-        } else if (key === 'opens') {
-            if (!quoted && !localized && (value === 'dialog' || value === 'drawer')) opens = value === 'dialog' ? 'Dialog' : 'Drawer';
-            else {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Invalid 'opens ${value}' on toolbar button '${id}' - a button opens dialog, drawer or in slot <name>`, locationOf(line));
-                valid = false;
-            }
-        } else {
-            icon = value;
-        }
+    const button: ButtonState = { id: operandText(head, 1), parts: {}, authorize: null };
+    parseButtonParts(context, line, button, head[3] ?? '');
+    for (const child of childrenOf(context, line)) {
+        if (allowPosition && addButtonPosition(context, child, button)) continue;
+        parseButtonChild(context, child, button);
     }
-    if (buttonTitle === undefined && valid) {
-        context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' has no title - expected 'button ${id} title "<text>"'`, locationOf(line));
-    }
-    let authorize: AuthorizeSyntax | null = null;
-    let buttonConfirm: string | undefined;
-    let enabledWhen: ConditionSyntax | null | undefined;
-    let placement: OutletPositionSyntax | undefined;
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        const position = allowPosition ? parseOutletPosition(child) : undefined;
-        if (position !== undefined) {
-            if (placement !== undefined) reportRepeatedPosition(context, child, id);
-            placement ??= position;
-            continue;
-        }
-        if (firstWord(child.content) === 'authorize' && authorize === null) {
-            authorize = parseAuthorize(context, child);
-            continue;
-        }
-        if (child.content === 'runs') {
-            if (runs !== undefined) {
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' runs the built-in '${runs}' and its slice - a button runs one or the other`, locationOf(child));
-            } else if (opens !== undefined) {
-                const stated = opens === 'Runs' ? "states 'runs' more than once" : 'both runs and opens - a button that runs its slice opens nothing';
-                context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' ${stated}`, locationOf(child));
-            } else {
-                opens = 'Runs';
-            }
-            continue;
-        }
-        const enabledMatch = enabledWhen === undefined ? enabledWhenPattern.exec(child.content) : null;
-        if (enabledMatch !== null) {
-            enabledWhen = parseEnabledWhen(context, child, enabledMatch[1]);
-            continue;
-        }
-        const confirmMatch = buttonConfirm === undefined ? confirmPattern.exec(child.content) : null;
-        if (confirmMatch !== null) {
-            buttonConfirm = operandText(confirmMatch, 1);
-            continue;
-        }
-        context.error(DiagnosticCodes.InvalidToolbarButton, `Unexpected '${child.content}' under toolbar button '${id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line and nothing else`, locationOf(child));
-        context.skipBlock(child.indent);
-    }
+    const { id, parts } = button;
     return {
-        kind: 'ToolbarButtonSyntax', id, title: buttonTitle ?? '',
-        ...(slice !== undefined ? { slice } : {}), ...(emphasis !== undefined ? { emphasis } : {}), ...(icon !== undefined ? { icon } : {}), ...(authorize !== null ? { authorize } : {}), ...(buttonConfirm !== undefined ? { confirm: buttonConfirm } : {}),
-        ...(runs !== undefined ? { runs } : {}), ...(subject !== undefined ? { subject } : {}), ...(opens !== undefined ? { opens } : {}),
-        ...(opensSlot !== undefined ? { opensSlot } : {}), ...(enabledWhen !== undefined && enabledWhen !== null ? { enabledWhen } : {}),
-        ...(placement !== undefined ? { position: placement } : {}),
-        location: locationOf(line),
+        kind: 'ToolbarButtonSyntax', id, title: parts.title ?? '',
+        ...optionalField('slice', parts.slice), ...optionalField('emphasis', parts.emphasis), ...optionalField('icon', parts.icon),
+        ...optionalField('authorize', button.authorize ?? undefined), ...optionalField('confirm', button.confirm),
+        ...optionalField('runs', parts.runs), ...optionalField('subject', parts.for), ...optionalField('opens', parts.opens?.kind),
+        ...optionalField('opensSlot', parts.opens?.slot), ...optionalField('enabledWhen', button.enabledWhen ?? undefined),
+        ...optionalField('position', button.position), location: locationOf(line),
     };
+}
+
+const toolbarItemKinds: Record<string, ToolbarItemKind> = { action: 'Action', navigate: 'Navigate', dialog: 'Dialog' };
+
+interface ToolbarItemBody {
+    label: string | null;
+    icon: string | null;
+    confirm?: string;
+    enabledWhen?: ConditionSyntax | null;
+    parameters: ScreenNavigationParameterSyntax[];
+    presentation: PresentationValueSyntax[];
 }
 
 function parseToolbarItem(context: ParserContext, line: SourceLine): ToolbarItemSyntax | undefined {
@@ -774,42 +893,44 @@ function parseToolbarItem(context: ParserContext, line: SourceLine): ToolbarItem
         context.skipBlock(line.indent);
         return undefined;
     }
-    let itemLabel: string | null = parsed.label ?? null;
-    let icon = null;
-    let itemConfirm: string | undefined;
-    let itemEnabledWhen: ConditionSyntax | null | undefined;
-    const parameters: ScreenNavigationParameterSyntax[] = [];
-    const presentationValues: PresentationValueSyntax[] = [];
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        const labelMatch = label.exec(child.content);
-        if (labelMatch !== null) {
-            itemLabel = operandText(labelMatch, 1);
-            continue;
-        }
-        const confirmMatch = confirmPattern.exec(child.content);
-        if (confirmMatch !== null) {
-            itemConfirm = operandText(confirmMatch, 1);
-            continue;
-        }
-        const enabledMatch = itemEnabledWhen === undefined ? enabledWhenPattern.exec(child.content) : null;
-        if (enabledMatch !== null) {
-            itemEnabledWhen = parseEnabledWhen(context, child, enabledMatch[1]);
-            continue;
-        }
-        const parameterMatch = parameter.exec(child.content);
-        if (parameterMatch !== null) {
-            parameters.push({ kind: 'ScreenNavigationParameterSyntax', name: parameterMatch[1], binding: parseFromClauseOn(context, parameterMatch[2], child), location: locationOf(child) });
-            continue;
-        }
-        if (firstWord(child.content) === 'icon') {
-            icon = child.content.substring('icon'.length).trim();
-            continue;
-        }
-        parsePresentationValue(context, child, presentationValues);
+    const body: ToolbarItemBody = { label: parsed.label ?? null, icon: null, parameters: [], presentation: [] };
+    for (const child of childrenOf(context, line)) parseToolbarItemChild(context, child, body);
+    return {
+        kind: 'ToolbarItemSyntax', name: match[1], syntaxKind: toolbarItemKinds[match[2]], target: match[3], label: body.label, icon: body.icon,
+        ...optionalField('subject', parsed.subject), ...optionalField('confirm', body.confirm), parameters: body.parameters, presentation: body.presentation,
+        ...optionalField('enabledWhen', body.enabledWhen ?? undefined), location: locationOf(line),
+    };
+}
+
+function parseToolbarItemChild(context: ParserContext, line: SourceLine, body: ToolbarItemBody): void {
+    const labelMatch = label.exec(line.content);
+    if (labelMatch !== null) {
+        body.label = operandText(labelMatch, 1);
+        return;
     }
-    const syntaxKind: ToolbarItemKind = match[2] === 'navigate' ? 'Navigate' : match[2] === 'dialog' ? 'Dialog' : 'Action';
-    return { kind: 'ToolbarItemSyntax', name: match[1], syntaxKind, target: match[3], label: itemLabel, icon, ...(parsed.subject === undefined ? {} : { subject: parsed.subject }), ...(itemConfirm !== undefined ? { confirm: itemConfirm } : {}), parameters, presentation: presentationValues, ...(itemEnabledWhen !== undefined && itemEnabledWhen !== null ? { enabledWhen: itemEnabledWhen } : {}), location: locationOf(line) };
+    const confirmMatch = confirmPattern.exec(line.content);
+    if (confirmMatch !== null) {
+        body.confirm = operandText(confirmMatch, 1);
+        return;
+    }
+    const enabledWhen = parseToolbarCondition(context, line, body.enabledWhen);
+    if (enabledWhen !== undefined) {
+        body.enabledWhen = enabledWhen;
+        return;
+    }
+    if (readNavigationParameter(context, line, body.parameters)) return;
+    if (firstWord(line.content) === 'icon') {
+        body.icon = line.content.substring('icon'.length).trim();
+        return;
+    }
+    parsePresentationValue(context, line, body.presentation);
+}
+
+function readNavigationParameter(context: ParserContext, line: SourceLine, parameters: ScreenNavigationParameterSyntax[]): boolean {
+    const match = parameter.exec(line.content);
+    if (match === null) return false;
+    parameters.push({ kind: 'ScreenNavigationParameterSyntax', name: match[1], binding: parseFromClauseOn(context, match[2], line), location: locationOf(line) });
+    return true;
 }
 
 function parseUiBindingValue(context: ParserContext, text: string, line: SourceLine) {
