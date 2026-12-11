@@ -37,7 +37,8 @@ public class when_printing_repeated_construct_authorization : given.a_printer
     [Fact] void should_print_and_reparse_the_combined_gates() => SyntaxJson.StructurallyEqual(_roundtrip.Original!.Value!, _roundtrip.Reparsed.Value!).ShouldBeTrue();
     [Fact] void should_print_stably() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);
     [Fact] void should_print_both_requirements() => _roundtrip.Printed.ShouldContain("authorize Staff and Finance");
-    [Fact] void should_round_trip_through_syntax_json()
+    [Fact]
+    void should_round_trip_through_syntax_json()
     {
         var application = _roundtrip.Original!.Value!;
         SyntaxJson.StructurallyEqual(application, SyntaxJson.Deserialize(SyntaxJson.Serialize(application))).ShouldBeTrue();

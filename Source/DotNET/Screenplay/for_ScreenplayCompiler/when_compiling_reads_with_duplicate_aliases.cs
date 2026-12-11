@@ -24,6 +24,7 @@ public class when_compiling_reads_with_duplicate_aliases : given.a_compiler
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_report_the_duplicate_alias() =>
+    [Fact]
+    void should_report_the_duplicate_alias() =>
         _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.DuplicateReadsAlias).ShouldEqual(1);
 }

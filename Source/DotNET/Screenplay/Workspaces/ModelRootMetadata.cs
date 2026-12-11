@@ -104,7 +104,8 @@ static class ModelRootMetadata
         {
             throw new ModelRootRefused(
                 "PendingOperation: .screenplay/pending.json records an interrupted or uncertain apply. Use workspace-state, then explicitly recover-workspace with its operationId before opening or editing.",
-                "PendingOperation") { McpFailureKind = "PendingOperation" };
+                "PendingOperation")
+            { McpFailureKind = "PendingOperation" };
         }
     }
 

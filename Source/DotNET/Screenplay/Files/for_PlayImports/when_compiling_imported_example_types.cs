@@ -132,7 +132,8 @@ public class when_compiling_imported_example_types : Specification
 
     [Fact] void should_defer_imported_types_in_single_document_validation() => _single.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.UnresolvedSpecificationExampleType).ShouldBeEmpty();
     [Fact] void should_parse_the_importing_document_without_resolution_errors() => _parsed.Diagnostics.ShouldBeEmpty();
-    [Fact] void should_compile_the_assembled_application_without_resolution_errors()
+    [Fact]
+    void should_compile_the_assembled_application_without_resolution_errors()
     {
         _assembled.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         _assembled.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.UnresolvedSpecificationExampleType).ShouldBeEmpty();

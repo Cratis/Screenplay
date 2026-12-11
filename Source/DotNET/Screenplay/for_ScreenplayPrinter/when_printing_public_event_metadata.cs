@@ -51,10 +51,13 @@ public class when_printing_public_event_metadata : given.a_printer
         var slice = feature.Slices.Single();
         var command = slice.Commands.Single();
         var production = command.Produces.Single();
-        var changed = syntax with { Modules = [module with { Features = [feature with { Slices = [slice with
+        var changed = syntax with
+        {
+            Modules = [module with { Features = [feature with { Slices = [slice with
         {
             Commands = [command with { Produces = [production with { InlineEvent = production.InlineEvent! with { Visibility = visibility, Origin = origin } }] }]
-        }] }] }] };
+        }] }] }]
+        };
         Assert.Throws<UnsupportedSyntaxForPrinting>(() => _printer.Print(changed));
     }
 

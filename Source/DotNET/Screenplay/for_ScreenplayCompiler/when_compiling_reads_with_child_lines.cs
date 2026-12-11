@@ -16,7 +16,8 @@ public class when_compiling_reads_with_child_lines : given.a_compiler
                 value String
         """;
 
-    [Fact] void should_reject_and_skip_command_reads_children()
+    [Fact]
+    void should_reject_and_skip_command_reads_children()
     {
         var result = _compiler.Compile(Prefix + "\n" +
             """
@@ -52,7 +53,8 @@ public class when_compiling_reads_with_child_lines : given.a_compiler
         result.Diagnostics.Any(d => d.Code == DiagnosticCodes.ClockTriggerValue).ShouldBeFalse();
     }
 
-    [Fact] void should_skip_children_of_a_bare_reaction_reads_line()
+    [Fact]
+    void should_skip_children_of_a_bare_reaction_reads_line()
     {
         var result = _compiler.Compile(Prefix + "\n" +
             "    slice Automation React\n      reaction React\n        every 15 minutes\n          reads\n            stray String\n          reads Status\n");
@@ -62,7 +64,8 @@ public class when_compiling_reads_with_child_lines : given.a_compiler
         trigger.Data.ShouldBeEmpty();
     }
 
-    [Fact] void should_skip_children_of_an_invalid_reads_line()
+    [Fact]
+    void should_skip_children_of_an_invalid_reads_line()
     {
         var result = _compiler.Compile(Prefix + "\n" +
             """

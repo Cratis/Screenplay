@@ -14,7 +14,8 @@ public class when_ordering_diagnostics : Specification
         new("app.en.strings", "shared = \"{name}\"\nz = \"Last\"\na = \"First\""),
         new("app.de.strings", "shared = \"{who}\"\nz = \"Last\"\na = \"First\"")]);
 
-    [Fact] void should_sort_by_path_then_location_then_code_then_key() =>
+    [Fact]
+    void should_sort_by_path_then_location_then_code_then_key() =>
         _diagnostics.Select(diagnostic => (diagnostic.Location.Path, diagnostic.Location.Line, diagnostic.Code, KeyOf(diagnostic))).SequenceEqual([
             ("app.de.strings", 1, "PLAY1188", "shared"),
             ("app.nb.strings", 1, "PLAY1187", "a"),

@@ -34,7 +34,8 @@ public class and_two_siblings_match_equally_well : given.a_compiler
     [Fact] void should_report_it_as_a_warning() => _result.Diagnostics.Single().Severity.ShouldEqual(DiagnosticSeverity.Warning);
 
     // The message names the candidates, because "ambiguous" without them leaves the reader to go looking.
-    [Fact] void should_name_both_candidates() =>
+    [Fact]
+    void should_name_both_candidates() =>
         _result.Diagnostics.Single().Message.ShouldContain("Invoicing.Preparation.Queue, Invoicing.Preparation.Deviations");
     [Fact] void should_say_how_to_settle_it() => _result.Diagnostics.Single().Message.ShouldContain("qualify it");
 }

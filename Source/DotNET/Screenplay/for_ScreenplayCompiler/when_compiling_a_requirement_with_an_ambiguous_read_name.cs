@@ -27,9 +27,11 @@ public class when_compiling_a_requirement_with_an_ambiguous_read_name : given.a_
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_report_the_ambiguity_with_aliases_in_declaration_order() =>
+    [Fact]
+    void should_report_the_ambiguity_with_aliases_in_declaration_order() =>
         _result.Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownRequirementOperandSource).Message
             .ShouldEqual("Command 'Transfer' requires 'Account.balance', but reads 'Account' more than once; qualify the path with one of its aliases (source, destination).");
-    [Fact] void should_not_report_a_missing_alias() =>
+    [Fact]
+    void should_not_report_a_missing_alias() =>
         _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.MissingReadsAlias).ShouldEqual(0);
 }

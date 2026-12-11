@@ -22,9 +22,11 @@ public class and_a_variant_is_nested_inside_another : given.a_compiler
 
     void Because() => _result = _compiler.CompileProjection(Source);
 
-    [Fact] void should_report_that_variants_do_not_nest() =>
+    [Fact]
+    void should_report_that_variants_do_not_nest() =>
         _result.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.NestedProjectionVariantNotAllowed);
 
-    [Fact] void should_still_parse_the_outer_variant() =>
+    [Fact]
+    void should_still_parse_the_outer_variant() =>
         _result.Value!.Blocks.OfType<ProjectionVariantSyntax>().Single().Name.ShouldEqual("BacklogItem");
 }

@@ -60,6 +60,7 @@ public class when_walking_declarations_that_name_a_file : Specification
 
     [Fact] void should_reach_every_node_the_tree_holds() => _walker.Nodes.Count.ShouldEqual(_expected.Count);
     [Fact] void should_reach_every_file_reference() => _walker.Nodes.OfType<FileReferenceSyntax>().Count().ShouldEqual(8);
-    [Fact] void should_reach_the_one_each_declaration_names() =>
+    [Fact]
+    void should_reach_the_one_each_declaration_names() =>
         _walker.Nodes.OfType<FileReferenceSyntax>().Select(_ => _.Path).Distinct().Count().ShouldEqual(7);
 }

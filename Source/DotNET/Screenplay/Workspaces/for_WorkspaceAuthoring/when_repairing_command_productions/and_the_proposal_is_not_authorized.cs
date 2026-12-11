@@ -88,12 +88,15 @@ public class and_the_proposal_is_not_authorized : given.a_command_production
     {
         Prepare(code);
         Repair = Find(code);
-        Repair = Repair with { Operations = [Repair.Operations.Single() switch
+        Repair = Repair with
+        {
+            Operations = [Repair.Operations.Single() switch
         {
             AddWorkspaceNode add => add with { ExpectedParent = SyntaxJson.Deserialize(SyntaxJson.Serialize(add.ExpectedParent)), Node = SyntaxJson.Deserialize(SyntaxJson.Serialize(add.Node)) },
             ReplaceWorkspaceNode replace => replace with { Expected = SyntaxJson.Deserialize(SyntaxJson.Serialize(replace.Expected)), Node = SyntaxJson.Deserialize(SyntaxJson.Serialize(replace.Node)) },
             _ => Repair.Operations.Single()
-        }] };
+        }]
+        };
         Result = WorkspaceDiagnosticRepairs.ProposeRepair(Workspace, Repair, Request());
         string.Join('\n', Result.Conflicts.Select(conflict => $"{conflict.Kind}: {conflict.Message}")).ShouldEqual(string.Empty);
         Result.Accepted.ShouldBeTrue();

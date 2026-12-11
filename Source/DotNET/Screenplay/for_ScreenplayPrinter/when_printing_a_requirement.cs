@@ -41,16 +41,20 @@ public class when_printing_a_requirement : given.a_printer
     [Fact] void should_compile_without_diagnostics() => _roundtrip.Original!.Diagnostics.ShouldBeEmpty();
     [Fact] void should_reparse_without_diagnostics() => _roundtrip.Reparsed.Diagnostics.ShouldBeEmpty();
     [Fact] void should_print_the_same_text_on_a_second_pass() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);
-    [Fact] void should_print_the_condition() =>
+    [Fact]
+    void should_print_the_condition() =>
         _roundtrip.Printed.ShouldContain(@"require EngagementScope.isStarted == false and EngagementScope.phase == ""Contract""");
-    [Fact] void should_print_the_message_in_the_body() =>
+    [Fact]
+    void should_print_the_message_in_the_body() =>
         _roundtrip.Printed.ShouldContain(@"message ""The month is already started""");
     [Fact] void should_keep_the_message() => Requirement.Message.ShouldEqual("The month is already started");
 
     // The condition is the language's one condition grammar, so it combines the way a policy condition does.
-    [Fact] void should_combine_with_and() =>
+    [Fact]
+    void should_combine_with_and() =>
         ((LogicalConditionSyntax)Requirement.Condition).Operator.ShouldEqual(LogicalOperator.And);
-    [Fact] void should_carry_the_state_operand() =>
+    [Fact]
+    void should_carry_the_state_operand() =>
         ((ComparisonConditionSyntax)((LogicalConditionSyntax)Requirement.Condition).Left).Left
             .ShouldEqual("EngagementScope.isStarted");
 

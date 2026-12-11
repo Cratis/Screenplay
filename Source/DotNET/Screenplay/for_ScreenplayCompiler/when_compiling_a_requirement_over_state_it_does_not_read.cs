@@ -31,11 +31,13 @@ public class when_compiling_a_requirement_over_state_it_does_not_read : given.a_
     [Fact] void should_report_a_warning_per_unresolvable_operand() => _result.Diagnostics.Count().ShouldEqual(2);
 
     // Qualified by a read model the command never declared it reads.
-    [Fact] void should_report_the_unread_source() =>
+    [Fact]
+    void should_report_the_unread_source() =>
         _result.Diagnostics.First().Code.ShouldEqual(DiagnosticCodes.UnknownRequirementOperandSource);
 
     // Unqualified, and not one of the command's own properties either.
-    [Fact] void should_report_the_operand_that_names_nothing() =>
+    [Fact]
+    void should_report_the_operand_that_names_nothing() =>
         _result.Diagnostics.Last().Code.ShouldEqual(DiagnosticCodes.UnknownRequirementOperand);
 
     [Fact] void should_still_parse_both_requirements() => Requirements.Count().ShouldEqual(2);

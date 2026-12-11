@@ -20,7 +20,8 @@ public class when_printing_interleaved_feature_members : given.a_printer
     void Because() => _roundtrip = RoundTrip(Source);
 
     [Fact] void should_parse_without_diagnostics() => _roundtrip.Original!.Diagnostics.ShouldBeEmpty();
-    [Fact] void should_preserve_slice_and_nested_feature_order() =>
+    [Fact]
+    void should_preserve_slice_and_nested_feature_order() =>
         (_roundtrip.Printed.IndexOf("slice StateView First", StringComparison.Ordinal) <
          _roundtrip.Printed.IndexOf("feature Nested", StringComparison.Ordinal) &&
          _roundtrip.Printed.IndexOf("feature Nested", StringComparison.Ordinal) <

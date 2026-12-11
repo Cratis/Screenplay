@@ -65,7 +65,8 @@ public class when_exporting_source_declarations
     {
         var application = Application(new("Accountß", SourceLocation.Start)
         {
-            Id = "Old\nAccount", Identifier = new("Contracts.Unknown", false, false, SourceLocation.Start),
+            Id = "Old\nAccount",
+            Identifier = new("Contracts.Unknown", false, false, SourceLocation.Start),
             Streams = [new("Transactionsα", SourceLocation.Start) { Description = "History", Id = "OldTransactions" }]
         });
         var restored = (ApplicationSyntax)SyntaxJson.Deserialize(SyntaxJson.Serialize(application));

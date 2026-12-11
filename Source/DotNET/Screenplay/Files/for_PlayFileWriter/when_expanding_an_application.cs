@@ -44,7 +44,8 @@ public class when_expanding_an_application : Specification
 
     void Because() => _files = new PlayFileWriter().Expand(_application);
 
-    [Fact] void should_write_a_file_per_declaration() => _files.Select(file => file.RelativePath).ShouldContainOnly(
+    [Fact]
+    void should_write_a_file_per_declaration() => _files.Select(file => file.RelativePath).ShouldContainOnly(
     [
         "application.play",
         Path.Combine("Invoicing", "Invoicing.play"),

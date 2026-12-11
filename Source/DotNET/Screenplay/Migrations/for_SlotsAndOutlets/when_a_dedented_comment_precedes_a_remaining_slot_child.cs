@@ -18,6 +18,7 @@ public class when_a_dedented_comment_precedes_a_remaining_slot_child : given.a_f
 
     void Because() => MigrateSource(Source);
 
-    [Fact] void should_keep_the_comment_and_component_in_the_slot() =>
+    [Fact]
+    void should_keep_the_comment_and_component_in_the_slot() =>
         _result.Migrated.ShouldContain("    toolbar\n// Keep the search box here for now.\n      component Cratis.Components.SearchBox search\n    outlet toolbar of actions in toolbar");
 }

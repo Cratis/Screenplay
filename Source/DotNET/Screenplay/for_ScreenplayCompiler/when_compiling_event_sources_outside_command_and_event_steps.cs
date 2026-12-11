@@ -28,7 +28,8 @@ public class when_compiling_event_sources_outside_command_and_event_steps : give
 
     [Fact] void should_fail() => _result.Success.ShouldBeFalse();
     [Fact] void should_report_both_invalid_property_mappings() => _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidSpecificationValue).ShouldEqual(2);
-    [Fact] void should_not_report_event_source_diagnostics() => _result.Diagnostics.Any(diagnostic =>
+    [Fact]
+    void should_not_report_event_source_diagnostics() => _result.Diagnostics.Any(diagnostic =>
         string.Equals(diagnostic.Code, DiagnosticCodes.InvalidSpecificationEventSource, StringComparison.Ordinal) ||
         string.Equals(diagnostic.Code, DiagnosticCodes.DuplicateSpecificationEventSource, StringComparison.Ordinal)).ShouldBeFalse();
 }

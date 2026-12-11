@@ -21,7 +21,8 @@ public class when_writing_a_model : for_ApiDescription.given.a_lending_model
     [Fact] void should_be_openapi_3_1() => _document["openapi"]!.GetValue<string>().ShouldEqual("3.1.0");
     [Fact] void should_title_the_document_after_the_application() => _document["info"]!["title"]!.GetValue<string>().ShouldEqual(Model.Application.Name);
     [Fact] void should_version_the_document_by_model_revision() => _document["info"]!["version"]!.GetValue<string>().ShouldEqual(Model.Revision.ToString());
-    [Fact] void should_describe_every_route() => _document["paths"]!.AsObject().Select(path => path.Key).ShouldContainOnly(
+    [Fact]
+    void should_describe_every_route() => _document["paths"]!.AsObject().Select(path => path.Key).ShouldContainOnly(
     [
         "/api/lending/catalog/add-book",
         "/api/lending/catalog/add-book/validate",

@@ -39,8 +39,10 @@ public class a_destination_model
 
     internal static WorkspaceAuthoringRequest Request(ScreenplayWorkspace workspace) => new()
     {
-        ExpectedRevision = workspace.Revision, ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
-        Formatting = WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments, Validation = WorkspaceAuthoringValidation.Executable
+        ExpectedRevision = workspace.Revision,
+        ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
+        Formatting = WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments,
+        Validation = WorkspaceAuthoringValidation.Executable
     };
 
     internal static ProductionDestinationIntent Intent(ImmutableArray<ProductionDestinationDescriptor> rows) => new(1,

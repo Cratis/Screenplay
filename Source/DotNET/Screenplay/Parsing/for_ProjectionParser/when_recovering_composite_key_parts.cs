@@ -34,10 +34,12 @@ public class when_recovering_composite_key_parts : Specification
     [Fact] void should_consume_both_closing_braces() => From.Mappings.OfType<SetMappingSyntax>().Single().Property.ShouldEqual("total");
     [Fact] void should_consume_the_input() => _context.Reader.AtEnd.ShouldBeTrue();
 
-    [Fact] void should_keep_diagnostic_order() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
+    [Fact]
+    void should_keep_diagnostic_order() => _context.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
         [DiagnosticCodes.RedundantCompositeKeyBraces, DiagnosticCodes.InvalidCompositeKeyPart, DiagnosticCodes.TemplateInCompositeKey]);
 
-    [Fact] void should_keep_diagnostic_locations() => _context.Diagnostics.Select(diagnostic => diagnostic.Location).ShouldEqual(
+    [Fact]
+    void should_keep_diagnostic_locations() => _context.Diagnostics.Select(diagnostic => diagnostic.Location).ShouldEqual(
         [new SourceLocation(3, 5), new SourceLocation(4, 7), new SourceLocation(5, 7)]);
 
     FromSyntax From => _projection.Blocks.OfType<FromSyntax>().Single();

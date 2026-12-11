@@ -37,7 +37,8 @@ public class when_printing_a_projection_with_variants : given.a_printer
     [Fact] void should_reparse_without_diagnostics() => _reparsed.Diagnostics.ShouldBeEmpty();
     [Fact] void should_print_the_same_text_on_a_second_pass() => _printedAgain.ShouldEqual(_printed);
     [Fact] void should_preserve_the_block_count() => _reparsed.Value!.Blocks.Count().ShouldEqual(_original.Value!.Blocks.Count());
-    [Fact] void should_preserve_every_variant_name() =>
+    [Fact]
+    void should_preserve_every_variant_name() =>
         Variants(_reparsed).Select(_ => _.Name).ShouldContainOnly([.. Variants(_original).Select(_ => _.Name)]);
 
     [Fact]
