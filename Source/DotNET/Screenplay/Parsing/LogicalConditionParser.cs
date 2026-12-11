@@ -160,6 +160,20 @@ internal static class LogicalConditionParser
 
             var condition = ParseOr(context, tokens, ref position, location, operand, combine, diagnostics, negate, budget);
             if (budget.Exceeded) return null;
+            if (condition is null)
+            {
+                // The operand was already diagnosed: skip to the matching ')' without a follow-on error.
+                var depth = 0;
+                while (position < tokens.Count)
+                {
+                    var token = tokens[position++];
+                    if (token == "(") depth++;
+                    else if (token == ")" && depth-- == 0) break;
+                }
+
+                return null;
+            }
+
             if (position < tokens.Count && tokens[position] == ")")
             {
                 position++;
