@@ -15,11 +15,16 @@ export class RefusalDeclarations {
     readonly types;
     readonly concepts;
     private readonly events;
+    private readonly scopes: Map<SliceSyntax, readonly string[]>;
+    private readonly indexes = new WeakMap<(slice: SliceSyntax) => readonly { readonly name: string }[], Map<string, { node: { readonly name: string }; slice: SliceSyntax; scope: readonly string[] }[]>>();
+    private readonly resolvedEvents = new Map<SliceSyntax, Map<string, ReturnType<typeof eventDeclarations>[number] | null>>();
+    private readonly eventsOf = (slice: SliceSyntax) => this.events.get(slice) ?? [];
     private readonly knownTypes: Set<string>;
     private readonly scalarTypes: Set<string>;
 
     constructor(readonly application: ApplicationSyntax) {
         this.slices = new AuthoringProductionResolver(application).slices;
+        this.scopes = new Map(this.slices.map(entry => [entry.slice, entry.scope]));
         this.types = uniqueByName(application.types);
         this.concepts = uniqueByName(application.concepts);
         this.knownTypes = new Set([...primitives, ...application.types.map(type => type.name), ...application.concepts.map(concept => concept.name)]);
@@ -34,15 +39,15 @@ export class RefusalDeclarations {
     }
 
     resolve<T extends { readonly name: string }>(name: string, from: SliceSyntax | undefined, select: (slice: SliceSyntax) => readonly T[]): { node: T; slice: SliceSyntax } | null {
-        const scope = this.slices.find(entry => entry.slice === from)?.scope ?? [];
+        const scope = (from === undefined ? undefined : this.scopes.get(from)) ?? [];
         return this.resolveInScope(name, scope, select);
     }
 
     resolveInScope<T extends { readonly name: string }>(name: string, scope: readonly string[], select: (slice: SliceSyntax) => readonly T[]): { node: T; slice: SliceSyntax } | null {
-        const entries = this.slices.flatMap(entry => select(entry.slice).map(node => ({ node, ...entry })));
+        const byName = this.index(select);
         const candidates = (reference: string) => {
             const parts = reference.split('.');
-            const named = entries.filter(entry => entry.node.name === parts.at(-1));
+            const named = byName.get(parts.at(-1)!) ?? [];
             const qualifiers = parts.slice(0, -1);
             if (qualifiers.length > 0) return named.filter(entry => qualifiers.length <= entry.scope.length && qualifiers.every((part, index) => entry.scope[entry.scope.length - qualifiers.length + index] === part));
             for (let depth = scope.length; depth >= 0; depth--) {
@@ -60,7 +65,27 @@ export class RefusalDeclarations {
     }
 
     event(name: string, from: SliceSyntax) {
-        return this.resolve(name, from, slice => this.events.get(slice) ?? [])?.node ?? null;
+        let resolved = this.resolvedEvents.get(from);
+        if (resolved === undefined) this.resolvedEvents.set(from, resolved = new Map());
+        if (!resolved.has(name)) resolved.set(name, this.resolve(name, from, this.eventsOf)?.node ?? null);
+        return resolved.get(name)!;
+    }
+
+    // Declarations by name, built once per selector. Selectors passed as stable functions (such as the event selector) reuse
+    // their index across calls; inline selectors build one per call, which costs the same single pass as a linear scan.
+    private index<T extends { readonly name: string }>(select: (slice: SliceSyntax) => readonly T[]): Map<string, { node: T; slice: SliceSyntax; scope: readonly string[] }[]> {
+        const cached = this.indexes.get(select);
+        if (cached !== undefined) return cached as Map<string, { node: T; slice: SliceSyntax; scope: readonly string[] }[]>;
+        const byName = new Map<string, { node: T; slice: SliceSyntax; scope: readonly string[] }[]>();
+        for (const entry of this.slices) {
+            for (const node of select(entry.slice)) {
+                const named = byName.get(node.name);
+                const indexed = { node, slice: entry.slice, scope: entry.scope };
+                if (named === undefined) byName.set(node.name, [indexed]); else named.push(indexed);
+            }
+        }
+        this.indexes.set(select, byName);
+        return byName;
     }
 
     property(properties: readonly PropertySyntax[] | null, path: string): PropertySyntax | null {

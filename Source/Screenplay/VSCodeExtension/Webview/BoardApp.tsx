@@ -27,6 +27,7 @@ const noOverlay: DependencyOverlay = { scopes: [] };
 // the board keeps what it remembers - collapsed modules, the viewport - because the ids are stable.
 export const BoardApp = () => {
     const [board, setBoard] = useState<Board | undefined>();
+    const [failure, setFailure] = useState<string | undefined>();
     const [view, setView] = useState(DependencyView.Board);
     const [mapOptions, setMapOptions] = useState(defaultDependencyMapOptions);
     const [presentation, changePresentation] = usePresentation();
@@ -53,7 +54,10 @@ export const BoardApp = () => {
     useEffect(() => {
         const receive = (event: MessageEvent<ExtensionToBoardMessage>) => {
             if (event.data.type === 'show') {
+                setFailure(undefined);
                 setBoard({ document: event.data.document, dependencies: event.data.dependencies, overlay: event.data.overlay, problems: event.data.problems });
+            } else if (event.data.type === 'failed') {
+                setFailure(event.data.message);
             }
         };
         window.addEventListener('message', receive);
@@ -73,6 +77,9 @@ export const BoardApp = () => {
     }, [board]);
 
     const overlay = useDependencyOverlay(board?.overlay ?? noOverlay, model instanceof Error ? undefined : model, boardHost);
+    if (failure !== undefined && (board === undefined || model === undefined)) {
+        return <div className='screenplay-board__message'>The board could not be compiled: {failure}</div>;
+    }
     if (board === undefined || model === undefined) {
         return <div className='screenplay-board__message'>Compiling…</div>;
     }
@@ -83,6 +90,7 @@ export const BoardApp = () => {
     </>;
     return (
         <div ref={boardHost} className='screenplay-board'>
+            {failure !== undefined && <div className='screenplay-board__message' role='alert'>The board could not be compiled again, so it shows the last model it drew: {failure}</div>}
             <Problems problems={board.problems} onShowSource={showSource} />
             <div className='screenplay-board__canvas'>
                 <div className={`screenplay-board-view${view !== DependencyView.Board ? ' is-hidden' : ''}`} aria-hidden={view !== DependencyView.Board} inert={view !== DependencyView.Board}>

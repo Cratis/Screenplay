@@ -41,7 +41,14 @@ export interface ViewOptionsMessage {
     readonly options: BoardViewOptions;
 }
 
-export type ExtensionToBoardMessage = ShowBoardMessage | ViewOptionsMessage;
+// Compiling the board failed outright - not problems in the model, which a shown board lists, but an error
+// that left nothing to draw.
+export interface BoardFailedMessage {
+    readonly type: 'failed';
+    readonly message: string;
+}
+
+export type ExtensionToBoardMessage = ShowBoardMessage | ViewOptionsMessage | BoardFailedMessage;
 
 // The webview is loaded and listening; the extension answers with the board.
 export interface BoardReadyMessage {

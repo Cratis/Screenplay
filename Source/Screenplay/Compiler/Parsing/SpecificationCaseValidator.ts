@@ -124,18 +124,18 @@ function uniqueDestinationType(types: readonly TypeRefSyntax[]): TypeRefSyntax |
 // Memoized per validation pass by declaring slice and resolved event; unresolved and ambiguous (undefined) results are cached too.
 function eventDestinationTypes(application: ApplicationSyntax, declarations: RefusalDeclarations): (reference: string, local: SliceSyntax) => TypeRefSyntax | undefined {
     const memo = new Map<SliceSyntax, Map<EventSyntax, TypeRefSyntax | undefined>>();
+    const resolver = new AuthoringProductionResolver(application);
     return (reference, local) => {
         const event = declarations.event(reference, local);
         if (event === null) return undefined;
         let events = memo.get(local);
         if (events === undefined) memo.set(local, events = new Map());
-        if (!events.has(event)) events.set(event, producedDestinationType(event, local, application, declarations));
+        if (!events.has(event)) events.set(event, producedDestinationType(event, local, application, declarations, resolver));
         return events.get(event);
     };
 }
 
-function producedDestinationType(event: EventSyntax, local: SliceSyntax, application: ApplicationSyntax, declarations: RefusalDeclarations): TypeRefSyntax | undefined {
-    const resolver = new AuthoringProductionResolver(application);
+function producedDestinationType(event: EventSyntax, local: SliceSyntax, application: ApplicationSyntax, declarations: RefusalDeclarations, resolver: AuthoringProductionResolver): TypeRefSyntax | undefined {
     const commandTypes = (event: EventSyntax, owners = declarations.slices): TypeRefSyntax[] => owners.flatMap(({ slice }) => slice.commands.flatMap(command => command.produces
         .filter(produced => resolver.isEventProduction(produced, slice) && declarations.event(produced.event, slice) === event)
         .map(produced => commandDestinationType(command, produced, application, { resolver, slice })).filter((type): type is TypeRefSyntax => type !== null)));

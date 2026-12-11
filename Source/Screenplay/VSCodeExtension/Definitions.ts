@@ -23,8 +23,7 @@ export function registerDefinitions(context: vscode.ExtensionContext, index: App
                 const path = target.location.path;
                 const source = path === (file?.path ?? 'current.play') ? document.getText() : symbols?.authoringDocuments?.find(document => document.path === path)?.source;
                 const location = reaction ? reaction.target?.location : source && eventSourceIdentifier(target.location, target.name, source);
-                const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-                const uri = path === (file?.path ?? 'current.play') ? document.uri : folder && path ? vscode.Uri.joinPath(folder.uri, path) : undefined;
+                const uri = path === (file?.path ?? 'current.play') ? document.uri : file && path ? vscode.Uri.joinPath(file.root, path) : undefined;
                 return uri && location ? [new vscode.Location(uri, new vscode.Range(location.line - 1, location.column - 1, location.line - 1, location.column - 1 + target.name.length))] : [];
             }
             const operations = analyzeOperations(lines, symbols);
@@ -35,8 +34,7 @@ export function registerDefinitions(context: vscode.ExtensionContext, index: App
             const target = reference?.declaration?.location ?? (use && operations.systems.filter(system => system.name === use.uses).length === 1 ? operations.systems.find(system => system.name === use.uses)?.location : undefined);
             if ((reference && reference.kind !== 'event') || use) {
                 if (!target) return [];
-                const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-                const uri = target.path === 'current.play' || target.path === file?.path ? document.uri : folder && target.path ? vscode.Uri.joinPath(folder.uri, target.path) : undefined;
+                const uri = target.path === 'current.play' || target.path === file?.path ? document.uri : file && target.path ? vscode.Uri.joinPath(file.root, target.path) : undefined;
                 return uri ? [new vscode.Location(uri, new vscode.Position(target.line - 1, target.column - 1))] : [];
             }
             const eventName = reference?.name.split('.').at(-1) ?? name;

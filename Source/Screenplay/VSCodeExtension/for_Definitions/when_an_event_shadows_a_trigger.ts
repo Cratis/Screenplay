@@ -26,7 +26,7 @@ const event = { path: 'event.play', source: 'module M\n  feature F\n    slice St
 
 async function resolve(documents: { path: string; source: string }[]) {
     const symbols = { ...mergeSymbols(), authoringPath: 'reaction.play', authoringDocuments: documents };
-    const index = { fileOf: () => ({ path: 'reaction.play', application: { symbolsExcept: () => symbols } }) } as unknown as ApplicationIndex;
+    const index = { fileOf: () => ({ path: 'reaction.play', root: { fsPath: '/app' }, application: { symbolsExcept: () => symbols } }) } as unknown as ApplicationIndex;
     const context = { subscriptions: [] } as unknown as vscode.ExtensionContext;
     const range = new vscode.Range(4, 13, 4, 20);
     const document = { uri: vscode.Uri.file('/app/reaction.play'), getWordRangeAtPosition: () => range, getText: (selected?: vscode.Range) => selected ? 'Created' : source } as unknown as vscode.TextDocument;
