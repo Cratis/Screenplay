@@ -100,6 +100,11 @@ internal static partial class WorkspaceTimelineRepairs
         EventSpecSyntax reference => reference.Event,
         JoinEventSyntax reference => reference.Event,
         ProjectionEntersOnSyntax reference => reference.Event,
+        _ => ReferencedProjectionRemovalEvent(node)
+    };
+
+    static string? ReferencedProjectionRemovalEvent(SyntaxNode node) => node switch
+    {
         RemoveWithSyntax reference => reference.Event,
         RemoveViaJoinSyntax reference => reference.Event,
         ClearWithSyntax reference => reference.Event,
@@ -196,9 +201,10 @@ internal static partial class WorkspaceTimelineRepairs
     static (AuthoredOrderStep Left, AuthoredOrderStep Right)? FirstDivergence(IReadOnlyList<AuthoredOrderStep> consumer, IReadOnlyList<AuthoredOrderStep> producer)
     {
         var common = 0;
-        while (common < consumer.Count && common < producer.Count && consumer[common] == producer[common]) common++;
+        var shared = Math.Min(consumer.Count, producer.Count);
+        while (common < shared && consumer[common] == producer[common]) common++;
 
-        return common == consumer.Count || common == producer.Count ? null : (consumer[common], producer[common]);
+        return common == shared ? null : (consumer[common], producer[common]);
     }
 
     static bool AreIndexedSiblings([NotNullWhen(true)] WorkspaceSyntaxEntry? consumerEntry, [NotNullWhen(true)] WorkspaceSyntaxEntry? producerEntry) =>
@@ -218,13 +224,16 @@ internal static partial class WorkspaceTimelineRepairs
     static Dictionary<string, int>? Move(AuthoredTimeline timeline, string[] moved, string[] anchor, bool after)
     {
         var keys = timeline.Ranks.OrderBy(rank => rank.Value).Select(rank => rank.Key).ToList();
-        if (!Contiguous(keys, moved) || !Contiguous(keys, anchor) || moved.Intersect(anchor, StringComparer.Ordinal).Any()) return null;
+        if (!AreSeparateBlocks(keys, moved, anchor)) return null;
         keys.RemoveAll(moved.Contains);
         var position = keys.IndexOf(after ? anchor[^1] : anchor[0]) + (after ? 1 : 0);
         keys.InsertRange(position, moved);
 
         return Ranks(keys);
     }
+
+    static bool AreSeparateBlocks(List<string> keys, string[] moved, string[] anchor) =>
+        Contiguous(keys, moved) && Contiguous(keys, anchor) && !moved.Intersect(anchor, StringComparer.Ordinal).Any();
 
     static bool Contiguous(List<string> keys, string[] block) => block.Length > 0 &&
         keys.Skip(keys.IndexOf(block[0])).Take(block.Length).SequenceEqual(block);
