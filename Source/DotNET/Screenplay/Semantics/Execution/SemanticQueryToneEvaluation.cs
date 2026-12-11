@@ -11,6 +11,17 @@ internal sealed class SemanticQueryToneEvaluation(SemanticKeyedQuery query, Sema
     readonly SemanticId _severity = tone.ToneProperty(query.Id).Id;
     readonly IReadOnlyDictionary<SemanticId, SemanticPrimitiveType> _dates = DateMembers(plan, query.ReadModel);
 
+    internal static ImmutableArray<SemanticReadModelInstance> KeepMatchingRows(
+        SemanticCondition condition,
+        SemanticExecutionPlan plan,
+        SemanticId model,
+        SemanticClockContext? clock,
+        ImmutableArray<SemanticReadModelInstance> rows)
+    {
+        var dates = DateMembers(plan, model);
+        return [.. rows.Where(row => Matches(condition, new(row.Values.ToDictionary(value => value.TargetProperty, value => value.Value), dates, Clock: clock)))];
+    }
+
     internal ImmutableArray<SemanticReadModelInstance> Decorate(ImmutableArray<SemanticReadModelInstance> rows) => [.. rows.Select(DecorateRow)];
 
     static Dictionary<SemanticId, SemanticPrimitiveType> DateMembers(SemanticExecutionPlan plan, SemanticId model) =>

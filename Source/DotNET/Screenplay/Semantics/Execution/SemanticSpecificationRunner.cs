@@ -256,10 +256,10 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         }
 
         var instant = SemanticScenario.GivenInstant(given);
-        var queries = request.Queries.Select(query => plan.Queries.GetValueOrDefault(query.Query)?.Tones is not null
-            ? query with { ToneClock = instant }
+        var queries = request.Queries.Select(query => plan.Queries.GetValueOrDefault(query.Query) is { } contract && (contract.Tones is not null || contract.Where is not null)
+            ? query with { QueryClock = instant }
             : query).ToImmutableArray();
-        return request with { Queries = queries, ScenarioTimeZone = queries.Any(query => query.ToneClock is not null) ? expected.GivenTimeZone : null };
+        return request with { Queries = queries, ScenarioTimeZone = queries.Any(query => query.QueryClock is not null) ? expected.GivenTimeZone : null };
     }
 
     static SemanticRejected? GivenFacts(SemanticExecutionPlan plan, SemanticSpecification specification, out ImmutableArray<SemanticFact> facts)

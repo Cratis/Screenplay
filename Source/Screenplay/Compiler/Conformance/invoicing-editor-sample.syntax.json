@@ -8554,6 +8554,92 @@
                       }
                     }
                   ]
+                },
+                {
+                  "kind": "QuerySyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "CanManageInvoice"
+                    }
+                  },
+                  "by": null,
+                  "description": "Invoices past their due date that have not been paid",
+                  "filters": [],
+                  "isObservable": true,
+                  "name": "ListOverdueInvoices",
+                  "returnType": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "InvoiceListReadModel"
+                  },
+                  "rowFilters": [
+                    {
+                      "kind": "QueryRowFilterSyntax",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "dueDate",
+                        "operator": "LessThan",
+                        "right": {
+                          "kind": "PathExpressionSyntax",
+                          "path": "today"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "QueryRowFilterSyntax",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "status",
+                        "operator": "NotEqual",
+                        "right": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "paid"
+                        }
+                      }
+                    }
+                  ],
+                  "scope": null
+                },
+                {
+                  "kind": "QuerySyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "CanManageInvoice"
+                    }
+                  },
+                  "by": null,
+                  "description": "Invoices with no activity for at least thirty days",
+                  "filters": [],
+                  "isObservable": true,
+                  "name": "ListDormantInvoices",
+                  "returnType": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "InvoiceListReadModel"
+                  },
+                  "rowFilters": [
+                    {
+                      "kind": "QueryRowFilterSyntax",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "lastActivityAt",
+                        "operator": "LessThanOrEqual",
+                        "right": {
+                          "kind": "ClockOffsetExpressionSyntax",
+                          "amount": -30,
+                          "clock": "now",
+                          "unit": "days"
+                        }
+                      }
+                    }
+                  ],
+                  "scope": null
                 }
               ],
               "reactions": [],
@@ -9288,6 +9374,176 @@
                   "whenCapture": null,
                   "whenClock": null,
                   "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-14T23:30:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "InvoiceListReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "dueDate",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-14"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "status",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "sent"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenTimeZone": {
+                    "kind": "SpecificationTimeZoneSyntax",
+                    "id": "Europe/Oslo"
+                  },
+                  "name": "InvoiceBecomesOverdueAtLocalMidnight",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [
+                    {
+                      "kind": "SpecificationQueryResultSyntax",
+                      "exactly": false,
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [],
+                    "query": "ListOverdueInvoices"
+                  },
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-14T23:30:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "InvoiceListReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "lastActivityAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-15T23:30:00Z"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "IncludeInvoicesAtTheDormancyCutoff",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [
+                    {
+                      "kind": "SpecificationQueryResultSyntax",
+                      "exactly": false,
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [],
+                    "query": "ListDormantInvoices"
+                  },
                   "whenTrigger": null
                 },
                 {

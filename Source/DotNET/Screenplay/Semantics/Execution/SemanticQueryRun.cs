@@ -73,17 +73,24 @@ sealed class SemanticQueryRun(
             results = narrowed.Rows;
         }
 
-        if (query.Tones is { } tone)
+        if (query.Where is not null || query.Tones is not null)
         {
+            var usesClock = query.Tones?.UsesClock == true || (query.Where is { } predicate && SemanticQueryTone.UsesClockIn(predicate));
             SemanticClockContext? clock = null;
-            if (tone.UsesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, queryRequest.ToneClock ?? occurred, configuredTimeZone, scenarioTimeZone, out var failure)) is null)
+            var instant = queryRequest.QueryClock ?? occurred;
+            if (usesClock && query.Where is not null && instant is null)
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "A query with a clock-based filter needs the execution instant.");
+            if (usesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, instant, configuredTimeZone, scenarioTimeZone, out var failure)) is null)
             {
                 return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, failure!);
             }
 
             try
             {
-                results = new SemanticQueryToneEvaluation(query, tone, plan, clock).Decorate(results);
+                if (query.Where is { } where)
+                    results = SemanticQueryToneEvaluation.KeepMatchingRows(where, plan, query.ReadModel, clock, results);
+                if (query.Tones is { } tone)
+                    results = new SemanticQueryToneEvaluation(query, tone, plan, clock).Decorate(results);
             }
             catch (InvalidSemanticContract exception)
             {
@@ -91,7 +98,7 @@ sealed class SemanticQueryRun(
             }
             catch (ArgumentOutOfRangeException)
             {
-                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "Query tone clock offset is outside the supported calendar range.");
+                return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, query.Where is null ? "Query tone clock offset is outside the supported calendar range." : "Query clock offset is outside the supported calendar range.");
             }
         }
 

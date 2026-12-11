@@ -47,29 +47,49 @@ internal static partial class SemanticModelValidator
             if (tone.Otherwise is { } fallback) ValidateOutcome(fallback, labels);
         }
 
-        void ValidateToneCondition(SemanticCondition condition, Dictionary<SemanticId, SemanticProperty> properties, int depth)
+        void ValidateQueryWhere(SemanticKeyedQuery query, SemanticReadModel readModel)
+        {
+            if (query.Where is not { } where) return;
+            if (!_semanticVersion.IsAtLeast(SemanticVersion.V71)) throw new InvalidSemanticContract("Query row filters need ESM v71 or later.");
+            if (query.Cardinality != SemanticQueryCardinality.Many || query.Argument is not null || query.KeyProperty is not null || !query.KeyParts.IsEmpty)
+                throw new InvalidSemanticContract("Fixed query filters require an unkeyed declarative read-model collection query.");
+
+            var properties = readModel.Properties.ToDictionary(property => property.Id, property => property with { Type = property.Type with { IsOptional = false } });
+            ValidateToneCondition(where, properties, 0, fixedFilter: true);
+        }
+
+        void ValidateToneCondition(SemanticCondition condition, Dictionary<SemanticId, SemanticProperty> properties, int depth, bool fixedFilter = false)
         {
             if (depth > 32) throw new InvalidSemanticContract("Condition nesting exceeds the portable limit of 32.");
             if (condition is SemanticLogicalCondition logical && Enum.IsDefined(logical.Operator))
             {
-                ValidateToneCondition(logical.Left, properties, depth + 1);
-                ValidateToneCondition(logical.Right, properties, depth + 1);
+                ValidateToneCondition(logical.Left, properties, depth + 1, fixedFilter);
+                ValidateToneCondition(logical.Right, properties, depth + 1, fixedFilter);
                 return;
             }
 
-            if (condition is not SemanticComparison comparison || !IsRowComparison(comparison, properties))
+            if (condition is not SemanticComparison comparison || !IsRowComparison(comparison, properties) ||
+                (fixedFilter && (!comparison.Left.Arithmetic.IsDefaultOrEmpty || !comparison.Right.Arithmetic.IsDefaultOrEmpty)))
             {
-                throw new InvalidSemanticContract("A query tone condition must compare a scalar row property to a literal or today.");
+                throw new InvalidSemanticContract(fixedFilter
+                    ? "A query filter must compare a scalar row property to a literal, today or now."
+                    : "A query tone condition must compare a scalar row property to a literal or today.");
             }
-            ValidateToneComparison(comparison, properties);
+            ValidateToneComparison(comparison, properties, fixedFilter);
         }
 
-        void ValidateToneComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties)
+        void ValidateToneComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties, bool fixedFilter)
         {
             if (comparison.Right.Clock is { } clock)
             {
-                if (clock is not { Kind: SemanticClockKind.Today, Unit: SemanticClockUnit.Day, DateOf: false, AmountFrom: null })
-                    throw new InvalidSemanticContract("A query tone clock operand must be today, with a whole day offset.");
+                var today = clock is { Kind: SemanticClockKind.Today, Unit: SemanticClockUnit.Day, DateOf: false, AmountFrom: null };
+                var now = clock is { Kind: SemanticClockKind.Now, DateOf: false, AmountFrom: null };
+                if (!today && !(fixedFilter && now))
+                {
+                    throw new InvalidSemanticContract(fixedFilter
+                        ? "A query filter clock operand needs today or now with a fixed offset."
+                        : "A query tone clock operand must be today, with a whole day offset.");
+                }
             }
             else if (comparison.Right.Value is SemanticNullValue && comparison.Operator == SemanticComparisonOperator.Equal)
             {

@@ -32,6 +32,9 @@ internal static partial class ConditionParser
     public static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, bool strict = false) =>
         Parse(context, text, location, (strict, _diagnostics, false));
 
+    internal static ConditionSyntax? ParseQueryRowFilter(ParserContext context, string text, SourceLocation location) =>
+        Parse(context, text, location, (true, _diagnostics, true));
+
     internal static ConditionSyntax? ParseRequirement(ParserContext context, string text, SourceLocation location, bool command) =>
         Parse(context, text, location, (false, _requirementDiagnostics, command));
 

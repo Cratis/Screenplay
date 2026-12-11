@@ -33,7 +33,7 @@ import { ConceptSyntax, DomainSyntax, EventSyntax, ImportSyntax, PropertySyntax,
 import { IdentityExpressionSyntax, ExpressionSyntax, ObjectMemberSyntax, PropertyMappingSyntax } from './Expressions';
 import { JoinEventSyntax, KeySyntax, MappingSyntax, ProjectionBlockSyntax, ProjectionSyntax } from './Projections';
 import { CommandStreamSyntax, EventSourceSyntax, EventStreamSyntax } from './EventSources';
-import { QueryParameterSyntax, QuerySyntax } from './Queries';
+import { QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from './Queries';
 import type { QueryToneCaseSyntax, QueryToneSyntax } from './QueryTones';
 import { InvocationRefusalSyntax } from './InvocationRefusalSyntax';
 import { ReactionIdentitySyntax } from './ReactionIdentitySyntax';
@@ -796,9 +796,15 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
         if (syntax.by !== null) this.visitQueryParameter(syntax.by);
         syntax.byParts?.forEach(part => this.visitQueryParameter(part));
         syntax.filters.forEach(node => this.visitQueryParameter(node));
+        syntax.rowFilters?.forEach(filter => this.visitQueryRowFilter(filter));
         if (syntax.authorize !== null) this.visitAuthorize(syntax.authorize);
         syntax.tones?.forEach(tone => this.visitQueryTone(tone));
         if (syntax.narrow !== undefined) this.visitNode(syntax.narrow);
+    }
+
+    visitQueryRowFilter(syntax: QueryRowFilterSyntax): void {
+        this.visitNode(syntax);
+        this.visitCondition(syntax.condition);
     }
 
     visitQueryTone(syntax: QueryToneSyntax): void {

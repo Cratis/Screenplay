@@ -195,9 +195,12 @@ public partial class ScreenplayPrinter
 
     void WriteQueryFiltersAndScope(ScreenplayWriter writer, QuerySyntax query)
     {
-        foreach (var filter in query.Filters)
+        foreach (var filter in query.Filters.Cast<SyntaxNode>().Concat(query.RowFilters).OrderBy(filter => filter.Location.Line))
         {
-            writer.Line($"filter {ScreenplaySyntaxText.QueryFilter(filter)}", filter);
+            var text = filter is QueryRowFilterSyntax row
+                ? ScreenplaySyntaxText.Condition(row.Condition)
+                : ScreenplaySyntaxText.QueryFilter((QueryParameterSyntax)filter);
+            writer.Line($"filter {text}", filter);
         }
 
         foreach (var tone in query.Tones) WriteQueryTone(writer, tone);

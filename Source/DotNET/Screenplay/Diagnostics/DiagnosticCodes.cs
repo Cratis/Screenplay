@@ -4861,4 +4861,7 @@ public static class DiagnosticCodes
 
     /// <summary>A template contains a literal interpolation opener or an attempted backslash escape for a hole.</summary>
     public const string LiteralTemplateInterpolationOpener = "PLAY1207";
+
+    /// <summary>A fixed query row filter has an invalid shape or comparison.</summary>
+    public const string InvalidQueryRowFilter = "PLAY1208";
 }

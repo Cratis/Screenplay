@@ -828,4 +828,5 @@ export const DiagnosticCodes = {
     ProjectionTemplateInEveryBlock: 'PLAY1205', // C# only: the executable model binder reports it.
     ProjectionTemplatePartNotAdmitted: 'PLAY1206',
     LiteralTemplateInterpolationOpener: 'PLAY1207',
+    InvalidQueryRowFilter: 'PLAY1208',
 } as const;

@@ -10,6 +10,7 @@ import type { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/S
 import { screenDirectives } from './OutletInventory';
 import type { ParserContext } from './ParserContext';
 import { isPerformedQuery } from './QueryParser';
+import { validateQueryRowFilters } from './QueryRowFilters';
 import { requireToneStatusColumn, validateQueryTone } from './QueryToneValidator';
 
 interface Scoped<T> { readonly node: T; readonly scope: readonly string[] }
@@ -24,13 +25,18 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
         return types.length === 1 ? types[0].properties : undefined;
     };
     const toned = queries.filter(({ node }) => node.tones !== undefined);
-    if (filtered.length > 0 || toned.length > 0) {
+    const fixed = queries.flatMap(({ node, scope }) => node.rowFilters === undefined ? [] : [{ node, scope, rowFilters: node.rowFilters }]);
+    if (filtered.length > 0 || toned.length > 0 || fixed.length > 0) {
         const scalarTypes = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name)]);
         const textTypes = new Set(['String', ...application.concepts.filter(concept => concept.type === 'String' && concept.values.length === 0).map(concept => concept.name)]);
         const primitiveOf = (name: string): string => application.concepts.find(concept => concept.name === name)?.type ?? name;
         for (const { node, scope } of toned) {
             const [model] = resolve(node.returnType.name, scope, models);
             validateQueryTone(node, model?.node, primitiveOf, context);
+        }
+        for (const { node, scope, rowFilters } of fixed) {
+            const [model] = resolve(node.returnType.name, scope, models);
+            validateQueryRowFilters(node, rowFilters, model?.node, primitiveOf, context);
         }
         for (const { node, scope } of filtered) {
             const found = resolve(node.returnType.name, scope, models);

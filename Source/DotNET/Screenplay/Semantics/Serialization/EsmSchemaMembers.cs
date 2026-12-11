@@ -66,7 +66,7 @@ internal static class EsmSchemaMembers
         ["ProjectionTemplatePart"] = "text:s value:1",
         ["Reducer"] = "name:s event:s readModel:s key:s initialState:null result:s transitions:[] from:1",
         ["ReducerTransition"] = "eventContract:s requirementId:s",
-        ["Query"] = "id:s name:s readModel:s argument:1 keyProperty:s keyParts:[] filters:[] cardinality:s delivery:s authorization:1 narrowing:1 available:[] tones:1",
+        ["Query"] = "id:s name:s readModel:s argument:1 keyProperty:s keyParts:[] filters:[] cardinality:s delivery:s authorization:1 narrowing:1 available:[] tones:1 where:1",
         ["QueryTones"] = "field:s cases:[] otherwise:1",
         ["QueryToneCase"] = "tone:s label:s condition:1",
         ["QueryToneOtherwise"] = "tone:s label:s",

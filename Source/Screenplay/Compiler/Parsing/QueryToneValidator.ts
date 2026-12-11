@@ -48,7 +48,7 @@ export function requireToneStatusColumn(table: ScreenTableSyntax, status: string
     }
 }
 
-function* comparisons(condition: ConditionSyntax | null): Generator<ComparisonConditionSyntax> {
+export function* comparisons(condition: ConditionSyntax | null): Generator<ComparisonConditionSyntax> {
     if (condition === null) return;
     if (condition.kind === 'ComparisonConditionSyntax') yield condition;
     else {

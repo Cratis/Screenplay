@@ -274,3 +274,5 @@ dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Invoicing
 ```
 
 `dotnet test` runs the same check for every sample in `for_Samples/when_compiling_the_samples`.
+
+`ListOverdueInvoices` and `ListDormantInvoices` show fixed query row filters (ESM v71): the overdue list uses the local due date, and the dormant list applies a cutoff to the last activity instant. The filters are not caller parameters.

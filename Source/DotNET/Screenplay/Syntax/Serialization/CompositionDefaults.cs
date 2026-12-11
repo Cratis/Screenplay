@@ -42,6 +42,7 @@ static class CompositionDefaults
         [typeof(SliceSyntax)] = new(StringComparer.Ordinal) { ["placements"] = Default.Empty, ["usedScreens"] = Default.Empty },
         [typeof(FormFieldSyntax)] = new(StringComparer.Ordinal) { ["choices"] = Default.Null },
         [typeof(ScreenNavigateSyntax)] = new(StringComparer.Ordinal) { ["slot"] = Default.Null },
+        [typeof(QuerySyntax)] = new(StringComparer.Ordinal) { ["rowFilters"] = Default.Empty },
         [typeof(QueryParameterSyntax)] = new(StringComparer.Ordinal) { ["matching"] = Default.Null },
         [typeof(ScreenTableSyntax)] = new(StringComparer.Ordinal) { ["search"] = Default.Null },
         [typeof(SlotSyntax)] = new(StringComparer.Ordinal) { ["role"] = Default.Null, ["routed"] = Default.False, ["routedBy"] = Default.Null, ["primary"] = Default.False, ["optional"] = Default.False },

@@ -1,0 +1,64 @@
+module Work
+  feature Tasks
+    slice StateView StaleTasks
+      readmodel TaskView
+        name String key
+        dueOn Date optional
+        lastActivityAt DateTime optional
+        status String
+      query OverdueTasks => observable TaskView[]
+        filter dueOn < today
+        filter lastActivityAt <= now - 7 days
+        filter status String optional
+        tone dueState
+          danger "Overdue" when dueOn < today
+      query NoDate => TaskView[]
+        filter dueOn == null
+      specification RetainOnlyMatchingRowsBeforeTones
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "Europe/Oslo"
+        given readmodel TaskView
+          name = "boundary"
+          dueOn = "2026-11-14"
+          lastActivityAt = "2026-11-07T23:30:00Z"
+          status = "open"
+        given readmodel TaskView
+          name = "recent"
+          dueOn = "2026-11-14"
+          lastActivityAt = "2026-11-07T23:30:01Z"
+          status = "open"
+        given readmodel TaskView
+          name = "not-due"
+          dueOn = "2026-11-15"
+          lastActivityAt = "2026-11-06T23:30:00Z"
+          status = "open"
+        given readmodel TaskView
+          name = "undated"
+          dueOn = null
+          lastActivityAt = null
+          status = "open"
+        given readmodel TaskView
+          name = "caller-excluded"
+          dueOn = "2026-11-13"
+          lastActivityAt = "2026-11-01T23:30:00Z"
+          status = "closed"
+        when query OverdueTasks
+          status = "open"
+        then result
+          name = "boundary"
+          dueState = "Overdue"
+          dueStateTone = "danger"
+      specification NullIsExplicit
+        given readmodel TaskView
+          name = "undated"
+          dueOn = null
+          lastActivityAt = null
+          status = "open"
+        given readmodel TaskView
+          name = "dated"
+          dueOn = "2026-11-14"
+          lastActivityAt = null
+          status = "open"
+        when query NoDate
+        then result
+          name = "undated"

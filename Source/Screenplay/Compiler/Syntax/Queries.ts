@@ -17,6 +17,11 @@ export interface QueryParameterSyntax extends SyntaxNode {
     readonly type: TypeRefSyntax;
 }
 
+export interface QueryRowFilterSyntax extends SyntaxNode {
+    readonly kind: 'QueryRowFilterSyntax';
+    readonly condition: ConditionSyntax;
+}
+
 export interface QuerySyntax extends SyntaxNode {
     readonly kind: 'QuerySyntax';
     // The 'available' gates, written only when present.
@@ -26,6 +31,7 @@ export interface QuerySyntax extends SyntaxNode {
     readonly by: QueryParameterSyntax | null;
     readonly byParts?: readonly QueryParameterSyntax[];
     readonly filters: readonly QueryParameterSyntax[];
+    readonly rowFilters?: readonly QueryRowFilterSyntax[];
     readonly description: string | null;
     readonly isObservable: boolean;
     readonly scope: string | null;

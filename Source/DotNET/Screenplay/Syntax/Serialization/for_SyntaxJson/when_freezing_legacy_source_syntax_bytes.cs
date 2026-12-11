@@ -16,6 +16,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "design-system",
         "command-reads",
         "condition-arithmetic",
+        "query-row-filters",
         "read-message",
         "state-policies",
         "policy-inputs",
@@ -159,6 +160,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleAvailability(WithoutSampleGraphs(legacy));
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleSystemConfiguration(legacy);
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(RestoreLegacyPaymentRequirement(legacy));
+            if (name is "invoicing-sample" or "invoicing-editor-sample") legacy = WithoutSampleFixedRowFilters(legacy);
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleMembershipFilters(WithoutSampleScreenDataAdditions(legacy));
 
             // Screen visuals and slice placements have their own conformance vector; the frozen bytes predate them.
@@ -434,6 +436,22 @@ public partial class when_freezing_legacy_source_syntax_bytes
             Commands = slice.Commands.Select(command => command with { Reads = command.Reads?.Select(read => read with { Message = null }) })
         }),
         Features = feature.Features.Select(WithoutReadMessages)
+    };
+
+    // This query was added in v71; the legacy sample did not expose it.
+    static ApplicationSyntax WithoutSampleFixedRowFilters(ApplicationSyntax application) => application with
+    {
+        Modules = application.Modules.Select(module => module with { Features = module.Features.Select(WithoutFixedRowFilters) })
+    };
+
+    static FeatureSyntax WithoutFixedRowFilters(FeatureSyntax feature) => feature with
+    {
+        Slices = feature.Slices.Select(slice => slice with
+        {
+            Queries = slice.Queries.Where(query => !query.RowFilters.Any()),
+            Specifications = slice.Specifications.Where(specification => specification.Name is not ("InvoiceBecomesOverdueAtLocalMidnight" or "IncludeInvoicesAtTheDormancyCutoff"))
+        }),
+        Features = feature.Features.Select(WithoutFixedRowFilters)
     };
 
     // The condition-arithmetic vector protects the new requirement; restore its equivalent legacy comparison here.

@@ -1595,7 +1595,7 @@ ImplementationHint = "hint", StringLiteral, NL ;
 
 QueryDecl      = "query", Ident, "=>", [ "observable" ], TypeRef, NL,
                  [ INDENT,
-                     { DescriptionDecl | ByClause | FilterClause | ScopeDecl
+                     { DescriptionDecl | ByClause | FilterClause | QueryRowFilter | ScopeDecl
                      | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl },
                    DEDENT ] ;
 
@@ -1616,6 +1616,7 @@ QueryKeyPart   = Ident, TypeRef, [ FromClause ], NL ;
 (* Single and block by forms are mutually exclusive. Single-instance queries
    supply every declared key part; collection queries may filter by a subset. *)
 FilterClause   = "filter", Ident, TypeRef, [ FromClause ], [ "matching", Condition ], NL ;
+QueryRowFilter = "filter", Condition, NL ; (* scalar row field vs literal, today or now; ESM v71 *)
 (* A matching contains comparison may test a collection, or one direct member
    of its elements: <collection>[.<member>] contains <filter>. *)
 

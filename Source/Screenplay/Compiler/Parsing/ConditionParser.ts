@@ -18,8 +18,8 @@ const nonWhitespace = new RegExp(`[^${dotNetWhitespace.slice(1, -1)}]`, 'u');
 
 // The existing C# condition grammar: comparisons, left-associative and/or, and grouped conditions.
 // Previously omitted Legacy operands gain structure, not new parser diagnostics.
-export function parseCondition(context: ParserContext, text: string, location: SourceLocation, options: boolean | { requirementContext?: ParserContext; arithmetic: boolean } = false): ConditionSyntax | null {
-    const strict = options === true;
+export function parseCondition(context: ParserContext, text: string, location: SourceLocation, options: boolean | { requirementContext?: ParserContext; arithmetic: boolean; strict?: boolean } = false): ConditionSyntax | null {
+    const strict = options === true || (typeof options === 'object' && options.strict === true);
     const requirementContext = typeof options === 'object' ? options.requirementContext : undefined;
     const arithmetic = typeof options === 'object' && options.arithmetic;
     const budgetContext = requirementContext ?? context;

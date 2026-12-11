@@ -45,6 +45,7 @@ internal static partial class QueryParser
         QueryParameterSyntax? by = null;
         var byParts = new List<QueryParameterSyntax>();
         var filters = new List<QueryParameterSyntax>();
+        var rowFilters = new List<QueryRowFilterSyntax>();
         AuthorizeSyntax? authorize = null;
         var available = new List<AvailableSyntax>();
         var authorizationDepthExceeded = false;
@@ -117,7 +118,12 @@ internal static partial class QueryParser
                     sawTone = true;
                     break;
                 case "filter":
-                    if (ParseParameter(context, line, "filter") is { } filter)
+                    var predicate = line.Content["filter".Length..].TrimStart();
+                    if (QueryRowFilterParser.IsPredicate(predicate))
+                    {
+                        if (QueryRowFilterParser.Parse(context, line, predicate) is { } rowFilter) rowFilters.Add(rowFilter);
+                    }
+                    else if (ParseParameter(context, line, "filter") is { } filter)
                     {
                         filters.Add(filter);
                     }
@@ -169,6 +175,7 @@ internal static partial class QueryParser
             Narrow = narrow,
             ByParts = byParts,
             Tones = tone is null ? [] : [tone],
+            RowFilters = rowFilters,
             DirectiveLocations = directiveLocations,
             Available = available
         };
@@ -182,7 +189,7 @@ internal static partial class QueryParser
         var match = ParameterRegex().Match((matching < 0 ? parameter : parameter[..matching]).Trim());
         if (!match.Success || (matching >= 0 && keyword != "filter"))
         {
-            var form = keyword == "filter" ? "filter <name> <Type> [from <source>] [matching <condition>]" : $"{keyword} <name> <Type> [from <source>]";
+            var form = keyword == "filter" ? "filter <name> <Type> [from <source>] [matching <condition>] or filter <field> <op> <value>" : $"{keyword} <name> <Type> [from <source>]";
             context.Error(DiagnosticCodes.InvalidQueryParameter, $"Invalid '{keyword}' parameter '{line.Content}' - expected '{form}'", line.Location);
             return null;
         }

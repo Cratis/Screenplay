@@ -33,6 +33,8 @@ Clock value offsets select [ESM v69](esm/esm-v69.schema.json). A dynamic `clock.
 
 Condition arithmetic selects [ESM v70](esm/esm-v70.schema.json). The comparison's `left` is an operand with only `arithmetic`: an ordered array of at least two `{sign, operand}` terms. The first sign is `1`; subsequent signs are `1` or `-1`. Each term is an ordinary numeric property, protected read property (in `require` only), or literal operand. The right side keeps the ordinary single-operand form. Earlier schemas do not admit this member.
 
+Fixed query row predicates select [ESM v71](esm/esm-v71.schema.json). A declarative unkeyed collection query may carry `where`, one existing `Condition` tree. Its comparisons read scalar properties of the returned read model; the right operand is a literal or a fixed `today` (`Date`) or `now` (`DateTime`) clock operand. No `amountFrom`, `dateOf` or arithmetic is admitted in `where`. Omit `where` for queries without a predicate. Existing query versions and canonical bytes are unchanged.
+
 ## Validate a document
 
 This Node example validates a document with [Ajv](https://ajv.js.org):
