@@ -30,6 +30,8 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
 
     bool NextIsSign => _position + 1 < tokens.Count && IsSign(tokens[_position + 1]);
 
+    string OffsetToken => skippedTokenBefore?.Invoke(_position) ?? (HasMore ? Current : string.Empty);
+
     internal ExpressionSyntax? TryParse(ref int position)
     {
         _position = position;
@@ -75,8 +77,6 @@ internal sealed class ClockOperandParser(ParserContext context, IReadOnlyList<st
     bool StartsDateOf() => _position + 1 < tokens.Count && tokens[_position] == "date" && tokens[_position + 1] == "of";
 
     bool StartsOffset() => HasMore && (Current == "today" || Current == "now") && NextIsSign;
-
-    string OffsetToken => skippedTokenBefore?.Invoke(_position) ?? (HasMore ? Current : string.Empty);
 
     string ReadAmountText(string sign)
     {

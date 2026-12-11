@@ -49,30 +49,6 @@ internal static partial class ConditionParser
     internal static ConditionSyntax? ParseComparison(ParserContext context, IReadOnlyList<string> tokens, ref int position, SourceLocation location) =>
         ParseComparison(context, new ClockOperandParser(context, tokens, location), ref position, location);
 
-    static ConditionSyntax? ParseComparison(ParserContext context, ClockOperandParser operands, ref int position, SourceLocation location)
-    {
-        var tokens = operands.Tokens;
-        if (position >= tokens.Count)
-        {
-            context.Error(DiagnosticCodes.ExpectedCondition, "Expected a condition", location);
-            return null;
-        }
-
-        var leftExpression = operands.TryParse(ref position);
-        if (operands.Malformed) return null;
-        var left = leftExpression is null ? tokens[position++] : ScreenplaySyntaxText.Expression(leftExpression);
-        if (position >= tokens.Count || ParseOperator(tokens, position, out var width) is not { } comparison)
-        {
-            context.Error(DiagnosticCodes.ExpectedComparisonOperator, $"Expected a comparison operator after '{left}'", location);
-            return null;
-        }
-
-        position += width;
-        return operands.ParseRight(ref position) is { } right
-            ? new ComparisonConditionSyntax(left, comparison, right, location) { LeftExpression = leftExpression }
-            : null;
-    }
-
     /// <summary>
     /// Reads the operator at a position, and how many tokens it spans.
     /// </summary>
@@ -105,6 +81,30 @@ internal static partial class ConditionParser
             "contains" => ComparisonOperator.Contains,
             _ => null
         };
+    }
+
+    static ComparisonConditionSyntax? ParseComparison(ParserContext context, ClockOperandParser operands, ref int position, SourceLocation location)
+    {
+        var tokens = operands.Tokens;
+        if (position >= tokens.Count)
+        {
+            context.Error(DiagnosticCodes.ExpectedCondition, "Expected a condition", location);
+            return null;
+        }
+
+        var leftExpression = operands.TryParse(ref position);
+        if (operands.Malformed) return null;
+        var left = leftExpression is null ? tokens[position++] : ScreenplaySyntaxText.Expression(leftExpression);
+        if (position >= tokens.Count || ParseOperator(tokens, position, out var width) is not { } comparison)
+        {
+            context.Error(DiagnosticCodes.ExpectedComparisonOperator, $"Expected a comparison operator after '{left}'", location);
+            return null;
+        }
+
+        position += width;
+        return operands.ParseRight(ref position) is { } right
+            ? new ComparisonConditionSyntax(left, comparison, right, location) { LeftExpression = leftExpression }
+            : null;
     }
 
     static ConditionSyntax? Parse(ParserContext context, string text, SourceLocation location, (bool Strict, LogicalConditionDiagnostics Diagnostics) options)

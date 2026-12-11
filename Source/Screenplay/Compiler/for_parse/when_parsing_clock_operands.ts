@@ -74,6 +74,25 @@ describe('when parsing clock operands', () => {
         expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0158']);
     });
 
+    it('should accept a sign glued to its amount', () => {
+        const result = parse(`${prefix}        validate\n          require startsAt >= now +5 days\n`);
+
+        expect(result.diagnostics).toEqual([]);
+    });
+
+    it.each([
+        'now +',
+        'now + 99999999999999 days',
+        'date of now +',
+        'date of now + minimumNotice',
+        'date of now + 99999999999999 days',
+        'date of date of now + 1 days',
+    ])('should refuse the incomplete or oversized offset %s without throwing', operand => {
+        const result = parse(`${prefix}        validate\n          require startsAt >= ${operand}\n`);
+
+        expect(result.diagnostics.length).toBeGreaterThan(0);
+    });
+
     it.each([
         ['date of now', 'DateOfExpressionSyntax'],
         ['date of today - 1 days', 'DateOfExpressionSyntax'],
