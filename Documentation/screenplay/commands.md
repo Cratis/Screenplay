@@ -1032,7 +1032,7 @@ reject with a Contract failure.
 
 A command evaluates its clock in its calendar; without one, the application time zone applies, and
 an application without a declared zone uses UTC, never the machine's zone. Zone ids must be
-canonical, exact-case IANA ids. A specification fixes the clock with `given clock` and the zone
+canonical, exact-case IANA ids (including tzdata's backward-compatible names such as `US/Eastern`), checked against an embedded registry so every machine agrees; the host's zone data is used only to evaluate. A specification fixes the clock with `given clock` and the zone
 with `given time zone`. The
 [clock fixture](https://github.com/Cratis/Screenplay/blob/main/Documentation/screenplay/fixtures/clock-preview.play)
 is a complete, executable example. [Queries can also declare a calendar](queries.md#query-calendars-esm-v72) for clock-based tones and fixed row filters.
