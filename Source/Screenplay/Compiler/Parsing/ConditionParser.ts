@@ -39,7 +39,7 @@ export function parseCondition(context: ParserContext, text: string, location: S
     let malformedOperand = false;
     const refuseOperand = (code: string, message: string): null => {
         malformedOperand = true;
-        clockContext.error(code, message, location);
+        budgetContext.error(code, message, location);
         return null;
     };
     const operand = (missingCode: string, missingMessage: string): { text: string; expression: ExpressionSyntax | null } | null => {
