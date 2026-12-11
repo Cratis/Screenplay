@@ -85,7 +85,7 @@ public sealed partial class SemanticModelBinder
                 targets.Add(target);
             }
 
-            if (kind == SemanticConstraintKind.NonOverlappingInterval && !ValidateIntervalTargets(constraint, targets)) return null;
+            if (constraint is IntervalConstraintSyntax interval && !ValidateIntervalTargets(interval, targets)) return null;
 
             var releasedBy = new List<SemanticId>();
             foreach (var name in constraint.ReleasedBy)
@@ -194,7 +194,7 @@ public sealed partial class SemanticModelBinder
             return null;
         }
 
-        bool ValidateIntervalTargets(ConstraintSyntax constraint, List<SemanticConstraintTarget> targets)
+        bool ValidateIntervalTargets(IntervalConstraintSyntax constraint, List<SemanticConstraintTarget> targets)
         {
             SemanticPrimitiveType[] Shape(SemanticConstraintTarget target) => SemanticIntervalContract.Shape(
                 target,
@@ -206,21 +206,28 @@ public sealed partial class SemanticModelBinder
                 return false;
             }
 
-            if (new[] { constraint }.Concat(constraint.AdditionalRules).OfType<IntervalConstraintSyntax>().All(ScopeIsEventSource))
+            var sourcePositions = ScopePositionsForEventSource(constraint);
+            foreach (var rule in constraint.AdditionalRules.OfType<IntervalConstraintSyntax>())
+            {
+                sourcePositions = sourcePositions.Intersect(ScopePositionsForEventSource(rule));
+            }
+            if (sourcePositions.Any())
                 Warning(DiagnosticCodes.IntervalScopeIsEventSource, $"Constraint '{constraint.Name}' cannot reject another booking: each booking must be its own event source; key the scope with `per resourceId`.", constraint.Location);
             return true;
         }
 
-        bool ScopeIsEventSource(IntervalConstraintSyntax rule)
+        IEnumerable<int> ScopePositionsForEventSource(IntervalConstraintSyntax rule)
         {
             var producers = AllSlices().SelectMany(entry => entry.Slice.Commands)
                 .SelectMany(command => command.Produces.Where(production => production.Event == rule.Event).Select(production => (command, production)))
                 .ToArray();
-            return producers.Length > 0 && producers.All(entry =>
+            if (producers.Length == 0) return [];
+            return rule.Scope.Select((property, index) => (property, index)).Where(scope => producers.All(entry =>
                 (entry.production.For ?? (entry.command.Properties.FirstOrDefault(property => property.IsIdentifier) is { } identifier
                     ? new PathExpressionSyntax(identifier.Name, identifier.Location)
                     : null)) is PathExpressionSyntax source &&
-                entry.production.Mappings.Any(mapping => rule.Scope.Contains(mapping.Property) && mapping.Source is PathExpressionSyntax path && path.Path == source.Path));
+                entry.production.Mappings.Any(mapping => mapping.Property == scope.property && mapping.Source is PathExpressionSyntax path && path.Path == source.Path)))
+                .Select(scope => scope.index);
         }
 
         SemanticPrimitiveType IntervalPrimitive(SemanticTypeReference type) => type.Kind switch

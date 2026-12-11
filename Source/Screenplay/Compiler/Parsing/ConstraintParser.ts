@@ -3,7 +3,7 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { ConstraintSyntax, IntervalBuffer, IntervalConstraintSyntax } from '../Syntax/Constraints';
-import { pattern } from '../Text/patterns';
+import { dotNetWhitespace, pattern } from '../Text/patterns';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { isFileDirective } from './FileReferences';
 import { firstWord } from './LineText';
@@ -14,9 +14,11 @@ import { locationOf, SourceLine } from './SourceLine';
 const header = pattern('^constraint\\s+([A-Za-z_]\\w*)$');
 const uniqueEventPattern = pattern('^unique\\s+event\\s+([A-Z]\\w*)$');
 const uniquePropertyPattern = pattern('^unique\\s+([a-z_][\\w.]*(?:\\s*,\\s*[a-z_][\\w.]*)*)\\s+on\\s+([A-Z]\\w*)$');
-const overlapPrefix = pattern('^no\\s+overlap(?:\\s|$)');
-const overlapPattern = pattern('^no\\s+overlap\\s+([A-Za-z_]\\w*)\\s+(?:for\\s+([0-9]+|[A-Za-z_]\\w*)\\s+(minutes?|hours?|days?)|until\\s+([A-Za-z_]\\w*))\\s+on\\s+([A-Z]\\w*)(?:\\s+per\\s+([A-Za-z_]\\w*(?:\\s*,\\s*[A-Za-z_]\\w*)*))?$');
-const bufferPattern = pattern('^buffer\\s+(before|after)\\s+([0-9]+)\\s+(minutes?|hours?|days?)$');
+const intervalSpace = `${dotNetWhitespace}+`;
+const scopeSeparator = pattern(`${dotNetWhitespace}*,${dotNetWhitespace}*`);
+const overlapPrefix = pattern(`^no${intervalSpace}overlap(?:${dotNetWhitespace}|$)`);
+const overlapPattern = pattern(`^no${intervalSpace}overlap${intervalSpace}([A-Za-z_]\\w*)${intervalSpace}(?:for${intervalSpace}([0-9]+|[A-Za-z_]\\w*)${intervalSpace}(minutes?|hours?|days?)|until${intervalSpace}([A-Za-z_]\\w*))${intervalSpace}on${intervalSpace}([A-Z]\\w*)(?:${intervalSpace}per${intervalSpace}([A-Za-z_]\\w*(?:${scopeSeparator.source}[A-Za-z_]\\w*)*))?$`);
+const bufferPattern = pattern(`^buffer${intervalSpace}(before|after)${intervalSpace}([0-9]+)${intervalSpace}(minutes?|hours?|days?)$`);
 const releasePattern = pattern('^released\\s+by\\s+([A-Z]\\w*)$');
 const messagePattern = pattern(`^message\\s+"(${stringBodyPattern})"$`);
 
@@ -138,7 +140,7 @@ function parseRule(context: ParserContext, name: string, line: SourceLine): Cons
 function parseInterval(context: ParserContext, name: string, line: SourceLine): ConstraintSyntax | undefined {
     const match = overlapPattern.exec(line.content);
     const length = match?.[2];
-    const scope = match?.[6]?.split(',').map(property => property.trim()) ?? [];
+    const scope = match?.[6]?.split(scopeSeparator) ?? [];
     const literal = length !== undefined && /^[0-9]/u.test(length);
     const amount = literal ? positiveAmount(length) : null;
     if (match === null || (literal && amount === null) || new Set(scope).size !== scope.length) {

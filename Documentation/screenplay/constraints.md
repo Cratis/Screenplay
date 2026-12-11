@@ -121,7 +121,7 @@ The reference executor compares composite constraint values component-wise; Chro
 
 The default message never contains the value that collided. A value can be personal data, and a rejection travels further than the event store does. If you declare `message`, its text is returned instead; do not include a sensitive value in that text.
 
-A constraint is checked against what the command would append, together with everything already in the event sequence — including events the same command appends before the one being checked.
+A constraint is checked against what the command would append, together with everything already in the event sequence — including events the same command appends before the one being checked. The reference executor also checks `no overlap` on outbound publications before committing a command, `when append` step, or reaction batch. Publications follow the primary events in the same append.
 
 ### Specifying a violation
 

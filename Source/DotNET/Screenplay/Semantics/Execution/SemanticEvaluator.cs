@@ -183,17 +183,7 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         SemanticPolicyBodyExecution? policies = null)
     {
         var facts = ImmutableArray.Create(fact);
-        try
-        {
-            if (SemanticConstraintEnforcement.FindViolation(plan, world, facts) is { } violated)
-            {
-                return RejectWithMessage(world, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated));
-            }
-        }
-        catch (InvalidIntervalFact invalid)
-        {
-            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, invalid.Message);
-        }
+        if (SemanticConstraintEnforcement.CheckAppend(plan, world, facts) is { } rejected) return rejected;
 
         if (ReachedReducer(plan, facts, reducers) is { } reachedReducer)
         {
@@ -209,6 +199,8 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         {
             return publicationFailure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
+
+        if (SemanticConstraintEnforcement.CheckPublications(plan, world, facts, publications) is { } rejectedPublication) return rejectedPublication;
 
         facts = facts.AddRange(publications);
         if (SemanticDeferredProjections.FindFailure(plan, facts) is { } deferredFailure)

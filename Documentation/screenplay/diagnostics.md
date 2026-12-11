@@ -2225,7 +2225,7 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | --- | --- | --- |
 | `PLAY1210` | Error | Malformed `no overlap` rule or `buffer` directive. Supply `for` with a positive length and a minute, hour or day unit, or `until` with an end property. Name the target with `on` and use distinct properties after `per`. Declare a positive literal buffer at most once per side, only for `no overlap`. |
 | `PLAY1211` | Error | Interval binding requires compatible required scalar properties: Date or DateTime endpoints of the same type, `Int` length properties, days for Date intervals, and scope properties of matching arity and primitive types across rules. |
-| `PLAY1212` | Warning | All producers use a scope key as the event source, so the rule cannot reject another booking. Each booking must be its own event source; key the scope with `per resourceId`. |
+| `PLAY1212` | Warning | Every resolved producer maps the event source to the same scope-key position across the constraint's rules, so the constraint cannot reject another booking. Each booking must be its own event source; key the scope with `per resourceId`. |
 
 ## Retired codes
 

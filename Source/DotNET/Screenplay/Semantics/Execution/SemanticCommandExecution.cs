@@ -370,56 +370,31 @@ internal sealed partial class SemanticCommandExecution(
         return Settle(commitWorld, response, run.Evaluator.ReducerBodies, run.Evaluator.PolicyBodies);
     }
 
-    SemanticRejected? RejectConstraints(SemanticWorld world)
-    {
-        try
-        {
-            if (request.CollectRefusalDetails)
-            {
-                var violations = SemanticConstraintEnforcement.FindViolations(plan, world, _facts.ToImmutable()).ToArray();
-                if (violations.Length > 0)
-                {
-                    return SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Constraint, violations[0].Name, SemanticConstraintEnforcement.MessageFor(violations[0])) with
-                    {
-                        ConstraintFailures = [.. violations.Select(constraint => new SemanticConstraintFailure(constraint.Name, SemanticConstraintEnforcement.MessageFor(constraint)))]
-                    };
-                }
-            }
-            else if (SemanticConstraintEnforcement.FindViolation(plan, world, _facts.ToImmutable()) is { } violated)
-            {
-                return SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated));
-            }
-
-            return null;
-        }
-        catch (InvalidIntervalFact invalid)
-        {
-            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, invalid.Message);
-        }
-    }
-
     SemanticExecutionResult Settle(SemanticWorld world, SemanticExecutionResponse? response, SemanticReducerBodyExecution reducerExecution, SemanticPolicyBodyExecution policyExecution)
     {
         // A violation is an outcome, not a failure: the command is rejected and the world is unchanged.
         if (RejectReusedGeneratedSource(world) is { } reused) return reused;
-        if (RejectConstraints(world) is { } rejected) return rejected;
+        var primaryFacts = _facts.ToImmutable();
+        if (SemanticConstraintEnforcement.CheckAppend(plan, world, primaryFacts, request.CollectRefusalDetails) is { } rejected) return rejected;
 
-        if (SemanticEvaluator.ReachedReducer(plan, _facts.ToImmutable(), reducerExecution) is { } reachedReducer)
+        if (SemanticEvaluator.ReachedReducer(plan, primaryFacts, reducerExecution) is { } reachedReducer)
         {
             return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, $"Reducer '{reachedReducer.Name}' has opaque transitions and requires a target provider.");
         }
 
-        if (!SemanticEvaluator.TryProject(plan, world.Facts, new SemanticEvaluator.ProjectionState(world.ReadModels, world.PendingChildren), _facts.ToImmutable(), out var state, out var projectionFailure, reducerExecution, cancellationToken))
+        if (!SemanticEvaluator.TryProject(plan, world.Facts, new SemanticEvaluator.ProjectionState(world.ReadModels, world.PendingChildren), primaryFacts, out var state, out var projectionFailure, reducerExecution, cancellationToken))
         {
             return projectionFailure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
-        if (!SemanticEventPublication.TryPublish(plan, world.Facts, _facts.ToImmutable(), out var publications, out var publicationFailure))
+        if (!SemanticEventPublication.TryPublish(plan, world.Facts, primaryFacts, out var publications, out var publicationFailure))
         {
             return publicationFailure!.Unsupported(world, SemanticExecutionCapability.Projection);
         }
 
-        var facts = _facts.ToImmutable().AddRange(publications);
+        if (SemanticConstraintEnforcement.CheckPublications(plan, world, primaryFacts, publications, request.CollectRefusalDetails) is { } rejectedPublication) return rejectedPublication;
+
+        var facts = primaryFacts.AddRange(publications);
         if (SemanticDeferredProjections.FindFailure(plan, facts) is { } deferredFailure)
         {
             return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, deferredFailure);

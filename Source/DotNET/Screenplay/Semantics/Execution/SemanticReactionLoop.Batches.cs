@@ -81,8 +81,8 @@ internal sealed partial class SemanticReactionLoop
             return publicationFailure!.Unsupported(World, SemanticExecutionCapability.Projection);
         }
 
-        // Publications follow all primary facts, as in the command collection contract. They are
-        // derived effects, not additional returned-event constraint reservations.
+        if (SemanticConstraintEnforcement.CheckPublications(plan, World, facts, publications) is { } rejectedPublication) return rejectedPublication;
+
         var expanded = facts.AddRange(publications);
         if (SemanticDeferredProjections.FindFailure(plan, expanded) is { } deferredFailure)
         {

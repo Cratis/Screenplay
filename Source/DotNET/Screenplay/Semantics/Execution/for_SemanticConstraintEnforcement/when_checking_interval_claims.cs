@@ -48,6 +48,27 @@ public class when_checking_interval_claims
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    void should_refuse_an_invalid_interval_even_when_an_earlier_constraint_is_violated(bool collectRefusalDetails)
+    {
+        var plan = Plan(Source + "\n      constraint AUniqueResource\n        unique resourceId on Booked");
+        var world = History(plan, null);
+        var result = Assert.IsType<SemanticRejected>(Book(plan, world, 0, Start, "north", collectRefusalDetails));
+        result.Category.ShouldEqual(SemanticRejectionCategory.Contract);
+        Assert.Same(world, result.World);
+    }
+
+    [Theory]
+    [InlineData("2026-10-15T10:44:59.9999999+00:00", SemanticExecutionOutcomeKind.Rejected)]
+    [InlineData("2026-10-15T10:45:00.0000000+00:00", SemanticExecutionOutcomeKind.Accepted)]
+    void should_require_the_larger_buffer_between_cores_not_the_sum(string startsAt, SemanticExecutionOutcomeKind outcome)
+    {
+        var plan = Plan(Source + "\n        buffer before 10 minutes\n        buffer after 15 minutes");
+        Book(plan, History(plan, null), 30, startsAt, "north").Kind.ShouldEqual(outcome);
+    }
+
+    [Theory]
     [InlineData("startsAt")]
     [InlineData("duration")]
     [InlineData("resourceId")]
@@ -89,6 +110,43 @@ public class when_checking_interval_claims
     }
 
     [Theory]
+    [InlineData("resourceId, siteId", true)]
+    [InlineData("siteId, resourceId", false)]
+    void should_warn_only_when_every_rule_uses_the_source_at_the_same_scope_position(string movedScope, bool shouldWarn)
+    {
+        var compilation = Compile($$"""
+            module Work
+              feature Rooms
+                slice StateChange Book
+                  command Book
+                    resourceId String identifier
+                    siteId String
+                    startsAt DateTime
+                    produces Booked
+                      resourceId = resourceId
+                      siteId = siteId
+                      startsAt = startsAt
+                    produces Moved
+                      resourceId = resourceId
+                      siteId = siteId
+                      startsAt = startsAt
+                  event Booked
+                    resourceId String
+                    siteId String
+                    startsAt DateTime
+                  event Moved
+                    resourceId String
+                    siteId String
+                    startsAt DateTime
+                  constraint NoDoubleBooking
+                    no overlap startsAt for 30 minutes on Booked per resourceId, siteId
+                    no overlap startsAt for 30 minutes on Moved per {{movedScope}}
+            """);
+        compilation.Success.ShouldBeTrue();
+        compilation.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.IntervalScopeIsEventSource).ShouldEqual(shouldWarn);
+    }
+
+    [Theory]
     [InlineData("startsAt DateTime", "startsAt String")]
     [InlineData("duration Int", "duration Decimal")]
     [InlineData("resourceId String", "resourceId String?")]
@@ -104,9 +162,9 @@ public class when_checking_interval_claims
         return new SemanticModelCompiler().Compile("Work", SemanticDocumentSet.Create([document], catalog));
     }
 
-    static SemanticExecutionPlan Plan()
+    static SemanticExecutionPlan Plan(string source = Source)
     {
-        var compilation = query_filter_source.Compile(Source);
+        var compilation = query_filter_source.Compile(source);
         return SemanticExecutionPlan.Compile(compilation.Model).Plan!;
     }
 
@@ -117,10 +175,13 @@ public class when_checking_interval_claims
             Values(@event.Properties.Where(property => property.Name != omitted), 30, Start, "north", First))], []);
     }
 
-    static SemanticExecutionResult Book(SemanticExecutionPlan plan, SemanticWorld world, int duration, string start, string scope)
+    static SemanticExecutionResult Book(SemanticExecutionPlan plan, SemanticWorld world, int duration, string start, string scope, bool collectRefusalDetails = false)
     {
         var command = plan.Commands.Values.Single();
-        var request = SemanticExecutionRequest.Create(command.Id, Values(command.Properties, duration, start, scope, Second), []);
+        var request = SemanticExecutionRequest.Create(command.Id, Values(command.Properties, duration, start, scope, Second), []) with
+        {
+            CollectRefusalDetails = collectRefusalDetails
+        };
         return new SemanticEvaluator().Execute(plan, world, request);
     }
 
