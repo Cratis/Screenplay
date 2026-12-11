@@ -7,7 +7,7 @@ using Cratis.Screenplay.Mcp.for_McpConnection.given;
 
 namespace Cratis.Screenplay.Mcp.for_McpConnection;
 
-public class when_opening_a_worktree_with_a_linked_model : given.a_worktree_connection
+public class when_opening_a_worktree_with_a_linked_model : a_worktree_connection
 {
     JsonElement _refused;
     void Establish()

@@ -94,10 +94,10 @@ public class when_enforcing_fixed_repair_roots : given.a_connection
     void should_keep_dynamic_explicit_root_switching()
     {
         var dynamicWorkspaces = new McpWorkspaces();
-        _ = dynamicWorkspaces.Open(System.Text.Json.JsonSerializer.SerializeToElement(new { path = RootPath }));
+        _ = dynamicWorkspaces.Open(JsonSerializer.SerializeToElement(new { path = RootPath }));
         var child = Path.Combine(RootPath, "other");
         Directory.CreateDirectory(child);
-        _ = dynamicWorkspaces.Open(System.Text.Json.JsonSerializer.SerializeToElement(new { path = child }));
+        _ = dynamicWorkspaces.Open(JsonSerializer.SerializeToElement(new { path = child }));
         dynamicWorkspaces.ReadRoot().DirectoryPath.ShouldEqual(child);
     }
 }

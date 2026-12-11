@@ -20,7 +20,7 @@ public class normalized_node_boundaries : Specification
     public void should_report_only_the_parent_for_a_root_kind_mismatch()
     {
         var comparison = Compare(NormalizedSemanticNode.Object([new("child", NormalizedSemanticNode.Leaf("1"))]), NormalizedSemanticNode.List([NormalizedSemanticNode.Leaf("2")]));
-        Assert.Equal(new[] { new SemanticDifference("/", SemanticDifferenceKind.Changed, "{\"child\":1}", "[2]") }, comparison.Differences);
+        Assert.Equal(new[] { new SemanticDifference("/", SemanticDifferenceKind.Changed, /*lang=json,strict*/ "{\"child\":1}", "[2]") }, comparison.Differences);
     }
 
     [Fact]
@@ -31,8 +31,8 @@ public class normalized_node_boundaries : Specification
         Assert.Equal(
             new[]
             {
-                new SemanticDifference("/a", SemanticDifferenceKind.Unexpected, null, "{\"child\":[1]}"),
-                new SemanticDifference("/z", SemanticDifferenceKind.Missing, "{\"child\":[1]}", null),
+                new SemanticDifference("/a", SemanticDifferenceKind.Unexpected, null, /*lang=json,strict*/ "{\"child\":[1]}"),
+                new SemanticDifference("/z", SemanticDifferenceKind.Missing, /*lang=json,strict*/ "{\"child\":[1]}", null),
             },
             comparison.Differences);
     }

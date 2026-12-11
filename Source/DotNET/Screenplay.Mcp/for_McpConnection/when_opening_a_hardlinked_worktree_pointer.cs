@@ -8,7 +8,7 @@ using Cratis.Screenplay.Mcp.for_McpConnection.given;
 
 namespace Cratis.Screenplay.Mcp.for_McpConnection;
 
-public class when_opening_a_hardlinked_worktree_pointer : given.a_worktree_connection
+public class when_opening_a_hardlinked_worktree_pointer : a_worktree_connection
 {
     string _forged;
     JsonElement _refused;

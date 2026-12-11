@@ -7,7 +7,7 @@ using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_slices_from_a_model_with_fixed_query_filters : Tool.given.a_renderable_model
+public class when_exporting_slices_from_a_model_with_fixed_query_filters : given.a_renderable_model
 {
     [Theory]
     [InlineData("Overdue", 71u)]

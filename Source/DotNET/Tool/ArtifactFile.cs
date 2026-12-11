@@ -16,6 +16,7 @@ static class ArtifactFile
     /// <param name="path">The file to replace or create.</param>
     /// <param name="bytes">The exact bytes to write.</param>
     /// <param name="expectedRevision">The SHA-256 of the source bytes, when replacing a scanned input.</param>
+    /// <exception cref="IOException"></exception>
     internal static void Replace(string path, byte[] bytes, byte[]? expectedRevision = null)
     {
         if (expectedRevision is null && IsIdentical(path, bytes)) return;

@@ -9,7 +9,7 @@ public class when_gating_declared_completeness : for_ModelCheck.given.a_model
 
     void Establish()
     {
-        File.WriteAllText(Path.Combine(Root, "screenplay.json"), "{\"validation\":{\"checks\":[\"data-bindings\",\"PLAY0531\"],\"scope\":\"M.F.View\",\"warningsAsErrors\":true}}");
+        File.WriteAllText(Path.Combine(Root, "screenplay.json"), /*lang=json,strict*/ "{\"validation\":{\"checks\":[\"data-bindings\",\"PLAY0531\"],\"scope\":\"M.F.View\",\"warningsAsErrors\":true}}");
         File.WriteAllText(Path.Combine(Root, "application.play"), """
             module M
               feature F

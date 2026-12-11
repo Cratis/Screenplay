@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_screens_the_executable_model_cannot_hold : Tool.given.a_renderable_model
+public class when_exporting_screens_the_executable_model_cannot_hold : given.a_renderable_model
 {
     const string WithScreen = Source + """
 

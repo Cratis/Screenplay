@@ -70,7 +70,7 @@ public class and_reading_the_capability_manifest : given.a_connection
     [Fact]
     void should_make_the_view_discoverable_in_the_schema()
     {
-        using var response = JsonDocument.Parse(Connection.Handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"));
+        using var response = JsonDocument.Parse(Connection.Handle(/*lang=json,strict*/ "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"));
         var tool = response.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray().Single(tool => tool.GetProperty("name").GetString() == "read-workspace");
         tool.GetProperty("inputSchema").GetRawText().ShouldContain(View);
     }

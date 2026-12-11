@@ -149,7 +149,7 @@ static class McpToolSchemas
                 ["minItems"] = 1
             },
             "references" or "search" => McpAstSchemas.Array(McpAstSchemas.String()),
-            "slices" => McpAstSchemas.Array(McpAstSchemas.Choice([.. Cratis.Screenplay.Scaffolding.RecordScaffoldRequest.AllSlices])),
+            "slices" => McpAstSchemas.Array(McpAstSchemas.Choice([.. Scaffolding.RecordScaffoldRequest.AllSlices])),
             _ => null
         };
     }

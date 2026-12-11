@@ -6,7 +6,7 @@ using Cratis.Screenplay.Mcp.for_McpConnection.given;
 
 namespace Cratis.Screenplay.Mcp.for_McpConnection;
 
-public class when_opening_with_a_fifo_git_index : given.a_fifo_connection
+public class when_opening_with_a_fifo_git_index : a_fifo_connection
 {
     JsonElement _refused;
 

@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_ModelSource;
 
-public class when_sources_drift_from_persisted_identities : Tool.given.a_renderable_model
+public class when_sources_drift_from_persisted_identities : given.a_renderable_model
 {
     int _exitCode;
 

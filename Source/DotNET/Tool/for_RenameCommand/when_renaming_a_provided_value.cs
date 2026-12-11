@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_RenameCommand;
 
-public class when_renaming_a_provided_value : Tool.given.a_renderable_model
+public class when_renaming_a_provided_value : given.a_renderable_model
 {
     int _exitCode;
     string _source;

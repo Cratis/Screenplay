@@ -38,6 +38,6 @@ public class and_the_copy_is_removed : given.an_inline_identifier_copy
     [Fact] void should_install_the_exact_reviewed_bytes() => File.ReadAllBytes(Path.Combine(RootPath, "application.play")).ShouldEqual(_reviewed);
     [Fact] void should_append_the_next_generation() => Encoding.UTF8.GetString(_reviewed).ShouldContain("event Renamed generation 2");
 
-    static string Names(ScreenplayWorkspace workspace, uint generation) => string.Join(",", WorkspaceSyntaxIndex.Create(workspace).Entries.Select(entry => entry.Node).OfType<EventSyntax>()
+    static string Names(ScreenplayWorkspace workspace, uint generation) => string.Join(',', WorkspaceSyntaxIndex.Create(workspace).Entries.Select(entry => entry.Node).OfType<EventSyntax>()
         .Single(@event => @event.Name == "Renamed" && @event.Generation == generation).Properties.Select(property => property.Name));
 }

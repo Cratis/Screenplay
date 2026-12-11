@@ -11,7 +11,7 @@ namespace Cratis.Screenplay.Contexts;
 /// <param name="UserName">The user name of the caller.</param>
 /// <param name="IsAuthenticated">Whether the caller is authenticated, matching the <c>require authenticated</c> condition.</param>
 /// <param name="Roles">The roles the caller holds, matching the <c>require role "&lt;name&gt;"</c> condition.</param>
-/// <param name="Claims">The <see cref="Contexts.Claim">claims</see> the caller carries.</param>
+/// <param name="Claims">The <see cref="Claim">claims</see> the caller carries.</param>
 /// <remarks>
 /// <para>
 /// This is the authorization view of the caller, and it is what a <see cref="PolicyContext"/> decides on.

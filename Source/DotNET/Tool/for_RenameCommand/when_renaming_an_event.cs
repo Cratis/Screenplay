@@ -6,7 +6,7 @@ using Cratis.Screenplay.Workspaces;
 
 namespace Cratis.Screenplay.Tool.for_RenameCommand;
 
-public class when_renaming_an_event : Tool.given.a_renderable_model
+public class when_renaming_an_event : given.a_renderable_model
 {
     int _exitCode;
     SemanticId? _before;

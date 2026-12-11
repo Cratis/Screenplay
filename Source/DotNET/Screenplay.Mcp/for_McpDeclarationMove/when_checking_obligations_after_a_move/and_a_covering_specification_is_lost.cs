@@ -10,7 +10,7 @@ namespace Cratis.Screenplay.Mcp.for_McpDeclarationMove.when_checking_obligations
 
 public class and_a_covering_specification_is_lost : Specification
 {
-    static Cratis.Screenplay.Indexing.AuthoringSnapshot Snapshot(string source) => new([WorkspaceDocument.Create("application", PortablePlayPath.Parse("application.play"), Encoding.UTF8.GetBytes(source))]);
+    static Indexing.AuthoringSnapshot Snapshot(string source) => new([WorkspaceDocument.Create("application", PortablePlayPath.Parse("application.play"), Encoding.UTF8.GetBytes(source))]);
 
     string? _refusal;
 

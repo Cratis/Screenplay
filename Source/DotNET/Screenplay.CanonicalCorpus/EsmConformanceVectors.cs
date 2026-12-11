@@ -26,6 +26,7 @@ public static class EsmConformanceVectors
     /// <param name="name">One of <see cref="Names"/>.</param>
     /// <returns>The immutable bytes and expected opt-in admission outcome.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The fixture name is not published.</exception>
+    /// <exception cref="InvalidOperationException"></exception>
     public static EsmConformanceVector Get(string name)
     {
         if (!Names.Contains(name, StringComparer.Ordinal)) throw new ArgumentOutOfRangeException(nameof(name), name, "No ESM conformance vector is published with that name.");

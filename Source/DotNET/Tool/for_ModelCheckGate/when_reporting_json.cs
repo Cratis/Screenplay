@@ -9,7 +9,7 @@ public class when_reporting_json : for_ModelCheck.given.a_model
 {
     int _exitCode;
     JsonDocument _report;
-    void Establish() => File.WriteAllText(Path.Combine(Root, "screenplay.json"), "{\"validation\":{\"checks\":[\"navigation\"],\"warningsAsErrors\":true}}");
+    void Establish() => File.WriteAllText(Path.Combine(Root, "screenplay.json"), /*lang=json,strict*/ "{\"validation\":{\"checks\":[\"navigation\"],\"warningsAsErrors\":true}}");
 
     void Because()
     {

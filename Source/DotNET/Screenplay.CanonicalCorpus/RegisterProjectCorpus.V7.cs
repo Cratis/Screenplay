@@ -35,7 +35,7 @@ public static partial class RegisterProjectCorpus
     static CanonicalCorpusVector LoadV7()
     {
         const string prefix = "Cratis.Screenplay.CanonicalCorpus.Corpus.RegisterProject.v7";
-        const string response = """
+        const string response = /*lang=json,strict*/ """
             {"kind":"record","fields":[{"name":"projectId","value":{"kind":"string","value":"3fa85f64-5717-4562-b3fc-2c963f66afa6"}},{"name":"receipt","value":{"kind":"string","value":"22222222-2222-2222-2222-2222222222aa"}},{"name":"name","value":{"kind":"string","value":"Screenplay"}}]}
             """;
         var folder = new CanonicalCorpusSourceForm

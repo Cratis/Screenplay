@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_a_model_with_errors : Tool.given.a_renderable_model
+public class when_exporting_a_model_with_errors : given.a_renderable_model
 {
     int _exitCode;
 

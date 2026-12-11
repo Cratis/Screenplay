@@ -12,7 +12,7 @@ public class an_export : for_McpConnection.given.a_connection
 
     protected JsonElement ReadSchema()
     {
-        using var response = JsonDocument.Parse(Connection.Handle("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}"""));
+        using var response = JsonDocument.Parse(Connection.Handle(/*lang=json,strict*/ """{"jsonrpc":"2.0","id":2,"method":"tools/list"}"""));
         return response.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray().Single(tool => tool.GetProperty("name").GetString() == "read-workspace").GetProperty("inputSchema").Clone();
     }
 

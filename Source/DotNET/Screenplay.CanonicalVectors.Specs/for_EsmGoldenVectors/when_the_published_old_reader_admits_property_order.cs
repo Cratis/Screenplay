@@ -48,5 +48,5 @@ public class when_the_published_old_reader_admits_property_order : given.golden_
 
     [Fact]
     void should_leave_the_complete_known_contract_including_composite_keys_unchanged() =>
-        Convert.FromBase64String(_evidence.GetProperty("Projection").GetString()!).ShouldEqual(global::Cratis.Screenplay.CanonicalVectors.Specs.given.property_order_projection.Bytes(_vector));
+        Convert.FromBase64String(_evidence.GetProperty("Projection").GetString()!).ShouldEqual(Specs.given.property_order_projection.Bytes(_vector));
 }
