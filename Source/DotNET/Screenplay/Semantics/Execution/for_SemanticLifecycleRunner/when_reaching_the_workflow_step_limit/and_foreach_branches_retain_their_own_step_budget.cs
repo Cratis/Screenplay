@@ -8,7 +8,7 @@ public class and_foreach_branches_retain_their_own_step_budget : given.a_join_wo
     void Establish()
     {
         const int branchSteps = 6000;
-        var waits = string.Join("\n", Enumerable.Range(0, branchSteps).Select(index => $"  wait Delay{index} for 1 days\n    resumed -> {(index + 1 < branchSteps ? $"Delay{index + 1}" : "Joined")}"));
+        var waits = string.Join('\n', Enumerable.Range(0, branchSteps).Select(index => $"  wait Delay{index} for 1 days\n    resumed -> {(index + 1 < branchSteps ? $"Delay{index + 1}" : "Joined")}"));
         BindWorkflow($"  trigger Started manual\n    -> EachLine\n  foreach EachLine over lines\n    each -> Delay0\n    completed -> Tag\n{waits}\n  join Joined all\n  action Tag invokes TagInvoice", "    then invokes TagInvoice\n    then completes", items: 2);
     }
 

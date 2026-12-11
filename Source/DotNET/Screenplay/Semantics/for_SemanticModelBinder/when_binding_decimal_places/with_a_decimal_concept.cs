@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_decimal_places;
 
-public class with_a_decimal_concept : for_SemanticModelBinder.given.a_semantic_binder
+public class with_a_decimal_concept : given.a_semantic_binder
 {
     const string Source = """
         concept Money : Decimal

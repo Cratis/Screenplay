@@ -65,5 +65,5 @@ public class and_capture_child_identity_is_checked : given.a_v6_scenario
         return Run("PresentRecord");
     }
 
-    static string Items(string json) => global::Cratis.Screenplay.given.StructuredValueText.Assignment("items", json, 10);
+    static string Items(string json) => Screenplay.given.StructuredValueText.Assignment("items", json, 10);
 }

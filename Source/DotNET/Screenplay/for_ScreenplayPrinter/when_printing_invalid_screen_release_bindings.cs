@@ -26,7 +26,7 @@ public class when_printing_invalid_screen_release_bindings : given.a_printer
     void Because()
     {
         _roundtrip = RoundTrip(Source);
-        var properties = global::Cratis.Screenplay.given.SyntaxNodes.Under(_roundtrip.Original!.Value!).OfType<ComponentPropertySyntax>().ToArray();
+        var properties = Screenplay.given.SyntaxNodes.Under(_roundtrip.Original!.Value!).OfType<ComponentPropertySyntax>().ToArray();
         _invalidComponent = properties[0];
         _unsupportedModifier = properties[1];
     }

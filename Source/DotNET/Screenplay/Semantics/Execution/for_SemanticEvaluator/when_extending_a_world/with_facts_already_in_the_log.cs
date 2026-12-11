@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Semantics.Execution.for_SemanticEvaluator.when_extending_a_world;
 
-public class with_facts_already_in_the_log : for_SemanticEvaluator.when_committing_protected_reads.given.a_protected_command
+public class with_facts_already_in_the_log : when_committing_protected_reads.given.a_protected_command
 {
     const string Publisher = """
             slice Translate Outbound

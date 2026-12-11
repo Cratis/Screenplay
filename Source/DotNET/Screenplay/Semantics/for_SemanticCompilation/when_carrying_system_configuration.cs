@@ -79,7 +79,7 @@ public class when_carrying_system_configuration : for_SemanticModelBinder.given.
         using var mail = ExtensionFixture.Locked("ghcr.io/x/mail", "2", Contract);
         ExtensionContractResolver.Current = mail.Resolver();
         var compilation = Bind(Configured + Source).Value!;
-        var copied = Cratis.Screenplay.Semantics.SemanticCompilation.Create(compilation.Model, compilation.Documents, compilation.SourceMap).WithSidecarsOf(compilation);
+        var copied = SemanticCompilation.Create(compilation.Model, compilation.Documents, compilation.SourceMap).WithSidecarsOf(compilation);
         copied.SystemConfigurations.Select(configuration => configuration.System).ShouldEqual(compilation.SystemConfigurations.Select(configuration => configuration.System));
         copied.Secrets.ShouldEqual(compilation.Secrets);
     }

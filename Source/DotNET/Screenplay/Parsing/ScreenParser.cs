@@ -98,8 +98,6 @@ internal static partial class ScreenParser
     /// <summary>
     /// Parses the screen directives nested under a line - the content of a template slot or a contribution.
     /// </summary>
-    /// <param name="context">The <see cref="ParserContext"/> to parse in.</param>
-    /// <param name="line">The consumed line whose children are the directives.</param>
     /// <returns>The parsed <see cref="ScreenDirectiveSyntax">directives</see>.</returns>
     /// <summary>
     /// Gets whether a module-level line declares a screen template (<c>screen template &lt;Name&gt;</c>) rather than a screen.

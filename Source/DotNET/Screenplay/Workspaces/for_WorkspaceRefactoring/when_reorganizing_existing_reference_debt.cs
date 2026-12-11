@@ -30,7 +30,7 @@ public class when_reorganizing_existing_reference_debt
         var document = WorkspaceDocument.Create("original", PortablePlayPath.Parse("original.play"), Encoding.UTF8.GetBytes(source));
         var before = ScreenplayWorkspace.Create("Sales", [document], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Sales")));
         var syntax = new ScreenplayCompiler().Compile(source).Value!;
-        var groups = new PlayFileWriter().Expand(syntax).GroupBy(file => string.Join('/', file.RelativePath.Split(System.IO.Path.DirectorySeparatorChar).Take(depth)));
+        var groups = new PlayFileWriter().Expand(syntax).GroupBy(file => string.Join('/', file.RelativePath.Split(Path.DirectorySeparatorChar).Take(depth)));
         var documents = groups.Select((group, position) => new CreateWorkspaceSyntaxDocument(
             $"layout-{position}",
             PortablePlayPath.Parse($"layout-{position}.play"),

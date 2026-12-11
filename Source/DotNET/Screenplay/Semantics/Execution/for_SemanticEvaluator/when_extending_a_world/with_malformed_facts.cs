@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Semantics.Execution.for_SemanticEvaluator.when_extending_a_world;
 
-public class with_malformed_facts : for_SemanticEvaluator.when_committing_protected_reads.given.a_protected_command
+public class with_malformed_facts : when_committing_protected_reads.given.a_protected_command
 {
     [Fact] void should_reject_default_facts() => AssertRejected(_evaluator.ExtendWorld(_plan, _world, default));
 

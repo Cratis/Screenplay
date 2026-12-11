@@ -103,7 +103,7 @@ public class when_exporting_action_subject_fixture_packs : Specification
 
     IEnumerable<ScreenActionSyntax> Actions(string name)
     {
-        var walker = new Cratis.Screenplay.Syntax.for_ScreenplaySyntaxWalker.given.a_counting_walker();
+        var walker = new for_ScreenplaySyntaxWalker.given.a_counting_walker();
         walker.VisitScreen(_effective.Modules.First().Features.First().Slices.First().Screens.Single(screen => screen.Name == name));
         return walker.Nodes.OfType<ScreenActionSyntax>();
     }

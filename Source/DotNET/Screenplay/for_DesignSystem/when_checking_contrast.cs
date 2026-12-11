@@ -6,7 +6,7 @@ using Cratis.Screenplay.for_DesignSystem.given;
 
 namespace Cratis.Screenplay.for_DesignSystem;
 
-public class when_checking_contrast : given.a_compiler
+public class when_checking_contrast : a_compiler
 {
     const string Pale = "blue  = \"#1D4ED8\"";
     const string PaleReplacement = "blue  = \"#93C5FD\"";

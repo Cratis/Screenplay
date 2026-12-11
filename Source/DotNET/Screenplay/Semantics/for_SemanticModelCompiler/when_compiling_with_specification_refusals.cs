@@ -142,7 +142,7 @@ public class when_compiling_with_specification_refusals : given.a_specification_
     [Fact]
     void should_prune_broken_specifications_in_nested_features()
     {
-        var nested = "module M\n  feature Parent\n" + string.Join("\n", Source.Split('\n').Skip(1).Select(line => "  " + line));
+        var nested = "module M\n  feature Parent\n" + string.Join('\n', Source.Split('\n').Skip(1).Select(line => "  " + line));
         var baseline = Compile(nested).Value!;
         var result = Compile(nested.Replace("when Record amount = 10", "when Record", StringComparison.Ordinal));
         var slices = result.SpecificationRefusedValue!.Model.Application.Modules.Single().Features.Single().Features.Single().Slices;

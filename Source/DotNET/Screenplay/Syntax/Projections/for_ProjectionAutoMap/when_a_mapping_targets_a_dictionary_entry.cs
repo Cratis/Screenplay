@@ -10,7 +10,7 @@ public class when_a_mapping_targets_a_dictionary_entry : Specification
 {
     (string Target, string Source)[] _result;
 
-    void Because() => _result = [.. ProjectionAutoMap.Properties<string>(
+    void Because() => _result = [.. ProjectionAutoMap.Properties(
         [
             new RemoveKeyMappingSyntax("slots.$eventContent.slot", new SourceLocation(1, 1)),
             new RemoveKeyMappingSyntax("byUser.$causedBy.userName", new SourceLocation(2, 1))

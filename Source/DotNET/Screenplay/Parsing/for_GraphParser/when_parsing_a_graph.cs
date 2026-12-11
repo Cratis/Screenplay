@@ -10,7 +10,7 @@ public class when_parsing_a_graph : Specification
 {
     GraphSyntax _graph;
     SliceSyntax _slice;
-    IEnumerable<Cratis.Screenplay.Diagnostics.Diagnostic> _diagnostics;
+    IEnumerable<Diagnostics.Diagnostic> _diagnostics;
 
     void Because()
     {

@@ -662,7 +662,7 @@ public sealed partial class ScreenplayPrinter :
         var numbers = concept.ValueNumbers?.ToArray();
         for (var index = 0; index < values.Count; index++)
         {
-            var number = numbers is null ? string.Empty : $" = {numbers[index].ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+            var number = numbers is null ? string.Empty : $" = {numbers[index].ToString(CultureInfo.InvariantCulture)}";
             writer.DirectiveLine(ReservedWords.Escape(values[index], ReservedWords.ConceptBody) + number, concept, DirectiveLocationKeys.ForValue("value", values, index));
         }
     }

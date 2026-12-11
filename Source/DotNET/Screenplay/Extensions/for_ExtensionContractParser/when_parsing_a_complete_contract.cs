@@ -7,7 +7,7 @@ public class when_parsing_a_complete_contract : Specification
 {
     CompilationResult<ExtensionContract> _result;
 
-    static string Join<T>(IEnumerable<T> values) => string.Join("|", values.Select(value => value?.ToString() ?? "-"));
+    static string Join<T>(IEnumerable<T> values) => string.Join('|', values.Select(value => value?.ToString() ?? "-"));
 
     void Because() => _result = ExtensionContractParser.Parse(ExtensionContractSample.Stripe);
 
@@ -25,6 +25,6 @@ public class when_parsing_a_complete_contract : Specification
     string Component()
     {
         var component = _result.Value!.Components.Single();
-        return $"{component.Kind} {component.Placeholder} {Join<string>(component.Platforms)} {Join<string>(component.Properties.Select(property => property.Name))} {component.Signals.Single().Name} {Join<string>(component.Invokes)}";
+        return $"{component.Kind} {component.Placeholder} {Join(component.Platforms)} {Join(component.Properties.Select(property => property.Name))} {component.Signals.Single().Name} {Join(component.Invokes)}";
     }
 }

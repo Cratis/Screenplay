@@ -35,7 +35,7 @@ public class when_printing_names_that_collide_with_directives : given.a_printer
                 invoiceId Uuid
         """;
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 
