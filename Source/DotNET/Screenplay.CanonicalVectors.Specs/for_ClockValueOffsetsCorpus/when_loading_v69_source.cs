@@ -3,8 +3,8 @@
 
 using System.Runtime.CompilerServices;
 using System.Text;
-using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.CanonicalCorpus;
+using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Semantics.Execution;
 using Cratis.Screenplay.Semantics.Serialization;
