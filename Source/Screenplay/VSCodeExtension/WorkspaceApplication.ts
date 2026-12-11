@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ApplicationCompilation, compileApplication, Diagnostic, DiagnosticCodes, normalizePlayPath, PlayPlacement } from '@cratis/screenplay-compiler';
+import { ApplicationCompilation, compileApplication, Diagnostic, DiagnosticCodes, normalizePlayPath, PlayFileSource, PlayPlacement } from '@cratis/screenplay-compiler';
+import { eventModelPresentationRoot } from '@cratis/screenplay-event-models';
 import { analyzeOperations, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols, scanDocument } from '@cratis/screenplay-language';
 
 // What the compiler says about a file of the application that the editor's own checks cannot: whether its
@@ -141,14 +142,24 @@ const surfacedCodes = new Set<string>([
 // The .play files of one workspace folder as one application, keyed by portable path relative to the folder.
 // Each file's names are scanned when its text changes; the application is compiled - imports followed, every
 // file parsed where it is placed - the first time it is asked about after a change, so a burst of edits costs
-// one compilation.
+// one compilation. The event model board draws the same compilation, so an edit is compiled once for both.
 export class WorkspaceApplication {
     readonly #texts = new Map<string, string>();
     readonly #symbols = new Map<string, DocumentSymbols>();
-    #compilation: ApplicationCompilation | undefined;
+    readonly #compilations = new Map<string | null | undefined, ApplicationCompilation>();
 
     get paths(): string[] {
         return [...this.#texts.keys()];
+    }
+
+    // The text of every file, keyed by portable path.
+    get sources(): PlayFileSource[] {
+        return [...this.#texts].map(([path, source]) => ({ path, source }));
+    }
+
+    // The application as the event model board compiles it - see compileEventModelApplication.
+    eventModelCompilation(): ApplicationCompilation {
+        return this.#compile(eventModelPresentationRoot(this.#texts));
     }
 
     // Sets the text of a file; false when it is what the application already holds.
@@ -157,7 +168,7 @@ export class WorkspaceApplication {
         if (this.#texts.get(key) === text) return false;
         this.#texts.set(key, text);
         this.#symbols.set(key, scanDocument(text.split(/\r?\n/)));
-        this.#compilation = undefined;
+        this.#compilations.clear();
         return true;
     }
 
@@ -166,7 +177,7 @@ export class WorkspaceApplication {
         const key = normalizePlayPath(path);
         if (!this.#texts.delete(key)) return false;
         this.#symbols.delete(key);
-        this.#compilation = undefined;
+        this.#compilations.clear();
         return true;
     }
 
@@ -222,8 +233,18 @@ export class WorkspaceApplication {
         return importablePaths(normalizePlayPath(path), this.paths);
     }
 
+    // Every file is a root and the compiler chooses the presentation root. When application.play imports
+    // anything the compiler chooses it, which is what the board compiles with, so both share one compilation.
     #compiled(): ApplicationCompilation {
-        this.#compilation ??= compileApplication(this.#texts);
-        return this.#compilation;
+        return this.#compile(eventModelPresentationRoot(this.#texts) === 'application.play' ? 'application.play' : undefined);
+    }
+
+    #compile(presentationRoot: string | null | undefined): ApplicationCompilation {
+        let compilation = this.#compilations.get(presentationRoot);
+        if (compilation === undefined) {
+            compilation = compileApplication(this.#texts, undefined, undefined, presentationRoot);
+            this.#compilations.set(presentationRoot, compilation);
+        }
+        return compilation;
     }
 }

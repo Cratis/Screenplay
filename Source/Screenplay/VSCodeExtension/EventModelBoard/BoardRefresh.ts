@@ -3,7 +3,7 @@
 
 import * as vscode from 'vscode';
 import { boardFor } from './compileBoard';
-import { compileForBoard } from './boardSources';
+import { compileForBoard, HeldApplications } from './boardSources';
 import { resolveBoardSource } from './BoardSourcePath';
 
 // How long the board waits after a change before compiling again, so typing does not redraw it per key.
@@ -22,7 +22,7 @@ export class BoardRefresh implements vscode.Disposable {
     #latest = 0;
     #disposed = false;
 
-    constructor(private readonly document: vscode.TextDocument, private readonly webview: vscode.Webview) {
+    constructor(private readonly document: vscode.TextDocument, private readonly webview: vscode.Webview, private readonly held?: HeldApplications) {
         this.#subscriptions.push(vscode.workspace.onDidChangeTextDocument(event => {
             if (this.#concerns(event.document.uri)) {
                 this.soon();
@@ -71,7 +71,7 @@ export class BoardRefresh implements vscode.Disposable {
     async #compile(request: number): Promise<void> {
         let compilation: Awaited<ReturnType<typeof compileForBoard>>;
         try {
-            compilation = await compileForBoard(this.document);
+            compilation = await compileForBoard(this.document, this.held);
         } catch (error) {
             // A failure must reach the board, or it would say it is compiling forever.
             if (!this.#disposed && request === this.#latest) {
