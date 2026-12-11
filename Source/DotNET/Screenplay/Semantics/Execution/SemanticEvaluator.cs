@@ -274,18 +274,23 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         {
             SemanticClockExpression expressionClock when clock is not null => clock.Value(expressionClock.Operand),
             SemanticEventContextExpression { Value: SemanticEventContextValueKind.EventSourceIdentity } when expectedRoot == SemanticExpressionRootKind.Event && cause is not null => cause.Destination,
-            SemanticEventContextExpression context when occurrence is not null => context.Value switch
-            {
-                SemanticEventContextValueKind.Occurred => OccurredValue(occurrence.Occurred),
-                SemanticEventContextValueKind.CausedBySubject => SemanticValue.Text(occurrence.Subject),
-                SemanticEventContextValueKind.CausedByName => SemanticValue.Text(occurrence.Name),
-                SemanticEventContextValueKind.CausedByUserName => SemanticValue.Text(occurrence.UserName),
-                _ => throw new InvalidSemanticContract("An occurrence field is unsupported.")
-            },
+            SemanticEventContextExpression context when occurrence is not null => OccurrenceField(context.Value, occurrence),
             SemanticValueExpression literal => literal.Value,
-            SemanticResolvedExpression resolved when resolved.Root == expectedRoot && resolved.Source == SemanticExpressionSourceKind.Property && values.TryGetValue(resolved.Target, out var value) => value,
+            SemanticResolvedExpression resolved when IsPropertyIn(resolved, expectedRoot) && values.TryGetValue(resolved.Target, out var value) => value,
             _ => throw new InvalidSemanticContract("An execution expression is unresolved in its declared root scope.")
         };
+
+    internal static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence occurrence) => kind switch
+    {
+        SemanticEventContextValueKind.Occurred => OccurredValue(occurrence.Occurred),
+        SemanticEventContextValueKind.CausedBySubject => SemanticValue.Text(occurrence.Subject),
+        SemanticEventContextValueKind.CausedByName => SemanticValue.Text(occurrence.Name),
+        SemanticEventContextValueKind.CausedByUserName => SemanticValue.Text(occurrence.UserName),
+        _ => throw new InvalidSemanticContract("An occurrence field is unsupported.")
+    };
+
+    internal static bool IsPropertyIn(SemanticResolvedExpression resolved, SemanticExpressionRootKind expectedRoot) =>
+        resolved.Root == expectedRoot && resolved.Source == SemanticExpressionSourceKind.Property;
 
     internal static SemanticValue OccurredValue(DateTimeOffset occurred) =>
         SemanticValue.Text(occurred.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
@@ -328,9 +333,12 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
                 throw new InvalidSemanticContract("A v2 fact requires a typed state-change destination.")
         };
 
+    static bool CarriesCommandInput(SemanticExecutionRequest request) =>
+        request.Command.IsSet || !request.Values.IsEmpty || !request.AllocatedIdentities.IsEmpty;
+
     SemanticExecutionResult ExecuteReadOnly(SemanticExecutionPlan plan, SemanticWorld world, SemanticExecutionRequest request, CancellationToken cancellationToken)
     {
-        if (request.Command.IsSet || !request.Values.IsEmpty || !request.AllocatedIdentities.IsEmpty)
+        if (CarriesCommandInput(request))
         {
             return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, "A read-only request cannot carry command values or allocated identities.");
         }

@@ -52,8 +52,8 @@ public sealed class PlayFileWriter(IScreenplayPrinter printer) : IPlayFileWriter
 
         foreach (var file in Expand(application))
         {
-            var full = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, file.RelativePath));
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
+            var full = Path.GetFullPath(Path.Combine(root, file.RelativePath));
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
             File.WriteAllText(full, file.Content);
             written.Add(new(full, file.RelativePath));
         }

@@ -6,9 +6,9 @@ using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.for_ScreenplayPrinter.when_printing_a_claim_condition;
 
-public class and_the_target_is_a_literal : for_ScreenplayPrinter.given.a_printer
+public class and_the_target_is_a_literal : given.a_printer
 {
-    for_ScreenplayPrinter.given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Application(new LiteralExpressionSyntax("central", SourceLocation.Start)));
 

@@ -89,7 +89,7 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
         return resolved;
     }
 
-    bool HasSubject(IReadOnlyList<ScreenDataSyntax> subjects, Cratis.Screenplay.Diagnostics.SourceLocation location, bool guarded)
+    bool HasSubject(IReadOnlyList<ScreenDataSyntax> subjects, SourceLocation location, bool guarded)
     {
         if (subjects.Count == 1) return true;
         _diagnostics.Add(new(DiagnosticSeverity.Warning, DiagnosticCodes.UnresolvedActionSubject, UnresolvedActionSubjectMessage.For(subjects, guarded), location));

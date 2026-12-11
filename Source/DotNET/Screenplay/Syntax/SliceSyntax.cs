@@ -115,7 +115,7 @@ public record SliceSyntax(
     public IEnumerable<SpecificationExampleSyntax> Examples { get; init; } = [];
 
     /// <summary>
-    /// Gets the <see cref="Diagnostics.SourceLocation"/> of the first character of the raw quoted body of
+    /// Gets the <see cref="SourceLocation"/> of the first character of the raw quoted body of
     /// <see cref="Description"/>, or <c>null</c> when the slice has no single-line quoted description.
     /// </summary>
     /// <remarks>

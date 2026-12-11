@@ -40,7 +40,7 @@ public class when_parsing_invalid_constraint_extensions : Specification
                 released by ProjectRegistered
         """;
 
-    CompilationResult<Cratis.Screenplay.Syntax.ApplicationSyntax> _result;
+    CompilationResult<Syntax.ApplicationSyntax> _result;
 
     void Because() => _result = new ScreenplayCompiler().Parse(Source);
 

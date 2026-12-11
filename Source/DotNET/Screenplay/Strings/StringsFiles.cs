@@ -25,7 +25,7 @@ public class StringsFiles : IStringsFiles
         var directory = new DirectoryInfo(root);
         return [.. matcher.Execute(new DirectoryInfoWrapper(directory))
             .Files
-            .Select(match => new StringsFileReference(System.IO.Path.GetFullPath(System.IO.Path.Combine(directory.FullName, match.Path)), match.Path))
+            .Select(match => new StringsFileReference(Path.GetFullPath(Path.Combine(directory.FullName, match.Path)), match.Path))
             .OrderBy(file => file.RelativePath, StringComparer.Ordinal)];
     }
 

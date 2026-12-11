@@ -22,7 +22,7 @@ public class and_it_is_a_screen_label : given.a_printer
 
     const string Expected = "Register a \"draft\" invoice";
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

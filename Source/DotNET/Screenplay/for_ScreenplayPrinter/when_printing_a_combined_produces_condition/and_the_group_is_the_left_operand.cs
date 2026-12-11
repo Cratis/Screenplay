@@ -5,7 +5,7 @@ using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.for_ScreenplayPrinter.when_printing_a_combined_produces_condition;
 
-public class and_the_group_is_the_left_operand : for_ScreenplayPrinter.given.a_printer
+public class and_the_group_is_the_left_operand : given.a_printer
 {
     const string Source =
         """
@@ -30,7 +30,7 @@ public class and_the_group_is_the_left_operand : for_ScreenplayPrinter.given.a_p
     // when printing hands back a different condition - the defect this construct shipped with.
     const string Shape = "((status == sent Or currency == NOK) And terms == net30)";
 
-    for_ScreenplayPrinter.given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

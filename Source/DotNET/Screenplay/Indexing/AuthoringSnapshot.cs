@@ -169,7 +169,7 @@ sealed class AuthoringSnapshot : IPlayFiles
             applications.SelectMany(application => application.Concepts),
             applications.SelectMany(application => application.Policies),
             applications.SelectMany(application => application.Modules),
-            Diagnostics.SourceLocation.Start)
+            SourceLocation.Start)
         {
             ReactionProductionMode = applications.FirstOrDefault(application => application.ReactionProductionMode is not null)?.ReactionProductionMode,
             CommandReadMode = applications.FirstOrDefault(application => application.CommandReadMode is not null)?.CommandReadMode,

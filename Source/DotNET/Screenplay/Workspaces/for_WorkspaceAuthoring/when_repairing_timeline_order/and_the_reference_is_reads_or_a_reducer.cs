@@ -25,7 +25,7 @@ public class and_the_reference_is_reads_or_a_reducer : given.a_timeline
         {
             var unverified = WorkspaceTimelineRepairs.Find(index, workspace.Revision, diagnostic, false);
             var preview = unverified.Length == 1 ? Propose(workspace, unverified[0]) : null;
-            Xunit.Assert.Fail($"Expected one repair; unverified={unverified.Length}; conflicts={string.Join(';', preview?.Conflicts.Select(conflict => conflict.Message) ?? [])}; baseline={string.Join(';', workspace.Compilation.Diagnostics.Select(value => value.Code + ':' + value.Message))}");
+            Assert.Fail($"Expected one repair; unverified={unverified.Length}; conflicts={string.Join(';', preview?.Conflicts.Select(conflict => conflict.Message) ?? [])}; baseline={string.Join(';', workspace.Compilation.Diagnostics.Select(value => value.Code + ':' + value.Message))}");
         }
         var repair = repairs.Single();
         index.Find(repair.Subject)!.Node.GetType().ShouldEqual(subjectType);

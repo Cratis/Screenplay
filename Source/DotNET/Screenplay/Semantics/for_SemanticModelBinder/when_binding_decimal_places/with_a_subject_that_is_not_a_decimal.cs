@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_decimal_places;
 
-public class with_a_subject_that_is_not_a_decimal : for_SemanticModelBinder.given.a_semantic_binder
+public class with_a_subject_that_is_not_a_decimal : given.a_semantic_binder
 {
     static string Model(string concept, string rule) => $$"""
         concept Thing : {{concept}}

@@ -25,7 +25,7 @@ public class when_printing_a_named_predicate_rule : given.a_printer
                   orgNumber rule BeUnique
         """;
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

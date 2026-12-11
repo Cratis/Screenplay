@@ -247,7 +247,6 @@ public abstract partial class ScreenplaySyntaxWalker
     /// <summary>
     /// Visits a <see cref="ModuleSyntax"/> node and its children.
     /// </summary>
-    /// <param name="syntax">The <see cref="ModuleSyntax"/> to visit.</param>
     /// <summary>
     /// Visits the behaviors attached to a structure - the inline ones, then the named attachments.
     /// </summary>

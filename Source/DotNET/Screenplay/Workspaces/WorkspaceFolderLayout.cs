@@ -23,7 +23,7 @@ internal static class WorkspaceFolderLayout
         {
             var folder = module.Name;
             files.Add(
-                System.IO.Path.Combine(folder, module.Name + PlayFileWriter.Extension),
+                Path.Combine(folder, module.Name + PlayFileWriter.Extension),
                 printer.Print(PlayFileDocument.ForModule(module) with { SourceOptions = application.SourceOptions }));
 
             ExpandFeatures(files, printer, module, [], module.Features, folder, application.SourceOptions);
@@ -43,9 +43,9 @@ internal static class WorkspaceFolderLayout
     {
         foreach (var feature in features)
         {
-            var featureFolder = System.IO.Path.Combine(folder, feature.Name);
+            var featureFolder = Path.Combine(folder, feature.Name);
             files.Add(
-                System.IO.Path.Combine(featureFolder, feature.Name + PlayFileWriter.Extension),
+                Path.Combine(featureFolder, feature.Name + PlayFileWriter.Extension),
                 printer.Print(PlayFileDocument.ForFeature(module, ancestors, feature) with { SourceOptions = options }));
 
             ExpandFeatures(files, printer, module, [.. ancestors, feature], feature.Features, featureFolder, options);
@@ -53,7 +53,7 @@ internal static class WorkspaceFolderLayout
             foreach (var slice in feature.Slices)
             {
                 files.Add(
-                    System.IO.Path.Combine(featureFolder, slice.Name, slice.Name + PlayFileWriter.Extension),
+                    Path.Combine(featureFolder, slice.Name, slice.Name + PlayFileWriter.Extension),
                     printer.Print(PlayFileDocument.ForSlice(module, ancestors, feature, slice) with { SourceOptions = options }));
             }
         }

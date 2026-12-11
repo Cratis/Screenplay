@@ -12,7 +12,7 @@ namespace Cratis.Screenplay.for_Samples;
 /// </summary>
 public class when_compiling_the_provide_composition_fixture : Specification
 {
-    ApplicationCompilation<Cratis.Screenplay.Syntax.ApplicationSyntax> _compilation = null!;
+    ApplicationCompilation<Syntax.ApplicationSyntax> _compilation = null!;
 
     void Because()
     {

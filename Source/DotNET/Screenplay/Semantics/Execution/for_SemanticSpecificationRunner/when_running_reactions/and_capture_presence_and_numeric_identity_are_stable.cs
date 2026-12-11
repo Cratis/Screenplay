@@ -148,5 +148,5 @@ public class and_capture_presence_and_numeric_identity_are_stable : given.a_v6_s
         };
     }
 
-    static string Items(string json) => global::Cratis.Screenplay.given.StructuredValueText.Assignment("items", json, 10);
+    static string Items(string json) => Screenplay.given.StructuredValueText.Assignment("items", json, 10);
 }

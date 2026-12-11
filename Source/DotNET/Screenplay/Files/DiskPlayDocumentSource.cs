@@ -16,7 +16,7 @@ internal sealed class DiskPlayDocumentSource(IPlayFiles playFiles, string root) 
     public IEnumerable<string> FilesBeneath(string folder)
     {
         var paths = new List<string>();
-        foreach (var file in playFiles.FindIn(folder.Length == 0 ? root : System.IO.Path.Combine(root, folder)))
+        foreach (var file in playFiles.FindIn(folder.Length == 0 ? root : Path.Combine(root, folder)))
         {
             var path = PlayGlob.Normalize(folder.Length == 0 ? file.RelativePath : $"{folder}/{file.RelativePath}");
             _files.TryAdd(path, file with { RelativePath = path });
@@ -41,5 +41,5 @@ internal sealed class DiskPlayDocumentSource(IPlayFiles playFiles, string root) 
     /// <param name="path">The portable path.</param>
     /// <returns>The <see cref="PlayFile"/>.</returns>
     public PlayFile File(string path) =>
-        _files.TryGetValue(path, out var file) ? file : new(System.IO.Path.GetFullPath(System.IO.Path.Combine(root, path)), path);
+        _files.TryGetValue(path, out var file) ? file : new(Path.GetFullPath(Path.Combine(root, path)), path);
 }

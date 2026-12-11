@@ -19,7 +19,7 @@ public class and_it_is_a_tag : given.a_printer
 
     const string Expected = "release \"2024.1\"";
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

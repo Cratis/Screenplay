@@ -398,12 +398,6 @@ internal static partial class ScreenplaySyntaxText
     /// Renders two conditions combined with an operator, parenthesising an operand that would otherwise
     /// be read back as a different condition.
     /// </summary>
-    /// <param name="left"></param>
-    /// <param name="leftOperator"></param>
-    /// <param name="operator"></param>
-    /// <param name="right"></param>
-    /// <param name="rightOperator"></param>
-    /// <param name="requirement"></param>
     /// <remarks>
     /// <c>and</c> binds tighter than <c>or</c> and both are left associative, so an operand needs its
     /// parentheses when it is itself a combination and either sits on the right - where left association
