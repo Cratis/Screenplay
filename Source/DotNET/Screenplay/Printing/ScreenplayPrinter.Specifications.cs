@@ -14,29 +14,23 @@ public partial class ScreenplayPrinter
 {
     static int AssertionLine(SyntaxNode[] siblings, int position)
     {
-        if (siblings[position].Location.Line > 1)
-        {
-            return siblings[position].Location.Line;
-        }
-
-        for (var previous = position - 1; previous >= 0; previous--)
-        {
-            if (siblings[previous].Location.Line > 1)
-            {
-                return siblings[previous].Location.Line;
-            }
-        }
-
-        for (var next = position + 1; next < siblings.Length; next++)
-        {
-            if (siblings[next].Location.Line > 1)
-            {
-                return siblings[next].Location.Line;
-            }
-        }
-
-        return int.MaxValue;
+        // The assertion itself, then the nearest earlier siblings, then the nearest later ones.
+        var order = new[] { position }
+            .Concat(Enumerable.Range(0, position).Reverse())
+            .Concat(Enumerable.Range(position + 1, siblings.Length - position - 1));
+        return order
+            .Select(index => siblings[index].Location.Line)
+            .Where(line => line > 1)
+            .DefaultIfEmpty(int.MaxValue)
+            .First();
     }
+
+    static string AbilityAnswerHeader(SpecificationAbilityAnswerSyntax answer) => answer.Answer switch
+    {
+        "answers" => $"given {answer.Ability} answers {answer.Outcome}",
+        "fails" => answer.Reason is null ? $"given {answer.Ability} fails" : $"given {answer.Ability} fails {StringLiteral.Quote(answer.Reason)}",
+        _ => $"given {answer.Ability} returns"
+    };
 
     void WriteSpecification(ScreenplayWriter writer, SpecificationSyntax specification)
     {
@@ -44,211 +38,240 @@ public partial class ScreenplayPrinter
         writer.Line($"specification {specification.Name}");
         using (writer.Indent())
         {
-            WriteDescription(writer, specification.Description, specification);
-            WriteFile(writer, specification.File);
-            foreach (var parameter in specification.Parameters) writer.Line($"parameter {parameter.Name} {ScreenplaySyntaxText.TypeRef(parameter.Type)}", parameter);
-            foreach (var row in specification.Cases) WriteSpecificationBlock(writer, $"case {row.Name}", row, row.Values);
+            WriteSpecificationPreamble(writer, specification);
+            WriteSpecificationCaller(writer, specification);
+            WriteSpecificationGivens(writer, specification);
+            WriteSpecificationGivenInputs(writer, specification);
+            WriteSpecificationWhenCommand(writer, specification.When);
+            WriteSpecificationWhenDelivery(writer, specification);
+            WriteSpecificationWhenSignals(writer, specification);
+            WriteSpecificationOutcomes(writer, specification);
+            WriteSpecificationAssertions(writer, specification);
+            WriteSpecificationFollowUps(writer, specification);
+        }
+    }
 
-            if (specification.GivenCallerPersona is { } persona)
+    void WriteSpecificationPreamble(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        WriteDescription(writer, specification.Description, specification);
+        WriteFile(writer, specification.File);
+        foreach (var parameter in specification.Parameters) writer.Line($"parameter {parameter.Name} {ScreenplaySyntaxText.TypeRef(parameter.Type)}", parameter);
+        foreach (var row in specification.Cases) WriteSpecificationBlock(writer, $"case {row.Name}", row, row.Values);
+    }
+
+    void WriteSpecificationCaller(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        if (specification.GivenCallerPersona is { } persona)
+        {
+            writer.Line($"given caller as {persona.Name}", persona);
+        }
+
+        if (specification.GivenCaller is { } caller)
+        {
+            WriteGivenCaller(writer, caller);
+        }
+    }
+
+    void WriteGivenCaller(ScreenplayWriter writer, SpecificationCallerSyntax caller)
+    {
+        writer.Line("given caller", caller);
+        using (writer.Indent())
+        {
+            if (caller.Authenticated) writer.DirectiveLine("authenticated", caller, "authenticated");
+            if (caller.Id is not null) writer.DirectiveLine($"id {StringLiteral.Quote(caller.Id)}", caller, "id");
+            var roles = caller.Roles.ToList();
+            for (var index = 0; index < roles.Count; index++)
             {
-                writer.Line($"given caller as {persona.Name}", persona);
+                writer.DirectiveLine($"role {StringLiteral.Quote(roles[index])}", caller, DirectiveLocationKeys.ForValue("role", roles, index));
+            }
+            foreach (var claim in caller.Claims) writer.Line($"claim {StringLiteral.Quote(claim.Type)} = {StringLiteral.Quote(claim.Value)}", claim);
+        }
+    }
+
+    void WriteSpecificationGivens(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        if (specification.GivenClock is { } clock)
+        {
+            writer.Line($"given clock {StringLiteral.Quote(clock.Instant)}", clock);
+        }
+
+        WriteGivenTimeZone(writer, specification.GivenTimeZone);
+
+        foreach (var failure in specification.GivenOperationFailures) writer.Line($"given operation {failure.Operation} fails", failure);
+        foreach (var given in specification.Given) WriteSpecificationEvent(writer, "given", given);
+        foreach (var given in specification.GivenReadModels ?? []) WriteSpecificationReadModel(writer, "given", given);
+        foreach (var given in specification.GivenGraphs) WriteSpecificationGraph(writer, "given", given);
+    }
+
+    void WriteSpecificationGivenInputs(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        foreach (var capture in specification.GivenCaptures)
+        {
+            WriteSpecificationBlock(writer, $"given capture {capture.Capture}", capture, capture.Record);
+        }
+
+        foreach (var answer in specification.GivenAbilityAnswers)
+        {
+            WriteSpecificationBlock(writer, AbilityAnswerHeader(answer), answer, answer.Values);
+        }
+
+        foreach (var generated in specification.GivenGenerated)
+        {
+            writer.Assignment($"given generated {generated.Command}.{generated.Property}", generated.Source, generated);
+        }
+    }
+
+    void WriteSpecificationWhenCommand(ScreenplayWriter writer, SpecificationCommandSyntax? when)
+    {
+        if (when is null) return;
+
+        var inline = ScalarInline(when.Values, when.InlineProperty);
+        writer.Line(SpecificationHeader(writer, $"when {when.CommandType}", when.Values, inline), when);
+        using (writer.Indent())
+        {
+            WriteSpecificationEventSource(writer, when.For);
+            foreach (var fixture in when.GeneratedValues)
+            {
+                writer.Assignment($"generated {fixture.Property}", fixture.Source, fixture, ScreenplaySyntaxText.ResponseValue);
             }
 
-            if (specification.GivenCaller is { } caller)
+            WriteSpecificationValues(writer, when.Values.Where(value => value.Property != inline));
+        }
+    }
+
+    void WriteSpecificationWhenDelivery(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        if (specification.WhenAppended is { } appended)
+        {
+            WriteSpecificationEvent(writer, "when append", appended);
+        }
+
+        if (specification.WhenRedelivered is { } redelivered)
+        {
+            writer.Line($"when redelivered {redelivered.EventType} to {redelivered.Reaction}", redelivered);
+            using (writer.Indent())
             {
-                writer.Line("given caller", caller);
-                using (writer.Indent())
-                {
-                    if (caller.Authenticated) writer.DirectiveLine("authenticated", caller, "authenticated");
-                    if (caller.Id is not null) writer.DirectiveLine($"id {StringLiteral.Quote(caller.Id)}", caller, "id");
-                    var roles = caller.Roles.ToList();
-                    for (var index = 0; index < roles.Count; index++)
-                    {
-                        writer.DirectiveLine($"role {StringLiteral.Quote(roles[index])}", caller, DirectiveLocationKeys.ForValue("role", roles, index));
-                    }
-                    foreach (var claim in caller.Claims) writer.Line($"claim {StringLiteral.Quote(claim.Type)} = {StringLiteral.Quote(claim.Value)}", claim);
-                }
+                WriteSpecificationEventSource(writer, redelivered.For);
+                WriteSpecificationRoute(writer, redelivered.Stream, redelivered.NoStream);
+                WriteSpecificationValues(writer, redelivered.Values);
             }
+        }
 
-            if (specification.GivenClock is { } clock)
-            {
-                writer.Line($"given clock {StringLiteral.Quote(clock.Instant)}", clock);
-            }
+        if (specification.WhenClock is { } tick)
+        {
+            writer.Line($"when clock {StringLiteral.Quote(tick.Instant)}", tick);
+        }
+    }
 
-            WriteGivenTimeZone(writer, specification.GivenTimeZone);
+    void WriteSpecificationWhenSignals(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        if (specification.WhenTrigger is { } trigger)
+        {
+            WriteSpecificationBlock(writer, $"when trigger {trigger.Trigger}", trigger, trigger.Values);
+        }
 
-            foreach (var failure in specification.GivenOperationFailures) writer.Line($"given operation {failure.Operation} fails", failure);
+        if (specification.WhenCapture is { } captured)
+        {
+            WriteSpecificationBlock(writer, $"when capture {captured.Capture}", captured, captured.Record);
+        }
 
-            foreach (var given in specification.Given)
-            {
-                WriteSpecificationEvent(writer, "given", given);
-            }
+        if (specification.WhenQuery is { } performed)
+        {
+            WriteSpecificationBlock(writer, $"when query {performed.Query}", performed, performed.Arguments);
+        }
+    }
 
-            foreach (var given in specification.GivenReadModels ?? [])
-            {
-                WriteSpecificationReadModel(writer, "given", given);
-            }
+    void WriteSpecificationOutcomes(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        foreach (var operation in specification.ThenOperations) WriteSpecificationBlock(writer, $"then operation {operation.Operation}", operation, operation.Values);
+        foreach (var compensation in specification.ThenCompensated) writer.Line($"then compensated {compensation.Operation}", compensation);
 
-            foreach (var given in specification.GivenGraphs)
-            {
-                WriteSpecificationGraph(writer, "given", given);
-            }
+        WriteSpecificationReturn(writer, specification.ThenReturns);
 
-            foreach (var capture in specification.GivenCaptures)
-            {
-                WriteSpecificationBlock(writer, $"given capture {capture.Capture}", capture, capture.Record);
-            }
+        if (specification.ThenEventsInAnyOrder) writer.DirectiveLine("then events in any order", specification, "then events in any order");
+        if (specification.ThenNoEvents) writer.DirectiveLine("then no events", specification, "then no events");
+    }
 
-            foreach (var answer in specification.GivenAbilityAnswers)
-            {
-                var header = answer.Answer switch
-                {
-                    "answers" => $"given {answer.Ability} answers {answer.Outcome}",
-                    "fails" => answer.Reason is null ? $"given {answer.Ability} fails" : $"given {answer.Ability} fails {StringLiteral.Quote(answer.Reason)}",
-                    _ => $"given {answer.Ability} returns"
-                };
-                WriteSpecificationBlock(writer, header, answer, answer.Values);
-            }
+    void WriteSpecificationAssertions(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        if (specification.ThenAbsentReadModels.Any()) WriteSpecificationAssertionsInSourceOrder(writer, specification);
+        else WriteSpecificationAssertionsByKind(writer, specification);
+    }
 
-            foreach (var generated in specification.GivenGenerated)
-            {
-                writer.Assignment($"given generated {generated.Command}.{generated.Property}", generated.Source, generated);
-            }
+    void WriteSpecificationAssertionsInSourceOrder(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        // Merge the authored kinds without reordering assertions inside a typed collection.
+        // New nodes have no meaningful source line; anchor them to their nearest sibling.
+        SyntaxNode[][] kinds =
+        [
+            [.. specification.ThenEvents],
+            [.. specification.ThenReadModels ?? []],
+            [.. specification.ThenAbsentReadModels],
+            [.. specification.ThenQueries],
+            [.. specification.ThenResults],
+            specification.ThenNoResult is null ? [] : [specification.ThenNoResult],
+            specification.ThenDenied is null ? [] : [specification.ThenDenied],
+            [.. specification.ThenErrors]
+        ];
+        var positions = new int[kinds.Length];
+        while (Enumerable.Range(0, kinds.Length).Any(kind => positions[kind] < kinds[kind].Length))
+        {
+            var kind = Enumerable.Range(0, kinds.Length)
+                .Where(candidate => positions[candidate] < kinds[candidate].Length)
+                .MinBy(candidate => AssertionLine(kinds[candidate], positions[candidate]));
+            WriteSpecificationAssertion(writer, kinds[kind][positions[kind]++]);
+        }
+    }
 
-            if (specification.When is not null)
-            {
-                writer.Line(SpecificationHeader(writer, $"when {specification.When.CommandType}", specification.When.Values, ScalarInline(specification.When.Values, specification.When.InlineProperty)), specification.When);
-                using (writer.Indent())
-                {
-                    WriteSpecificationEventSource(writer, specification.When.For);
-                    foreach (var fixture in specification.When.GeneratedValues)
-                    {
-                        writer.Assignment($"generated {fixture.Property}", fixture.Source, fixture, ScreenplaySyntaxText.ResponseValue);
-                    }
+    void WriteSpecificationAssertion(ScreenplayWriter writer, SyntaxNode assertion)
+    {
+        switch (assertion)
+        {
+            case SpecificationEventSyntax @event: WriteSpecificationEvent(writer, "then", @event); break;
+            case SpecificationReadModelSyntax present: WriteSpecificationReadModel(writer, "then", present); break;
+            case SpecificationAbsentReadModelSyntax absent: WriteSpecificationAbsentReadModel(writer, absent); break;
+            case SpecificationQuerySyntax query: WriteSpecificationQuery(writer, query); break;
+            default: WriteSpecificationResultAssertion(writer, assertion); break;
+        }
+    }
 
-                    WriteSpecificationValues(writer, specification.When.Values.Where(value => value.Property != ScalarInline(specification.When.Values, specification.When.InlineProperty)));
-                }
-            }
+    void WriteSpecificationResultAssertion(ScreenplayWriter writer, SyntaxNode assertion)
+    {
+        switch (assertion)
+        {
+            case SpecificationQueryResultSyntax result: WriteSpecificationResult(writer, result); break;
+            case SpecificationNoResultSyntax none: writer.Line("then no result", none); break;
+            case SpecificationDeniedSyntax denied: writer.Line("then denied", denied); break;
+            case SpecificationErrorSyntax error: WriteSpecificationError(writer, error); break;
+        }
+    }
 
-            if (specification.WhenAppended is { } appended)
-            {
-                WriteSpecificationEvent(writer, "when append", appended);
-            }
+    void WriteSpecificationAssertionsByKind(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        foreach (var then in specification.ThenEvents) WriteSpecificationEvent(writer, "then", then);
+        foreach (var then in specification.ThenReadModels ?? []) WriteSpecificationReadModel(writer, "then", then);
+        foreach (var then in specification.ThenQueries) WriteSpecificationQuery(writer, then);
+        foreach (var result in specification.ThenResults) WriteSpecificationResult(writer, result);
 
-            if (specification.WhenRedelivered is { } redelivered)
-            {
-                writer.Line($"when redelivered {redelivered.EventType} to {redelivered.Reaction}", redelivered);
-                using (writer.Indent())
-                {
-                    WriteSpecificationEventSource(writer, redelivered.For);
-                    WriteSpecificationRoute(writer, redelivered.Stream, redelivered.NoStream);
-                    WriteSpecificationValues(writer, redelivered.Values);
-                }
-            }
+        WriteSpecificationRefusals(writer, specification);
+    }
 
-            if (specification.WhenClock is { } tick)
-            {
-                writer.Line($"when clock {StringLiteral.Quote(tick.Instant)}", tick);
-            }
+    void WriteSpecificationRefusals(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        if (specification.ThenNoResult is { } none) writer.Line("then no result", none);
 
-            if (specification.WhenTrigger is { } trigger)
-            {
-                WriteSpecificationBlock(writer, $"when trigger {trigger.Trigger}", trigger, trigger.Values);
-            }
+        if (specification.ThenDenied is { } denied) writer.Line("then denied", denied);
 
-            if (specification.WhenCapture is { } captured)
-            {
-                WriteSpecificationBlock(writer, $"when capture {captured.Capture}", captured, captured.Record);
-            }
+        foreach (var error in specification.ThenErrors) WriteSpecificationError(writer, error);
+    }
 
-            if (specification.WhenQuery is { } performed)
-            {
-                WriteSpecificationBlock(writer, $"when query {performed.Query}", performed, performed.Arguments);
-            }
+    void WriteSpecificationFollowUps(ScreenplayWriter writer, SpecificationSyntax specification)
+    {
+        foreach (var then in specification.ThenGraphs) WriteSpecificationGraph(writer, "then", then);
 
-            foreach (var operation in specification.ThenOperations) WriteSpecificationBlock(writer, $"then operation {operation.Operation}", operation, operation.Values);
-            foreach (var compensation in specification.ThenCompensated) writer.Line($"then compensated {compensation.Operation}", compensation);
-
-            WriteSpecificationReturn(writer, specification.ThenReturns);
-
-            if (specification.ThenEventsInAnyOrder) writer.DirectiveLine("then events in any order", specification, "then events in any order");
-            if (specification.ThenNoEvents) writer.DirectiveLine("then no events", specification, "then no events");
-
-            if (specification.ThenAbsentReadModels.Any())
-            {
-                // Merge the authored kinds without reordering assertions inside a typed collection.
-                // New nodes have no meaningful source line; anchor them to their nearest sibling.
-                SyntaxNode[][] kinds =
-                [
-                    [.. specification.ThenEvents],
-                    [.. specification.ThenReadModels ?? []],
-                    [.. specification.ThenAbsentReadModels],
-                    [.. specification.ThenQueries],
-                    [.. specification.ThenResults],
-                    specification.ThenNoResult is null ? [] : [specification.ThenNoResult],
-                    specification.ThenDenied is null ? [] : [specification.ThenDenied],
-                    [.. specification.ThenErrors]
-                ];
-                var positions = new int[kinds.Length];
-                while (Enumerable.Range(0, kinds.Length).Any(kind => positions[kind] < kinds[kind].Length))
-                {
-                    var kind = Enumerable.Range(0, kinds.Length)
-                        .Where(candidate => positions[candidate] < kinds[candidate].Length)
-                        .MinBy(candidate => AssertionLine(kinds[candidate], positions[candidate]));
-                    switch (kinds[kind][positions[kind]++])
-                    {
-                        case SpecificationEventSyntax @event: WriteSpecificationEvent(writer, "then", @event); break;
-                        case SpecificationReadModelSyntax present: WriteSpecificationReadModel(writer, "then", present); break;
-                        case SpecificationAbsentReadModelSyntax absent: WriteSpecificationAbsentReadModel(writer, absent); break;
-                        case SpecificationQuerySyntax query: WriteSpecificationQuery(writer, query); break;
-                        case SpecificationQueryResultSyntax result: WriteSpecificationResult(writer, result); break;
-                        case SpecificationNoResultSyntax none: writer.Line("then no result", none); break;
-                        case SpecificationDeniedSyntax denied: writer.Line("then denied", denied); break;
-                        case SpecificationErrorSyntax error: WriteSpecificationError(writer, error); break;
-                    }
-                }
-            }
-            else
-            {
-                foreach (var then in specification.ThenEvents)
-                {
-                    WriteSpecificationEvent(writer, "then", then);
-                }
-
-                foreach (var then in specification.ThenReadModels ?? [])
-                {
-                    WriteSpecificationReadModel(writer, "then", then);
-                }
-
-                foreach (var then in specification.ThenQueries)
-                {
-                    WriteSpecificationQuery(writer, then);
-                }
-
-                foreach (var result in specification.ThenResults)
-                {
-                    WriteSpecificationResult(writer, result);
-                }
-
-                if (specification.ThenNoResult is { } none) writer.Line("then no result", none);
-
-                if (specification.ThenDenied is { } denied) writer.Line("then denied", denied);
-
-                foreach (var error in specification.ThenErrors)
-                {
-                    WriteSpecificationError(writer, error);
-                }
-            }
-
-            foreach (var then in specification.ThenGraphs)
-            {
-                WriteSpecificationGraph(writer, "then", then);
-            }
-
-            foreach (var invocation in specification.ThenInvocations)
-            {
-                WriteSpecificationBlock(writer, $"then invokes {invocation.Command}", invocation, invocation.Values);
-            }
+        foreach (var invocation in specification.ThenInvocations)
+        {
+            WriteSpecificationBlock(writer, $"then invokes {invocation.Command}", invocation, invocation.Values);
         }
     }
 
