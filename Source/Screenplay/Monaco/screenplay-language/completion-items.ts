@@ -326,7 +326,13 @@ export const performerItems: CompletionEntry[] = [
     { label: 'sql', insertText: fenced('sql'), documentation: 'Inline SQL returning the query result.' },
 ];
 
+export const intervalUnitItems: CompletionEntry[] = ['minutes', 'hours', 'days'].map(unit => ({ label: unit, insertText: unit, documentation: 'An interval length or buffer unit; Date intervals use days only.' }));
+
 export const constraintItems: CompletionEntry[] = [
+    { label: 'no overlap for', insertText: 'no overlap ${1:startsAt} for ${2:lengthMinutes} ${3|minutes,hours,days|} on ${4:BookingMade} per ${5:resourceId}', documentation: 'Rejects overlapping intervals in the same scope (ESM v73). The booking is the event source.' },
+    { label: 'no overlap until', insertText: 'no overlap ${1:startsAt} until ${2:endsAt} on ${3:BookingMade} per ${4:resourceId}', documentation: 'Rejects overlapping intervals with an explicit exclusive end (ESM v73).' },
+    { label: 'buffer before', insertText: 'buffer before ${1:10} ${2|minutes,hours,days|}', documentation: 'Keeps other intervals clear before this interval starts.' },
+    { label: 'buffer after', insertText: 'buffer after ${1:15} ${2|minutes,hours,days|}', documentation: 'Keeps other intervals clear after this interval ends.' },
     { label: 'description', insertText: 'description "${1:invariant intent}"', documentation: 'Report-only description, distinct from the violation message.' },
     { label: 'unique', insertText: 'unique ${1:property} on ${2:EventType}', documentation: 'Enforces a unique property value across an event type.' },
     { label: 'unique event', insertText: 'unique event ${1:EventType}', documentation: 'Enforces that the event type occurs at most once per event source.' },

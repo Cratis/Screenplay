@@ -78,6 +78,12 @@ sealed class WorkspacePropertyReaders(
             case CaptureWhenSyntax capture:
                 RewriteNames(new(occurrence.Handle, "properties", capture.Properties, link.Reference.Name));
                 return true;
+            case IntervalConstraintSyntax interval:
+                if (interval.Start == link.Reference.Name) apply(new(occurrence.Handle, "start", newName!));
+                if (interval.End == link.Reference.Name) apply(new(occurrence.Handle, "end", newName!));
+                if (interval.LengthProperty == link.Reference.Name) apply(new(occurrence.Handle, "lengthProperty", newName!));
+                if (interval.Scope.Contains(link.Reference.Name)) RewriteNames(new(occurrence.Handle, "scope", interval.Scope, link.Reference.Name));
+                return true;
             case UniquePropertyConstraintSyntax constraint when constraint.Property != link.Reference.Name:
                 RewriteNames(new(occurrence.Handle, "additionalProperties", constraint.AdditionalProperties, link.Reference.Name));
                 return true;

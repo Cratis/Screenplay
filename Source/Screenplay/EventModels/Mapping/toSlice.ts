@@ -76,12 +76,14 @@ export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number
 
 function eventsOf(slice: SliceSyntax, scope: SliceScope, owners: EventOwners): EventItemDocument[] {
     const constraintsByEvent = new Map<string, EventConstraint[]>();
-    for (const constraint of slice.constraints.flatMap(rule => [rule, ...rule.additionalRules])) {
-        if (constraint.kind === 'FileConstraintSyntax') continue;
-        const name = constraint.event.toLowerCase();
-        const rules = constraintsByEvent.get(name) ?? [];
-        rules.push(constraint);
-        constraintsByEvent.set(name, rules);
+    for (const rule of slice.constraints) {
+        for (const constraint of [rule, ...rule.additionalRules]) {
+            if (constraint.kind === 'FileConstraintSyntax') continue;
+            const name = constraint.event.toLowerCase();
+            const rules = constraintsByEvent.get(name) ?? [];
+            rules.push(constraint.kind === 'IntervalConstraintSyntax' ? { ...constraint, message: rule.message } : constraint);
+            constraintsByEvent.set(name, rules);
+        }
     }
     const declared = eventDeclarations(slice).filter(event => event.name.trim().length > 0).map(event => withConstraints({
         id: scope.idOf('event', event.name),
@@ -148,9 +150,9 @@ function commandOf(slice: SliceSyntax, scope: SliceScope, owners: EventOwners): 
 function withConstraints(event: EventItemDocument, constraints: readonly EventConstraint[]): EventItemDocument {
     for (const constraint of constraints) {
         const described = { name: constraint.name, message: constraint.message ?? '' };
-        event = constraint.kind === 'UniqueEventConstraintSyntax'
-            ? { ...event, constraints: { ...event.constraints, uniqueEventType: described } }
-            : { ...event, constraints: { ...event.constraints, unique: described } };
+        const kind = constraint.kind === 'IntervalConstraintSyntax' ? 'noOverlap'
+            : constraint.kind === 'UniqueEventConstraintSyntax' ? 'uniqueEventType' : 'unique';
+        event = { ...event, constraints: { ...event.constraints, [kind]: described } };
     }
     return event;
 }

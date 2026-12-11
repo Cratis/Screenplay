@@ -2219,6 +2219,14 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | `PLAY1166` | Error | Invalid action presentation: hints require a plain action with explicit `for item`; keys must be unique and nonempty, and `placement` must be nonempty. Unknown keys and nonempty placement values are retained. Omit the hint to keep the flat action bar. |
 | `PLAY1165` | Error | A reaction `invokes` mapping names a field absent from the declared command or triggering event/trigger, or traverses a collection as though it were one record. Use a declared scalar or nested record path, or pass the collection itself to a collection field. A dotted path does not imply collection fan-out, and compilation does not discard a path prefix to find a matching field. Values whose declared shape is unknown remain unchecked beyond their known fields. |
 
+## Interval constraints
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1210` | Error | Malformed `no overlap` rule or `buffer` directive. Supply `for` with a positive length and a minute, hour or day unit, or `until` with an end property. Name the target with `on` and use distinct properties after `per`. Declare a positive literal buffer at most once per side, only for `no overlap`. |
+| `PLAY1211` | Error | Interval binding requires compatible required scalar properties: Date or DateTime endpoints of the same type, `Int` length properties, days for Date intervals, and scope properties of matching arity and primitive types across rules. |
+| `PLAY1212` | Warning | Every resolved producer maps the event source to the same scope-key position across the constraint's rules, so the constraint cannot reject another booking. Each booking must be its own event source; key the scope with `per resourceId`. |
+
 ## Retired codes
 
 A retired code stays out of use forever.

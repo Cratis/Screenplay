@@ -35,6 +35,10 @@ Condition arithmetic selects [ESM v70](esm/esm-v70.schema.json). The comparison'
 
 Query calendars select [ESM v72](esm/esm-v72.schema.json). A query can carry `calendar`, using the same `CommandCalendar` shape as commands: exactly one of `timeZone` or `contextMember`. It requires a clock operand in a tone or fixed row filter. Strict readers reject it below v72, and v72 requires at least one such calendar.
 
+Interval constraints select [ESM v73](esm/esm-v73.schema.json). `nonOverlappingInterval` uses `target.properties` for the ordered scope key and `target.interval` for `start` and exactly one of `end` or `length`. A length has exactly one positive `amount` or an Int `property`, and a `unit` (`minute`, `hour` or `day`). Optional `constraint.buffer` holds one or both literal `before` and `after` lengths. Earlier readers must refuse these members and the kind. A scoped export requires v73 only while an interval constraint remains.
+
+Chronicle has no append-time interval constraint. A runner must evaluate active claims and concurrency-scope the append to target and release event types, then re-decide or reject as `Concurrency` on conflict. See [interval semantics](constraints.md#intervals-that-must-not-overlap). Stage must realize the contract or refuse with `STAGE-ESM-014`; its sandbox must report the specifications as refused or unsupported, never passed.
+
 Fixed query row predicates select [ESM v71](esm/esm-v71.schema.json). A declarative unkeyed collection query may carry `where`, one existing `Condition` tree. Its comparisons read scalar properties of the returned read model; the right operand is a literal or a fixed `today` (`Date`) or `now` (`DateTime`) clock operand. No `amountFrom`, `dateOf` or arithmetic is admitted in `where`. Omit `where` for queries without a predicate. Existing query versions and canonical bytes are unchanged.
 
 ## Validate a document

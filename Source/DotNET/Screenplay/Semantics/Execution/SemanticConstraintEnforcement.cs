@@ -24,43 +24,20 @@ namespace Cratis.Screenplay.Semantics.Execution;
 /// </remarks>
 static class SemanticConstraintEnforcement
 {
-    /// <summary>
-    /// Finds the first constraint the facts would violate.
-    /// </summary>
-    /// <param name="plan">The execution plan carrying the constraints.</param>
-    /// <param name="world">The world the facts would be appended to.</param>
-    /// <param name="facts">The facts, in append order.</param>
-    /// <returns>The violated constraint, or <see langword="null"/> when every constraint holds.</returns>
-    internal static SemanticConstraint? FindViolation(
+    internal static SemanticRejected? CheckAppend(
+        SemanticExecutionPlan plan, SemanticWorld world, ImmutableArray<SemanticFact> facts, bool collectRefusalDetails = false) =>
+        Reject(world, FindViolations(plan, world.Facts, facts), collectRefusalDetails);
+
+    internal static SemanticRejected? CheckPublications(
         SemanticExecutionPlan plan,
         SemanticWorld world,
-        ImmutableArray<SemanticFact> facts)
+        ImmutableArray<SemanticFact> primaryFacts,
+        ImmutableArray<SemanticFact> publications,
+        bool collectRefusalDetails = false)
     {
-        return FindViolations(plan, world, facts).FirstOrDefault();
-    }
-
-    internal static IEnumerable<SemanticConstraint> FindViolations(SemanticExecutionPlan plan, SemanticWorld world, ImmutableArray<SemanticFact> facts)
-    {
-        var constraints = plan.Constraints.Values.OrderBy(_ => _.Name, StringComparer.Ordinal).ToArray();
-        for (var index = 0; index < facts.Length; index++)
-        {
-            var candidate = facts[index];
-            var history = world.Facts.AddRange(facts.Take(index));
-            foreach (var constraint in constraints.Where(_ => Target(_, candidate.EventContract) is not null))
-            {
-                var violated = constraint.Kind switch
-                {
-                    SemanticConstraintKind.UniquePropertyValue => ViolatesUniqueValue(constraint, candidate, history),
-                    SemanticConstraintKind.UniqueEventOccurrence => ViolatesUniqueOccurrence(constraint, candidate, history),
-                    _ => throw new InvalidSemanticContract($"Constraint '{constraint.Name}' kind '{constraint.Kind}' has no evaluator.")
-                };
-
-                if (violated)
-                {
-                    yield return constraint;
-                }
-            }
-        }
+        // Publications follow the primary facts. Preserve the legacy uniqueness contract for derived effects.
+        if (publications.IsEmpty || !plan.Constraints.Values.Any(IsInterval)) return null;
+        return Reject(world, FindPublicationOverlaps(plan, world.Facts.AddRange(primaryFacts), publications), collectRefusalDetails);
     }
 
     /// <summary>
@@ -71,6 +48,7 @@ static class SemanticConstraintEnforcement
     internal static string MessageFor(SemanticConstraint constraint) => constraint.Message ?? constraint.Kind switch
     {
         SemanticConstraintKind.UniquePropertyValue => $"Constraint '{constraint.Name}' is violated: another event source already holds the constrained value.",
+        SemanticConstraintKind.NonOverlappingInterval => $"Constraint '{constraint.Name}' is violated: another event source already holds an overlapping interval.",
         _ => $"Constraint '{constraint.Name}' is violated: the event source already has the constrained event."
     };
 
@@ -151,6 +129,88 @@ static class SemanticConstraintEnforcement
     internal static SemanticConstraintTarget? Target(SemanticConstraint constraint, SemanticId eventContract) =>
         constraint.Targets.FirstOrDefault(_ => _.EventContract == eventContract);
 
-    static SemanticValue SourceOf(SemanticFact fact, SemanticValue candidate) =>
+    internal static SemanticValue SourceOf(SemanticFact fact, SemanticValue candidate) =>
         fact.Destination is SemanticNullValue ? candidate : fact.Destination;
+
+    static SemanticRejected? Reject(SemanticWorld world, IEnumerable<SemanticConstraint> violations, bool collectRefusalDetails)
+    {
+        try
+        {
+            using var enumerator = violations.GetEnumerator();
+            if (!enumerator.MoveNext()) return null;
+            var first = enumerator.Current;
+            var rejection = SemanticEvaluator.RejectWithMessage(world, SemanticRejectionCategory.Constraint, first.Name, MessageFor(first));
+            if (!collectRefusalDetails) return rejection;
+
+            var details = ImmutableArray.CreateBuilder<SemanticConstraintFailure>();
+            do
+            {
+                var constraint = enumerator.Current;
+                details.Add(new(constraint.Name, MessageFor(constraint)));
+            }
+            while (enumerator.MoveNext());
+
+            return rejection with { ConstraintFailures = details.ToImmutable() };
+        }
+        catch (InvalidIntervalFact invalid)
+        {
+            return new SemanticRejected(world, SemanticRejectionCategory.Contract, null, invalid.Message);
+        }
+    }
+
+    static IEnumerable<SemanticConstraint> FindViolations(
+        SemanticExecutionPlan plan, ImmutableArray<SemanticFact> existing, ImmutableArray<SemanticFact> facts)
+    {
+        var constraints = plan.Constraints.Values.OrderBy(constraint => constraint.Name, StringComparer.Ordinal).ToArray();
+        if (constraints.Length == 0) yield break;
+
+        // Validate all interval values needed for this append before yielding any business violation.
+        // Otherwise stopping at the first violation could hide a malformed interval.
+        var overlaps = FindOverlaps(plan, constraints.Where(IsInterval).ToArray(), existing, facts).ToHashSet();
+        for (var index = 0; index < facts.Length; index++)
+        {
+            var candidate = facts[index];
+            var history = existing.AddRange(facts.Take(index));
+            foreach (var constraint in constraints.Where(constraint => Target(constraint, candidate.EventContract) is not null))
+            {
+                if (IsInterval(constraint) ? overlaps.Contains((index, constraint)) : ViolatesUniqueness(constraint, candidate, history))
+                    yield return constraint;
+            }
+        }
+    }
+
+    static IEnumerable<SemanticConstraint> FindPublicationOverlaps(
+        SemanticExecutionPlan plan, ImmutableArray<SemanticFact> existing, ImmutableArray<SemanticFact> facts)
+    {
+        var intervals = plan.Constraints.Values.Where(IsInterval).OrderBy(constraint => constraint.Name, StringComparer.Ordinal).ToArray();
+        var overlaps = FindOverlaps(plan, intervals, existing, facts).ToArray();
+        foreach (var (_, constraint) in overlaps) yield return constraint;
+    }
+
+    static bool ViolatesUniqueness(SemanticConstraint constraint, SemanticFact candidate, ImmutableArray<SemanticFact> history) => constraint.Kind switch
+    {
+        SemanticConstraintKind.UniquePropertyValue => ViolatesUniqueValue(constraint, candidate, history),
+        SemanticConstraintKind.UniqueEventOccurrence => ViolatesUniqueOccurrence(constraint, candidate, history),
+        _ => throw new InvalidSemanticContract($"Constraint '{constraint.Name}' kind '{constraint.Kind}' has no evaluator.")
+    };
+
+    static bool IsInterval(SemanticConstraint constraint) => constraint.Kind == SemanticConstraintKind.NonOverlappingInterval;
+
+    static IEnumerable<(int Index, SemanticConstraint Constraint)> FindOverlaps(
+        SemanticExecutionPlan plan, SemanticConstraint[] intervals, ImmutableArray<SemanticFact> existing, ImmutableArray<SemanticFact> facts)
+    {
+        if (intervals.Length == 0) yield break;
+        for (var index = 0; index < facts.Length; index++)
+        {
+            var candidate = facts[index];
+            var matching = intervals.Where(constraint => Target(constraint, candidate.EventContract) is not null).ToArray();
+            if (matching.Length == 0) continue;
+            var history = existing.AddRange(facts.Take(index));
+            foreach (var constraint in matching)
+            {
+                if (SemanticIntervalEnforcement.ViolatesNonOverlappingInterval(plan, constraint, candidate, history))
+                    yield return (index, constraint);
+            }
+        }
+    }
 }

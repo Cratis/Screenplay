@@ -10,6 +10,27 @@ const prefix = 'module Projects\n  feature Naming\n    slice StateChange Rename\
 const command = '      command Rename\n        projectId Uuid identifier\n        name String\n';
 
 describe('when mapping inline events', () => {
+    it('should show the shared interval constraint on both target events, not as uniqueness', () => {
+        const source = `${prefix}      event Booked
+        startsAt DateTime
+        resourceId String
+      event Moved
+        startsAt DateTime
+        endsAt DateTime
+        resourceId String
+      constraint Availability
+        no overlap startsAt for 30 minutes on Booked per resourceId
+        no overlap startsAt until endsAt on Moved per resourceId
+        message "Pick another slot"
+`;
+        const document = toEventModelDocument(parse(source).value, 'Projects');
+        const events = slice_named(document, 'Rename').events;
+        expect(events.map(event => event.constraints)).toEqual([
+            { noOverlap: { name: 'Availability', message: 'Pick another slot' } },
+            { noOverlap: { name: 'Availability', message: 'Pick another slot' } },
+        ]);
+    });
+
     it('should keep event constraint matching linear', () => {
         const measure = (count: number) => {
             const source = prefix + command + Array.from({ length: count }, (_, index) => `        produces event Recorded${index}\n          name String = name`).join('\n') + '\n' +

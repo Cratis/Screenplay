@@ -830,4 +830,7 @@ export const DiagnosticCodes = {
     LiteralTemplateInterpolationOpener: 'PLAY1207',
     InvalidQueryRowFilter: 'PLAY1208',
     InvalidQueryCalendar: 'PLAY1209',
+    InvalidIntervalConstraint: 'PLAY1210',
+    InvalidIntervalConstraintType: 'PLAY1211',
+    IntervalScopeIsEventSource: 'PLAY1212',
 } as const;

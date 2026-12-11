@@ -63,6 +63,19 @@ internal static class SyntaxSchemaWriter
             };
         }
 
+        if (type == typeof(IntervalBuffer))
+        {
+            return new Dictionary<string, object?>
+            {
+                ["type"] = "object", ["additionalProperties"] = false, ["required"] = new[] { "amount", "unit" },
+                ["properties"] = new Dictionary<string, object?>
+                {
+                    ["amount"] = new Dictionary<string, object?> { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = int.MaxValue },
+                    ["unit"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = new[] { "minute", "minutes", "hour", "hours", "day", "days" } }
+                }
+            };
+        }
+
         if (type == typeof(SourceOptions))
         {
             return new Dictionary<string, object?>

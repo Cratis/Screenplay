@@ -113,12 +113,18 @@ internal static partial class SpecificationObligations
         }
         foreach (var constraint in index.Declarations.Where(declaration => declaration.Syntax is ConstraintSyntax))
         {
-            var rules = new[] { (ConstraintSyntax)constraint.Syntax }.Concat(((ConstraintSyntax)constraint.Syntax).AdditionalRules).OfType<UniquePropertyConstraintSyntax>().ToArray();
-            var events = index.Outgoing(constraint.Owner).Where(reference => reference.Role == "uniqueProperty").SelectMany(index.Resolve).ToArray();
+            var body = (ConstraintSyntax)constraint.Syntax;
+            var rules = new[] { body }.Concat(body.AdditionalRules).ToArray();
+            var events = index.Outgoing(constraint.Owner).Where(reference => reference.Role == "uniqueProperty" || reference.Role == "interval").SelectMany(index.Resolve).ToArray();
             if (!selected.Contains(constraint) && !events.Any(@event => selected.Contains(@event))) continue;
-            foreach (var rule in rules)
+            foreach (var rule in rules.OfType<UniquePropertyConstraintSyntax>())
             {
-                Add("SPEC005", constraint, rule.Location, rule.Event + ":" + string.Join(',', new[] { rule.Property }.Concat(rule.AdditionalProperties)), "A competing claim specification: prior equal claim, a different destination and rejection", (spec, value) => CompetingClaim(index, spec, value, constraint, rule));
+                Add("SPEC005", constraint, rule.Location, rule.Event + ":" + string.Join(',', new[] { rule.Property }.Concat(rule.AdditionalProperties)), "A competing claim specification: prior equal claim, a different destination and rejection", (spec, value) => CompetingClaim(index, spec, value, constraint, rule.Event, rule.Location, new[] { rule.Property }.Concat(rule.AdditionalProperties)));
+            }
+
+            foreach (var rule in rules.OfType<IntervalConstraintSyntax>())
+            {
+                Add("SPEC005", constraint, rule.Location, rule.Event + ":" + string.Join(',', rule.Scope), "A competing interval specification: prior claim in the same scope, a different destination and rejection", (spec, value) => CompetingClaim(index, spec, value, constraint, rule.Event, rule.Location, rule.Scope));
             }
         }
 

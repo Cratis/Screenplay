@@ -317,6 +317,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>Query calendars.</summary>
     public static readonly LanguageVersion V72 = new(72, 0);
 
+    /// <summary>The interval constraint contract.</summary>
+    public static readonly LanguageVersion V73 = new(73, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -656,6 +659,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>Query calendars.</summary>
     public static readonly SemanticVersion V72 = new(72, 0);
+
+    /// <summary>The interval constraint contract.</summary>
+    public static readonly SemanticVersion V73 = new(73, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1476,7 +1482,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV72Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV73Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1489,7 +1495,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV72Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV73Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

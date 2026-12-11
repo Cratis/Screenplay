@@ -1,0 +1,260 @@
+module Work
+  feature Reservations
+    slice StateChange MakeBooking
+      command MakeBooking
+        bookingId Uuid identifier
+        startsAt DateTime
+        lengthMinutes Int
+        resourceId String
+        produces BookingMade
+          for bookingId
+          startsAt = startsAt
+          lengthMinutes = lengthMinutes
+          resourceId = resourceId
+
+      event BookingMade
+        startsAt DateTime
+        lengthMinutes Int
+        resourceId String
+
+      event BookingCancelled
+
+      command CancelBooking
+        bookingId Uuid identifier
+        produces BookingCancelled
+          for bookingId
+
+      constraint MakeBookingAvailability
+        no overlap startsAt for lengthMinutes minutes on BookingMade per resourceId
+        released by BookingCancelled
+        message "The resource is already booked at that time"
+
+      specification RefusesOverlap
+        given BookingMade
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when MakeBooking
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:15:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then error "The resource is already booked at that time"
+
+      specification AllowsAdjacency
+        given BookingMade
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when MakeBooking
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:30:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then BookingMade
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:30:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+
+      specification ReschedulesSameBooking
+        given BookingMade
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when MakeBooking
+          bookingId = "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:15:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then BookingMade
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:15:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+
+      specification ReleasesCancelledBooking
+        given BookingMade
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        given BookingCancelled
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+        when MakeBooking
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:15:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then BookingMade
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:15:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+
+      specification AllowsAnotherResource
+        given BookingMade
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when MakeBooking
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:15:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "south"
+        then BookingMade
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:15:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "south"
+
+    slice StateChange BookWithCleanup
+      command BookWithCleanup
+        bookingId Uuid identifier
+        startsAt DateTime
+        lengthMinutes Int
+        resourceId String
+        produces CleanupBooked
+          for bookingId
+          startsAt = startsAt
+          lengthMinutes = lengthMinutes
+          resourceId = resourceId
+
+      event CleanupBooked
+        startsAt DateTime
+        lengthMinutes Int
+        resourceId String
+
+      constraint BookWithCleanupAvailability
+        no overlap startsAt for lengthMinutes minutes on CleanupBooked per resourceId
+        buffer after 15 minutes
+
+      specification AllowsAtAfterEdge
+        given CleanupBooked
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when BookWithCleanup
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:45:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then CleanupBooked
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:45:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+
+      specification RefusesInsideAfterEdge
+        given CleanupBooked
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when BookWithCleanup
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:44:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then error
+
+    slice StateChange BookWithSetup
+      command BookWithSetup
+        bookingId Uuid identifier
+        startsAt DateTime
+        lengthMinutes Int
+        resourceId String
+        produces SetupBooked
+          for bookingId
+          startsAt = startsAt
+          lengthMinutes = lengthMinutes
+          resourceId = resourceId
+
+      event SetupBooked
+        startsAt DateTime
+        lengthMinutes Int
+        resourceId String
+
+      constraint BookWithSetupAvailability
+        no overlap startsAt for lengthMinutes minutes on SetupBooked per resourceId
+        buffer before 10 minutes
+
+      specification AllowsAtBeforeEdge
+        given SetupBooked
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:40:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when BookWithSetup
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then SetupBooked
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:00:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+
+      specification RefusesInsideBeforeEdge
+        given SetupBooked
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          startsAt = "2026-10-15T10:40:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        when BookWithSetup
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          startsAt = "2026-10-15T10:01:00.0000000+00:00"
+          lengthMinutes = 30
+          resourceId = "north"
+        then error
+
+    slice StateChange OpenBillingPeriod
+      command OpenBillingPeriod
+        bookingId Uuid identifier
+        periodStart Date
+        periodEnd Date
+        resourceId String
+        produces BillingPeriodOpened
+          for bookingId
+          periodStart = periodStart
+          periodEnd = periodEnd
+          resourceId = resourceId
+
+      event BillingPeriodOpened
+        periodStart Date
+        periodEnd Date
+        resourceId String
+
+      constraint OpenBillingPeriodAvailability
+        no overlap periodStart until periodEnd on BillingPeriodOpened per resourceId
+
+      specification AllowsAtPriorEndDate
+        given BillingPeriodOpened
+          for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          periodStart = "2026-10-01"
+          periodEnd = "2026-11-01"
+          resourceId = "north"
+        when OpenBillingPeriod
+          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          periodStart = "2026-11-01"
+          periodEnd = "2026-12-01"
+          resourceId = "north"
+        then BillingPeriodOpened
+          for "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          periodStart = "2026-11-01"
+          periodEnd = "2026-12-01"
+          resourceId = "north"
+
+    slice StateView ByApplicationDate
+      readmodel ApplicationTask
+        name String key
+        dueOn Date
+      query ApplicationOverdueTasks => ApplicationTask[]
+        calendar "Europe/Oslo"
+        filter dueOn < today

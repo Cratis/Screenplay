@@ -42,9 +42,19 @@ internal sealed partial class SemanticReactionLoop
         var claims = new SemanticReactionBatchClaims(plan, World);
         for (var index = 0; index < facts.Length; index++)
         {
-            if (claims.Validate(facts[index]) is { } violated)
+            try
             {
-                return SemanticEvaluator.RejectWithMessage(World, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated)) with
+                if (claims.Validate(facts[index]) is { } violated)
+                {
+                    return SemanticEvaluator.RejectWithMessage(World, SemanticRejectionCategory.Constraint, violated.Name, SemanticConstraintEnforcement.MessageFor(violated)) with
+                    {
+                        Production = new(index, facts[index].EventContract, facts[index].Route)
+                    };
+                }
+            }
+            catch (InvalidIntervalFact invalid)
+            {
+                return new SemanticRejected(World, SemanticRejectionCategory.Contract, null, invalid.Message)
                 {
                     Production = new(index, facts[index].EventContract, facts[index].Route)
                 };
@@ -71,8 +81,8 @@ internal sealed partial class SemanticReactionLoop
             return publicationFailure!.Unsupported(World, SemanticExecutionCapability.Projection);
         }
 
-        // Publications follow all primary facts, as in the command collection contract. They are
-        // derived effects, not additional returned-event constraint reservations.
+        if (SemanticConstraintEnforcement.CheckPublications(plan, World, facts, publications) is { } rejectedPublication) return rejectedPublication;
+
         var expanded = facts.AddRange(publications);
         if (SemanticDeferredProjections.FindFailure(plan, expanded) is { } deferredFailure)
         {

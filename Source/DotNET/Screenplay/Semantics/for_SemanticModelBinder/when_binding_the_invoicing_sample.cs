@@ -106,6 +106,15 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
     }
 
     [Fact]
+    void should_admit_the_living_samples_interval_constraints()
+    {
+        var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;
+        var source = File.ReadAllText(Path.Combine(root, "Samples/Invoicing/invoicing.play"));
+        Bind(source).Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidIntervalConstraintType || diagnostic.Code == DiagnosticCodes.IntervalScopeIsEventSource)
+            .Select(Describe).ShouldBeEmpty();
+    }
+
+    [Fact]
     void should_admit_the_living_samples_sparse_enum_numbers()
     {
         var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;

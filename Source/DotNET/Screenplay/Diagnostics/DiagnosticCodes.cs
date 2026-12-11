@@ -4867,4 +4867,13 @@ public static class DiagnosticCodes
 
     /// <summary>A query calendar is malformed, duplicated, has a nested declaration or has no effect because the query does not read the clock.</summary>
     public const string InvalidQueryCalendar = "PLAY1209";
+
+    /// <summary>Malformed interval constraint directive.</summary>
+    public const string InvalidIntervalConstraint = "PLAY1210";
+
+    /// <summary>Invalid interval constraint property types.</summary>
+    public const string InvalidIntervalConstraintType = "PLAY1211";
+
+    /// <summary>An interval constraint scopes claims by their event source.</summary>
+    public const string IntervalScopeIsEventSource = "PLAY1212";
 }

@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Screenplay.Diagnostics;
+
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Projections;
 using Cratis.Screenplay.Syntax.Specifications;
@@ -86,15 +88,14 @@ internal static partial class SpecificationObligations
         return queries is [var query] && query.Syntax is QuerySyntax syntax && Resolves(index, query, syntax.ReturnType.Name, "ReadModel", model);
     }
 
-    static bool CompetingClaim(AuthoringIndex index, AuthoredDeclaration spec, SpecificationSyntax syntax, AuthoredDeclaration constraint, UniquePropertyConstraintSyntax rule)
+    static bool CompetingClaim(AuthoringIndex index, AuthoredDeclaration spec, SpecificationSyntax syntax, AuthoredDeclaration constraint, string eventName, SourceLocation location, IEnumerable<string> keys)
     {
         if (syntax.When is not { } when || !syntax.ThenErrors.Any(error => ((ConstraintSyntax)constraint.Syntax).Message is not { } message || error.Name == message)) return false;
         var commands = index.Resolve(new(when.CommandType, ["Command"], spec.Scope, when.Location, "review", spec.Owner));
-        var events = index.Resolve(new(rule.Event, ["Event"], constraint.Scope, rule.Location, "review", constraint.Owner));
+        var events = index.Resolve(new(eventName, ["Event"], constraint.Scope, location, "review", constraint.Owner));
         if (commands is not [var command] || command.Syntax is not CommandSyntax commandSyntax || events is not [var @event]) return false;
         var destination = Literal(when.For, when.Values) ?? commandSyntax.Properties.Where(property => property.IsIdentifier).Select(property => Literal(new PathExpressionSyntax(property.Name, property.Location), when.Values)).FirstOrDefault(value => value is not null);
         if (destination is null) return false;
-        var keys = new[] { rule.Property }.Concat(rule.AdditionalProperties).ToArray();
 
         return commandSyntax.Produces.Any(production => Resolves(index, command, production.Event, "Event", @event) &&
             syntax.Given.Any(given => Resolves(index, spec, given.EventType, "Event", @event) && Literal(given.For, given.Values) is { } previous && !Equals(previous, destination) && keys.All(key =>

@@ -68,6 +68,7 @@ internal sealed class PublicEventUsageCollector : ScreenplaySyntaxWalker
         base.VisitConstraint(syntax);
     }
 
+    public override void VisitIntervalConstraint(IntervalConstraintSyntax syntax) => Uses.Add((syntax.Event, syntax, false, false));
     public override void VisitUniquePropertyConstraint(UniquePropertyConstraintSyntax syntax) => Uses.Add((syntax.Event, syntax, false, false));
     public override void VisitUniqueEventConstraint(UniqueEventConstraintSyntax syntax) => Uses.Add((syntax.Event, syntax, false, false));
     public override void VisitAll(AllSyntax syntax) => AllEvents.Add(syntax);

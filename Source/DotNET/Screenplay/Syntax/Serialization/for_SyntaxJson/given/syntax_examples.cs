@@ -132,6 +132,11 @@ internal static class syntax_examples
             return new TimeOnly(12, 34, 56);
         }
 
+        if (type == typeof(IntervalBuffer))
+        {
+            return new IntervalBuffer(3, "hours");
+        }
+
         if (type == typeof(ValidationSeverity))
         {
             return ValidationSeverity.Warning;
