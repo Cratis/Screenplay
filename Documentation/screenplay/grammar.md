@@ -89,7 +89,7 @@ ContextMember  = PropertyName, "time", "zone", NL ;
 (* Exactly one block per application folder, at the application root. Members
    have unique unescaped names and no body. Names cannot be timeZone or an
    existing $context root (command, arguments, tenant, causedBy, causation,
-   occurred, identity). A command reads a member as its calendar. *)
+   occurred, identity). Commands and queries can read a member as their calendar. *)
 
 (* Caller detail authoring metadata, not executable behavior. *)
 IdentityDecl   = "identity", NL, [ INDENT, { DescriptionDecl | IdentityDetail }, DEDENT ] ;
@@ -1596,7 +1596,7 @@ ImplementationHint = "hint", StringLiteral, NL ;
 QueryDecl      = "query", Ident, "=>", [ "observable" ], TypeRef, NL,
                  [ INDENT,
                      { DescriptionDecl | ByClause | FilterClause | QueryRowFilter | ScopeDecl
-                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl },
+                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl | CommandCalendarDecl },
                    DEDENT ] ;
 
 (* "observable" qualifies the return type as a live read - the query keeps

@@ -3792,12 +3792,12 @@ public static class DiagnosticCodes
     public const string UnknownWorkflowReference = "PLAY0851";
 
     /// <summary>
-    /// An application <c>time zone</c>, a command <c>calendar</c> or a specification <c>given time zone</c> names an id that is not a known IANA time zone.
+    /// An application <c>time zone</c>, a command or query <c>calendar</c> or a specification <c>given time zone</c> names an id that is not a known IANA time zone.
     /// </summary>
     public const string UnknownTimeZone = "PLAY0852";
 
     /// <summary>
-    /// A command <c>calendar from $context.&lt;member&gt;</c> names a member other than the trusted <c>timeZone</c> member of the command context.
+    /// A command or query <c>calendar from $context.&lt;member&gt;</c> names neither the trusted <c>timeZone</c> member nor a declared time-zone member.
     /// </summary>
     public const string InvalidCalendarContextMember = "PLAY0853";
 
@@ -4864,4 +4864,7 @@ public static class DiagnosticCodes
 
     /// <summary>A fixed query row filter has an invalid shape or comparison.</summary>
     public const string InvalidQueryRowFilter = "PLAY1208";
+
+    /// <summary>A query calendar is malformed, duplicated or has no effect because the query does not read the clock.</summary>
+    public const string InvalidQueryCalendar = "PLAY1209";
 }

@@ -305,7 +305,10 @@ internal static partial class SemanticModelRead
             .Add("narrowing", LanguageVersion.V47.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Narrowing = Nested(ref reader, SemanticModelRead.Authorization, property) as SemanticPolicyReference ?? throw Malformed("narrowing", "a policy reference"))
             .Add("available", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Available = Array(ref reader, AvailabilityRequirement, property))
             .Add("tones", LanguageVersion.V63.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Tones = Nested(ref reader, QueryTones, property))
-            .Add("where", LanguageVersion.V71.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Where = Nested(ref reader, RowFilterCondition, property));
+            .Add("where", LanguageVersion.V71.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Where = Nested(ref reader, RowFilterCondition, property))
+            .Add("calendar", LanguageVersion.V72.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Calendar = Nested(ref reader, CommandCalendar, property));
+
+        public SemanticCommandCalendar? Calendar { get; set; }
 
         public SemanticCondition? Where { get; set; }
 
@@ -335,7 +338,7 @@ internal static partial class SemanticModelRead
         {
             Required(HasIdentity && ReadModel.IsSet && Cardinality is not null && Delivery is not null, "query");
             Required((Argument is null) == (KeyProperty is null), "query");
-            return new(Id, Name!, Argument, ReadModel, KeyProperty, Cardinality!.Value, Delivery!.Value) { Authorization = Authorization, Filters = Filters, KeyParts = KeyParts, Narrowing = Narrowing, Available = Available, Tones = Tones, Where = Where };
+            return new(Id, Name!, Argument, ReadModel, KeyProperty, Cardinality!.Value, Delivery!.Value) { Authorization = Authorization, Filters = Filters, KeyParts = KeyParts, Narrowing = Narrowing, Available = Available, Tones = Tones, Where = Where, Calendar = Calendar };
         }
     }
 

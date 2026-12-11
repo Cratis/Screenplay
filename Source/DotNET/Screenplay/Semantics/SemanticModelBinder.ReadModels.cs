@@ -90,8 +90,11 @@ public sealed partial class SemanticModelBinder
                 Information(DiagnosticCodes.ReportOnlySemanticSyntax, $"Query '{query.Name}' description is authoring metadata.", query.Location);
             }
 
+            var calendar = BindCalendar(query.Calendar, $"query '{query.Name}'");
             if (query.Performer is not null)
             {
+                WarnUnusedQueryCalendar(query);
+
                 // A query a performer answers is an opaque read: the code decides what it returns, so no declarative
                 // shape can be executed. It stays listed as code the model needs and is excluded from the executable
                 // model and from specifications, instead of refusing every other declaration of the application.
@@ -162,6 +165,16 @@ public sealed partial class SemanticModelBinder
             }
 
             var narrowing = BindNarrowing(query, cardinality, readModel);
+            var filters = BindQueryFilters(address, query, readModel);
+            var keyParts = BindQueryKeyParts(address, query, readModel);
+            var tone = BindQueryTone(query, readModel);
+            var where = BindQueryRowFilters(query, readModel);
+            if (!SemanticClockUsage.UsesQueryClock(tone, where))
+            {
+                WarnUnusedQueryCalendar(query);
+                calendar = null;
+            }
+
             return new(
                 id,
                 query.Name,
@@ -171,12 +184,19 @@ public sealed partial class SemanticModelBinder
                 cardinality,
                 query.IsObservable ? SemanticQueryDelivery.Live : SemanticQueryDelivery.Snapshot)
             {
-                Filters = BindQueryFilters(address, query, readModel),
-                KeyParts = BindQueryKeyParts(address, query, readModel),
+                Filters = filters,
+                KeyParts = keyParts,
                 Narrowing = narrowing,
-                Tones = BindQueryTone(query, readModel),
-                Where = BindQueryRowFilters(query, readModel)
+                Tones = tone,
+                Where = where,
+                Calendar = calendar
             };
+        }
+
+        void WarnUnusedQueryCalendar(QuerySyntax query)
+        {
+            if (query.Calendar is { } calendar)
+                _diagnostics.Add(Diagnostic.Warning(DiagnosticCodes.InvalidQueryCalendar, $"The calendar of query '{query.Name}' has no effect: only clock-based tones and fixed row filters read it.", calendar.Location));
         }
 
         SemanticPolicyReference? BindNarrowing(QuerySyntax query, SemanticQueryCardinality cardinality, BoundReadModel readModel)

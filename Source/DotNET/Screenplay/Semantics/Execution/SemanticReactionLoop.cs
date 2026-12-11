@@ -525,7 +525,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         {
             Occurrence = occurrence,
             ContextTimeZone = GivenTimeZone,
-            ContextTimeZones = SemanticCalendar.Given(plan.Commands.Values, GivenTimeZone),
+            ContextTimeZones = SemanticCalendar.Given(plan, GivenTimeZone),
             ScenarioTimeZone = GivenTimeZone,
             CollectRefusalDetails = !invocation.OnRefused.IsDefaultOrEmpty
         };

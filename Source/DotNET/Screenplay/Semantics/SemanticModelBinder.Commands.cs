@@ -112,7 +112,7 @@ public sealed partial class SemanticModelBinder
                 Route = BindCommandRoute(command, propertiesByName, CommandResults(handler, produced)),
                 CodeValidations = codeValidations,
                 Requirements = requirements,
-                Calendar = BindCommandCalendar(command),
+                Calendar = BindCalendar(command.Calendar, $"command '{command.Name}'"),
                 Destination = defaultDestination is null ? null : new(defaultDestination.Type, SemanticExpression.Property(SemanticExpressionRootKind.Command, defaultDestination.Id))
             };
         }

@@ -77,7 +77,7 @@ internal static class SemanticScenario
             switch (expected)
             {
                 case { When: { } when }:
-                    var executed = evaluator.Execute(plan, world, CommandRequest(when) with { Caller = expected.GivenCaller, Occurrence = occurrence, ContextTimeZone = expected.GivenTimeZone, ContextTimeZones = SemanticCalendar.Given(plan.Commands.Values, expected.GivenTimeZone), ScenarioTimeZone = expected.GivenTimeZone });
+                    var executed = evaluator.Execute(plan, world, CommandRequest(when) with { Caller = expected.GivenCaller, Occurrence = occurrence, ContextTimeZone = expected.GivenTimeZone, ContextTimeZones = SemanticCalendar.Given(plan, expected.GivenTimeZone), ScenarioTimeZone = expected.GivenTimeZone });
                     if (executed is not SemanticAccepted accepted)
                     {
                         return executed;
@@ -115,7 +115,9 @@ internal static class SemanticScenario
             return failure;
         }
 
-        var execution = SemanticEvaluator.ExecuteQueries(plan, loop.World, loop.World, loop.Facts, queries, expected.GivenCaller, SemanticReducerBodyExecution.For(evaluator), SemanticPolicyBodyExecution.For(evaluator), occurred: clock, scenarioTimeZone: expected.GivenTimeZone, cancellationToken: SemanticReducerBodyExecution.TokenFor(evaluator));
+        var zone = expected.GivenTimeZone;
+        var calendarContext = new SemanticCalendarContext(clock, null, zone, zone, SemanticCalendar.Given(plan, zone));
+        var execution = SemanticEvaluator.ExecuteQueries(plan, loop.World, loop.World, loop.Facts, queries, expected.GivenCaller, SemanticReducerBodyExecution.For(evaluator), SemanticPolicyBodyExecution.For(evaluator), calendarContext: calendarContext, cancellationToken: SemanticReducerBodyExecution.TokenFor(evaluator));
         return execution is SemanticAccepted acceptedScenario ? acceptedScenario with { Response = response } : execution;
     }
 

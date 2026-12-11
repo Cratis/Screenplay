@@ -94,9 +94,9 @@ The first matching case wins. Each result row gets `dueState` (the words) and `d
 
 There is at most one `tone` block because Scene accepts one row `toneField`. A label can repeat only with the same tone because Scene's icon lookup is keyed by the displayed text. Both violations report PLAY1184. A future renderer contract can widen these limits additively.
 
-Compare scalar row fields to literals, combining comparisons with `and` or `or`. Null or missing values do not match except with `== null`. A scalar `Date` field can also be compared to `today` or `today ± N days`. `now`, `date of`, timestamps with clock operands and non-day offsets are not admitted (PLAY0268, #1229). This does not admit clock operands in query filters, keys, or screen actions.
+Compare scalar row fields to literals, combining comparisons with `and` or `or`. Null or missing values do not match except with `== null`. A scalar `Date` field can also be compared to `today` or `today ± N days`. `now`, `date of`, timestamps with clock operands and non-day offsets are not admitted (PLAY0268, #1229). Clock operands in fixed row filters have their own rules below; they are not admitted in query keys or screen actions.
 
-`today` means today in the application's configured `time zone`, or UTC when none is declared. A snapshot query evaluates once per call; an observable query re-evaluates on data changes and at the next local date change. An Arc host uses `IClockBoundaries.Begin` and `ReevaluateAtBoundaries` with `LocalDateChanges.NextLocalDateChange`. The specification runner uses `given clock` and, when supplied, `given time zone`. The browser never computes these values.
+Without a [query calendar](#query-calendars-esm-v72), `today` means today in the application's configured `time zone`, or UTC when none is declared. A snapshot query evaluates once per call; an observable query re-evaluates on data changes and at the next local date change. An Arc host uses `IClockBoundaries.Begin` and `ReevaluateAtBoundaries` with `LocalDateChanges.NextLocalDateChange`. The specification runner uses `given clock` and, when supplied, `given time zone`. The browser never computes these values.
 
 | Query and Scene tone | Components theme |
 | --- | --- |
@@ -119,9 +119,25 @@ query StaleOverdueInvoices => observable InvoiceListReadModel[]
 
 `==`, `!=`, `<`, `<=`, `>` and `>=` compare a scalar row field to a literal or a clock operand. Combine comparisons with `and`, `or` and parentheses; separate filter lines are ANDed. A missing or null field does not match an ordinary comparison; `field == null` explicitly matches absence.
 
-`today` is a `Date` in the application's time zone (UTC by default), with optional whole-day offsets. `now` is the evaluation instant, with optional fixed offsets in whole days (24 hours), hours or minutes. Compare `DateTime` fields with `now`, not `today`. `date of`, value offsets and arithmetic are not admitted in fixed filters. `now` remains unavailable in tones.
+`today` is a `Date` in the selected calendar (UTC by default), with optional whole-day offsets. `now` is the evaluation instant, with optional fixed offsets in whole days (24 hours), hours or minutes. Compare `DateTime` fields with `now`, not `today`. `date of`, value offsets and arithmetic are not admitted in fixed filters. `now` remains unavailable in tones.
 
-The host applies fixed filters after authorization, caller filters and narrowing, but before tones, without changing row order. Capture one clock per evaluation and reevaluate observable results when data or the clock boundary can change membership; neither the browser nor a projection should decide membership. The reference runner evaluates on query execution. Specifications fix the instant with `given clock` and may override the zone with `given time zone`. Per-user zones and clock-triggered projection refresh are not part of this contract. Runtimes without v71 support must refuse the form; use a `performer` for host-owned filtering.
+The host applies fixed filters after authorization, caller filters and narrowing, but before tones, without changing row order. Capture one clock per evaluation and reevaluate observable results when data or the clock boundary can change membership; neither the browser nor a projection should decide membership. The reference runner evaluates on query execution. Specifications fix the instant with `given clock` and may override the zone with `given time zone`. For a trusted per-user zone, use a query calendar. Clock-triggered projection refresh is not part of this contract. Runtimes without v71 support must refuse the form; use a `performer` for host-owned filtering.
+
+## Query calendars (ESM v72)
+
+Set the calendar on a query when its tones or fixed filters need to follow a particular local date rather than the application default. Use `calendar "Europe/Oslo"` for a fixed zone, or read a trusted zone:
+
+```screenplay
+query ListOverdueInvoices => observable InvoiceListReadModel[]
+  calendar from $context.accountantTimeZone
+  filter dueDate < today
+```
+
+The [Invoicing sample](../../Samples/Invoicing/invoicing.play) declares `accountantTimeZone time zone` in the application `context` block. You can also use the built-in `$context.timeZone`. The host supplies either member; it is not a caller filter. If that member is missing or invalid, the query rejects with `Contract`; it does not fall back to the scenario zone or application calendar. A literal calendar also takes precedence over the scenario and application zones.
+
+The same calendar and captured instant apply to tones and fixed filters for that evaluation. The zone determines `today`, not the `now` instant. Observable queries use the selected zone for local-date boundaries. Specifications set the instant with `given clock` and supply a context-backed calendar with `given time zone`.
+
+Declare at most one calendar. A malformed or duplicate declaration reports `PLAY1209`; the executable binder warns with the same code and omits the calendar when the query has no applicable clock operand, including performer-backed queries. Unknown IANA zones and undeclared context members are errors (`PLAY0852`, `PLAY0853`). Models with an effective query calendar select ESM v72; the versions and bytes of other models are unchanged.
 
 ## What the caller sees
 

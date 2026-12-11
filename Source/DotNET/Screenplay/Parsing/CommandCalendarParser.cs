@@ -8,12 +8,15 @@ using Cratis.Screenplay.Text;
 namespace Cratis.Screenplay.Parsing;
 
 /// <summary>
-/// Parses a command <c>calendar</c> declaration (decisions 0106 and 0107).
+/// Parses the shared command and query <c>calendar</c> declaration.
 /// </summary>
 internal static partial class CommandCalendarParser
 {
     // A line that merely starts with the word is a property of that name unless it takes one of the two calendar forms.
     internal static bool IsDeclaration(string content) => PrefixRegex().IsMatch(content);
+
+    internal static bool IsKeyword(string content) =>
+        content.StartsWith("calendar", StringComparison.Ordinal) && (content.Length == "calendar".Length || char.IsWhiteSpace(content["calendar".Length]));
 
     internal static CommandCalendarSyntax? Parse(SourceLine line)
     {

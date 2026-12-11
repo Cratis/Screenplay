@@ -72,6 +72,9 @@ public record QuerySyntax(
 
     /// <summary>Gets the fixed predicates, in declaration order.</summary>
     public IEnumerable<QueryRowFilterSyntax> RowFilters { get; init; } = [];
+
+    /// <summary>Gets the optional zone of the query's clock operands, using the same declaration form as a command.</summary>
+    public CommandCalendarSyntax? Calendar { get; init; }
 }
 
 /// <summary>

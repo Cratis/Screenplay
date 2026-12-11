@@ -203,6 +203,7 @@ public partial class ScreenplayPrinter
             writer.Line($"filter {text}", filter);
         }
 
+        WriteCalendar(writer, query.Calendar);
         foreach (var tone in query.Tones) WriteQueryTone(writer, tone);
 
         // The shape of the answer comes before who may ask for it.

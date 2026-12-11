@@ -122,8 +122,8 @@ Decision 0110 adds the following catalog entries:
 | `PLAY0849` | Warning | A `wait` for an event, or an `approval`, has no `expires after`, so a run can wait forever. |
 | `PLAY0850` | Information | A `join` has a single incoming branch, so it joins nothing. |
 | `PLAY0851` | Error | A workflow names a command, event, persona or policy, state machine, read model or collection property that is not declared, or follows a different read model than its state machine. |
-| `PLAY0852` | Error | An application `time zone`, a command `calendar` or a specification `given time zone` names an id that is not a known IANA time zone. There is no fallback to UTC. |
-| `PLAY0853` | Error | A command `calendar from $context.<member>` names a member other than `timeZone` or a declared `context` time-zone member, the members the host supplies. |
+| `PLAY0852` | Error | An application `time zone`, a command or query `calendar` or a specification `given time zone` names an id that is not a known IANA time zone. There is no fallback to UTC. |
+| `PLAY0853` | Error | A command or query `calendar from $context.<member>` names a member other than `timeZone` or a declared `context` time-zone member, the members the host supplies. |
 | `PLAY0854` | Error | A `context` header or member is malformed, a member has a body, the block is repeated in one file, or it is outside the application root. |
 | `PLAY0855` | Error | A context member uses an unsupported type. Only `time zone` is supported. |
 | `PLAY0856` | Error | A context member name is repeated after removing its `@` escape. The first declaration is retained. |
@@ -2044,6 +2044,12 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 | `PLAY1208` | Error | Invalid fixed query row filter. Use a scalar field and a supported comparison on an unkeyed declarative collection query. |
 
 `PLAY1201`, the previous blanket template refusal, is retired and will not be reused.
+
+## Query calendars
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1209` | Error / Warning | Declare at most one `calendar "<IANA id>"` or `calendar from $context.<member>` per query. The executable binder warns when the query does not read the calendar in a tone or fixed row filter. |
 
 ## Toolbar buttons
 

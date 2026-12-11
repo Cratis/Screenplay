@@ -23,6 +23,9 @@ internal static class SemanticClockUsage
             slice.Commands.SelectMany(command => command.Produces).Any(UsesMapping) ||
             slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(trigger => trigger.Produces).Any(UsesMapping));
 
+    internal static bool UsesQueryClock(SemanticQueryTone? tone, SemanticCondition? where) =>
+        tone?.UsesClock == true || (where is not null && SemanticQueryTone.UsesClockIn(where));
+
     internal static bool UsesCondition(SemanticCondition condition) => condition switch
     {
         SemanticLogicalCondition logical => UsesCondition(logical.Left) || UsesCondition(logical.Right),
@@ -45,7 +48,8 @@ internal static class SemanticClockUsage
     static bool UsesOperand(SemanticConditionOperand operand) => operand.Clock is not null || operand.DateOf;
 
     static bool UsesSlice(SemanticSlice slice) =>
-        slice.Commands.Any(UsesCommand) || slice.Reactions.Any(UsesReaction) || slice.Specifications.Any(specification => specification.GivenTimeZone is not null);
+        slice.Commands.Any(UsesCommand) || slice.Reactions.Any(UsesReaction) || slice.Specifications.Any(specification => specification.GivenTimeZone is not null) ||
+        slice.Queries.Any(query => query.Calendar is not null);
 
     static IEnumerable<SemanticSlice> Slices(SemanticFeature feature) => feature.Slices.Concat(feature.Features.SelectMany(Slices));
 }

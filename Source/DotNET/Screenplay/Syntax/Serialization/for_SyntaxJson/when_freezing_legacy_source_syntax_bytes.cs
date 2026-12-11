@@ -17,6 +17,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "command-reads",
         "condition-arithmetic",
         "query-row-filters",
+        "query-calendars",
         "read-message",
         "state-policies",
         "policy-inputs",
@@ -160,7 +161,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleAvailability(WithoutSampleGraphs(legacy));
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleSystemConfiguration(legacy);
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(RestoreLegacyPaymentRequirement(legacy));
-            if (name is "invoicing-sample" or "invoicing-editor-sample") legacy = WithoutSampleFixedRowFilters(legacy);
+            if (name is "invoicing-sample" or "invoicing-editor-sample") legacy = WithoutSampleFixedRowFilters(legacy with { Context = null });
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleMembershipFilters(WithoutSampleScreenDataAdditions(legacy));
 
             // Screen visuals and slice placements have their own conformance vector; the frozen bytes predate them.
@@ -449,7 +450,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         Slices = feature.Slices.Select(slice => slice with
         {
             Queries = slice.Queries.Where(query => !query.RowFilters.Any()),
-            Specifications = slice.Specifications.Where(specification => specification.Name is not ("InvoiceBecomesOverdueAtLocalMidnight" or "IncludeInvoicesAtTheDormancyCutoff"))
+            Specifications = slice.Specifications.Where(specification => specification.Name is not ("InvoiceBecomesOverdueAtLocalMidnight" or "ListOverdueInvoicesAtTheAccountantsMidnight" or "IncludeInvoicesAtTheDormancyCutoff"))
         }),
         Features = feature.Features.Select(WithoutFixedRowFilters)
     };

@@ -60,7 +60,7 @@ export function calendarContextEntries(lines: string[], prefix = ''): Completion
     return [...new Set(['timeZone', ...members])].map(member => ({
         label: `$context.${member}`,
         insertText: prefix.startsWith('$context.') ? member : prefix ? `context.${member}` : `\\$context.${member}`,
-        documentation: 'ESM v37 admits $context.timeZone or a member declared in the context block; other context paths remain refused. Command calendar, scenario zone, execution-context zone, application default.',
+        documentation: 'ESM v37 admits $context.timeZone or a member declared in the context block; other context paths remain refused. ESM v72 admits the same forms for query calendars.',
     }));
 }
 
@@ -297,6 +297,8 @@ export const handlerItems: CompletionEntry[] = [
 ];
 
 export const queryItems: CompletionEntry[] = [
+    { label: 'calendar', insertText: 'calendar "${1:Europe/Oslo}"', documentation: 'Evaluate clock-based tones and fixed row filters in this IANA zone (ESM v72).' },
+    { label: 'calendar from', insertText: 'calendar from \\$context.timeZone', documentation: 'Evaluate the query clock in a trusted context zone (ESM v72). A missing member rejects the query.' },
     { label: 'tone', insertText: 'tone ${1:dueState}\n    danger "${2:Overdue}" when ${3:dueDate} < today\n    otherwise success "${4:Not due}"', documentation: 'Compute status words and a companion Tone field on the server. Show the words as a table column. ESM v63.' },
     ...availableItems,
     { label: 'description', insertText: 'description "${1:what this query is trying to accomplish}"', documentation: 'What the query is for, in prose — what a generator or reviewer works from.' },

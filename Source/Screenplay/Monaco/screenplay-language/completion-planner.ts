@@ -281,7 +281,7 @@ export function planCompletions(
         return { kind: 'entries', entries: refusal === undefined ? [] : ['reason', 'message', ...(/^on\s+refused\s+by\s+constraint(?:\s|$)/.test(refusal) ? ['constraint'] : [])].map(member => ({ label: member, insertText: member, documentation: 'String refusal value in branch event mappings; executable from ESM v19. Constraint is available only in a by constraint branch.' })) };
     }
     const clockChain = enclosingChain(lines, fences, lineIndex, indentOf(lines[lineIndex] ?? textBefore));
-    if (clockChain[0] === 'command' && /^\s*calendar\s+from\s+(?:\$[\w.]*)?$/.test(textBefore)) {
+    if ((clockChain[0] === 'command' || clockChain[0] === 'query') && /^\s*calendar\s+from\s+(?:\$[\w.]*)?$/.test(textBefore)) {
         const prefix = textBefore.match(/\$[\w.]*$/)?.[0];
         return { kind: 'entries', entries: items.calendarContextEntries(lines, prefix) };
     }

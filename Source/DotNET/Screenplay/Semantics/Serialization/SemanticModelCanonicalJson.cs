@@ -120,6 +120,8 @@ public static partial class SemanticModelCanonicalJson
         SemanticApplication application)
     {
         RefuseUnpublishedClock(application, semanticVersion);
+        if (!semanticVersion.IsAtLeast(SemanticVersion.V72) && EsmSchemaV72Support.UsesQueryCalendars(application))
+            throw new InvalidSemanticContract("Query calendars need ESM v72 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V71) && EsmSchemaV71Support.UsesRowFilters(application))
             throw new InvalidSemanticContract("Query row filters require ESM v71 or later.");
         if (!semanticVersion.IsAtLeast(SemanticVersion.V65) && SemanticModelValidator.UsesScreenTitleBindings(application))
@@ -594,6 +596,7 @@ public static partial class SemanticModelCanonicalJson
             writer.WritePropertyName("where");
             WriteCondition(writer, where);
         }
+        WriteCommandCalendar(writer, query.Calendar);
         writer.WriteEndObject();
     }
 

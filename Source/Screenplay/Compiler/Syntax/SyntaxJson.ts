@@ -100,6 +100,7 @@ function dataArray<T>(): T[] {
 const omittedWhenNull: Record<string, readonly string[]> = {
     ApplicationSyntax: ['identity', 'reactionProductionMode', 'commandReadMode', 'timeZone', 'defaultLocale', 'context', 'agents'],
     CommandSyntax: ['calendar'],
+    QuerySyntax: ['calendar'],
     ComparisonConditionSyntax: ['leftExpression'],
     EventSyntax: ['origin'],
     ImportSyntax: ['origin'],

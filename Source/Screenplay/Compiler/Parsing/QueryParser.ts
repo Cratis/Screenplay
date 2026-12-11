@@ -4,6 +4,8 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
+import { CommandCalendarSyntax } from '../Syntax/Calendar';
+import { parseCalendarDeclaration, queryCalendarKeyword } from './CalendarDeclarationParser';
 import { addAvailabilityGate, isAvailabilityGate } from './AvailabilityParser';
 import { NarrowSyntax, QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
 import { isRowPredicate, parseQueryRowFilter } from './QueryRowFilters';
@@ -58,6 +60,8 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
     let narrow: NarrowSyntax | undefined;
     let tone: QueryToneSyntax | undefined;
     let sawTone = false;
+    let calendar: CommandCalendarSyntax | null = null;
+    let sawCalendar = false;
     let authorize: AuthorizeSyntax | null = null;
     const available: AvailableSyntax[] = [];
     let authorizationDepthExceeded = false;
@@ -91,6 +95,15 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
                     hasBy = true;
                 }
             }
+        } else if (queryCalendarKeyword.test(child.content)) {
+            const declaration = parseCalendarDeclaration(child);
+            if (sawCalendar || declaration === null) {
+                context.error(DiagnosticCodes.InvalidQueryCalendar, `A query declares at most one 'calendar "<id>"' or 'calendar from $context.<member>'.`, locationOf(child));
+            } else {
+                calendar = declaration;
+            }
+            sawCalendar = true;
+            context.skipBlock(child.indent);
         } else if (keyword === 'tone') {
             if (sawTone) rejectDuplicateQueryTone(context, child);
             else tone = parseQueryTone(context, child);
@@ -128,7 +141,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
             performed = true;
             context.skipOpaqueBlock(child.indent);
         } else {
-            context.error(DiagnosticCodes.UnknownQueryDirective, `Unexpected '${child.content}' in query body - expected description, by, filter, authorize, available, narrow, scoped or performer`, locationOf(child));
+            context.error(DiagnosticCodes.UnknownQueryDirective, `Unexpected '${child.content}' in query body - expected description, by, filter, calendar, authorize, available, narrow, scoped or performer`, locationOf(child));
             context.skipBlock(child.indent);
         }
     }
@@ -140,6 +153,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
         ...(byParts.length > 0 ? { byParts } : {}),
         filters,
         ...(rowFilters.length > 0 ? { rowFilters } : {}),
+        ...(calendar === null ? {} : { calendar }),
         description,
         isObservable: match[2] !== undefined,
         scope,

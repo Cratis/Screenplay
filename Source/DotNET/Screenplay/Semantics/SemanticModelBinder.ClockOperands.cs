@@ -30,9 +30,9 @@ public sealed partial class SemanticModelBinder
             return new SemanticTimeZone(zone.Id, zone.Configurable);
         }
 
-        SemanticCommandCalendar? BindCommandCalendar(CommandSyntax command)
+        SemanticCommandCalendar? BindCalendar(CommandCalendarSyntax? calendar, string subject)
         {
-            if (command.Calendar is not { } calendar) return null;
+            if (calendar is null) return null;
             if (calendar.ContextMember is { } member)
             {
                 if (IsCalendarContextMember(member))
@@ -40,11 +40,11 @@ public sealed partial class SemanticModelBinder
                     return new SemanticCommandCalendar(null, member);
                 }
 
-                Error(DiagnosticCodes.InvalidCalendarContextMember, $"Command '{command.Name}' reads its calendar from '$context.{member}'; {TrustedCalendarMembers()}.", calendar.Location);
+                Error(DiagnosticCodes.InvalidCalendarContextMember, $"{char.ToUpperInvariant(subject[0])}{subject[1..]} reads its calendar from '$context.{member}'; {TrustedCalendarMembers()}.", calendar.Location);
                 return null;
             }
 
-            if (!KnownTimeZone(calendar.Id, $"calendar of command '{command.Name}'", calendar.Location)) return null;
+            if (!KnownTimeZone(calendar.Id, $"calendar of {subject}", calendar.Location)) return null;
             return new SemanticCommandCalendar(calendar.Id, null);
         }
 

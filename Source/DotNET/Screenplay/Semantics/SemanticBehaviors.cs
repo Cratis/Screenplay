@@ -552,6 +552,9 @@ public sealed record SemanticKeyedQuery(
 
     /// <summary>Gets the fixed predicate over result rows (ESM v71).</summary>
     public SemanticCondition? Where { get; init; }
+
+    /// <summary>Gets the zone of the query's clock (ESM v72), using the same shape as a command calendar.</summary>
+    public SemanticCommandCalendar? Calendar { get; init; }
 }
 
 /// <summary>

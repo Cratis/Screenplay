@@ -20,9 +20,7 @@ sealed class SemanticQueryRun(
     SemanticReducerBodyExecution reducers,
     SemanticPolicyBodyExecution policies,
     string? tenant,
-    DateTimeOffset? occurred,
-    string? configuredTimeZone,
-    string? scenarioTimeZone,
+    SemanticCalendarContext calendarContext,
     CancellationToken cancellationToken)
 {
     /// <summary>
@@ -75,12 +73,12 @@ sealed class SemanticQueryRun(
 
         if (query.Where is not null || query.Tones is not null)
         {
-            var usesClock = query.Tones?.UsesClock == true || (query.Where is { } predicate && SemanticQueryTone.UsesClockIn(predicate));
+            var usesClock = SemanticClockUsage.UsesQueryClock(query.Tones, query.Where);
             SemanticClockContext? clock = null;
-            var instant = queryRequest.QueryClock ?? occurred;
+            var instant = queryRequest.QueryClock ?? calendarContext.Occurred;
             if (usesClock && query.Where is not null && instant is null)
                 return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "A query with a clock-based filter needs the execution instant.");
-            if (usesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, instant, configuredTimeZone, scenarioTimeZone, out var failure)) is null)
+            if (usesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, query, calendarContext with { Occurred = instant }, out var failure)) is null)
             {
                 return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, failure!);
             }
@@ -200,7 +198,7 @@ sealed class SemanticQueryRun(
                 readModel.Properties,
                 bodies: policies,
                 tenant: tenant,
-                occurred: occurred,
+                occurred: calendarContext.Occurred,
                 hasPolicySubject: false,
                 readModels: tentative.ReadModels,
                 cancellationToken: cancellationToken);
@@ -240,7 +238,7 @@ sealed class SemanticQueryRun(
             properties,
             bodies: policies,
             tenant: tenant,
-            occurred: occurred,
+            occurred: calendarContext.Occurred,
             hasPolicySubject: query.Argument is not null && query.KeyParts.IsEmpty,
             readModels: tentative.ReadModels,
             cancellationToken: cancellationToken);

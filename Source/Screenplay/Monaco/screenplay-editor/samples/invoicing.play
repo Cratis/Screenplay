@@ -26,6 +26,10 @@ domain Acme.Invoicing
 reaction batches atomic
 command reads protected
 
+context
+  description "The trusted settings of the accountant reading invoices"
+  accountantTimeZone time zone
+
 // A secret is named once and described here; the model never holds its value. A
 // deployment binds the name to its store, and several systems may map settings from it.
 secret MailerApiKey
@@ -2171,6 +2175,7 @@ module Invoicing
 
       query ListOverdueInvoices => observable InvoiceListReadModel[]
         description "Invoices past their due date that have not been paid"
+        calendar from $context.accountantTimeZone
         filter dueDate < today
         filter status != "paid"
         authorize CanManageInvoice
@@ -2261,6 +2266,27 @@ module Invoicing
           invoiceId = "018f0000-0000-7000-8000-000000000001"
           dueDate = "2026-11-14"
           status = "sent"
+        when query ListOverdueInvoices
+        then result
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
+
+      specification ListOverdueInvoicesAtTheAccountantsMidnight
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "Europe/Oslo"
+        given caller
+          authenticated
+          role "Accountant"
+        given readmodel InvoiceListReadModel
+          invoiceId = "018f0000-0000-7000-8000-000000000001"
+          dueDate = "2026-11-14"
+          status = "sent"
+          customerId = "customer-100"
+          invoiceNumber = "2026-0102"
+          currency = "NOK"
+          lineCount = 1
+          channel = "online"
+          touched = true
+          lastActivityAt = "2026-05-31T10:00:00Z"
         when query ListOverdueInvoices
         then result
           invoiceId = "018f0000-0000-7000-8000-000000000001"

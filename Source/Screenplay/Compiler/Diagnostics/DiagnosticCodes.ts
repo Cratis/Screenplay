@@ -829,4 +829,5 @@ export const DiagnosticCodes = {
     ProjectionTemplatePartNotAdmitted: 'PLAY1206',
     LiteralTemplateInterpolationOpener: 'PLAY1207',
     InvalidQueryRowFilter: 'PLAY1208',
+    InvalidQueryCalendar: 'PLAY1209',
 } as const;

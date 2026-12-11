@@ -797,6 +797,7 @@ export abstract class ScreenplaySyntaxWalker extends InteractionSyntaxWalker {
         syntax.byParts?.forEach(part => this.visitQueryParameter(part));
         syntax.filters.forEach(node => this.visitQueryParameter(node));
         syntax.rowFilters?.forEach(filter => this.visitQueryRowFilter(filter));
+        if (syntax.calendar != null) this.visitCommandCalendar(syntax.calendar);
         if (syntax.authorize !== null) this.visitAuthorize(syntax.authorize);
         syntax.tones?.forEach(tone => this.visitQueryTone(tone));
         if (syntax.narrow !== undefined) this.visitNode(syntax.narrow);
