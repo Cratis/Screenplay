@@ -130,7 +130,7 @@ export const keywordDocs: Record<string, string> = {
     handler: 'A fully imperative command implementation — a `file <Path>` reference or an inline `csharp` block, instead of `produces`.',
     when: 'Guards a produced event or a capture append with a condition. In a labeled screen action, `when item.<field> == <literal> execute <Command>` selects the first matching command. Inside on click, double click, select or change, block-form `when <condition>` selects one whole action list at gesture time.',
     rule: 'Names a predicate. Bare, it states that a constraint exists without expressing what it computes — nothing resolves the name. Optionally followed by an indented `file <Path>` reference or inline `csharp` block giving it a body.',
-    require: 'A policy condition: `authenticated`, `anonymous`, `role "..."`, or `claim "..." matches ...`. Unary `not` negates a condition or group; precedence is not, and, or.',
+    require: 'A command requirement compares values; `require available - requested >= 0` adds or subtracts numeric values on the left (ESM v70). A policy requirement matches `authenticated`, `anonymous`, `role "..."`, or `claim "..." matches ...`; unary `not` negates a policy condition or group; precedence is not, and, or.',
     authenticated: 'Requires an authenticated caller.',
     anonymous: 'Admits every caller, including one without an identity (ESM v31). Stands alone in `require` and is the whole authorization of what it gates; its specifications may omit `given caller`.',
     role: 'Requires the caller to have the given role.',

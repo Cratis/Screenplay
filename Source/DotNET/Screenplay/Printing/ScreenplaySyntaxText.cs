@@ -331,6 +331,7 @@ internal static partial class ScreenplaySyntaxText
         EventContextExpressionSyntax eventContext => $"$eventContext.{eventContext.Path}",
         CausedByExpressionSyntax causedBy => causedBy.Property is null ? "$causedBy" : $"$causedBy.{causedBy.Property}",
         TemplateExpressionSyntax template => Template(template),
+        ArithmeticExpressionSyntax arithmetic => $"{ExpressionCore(arithmetic.Left)} {arithmetic.Operator} {ExpressionCore(arithmetic.Right)}",
         ClockOffsetExpressionSyntax clock => $"{clock.Clock} {(clock.Amount < 0 ? "-" : "+")} {clock.AmountPath ?? Math.Abs((long)clock.Amount).ToString(CultureInfo.InvariantCulture)} {clock.Unit}",
         DateOfExpressionSyntax dateOf => $"date of {ExpressionCore(dateOf.Operand)}",
         RawExpressionSyntax raw => raw.Text,

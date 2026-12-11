@@ -31,6 +31,8 @@ Projection text templates select [ESM v68](esm/esm-v68.schema.json). The `templa
 
 Clock value offsets select [ESM v69](esm/esm-v69.schema.json). A dynamic `clock.offset` is `{amountFrom: {property, read?}, sign, unit}` rather than the literal `{amount, unit}`. `property` is a semantic identity, `read` is the protected read alias when applicable, and `sign` is `1` or `-1`. An offset contains exactly one of these forms. Older schemas and literal offsets keep their previous shape; older readers must refuse the new version.
 
+Condition arithmetic selects [ESM v70](esm/esm-v70.schema.json). The comparison's `left` is an operand with only `arithmetic`: an ordered array of at least two `{sign, operand}` terms. The first sign is `1`; subsequent signs are `1` or `-1`. Each term is an ordinary numeric property, protected read property (in `require` only), or literal operand. The right side keeps the ordinary single-operand form. Earlier schemas do not admit this member.
+
 ## Validate a document
 
 This Node example validates a document with [Ajv](https://ajv.js.org):

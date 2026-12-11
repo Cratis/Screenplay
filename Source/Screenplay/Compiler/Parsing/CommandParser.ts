@@ -362,7 +362,7 @@ export function parseValidate(context: ParserContext, line: SourceLine, owner: '
             }
             if (firstWord(child.content) === 'require') {
                 // Keep legacy operand enrichment quiet, but never discard the depth refusal.
-                const condition = parseCondition(owner === 'concept' ? context.valueContext : context, child.content.substring('require'.length).trim(), locationOf(child), { requirementContext: context });
+                const condition = parseCondition(owner === 'concept' ? context.valueContext : context, child.content.substring('require'.length).trim(), locationOf(child), { requirementContext: context, arithmetic: owner === 'command' });
                 let message: string | null = null;
                 let severity: ValidationSeverity = 'Error';
                 let hasSeverity = false;

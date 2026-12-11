@@ -19,25 +19,30 @@ internal static partial class SemanticModelValidator
             IsNumber(primitive) ||
             (primitive is SemanticPrimitiveType.Text or SemanticPrimitiveType.Boolean && comparisonOperator is SemanticComparisonOperator.Equal or SemanticComparisonOperator.NotEqual);
 
-        void ValidateCondition(SemanticCondition condition, Dictionary<SemanticId, SemanticProperty> properties, int depth = 0, bool allowCommandComparisons = false)
+        void ValidateCondition(SemanticCondition condition, Dictionary<SemanticId, SemanticProperty> properties, int depth = 0, bool allowCommandComparisons = false, bool allowArithmeticReads = false)
         {
             if (depth > 32) throw new InvalidSemanticContract("Condition nesting exceeds the portable limit of 32.");
             switch (condition)
             {
                 case SemanticLogicalCondition logical:
                     if (!Enum.IsDefined(logical.Operator)) throw new InvalidSemanticContract("Unknown logical condition operator.");
-                    ValidateCondition(logical.Left, properties, depth + 1, allowCommandComparisons);
-                    ValidateCondition(logical.Right, properties, depth + 1, allowCommandComparisons);
+                    ValidateCondition(logical.Left, properties, depth + 1, allowCommandComparisons, allowArithmeticReads);
+                    ValidateCondition(logical.Right, properties, depth + 1, allowCommandComparisons, allowArithmeticReads);
                     break;
                 case SemanticComparison comparison:
-                    ValidateComparison(comparison, properties, allowCommandComparisons);
+                    ValidateComparison(comparison, properties, allowCommandComparisons, allowArithmeticReads);
                     break;
                 default: throw new InvalidSemanticContract("Unknown condition node.");
             }
         }
 
-        void ValidateComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties, bool allowCommandComparisons)
+        void ValidateComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties, bool allowCommandComparisons, bool allowArithmeticReads = false)
         {
+            if (!comparison.Left.Arithmetic.IsDefault || !comparison.Right.Arithmetic.IsDefault)
+            {
+                ValidateArithmeticComparison(comparison, properties, allowCommandComparisons, allowArithmeticReads);
+                return;
+            }
             if (SemanticClockComparison.Uses(comparison))
             {
                 ValidateClockCondition(comparison, properties, allowCommandComparisons);

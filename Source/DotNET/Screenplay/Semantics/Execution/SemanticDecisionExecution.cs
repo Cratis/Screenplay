@@ -31,7 +31,7 @@ sealed class SemanticDecisionExecution(SemanticExecutionPlan plan, SemanticWorld
         {
             return new SemanticCommandExecution(plan, world, command, request, rules, reducers, policies, handlers, commitRun, cancellationToken).Decide();
         }
-        catch (InvalidClockAmount exception)
+        catch (InvalidSemanticContract exception) when (exception is InvalidClockAmount or InvalidConditionArithmetic)
         {
             return SemanticDecision.Refused(SemanticExecutionFailure.From(exception).Rejected(world));
         }

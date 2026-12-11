@@ -118,6 +118,7 @@ internal enum EsmBaselineShape
     Requirement,
     Condition,
     ConditionOperand,
+    ArithmeticTerm,
     Response,
     ResponseField,
     ThenReturns,

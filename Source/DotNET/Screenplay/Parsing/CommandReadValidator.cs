@@ -65,16 +65,31 @@ internal sealed class CommandReadValidator(CommandSyntax command, ParserContext 
     }
 
     /// <summary>
-    /// Yields the left hand operand of every comparison in a condition.
+    /// Yields the authored property paths used by a requirement.
     /// </summary>
     /// <param name="condition">The <see cref="ConditionSyntax"/> to walk.</param>
     /// <returns>The operands, in the order they appear.</returns>
     static IEnumerable<string> Operands(ConditionSyntax condition) => condition switch
     {
+        ComparisonConditionSyntax { LeftExpression: ArithmeticExpressionSyntax arithmetic } comparison => Paths(arithmetic).Concat(Paths(comparison.Right)),
         ComparisonConditionSyntax comparison => [comparison.Left],
         LogicalConditionSyntax logical => Operands(logical.Left).Concat(Operands(logical.Right)),
         _ => []
     };
+
+    static IEnumerable<string> Paths(ExpressionSyntax expression)
+    {
+        switch (expression)
+        {
+            case ArithmeticExpressionSyntax arithmetic:
+                foreach (var path in Paths(arithmetic.Left)) yield return path;
+                foreach (var path in Paths(arithmetic.Right)) yield return path;
+                break;
+            case PathExpressionSyntax path when path.Path is not ("today" or "now"):
+                yield return path.Path;
+                break;
+        }
+    }
 
     List<ReadsSyntax> Declarations() => [.. command.Reads ?? []];
 

@@ -1,0 +1,580 @@
+{
+  "kind": "ApplicationSyntax",
+  "commandReadMode": "Protected",
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [
+    {
+      "kind": "ModuleSyntax",
+      "authorize": null,
+      "description": null,
+      "features": [
+        {
+          "kind": "FeatureSyntax",
+          "authorize": null,
+          "description": null,
+          "features": [],
+          "fileImports": [],
+          "isPlacement": false,
+          "name": "Hours",
+          "slices": [
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "Reserve",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "Reserved",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "id"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [],
+                      "tags": [],
+                      "when": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "startMinute + lengthMinutes",
+                        "leftExpression": {
+                          "kind": "ArithmeticExpressionSyntax",
+                          "left": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "startMinute"
+                          },
+                          "operator": "+",
+                          "right": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "lengthMinutes"
+                          }
+                        },
+                        "operator": "LessThanOrEqual",
+                        "right": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 1440
+                        }
+                      }
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "id",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "startMinute",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lengthMinutes",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Int"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": [
+                    {
+                      "kind": "DeclarativeValidateSyntax",
+                      "requirements": [
+                        {
+                          "kind": "RequirementSyntax",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "startMinute + lengthMinutes",
+                            "leftExpression": {
+                              "kind": "ArithmeticExpressionSyntax",
+                              "left": {
+                                "kind": "PathExpressionSyntax",
+                                "path": "startMinute"
+                              },
+                              "operator": "+",
+                              "right": {
+                                "kind": "PathExpressionSyntax",
+                                "path": "lengthMinutes"
+                              }
+                            },
+                            "operator": "LessThanOrEqual",
+                            "right": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": 1440
+                            }
+                          },
+                          "message": "A reservation cannot end after midnight.",
+                          "severity": "Error"
+                        },
+                        {
+                          "kind": "RequirementSyntax",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "startMinute + lengthMinutes - 0.5",
+                            "leftExpression": {
+                              "kind": "ArithmeticExpressionSyntax",
+                              "left": {
+                                "kind": "ArithmeticExpressionSyntax",
+                                "left": {
+                                  "kind": "PathExpressionSyntax",
+                                  "path": "startMinute"
+                                },
+                                "operator": "+",
+                                "right": {
+                                  "kind": "PathExpressionSyntax",
+                                  "path": "lengthMinutes"
+                                }
+                              },
+                              "operator": "-",
+                              "right": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": 0.5
+                              }
+                            },
+                            "operator": "LessThanOrEqual",
+                            "right": {
+                              "kind": "PathExpressionSyntax",
+                              "path": "ClosingById.minute"
+                            }
+                          },
+                          "message": "A reservation cannot end after the last bookable minute.",
+                          "severity": "Error"
+                        }
+                      ],
+                      "rules": []
+                    }
+                  ]
+                }
+              ],
+              "constraints": [],
+              "description": null,
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "ClosingSet",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "minute",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Decimal"
+                      }
+                    }
+                  ],
+                  "tags": []
+                },
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "ClosingRemoved",
+                  "properties": [],
+                  "tags": []
+                },
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "Reserved",
+                  "properties": [],
+                  "tags": []
+                }
+              ],
+              "name": "Reserve",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "ClosingSet",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "room"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "minute",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 1439.5
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AtLimit",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "Reserved",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "room"
+                      },
+                      "values": []
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "Reserve",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "id",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "room"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startMinute",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 1400
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 40
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "ClosingSet",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "room"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "minute",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 1440.5
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "OnePastLimit",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": "A reservation cannot end after midnight."
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "Reserve",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "id",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "room"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startMinute",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 1400
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 41
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "ClosingSet",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "room"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "minute",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 1439
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "AfterClosing",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": "A reservation cannot end after the last bookable minute."
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "Reserve",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "id",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "room"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "startMinute",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 1400
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "lengthMinutes",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": 40
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                }
+              ],
+              "type": "StateChange"
+            },
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [],
+              "constraints": [],
+              "description": null,
+              "events": [],
+              "name": "Closing",
+              "operations": [],
+              "projections": [
+                {
+                  "kind": "ProjectionSyntax",
+                  "autoMap": "Inherit",
+                  "blocks": [
+                    {
+                      "kind": "FromSyntax",
+                      "events": [
+                        {
+                          "kind": "EventSpecSyntax",
+                          "event": "ClosingSet"
+                        }
+                      ],
+                      "mappings": [
+                        {
+                          "kind": "SetMappingSyntax",
+                          "property": "id"
+                        },
+                        {
+                          "kind": "SetMappingSyntax",
+                          "property": "minute"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "RemoveWithSyntax",
+                      "event": "ClosingRemoved"
+                    }
+                  ],
+                  "name": "Build",
+                  "readModel": "ClosingById",
+                  "sequence": null
+                }
+              ],
+              "queries": [],
+              "reactions": [],
+              "readModels": [
+                {
+                  "kind": "ReadModelSyntax",
+                  "description": null,
+                  "name": "ClosingById",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "isKey": true,
+                      "name": "id",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "minute",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Decimal"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "screens": [],
+              "specifications": [],
+              "type": "StateView"
+            }
+          ]
+        }
+      ],
+      "fileImports": [],
+      "isPlacement": false,
+      "name": "Scheduling"
+    }
+  ],
+  "personas": [],
+  "systems": [],
+  "types": []
+}

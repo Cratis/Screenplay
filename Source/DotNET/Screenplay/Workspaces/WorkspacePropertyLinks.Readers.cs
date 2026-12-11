@@ -53,6 +53,7 @@ internal sealed partial class WorkspacePropertyLinks
     string? ConditionPath(WorkspaceSyntaxEntry entry) => entry.Node switch
     {
         ClockOffsetExpressionSyntax offset => offset.AmountPath,
+        ComparisonConditionSyntax { LeftExpression: ArithmeticExpressionSyntax } => null,
         ComparisonConditionSyntax condition => condition.Left,
         ValidationRuleSyntax validation => validation.Property,
         PathExpressionSyntax when Parents(entry).Any(parent => parent.Node is QueryParameterSyntax { Matching: not null } or QueryToneCaseSyntax) => null,

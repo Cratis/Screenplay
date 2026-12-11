@@ -20,6 +20,9 @@ public sealed partial class SemanticModelBinder
                     left, logical.Operator == LogicalOperator.And ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or, rightCondition);
             }
 
+            if (syntax is ComparisonConditionSyntax { LeftExpression: ArithmeticExpressionSyntax arithmetic } computation)
+                return BindArithmeticCondition(computation, arithmetic, properties, allowReadPaths, position);
+
             var comparison = AdmitOrdinaryComparison(syntax, position, properties);
             if (comparison is null) return BindClockConditionOrNull(syntax, position, properties);
 
@@ -119,16 +122,7 @@ public sealed partial class SemanticModelBinder
                 }
             }
 
-            var op = comparison.Operator switch
-            {
-                ComparisonOperator.Equal => SemanticComparisonOperator.Equal,
-                ComparisonOperator.NotEqual => SemanticComparisonOperator.NotEqual,
-                ComparisonOperator.GreaterThan => SemanticComparisonOperator.GreaterThan,
-                ComparisonOperator.GreaterThanOrEqual => SemanticComparisonOperator.GreaterThanOrEqual,
-                ComparisonOperator.LessThan => SemanticComparisonOperator.LessThan,
-                _ => SemanticComparisonOperator.LessThanOrEqual
-            };
-            return new SemanticComparison(leftOperand, op, right);
+            return new SemanticComparison(leftOperand, ComparisonOperatorFor(comparison.Operator), right);
         }
 
         void OptionalConditionOperand(SemanticProperty property, SourceLocation location) =>

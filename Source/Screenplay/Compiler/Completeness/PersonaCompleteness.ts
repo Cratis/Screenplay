@@ -111,6 +111,7 @@ function expressionText(expression: ExpressionSyntax): string {
         case 'InvocationValueExpressionSyntax': return expression.member.length === 0 ? `$${expression.source}` : `$${expression.source}.${expression.member}`;
         case 'CaseValueExpressionSyntax': return `case.${expression.parameter}`;
         case 'RawExpressionSyntax': return expression.text;
+        case 'ArithmeticExpressionSyntax': return `${expressionText(expression.left)} ${expression.operator} ${expressionText(expression.right)}`;
         case 'ClockOffsetExpressionSyntax': return clockOffsetText(expression);
         case 'DateOfExpressionSyntax': return `date of ${expressionText(expression.operand)}`;
         case 'TemplateExpressionSyntax': return '`' + expression.parts.map(templatePartText).join('') + '`';

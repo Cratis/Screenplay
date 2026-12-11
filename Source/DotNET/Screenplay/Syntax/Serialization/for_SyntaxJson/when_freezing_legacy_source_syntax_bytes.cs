@@ -15,6 +15,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
     [
         "design-system",
         "command-reads",
+        "condition-arithmetic",
         "read-message",
         "state-policies",
         "policy-inputs",
@@ -157,7 +158,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing" || name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleDependencies(legacy, name == "invoicing");
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleAvailability(WithoutSampleGraphs(legacy));
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleSystemConfiguration(legacy);
-            if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(legacy);
+            if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(RestoreLegacyPaymentRequirement(legacy));
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleMembershipFilters(WithoutSampleScreenDataAdditions(legacy));
 
             // Screen visuals and slice placements have their own conformance vector; the frozen bytes predate them.
@@ -433,6 +434,34 @@ public partial class when_freezing_legacy_source_syntax_bytes
             Commands = slice.Commands.Select(command => command with { Reads = command.Reads?.Select(read => read with { Message = null }) })
         }),
         Features = feature.Features.Select(WithoutReadMessages)
+    };
+
+    // The condition-arithmetic vector protects the new requirement; restore its equivalent legacy comparison here.
+    static ApplicationSyntax RestoreLegacyPaymentRequirement(ApplicationSyntax application) => application with
+    {
+        Modules = application.Modules.Select(module => module with { Features = module.Features.Select(RestoreLegacyPaymentRequirement) })
+    };
+
+    static FeatureSyntax RestoreLegacyPaymentRequirement(FeatureSyntax feature) => feature with
+    {
+        Slices = feature.Slices.Select(slice => slice with
+        {
+            Commands = slice.Commands.Select(command => command.Name == "RecordPayment" ? RestoreLegacyPaymentRequirement(command) : command)
+        }),
+        Features = feature.Features.Select(RestoreLegacyPaymentRequirement)
+    };
+
+    static CommandSyntax RestoreLegacyPaymentRequirement(CommandSyntax command) => command with
+    {
+        Validations = command.Validations.Select(validation => validation is DeclarativeValidateSyntax validate
+            ? validate with
+            {
+                Requirements = validate.Requirements?.Select(requirement =>
+                    requirement.Condition is ComparisonConditionSyntax { Left: "balance.outstanding - amount", LeftExpression: ArithmeticExpressionSyntax } comparison
+                        ? requirement with { Condition = new ComparisonConditionSyntax("amount", ComparisonOperator.LessThanOrEqual, new PathExpressionSyntax("balance.outstanding", comparison.Location), comparison.Location) }
+                        : requirement)
+            }
+            : validation)
     };
 
     static ApplicationSyntax WithoutSampleMembershipFilters(ApplicationSyntax application) => application with

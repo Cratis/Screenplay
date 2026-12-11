@@ -1468,7 +1468,15 @@ Condition      = ConditionAnd, { "or", ConditionAnd } ;
 ConditionAnd   = ConditionOperand, { "and", ConditionOperand } ;
 
 ConditionOperand = ( Path | ClockOffset | DateOf ), CompOp, ( Value | ClockOffset | DateOf )
+               | ArithmeticLeft, NumericCompOp, ( Path | Number )
                | "(", Condition, ")" ;
+ArithmeticLeft = ArithmeticTerm, ( "+" | "-" ), ArithmeticTerm,
+                 { ( "+" | "-" ), ArithmeticTerm } ;
+ArithmeticTerm = Path | Number ;
+NumericCompOp  = "==" | "!=" | ">" | ">=" | "<" | "<=" ;
+(* ESM v70: ArithmeticLeft is only admitted in command require and produces when.
+   Read paths are limited to require. Terms are required scalar Int or Decimal
+   values. Write spaces around each sign. Terms are evaluated left to right. *)
 ClockOffset    = ( "today" | "now" ), ( "+" | "-" ), ClockAmount, ClockUnit ;
 ClockAmount    = Integer | Identifier | Identifier, ".", Identifier ;
 ClockUnit      = "day" | "days" | "hour" | "hours" | "minute" | "minutes" ;

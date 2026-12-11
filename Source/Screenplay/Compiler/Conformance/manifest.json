@@ -113,6 +113,7 @@
         { "name": "clock-mapping", "path": "Source/Screenplay/Compiler/Conformance/clock-mapping.play" },
         { "name": "query-tones", "path": "Source/Screenplay/Compiler/Conformance/query-tones.play" },
         { "name": "clock-operands", "path": "Source/Screenplay/Compiler/Conformance/clock-operands.play" },
+        { "name": "condition-arithmetic", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/ConditionArithmetic/v70/source/module.play" },
         { "name": "clock-value-offsets", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/ClockValueOffsets/v69/source/module.play" },
         { "name": "query-text-search", "path": "Source/Screenplay/Compiler/Conformance/query-text-search.play" },
         { "name": "default-locale", "path": "Source/Screenplay/Compiler/Conformance/default-locale.play" },

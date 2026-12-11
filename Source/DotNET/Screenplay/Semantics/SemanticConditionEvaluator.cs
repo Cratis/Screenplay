@@ -1,6 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
+using Cratis.Screenplay.Semantics.Execution;
+
 namespace Cratis.Screenplay.Semantics;
 
 /// <summary>
@@ -45,8 +48,9 @@ public static class SemanticConditionEvaluator
 
     static bool Compare(SemanticComparison comparison, SemanticConditionInputs inputs)
     {
-        var left = Operand(comparison.Left, inputs);
-        var right = Operand(comparison.Right, inputs);
+        var arithmetic = !comparison.Left.Arithmetic.IsDefault;
+        var left = arithmetic ? SemanticValue.Number(EvaluateArithmetic(comparison.Left.Arithmetic, inputs)) : Operand(comparison.Left, inputs);
+        var right = arithmetic ? SemanticValue.Number(NumericOperand(comparison.Right, inputs)) : Operand(comparison.Right, inputs);
         if (comparison.Left.Member is { } member)
         {
             return right is not SemanticNullValue && left is SemanticArrayValue collection && collection.Values.OfType<SemanticCompositeValue>()
@@ -67,6 +71,35 @@ public static class SemanticConditionEvaluator
             SemanticComparisonOperator.LessThanOrEqual => leftNumber.Value <= rightNumber.Value,
             _ => throw new InvalidSemanticContract("Unknown comparison operator.")
         };
+    }
+
+    static decimal EvaluateArithmetic(ImmutableArray<SemanticArithmeticTerm> terms, SemanticConditionInputs inputs)
+    {
+        var result = 0m;
+        try
+        {
+            foreach (var term in terms)
+            {
+                var value = NumericOperand(term.Operand, inputs);
+                result = term.Sign == 1 ? result + value : result - value;
+            }
+        }
+        catch (OverflowException)
+        {
+            throw new InvalidConditionArithmetic("Condition arithmetic exceeds the Decimal range.");
+        }
+        return result;
+    }
+
+    static decimal NumericOperand(SemanticConditionOperand operand, SemanticConditionInputs inputs)
+    {
+        var value = operand switch
+        {
+            { Read: { } read } => inputs.Reads?.GetValueOrDefault(read)?.GetValueOrDefault(operand.Property),
+            { Property.IsSet: true } => inputs.Values.GetValueOrDefault(operand.Property),
+            _ => operand.Value
+        };
+        return value is SemanticNumberValue number ? number.Value : throw new InvalidConditionArithmetic("A condition arithmetic operand is missing or not numeric.");
     }
 
     // Only matching query filters fold case; policy conditions compare text ordinally as written.
