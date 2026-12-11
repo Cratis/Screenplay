@@ -62,10 +62,10 @@ public class when_exporting_action_subject_fixture_packs : Specification
         {
             source = "source.play",
             application = _before,
-            subjects = Subjects(_before, "$", new(null, null, [])).ToArray(),
-            locations = Locations(_raw, "$").OrderBy(entry => entry.Path, StringComparer.Ordinal).Select(entry => new
+            subjects = Subjects(_before, NodePath.Root, new(null, null, [])).ToArray(),
+            locations = Locations(_raw, NodePath.Root).OrderBy(entry => entry.Path.Value, StringComparer.Ordinal).Select(entry => new
             {
-                path = entry.Path,
+                path = entry.Path.Value,
                 kind = entry.Node.GetType().Name,
                 location = new { line = entry.Node.Location.Line, column = entry.Node.Location.Column }
             })
@@ -114,8 +114,8 @@ public class when_exporting_action_subject_fixture_packs : Specification
     [Fact]
     void should_retain_locations_of_every_authored_node()
     {
-        var effective = Locations(_effective, "$").ToDictionary(entry => entry.Path, entry => entry.Node.Location);
-        foreach (var (path, node) in Locations(_raw, "$")) effective[path].ShouldEqual(node.Location);
+        var effective = Locations(_effective, NodePath.Root).ToDictionary(entry => entry.Path, entry => entry.Node.Location);
+        foreach (var (path, node) in Locations(_raw, NodePath.Root)) effective[path].ShouldEqual(node.Location);
     }
 
     [Fact]
@@ -139,72 +139,74 @@ public class when_exporting_action_subject_fixture_packs : Specification
         foreach (var name in new[] { "raw.syntax", "effective.syntax" })
         {
             var expected = JsonElement.Parse(File.ReadAllText(Path.Combine(_directory, $"typescript.{name}.json")));
-            Compare(expected, _exports[name], "$");
+            Compare(expected, _exports[name], NodePath.Root);
         }
+    }
+
+    readonly record struct NodePath(string Value)
+    {
+        internal static NodePath Root => new("$");
+
+        internal NodePath At(int index) => new($"{Value}[{index}]");
+
+        internal NodePath Member(string name) => new($"{Value}.{name}");
     }
 
     sealed record SubjectScope(string? Screen, string? Slice, string[] Data);
 
-    static IEnumerable<object> Subjects(JsonElement value, string path, SubjectScope inherited)
+    static IEnumerable<object> Subjects(JsonElement value, NodePath path, SubjectScope inherited)
     {
         if (value.ValueKind == JsonValueKind.Array)
         {
-            return value.EnumerateArray().SelectMany((child, index) => Subjects(child, $"{path}[{index}]", inherited));
+            return value.EnumerateArray().SelectMany((child, index) => Subjects(child, path.At(index), inherited));
         }
         if (value.ValueKind != JsonValueKind.Object) return [];
         var kind = value.TryGetProperty("kind", out var tag) ? tag.GetString() : null;
         var scope = kind switch
         {
-            "SliceSyntax" => inherited with { Slice = path },
-            "ScreenSyntax" => inherited with { Screen = path, Data = [] },
+            "SliceSyntax" => inherited with { Slice = path.Value },
+            "ScreenSyntax" => inherited with { Screen = path.Value, Data = [] },
             "ScreenContributionSyntax" => inherited with { Data = [] },
             _ => inherited
         };
         if (value.TryGetProperty("directives", out var directives))
         {
-            var local = directives.EnumerateArray().Select((node, index) => (node, index)).Where(entry => entry.node.GetProperty("kind").GetString() == "ScreenDataSyntax").Select(entry => $"{path}.directives[{entry.index}]").ToArray();
+            var local = directives.EnumerateArray().Select((node, index) => (node, index)).Where(entry => entry.node.GetProperty("kind").GetString() == "ScreenDataSyntax").Select(entry => path.Member("directives").At(entry.index).Value).ToArray();
             if (local.Length > 0) scope = scope with { Data = local };
         }
-        var children = value.EnumerateObject().SelectMany(property => Subjects(property.Value, $"{path}.{property.Name}", scope));
+        var children = value.EnumerateObject().SelectMany(property => Subjects(property.Value, path.Member(property.Name), scope));
         return (string.Equals(kind, "ScreenActionSyntax", StringComparison.Ordinal) || string.Equals(kind, "ScreenGuardedActionSyntax", StringComparison.Ordinal) || string.Equals(kind, "ToolbarItemSyntax", StringComparison.Ordinal))
-            ? new object[] { new { path, screen = scope.Screen, slice = scope.Slice, data = scope.Data } }.Concat(children)
+            ? new object[] { new { path = path.Value, screen = scope.Screen, slice = scope.Slice, data = scope.Data } }.Concat(children)
             : children;
     }
 
     static bool Relevant(Diagnostic diagnostic) => _relevantCodes.Contains(diagnostic.Code);
 
-    static IEnumerable<(string Path, SyntaxNode Node)> Locations(SyntaxNode node, string path)
+    static IEnumerable<(NodePath Path, SyntaxNode Node)> Locations(SyntaxNode node, NodePath path)
     {
         yield return (path, node);
         foreach (var member in SyntaxKinds.For(node.GetType()).Members)
         {
-            foreach (var entry in MemberLocations(member.Property.GetValue(node), $"{path}.{member.Name}")) yield return entry;
+            foreach (var entry in MemberLocations(member.Property.GetValue(node), path.Member(member.Name))) yield return entry;
         }
     }
 
-    static IEnumerable<(string Path, SyntaxNode Node)> MemberLocations(object? value, string path)
+    static IEnumerable<(NodePath Path, SyntaxNode Node)> MemberLocations(object? value, NodePath path) => value switch
     {
-        if (value is SyntaxNode child)
-        {
-            foreach (var entry in Locations(child, path)) yield return entry;
-            yield break;
-        }
-        if (value is not IEnumerable items || value is string) yield break;
+        SyntaxNode child => Locations(child, path),
+        string => [],
+        IEnumerable items => ElementLocations(items, path),
+        _ => []
+    };
 
-        var index = 0;
-        foreach (var item in items)
-        {
-            if (item is SyntaxNode element)
-            {
-                foreach (var entry in Locations(element, $"{path}[{index}]")) yield return entry;
-            }
-            index++;
-        }
-    }
+    static IEnumerable<(NodePath Path, SyntaxNode Node)> ElementLocations(IEnumerable items, NodePath path) =>
+        items.Cast<object?>().Select((item, index) => (Item: item, Index: index))
+            .Where(entry => entry.Item is SyntaxNode)
+            .SelectMany(entry => Locations((SyntaxNode)entry.Item!, path.At(entry.Index)));
 
-    static void Compare(JsonElement expected, JsonElement actual, string path)
+    static void Compare(JsonElement expected, JsonElement actual, NodePath path)
     {
-        Assert.True(actual.ValueKind == expected.ValueKind, path);
+        Assert.True(actual.ValueKind == expected.ValueKind, path.Value);
         if (expected.ValueKind == JsonValueKind.Object)
         {
             CompareProperties(expected, actual, path);
@@ -215,23 +217,23 @@ public class when_exporting_action_subject_fixture_packs : Specification
         }
         else
         {
-            Assert.True(JsonElement.DeepEquals(expected, actual), path);
+            Assert.True(JsonElement.DeepEquals(expected, actual), path.Value);
         }
     }
 
-    static void CompareProperties(JsonElement expected, JsonElement actual, string path)
+    static void CompareProperties(JsonElement expected, JsonElement actual, NodePath path)
     {
         foreach (var property in expected.EnumerateObject())
         {
-            Assert.True(actual.TryGetProperty(property.Name, out var value), $"{path}.{property.Name}");
-            Compare(property.Value, value, $"{path}.{property.Name}");
+            Assert.True(actual.TryGetProperty(property.Name, out var value), $"{path.Value}.{property.Name}");
+            Compare(property.Value, value, path.Member(property.Name));
         }
     }
 
-    static void CompareElements(JsonElement expected, JsonElement actual, string path)
+    static void CompareElements(JsonElement expected, JsonElement actual, NodePath path)
     {
-        Assert.True(actual.GetArrayLength() == expected.GetArrayLength(), path);
-        for (var index = 0; index < expected.GetArrayLength(); index++) Compare(expected[index], actual[index], $"{path}[{index}]");
+        Assert.True(actual.GetArrayLength() == expected.GetArrayLength(), path.Value);
+        for (var index = 0; index < expected.GetArrayLength(); index++) Compare(expected[index], actual[index], path.At(index));
     }
 
     static string Fixtures([CallerFilePath] string path = "")
