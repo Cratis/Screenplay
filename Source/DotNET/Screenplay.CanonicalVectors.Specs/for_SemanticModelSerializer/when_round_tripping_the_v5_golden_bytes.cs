@@ -20,18 +20,23 @@ public class when_round_tripping_the_v5_golden_bytes : Specification
     [Fact] void should_select_language_and_semantics_v5() => (_model.LanguageVersion == LanguageVersion.V5 && _model.SemanticVersion == SemanticVersion.V5).ShouldBeTrue();
     [Fact] void should_retain_prior_event_revisions() => _model.Application.Modules.Single().Features.Single().Features.Single().Slices.SelectMany(_ => _.Events).Any(_ => !_.PriorRevisions.IsEmpty).ShouldBeTrue();
     [Fact] void should_omit_transition_cardinality() => Encoding.UTF8.GetString(_expected).ShouldNotContain("\"affectedInstance\":{\"cardinality\"");
-    [Fact] void should_reject_v5_without_absence()
+    [Fact]
+    void should_reject_v5_without_absence()
     {
         var module = _model.Application.Modules.Single();
         var root = module.Features.Single();
         var feature = root.Features.Single();
-        var changed = _model.Application with { Modules = [module with { Features = [root with { Features = [feature with
+        var changed = _model.Application with
+        {
+            Modules = [module with { Features = [root with { Features = [feature with
         {
             Slices = [.. feature.Slices.Select(slice => slice with { Specifications = [.. slice.Specifications.Select(specification => specification with { ThenAbsentReadModels = [] })] })]
-        }] }] }] };
+        }] }] }]
+        };
         Catch.Exception(() => ExecutableSemanticModel.Create(LanguageVersion.V5, SemanticVersion.V5, changed)).ShouldBeOfExactType<InvalidSemanticContract>();
     }
-    [Fact] void should_reject_the_v5_field_in_a_v4_document()
+    [Fact]
+    void should_reject_the_v5_field_in_a_v4_document()
     {
         var bytes = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(canonical_serialization_golden_bytes.SemanticModelV4)
             .Replace("\"thenReadModels\":", "\"thenAbsentReadModels\":[],\"thenReadModels\":", StringComparison.Ordinal));

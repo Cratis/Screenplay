@@ -13,7 +13,8 @@ public class when_loading_v5_source : Specification
     readonly CanonicalCorpusVector _vector = ReadModelAbsenceCorpus.V5;
 
     [Fact] void should_pin_the_source_backed_revision() => _vector.SemanticRevision.ToString().ShouldEqual("rev1:f9497caeba58c9bc0aecb5f4867d31c8eefc5a197172e0a168282717d221956d");
-    [Fact] void should_admit_the_version_in_every_source_form()
+    [Fact]
+    void should_admit_the_version_in_every_source_form()
     {
         _vector.SourceForms.Select(form => form.Name).ShouldEqual("single", "folder", "reordered", "relocated");
         foreach (var form in _vector.SourceForms)

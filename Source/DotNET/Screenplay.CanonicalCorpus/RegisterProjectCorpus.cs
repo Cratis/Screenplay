@@ -152,12 +152,12 @@ public static partial class RegisterProjectCorpus
             IdentityCatalogBytes = Resource($"{v2}.identity.folder-catalog-v4.json")
         };
         return new()
-    {
-        Name = "register-project/v2",
-        ApplicationName = "Projects",
-        ApplicationIdentity = ApplicationIdentity.Parse("app1:20ccb167f2400bc55fae1597b1a0f4d19b40841f513bd013a7fa815e9e7f2994"),
-        RuntimeStreamId = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-        SourceForms =
+        {
+            Name = "register-project/v2",
+            ApplicationName = "Projects",
+            ApplicationIdentity = ApplicationIdentity.Parse("app1:20ccb167f2400bc55fae1597b1a0f4d19b40841f513bd013a7fa815e9e7f2994"),
+            RuntimeStreamId = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            SourceForms =
         [
             new CanonicalCorpusSourceForm
             {
@@ -184,7 +184,7 @@ public static partial class RegisterProjectCorpus
                 IdentityCatalogBytes = folder.IdentityCatalogBytes
             }
         ],
-        SpecificationExpectations =
+            SpecificationExpectations =
         [
             new CanonicalCorpusSpecificationExpectation
             {
@@ -200,9 +200,9 @@ public static partial class RegisterProjectCorpus
                 Outcome = SemanticExecutionOutcomeKind.Accepted
             }
         ],
-        EsmBytes = Resource("Cratis.Screenplay.CanonicalCorpus.Corpus.RegisterProject.v2.expected.esm-v4.json"),
-        SemanticRevision = SemanticRevision.Parse("rev1:c2bef8cf2ba598b564f67d9dc96a5555f4246ac33c6937cb83409b71acc2b3dd")
-    };
+            EsmBytes = Resource("Cratis.Screenplay.CanonicalCorpus.Corpus.RegisterProject.v2.expected.esm-v4.json"),
+            SemanticRevision = SemanticRevision.Parse("rev1:c2bef8cf2ba598b564f67d9dc96a5555f4246ac33c6937cb83409b71acc2b3dd")
+        };
     }
 
     static CanonicalCorpusDocument Document(string stableKey, string path, string resource) => new()

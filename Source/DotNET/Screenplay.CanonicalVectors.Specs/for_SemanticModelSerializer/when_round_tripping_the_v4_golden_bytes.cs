@@ -17,7 +17,8 @@ public class when_round_tripping_the_v4_golden_bytes : Specification
 
     [Fact] void should_preserve_the_exact_v4_bytes() => _actual.SequenceEqual(_expected).ShouldBeTrue();
     [Fact] void should_pin_the_reviewed_golden_revision() => SemanticModelSerializer.Deserialize(_expected).Revision.ToString().ShouldEqual("rev1:8e7c31552c528d080a8617d1fe44b6a1dff4a636d98a00709baa93ba985283b2");
-    [Fact] void should_allow_v2_and_v3_constructs_in_v4()
+    [Fact]
+    void should_allow_v2_and_v3_constructs_in_v4()
     {
         var model = SemanticModelSerializer.Deserialize(_expected);
         model.Application.Modules.Single().Features.Single().Features.Single().Slices.SelectMany(slice => slice.Commands)
@@ -30,7 +31,8 @@ public class when_round_tripping_the_v4_golden_bytes : Specification
             .SemanticVersion.ShouldEqual(SemanticVersion.V4);
     }
 
-    [Fact] void should_reject_v4_without_lineage()
+    [Fact]
+    void should_reject_v4_without_lineage()
     {
         var model = SemanticModelSerializer.Deserialize(_expected);
         var module = model.Application.Modules.Single();
@@ -54,7 +56,8 @@ public class when_round_tripping_the_v4_golden_bytes : Specification
         Catch.Exception(() => ExecutableSemanticModel.Create(LanguageVersion.V4, SemanticVersion.V4, app))
             .ShouldBeOfExactType<InvalidSemanticContract>();
     }
-    [Fact] void should_omit_transition_cardinality()
+    [Fact]
+    void should_omit_transition_cardinality()
     {
         var json = System.Text.Encoding.UTF8.GetString(_actual);
         json.ShouldContain("\"affectedInstance\":{\"key\"");

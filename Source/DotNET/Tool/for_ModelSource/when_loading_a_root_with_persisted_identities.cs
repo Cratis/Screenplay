@@ -23,9 +23,11 @@ public class when_loading_a_root_with_persisted_identities : Tool.given.a_render
     }
 
     [Fact] void should_use_the_persisted_identities() => _load.HasPersistedIdentities.ShouldBeTrue();
-    [Fact] void should_hold_the_identities_the_shared_model_root_holds() =>
+    [Fact]
+    void should_hold_the_identities_the_shared_model_root_holds() =>
         SemanticIdentityCatalogSerializer.Serialize(_load.Workspace.IdentityCatalog).SequenceEqual(SemanticIdentityCatalogSerializer.Serialize(_shared.IdentityCatalog)).ShouldBeTrue();
-    [Fact] void should_export_the_model_the_shared_model_root_compiles() =>
+    [Fact]
+    void should_export_the_model_the_shared_model_root_compiles() =>
         Output.ToString().ShouldEqual(Encoding.UTF8.GetString(SemanticModelSerializer.Serialize(_shared.Compilation.Value!.Model!)));
     [Fact] void should_export() => _exitCode.ShouldEqual(0);
 }
