@@ -48,7 +48,8 @@ public class when_establishing_facts_observed_by_a_reducer : Specification
     }
 
     [Fact] void should_preserve_an_event_only_specification_outcome() => _run.Passed.ShouldBeTrue();
-    [Fact] void should_fail_closed_on_the_opaque_transition()
+    [Fact]
+    void should_fail_closed_on_the_opaque_transition()
     {
         _result.ShouldBeOfExactType<SemanticUnsupported>();
         ((SemanticUnsupported)_result).Capability.ShouldEqual(SemanticExecutionCapability.Projection);

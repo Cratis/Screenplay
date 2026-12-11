@@ -17,7 +17,8 @@ public class when_binding_same_named_queries : given.a_model_with_same_named_que
     [Fact] void should_give_each_query_a_distinct_identity() => Slices.SelectMany(slice => slice.Queries).Select(query => query.Id).Distinct().Count().ShouldEqual(2);
     [Fact] void should_resolve_each_assertion_to_its_own_query() => Slices.ShouldEachConformTo(slice => slice.Specifications.Single().ThenQueries.Single().Query == slice.Queries.Single().Id);
     [Fact] void should_bind_each_query_to_its_own_read_model() => Slices.ShouldEachConformTo(slice => slice.Queries.Single().ReadModel == slice.ReadModels.Single().Id);
-    [Fact] void should_execute_each_query_against_its_own_read_model()
+    [Fact]
+    void should_execute_each_query_against_its_own_read_model()
     {
         var plan = SemanticExecutionPlan.Compile(_result.Value!.Model).Plan!;
         foreach (var specification in Slices.SelectMany(slice => slice.Specifications))

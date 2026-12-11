@@ -26,7 +26,8 @@ public class when_establishing_malformed_facts : for_SemanticSpecificationRunner
         _duplicate = evaluator.EstablishWorld(_plan, [new(@event.Id, key, [values[0], values[0]])]);
     }
 
-    [Fact] void should_allow_a_legacy_v1_fact_without_occurrence_context()
+    [Fact]
+    void should_allow_a_legacy_v1_fact_without_occurrence_context()
     {
         _plan.Model.SemanticVersion.ShouldEqual(SemanticVersion.V1);
         var @event = _plan.Events.Values.Single();
@@ -36,7 +37,8 @@ public class when_establishing_malformed_facts : for_SemanticSpecificationRunner
             .ShouldBeOfExactType<SemanticAccepted>();
     }
 
-    [Fact] void should_reject_a_v1_fact_whose_source_type_differs_from_the_declared_producer()
+    [Fact]
+    void should_reject_a_v1_fact_whose_source_type_differs_from_the_declared_producer()
     {
         var @event = _plan.Events.Values.Single();
         var values = @event.Properties.Select(property => new SemanticPropertyValue(property.Id,

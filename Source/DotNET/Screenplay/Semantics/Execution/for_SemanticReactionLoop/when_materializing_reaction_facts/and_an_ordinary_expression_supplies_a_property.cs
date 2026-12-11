@@ -38,7 +38,8 @@ public class and_an_ordinary_expression_supplies_a_property : for_SemanticSpecif
         var cause = new SemanticFact(
             started.Id,
             context.EventSource.Value,
-            [.. started.Properties.Select(property => new SemanticPropertyValue(property.Id, SemanticValue.Text(property.Name)))]) { Context = context };
+            [.. started.Properties.Select(property => new SemanticPropertyValue(property.Id, SemanticValue.Text(property.Name)))])
+        { Context = context };
         var occurred = new DateTimeOffset(2026, 10, 2, 9, 0, 0, TimeSpan.Zero);
         var loop = new SemanticReactionLoop(new SemanticEvaluator(), _plan, SemanticWorld.Create([cause], []));
         loop.Fire(reaction, trigger, cause.Values.ToDictionary(value => value.TargetProperty, value => value.Value), SemanticExpressionRootKind.Event, cause, occurred).ShouldBeNull();

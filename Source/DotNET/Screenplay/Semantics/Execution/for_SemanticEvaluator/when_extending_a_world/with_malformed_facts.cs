@@ -7,13 +7,16 @@ public class with_malformed_facts : for_SemanticEvaluator.when_committing_protec
 {
     [Fact] void should_reject_default_facts() => AssertRejected(_evaluator.ExtendWorld(_plan, _world, default));
 
-    [Fact] void should_reject_an_unknown_event_contract() =>
+    [Fact]
+    void should_reject_an_unknown_event_contract() =>
         AssertRejected(_evaluator.ExtendWorld(_plan, _world, [new(SemanticId.Create(SemanticKind.EventContract, "not-in-plan"), SemanticValue.Text("read"), [])]));
 
-    [Fact] void should_reject_missing_event_properties() =>
+    [Fact]
+    void should_reject_missing_event_properties() =>
         AssertRejected(_evaluator.ExtendWorld(_plan, _world, [Fact("Recorded", "read") with { Values = [] }]));
 
-    [Fact] void should_reject_a_fact_without_occurrence_context() =>
+    [Fact]
+    void should_reject_a_fact_without_occurrence_context() =>
         AssertRejected(_evaluator.ExtendWorld(_plan, _world, [Fact("Recorded", "read", "value") with { Context = null }]));
 
     [Fact]

@@ -34,6 +34,7 @@ public class when_binding_unportable_occurrence_paths : given.a_semantic_binder
     ];
 
     [Fact] void should_reject_every_unportable_path() => _results.All(result => !result.Success).ShouldBeTrue();
-    [Fact] void should_report_precise_unsupported_semantics() => _results.All(result => result.Diagnostics.Any(diagnostic =>
+    [Fact]
+    void should_report_precise_unsupported_semantics() => _results.All(result => result.Diagnostics.Any(diagnostic =>
         diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && diagnostic.Message.Contains("no scalar counterpart", StringComparison.Ordinal))).ShouldBeTrue();
 }

@@ -40,7 +40,8 @@ public class when_binding_absent_read_models : given.a_semantic_binder
 
     [Fact] void should_bind() => _result.Success.ShouldBeTrue();
     [Fact] void should_select_v5() => _result.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V5);
-    [Fact] void should_keep_event_lineage_when_v4_and_v5_features_coexist()
+    [Fact]
+    void should_keep_event_lineage_when_v4_and_v5_features_coexist()
     {
         var result = Bind(Source.Replace(
             "      event InvoiceRemoved\n        invoiceId String",
@@ -51,19 +52,22 @@ public class when_binding_absent_read_models : given.a_semantic_binder
         result.Value.Model.Application.Modules.Single().Features.Single().Slices.Single().Events.Single().PriorRevisions.Length.ShouldEqual(1);
     }
     [Fact] void should_keep_one_absent_assertion() => _result.Value!.Model.Application.Modules.Single().Features.Single().Slices.Single().Specifications.Single().ThenAbsentReadModels.Length.ShouldEqual(1);
-    [Fact] void should_round_trip_v5_canonical_bytes()
+    [Fact]
+    void should_round_trip_v5_canonical_bytes()
     {
         var model = _result.Value!.Model;
         var bytes = SemanticModelSerializer.Serialize(model);
         SemanticModelSerializer.Deserialize(bytes).Revision.ShouldEqual(model.Revision);
     }
-    [Fact] void should_delete_the_selected_key_and_keep_the_other()
+    [Fact]
+    void should_delete_the_selected_key_and_keep_the_other()
     {
         var model = _result.Value!.Model;
         var plan = SemanticExecutionPlan.Compile(model).Plan!;
         new SemanticSpecificationRunner().Run(plan, plan.Specifications.Values.Single().Id).Passed.ShouldBeTrue();
     }
-    [Fact] void should_fail_when_the_key_is_still_present()
+    [Fact]
+    void should_fail_when_the_key_is_still_present()
     {
         var model = _result.Value!.Model;
         var plan = SemanticExecutionPlan.Compile(model).Plan!;
@@ -79,7 +83,8 @@ public class when_binding_absent_read_models : given.a_semantic_binder
         run.Passed.ShouldBeFalse();
         run.Failures.Single().ShouldContain("to be absent");
     }
-    [Fact] void should_accept_whenless_absence_of_a_different_key()
+    [Fact]
+    void should_accept_whenless_absence_of_a_different_key()
     {
         var result = Bind(Source.Replace("        when append InvoiceRemoved\n          invoiceId = \"first\"", "", StringComparison.Ordinal)
             .Replace("then no readmodel InvoiceView for \"first\"", "then no readmodel InvoiceView for \"third\"", StringComparison.Ordinal));
@@ -88,7 +93,8 @@ public class when_binding_absent_read_models : given.a_semantic_binder
         plan.Specifications.Values.Single().WhenAppended.ShouldBeNull();
         new SemanticSpecificationRunner().Run(plan, plan.Specifications.Values.Single().Id).Passed.ShouldBeTrue();
     }
-    [Fact] void should_not_claim_reducer_deletions_passed()
+    [Fact]
+    void should_not_claim_reducer_deletions_passed()
     {
         var model = _result.Value!.Model;
         var slice = model.Application.Modules.Single().Features.Single().Slices.Single();
@@ -105,7 +111,8 @@ public class when_binding_absent_read_models : given.a_semantic_binder
     [Fact] void should_reject_an_unknown_view() => Bind(Source.Replace("then no readmodel InvoiceView", "then no readmodel UnknownView", StringComparison.Ordinal)).Success.ShouldBeFalse();
     [Fact] void should_reject_a_wrongly_typed_key() => Bind(Source.Replace("for \"first\"", "for 1", StringComparison.Ordinal)).Success.ShouldBeFalse();
     [Fact] void should_reject_contradictory_keys() => Bind(Source.Replace("for \"first\"", "for \"second\"", StringComparison.Ordinal)).Success.ShouldBeFalse();
-    [Fact] void should_reject_a_query_result_claiming_the_absent_instance_is_present()
+    [Fact]
+    void should_reject_a_query_result_claiming_the_absent_instance_is_present()
     {
         var result = Bind(Source.Replace(
             "        then readmodel InvoiceView\n          invoiceId = \"second\"",
@@ -114,7 +121,8 @@ public class when_binding_absent_read_models : given.a_semantic_binder
         result.Success.ShouldBeFalse();
         result.Diagnostics.Single(_ => _.Message.Contains("presence and absence", StringComparison.Ordinal)).Code.ShouldEqual(DiagnosticCodes.InvalidSemanticBinding);
     }
-    [Fact] void should_report_a_key_member_whose_property_is_declared_twice()
+    [Fact]
+    void should_report_a_key_member_whose_property_is_declared_twice()
     {
         var result = Bind(
             """

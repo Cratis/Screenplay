@@ -52,7 +52,8 @@ public class when_listing_code_the_model_needs : given.a_semantic_binder
     [Fact] void should_list_concept_validation() => _result.ImplementationRequirements.Select(value => value.Role).ShouldContain(SemanticImplementationRole.ConceptValidation);
     [Fact] void should_list_policy_predicate() => _result.ImplementationRequirements.Select(value => value.Role).ShouldContain(SemanticImplementationRole.PolicyPredicate);
     [Fact] void should_list_query_performer() => _result.ImplementationRequirements.Select(value => value.Role).ShouldContain(SemanticImplementationRole.QueryPerformer);
-    [Fact] void should_list_five_in_source_order() => _result.ImplementationRequirements.Select(value => value.Role).ShouldEqual([
+    [Fact]
+    void should_list_five_in_source_order() => _result.ImplementationRequirements.Select(value => value.Role).ShouldEqual([
 
         SemanticImplementationRole.ConceptValidation,
         SemanticImplementationRole.PolicyPredicate,
@@ -61,7 +62,8 @@ public class when_listing_code_the_model_needs : given.a_semantic_binder
         SemanticImplementationRole.QueryPerformer
     ]);
     [Fact] void should_map_each_attachment_to_a_real_document() => _result.ImplementationRequirements.All(value => value.Source.Span.Document.IsSet).ShouldBeTrue();
-    [Fact] void should_hash_inline_content_but_not_file_paths() => _result.ImplementationRequirements.Select(value => (value.File is null, value.ContentHash.Length, value.AttachmentResolution)).ShouldEqual([
+    [Fact]
+    void should_hash_inline_content_but_not_file_paths() => _result.ImplementationRequirements.Select(value => (value.File is null, value.ContentHash.Length, value.AttachmentResolution)).ShouldEqual([
         (true, 64, SemanticAttachmentResolution.Resolved),
         (true, 64, SemanticAttachmentResolution.Resolved),
         (false, 0, SemanticAttachmentResolution.UnresolvedFile),

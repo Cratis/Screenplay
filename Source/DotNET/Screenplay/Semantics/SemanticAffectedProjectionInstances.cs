@@ -112,8 +112,11 @@ public static class SemanticAffectedProjectionInstances
             {
                 result.Add(new()
                 {
-                    EventContract = transition.EventContract, Block = SemanticAffectedProjectionBlock.From,
-                    Match = SemanticAffectedProjectionMatch.OneByKey, Path = [], FlatKey = transition.AffectedInstance.Key
+                    EventContract = transition.EventContract,
+                    Block = SemanticAffectedProjectionBlock.From,
+                    Match = SemanticAffectedProjectionMatch.OneByKey,
+                    Path = [],
+                    FlatKey = transition.AffectedInstance.Key
                 });
             }
         }

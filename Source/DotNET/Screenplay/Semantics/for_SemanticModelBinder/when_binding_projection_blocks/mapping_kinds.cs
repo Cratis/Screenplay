@@ -32,7 +32,8 @@ public class mapping_kinds : given.a_projection_block_binder
     [Fact] void should_bind() => _result.Success.ShouldBeTrue();
     [Fact] void should_bind_a_null_set_as_a_clear() => _mappings[0].Operation.ShouldEqual(SemanticProjectionOperation.Clear);
     [Fact] void should_bind_clear_as_the_same_clear() => (_mappings[1].Operation, _mappings[1].Source).ShouldEqual((SemanticProjectionOperation.Clear, null));
-    [Fact] void should_add_from_a_nested_event_path() =>
+    [Fact]
+    void should_add_from_a_nested_event_path() =>
         ((SemanticProjectionEventProperty)_mappings[2].Source!).Path.ShouldContainOnly([EventProperty("OrderPlaced", "quantity"), TypeProperty("Quantity", "amount")]);
     [Fact] void should_subtract_a_literal() => _mappings[3].Operation.ShouldEqual(SemanticProjectionOperation.Subtract);
     [Fact] void should_bind_count_as_increment() => _mappings[4].Operation.ShouldEqual(SemanticProjectionOperation.Increment);

@@ -34,7 +34,8 @@ public class when_evaluating_a_nested_claim_target : a_valid_semantic_model
                 new(_commandNamePropertyId, SemanticValue.Text("Screenplay")),
                 new(property.Id, SemanticValue.Composite([new(member.Id, SemanticValue.Text("Screenplay"))]))
             ],
-            []) with { Caller = caller };
+            []) with
+        { Caller = caller };
         var evaluator = new SemanticEvaluator();
         _matching = evaluator.Execute(plan, SemanticWorld.Empty, request);
         _missing = evaluator.Execute(plan, SemanticWorld.Empty, request with

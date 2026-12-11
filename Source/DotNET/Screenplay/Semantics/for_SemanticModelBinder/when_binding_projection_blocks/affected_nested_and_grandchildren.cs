@@ -23,18 +23,22 @@ public class affected_nested_and_grandchildren : given.a_projection_block_binder
         _ignored = [.. Projection.GetAffectedInstances()];
     }
 
-    [Fact] void should_report_nested_from_with_a_path() =>
+    [Fact]
+    void should_report_nested_from_with_a_path() =>
         _nested.Single(_ => _.Block == SemanticAffectedProjectionBlock.From).Path.Single().ShouldEqual(ReadModelProperty("OrderView", "shipping"));
-    [Fact] void should_report_removal_clearing_a_nested_object() =>
+    [Fact]
+    void should_report_removal_clearing_a_nested_object() =>
         _nested.Single(_ => _.Block == SemanticAffectedProjectionBlock.Removal).Path.Single().ShouldEqual(ReadModelProperty("OrderView", "shipping"));
-    [Fact] void should_report_a_two_segment_grandchild_from()
+    [Fact]
+    void should_report_a_two_segment_grandchild_from()
     {
         var path = _grandchildren.Single(_ => _.Block == SemanticAffectedProjectionBlock.From).Path;
         path.Length.ShouldEqual(2);
         path[0].ShouldEqual(ReadModelProperty("OrderView", "lines"));
         path[1].ShouldEqual(TypeProperty("OrderLine", "parts"));
     }
-    [Fact] void should_report_a_two_segment_grandchild_join_on_its_identity()
+    [Fact]
+    void should_report_a_two_segment_grandchild_join_on_its_identity()
     {
         var join = _grandchildren.Single(_ => _.Block == SemanticAffectedProjectionBlock.Join);
         join.Path.Length.ShouldEqual(2);

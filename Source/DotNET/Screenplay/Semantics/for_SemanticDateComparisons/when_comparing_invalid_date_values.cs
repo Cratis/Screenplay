@@ -19,13 +19,15 @@ public class when_comparing_invalid_date_values : Specification
     }.Select(example => Catch.Exception(() => SemanticDateComparisons.Compare(example.Left, example.Right, example.Primitive)))];
 
     [Fact] void should_refuse_every_invalid_pair() => _errors.ShouldEachConformTo(error => error is InvalidSemanticContract);
-    [Fact] void should_preserve_the_non_text_refusal()
+    [Fact]
+    void should_preserve_the_non_text_refusal()
     {
         var error = _errors[0];
         error.ShouldNotBeNull();
         error.Message.ShouldEqual("A date comparison requires text values of its declared date primitive.");
     }
-    [Fact] void should_preserve_the_unparseable_refusal()
+    [Fact]
+    void should_preserve_the_unparseable_refusal()
     {
         var error = _errors[2];
         error.ShouldNotBeNull();

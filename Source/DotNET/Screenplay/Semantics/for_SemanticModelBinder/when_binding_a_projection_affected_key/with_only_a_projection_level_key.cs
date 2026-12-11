@@ -65,10 +65,12 @@ public class with_only_a_projection_level_key : given.a_semantic_binder
     }
 
     [Fact] void should_bind() => _withProjectionLevelKey.Success.ShouldBeTrue();
-    [Fact] void should_key_on_the_event_source_identity() =>
+    [Fact]
+    void should_key_on_the_event_source_identity() =>
         _withProjectionLevelKey.Value!.Model.Application.Modules.Single().Features.Single().Slices
             .SelectMany(_ => _.Projections).Single().Scope!.From.Single().Key.ShouldEqual(SemanticProjectionKey.EventSourceIdentity);
-    [Fact] void should_report_exactly_what_no_key_reports() =>
+    [Fact]
+    void should_report_exactly_what_no_key_reports() =>
         _withProjectionLevelKey.Diagnostics.Select(Describe).ShouldContainOnly(_withoutAnyKey.Diagnostics.Select(Describe));
 
     static string Describe(Diagnostic diagnostic) =>

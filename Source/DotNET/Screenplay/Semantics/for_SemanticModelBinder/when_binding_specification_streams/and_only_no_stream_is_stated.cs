@@ -19,7 +19,8 @@ public class and_only_no_stream_is_stated : given.a_semantic_binder
         """);
 
     [Fact] void should_admit_the_unrouted_assertion_without_any_source_declaration() => _result.Success.ShouldBeTrue();
-    [Fact] void should_select_event_routes_and_preserve_the_unrouted_assertion()
+    [Fact]
+    void should_select_event_routes_and_preserve_the_unrouted_assertion()
     {
         _result.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V8);
         _result.Value.Model.Application.EventSources.ShouldBeEmpty();

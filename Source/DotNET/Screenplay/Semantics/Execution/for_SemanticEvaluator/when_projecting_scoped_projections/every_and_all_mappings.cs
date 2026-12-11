@@ -22,7 +22,8 @@ public class every_and_all_mappings : given.a_scoped_projection_plan
     }
 
     [Fact] void should_project() => _failure.ShouldBeNull();
-    [Fact] void should_run_every_with_each_from_event_only() =>
+    [Fact]
+    void should_run_every_with_each_from_event_only() =>
         SemanticValueRules.AreEqual(_every.Single().Values.Single(_ => _.TargetProperty == ReadModelProperty("OrderView", "events")).Value, Number(2)).ShouldBeTrue();
     [Fact] void should_run_all_with_unnamed_event_types() => SemanticValueRules.AreEqual(Value(FirstOrder, "events"), Number(2)).ShouldBeTrue();
     [Fact] void should_create_an_instance_for_an_unnamed_event_type() => Instance(SecondOrder).ShouldNotBeNull();

@@ -37,7 +37,8 @@ public class when_using_hostile_source_document_paths : Specification
         ];
     }
 
-    [Fact] void should_reject_every_hostile_path_as_an_invalid_semantic_contract() =>
+    [Fact]
+    void should_reject_every_hostile_path_as_an_invalid_semantic_contract() =>
         _exceptions.All(_ => _.GetType() == typeof(InvalidSemanticContract)).ShouldBeTrue();
 }
 #endif

@@ -27,7 +27,8 @@ public class a_deferred_child_join_beside_a_nested_join : given.a_nested_join_pr
 
     [Fact] void should_project() => _failure.ShouldBeNull();
     [Fact] void should_backfill_the_nested_join() => Member(Value("root", "details"), "Details", "value").ShouldEqual(SemanticValue.Text("nested value"));
-    [Fact] void should_backfill_the_latest_joined_event_during_deferred_replay() =>
+    [Fact]
+    void should_backfill_the_latest_joined_event_during_deferred_replay() =>
         Member(((SemanticArrayValue)Value("root", "items")).Values.Single(), "Item", "value").ShouldEqual(SemanticValue.Text("child value"));
     [Fact] void should_not_leak_either_joined_value_to_the_root() => Value("root", "value").ShouldBeOfExactType<SemanticNullValue>();
 }

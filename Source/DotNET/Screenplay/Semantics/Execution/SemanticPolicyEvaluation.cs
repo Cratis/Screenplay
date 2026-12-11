@@ -111,17 +111,17 @@ internal static class SemanticPolicyEvaluation
         IReadOnlyDictionary<string, SemanticValue> artifact,
         SemanticValue? subject,
         IEnumerable<SemanticProperty> properties) => condition switch
-    {
-        SemanticAuthenticatedCondition => new(caller.Caller.Authenticated),
-        SemanticAnonymousCondition => new(true),
-        SemanticNotPolicyCondition not => EvaluateCondition(not.Operand, plan, caller, artifact, subject, properties).Not(),
-        SemanticRoleCondition role => new(caller.Caller.Roles.Contains(role.Role, StringComparer.Ordinal)),
-        SemanticClaimCondition claim => MatchClaim(claim, plan, caller, artifact, subject, properties),
-        SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCallerId(state.Condition, caller.Caller.Id), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
-        SemanticLogicalPolicyCondition { Operator: SemanticLogicalOperator.And or SemanticLogicalOperator.Or } logical =>
-            EvaluateLogicalCondition(logical, plan, caller, artifact, subject, properties),
-        _ => throw new InvalidSemanticContract("Unknown policy condition node or operator.")
-    };
+        {
+            SemanticAuthenticatedCondition => new(caller.Caller.Authenticated),
+            SemanticAnonymousCondition => new(true),
+            SemanticNotPolicyCondition not => EvaluateCondition(not.Operand, plan, caller, artifact, subject, properties).Not(),
+            SemanticRoleCondition role => new(caller.Caller.Roles.Contains(role.Role, StringComparer.Ordinal)),
+            SemanticClaimCondition claim => MatchClaim(claim, plan, caller, artifact, subject, properties),
+            SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCallerId(state.Condition, caller.Caller.Id), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
+            SemanticLogicalPolicyCondition { Operator: SemanticLogicalOperator.And or SemanticLogicalOperator.Or } logical =>
+                EvaluateLogicalCondition(logical, plan, caller, artifact, subject, properties),
+            _ => throw new InvalidSemanticContract("Unknown policy condition node or operator.")
+        };
 
     static SemanticPolicyTruth EvaluateLogicalCondition(
         SemanticLogicalPolicyCondition logical,

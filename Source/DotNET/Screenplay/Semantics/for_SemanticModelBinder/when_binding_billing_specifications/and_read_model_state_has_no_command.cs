@@ -32,6 +32,7 @@ public class and_read_model_state_has_no_command : given.a_semantic_binder
     void Because() => _result = Bind(Source);
 
     [Fact] void should_bind_the_whenless_read_model_assertion() => _result.Success.ShouldBeTrue();
-    [Fact] void should_preserve_the_absent_command() =>
+    [Fact]
+    void should_preserve_the_absent_command() =>
         _result.Value!.Model.Application.Modules.Single().Features.Single().Slices.Single().Specifications.Single().When.ShouldBeNull();
 }

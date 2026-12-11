@@ -39,7 +39,8 @@ public class when_reading_malformed_constraints : a_valid_semantic_model
         _unknownMember = Read(_json.Replace("\"ignoreCasing\":false", "\"ignoreCasing\":false,\"removedWith\":[]", StringComparison.Ordinal));
     }
 
-    [Fact] void should_reject_an_empty_constraints_array_as_noncanonical()
+    [Fact]
+    void should_reject_an_empty_constraints_array_as_noncanonical()
     {
         _emptyArray.ShouldNotBeNull();
         _emptyArray.Message.ShouldContain("not canonical");

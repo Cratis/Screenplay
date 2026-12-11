@@ -41,7 +41,8 @@ public class when_producing_an_event_with_command_occurrence : for_SemanticModel
         var request = SemanticExecutionRequest.Create(
             _command.Id,
             [new(_command.Properties.Single().Id, SemanticValue.Text("3fa85f64-5717-4562-b3fc-2c963f66afa6"))],
-            []) with { Occurrence = new(new DateTimeOffset(2025, 3, 2, 1, 2, 3, TimeSpan.Zero), "subject", "Auditor", "auditor") };
+            []) with
+        { Occurrence = new(new DateTimeOffset(2025, 3, 2, 1, 2, 3, TimeSpan.Zero), "subject", "Auditor", "auditor") };
         var plan = SemanticExecutionPlan.Compile(_model).Plan!;
         _result = new SemanticEvaluator().Execute(plan, SemanticWorld.Empty, request);
         _withoutOccurrence = new SemanticEvaluator().Execute(plan, SemanticWorld.Empty, request with { Occurrence = null });

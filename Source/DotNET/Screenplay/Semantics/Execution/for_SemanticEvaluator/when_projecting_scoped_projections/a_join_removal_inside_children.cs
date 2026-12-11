@@ -29,7 +29,8 @@ public class a_join_removal_inside_children : given.a_scoped_projection_plan
         Fact("LineRemoved", "x", ("orderId", Text(FirstOrder)), ("lineNumber", Number(7))));
 
     [Fact] void should_project() => _failure.ShouldBeNull();
-    [Fact] void should_remove_the_child_from_every_parent() =>
+    [Fact]
+    void should_remove_the_child_from_every_parent() =>
         (Lines(FirstOrder).Length + Lines(SecondOrder).Length).ShouldEqual(1);
     [Fact] void should_keep_other_children() => SemanticValueRules.AreEqual(Member(Lines(SecondOrder).Single(), "OrderLine", "lineNumber"), Number(8)).ShouldBeTrue();
 

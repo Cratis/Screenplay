@@ -24,7 +24,8 @@ public static partial class canonical_serialization_golden_vectors
             new(Id(9002), "Notes", "Notes") { StreamIdType = text },
             new(Id(9003), "Numbers", "Numbers") { StreamIdType = integer },
             new(Id(9004), "All", "All")
-        ]) { IdentifierType = identity };
+        ])
+        { IdentifierType = identity };
         var fallback = new SemanticEventSource(Id(9010), "Fallback", "Fallback", [new(Id(9011), "All", "All")]);
         var occurred = Event(ApplicationIdentity.Create("Canonical Golden Application"), Id(9020), "RoutedEvent", []);
         var external = Event(ApplicationIdentity.Create("Canonical Golden Application"), Id(9021), "ExternalHistory", []);
@@ -95,7 +96,9 @@ public static partial class canonical_serialization_golden_vectors
         var period = SemanticValue.Text("2026|10%");
         var command = slice.Commands[0] with
         {
-            Id = Id(9170), Name = "CompositeRoute", Properties = [new(Id(9171), "Id", identity, true)],
+            Id = Id(9170),
+            Name = "CompositeRoute",
+            Properties = [new(Id(9171), "Id", identity, true)],
             Destination = new(identity, SemanticExpression.Property(SemanticExpressionRootKind.Command, Id(9171))),
             Produces = [new(slice.Events[0].Id, null, SemanticExpression.Property(SemanticExpressionRootKind.Command, Id(9171)), [])],
             Response = new SemanticScalarCommandResponse(Id(9171), identity),

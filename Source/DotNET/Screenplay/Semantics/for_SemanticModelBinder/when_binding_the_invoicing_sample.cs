@@ -133,11 +133,14 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
 
     [Fact] void should_report_partial_design_fixtures_at_their_steps() => _incompleteSteps.ShouldNotBeEmpty();
 
-    [Fact] void should_report_nothing_but_the_pinned_dispositions() =>
+    [Fact]
+    void should_report_nothing_but_the_pinned_dispositions() =>
         _errors.Where(error => !_dispositions.Any(_ => Matches(error, _))).Select(Describe).ShouldBeEmpty();
-    [Fact] void should_report_every_pinned_disposition_once() =>
+    [Fact]
+    void should_report_every_pinned_disposition_once() =>
         _dispositions.Where(disposition => _errors.Count(_ => Matches(_, disposition)) != 1).Select(_ => $"{_.Code}: {_.Fragment}").ShouldBeEmpty();
-    [Fact] void should_leave_only_imported_names_unresolved() =>
+    [Fact]
+    void should_leave_only_imported_names_unresolved() =>
         _errors.Where(_ => _.Code == DiagnosticCodes.InvalidSemanticBinding && !_importedNames.Any(name => _.Message.Contains($"'{name}'", StringComparison.Ordinal)) &&
             !_dispositions.Any(disposition => Matches(_, disposition))).Select(Describe).ShouldBeEmpty();
     [Fact] void should_report_no_warnings() => Bind(Samples.Invoicing).Diagnostics.Where(_ => _.Severity == DiagnosticSeverity.Warning).Select(Describe).ShouldBeEmpty();

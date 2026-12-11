@@ -40,7 +40,11 @@ public static class documents
             ["revision"] = $"rev1:{new string('0', 64)}",
             ["application"] = new JsonObject
             {
-                ["id"] = Id(1), ["name"] = "Future", ["concepts"] = new JsonArray(), ["types"] = new JsonArray(), ["modules"] = new JsonArray()
+                ["id"] = Id(1),
+                ["name"] = "Future",
+                ["concepts"] = new JsonArray(),
+                ["types"] = new JsonArray(),
+                ["modules"] = new JsonArray()
             }
         };
     }

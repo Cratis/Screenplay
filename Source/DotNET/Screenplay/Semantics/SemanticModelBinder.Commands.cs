@@ -299,7 +299,8 @@ public sealed partial class SemanticModelBinder
                     AddError(Diagnostic.Error(
                         DiagnosticCodes.UnsupportedSemanticSyntax,
                         "Date arithmetic on $context.occurred is not supported; map 'occurredAt = $context.occurred' for a DateTime target, use 'dueDate = today + 14 days' for a clock-relative date, or take the value as a command property.",
-                        location) with { Guidance = new("occurredAt = $context.occurred", null) });
+                        location) with
+                    { Guidance = new("occurredAt = $context.occurred", null) });
                 }
                 else
                 {

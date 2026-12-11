@@ -14,7 +14,8 @@ public class when_inspecting_slice_syntax_description_compatibility : Specificat
 
     void Because() => _sliceConstructor = [.. typeof(SliceSyntax).GetConstructors().Single().GetParameters().Select(parameter => parameter.ParameterType)];
 
-    [Fact] void should_keep_the_slice_constructor_unchanged() => _sliceConstructor.ShouldEqual(
+    [Fact]
+    void should_keep_the_slice_constructor_unchanged() => _sliceConstructor.ShouldEqual(
         typeof(SliceType),
         typeof(string),
         typeof(IEnumerable<EventSyntax>),

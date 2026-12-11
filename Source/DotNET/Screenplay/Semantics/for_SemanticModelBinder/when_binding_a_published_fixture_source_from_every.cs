@@ -36,7 +36,8 @@ public class when_binding_a_published_fixture_source_from_every : given.a_semant
         """);
 
     [Fact] void should_bind_the_published_fixture() => Assert.True(_result.Success, string.Join('\n', _result.Diagnostics.Select(diagnostic => diagnostic.Message)));
-    [Fact] void should_infer_the_folded_facts_source_type() => _result.Value!.Model.Application.Modules.Single().Features.Single().Slices
+    [Fact]
+    void should_infer_the_folded_facts_source_type() => _result.Value!.Model.Application.Modules.Single().Features.Single().Slices
         .Single(slice => slice.Name == "Publication").Specifications.Single().ThenEvents.Single().EventSource!.Type
         .ShouldEqual(SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Uuid));
 }

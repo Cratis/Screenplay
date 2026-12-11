@@ -24,7 +24,8 @@ public class when_using_null_source_contract_elements : Specification
         ];
     }
 
-    [Fact] void should_reject_every_null_element_before_access_as_an_invalid_semantic_contract() =>
+    [Fact]
+    void should_reject_every_null_element_before_access_as_an_invalid_semantic_contract() =>
         _exceptions.All(_ => _.GetType() == typeof(InvalidSemanticContract)).ShouldBeTrue();
 }
 #endif

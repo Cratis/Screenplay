@@ -66,7 +66,8 @@ public class when_binding_rule_predicates : given.a_semantic_binder
 
     [Fact] void should_bind_v3() => _result.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V3);
     [Fact] void should_admit_a_reference_plan() => _plan.ShouldNotBeNull();
-    [Fact] void should_preserve_message_severity_and_identity()
+    [Fact]
+    void should_preserve_message_severity_and_identity()
     {
         var rule = Command.Validations.Single(validation => validation.Kind == SemanticValidationRuleKind.RulePredicate);
         rule.Name.ShouldEqual("CheckCommand");
@@ -77,7 +78,8 @@ public class when_binding_rule_predicates : given.a_semantic_binder
 
     [Fact] void should_bind_three_pure_attachments() => _result.ImplementationRequirements.All(requirement => requirement.RequiredCapability == "pure").ShouldBeTrue();
     [Fact] void should_report_unsupported_even_if_a_declarative_rule_rejects() => ((SemanticUnsupported)Run("ARejectedOrder").Execution).Details.ShouldEqual("Command 'PlaceOrder' code validation 0 has an opaque validation predicate and requires a target provider.");
-    [Fact] void should_name_the_command_property_and_predicate_without_a_code_block()
+    [Fact]
+    void should_name_the_command_property_and_predicate_without_a_code_block()
     {
         var source = Source.Replace(
             "        validate\n          ```csharp\n          yield return \"Invalid order\";\n          ```",
@@ -92,7 +94,8 @@ public class when_binding_rule_predicates : given.a_semantic_binder
     }
     [Fact] void should_not_pass_a_specification_that_cannot_execute() => Run("ARejectedOrder").Passed.ShouldBeFalse();
     [Fact] void should_leave_an_unrelated_specification_executable() => Run("AnOtherOrder").Passed.ShouldBeTrue();
-    [Fact] void should_fail_closed_on_a_nested_collection_concept()
+    [Fact]
+    void should_fail_closed_on_a_nested_collection_concept()
     {
         var source = Source.Replace("command OtherOrder\n        id Uuid identifier", "command OtherOrder\n        items Item[]\n        id Uuid identifier", StringComparison.Ordinal)
             .Replace("when OtherOrder\n          id =", "when OtherOrder\n          items none\n          id =", StringComparison.Ordinal);

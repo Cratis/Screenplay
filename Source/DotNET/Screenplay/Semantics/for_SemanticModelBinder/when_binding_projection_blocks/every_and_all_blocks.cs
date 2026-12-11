@@ -27,7 +27,8 @@ public class every_and_all_blocks : given.a_projection_block_binder
     [Fact] void should_subscribe_all_to_all_events() => AllEvery(_all).SubscribesToAllEvents.ShouldBeTrue();
     [Fact] void should_count_as_an_increment() => AllEvery(_all).Mappings.Single().Operation.ShouldEqual(SemanticProjectionOperation.Increment);
     [Fact] void should_bind_all_in_children() => _allInChildren.Success.ShouldBeTrue();
-    [Fact] void should_not_subscribe_all_in_children_to_all_events() =>
+    [Fact]
+    void should_not_subscribe_all_in_children_to_all_events() =>
         AllEvery(_allInChildren, children: true).SubscribesToAllEvents.ShouldBeFalse();
     [Fact] void should_warn_about_all_in_children() => _allInChildren.Diagnostics.Any(_ => _.Code == DiagnosticCodes.PartiallyLoweredProjectionSyntax).ShouldBeTrue();
 

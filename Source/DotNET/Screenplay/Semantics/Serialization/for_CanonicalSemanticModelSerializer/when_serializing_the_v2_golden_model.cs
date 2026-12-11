@@ -30,7 +30,8 @@ public class when_serializing_the_v2_golden_model : Specification
     [Fact] void should_match_the_checked_in_v2_bytes() => _written.SequenceEqual(_expected).ShouldBeTrue();
     [Fact] void should_preserve_the_v2_revision() => _read.Revision.ShouldEqual(_model.Revision);
     [Fact] void should_reserialize_identically() => SemanticModelSerializer.Serialize(_read).SequenceEqual(_expected).ShouldBeTrue();
-    [Fact] void should_write_schema_version_two()
+    [Fact]
+    void should_write_schema_version_two()
     {
         using var document = JsonDocument.Parse(_written);
         document.RootElement.GetProperty("schemaVersion").GetInt32().ShouldEqual(2);

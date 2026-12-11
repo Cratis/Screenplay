@@ -22,7 +22,8 @@ public class when_using_malformed_unicode : Specification
         ];
     }
 
-    [Fact] void should_reject_every_malformed_value_as_an_invalid_semantic_contract() =>
+    [Fact]
+    void should_reject_every_malformed_value_as_an_invalid_semantic_contract() =>
         _exceptions.All(_ => _.GetType() == typeof(InvalidSemanticContract)).ShouldBeTrue();
 }
 #endif

@@ -28,7 +28,8 @@ public class and_routes_are_stated : given.a_semantic_binder
                   no stream
         """);
 
-    [Fact] void should_bind_all_three_route_nodes()
+    [Fact]
+    void should_bind_all_three_route_nodes()
     {
         var specification = _result.Value!.Model.Application.Modules.Single().Features.Single().Slices.Single().Specifications.Single();
         specification.GivenEvents.Single().Route.ShouldNotBeNull();

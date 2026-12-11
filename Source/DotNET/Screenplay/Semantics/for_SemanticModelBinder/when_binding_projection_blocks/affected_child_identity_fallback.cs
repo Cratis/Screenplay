@@ -25,7 +25,8 @@ public class affected_child_identity_fallback : given.a_projection_block_binder
         _withoutSchema = projection.GetAffectedInstances().Single(_ => _.Block == SemanticAffectedProjectionBlock.Join);
     }
 
-    [Fact] void should_fall_back_to_the_child_property_named_like_the_read_model_identifier() =>
+    [Fact]
+    void should_fall_back_to_the_child_property_named_like_the_read_model_identifier() =>
         _join.Property.ShouldEqual(TypeProperty("OrderLine", "orderId"));
     [Fact] void should_fall_back_for_remove_via_join() => _removal.Property.ShouldEqual(TypeProperty("OrderLine", "orderId"));
     [Fact] void should_not_guess_an_unset_identity_without_a_schema() => _withoutSchema.Match.ShouldEqual(SemanticAffectedProjectionMatch.Unverified);

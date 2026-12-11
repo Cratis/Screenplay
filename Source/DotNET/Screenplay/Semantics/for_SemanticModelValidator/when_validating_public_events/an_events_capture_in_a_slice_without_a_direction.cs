@@ -10,7 +10,8 @@ public class an_events_capture_in_a_slice_without_a_direction : given.a_model_to
     void Because() => _error = Rebuild(InboundModel, "TrackShipments", slice => slice with { Direction = null });
 
     [Fact] void should_refuse_the_model() => _error.ShouldBeOfExactType<InvalidSemanticContract>();
-    [Fact] void should_say_why()
+    [Fact]
+    void should_say_why()
     {
         _error.ShouldNotBeNull();
         _error.Message.ShouldContain("only a Translate slice with direction inbound");

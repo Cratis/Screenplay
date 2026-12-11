@@ -10,7 +10,8 @@ namespace Cratis.Screenplay.Semantics.Serialization.for_CanonicalSemanticModelSe
 
 public class when_reading_a_legacy_transition_without_cardinality : Specification
 {
-    [Fact] void should_require_cardinality_for_v1_through_v3()
+    [Fact]
+    void should_require_cardinality_for_v1_through_v3()
     {
         foreach (var bytes in new[] { canonical_serialization_golden_vectors.SemanticModelBytes,
                      canonical_serialization_golden_vectors.SemanticModelV2Bytes,

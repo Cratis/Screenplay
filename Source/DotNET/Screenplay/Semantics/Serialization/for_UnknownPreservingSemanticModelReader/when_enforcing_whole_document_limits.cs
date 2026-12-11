@@ -46,7 +46,11 @@ public class when_enforcing_whole_document_limits : Specification
         {
             var concept = new JsonObject
             {
-                ["id"] = given.documents.Id(owner + 2), ["name"] = $"Concept{owner}", ["primitive"] = "string", ["values"] = new JsonArray(), ["validations"] = new JsonArray()
+                ["id"] = given.documents.Id(owner + 2),
+                ["name"] = $"Concept{owner}",
+                ["primitive"] = "string",
+                ["values"] = new JsonArray(),
+                ["validations"] = new JsonArray()
             };
             var count = Math.Min(total, 64);
             AddMembers(concept, count);

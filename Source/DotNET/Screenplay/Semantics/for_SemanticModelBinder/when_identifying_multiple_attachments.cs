@@ -61,14 +61,16 @@ public class when_identifying_multiple_attachments : given.a_semantic_binder
 
     void Because() => _result = Bind(Source);
 
-    [Fact] void should_assign_a_distinct_id_to_every_attachment()
+    [Fact]
+    void should_assign_a_distinct_id_to_every_attachment()
     {
         var ids = _result.ImplementationRequirements.Select(value => value.RequirementId).ToArray();
         ids.Length.ShouldEqual(10);
         ids.Distinct(StringComparer.Ordinal).Count().ShouldEqual(ids.Length);
     }
 
-    [Fact] void should_locate_duplicate_reducer_events()
+    [Fact]
+    void should_locate_duplicate_reducer_events()
     {
         var duplicated = Bind(Source.Replace("on OrderCancelled", "on OrderPlaced", StringComparison.Ordinal));
         duplicated.Diagnostics.Any(value => value.Code == DiagnosticCodes.DuplicateReducerEvent && value.Location.Line > 0).ShouldBeTrue();

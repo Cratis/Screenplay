@@ -15,7 +15,8 @@ public class when_using_null_compilation_contracts : given.a_valid_semantic_comp
         Catch.Exception(() => SemanticCompilation.Create(_model, _documents, null!))
     ];
 
-    [Fact] void should_reject_every_null_contract_before_access_as_an_invalid_semantic_contract() =>
+    [Fact]
+    void should_reject_every_null_contract_before_access_as_an_invalid_semantic_contract() =>
         _exceptions.All(_ => _.GetType() == typeof(InvalidSemanticContract)).ShouldBeTrue();
 }
 #endif

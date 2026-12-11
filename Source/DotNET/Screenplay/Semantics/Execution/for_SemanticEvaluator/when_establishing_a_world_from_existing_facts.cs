@@ -75,7 +75,8 @@ public class when_establishing_a_world_from_existing_facts : Specification
     [Fact] void should_pass_the_equivalent_given_events_specification() => _specification.Passed.ShouldBeTrue();
     [Fact] void should_keep_both_facts_in_occurrence_order() => _established.World.Facts.Select(fact => fact.Destination).ShouldEqual(_facts.Select(fact => fact.Destination));
     [Fact] void should_keep_typed_occurrence_context() => _established.World.Facts.All(fact => fact.Context is not null).ShouldBeTrue();
-    [Fact] void should_project_the_same_keyed_world_as_given_events()
+    [Fact]
+    void should_project_the_same_keyed_world_as_given_events()
     {
         var expected = _specification.Execution.World;
         _established.World.Facts.Length.ShouldEqual(expected.Facts.Length);
@@ -88,12 +89,14 @@ public class when_establishing_a_world_from_existing_facts : Specification
                 candidate.TargetProperty == value.TargetProperty && SemanticValueRules.AreEqual(candidate.Value, value.Value))).ShouldBeTrue();
         }
     }
-    [Fact] void should_resolve_a_read_only_query_against_the_established_world()
+    [Fact]
+    void should_resolve_a_read_only_query_against_the_established_world()
     {
         _lookup.ShouldBeOfExactType<SemanticAccepted>();
         ((SemanticAccepted)_lookup).Queries.Single().Results.Single().Key.ShouldEqual(SemanticValue.Text(First));
     }
-    [Fact] void should_apply_successive_occurrences_on_one_key_in_order()
+    [Fact]
+    void should_apply_successive_occurrences_on_one_key_in_order()
     {
         var sameKey = _facts[1] with { Destination = _facts[0].Destination, Context = _facts[0].Context };
         var evaluator = new SemanticEvaluator();
@@ -102,7 +105,8 @@ public class when_establishing_a_world_from_existing_facts : Specification
         forward.World.ReadModels.Single().Values.Any(value => SemanticValueRules.AreEqual(value.Value, SemanticValue.Text("First"))).ShouldBeTrue();
         backward.World.ReadModels.Single().Values.Any(value => SemanticValueRules.AreEqual(value.Value, SemanticValue.Text("Second"))).ShouldBeTrue();
     }
-    [Fact] void should_sort_read_models_independently_of_fact_order()
+    [Fact]
+    void should_sort_read_models_independently_of_fact_order()
     {
         _established.World.ReadModels.Select(instance => instance.Key).ShouldEqual(_reversed.World.ReadModels.Select(instance => instance.Key));
         SemanticValueRules.AreEqual(_established.World.ReadModels[0].Key, SemanticValue.Text(Second)).ShouldBeTrue();
