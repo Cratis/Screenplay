@@ -106,6 +106,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "extension-components",
         "navigation-screen-targets",
         "rehearsals",
+        "protected-stream-reads",
     ];
 
     [Fact]
