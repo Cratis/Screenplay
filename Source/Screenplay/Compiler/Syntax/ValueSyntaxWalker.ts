@@ -7,6 +7,7 @@ import type { CommandCalendarSyntax } from './Calendar';
 import type { ValidateSyntax, ValidationRuleSyntax } from './Commands';
 import type { ConditionSyntax } from './Conditions';
 import type { PropertySyntax, TagSyntax, TypeRefSyntax } from './Declarations';
+import type { CommandStreamSyntax } from './EventSources';
 import type { ExpressionSyntax, IdentityExpressionSyntax, ObjectMemberSyntax, PropertyMappingSyntax } from './Expressions';
 import type { CodeBlockSyntax, FileReferenceSyntax, ImplementationHintSyntax, ImplementationSyntax } from './Implementations';
 import { InteractionSyntaxWalker } from './InteractionSyntaxWalker';
@@ -171,8 +172,16 @@ export abstract class ValueSyntaxWalker extends InteractionSyntaxWalker {
         }
     }
 
+    visitCommandStream(syntax: CommandStreamSyntax): void {
+        this.visitNode(syntax);
+        if (syntax.streamId !== null) this.visitPropertyMapping(syntax.streamId);
+        syntax.streamIdParts.forEach(part => this.visitPropertyMapping(part));
+        if (syntax.propertyCandidate !== null) this.visitProperty(syntax.propertyCandidate);
+    }
+
     visitReads(syntax: ReadsSyntax): void {
         this.visitNode(syntax);
         syntax.byParts?.forEach(part => this.visitPropertyMapping(part));
+        if (syntax.stream != null) this.visitCommandStream(syntax.stream);
     }
 }

@@ -4,8 +4,7 @@
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { CommandStreamSyntax } from '../Syntax/CommandStreamSyntax';
-import { sourceStreamPattern } from '../Text/SourceStreamNames';
-import { parseCommandStream } from './EventSourceParser';
+import { parseQualifiedRoute } from './EventSourceParser';
 import { ConditionSyntax } from '../Syntax/Conditions';
 import { parseCondition } from './ConditionParser';
 import { PropertySyntax, TagSyntax } from '../Syntax/Declarations';
@@ -104,20 +103,14 @@ export function parseProduces(context: ParserContext, header: SourceLine, inComm
             continue;
         }
         if (keyword === 'stream' && !line.content.includes('=')) {
-            const route = sourceStreamPattern('^stream\\s+([A-Za-z_]\\w*\\.[A-Za-z_]\\w*)$').exec(line.content);
             if (!inCommand) {
                 context.error(DiagnosticCodes.ProductionRouteOutsideCommand, 'Only command event productions can declare a stream route.', location);
                 context.skipBlock(line.indent);
             } else if (stream !== null) {
                 context.error(DiagnosticCodes.InvalidCommandStream, 'A production can declare at most one stream route.', location);
                 context.skipBlock(line.indent);
-            } else if (route === null) {
-                context.error(DiagnosticCodes.InvalidCommandStream, "Expected 'stream <Source>.<Stream>'.", location);
-                context.skipBlock(line.indent);
             } else {
-                const typeLocation = { ...location, column: line.indent + line.content.indexOf(route[1]) + 1 };
-                const candidate: PropertySyntax = { kind: 'PropertySyntax', name: 'stream', type: { kind: 'TypeRefSyntax', name: route[1], isCollection: false, isOptional: false, location: typeLocation }, isIdentifier: false, location };
-                stream = parseCommandStream(context, line, candidate, false);
+                stream = parseQualifiedRoute(context, line) ?? null;
             }
             continue;
         }

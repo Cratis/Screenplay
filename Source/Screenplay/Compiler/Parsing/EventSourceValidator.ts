@@ -5,6 +5,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { EventSourceCatalog } from '../Syntax/EventSourceCatalog';
+import { dependencySourcesOf } from '../Syntax/DependencySources';
 import { CommandStreamSyntax, EventSourceResolutionKind } from '../Syntax/EventSources';
 import { validateObserverFilters } from './ObserverFilterValidator';
 import { ApplicationSyntax } from '../Syntax/Structure';
@@ -103,6 +104,16 @@ export function validateEventSources(application: ApplicationSyntax, context: Pa
     const catalog = new EventSourceCatalog(application);
     const resolver = new AuthoringProductionResolver(application);
     validateObserverFilters(application, context, resolver);
+    for (const { slice } of resolver.slices) {
+        const decisionRoutes = [...slice.readModels.map(model => model.stream), ...slice.commands.flatMap(command => dependencySourcesOf(command).reads?.map(read => read.stream) ?? [])];
+        for (const route of decisionRoutes) {
+            if (route == null) continue;
+            const resolution = catalog.resolve(route.eventSource, route.stream);
+            if (resolution.kind === EventSourceResolutionKind.Unique) continue;
+            const state = { ambiguous: 'Ambiguous', notFound: 'NotFound', wrongKind: 'WrongKind' }[resolution.kind];
+            context.error(DiagnosticCodes.InvalidCommandStream, `Stream '${route.eventSource}.${route.stream}' is ${state}; routing requires one physical source and stream.`, route.location);
+        }
+    }
     for (const { slice } of resolver.slices) for (const command of slice.commands) for (const { route, production } of [
         ...(command.stream == null ? [] : [{ route: command.stream, production: null }]),
         ...command.produces.filter(produced => produced.stream != null).map(produced => ({ route: produced.stream!, production: produced }))
