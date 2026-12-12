@@ -78,7 +78,7 @@ public record ProfileAppearanceSyntax(string? ColorScheme, string? Accent, Sourc
     public SourceLocation? AccentLocation { get; init; }
 
     /// <summary>
-    /// Gets the <c>corners</c> word (<c>sharp</c>, <c>default</c> or <c>round</c>), or <c>null</c> when not declared.
+    /// Gets the <c>corners</c> word (<c>sharp</c>, <see langword="default"/> or <c>round</c>), or <c>null</c> when not declared.
     /// </summary>
     public string? Corners { get; init; }
 

@@ -10,6 +10,7 @@ public class a_join_workflow : Specification
 {
     protected ExecutableSemanticModel Model = null!;
     protected ImmutableArray<SemanticLifecycleSpecificationResult> Results;
+    protected ImmutableArray<SemanticImplementationRequirement> Requirements;
 
     protected void BindWorkflow(string nodes, string expectations, int items = 2)
     {
@@ -22,6 +23,8 @@ public class a_join_workflow : Specification
         const string key = "application-document";
         var document = SemanticSourceDocument.Create(catalog.ResolveDocument(key), key, "application.play", source);
         var result = new SemanticModelBinder(2026).Bind("Billing", new ScreenplayCompiler().Parse(source).Value!, SemanticDocumentSet.Create([document], catalog));
-        Model = result.Value!.Model;
+        if (result.Value is null) throw new InvalidOperationException(string.Join('\n', result.Diagnostics.Select(diagnostic => diagnostic.Message)));
+        Model = result.Value.Model;
+        Requirements = result.ImplementationRequirements;
     }
 }
