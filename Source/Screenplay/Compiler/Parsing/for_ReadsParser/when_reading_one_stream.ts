@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { describe, it } from 'vitest';
+import { assert, describe, it } from 'vitest';
 import { parse } from '../../ScreenplayCompiler';
 import { dependencySourcesOf } from '../../Syntax/DependencySources';
 
@@ -29,7 +29,8 @@ describe('when a protected read selects a stream', () => {
         const outcome = parse(source);
         outcome.diagnostics.should.deep.equal([]);
         const command = outcome.value!.modules[0].features[0].slices[0].commands[0];
-        const stream = dependencySourcesOf(command).reads?.[0].stream!;
+        const stream = dependencySourcesOf(command).reads?.[0]?.stream;
+        assert.isDefined(stream);
         [stream.eventSource, stream.stream, ...stream.streamIdParts.map(part => part.property)].should.deep.equal(['Ledger', 'Balances', 'year', 'period']);
     });
 
