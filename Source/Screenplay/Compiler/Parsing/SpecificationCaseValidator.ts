@@ -19,9 +19,14 @@ import { specificationExamples } from './SpecificationCommandExamples';
 import { projectedEventSourceIdentity } from './ProjectedEventSourceIdentity';
 
 const primitives = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
+// Stable selectors let RefusalDeclarations index each declaration kind once instead of once per lookup.
+const commandsOf = (slice: SliceSyntax) => slice.commands;
+const readModelsOf = (slice: SliceSyntax) => slice.readModels;
+const queriesOf = (slice: SliceSyntax) => slice.queries;
 
 export function validateSpecificationCases(application: ApplicationSyntax, context: ParserContext, standaloneSpecifications?: readonly SpecificationSyntax[]): void {
     const declarations = new RefusalDeclarations(application);
+    let catalog: EventSourceCatalog | undefined;
     const examples = specificationExamples(application), destinationType = eventDestinationTypes(application, declarations);
     const knownType = (name: string) => primitives.has(name) || declarations.concepts.has(name) || declarations.types.has(name);
     const composites = new Map([...declarations.types].map(([name, type]) => [name, new Map(type.properties.map(property => [property.name, property]))]));
@@ -64,13 +69,13 @@ export function validateSpecificationCases(application: ApplicationSyntax, conte
             };
             const command = examples.command(specification.when, scope);
             if (command !== null) {
-                const properties = declarations.resolve(command.commandType, slice, slice => slice.commands)?.node.properties ?? null;
+                const properties = declarations.resolve(command.commandType, slice, commandsOf)?.node.properties ?? null;
                 assignments(command.values, properties);
                 assignments(command.generatedValues ?? [], properties);
                 check(command.for, properties?.find(property => property.isIdentifier)?.type, 'for');
             }
             if (command !== null && specification.thenReturns != null) {
-                const declaration = declarations.resolve(command.commandType, slice, slice => slice.commands)?.node;
+                const declaration = declarations.resolve(command.commandType, slice, commandsOf)?.node;
                 const response = declaration?.response;
                 if (specification.thenReturns.kind === 'ScalarSpecificationReturnSyntax' && response?.kind === 'ScalarCommandResponseSyntax') check(specification.thenReturns.value, declaration?.properties.find(property => property.name === response.source.property)?.type, 'value');
                 if (specification.thenReturns.kind === 'RecordSpecificationReturnSyntax' && response?.kind === 'RecordCommandResponseSyntax') {
@@ -83,7 +88,7 @@ export function validateSpecificationCases(application: ApplicationSyntax, conte
             for (const authored of [...specification.given, ...specification.thenEvents, ...(specification.whenAppended === null ? [] : [specification.whenAppended])]) {
                 const event = examples.eventStep(authored, 'given', scope).effective as typeof authored;
                 assignments(event.values, declarations.event(event.eventType, slice)?.properties ?? null);
-                const route = event.stream == null ? null : new EventSourceCatalog(application).resolve(event.stream.eventSource, event.stream.stream);
+                const route = event.stream == null ? null : (catalog ??= new EventSourceCatalog(application)).resolve(event.stream.eventSource, event.stream.stream);
                 const source = route?.kind === EventSourceResolutionKind.Unique ? route.sources[0] : undefined;
                 const stream = route?.kind === EventSourceResolutionKind.Unique ? route.streams[0] : undefined;
                 check(event.for, event.stream != null && source === undefined ? undefined : source?.identifier ?? destinationType(event.eventType, slice), 'for');
@@ -92,7 +97,7 @@ export function validateSpecificationCases(application: ApplicationSyntax, conte
             }
             for (const authored of [...specification.givenReadModels, ...specification.thenReadModels]) {
                 const model = examples.readModel(authored, scope);
-                assignments(model.properties, declarations.resolve(model.name, slice, slice => slice.readModels)?.node.properties ?? null);
+                assignments(model.properties, declarations.resolve(model.name, slice, readModelsOf)?.node.properties ?? null);
             }
             if (specification.whenTrigger != null) {
                 const trigger = (application.declaredTriggers ?? []).find(trigger => trigger.name === specification.whenTrigger!.trigger);
@@ -100,15 +105,15 @@ export function validateSpecificationCases(application: ApplicationSyntax, conte
             }
             for (const error of specification.thenErrors) check(error.caseValue ?? null, { kind: 'TypeRefSyntax', name: 'String', isOptional: false, isCollection: false, location: error.location }, 'message');
             for (const absent of specification.thenAbsentReadModels ?? []) {
-                const model = declarations.resolve(absent.name, slice, slice => slice.readModels)?.node;
-                const keyed = declarations.slices.flatMap(({ slice: owner }) => owner.queries.filter(query => query.by !== null && declarations.resolve(query.returnType.name, owner, slice => slice.readModels)?.node === model));
+                const model = declarations.resolve(absent.name, slice, readModelsOf)?.node;
+                const keyed = declarations.slices.flatMap(({ slice: owner }) => owner.queries.filter(query => query.by !== null && declarations.resolve(query.returnType.name, owner, readModelsOf)?.node === model));
                 check(absent.key, model !== undefined && keyed.length === 1 ? keyed[0].by!.type : undefined, 'for');
             }
             for (const query of [...(specification.thenQueries ?? []), ...(specification.whenQuery === null ? [] : [specification.whenQuery])]) {
-                const declaration = declarations.resolve(query.query, slice, slice => slice.queries);
+                const declaration = declarations.resolve(query.query, slice, queriesOf);
                 const parameters = declaration === null ? [] : [...(declaration.node.by === null ? [] : [declaration.node.by]), ...declaration.node.filters].map(parameter => ({ ...parameter, kind: 'PropertySyntax' as const, isIdentifier: false }));
                 assignments(query.arguments, parameters);
-                const properties = declaration === null ? null : declarations.resolve(declaration.node.returnType.name, declaration.slice, slice => slice.readModels)?.node.properties ?? null;
+                const properties = declaration === null ? null : declarations.resolve(declaration.node.returnType.name, declaration.slice, readModelsOf)?.node.properties ?? null;
                 const results = query.kind === 'SpecificationQuerySyntax' ? query.results : specification.thenResults;
                 for (const result of results) assignments(result.properties, properties);
             }
