@@ -5,7 +5,7 @@ import { assert, describe, it } from 'vitest';
 import { parse } from '../../ScreenplayCompiler';
 import { dependencySourcesOf } from '../../Syntax/DependencySources';
 
-const source = `command reads protected
+const readSource = `command reads protected
 eventsource Ledger
   stream Balances
     streamId
@@ -18,11 +18,14 @@ module M
         id String identifier
         year String
         period String
-        reads Balance
+        reads Balance`;
+
+const singleStream = `
           stream Ledger.Balances
             streamId
               year = year
               period = period`;
+const source = readSource + singleStream;
 
 describe('when a protected read selects a stream', () => {
     it('supplies a composite stream id to authoring consumers', () => {
@@ -37,5 +40,24 @@ describe('when a protected read selects a stream', () => {
     it('reports an unresolved stream at the read route', () => {
         const outcome = parse(source.replace('stream Ledger.Balances', 'stream Ledger.Missing'));
         outcome.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0504']);
+    });
+});
+
+const sourceWideRead = `${readSource}
+          stream Ledger`;
+
+describe('when a protected read selects all streams of one source', () => {
+    it.each([
+        ['without a child mapping or second route', '', []],
+        ['when a second route is refused', singleStream, ['PLAY0504']],
+        ['when a stream id mapping is refused', '\n            streamId = year', ['PLAY0451']],
+    ] as const)('should retain the source-wide scope %s', (_case, suffix, codes) => {
+        const outcome = parse(sourceWideRead + suffix);
+        outcome.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(codes);
+        const command = outcome.value.modules[0].features[0].slices[0].commands[0];
+        const read = dependencySourcesOf(command).reads?.[0];
+        assert.isDefined(read);
+        assert.equal(read.allStreams, 'Ledger');
+        assert.isUndefined(read.stream);
     });
 });
