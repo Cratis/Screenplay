@@ -1513,7 +1513,7 @@ MappingSource  = Ident                         (* command property   *)
                | Expression ;
 
 (* No method-call form is admitted outside inline code and capture backtick
-   guards: '&&', '||' and calls in a raw expression warn PLAY1213. *)
+   guards: '&&', '||' and calls in a raw expression warn PLAY1220. *)
 
 (* Screenplay has no JSON. An object or a list is an indented block under the line
    that names it - see structured-values.md. A value written as inline JSON
@@ -1549,7 +1549,7 @@ ContextRoot    = "command" | "arguments" | "tenant" | "causedBy"
 IdentityProp   = "id" | "name" | "userName" | "isAuthenticated"
                | "roles" | "claims" ;
 
-Expression     = (* any other text is kept as an opaque raw expression; '&&', '||' and calls warn PLAY1213 *) ;
+Expression     = (* any other text is kept as an opaque raw expression; '&&', '||' and calls warn PLAY1220 *) ;
 
 (* -------------------------------------------------------------- *)
 (* Operations — syntax-only                                        *)

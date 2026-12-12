@@ -29,7 +29,7 @@ the TypeScript compiler (which has no binder), accept the text silently.
 
 ## Decision
 
-1. **PLAY1213 `HostLanguageExpression`, Warning.** Both compilers report it when `&&`, `||` or a host-language call
+1. **PLAY1220 `HostLanguageExpression`, Warning.** Both compilers report it when `&&`, `||` or a host-language call
    (`Name(` or `A.B(` with no space before the parenthesis) appears in a mapping source that falls back to a raw
    expression, in a non-strict condition, or in a capture `when` property clause.
 2. **Admitted contexts.** Inline code blocks and capture backtick guards are unchanged and stay silent. Quoted strings,
@@ -50,6 +50,6 @@ the TypeScript compiler (which has no binder), accept the text silently.
 ## Consequences
 
 - No `.play` file in the repository warns today.
-- Bound mappings get PLAY1213 in front of the existing PLAY0268; the warning gives the reason.
+- Bound mappings get PLAY1220 in front of the existing PLAY0268; the warning gives the reason.
 - Raising the severity is a one-line change in each diagnostic catalogue when the next language version is introduced.
-- Codes are permanent; PLAY1213 is never renumbered.
+- Codes are permanent; PLAY1220 is never renumbered.

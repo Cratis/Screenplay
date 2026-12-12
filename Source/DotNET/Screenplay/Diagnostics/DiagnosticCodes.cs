@@ -4878,5 +4878,5 @@ public static class DiagnosticCodes
     public const string IntervalScopeIsEventSource = "PLAY1212";
 
     /// <summary>A raw expression or condition carries a host-language operator or call outside an admitted context.</summary>
-    public const string HostLanguageExpression = "PLAY1213";
+    public const string HostLanguageExpression = "PLAY1220";
 }

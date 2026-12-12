@@ -107696,7 +107696,7 @@
       "retired": false
     },
     {
-      "code": "PLAY1213",
+      "code": "PLAY1220",
       "name": "HostLanguageExpression",
       "severity": "warning",
       "severities": [

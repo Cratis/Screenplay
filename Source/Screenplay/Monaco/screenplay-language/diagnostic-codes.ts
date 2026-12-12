@@ -44,7 +44,7 @@ export const diagnosticCodes = {
     unknownRequirementOperandSource: 'PLAY0181',
     unknownRequirementOperand: 'PLAY0182',
     invalidSemanticBinding: 'PLAY0273',
-    hostLanguageExpression: 'PLAY1213',
+    hostLanguageExpression: 'PLAY1220',
     unknownMatchPattern: 'PLAY0366',
     invalidMatchPattern: 'PLAY0367',
     patternOutsidePortableMatchDialect: 'PLAY0699',

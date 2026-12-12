@@ -2231,7 +2231,7 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1213` | Warning | A mapping source, non-strict condition or capture `when` property clause contains host-language `&&`, `\|\|` or a call outside inline code and capture backtick guards. Ships as a warning; becomes an error in the release that introduces the next language version ([decision 0190](../../decisions/0190-host-language-fragments-warn-then-error.md)). |
+| `PLAY1220` | Warning | A mapping source, non-strict condition or capture `when` property clause contains host-language `&&`, `\|\|` or a call outside inline code and capture backtick guards. Ships as a warning; becomes an error in the release that introduces the next language version ([decision 0190](../../decisions/0190-host-language-fragments-warn-then-error.md)). |
 
 ## Retired codes
 
