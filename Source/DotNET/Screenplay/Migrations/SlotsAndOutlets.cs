@@ -16,11 +16,11 @@ namespace Cratis.Screenplay.Migrations;
 /// <list type="table">
 /// <item><term><c>outlet &lt;name&gt;</c> (component, template, navigation)</term><description><c>slot &lt;name&gt;</c></description></item>
 /// <item><term><c>destination outlet &lt;name&gt;</c></term><description><c>destination slot &lt;name&gt;</c></description></item>
-/// <item><term><c>navigation topbar|sidebar</c> on a layout or template</term><description><c>outlet topbar|sidebar of navigation</c> with <c>default</c> items; buttons move to <c>outlet &lt;region&gt;Actions of actions</c></description></item>
+/// <item><term><c>navigation topbar|sidebar</c> on a layout or template</term><description><c>outlet topbar|sidebar of navigation</c> with <see langword="default"/> items; buttons move to <c>outlet &lt;region&gt;Actions of actions</c></description></item>
 /// <item><term><c>navigation topbar|sidebar [mode]</c> on a module</term><description><c>outlet topbar|sidebar extends</c>, or the mode it wrote; buttons move to <c>outlet &lt;region&gt;Actions</c> with the same mode</description></item>
 /// <item><term><c>&lt;slot&gt; contributes &lt;Point&gt;</c></term><description><c>&lt;slot&gt;</c> and <c>outlet &lt;Point&gt; of navigation in &lt;slot&gt;</c></description></item>
 /// <item><term><c>toolbar &lt;name&gt;</c> on a feature or module</term><description><c>outlet &lt;name&gt; extends</c></description></item>
-/// <item><term>a template's <c>toolbar</c> slot holding items</term><description><c>outlet &lt;name&gt; of actions in &lt;slot&gt;</c> with <c>default</c> items</description></item>
+/// <item><term>a template's <c>toolbar</c> slot holding items</term><description><c>outlet &lt;name&gt; of actions in &lt;slot&gt;</c> with <see langword="default"/> items</description></item>
 /// </list>
 /// What it cannot decide alone - a toolbar item that names a command rather than a slice, a slot that holds a component
 /// beside its items, a logo on a module - is left where it was and reported for review.

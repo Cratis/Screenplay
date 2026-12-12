@@ -86,7 +86,7 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The <see cref="InteractionTriggerSyntax"/> to visit.</param>
     /// <remarks>
-    /// The <c>default</c> arm keeps a consumer of an older version walking a document that carries a trigger
+    /// The <see langword="default"/> arm keeps a consumer of an older version walking a document that carries a trigger
     /// kind it does not know about, per the AST compatibility rule.
     /// </remarks>
     public virtual void VisitInteractionTrigger(InteractionTriggerSyntax syntax)
@@ -141,7 +141,7 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The <see cref="InteractionActionSyntax"/> to visit.</param>
     /// <remarks>
-    /// The <c>default</c> arm keeps a consumer of an older version walking a document that carries an action
+    /// The <see langword="default"/> arm keeps a consumer of an older version walking a document that carries an action
     /// kind it does not know about, per the AST compatibility rule. Arguments and continuations are visited for
     /// every kind, including an unknown one, so a walker never loses the tree beneath what it did not recognise.
     /// </remarks>

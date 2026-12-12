@@ -3959,7 +3959,7 @@ public static class DiagnosticCodes
     public const string InvalidOutletDeclaration = "PLAY0897";
 
     /// <summary>
-    /// A line inside an outlet or a contribution is not an item form - <c>default</c>, <c>button</c>, <c>group</c>, <c>filter</c>, <c>tab</c>,
+    /// A line inside an outlet or a contribution is not an item form - <see langword="default"/>, <c>button</c>, <c>group</c>, <c>filter</c>, <c>tab</c>,
     /// <c>stat</c>, <c>item</c>, <c>hide</c>, <c>before</c> or <c>after</c> - or one of those is malformed.
     /// </summary>
     public const string InvalidOutletItem = "PLAY0898";

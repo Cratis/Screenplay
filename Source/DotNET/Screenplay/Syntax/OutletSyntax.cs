@@ -15,7 +15,7 @@ namespace Cratis.Screenplay.Syntax;
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
 /// <remarks>
 /// A layout, screen template or dialog template declares <c>outlet &lt;name&gt; of actions|filters|tabs|stats|navigation</c>
-/// and lists its <c>default</c> items. A module, feature or slice screen writes <c>outlet &lt;name&gt; inherits|extends|overrides</c>
+/// and lists its <see langword="default"/> items. A module, feature or slice screen writes <c>outlet &lt;name&gt; inherits|extends|overrides</c>
 /// to change the list for the screens beneath it, and may <c>hide</c> an inherited item or place its own <c>before</c> or
 /// <c>after</c> one. Like every screen construct, an outlet is authoring syntax: the executable model does not carry it.
 /// </remarks>
