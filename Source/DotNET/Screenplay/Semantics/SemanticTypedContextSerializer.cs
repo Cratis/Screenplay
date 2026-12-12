@@ -38,6 +38,8 @@ public static class SemanticTypedContextSerializer
     /// <c>application-context</c> source kind and a top-level <c>contextMembers</c> registry, ordered by name.
     /// Revision 4 (ESM v53) is written only when a provided value is read: it adds the <c>provided</c> source kind, whose path names
     /// the <c>provide</c>, and carries the <c>contextMembers</c> registry, which is empty unless an application context member is read too.
+    /// Revision 5 (decision 0191) is written only when a <c>StateEntryBody</c> descriptor is present: it adds the
+    /// <c>state-machine</c>, <c>machine-state</c> and <c>entering-fact</c> source kinds and keeps the <c>contextMembers</c> registry.
     /// A descriptor with a handler result contract carries a <c>result</c> member (decision 0119).
     /// </remarks>
     public static byte[] Serialize(ImmutableArray<SemanticTypedContextDescriptor> descriptors)
@@ -54,26 +56,15 @@ public static class SemanticTypedContextSerializer
         string[] runtimeTokens = [.. _runtimeTokens, .. usesTimeZone ? [SemanticContextRuntimeTokens.TimeZone] : Array.Empty<string>()];
         var written = descriptors.Select(descriptor => WithResult(descriptor, Descriptor(descriptor)));
         var usesProvided = members.Any(member => member.Source.Kind == SemanticContextSourceKinds.Provided);
+        var hasStateEntry = descriptors.Any(descriptor => descriptor.Role == SemanticImplementationRole.StateEntryBody);
         object contract;
-        if (usesProvided)
+        if (hasStateEntry || usesProvided || contextMembers.Length > 0)
         {
             contract = new
             {
-                contractRevision = SemanticTypedContextDescriptor.ProvidedContractRevision,
+                contractRevision = RegistryRevision(hasStateEntry, usesProvided),
                 typeKinds = _typeKinds,
-                sourceKinds = (string[])[.. _sourceKinds, .. contextMembers.Length > 0 ? [SemanticContextSourceKinds.ApplicationContext] : Array.Empty<string>(), SemanticContextSourceKinds.Provided],
-                runtimeTokens,
-                contextMembers,
-                descriptors = written
-            };
-        }
-        else if (contextMembers.Length > 0)
-        {
-            contract = new
-            {
-                contractRevision = SemanticTypedContextDescriptor.ContextMembersContractRevision,
-                typeKinds = _typeKinds,
-                sourceKinds = (string[])[.. _sourceKinds, SemanticContextSourceKinds.ApplicationContext],
+                sourceKinds = RegistrySourceKinds(contextMembers.Length > 0, usesProvided, hasStateEntry),
                 runtimeTokens,
                 contextMembers,
                 descriptors = written
@@ -93,6 +84,21 @@ public static class SemanticTypedContextSerializer
 
         return JsonSerializer.SerializeToUtf8Bytes(contract, contract.GetType(), _options);
     }
+
+    static uint RegistryRevision(bool hasStateEntry, bool usesProvided) => (hasStateEntry, usesProvided) switch
+    {
+        (true, _) => SemanticTypedContextDescriptor.StateEntryContractRevision,
+        (_, true) => SemanticTypedContextDescriptor.ProvidedContractRevision,
+        _ => SemanticTypedContextDescriptor.ContextMembersContractRevision
+    };
+
+    static string[] RegistrySourceKinds(bool usesApplicationContext, bool usesProvided, bool hasStateEntry) =>
+    [
+        .. _sourceKinds,
+        .. usesApplicationContext ? [SemanticContextSourceKinds.ApplicationContext] : Array.Empty<string>(),
+        .. usesProvided ? [SemanticContextSourceKinds.Provided] : Array.Empty<string>(),
+        .. hasStateEntry ? [SemanticContextSourceKinds.StateMachine, SemanticContextSourceKinds.MachineState, SemanticContextSourceKinds.EnteringFact] : Array.Empty<string>()
+    ];
 
     static object Descriptor(SemanticTypedContextDescriptor descriptor) => new
     {

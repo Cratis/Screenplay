@@ -150,7 +150,8 @@ public sealed partial class SemanticModelBinder
                 ContextVersion = 1,
                 ResultVersion = resultVersion,
                 RequiredCapability = role is SemanticImplementationRole.ReducerTransition or SemanticImplementationRole.RulePredicate or
-                    SemanticImplementationRole.CommandValidation or SemanticImplementationRole.ConceptValidation or SemanticImplementationRole.PolicyPredicate ? "pure" : "provider-defined",
+                    SemanticImplementationRole.CommandValidation or SemanticImplementationRole.ConceptValidation or
+                    SemanticImplementationRole.PolicyPredicate or SemanticImplementationRole.StateEntryBody ? "pure" : "provider-defined",
                 AttachmentResolution = resolved ? SemanticAttachmentResolution.Resolved : SemanticAttachmentResolution.UnresolvedFile,
                 BodySpan = bodySpan,
                 BodyLines = code is not null && bodySpan.HasValue ? code.BodyLines : []

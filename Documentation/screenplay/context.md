@@ -213,7 +213,7 @@ Command named-rule hints add no `RuleContext` members. Direct-to-wrapped source 
 
 Semantic compilation publishes `TypedContextDescriptors` beside `ImplementationRequirements`; pair them with `ContextsFor(requirementId)`. These sidecars describe implementation inputs alongside the executable semantic model (ESM), rather than inside its canonical bytes.
 
-The descriptor contract is revision 1, independently of ESM and the role's result contract. Each ordered member names a portable model type or runtime token, its nullability and source identity/path. Shaped payloads include ordered properties with their resolved portable types and stable IDs; an optional payload property does not make its containing payload nullable. `IsFirst` and `IsWholeArtifact` are marked derived. `*As<T>()` accessors are methods, not stored data members.
+The base descriptor contract is revision 1, independently of ESM and the role's result contract. Each ordered member names a portable model type or runtime token, its nullability and source identity/path. Shaped payloads include ordered properties with their resolved portable types and stable IDs; an optional payload property does not make its containing payload nullable. `IsFirst` and `IsWholeArtifact` are marked derived. `*As<T>()` accessors are methods, not stored data members.
 
 A wrapper provider must reject unknown descriptor contract/context versions, unresolved shapes and unsupported roles rather than generating `dynamic`. Successful descriptors carry the exact `ModelRevision` of the same compilation and `IsWrapperReady = true`; failed compilations publish only resolvable command-handler descriptors, with `IsWrapperReady = false` and no model revision.
 
@@ -224,6 +224,16 @@ Reducer descriptors are per `on Event`: `State` is nullable read-model shape, `E
 For a rule on an optional command property, `Value` is nullable: an absent property value is null (the reference evaluator represents it as `SemanticValue.Null`), even though the `RuleContext` dynamic parameter has no nullable annotation. A provider must permit null in its generated value type and preserve the rule's documented absence semantics.
 
 Policy descriptors are per authorized command or query use site; an unused policy has no wrapper-ready context. `Property` uses `validated-property` with the property ID and a `ConstantValue` containing its path, or `validated-artifact` with an empty constant for a whole artifact; `Subject` uses `unavailable` where a command has no identifier or its identifier is generated. An event source includes its current contract revision. Policy use sites are necessarily joined by name because ESM policy references carry names rather than IDs. A command with a resolvable shape exposes a `CommandContext` v1 descriptor even if its handler fails ESM binding. No handler result or envelope is implied.
+
+State-entry bodies have a `StateEntryBody` v1 context with `pure` capability and no result payload. There is one descriptor per distinct event contract on a transition into the state; its `OperationId` is that event's ID. Initializing a state is not an entering fact. A sidecar uses contract revision 5 only if it contains a state-entry descriptor. This adds the `state-machine`, `machine-state` and `entering-fact` source kinds without changing the ESM version or canonical bytes.
+
+| Member | Meaning |
+| --- | --- |
+| `Machine`, `State` | Text constants: the machine name and target state name. |
+| `Row` | Nullable followed read-model shape after the event. |
+| `Fact` | Non-null entering event payload, with its contract ID and revision. |
+| `Key` | Text event source identity. |
+| `Tenant`, `Occurred`, `SequenceNumber` | Tenant ID, occurrence time and sequence number of the fact. |
 
 Query performers, reactions and constraints have no descriptors.
 

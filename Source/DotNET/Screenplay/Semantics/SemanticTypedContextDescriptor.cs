@@ -36,6 +36,15 @@ public static class SemanticContextSourceKinds
 
     /// <summary>A value a <c>provide</c> adds to the context for everything beneath the level that declares it (ESM v53); its path names the provided value.</summary>
     public const string Provided = "provided";
+
+    /// <summary>The name of the state machine whose entry body runs.</summary>
+    public const string StateMachine = "state-machine";
+
+    /// <summary>The name of the state entered by the fact.</summary>
+    public const string MachineState = "machine-state";
+
+    /// <summary>The event payload of the fact that enters the state.</summary>
+    public const string EnteringFact = "entering-fact";
 }
 
 /// <summary>Portable tokens for non-model values supplied by the runtime.</summary>
@@ -97,7 +106,10 @@ public sealed record SemanticTypedContextDescriptor(
     /// <summary>Gets the revision that adds the <c>provided</c> source kind for a value a <c>provide</c> adds to the context (ESM v53).</summary>
     public const uint ProvidedContractRevision = 4;
 
-    /// <summary>Gets the result-v2 handler contract; null for legacy contexts.</summary>
+    /// <summary>Gets the revision written when a <c>StateEntryBody</c> descriptor is present (decision 0191).</summary>
+    public const uint StateEntryContractRevision = 5;
+
+    /// <summary>Gets the result-v2 handler contract; null for other contexts.</summary>
     public SemanticHandlerResultDescriptor? Result { get; init; }
 
     /// <summary>Revision of the ESM produced in the same compilation; null for failed compilations such as unbound handlers.</summary>

@@ -288,5 +288,9 @@
                           Link="Golden/unbound-handler-context-v3.json"
                           WithCulture="false"
                           LogicalName="Cratis.Screenplay.CanonicalVectors.Golden.unbound-handler-context-v3.json" />
+        <EmbeddedResource Include="../Screenplay/Semantics/Serialization/Golden/state-entry-body-context-v5.json"
+                          Link="Golden/state-entry-body-context-v5.json"
+                          WithCulture="false"
+                          LogicalName="Cratis.Screenplay.CanonicalVectors.Golden.state-entry-body-context-v5.json" />
     </ItemGroup>
 </Project>

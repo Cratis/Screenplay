@@ -17,6 +17,9 @@ public sealed record SemanticLifecycleSpecificationResult(string Owner, string N
     /// Gets whether the specification passed.
     /// </summary>
     public bool Passed => Failures.IsEmpty;
+
+    /// <summary>Gets the state-entry bodies reached by the specification that the reference evaluator did not execute.</summary>
+    public ImmutableArray<string> Unevaluated { get; init; } = [];
 }
 
 /// <summary>
@@ -27,7 +30,8 @@ public sealed record SemanticLifecycleSpecificationResult(string Owner, string N
 /// holds over the followed read model as it is after the event and whose target the current state allows (a state allows the
 /// targets of the transitions declared under it); anything else is ignored. A workflow run is stepped deterministically:
 /// decisions are computed from the subject read model, actions send their command, and a wait or approval takes the outlet the
-/// specification states with <c>outcome</c> or, with none, suspends the run.
+/// specification states with <c>outcome</c> or, with none, suspends the run. A state-entry body triggered by the appended fact
+/// is reported as unevaluated, not as a failure.
 /// </remarks>
 public static class SemanticLifecycleRunner
 {
@@ -77,7 +81,7 @@ public static class SemanticLifecycleRunner
             {
                 results.Add(compilation.Plan is null
                     ? new(machine.Name, specification.Name, ["The model cannot be planned for execution."])
-                    : new(machine.Name, specification.Name, RunStateMachine(compilation.Plan, machine, specification)));
+                    : RunStateMachine(compilation.Plan, machine, specification));
             }
         }
     }
@@ -129,12 +133,12 @@ public static class SemanticLifecycleRunner
         return values is not null && SemanticConditionEvaluator.Evaluate(transition.Guard, values);
     }
 
-    static ImmutableArray<string> RunStateMachine(SemanticExecutionPlan plan, SemanticStateMachine machine, SemanticLifecycleSpecification specification)
+    static SemanticLifecycleSpecificationResult RunStateMachine(SemanticExecutionPlan plan, SemanticStateMachine machine, SemanticLifecycleSpecification specification)
     {
         var failures = ImmutableArray.CreateBuilder<string>();
-        if (specification.WhenAppended is null) return ["A state machine specification appends an event."];
+        if (specification.WhenAppended is null) return new(machine.Name, specification.Name, ["A state machine specification appends an event."]);
         var facts = Facts(plan, specification, out var rejection);
-        if (rejection is not null) return [rejection];
+        if (rejection is not null) return new(machine.Name, specification.Name, [rejection]);
         var key = facts[^1].Destination;
         var (state, effects, problems) = DeriveState(plan, machine, facts, key);
         failures.AddRange(problems.Distinct());
@@ -150,7 +154,14 @@ public static class SemanticLifecycleRunner
         string[] actualStarts = [.. effects.Where(effect => effect.Kind == SemanticStateEntryKind.StartWorkflow).Select(effect => effect.Workflow!)];
         Compare(failures, "starts", expectedStarts, actualStarts);
         Compare(failures, "ability invocations", ExpectedAbilities(specification), [.. effects.Where(effect => effect.Kind == SemanticStateEntryKind.InvokeAbility).Select(effect => AbilityName(plan, effect.System, effect.Ability!))]);
-        return failures.ToImmutable();
+        return new(machine.Name, specification.Name, failures.ToImmutable())
+        {
+            Unevaluated =
+            [
+                .. effects.Where(effect => effect.Kind == SemanticStateEntryKind.RunBody)
+                    .Select(effect => $"State '{state}' of '{machine.Name}' runs entering body {effect.RequirementId}, which the reference evaluator does not evaluate.")
+            ]
+        };
     }
 
     static ImmutableArray<string> RunWorkflow(SemanticExecutionPlan plan, SemanticWorkflow workflow, SemanticLifecycleSpecification specification)
