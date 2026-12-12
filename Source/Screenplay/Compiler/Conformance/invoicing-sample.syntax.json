@@ -13246,6 +13246,98 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "IsAccountant"
+                    }
+                  },
+                  "description": null,
+                  "handler": null,
+                  "name": "ReversePayment",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "PaymentReversed",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "paymentId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "reason",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "reason"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": true,
+                      "name": "paymentId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "PaymentId"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "invoiceId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "InvoiceId"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "reason",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ],
+                  "response": null,
+                  "stream": {
+                    "kind": "CommandStreamSyntax",
+                    "eventSource": "Payment",
+                    "propertyCandidate": null,
+                    "stream": "Transactions",
+                    "streamId": {
+                      "kind": "PropertyMappingSyntax",
+                      "property": "streamId",
+                      "source": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "invoiceId"
+                      }
+                    },
+                    "streamIdParts": []
+                  },
+                  "streamCandidates": [],
+                  "validations": []
                 }
               ],
               "constraints": [
@@ -13414,6 +13506,38 @@
                       ],
                       "mappings": [
                         {
+                          "kind": "SetMappingSyntax",
+                          "property": "paymentId"
+                        },
+                        {
+                          "kind": "SetMappingSyntax",
+                          "property": "amount"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "RemoveWithSyntax",
+                      "event": "PaymentReversed"
+                    }
+                  ],
+                  "name": "RecordedPayments",
+                  "readModel": "RecordedPayment",
+                  "sequence": null
+                },
+                {
+                  "kind": "ProjectionSyntax",
+                  "autoMap": "Inherit",
+                  "blocks": [
+                    {
+                      "kind": "FromSyntax",
+                      "events": [
+                        {
+                          "kind": "EventSpecSyntax",
+                          "event": "PaymentRecorded"
+                        }
+                      ],
+                      "mappings": [
+                        {
                           "kind": "AddMappingSyntax",
                           "property": "total"
                         }
@@ -13451,6 +13575,45 @@
               ],
               "reactions": [],
               "readModels": [
+                {
+                  "kind": "ReadModelSyntax",
+                  "description": null,
+                  "name": "RecordedPayment",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "paymentId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "PaymentId"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "amount",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Money"
+                      }
+                    }
+                  ],
+                  "stream": {
+                    "kind": "CommandStreamSyntax",
+                    "eventSource": "Payment",
+                    "propertyCandidate": null,
+                    "stream": "Transactions",
+                    "streamId": null,
+                    "streamIdParts": []
+                  }
+                },
                 {
                   "kind": "ReadModelSyntax",
                   "description": null,
@@ -13573,6 +13736,18 @@
                                 "route": null,
                                 "screen": "CollectionsBoard"
                               }
+                            },
+                            {
+                              "kind": "ScreenActionSyntax",
+                              "command": "ReversePayment",
+                              "label": null,
+                              "navigate": {
+                                "kind": "ScreenNavigateSyntax",
+                                "by": null,
+                                "parameters": [],
+                                "route": null,
+                                "screen": "CollectionsBoard"
+                              }
                             }
                           ],
                           "name": "actions"
@@ -13584,6 +13759,160 @@
                 }
               ],
               "specifications": [
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "PaymentRecorded",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
+                      },
+                      "stream": {
+                        "kind": "SpecificationStreamSyntax",
+                        "eventSource": "Payment",
+                        "stream": "Transactions",
+                        "streamId": {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "streamId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                          }
+                        },
+                        "streamIdParts": []
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "invoiceId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "amount",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 50
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "method",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "card"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "receivedAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-10-05T09:00:00Z"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "ReversingARecordedPayment",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "PaymentReversed",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
+                      },
+                      "stream": {
+                        "kind": "SpecificationStreamSyntax",
+                        "eventSource": "Payment",
+                        "stream": "Transactions",
+                        "streamId": {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "streamId",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                          }
+                        },
+                        "streamIdParts": []
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "reason",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Duplicate bank transfer"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ReversePayment",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "paymentId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "invoiceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "reason",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "Duplicate bank transfer"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
                 {
                   "kind": "SpecificationSyntax",
                   "given": [],
