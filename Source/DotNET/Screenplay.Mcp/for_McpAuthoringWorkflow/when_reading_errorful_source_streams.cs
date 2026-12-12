@@ -98,7 +98,7 @@ public class when_reading_errorful_source_streams : given.an_authoring_connectio
         Catch.Exception(() => McpDeclarationDetails.Read(analysis, args.RootElement)).Message.ShouldContain(conflictingPlacement ? "AmbiguousDeclaration" : "IncompleteSource");
         var reference = analysis.Index.References.Single(reference => reference.Role == "commandStream");
         new McpReferenceEdge(reference, analysis.Index.Resolve(reference)).Resolution.ShouldEqual(conflictingPlacement ? "ambiguous" : "incomplete");
-        analysis.Index.Resolve(new("Foreign.Account.Transactions", ["EventStream"], [], Cratis.Screenplay.Diagnostics.SourceLocation.Start)).ShouldBeEmpty();
+        analysis.Index.Resolve(new("Foreign.Account.Transactions", ["EventStream"], [], Diagnostics.SourceLocation.Start)).ShouldBeEmpty();
     }
 
     [Theory]

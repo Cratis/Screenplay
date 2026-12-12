@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_RenameCommand;
 
-public class when_renaming_with_another_kind : Tool.given.a_renderable_model
+public class when_renaming_with_another_kind : given.a_renderable_model
 {
     int _exitCode;
 

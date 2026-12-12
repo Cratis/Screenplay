@@ -6,7 +6,7 @@ using Cratis.Screenplay.Ui;
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_the_ui_contract : Tool.given.a_renderable_model
+public class when_exporting_the_ui_contract : given.a_renderable_model
 {
     const string WithScreen = Source + """
 

@@ -5,7 +5,7 @@ using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_to_a_file : Tool.given.a_renderable_model
+public class when_exporting_to_a_file : given.a_renderable_model
 {
     int _exitCode;
     string _path;

@@ -6,7 +6,7 @@ namespace Cratis.Screenplay.Tool.for_ModelCheckGate;
 public class when_printing_without_compiling : for_ModelCheck.given.a_model
 {
     int _exitCode;
-    void Establish() => File.WriteAllText(Path.Combine(Root, "screenplay.json"), "{\"validation\":{\"checks\":[\"PLAY0534\",\"navigation\"],\"warningsAsErrors\":true,\"scope\":\"NotCompiled\",\"openQuestions\":\"fail\"}}");
+    void Establish() => File.WriteAllText(Path.Combine(Root, "screenplay.json"), /*lang=json,strict*/ "{\"validation\":{\"checks\":[\"PLAY0534\",\"navigation\"],\"warningsAsErrors\":true,\"scope\":\"NotCompiled\",\"openQuestions\":\"fail\"}}");
     void Because() => _exitCode = ModelCheck.Run([Root, "--print-gate", "--format", "json"], Output, Error);
     [Fact] void should_not_compile_the_broken_source_or_validate_the_scope() => _exitCode.ShouldEqual(0);
     [Fact] void should_print_the_expanded_check_names() => Output.ToString().ShouldContain("Checks: field-origins, navigation (source: file)");

@@ -7,7 +7,7 @@ using Cratis.Screenplay.Mcp.for_McpConnection.given;
 
 namespace Cratis.Screenplay.Mcp.for_McpConnection;
 
-public class when_opening_with_a_linked_git_marker : given.a_worktree_connection
+public class when_opening_with_a_linked_git_marker : a_worktree_connection
 {
     JsonElement _refused;
     void Establish()

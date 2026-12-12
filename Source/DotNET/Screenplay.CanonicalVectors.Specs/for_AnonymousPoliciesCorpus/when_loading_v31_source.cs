@@ -39,7 +39,7 @@ public class when_loading_v31_source : Specification
 
     [Fact] void should_select_v31_in_all_four_forms() => _models.Length.ShouldEqual(4);
     [Fact] void should_use_the_admitted_version() => _models.All(model => model.SemanticVersion == SemanticVersion.V31).ShouldBeTrue();
-    [Fact] void should_write_the_anonymous_condition() => System.Text.Encoding.UTF8.GetString(SemanticModelSerializer.Serialize(_models[0])).ShouldContain("{\"kind\":\"anonymous\"}");
+    [Fact] void should_write_the_anonymous_condition() => System.Text.Encoding.UTF8.GetString(SemanticModelSerializer.Serialize(_models[0])).ShouldContain(/*lang=json,strict*/ "{\"kind\":\"anonymous\"}");
 
     [Fact]
     void should_pin_every_model_and_its_round_trip()

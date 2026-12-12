@@ -6,7 +6,7 @@ using Cratis.Screenplay.Ui;
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_the_ui_contract_without_an_executable_model : Tool.given.a_renderable_model
+public class when_exporting_the_ui_contract_without_an_executable_model : given.a_renderable_model
 {
     const string Broken = """
         concept ProjectId : Uuid

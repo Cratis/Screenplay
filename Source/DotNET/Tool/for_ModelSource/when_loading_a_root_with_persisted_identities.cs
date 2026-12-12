@@ -7,7 +7,7 @@ using Cratis.Screenplay.Workspaces;
 
 namespace Cratis.Screenplay.Tool.for_ModelSource;
 
-public class when_loading_a_root_with_persisted_identities : Tool.given.a_renderable_model
+public class when_loading_a_root_with_persisted_identities : given.a_renderable_model
 {
     ModelSourceLoad _load;
     ScreenplayWorkspace _shared;

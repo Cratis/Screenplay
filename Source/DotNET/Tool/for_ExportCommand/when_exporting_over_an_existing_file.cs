@@ -4,7 +4,7 @@
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
 [PerFactSpecificationLifecycle]
-public class when_exporting_over_an_existing_file : Tool.given.a_renderable_model
+public class when_exporting_over_an_existing_file : given.a_renderable_model
 {
     [Theory]
     [InlineData("esm")]

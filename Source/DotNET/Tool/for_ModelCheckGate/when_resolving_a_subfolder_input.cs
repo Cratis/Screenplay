@@ -10,7 +10,7 @@ public class when_resolving_a_subfolder_input : for_ModelCheck.given.a_model
 
     void Establish()
     {
-        File.WriteAllText(Path.Combine(Root, "screenplay.json"), "{\"validation\":{\"warningsAsErrors\":true}}");
+        File.WriteAllText(Path.Combine(Root, "screenplay.json"), /*lang=json,strict*/ "{\"validation\":{\"warningsAsErrors\":true}}");
         _target = Path.Combine(Root, "child");
         Directory.CreateDirectory(_target);
     }

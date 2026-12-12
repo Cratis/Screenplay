@@ -6,7 +6,7 @@ using Cratis.Screenplay.Ui;
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_a_screen_with_a_fixed_filter : Tool.given.a_renderable_model
+public class when_exporting_a_screen_with_a_fixed_filter : given.a_renderable_model
 {
     const string Details = """
               query GetProjects => Projects[]

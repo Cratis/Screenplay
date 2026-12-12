@@ -182,15 +182,15 @@ public static class EventRoutesCorpus
         if (RejectionCategory(name) is not null || name == "MatchingReducer") return [];
         if (key == "production-routes")
         {
-            return name == "NoDefault" ? ["{\"sourceKind\":\"Account\",\"streamKind\":\"Archive\"}"] :
-                ["{\"sourceKind\":\"Account\",\"streamKind\":\"Notes\",\"streamId\":\"a|b%\"}", $"{{\"sourceKind\":\"Account\",\"streamKind\":\"Periods\",\"streamId\":\"{Uuid}|a%7Cb%25\"}}", "{\"sourceKind\":\"Account\",\"streamKind\":\"Base\",\"streamId\":\"a|b%\"}"];
+            return name == "NoDefault" ? [/*lang=json,strict*/ "{\"sourceKind\":\"Account\",\"streamKind\":\"Archive\"}"] :
+                [/*lang=json,strict*/ "{\"sourceKind\":\"Account\",\"streamKind\":\"Notes\",\"streamId\":\"a|b%\"}", $"{{\"sourceKind\":\"Account\",\"streamKind\":\"Periods\",\"streamId\":\"{Uuid}|a%7Cb%25\"}}", /*lang=json,strict*/ "{\"sourceKind\":\"Account\",\"streamKind\":\"Base\",\"streamId\":\"a|b%\"}"];
         }
         if (key == "observer-filters")
         {
             return name switch
             {
-                "RoutedReaction" => ["{\"sourceKind\":\"Account\",\"streamKind\":\"Notes\",\"streamId\":\"period\"}", "null"],
-                "WrongStreamReaction" => ["{\"sourceKind\":\"Account\",\"streamKind\":\"Archive\"}"],
+                "RoutedReaction" => [/*lang=json,strict*/ "{\"sourceKind\":\"Account\",\"streamKind\":\"Notes\",\"streamId\":\"period\"}", "null"],
+                "WrongStreamReaction" => [/*lang=json,strict*/ "{\"sourceKind\":\"Account\",\"streamKind\":\"Archive\"}"],
                 _ => ["null"]
             };
         }

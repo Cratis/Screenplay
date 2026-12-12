@@ -7,7 +7,7 @@ using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_a_slice_scope : Tool.given.a_renderable_model
+public class when_exporting_a_slice_scope : given.a_renderable_model
 {
     int _exitCode;
     ExecutableSemanticModel _exported;

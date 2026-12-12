@@ -10,7 +10,7 @@ namespace Cratis.Screenplay.Contexts;
 /// circumstances it runs under.
 /// </summary>
 /// <param name="Arguments">The arguments of the query, conforming to the <c>by</c> and <c>filter</c>
-/// parameters the <c>query</c> declaration gives it. Typically an <see cref="System.Dynamic.ExpandoObject"/>
+/// parameters the <c>query</c> declaration gives it. Typically an <see cref="ExpandoObject"/>
 /// populated from the incoming request.</param>
 /// <param name="Tenant">The <see cref="TenantId"/> the query is executing for.</param>
 /// <param name="Identity">The <see cref="Contexts.Identity">caller</see> that sent the query.</param>

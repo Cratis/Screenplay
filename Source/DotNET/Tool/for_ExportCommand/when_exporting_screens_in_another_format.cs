@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_screens_in_another_format : Tool.given.a_renderable_model
+public class when_exporting_screens_in_another_format : given.a_renderable_model
 {
     int _exitCode;
 

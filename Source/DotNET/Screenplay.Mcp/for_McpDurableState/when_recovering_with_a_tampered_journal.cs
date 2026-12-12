@@ -15,7 +15,7 @@ public class when_recovering_with_a_tampered_journal : given.a_durable_workspace
     {
         _journal = Prepare();
         Interrupt(_journal, installState: true);
-        File.WriteAllText(Files.PathFor(McpRecoveryJournal.FileName), "{\"Version\":999}");
+        File.WriteAllText(Files.PathFor(McpRecoveryJournal.FileName), /*lang=json,strict*/ "{\"Version\":999}");
         Initialize();
     }
 
@@ -28,7 +28,7 @@ public class when_recovering_with_a_tampered_journal : given.a_durable_workspace
     [Fact] void should_refuse_recovery() => _result.GetProperty("isError").GetBoolean().ShouldBeTrue();
     [Fact] void should_report_a_recovery_journal_conflict() => _result.GetProperty("structuredContent").GetProperty("message").GetString()!.ShouldContain("RecoveryJournalConflict");
     [Fact] void should_report_that_rollback_is_not_available() => _status.GetProperty("recovery").GetProperty("canRollback").GetBoolean().ShouldBeFalse();
-    [Fact] void should_preserve_tampered_bytes_for_manual_recovery() => File.ReadAllText(Files.PathFor(McpRecoveryJournal.FileName)).ShouldEqual("{\"Version\":999}");
+    [Fact] void should_preserve_tampered_bytes_for_manual_recovery() => File.ReadAllText(Files.PathFor(McpRecoveryJournal.FileName)).ShouldEqual(/*lang=json,strict*/ "{\"Version\":999}");
     [Fact] void should_preserve_installed_source() => File.ReadAllText(Path.Combine(RootPath, "renamed.play")).ShouldEqual(Source);
     [Fact] void should_preserve_installed_identities() => Files.Read(McpState.FileName).ShouldEqual(_journal.Record.AfterState);
     [Fact] void should_preserve_the_original_source_backup() => File.ReadAllText(_journal.Changes.Single().Backup!).ShouldEqual(Source);

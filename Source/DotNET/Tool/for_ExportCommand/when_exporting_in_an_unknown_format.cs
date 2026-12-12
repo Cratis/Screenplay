@@ -5,7 +5,7 @@ using Cratis.Screenplay.Contracts;
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_in_an_unknown_format : Tool.given.a_renderable_model
+public class when_exporting_in_an_unknown_format : given.a_renderable_model
 {
     int _exitCode;
 

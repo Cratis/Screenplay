@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_RenameCommand;
 
-public class when_renaming_a_system_or_ability : Tool.given.a_renderable_model
+public class when_renaming_a_system_or_ability : given.a_renderable_model
 {
     const string Model = """
         system Remote

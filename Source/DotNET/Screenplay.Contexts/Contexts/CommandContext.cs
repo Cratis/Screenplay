@@ -10,7 +10,7 @@ namespace Cratis.Screenplay.Contexts;
 /// circumstances it runs under.
 /// </summary>
 /// <param name="Command">The command being handled, conforming to the shape the <c>command</c> declaration
-/// gives it. Typically an <see cref="System.Dynamic.ExpandoObject"/> populated from the body of the request.</param>
+/// gives it. Typically an <see cref="ExpandoObject"/> populated from the body of the request.</param>
 /// <param name="Tenant">The <see cref="TenantId"/> the command is executing for.</param>
 /// <param name="Identity">The <see cref="Contexts.Identity">caller</see> that sent the command.</param>
 /// <param name="CausedBy">The <see cref="Contexts.CausedBy">identity</see> that caused the command to run.</param>

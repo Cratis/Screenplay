@@ -61,6 +61,6 @@ public class structural_definition_paths : Specification
         original.FallbackKeys.ShouldBeEmpty();
         reordered.FallbackKeys.ShouldBeEmpty();
         reordered.Text.ShouldEqual(original.Text);
-        original.Root.Members["key"].Text.ShouldEqual("""{"parts":{"[@/application/types[A]]":{"property":"@/application/types[A]","value":1},"[@/application/types[B]]":{"property":"@/application/types[B]","value":2}}}""");
+        original.Root.Members["key"].Text.ShouldEqual(/*lang=json,strict*/ """{"parts":{"[@/application/types[A]]":{"property":"@/application/types[A]","value":1},"[@/application/types[B]]":{"property":"@/application/types[B]","value":2}}}""");
     }
 }

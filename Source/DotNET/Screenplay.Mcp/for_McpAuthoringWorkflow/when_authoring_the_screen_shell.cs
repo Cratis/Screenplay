@@ -229,6 +229,9 @@ public class when_authoring_the_screen_shell : given.an_authoring_connection
     }
 
     /// <summary>Proposes the operation against the given revision (the opened one unless a stale one is passed) and returns the refusal, or an accepted marker once it has discarded the proposal.</summary>
+    /// <param name="opened"></param>
+    /// <param name="operation"></param>
+    /// <param name="revision"></param>
     JsonElement Attempt(JsonElement opened, object operation, string? revision = null)
     {
         var response = Call("propose-ast", new

@@ -13,7 +13,7 @@ public class when_reporting_json_with_open_questions : for_ModelCheck.given.a_mo
     void Establish()
     {
         File.WriteAllText(Path.Combine(Root, "application.play"), "module M\n");
-        File.WriteAllText(Path.Combine(Root, "screenplay.json"), "{\"validation\":{\"openQuestions\":\"fail\"}}");
+        File.WriteAllText(Path.Combine(Root, "screenplay.json"), /*lang=json,strict*/ "{\"validation\":{\"openQuestions\":\"fail\"}}");
         Directory.CreateDirectory(Path.Combine(Root, ".screenplay"));
         File.WriteAllText(Path.Combine(Root, ".screenplay", "notes.json"), "invalid notes");
     }

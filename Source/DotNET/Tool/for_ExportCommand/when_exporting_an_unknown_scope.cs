@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
-public class when_exporting_an_unknown_scope : Tool.given.a_renderable_model
+public class when_exporting_an_unknown_scope : given.a_renderable_model
 {
     int _exitCode;
 

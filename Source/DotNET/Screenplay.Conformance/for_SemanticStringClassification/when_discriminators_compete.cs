@@ -8,9 +8,9 @@ namespace Cratis.Screenplay.Conformance.for_SemanticStringClassification;
 public class when_discriminators_compete : Specification
 {
     [Theory]
-    [InlineData("claims", "type", """{"kind":"composite","type":"value"}""")]
-    [InlineData("route", "source", """{"kind":"resolved","source":"value"}""")]
-    [InlineData("children", "identifiedBy", """{"property":"identity","field":"literal","identifiedBy":"value"}""")]
+    [InlineData("claims", "type", /*lang=json,strict*/ """{"kind":"composite","type":"value"}""")]
+    [InlineData("route", "source", /*lang=json,strict*/ """{"kind":"resolved","source":"value"}""")]
+    [InlineData("children", "identifiedBy", /*lang=json,strict*/ """{"property":"identity","field":"literal","identifiedBy":"value"}""")]
     public void should_prefer_identity_to_a_literal_discriminator(string owner, string property, string json)
     {
         using var document = JsonDocument.Parse(json);
@@ -30,12 +30,12 @@ public class when_discriminators_compete : Specification
 
     [Theory]
     [InlineData("{}")]
-    [InlineData("""{"unknown":null}""")]
-    [InlineData("""{"unknown":42}""")]
-    [InlineData("""{"unknown":false}""")]
-    [InlineData("""{"unknown":[]}""")]
-    [InlineData("""{"unknown":[1,null,false,{"text":"nested"},["nested"]]}""")]
-    [InlineData("""{"unknown":{"text":"nested"}}""")]
+    [InlineData(/*lang=json,strict*/ """{"unknown":null}""")]
+    [InlineData(/*lang=json,strict*/ """{"unknown":42}""")]
+    [InlineData(/*lang=json,strict*/ """{"unknown":false}""")]
+    [InlineData(/*lang=json,strict*/ """{"unknown":[]}""")]
+    [InlineData(/*lang=json,strict*/ """{"unknown":[1,null,false,{"text":"nested"},["nested"]]}""")]
+    [InlineData(/*lang=json,strict*/ """{"unknown":{"text":"nested"}}""")]
     public void should_accept_absent_or_nonstring_fields_without_recursing(string json)
     {
         using var document = JsonDocument.Parse(json);

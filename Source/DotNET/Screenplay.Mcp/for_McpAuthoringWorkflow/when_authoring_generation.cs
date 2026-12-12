@@ -54,7 +54,7 @@ public class when_authoring_generation : given.an_authoring_connection
         var review = Result("read-proposal", new { proposalId = proposal.GetProperty("proposalId").GetString(), view = "executable-diagnostics" });
         proposal.GetProperty("after").GetProperty("executableReady").GetBoolean().ShouldBeTrue();
         review.GetProperty("result").GetProperty("items").EnumerateArray().Select(item => item.GetProperty("code").GetString()).ShouldNotContain("PLAY0268");
-        Candidate(proposal).Compilation.Value!.Model.SemanticVersion.ShouldEqual(Cratis.Screenplay.Semantics.SemanticVersion.V20);
+        Candidate(proposal).Compilation.Value!.Model.SemanticVersion.ShouldEqual(Semantics.SemanticVersion.V20);
         File.ReadAllText(Path.Combine(RootPath, "application.play")).ShouldEqual("concept Code : String\n  validate\n    min 1\n");
     }
 

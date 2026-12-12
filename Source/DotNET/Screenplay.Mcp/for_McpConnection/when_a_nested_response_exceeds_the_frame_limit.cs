@@ -17,7 +17,7 @@ public class when_a_nested_response_exceeds_the_frame_limit : given.a_dynamic_co
             {"jsonrpc":"2.0","method":"notifications/initialized"}
 
             """;
-        const string next = "\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n";
+        const string next = /*lang=json,strict*/ "\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n";
         using var input = new StringReader(start + new string(' ', McpConnection.MaximumRequestCharacters + 1) + next);
         using var output = new StringWriter(CultureInfo.InvariantCulture);
         using var log = new StringWriter(CultureInfo.InvariantCulture);

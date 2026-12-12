@@ -39,7 +39,7 @@ public class a_dynamic_connection : Specification
 
     internal void Initialize(bool roots, string? answer = null)
     {
-        var capabilities = roots ? """{"roots":{"listChanged":true}}""" : "{}";
+        var capabilities = roots ? /*lang=json,strict*/ """{"roots":{"listChanged":true}}""" : "{}";
         Connection.Handle(
             "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":" +
             capabilities +

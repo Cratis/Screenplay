@@ -20,7 +20,7 @@ public class when_writing_fails : for_McpConnection.given.a_connection
 
     void Because()
     {
-        using var input = new StringReader("""{"jsonrpc":"2.0","id":1,"method":"ping"}""");
+        using var input = new StringReader(/*lang=json,strict*/ """{"jsonrpc":"2.0","id":1,"method":"ping"}""");
         _error = Catch.Exception(() => ScreenplayMcpServer.Run(RootPath, input, _output));
     }
 

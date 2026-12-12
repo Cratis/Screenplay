@@ -28,6 +28,7 @@ static class McpMigration
     /// <param name="documents">The root's documents.</param>
     /// <param name="arguments">The tool arguments: <c>from</c>, and optionally <c>to</c> and <c>document</c>.</param>
     /// <returns>The report, as <see cref="Describe"/> shapes it.</returns>
+    /// <exception cref="McpFailure"></exception>
     internal static object Read(ImmutableArray<WorkspaceDocument> documents, JsonElement arguments)
     {
         var from = Version(arguments, "from") ?? throw new McpFailure("'from' is required - an old document does not say its version.", -32602);

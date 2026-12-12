@@ -4,7 +4,7 @@
 namespace Cratis.Screenplay.Tool.for_ExportCommand;
 
 [PerFactSpecificationLifecycle]
-public class when_exporting_to_an_output_the_command_must_not_replace : Tool.given.a_renderable_model
+public class when_exporting_to_an_output_the_command_must_not_replace : given.a_renderable_model
 {
     string SourcePath => Path.Combine(Root, "application.play");
 

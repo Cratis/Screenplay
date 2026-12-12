@@ -88,7 +88,7 @@ public class when_validating_condition_value_variants : Specification
     [Fact]
     void should_reject_the_full_v6_golden_batch_handler_guard_with_a_malformed_constant()
     {
-        var model = SemanticModelSerializer.Deserialize(global::Cratis.Screenplay.CanonicalVectors.Specs.given.canonical_serialization_golden_bytes.SemanticModelV6);
+        var model = SemanticModelSerializer.Deserialize(Specs.given.canonical_serialization_golden_bytes.SemanticModelV6);
         var found = false;
         var application = model.Application with
         {
