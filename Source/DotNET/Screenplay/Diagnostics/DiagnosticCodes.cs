@@ -4897,4 +4897,7 @@ public static class DiagnosticCodes
 
     /// <summary>A system <c>setting ... in &lt;Rehearsal&gt;</c> names a rehearsal that is not declared.</summary>
     public const string UnknownRehearsal = "PLAY1219";
+
+    /// <summary>A raw expression or condition carries a host-language operator or call outside an admitted context.</summary>
+    public const string HostLanguageExpression = "PLAY1220";
 }

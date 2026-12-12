@@ -119,8 +119,17 @@ public partial class when_freezing_legacy_source_syntax_bytes
         var count = 0;
         foreach (var document in manifest.RootElement.GetProperty("documents").EnumerateArray())
         {
-            var parsed = compiler.Parse(File.ReadAllText(Path.Combine(root, document.GetProperty("path").GetString()))).Value;
             var name = document.GetProperty("name").GetString();
+            var source = File.ReadAllText(Path.Combine(root, document.GetProperty("path").GetString()));
+            if (name is "invoicing-sample" or "invoicing-editor-sample")
+            {
+                // The living sample no longer calls a host-language function for total; still parse and protect the legacy mapping.
+                const string dueDateMapping = "          dueDate        = dueDate";
+                source = source
+                    .Replace(dueDateMapping, dueDateMapping + "\n          total          = lines.sum(l => l.quantity * l.unitPrice)", StringComparison.Ordinal)
+                    .Replace("        total          Money optional", "        total          Money", StringComparison.Ordinal);
+            }
+            var parsed = compiler.Parse(source).Value;
 
             // New feature vectors have their own full conformance assertions, not a pre-feature baseline.
             // Route and refusal fixtures use Legacy mode so their own admission diagnostics are not masked by #285.

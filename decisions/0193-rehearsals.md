@@ -1,5 +1,5 @@
 ---
-id: 0190
+id: 0193
 title: Rehearsals - stages inside production with an availability preset and their own settings (ESM v74)
 status: accepted
 stage: implemented

@@ -109946,6 +109946,17 @@
       "title": "A system setting ... in \u003CRehearsal\u003E names a rehearsal that is not declared.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1220",
+      "name": "HostLanguageExpression",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A raw expression or condition carries a host-language operator or call outside an admitted context.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [
