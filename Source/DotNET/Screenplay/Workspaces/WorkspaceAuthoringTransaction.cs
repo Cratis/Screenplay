@@ -122,6 +122,64 @@ sealed class WorkspaceAuthoringTransaction(
         return check.Failure == "UnreadableReleaseBaseline" ? WorkspaceConflictKind.UnreadableReleaseBaseline : WorkspaceConflictKind.CompilationFailed;
     }
 
+    static void ValidateSpellingRepairInputs(ImmutableArray<WorkspaceAstOperation> operations)
+    {
+        if (operations.OfType<MigrateOptionalTypeSpelling>().Any(operation => operation.Target is null || operation.Expected is null))
+        {
+            throw new InvalidWorkspaceAuthoring("Optionality migrations require a target and expected type.");
+        }
+
+        if (operations.OfType<MigrateComplianceMarkerSpelling>().Any(operation => operation.Target is null || operation.Expected is null))
+        {
+            throw new InvalidWorkspaceAuthoring("Compliance migrations require a target and expected concept.");
+        }
+
+        if (operations.OfType<RemoveDuplicateComplianceMarkers>().Any(operation => operation.Target is null || operation.Expected is null))
+        {
+            throw new InvalidWorkspaceAuthoring("Duplicate compliance repairs require a target and expected concept.");
+        }
+
+        if (operations.Any(WorkspaceRedundantSpellingRepairs.IsMalformed))
+        {
+            throw new InvalidWorkspaceAuthoring("Redundant spelling repairs require a target and expected syntax.");
+        }
+    }
+
+    static void StageCreation(AuthoringEdits proposal, CreateWorkspaceSyntaxDocument create)
+    {
+        var document = WorkspaceDocument.Create(create.StableKey, create.Path, []);
+        if (!proposal.Targeted.Add(document.Id) || !proposal.Candidates.TryAdd(document.Id, document))
+        {
+            throw new InvalidWorkspaceAuthoring("A typed document creation duplicates an existing or targeted document identity.");
+        }
+
+        proposal.Creations.Add(create);
+    }
+
+    static void StageReplacement(AuthoringEdits proposal, ReplaceWorkspaceSyntaxDocument replace)
+    {
+        var edits = proposal.AstEdits;
+        if (!proposal.Candidates.ContainsKey(replace.Document) || !proposal.Targeted.Add(replace.Document) || (edits.Touched.Contains(replace.Document) && !edits.OnlyPendingRuleRemovals(replace.Document)))
+        {
+            throw new InvalidWorkspaceAuthoring("A typed replacement requires an existing document not targeted by another document operation or node edit.");
+        }
+
+        proposal.Replacements.Add(replace);
+    }
+
+    static Dictionary<SemanticAddress, SemanticAddress> TransitionMigrations(
+        WorkspaceAuthoringRequest request,
+        IReadOnlyDictionary<SemanticAddress, SemanticAddress>? renames)
+    {
+        var migrations = renames?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? [];
+        foreach (var rename in request.SemanticRenames)
+        {
+            migrations[rename.PreviousAddress] = rename.CurrentAddress;
+        }
+
+        return migrations;
+    }
+
     WorkspaceAuthoringResult? ReleaseBaselineFailure(WorkspaceAuthoringRequest request, ScreenplayWorkspace candidate)
     {
         if (request.ReleaseBaseline is not { } baseline)
@@ -143,60 +201,42 @@ sealed class WorkspaceAuthoringTransaction(
     {
         var index = WorkspaceSyntaxIndex.Create(workspace);
         var edits = new WorkspaceAstEdits(index, request.RelocatesCompositionComments);
-        if (request.Operations.OfType<MigrateOptionalTypeSpelling>().Any(operation => operation.Target is null || operation.Expected is null))
-        {
-            throw new InvalidWorkspaceAuthoring("Optionality migrations require a target and expected type.");
-        }
-
-        if (request.Operations.OfType<MigrateComplianceMarkerSpelling>().Any(operation => operation.Target is null || operation.Expected is null))
-        {
-            throw new InvalidWorkspaceAuthoring("Compliance migrations require a target and expected concept.");
-        }
-
-        if (request.Operations.OfType<RemoveDuplicateComplianceMarkers>().Any(operation => operation.Target is null || operation.Expected is null))
-        {
-            throw new InvalidWorkspaceAuthoring("Duplicate compliance repairs require a target and expected concept.");
-        }
-
-        if (request.Operations.Any(WorkspaceRedundantSpellingRepairs.IsMalformed))
-        {
-            throw new InvalidWorkspaceAuthoring("Redundant spelling repairs require a target and expected syntax.");
-        }
-
-        var redundantSpellings = request.Operations.Where(operation => WorkspaceRedundantSpellingRepairs.TargetOf(operation) is not null)
-            .GroupBy(operation => WorkspaceRedundantSpellingRepairs.TargetOf(operation)!.Document).ToArray();
-        var duplicateComplianceRemovals = request.Operations.OfType<RemoveDuplicateComplianceMarkers>().GroupBy(operation => operation.Target.Document).ToArray();
-        var spellingMigrations = request.Operations.OfType<MigrateOptionalTypeSpelling>().GroupBy(operation => operation.Target.Document).ToArray();
-        var complianceMigrations = request.Operations.OfType<MigrateComplianceMarkerSpelling>().GroupBy(operation => operation.Target.Document).ToArray();
+        ValidateSpellingRepairInputs(request.Operations);
+        var repairs = new SpellingRepairs(request.Operations);
         edits.Prepare([.. request.Operations.Where(operation => operation is not (MigrateOptionalTypeSpelling or MigrateComplianceMarkerSpelling or RemoveDuplicateComplianceMarkers or RemoveRedundantKeyBraces or InsertExplicitAuthorizationConjunction))]);
-        var candidates = workspace.Documents.ToDictionary(document => document.Id);
-        var documentRenames = ImmutableArray.CreateBuilder<DocumentIdentityRename>();
-        var retiredDocuments = ImmutableArray.CreateBuilder<string>();
-        var targeted = new HashSet<DocumentId>();
-        var creations = new List<CreateWorkspaceSyntaxDocument>();
-        var replacements = new List<ReplaceWorkspaceSyntaxDocument>();
-        foreach (var operation in request.Documents)
+        var proposal = new AuthoringEdits(index, edits, workspace.Documents.ToDictionary(document => document.Id));
+        var conflict = StageDocuments(request.Documents, proposal);
+        if (conflict is not null)
+        {
+            return new() { Conflicts = [conflict] };
+        }
+
+        repairs.Apply(proposal, request.Formatting, _diagnostics);
+
+        // The logical move planner supplies exact occurrence lineage and proves all fragments and
+        // identities survive. Positional rename checks cannot interpret a reparented header.
+        if (movedOccurrences is null)
+        {
+            edits.ValidateFragmentRenames(proposal.Replacements);
+        }
+
+        var printed = PrintEdits(proposal, request.Formatting);
+        return CompileProposal(request, proposal, printed);
+    }
+
+    WorkspaceConflict? StageDocuments(ImmutableArray<WorkspaceOperation> operations, AuthoringEdits proposal)
+    {
+        foreach (var operation in operations)
         {
             if (operation is CreateWorkspaceSyntaxDocument create)
             {
-                var document = WorkspaceDocument.Create(create.StableKey, create.Path, []);
-                if (!targeted.Add(document.Id) || !candidates.TryAdd(document.Id, document))
-                {
-                    throw new InvalidWorkspaceAuthoring("A typed document creation duplicates an existing or targeted document identity.");
-                }
-
-                creations.Add(create);
+                StageCreation(proposal, create);
                 continue;
             }
 
             if (operation is ReplaceWorkspaceSyntaxDocument replace)
             {
-                if (!candidates.ContainsKey(replace.Document) || !targeted.Add(replace.Document) || (edits.Touched.Contains(replace.Document) && !edits.OnlyPendingRuleRemovals(replace.Document)))
-                {
-                    throw new InvalidWorkspaceAuthoring("A typed replacement requires an existing document not targeted by another document operation or node edit.");
-                }
-
-                replacements.Add(replace);
+                StageReplacement(proposal, replace);
                 continue;
             }
 
@@ -205,70 +245,28 @@ sealed class WorkspaceAuthoringTransaction(
                 throw new InvalidWorkspaceAuthoring("Authoring admits typed document creation/replacement, move, rename, or removal only. Raw source replacements and text patches belong to strict Propose.");
             }
 
-            if (operation is RemoveWorkspaceDocument remove && edits.Touched.Contains(remove.Document))
+            if (operation is RemoveWorkspaceDocument remove && proposal.AstEdits.Touched.Contains(remove.Document))
             {
                 throw new InvalidWorkspaceAuthoring("A removed document cannot also own an AST source or destination handle.");
             }
 
-            var conflict = WorkspaceTransactionOperations.Apply(operation, workspace, candidates, targeted, [], documentRenames, retiredDocuments);
+            var conflict = WorkspaceTransactionOperations.Apply(operation, workspace, proposal.Candidates, proposal.Targeted, [], proposal.DocumentRenames, proposal.RetiredDocuments);
             if (conflict is not null)
             {
-                return new() { Conflicts = [conflict] };
+                return conflict;
             }
         }
 
-        foreach (var spellings in spellingMigrations)
-        {
-            if (edits.Touched.Contains(spellings.Key) || targeted.Contains(spellings.Key) || !candidates.TryGetValue(spellings.Key, out var document))
-            {
-                throw new InvalidWorkspaceAuthoring("A spelling migration requires an existing document not targeted by another edit.");
-            }
+        return null;
+    }
 
-            candidates[spellings.Key] = WorkspaceOptionalityRepairs.Print(index, document, [.. spellings], request.Formatting, _diagnostics);
-        }
-
-        foreach (var spellings in complianceMigrations)
-        {
-            if (edits.Touched.Contains(spellings.Key) || targeted.Contains(spellings.Key) || spellingMigrations.Any(group => group.Key == spellings.Key) || !candidates.TryGetValue(spellings.Key, out var document))
-            {
-                throw new InvalidWorkspaceAuthoring("A compliance migration requires an existing document not targeted by another edit.");
-            }
-
-            candidates[spellings.Key] = WorkspaceComplianceRepairs.Print(index, document, [.. spellings], request.Formatting, _diagnostics);
-        }
-
-        foreach (var removals in duplicateComplianceRemovals)
-        {
-            if (edits.Touched.Contains(removals.Key) || targeted.Contains(removals.Key) || spellingMigrations.Any(group => group.Key == removals.Key) ||
-                complianceMigrations.Any(group => group.Key == removals.Key) || !candidates.TryGetValue(removals.Key, out var document))
-            {
-                throw new InvalidWorkspaceAuthoring("A duplicate compliance repair requires an existing document not targeted by another edit.");
-            }
-
-            candidates[removals.Key] = WorkspaceDuplicateComplianceRepairs.Print(index, document, [.. removals], request.Formatting, _diagnostics);
-        }
-
-        foreach (var spellings in redundantSpellings)
-        {
-            if (edits.Touched.Contains(spellings.Key) || targeted.Contains(spellings.Key) || spellingMigrations.Any(group => group.Key == spellings.Key) ||
-                complianceMigrations.Any(group => group.Key == spellings.Key) || duplicateComplianceRemovals.Any(group => group.Key == spellings.Key) ||
-                !candidates.TryGetValue(spellings.Key, out var document))
-            {
-                throw new InvalidWorkspaceAuthoring("A redundant spelling repair requires an existing document not targeted by another edit.");
-            }
-
-            candidates[spellings.Key] = WorkspaceRedundantSpellingRepairs.Print(index, document, [.. spellings], request.Formatting, _diagnostics);
-        }
-
-        // The logical move planner supplies exact occurrence lineage and proves all fragments and
-        // identities survive. Positional rename checks cannot interpret a reparented header.
-        if (movedOccurrences is null)
-        {
-            edits.ValidateFragmentRenames(replacements);
-        }
-
+    PrintedDocuments PrintEdits(AuthoringEdits proposal, WorkspaceAuthoringFormatting formatting)
+    {
         // Printing uses the original placement to identify authored tokens. Structural validation waits
         // until all source edits and document moves have settled the final import placements.
+        var (index, edits, candidates) = proposal;
+        var replacements = proposal.Replacements;
+        var creations = proposal.Creations;
         var intendedDocuments = new Dictionary<DocumentId, ApplicationSyntax>();
         var applied = edits.Apply().ToList();
         var sinks = WorkspaceSinks.For(index, applied.Select(edit => ((DocumentId?)edit.Key, edit.Value)).Concat(replacements.Select(replacement => ((DocumentId?)replacement.Document, replacement.Syntax))).Concat(creations.Select(creation => ((DocumentId?)null, creation.Syntax))));
@@ -283,24 +281,30 @@ sealed class WorkspaceAuthoringTransaction(
 
             var document = candidates[id];
             intendedDocuments[id] = syntax;
-            candidates[id] = WorkspaceAuthoringPrinter.Print(id, document.StableKey, document.Path, document.Encoding, syntax, request.Formatting, _diagnostics, document, index.Placement(workspace.Documents.Single(original => original.Id == id)), validatePlacement: false, candidates: index.StreamCandidates, sinks: sinks);
+            candidates[id] = WorkspaceAuthoringPrinter.Print(id, document.StableKey, document.Path, document.Encoding, syntax, formatting, _diagnostics, document, index.Placement(workspace.Documents.Single(original => original.Id == id)), validatePlacement: false, candidates: index.StreamCandidates, sinks: sinks);
         }
 
         foreach (var replacement in replacements)
         {
             var document = candidates[replacement.Document];
             intendedDocuments[document.Id] = replacement.Syntax;
-            candidates[document.Id] = WorkspaceAuthoringPrinter.Print(document.Id, document.StableKey, document.Path, document.Encoding, replacement.Syntax, request.Formatting, _diagnostics, document, index.Placement(workspace.Documents.Single(original => original.Id == document.Id)), validatePlacement: false, candidates: index.StreamCandidates, sourceWitness: replacement.SourceWitness, sinks: sinks);
+            candidates[document.Id] = WorkspaceAuthoringPrinter.Print(document.Id, document.StableKey, document.Path, document.Encoding, replacement.Syntax, formatting, _diagnostics, document, index.Placement(workspace.Documents.Single(original => original.Id == document.Id)), validatePlacement: false, candidates: index.StreamCandidates, sourceWitness: replacement.SourceWitness, sinks: sinks);
         }
 
         foreach (var creation in creations)
         {
             var document = WorkspaceDocument.Create(creation.StableKey, creation.Path, []);
             intendedDocuments[document.Id] = creation.Syntax;
-            candidates[document.Id] = WorkspaceAuthoringPrinter.Print(document.Id, document.StableKey, document.Path, creation.Encoding, creation.Syntax, request.Formatting, _diagnostics, validatePlacement: false, sourceWitness: creation.SourceWitness);
+            candidates[document.Id] = WorkspaceAuthoringPrinter.Print(document.Id, document.StableKey, document.Path, creation.Encoding, creation.Syntax, formatting, _diagnostics, validatePlacement: false, sourceWitness: creation.SourceWitness);
         }
 
         var ordered = candidates.Values.OrderBy(document => document.Id.ToString(), StringComparer.Ordinal).ToImmutableArray();
+        return new(ordered, intendedDocuments, sinks);
+    }
+
+    WorkspaceAuthoringResult CompileProposal(WorkspaceAuthoringRequest request, AuthoringEdits proposal, PrintedDocuments printed)
+    {
+        var ordered = printed.Ordered;
         var collision = WorkspaceTransactionOperations.PortablePathCollision(ordered, workspace.Documents);
         if (collision is not null)
         {
@@ -322,12 +326,7 @@ sealed class WorkspaceAuthoringTransaction(
             return Failure(WorkspaceConflictKind.CompilationFailed, "UnresolvedPlacement: repair conflicting or cyclic imports in the final document set before committing syntax edits.");
         }
 
-        var placements = placed.ToDictionary(document => document.Path, document => document.Placement, StringComparer.Ordinal);
-        var streamCandidates = ((ICommandStreamCandidateParser)compiler).CaptureCandidates(placed.Select(document => (SourceLineSplitter.Split(document.Source, path: document.Path), document.Placement)));
-        foreach (var document in ordered.Where(document => intendedDocuments.ContainsKey(document.Id)))
-        {
-            WorkspaceAuthoringPrinter.Validate(document.Text, document.Path, intendedDocuments[document.Id], placements[document.Path.Value], _diagnostics, request.Formatting, streamCandidates, sinks.Intended);
-        }
+        ValidatePrintedEdits(printed, compiler, placed, request.Formatting);
 
         var (_, merged) = PlayApplicationAssembly.Compile(compiler, texts.Keys, new InMemoryPlayDocumentSource(texts), draftAuthoring);
         _diagnostics.AddRange(merged.Diagnostics);
@@ -338,7 +337,23 @@ sealed class WorkspaceAuthoringTransaction(
             return ownership is null ? failed : failed with { Conflicts = [ownership] };
         }
 
-        var catalog = WorkspaceAuthoringIdentity.Migrate(workspace, request, ordered, merged.Value, documentRenames.ToImmutable(), retiredDocuments.ToImmutable());
+        return CompleteProposal(request, proposal, ordered, merged.Value);
+    }
+
+    void ValidatePrintedEdits(PrintedDocuments printed, ScreenplayCompiler compiler, IReadOnlyList<PlacedPlayDocument> placed, WorkspaceAuthoringFormatting formatting)
+    {
+        var (ordered, intendedDocuments, sinks) = printed;
+        var placements = placed.ToDictionary(document => document.Path, document => document.Placement, StringComparer.Ordinal);
+        var streamCandidates = ((ICommandStreamCandidateParser)compiler).CaptureCandidates(placed.Select(document => (SourceLineSplitter.Split(document.Source, path: document.Path), document.Placement)));
+        foreach (var document in ordered.Where(document => intendedDocuments.ContainsKey(document.Id)))
+        {
+            WorkspaceAuthoringPrinter.Validate(document.Text, document.Path, intendedDocuments[document.Id], placements[document.Path.Value], _diagnostics, formatting, streamCandidates, sinks.Intended);
+        }
+    }
+
+    WorkspaceAuthoringResult CompleteProposal(WorkspaceAuthoringRequest request, AuthoringEdits proposal, ImmutableArray<WorkspaceDocument> ordered, ApplicationSyntax application)
+    {
+        var catalog = WorkspaceAuthoringIdentity.Migrate(workspace, request, ordered, application, proposal.DocumentRenames.ToImmutable(), proposal.RetiredDocuments.ToImmutable());
 
         // Original-source loader warnings are not evidence for different candidate sources.
         var attachments = request.AttachmentLoader?.Invoke(ordered) ?? new AttachmentFileResult
@@ -359,7 +374,7 @@ sealed class WorkspaceAuthoringTransaction(
         }
 
         var candidate = ScreenplayWorkspace.CreateValidated(workspace.ApplicationName, ordered, catalog, compilation, attachments.Contents, attachments.Diagnostics);
-        var migrations = IdentifierMigrations(index, edits, referenceRenames);
+        var migrations = IdentifierMigrations(proposal.Index, proposal.AstEdits, referenceRenames);
 
         // A logical move uses planner-owned object lineage, not address/ordinal guesses. The planner
         // checks every original reference against its exact candidate occurrence before returning it.
@@ -367,7 +382,7 @@ sealed class WorkspaceAuthoringTransaction(
         {
             WorkspaceAuthoringReferences.Validate(workspace, candidate, request, _diagnostics, migrations);
         }
-        ValidateSourceTransitions(request, index, candidate, edits, replacements, migrations);
+        ValidateSourceTransitions(request, proposal, candidate, migrations);
         return ReleaseBaselineFailure(request, candidate) ?? new()
         {
             Workspace = candidate,
@@ -389,12 +404,13 @@ sealed class WorkspaceAuthoringTransaction(
     // Correspondence comes only from this transaction's operations; see WorkspaceEditProvenance.
     void ValidateSourceTransitions(
         WorkspaceAuthoringRequest request,
-        WorkspaceSyntaxIndex before,
+        AuthoringEdits proposal,
         ScreenplayWorkspace candidate,
-        WorkspaceAstEdits edits,
-        List<ReplaceWorkspaceSyntaxDocument> replacements,
         IReadOnlyDictionary<SemanticAddress, SemanticAddress>? renames)
     {
+        var before = proposal.Index;
+        var edits = proposal.AstEdits;
+        var replacements = proposal.Replacements;
         var after = WorkspaceSyntaxIndex.Shared(candidate);
         var provenance = new WorkspaceEditProvenance();
         var replaced = replacements.Select(replacement => replacement.Document).ToHashSet();
@@ -417,12 +433,7 @@ sealed class WorkspaceAuthoringTransaction(
             provenance.Region(before, (document, string.Empty), after, (document, string.Empty));
         }
 
-        var migrations = renames?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? [];
-        foreach (var rename in request.SemanticRenames)
-        {
-            migrations[rename.PreviousAddress] = rename.CurrentAddress;
-        }
-
+        var migrations = TransitionMigrations(request, renames);
         var ruleSources = new WorkspaceEditProvenance();
         edits.RecordPendingRuleSources(ruleSources, replacements);
 
@@ -433,7 +444,22 @@ sealed class WorkspaceAuthoringTransaction(
             ruleSources.Subtree(before, (document, string.Empty), (document, string.Empty));
         }
 
-        // Move lineage comes from retained JSON objects, never a positional guess after reparenting.
+        RecordMovedSources(before, after, provenance, ruleSources);
+
+        var removals = edits.PendingRuleRemovals.Select(entry => entry.Handle).ToHashSet();
+        var ruleRegions = edits.Replacements.Select(replacement => replacement.Target.Handle)
+            .Concat(replaced.Select(document => new WorkspaceNodeHandle(workspace.Revision, document, string.Empty))).ToHashSet();
+        WorkspacePendingRuleTransitions.Validate(before, after, ruleSources, provenance, migrations, removals, ruleRegions);
+
+        if (WorkspaceAbsenceKeyBindings.Present(before) || WorkspaceAbsenceKeyBindings.Present(after))
+        {
+            WorkspaceAbsenceKeyValidation.Validate(before, after, WorkspaceReferenceLayout.Equivalent(workspace, candidate), provenance, request.ReferencePolicy, migrations, _diagnostics);
+        }
+    }
+
+    // Move lineage comes from retained JSON objects, never a positional guess after reparenting.
+    void RecordMovedSources(WorkspaceSyntaxIndex before, WorkspaceSyntaxIndex after, WorkspaceEditProvenance provenance, WorkspaceEditProvenance ruleSources)
+    {
         var previousOccurrences = movedOccurrences is null ? null : before.Entries.ToDictionary(entry => (entry.Handle.Document, entry.Handle.Path));
         var candidateOccurrences = movedOccurrences is null ? null : after.Entries.ToDictionary(entry => (entry.Handle.Document, entry.Handle.Path));
         foreach (var (original, current) in movedOccurrences ?? new Dictionary<(DocumentId Document, string Path), (DocumentId Document, string Path)>())
@@ -447,16 +473,6 @@ sealed class WorkspaceAuthoringTransaction(
             provenance.Map(current, original);
             ruleSources.Map(current, original);
         }
-
-        var removals = edits.PendingRuleRemovals.Select(entry => entry.Handle).ToHashSet();
-        var ruleRegions = edits.Replacements.Select(replacement => replacement.Target.Handle)
-            .Concat(replaced.Select(document => new WorkspaceNodeHandle(workspace.Revision, document, string.Empty))).ToHashSet();
-        WorkspacePendingRuleTransitions.Validate(before, after, ruleSources, provenance, migrations, removals, ruleRegions);
-
-        if (WorkspaceAbsenceKeyBindings.Present(before) || WorkspaceAbsenceKeyBindings.Present(after))
-        {
-            WorkspaceAbsenceKeyValidation.Validate(before, after, WorkspaceReferenceLayout.Equivalent(workspace, candidate), provenance, request.ReferencePolicy, migrations, _diagnostics);
-        }
     }
 
     WorkspaceAuthoringResult Failure(WorkspaceConflictKind kind, string message, ImmutableArray<IdentityMigrationIssue> identityMigrationIssues = default, DocumentId? document = null, PortablePlayPath? path = null) => new()
@@ -464,4 +480,95 @@ sealed class WorkspaceAuthoringTransaction(
         Conflicts = [new WorkspaceConflict { Kind = kind, Message = message, Document = document, Path = path, IdentityMigrationIssues = identityMigrationIssues.IsDefault ? [] : identityMigrationIssues }],
         AuthoringDiagnostics = _diagnostics.ToImmutable()
     };
+
+    sealed record AuthoringEdits(WorkspaceSyntaxIndex Index, WorkspaceAstEdits AstEdits, Dictionary<DocumentId, WorkspaceDocument> Candidates)
+    {
+        internal ImmutableArray<DocumentIdentityRename>.Builder DocumentRenames { get; } = ImmutableArray.CreateBuilder<DocumentIdentityRename>();
+
+        internal ImmutableArray<string>.Builder RetiredDocuments { get; } = ImmutableArray.CreateBuilder<string>();
+
+        internal HashSet<DocumentId> Targeted { get; } = [];
+
+        internal List<CreateWorkspaceSyntaxDocument> Creations { get; } = [];
+
+        internal List<ReplaceWorkspaceSyntaxDocument> Replacements { get; } = [];
+    }
+
+    sealed record PrintedDocuments(ImmutableArray<WorkspaceDocument> Ordered, Dictionary<DocumentId, ApplicationSyntax> Intended, WorkspaceSinks Sinks);
+
+    sealed class SpellingRepairs(ImmutableArray<WorkspaceAstOperation> operations)
+    {
+        readonly IGrouping<DocumentId, WorkspaceAstOperation>[] _redundantSpellings = operations.Where(operation => WorkspaceRedundantSpellingRepairs.TargetOf(operation) is not null)
+            .GroupBy(operation => WorkspaceRedundantSpellingRepairs.TargetOf(operation)!.Document).ToArray();
+        readonly IGrouping<DocumentId, RemoveDuplicateComplianceMarkers>[] _duplicateComplianceRemovals = operations.OfType<RemoveDuplicateComplianceMarkers>().GroupBy(operation => operation.Target.Document).ToArray();
+        readonly IGrouping<DocumentId, MigrateOptionalTypeSpelling>[] _spellingMigrations = operations.OfType<MigrateOptionalTypeSpelling>().GroupBy(operation => operation.Target.Document).ToArray();
+        readonly IGrouping<DocumentId, MigrateComplianceMarkerSpelling>[] _complianceMigrations = operations.OfType<MigrateComplianceMarkerSpelling>().GroupBy(operation => operation.Target.Document).ToArray();
+
+        internal void Apply(AuthoringEdits proposal, WorkspaceAuthoringFormatting formatting, ImmutableArray<Diagnostic>.Builder diagnostics)
+        {
+            ApplyOptionality(proposal, formatting, diagnostics);
+            ApplyCompliance(proposal, formatting, diagnostics);
+            ApplyDuplicateCompliance(proposal, formatting, diagnostics);
+            ApplyRedundantSpellings(proposal, formatting, diagnostics);
+        }
+
+        void ApplyOptionality(AuthoringEdits proposal, WorkspaceAuthoringFormatting formatting, ImmutableArray<Diagnostic>.Builder diagnostics)
+        {
+            var (index, edits, candidates) = proposal;
+            foreach (var spellings in _spellingMigrations)
+            {
+                if (edits.Touched.Contains(spellings.Key) || proposal.Targeted.Contains(spellings.Key) || !candidates.TryGetValue(spellings.Key, out var document))
+                {
+                    throw new InvalidWorkspaceAuthoring("A spelling migration requires an existing document not targeted by another edit.");
+                }
+
+                candidates[spellings.Key] = WorkspaceOptionalityRepairs.Print(index, document, [.. spellings], formatting, diagnostics);
+            }
+        }
+
+        void ApplyCompliance(AuthoringEdits proposal, WorkspaceAuthoringFormatting formatting, ImmutableArray<Diagnostic>.Builder diagnostics)
+        {
+            var (index, edits, candidates) = proposal;
+            foreach (var spellings in _complianceMigrations)
+            {
+                if (edits.Touched.Contains(spellings.Key) || proposal.Targeted.Contains(spellings.Key) || _spellingMigrations.Any(group => group.Key == spellings.Key) || !candidates.TryGetValue(spellings.Key, out var document))
+                {
+                    throw new InvalidWorkspaceAuthoring("A compliance migration requires an existing document not targeted by another edit.");
+                }
+
+                candidates[spellings.Key] = WorkspaceComplianceRepairs.Print(index, document, [.. spellings], formatting, diagnostics);
+            }
+        }
+
+        void ApplyDuplicateCompliance(AuthoringEdits proposal, WorkspaceAuthoringFormatting formatting, ImmutableArray<Diagnostic>.Builder diagnostics)
+        {
+            var (index, edits, candidates) = proposal;
+            foreach (var removals in _duplicateComplianceRemovals)
+            {
+                if (edits.Touched.Contains(removals.Key) || proposal.Targeted.Contains(removals.Key) || _spellingMigrations.Any(group => group.Key == removals.Key) ||
+                    _complianceMigrations.Any(group => group.Key == removals.Key) || !candidates.TryGetValue(removals.Key, out var document))
+                {
+                    throw new InvalidWorkspaceAuthoring("A duplicate compliance repair requires an existing document not targeted by another edit.");
+                }
+
+                candidates[removals.Key] = WorkspaceDuplicateComplianceRepairs.Print(index, document, [.. removals], formatting, diagnostics);
+            }
+        }
+
+        void ApplyRedundantSpellings(AuthoringEdits proposal, WorkspaceAuthoringFormatting formatting, ImmutableArray<Diagnostic>.Builder diagnostics)
+        {
+            var (index, edits, candidates) = proposal;
+            foreach (var spellings in _redundantSpellings)
+            {
+                if (edits.Touched.Contains(spellings.Key) || proposal.Targeted.Contains(spellings.Key) || _spellingMigrations.Any(group => group.Key == spellings.Key) ||
+                    _complianceMigrations.Any(group => group.Key == spellings.Key) || _duplicateComplianceRemovals.Any(group => group.Key == spellings.Key) ||
+                    !candidates.TryGetValue(spellings.Key, out var document))
+                {
+                    throw new InvalidWorkspaceAuthoring("A redundant spelling repair requires an existing document not targeted by another edit.");
+                }
+
+                candidates[spellings.Key] = WorkspaceRedundantSpellingRepairs.Print(index, document, [.. spellings], formatting, diagnostics);
+            }
+        }
+    }
 }
