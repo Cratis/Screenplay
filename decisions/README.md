@@ -118,6 +118,9 @@
 | [0123](0123-store-backed-sequences-through-a-chronicle-allocator.md) | Store-backed sequences through a Chronicle allocator (design only, no gapless guarantee) | proposed | none | — | proposed by L73 for woksin's review (Q-168) |
 | [0124](0124-state-machines-and-workflows-esm-v36.md) | Admit state machines and workflows (ESM v36) | accepted | implemented | 2026-11-01 | Einar Ingebrigtsen (requested in #1118 and #1119) |
 | [0125](0125-explicit-synthetic-caller-identity-fixtures.md) | Supply a specification's audit identity through an explicit `given identity` fixture, separate from the caller | proposed | none | — | proposed by L58 for woksin's review |
+| [0126](0126-durable-per-item-reaction-fan-out.md) | Fan a reaction out over a collection with durable per-item completion (at-least-once) | proposed | none | — | direction by woksin on 2026-10-30; detailed contract proposed |
+| [0127](0127-storylines-across-slices-as-their-own-construct.md) | Storylines: an ordered scenario across slices as its own top-level construct | proposed | none | — | Direction by woksin on 2026-10-30; detailed contract proposed |
+| [0128](0128-caller-aware-screens-are-report-only-first.md) | Caller-aware screens: report element availability per persona, never enforce or render it | proposed | none | — | Direction by woksin on 2026-10-30; detailed contract proposed |
 | [0129](0129-opt-in-explicit-event-generations-in-projections.md) | Projections and read models may opt in to explicit per-reference event generations; bare names keep their meaning | accepted | none | 2026-10-29 | woksin (ruling on #642) |
 | [0130](0130-value-predicates-alongside-capture-change-guards.md) | Capture `when` guards gain value predicates alongside the existing change guards; backticks are deprecated only after a verified repair | accepted | none | 2026-10-29 | woksin (ruling on #955) |
 | [0131](0131-selection-bound-panes-use-native-named-selection-sources.md) | Selection-bound panes use native named selection sources | accepted | none | 2026-10-30 | woksin (ruling and refinement on #684) |
@@ -177,3 +180,5 @@
 | [0187](0187-query-calendars.md) | Query calendars (ESM v72) | accepted | none | 2026-12-11 | Cratis/Screenplay#1235 |
 | [0188](0188-host-independent-iana-zone-registry.md) | A host-independent IANA time zone registry | accepted | none | 2026-12-11 | Cratis/Screenplay#1127 |
 | [0189](0189-interval-overlap-constraints.md) | Interval overlap constraints (ESM v73) | accepted | none | 2026-12-11 | Cratis/Screenplay#1226 |
+| [0190](0190-host-language-fragments-warn-then-error.md) | Host-language operators and calls outside admitted contexts warn now and become errors in the next language version | accepted | none | 2026-10-30 | woksin (Q-168, delegated through L0) |
+| [0191](0191-event-generation-upgrade-steps.md) | Upgrade an event one generation at a time with rename, default and drop steps | proposed | none | — | direction by woksin on 2026-10-30; detailed contract proposed |

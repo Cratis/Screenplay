@@ -6621,6 +6621,8 @@
       "diagnostics": [
         "PLAY1192@6"
       ]
-    }
+    },
+        { "name": "Host-language operator in a capture append mapping", "source": ["module M","  feature F","    slice Translate Import","      capture C","        append Added","          total = Price && Qty"], "diagnostics": ["PLAY1213@6"], "messages": ["Host-language '&&' is not Screenplay - use 'and'"] },
+        { "name": "Host-language call in a capture append mapping", "source": ["module M","  feature F","    slice Translate Import","      capture C","        append Added","          total = Math.Round(Price)"], "diagnostics": ["PLAY1213@6"], "messages": ["Host-language call 'Math.Round(' is not Screenplay - move it into an inline code block or a 'rule'"] }
     ]
 }
