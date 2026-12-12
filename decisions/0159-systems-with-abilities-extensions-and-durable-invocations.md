@@ -440,6 +440,7 @@ slice first. Work that should happen after the command commits belongs in a reac
   body. It is a new attachment role, `WorkflowCompute`, with capability `pure`: the host refuses I/O in it,
   replays it freely, and the reference evaluator runs it through the body-execution provider when one is supplied
   (Unsupported otherwise).
+  *Published by #1440:* the body contract is context and result version 1 (`SemanticComputeContext`, `SemanticComputeBodyResult`), the provider method is the default interface method `ISemanticBodyExecutionProvider.ComputeAsync` (Unsupported by default), and the typed-context sidecar describes the role at contract revision 6, written only when a `WorkflowCompute` descriptor exists. A specification `outcome` for a compute node must agree with the outlet the body chooses.
 
   ````screenplay
   compute Risk

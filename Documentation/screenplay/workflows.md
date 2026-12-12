@@ -78,7 +78,19 @@ action BookPickup invokes Carrier.BookPickup attempts 3
   failed -> Done
 ```
 
-A `compute <Name>` node, with its `returns` fields and a C# body, and an approval answered through an ability (`approval <Name> by <Policy> via <System>.<Ability> expires after 2 days`) parse and validate. They are not executable yet; binding reports `PLAY0268` naming #1252. A node may only read the result of a node that always ran before it (`PLAY1009`).
+A `compute <Name>` node runs a pure body over the subject, the trigger values and earlier node results, declares its `returns` fields and either one `next` outlet or two or more author-named outlets that the body chooses between. Its ESM requirement is the `WorkflowCompute` role at context and result version 1 with the `pure` capability. An approval answered through an ability (`approval <Name> by <Policy> via <System>.<Ability> expires after 2 days`) parses and validates but is not admitted yet; binding reports `PLAY0268` naming #1252. A node may only read the result of a node that always ran before it (`PLAY1009`).
+
+### The compute body contract
+
+A host runs a compute body through `ISemanticBodyExecutionProvider.ComputeAsync`, a default interface method that answers Unsupported, so existing providers keep compiling and behaving as before. The body is pure: the host refuses I/O in it and may replay it.
+
+| | Contract (version 1) |
+| --- | --- |
+| Context | `SemanticComputeContext`: `Workflow`, `Node`, `Subject` (the subject read model row, or null when no instance exists), `Key`, `Trigger` (the triggering event payload, or null when the trigger carries none), `Earlier` (the returned values of nodes that already ran, by node name), `Tenant` and `Occurred`. There is no read access. |
+| Result | `SemanticComputeBodyResult.Computed(outlet, returned)`: the chosen outlet and one value per declared `returns` field. The outlet may be omitted only when the node has the single outlet `next`. A missing, undeclared or duplicated field, an undeclared outlet, a fault or a timeout makes the result Unsupported. |
+| Typed context | The sidecar descriptor for the `WorkflowCompute` role, written at typed-context contract revision 6 only when such a descriptor exists, lists the context members, the declared outlets and the `returns` fields with their types. Other sidecars keep their bytes. |
+
+The reference evaluator runs a body when the host supplies a provider and a resolved, content-verified attachment: `SemanticLifecycleRunner.RunAll(model, evaluator, cancellationToken)`, which the MCP specification run uses. With a provider, the node takes the outlet its body chooses, and an `outcome <Node> <outlet>` the specification states for it must agree with the body or the specification fails. A body the provider cannot run fails the specification with the provider's diagnostic. Without a provider, the specification's `outcome`, or the single `next` outlet, decides as before.
 
 ## Specifications
 

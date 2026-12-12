@@ -57,14 +57,15 @@ public static class SemanticTypedContextSerializer
         var written = descriptors.Select(descriptor => WithResult(descriptor, Descriptor(descriptor)));
         var usesProvided = members.Any(member => member.Source.Kind == SemanticContextSourceKinds.Provided);
         var hasStateEntry = descriptors.Any(descriptor => descriptor.Role == SemanticImplementationRole.StateEntryBody);
+        var hasCompute = descriptors.Any(descriptor => descriptor.Role == SemanticImplementationRole.WorkflowCompute);
         object contract;
-        if (hasStateEntry || usesProvided || contextMembers.Length > 0)
+        if (hasStateEntry || hasCompute || usesProvided || contextMembers.Length > 0)
         {
             contract = new
             {
-                contractRevision = RegistryRevision(hasStateEntry, usesProvided),
+                contractRevision = RegistryRevision(hasStateEntry, hasCompute, usesProvided),
                 typeKinds = _typeKinds,
-                sourceKinds = RegistrySourceKinds(contextMembers.Length > 0, usesProvided, hasStateEntry),
+                sourceKinds = RegistrySourceKinds(contextMembers.Length > 0, usesProvided, hasStateEntry, hasCompute),
                 runtimeTokens,
                 contextMembers,
                 descriptors = written
@@ -85,19 +86,21 @@ public static class SemanticTypedContextSerializer
         return JsonSerializer.SerializeToUtf8Bytes(contract, contract.GetType(), _options);
     }
 
-    static uint RegistryRevision(bool hasStateEntry, bool usesProvided) => (hasStateEntry, usesProvided) switch
+    static uint RegistryRevision(bool hasStateEntry, bool hasCompute, bool usesProvided) => (hasStateEntry, hasCompute, usesProvided) switch
     {
-        (true, _) => SemanticTypedContextDescriptor.StateEntryContractRevision,
-        (_, true) => SemanticTypedContextDescriptor.ProvidedContractRevision,
+        (_, true, _) => SemanticTypedContextDescriptor.WorkflowComputeContractRevision,
+        (true, _, _) => SemanticTypedContextDescriptor.StateEntryContractRevision,
+        (_, _, true) => SemanticTypedContextDescriptor.ProvidedContractRevision,
         _ => SemanticTypedContextDescriptor.ContextMembersContractRevision
     };
 
-    static string[] RegistrySourceKinds(bool usesApplicationContext, bool usesProvided, bool hasStateEntry) =>
+    static string[] RegistrySourceKinds(bool usesApplicationContext, bool usesProvided, bool hasStateEntry, bool hasCompute) =>
     [
         .. _sourceKinds,
         .. usesApplicationContext ? [SemanticContextSourceKinds.ApplicationContext] : Array.Empty<string>(),
         .. usesProvided ? [SemanticContextSourceKinds.Provided] : Array.Empty<string>(),
-        .. hasStateEntry ? [SemanticContextSourceKinds.StateMachine, SemanticContextSourceKinds.MachineState, SemanticContextSourceKinds.EnteringFact] : Array.Empty<string>()
+        .. hasStateEntry ? [SemanticContextSourceKinds.StateMachine, SemanticContextSourceKinds.MachineState, SemanticContextSourceKinds.EnteringFact] : Array.Empty<string>(),
+        .. hasCompute ? [SemanticContextSourceKinds.Workflow, SemanticContextSourceKinds.WorkflowNode, SemanticContextSourceKinds.TriggerFact, SemanticContextSourceKinds.NodeResult] : Array.Empty<string>()
     ];
 
     static object Descriptor(SemanticTypedContextDescriptor descriptor) => new
@@ -141,11 +144,19 @@ public static class SemanticTypedContextSerializer
 
     static object WithResult(SemanticTypedContextDescriptor descriptor, object legacy)
     {
-        if (descriptor.Result is null) return legacy;
+        if (descriptor.Result is null && descriptor.Compute is null) return legacy;
         var node = (JsonObject)JsonSerializer.SerializeToNode(legacy, _options)!;
-        node["result"] = JsonSerializer.SerializeToNode(DescribeResult(descriptor.Result), _options);
+        if (descriptor.Result is not null) node["result"] = JsonSerializer.SerializeToNode(DescribeResult(descriptor.Result), _options);
+        if (descriptor.Compute is not null) node["compute"] = JsonSerializer.SerializeToNode(DescribeCompute(descriptor.Compute), _options);
         return node;
     }
+
+    static object DescribeCompute(SemanticComputeResultDescriptor compute) => new
+    {
+        compute.ResultVersion,
+        outlets = compute.Outlets,
+        returns = compute.Returns.Select(value => new { value.Name, type = ContextType(value.Type) })
+    };
 
     static object DescribeResult(SemanticHandlerResultDescriptor result) => new
     {

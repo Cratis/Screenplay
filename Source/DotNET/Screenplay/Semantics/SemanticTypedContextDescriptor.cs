@@ -45,6 +45,18 @@ public static class SemanticContextSourceKinds
 
     /// <summary>The event payload of the fact that enters the state.</summary>
     public const string EnteringFact = "entering-fact";
+
+    /// <summary>The workflow a compute body belongs to (contract revision 6).</summary>
+    public const string Workflow = "workflow";
+
+    /// <summary>The compute node a body belongs to (contract revision 6).</summary>
+    public const string WorkflowNode = "workflow-node";
+
+    /// <summary>The event that triggers the workflow run (contract revision 6).</summary>
+    public const string TriggerFact = "trigger-fact";
+
+    /// <summary>A value another workflow node returned (contract revision 6).</summary>
+    public const string NodeResult = "node-result";
 }
 
 /// <summary>Portable tokens for non-model values supplied by the runtime.</summary>
@@ -129,8 +141,14 @@ public sealed record SemanticTypedContextDescriptor(
     /// <summary>Gets the revision written when a <c>StateEntryBody</c> descriptor is present (decision 0191).</summary>
     public const uint StateEntryContractRevision = 5;
 
+    /// <summary>Gets the revision written when a <c>WorkflowCompute</c> descriptor is present (decision 0159, section 6).</summary>
+    public const uint WorkflowComputeContractRevision = 6;
+
     /// <summary>Gets the result-v2 handler contract; null for other contexts.</summary>
     public SemanticHandlerResultDescriptor? Result { get; init; }
+
+    /// <summary>Gets the compute-body result contract; null for other contexts.</summary>
+    public SemanticComputeResultDescriptor? Compute { get; init; }
 
     /// <summary>Revision of the ESM produced in the same compilation; null for failed compilations such as unbound handlers.</summary>
     public SemanticRevision? ModelRevision { get; internal init; }
@@ -152,3 +170,14 @@ public sealed record SemanticTypedContextDescriptor(
 /// <param name="Primitive"></param>
 /// <param name="Properties"></param>
 public sealed record SemanticContextTypeDefinition(SemanticId Id, string Name, SemanticTypeReferenceKind Kind, SemanticPrimitiveType Primitive, ImmutableArray<SemanticContextProperty> Properties);
+
+/// <summary>One value a compute node declares with <c>returns</c>.</summary>
+/// <param name="Name">The declared field name.</param>
+/// <param name="Type">The field type.</param>
+public sealed record SemanticComputeReturn(string Name, SemanticContextType Type);
+
+/// <summary>The result contract of a workflow compute body: the outlets it may choose and the values it must return.</summary>
+/// <param name="ResultVersion">The result contract version.</param>
+/// <param name="Outlets">The declared outlets; a single <c>next</c> may be omitted by the body.</param>
+/// <param name="Returns">The declared returned fields, all required.</param>
+public sealed record SemanticComputeResultDescriptor(uint ResultVersion, ImmutableArray<string> Outlets, ImmutableArray<SemanticComputeReturn> Returns);

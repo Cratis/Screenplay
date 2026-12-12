@@ -48,14 +48,27 @@ public static class SemanticLifecycleRunner
     /// </summary>
     /// <param name="model">The validated executable semantic model.</param>
     /// <returns>One result per specification.</returns>
-    public static ImmutableArray<SemanticLifecycleSpecificationResult> RunAll(ExecutableSemanticModel model)
+    public static ImmutableArray<SemanticLifecycleSpecificationResult> RunAll(ExecutableSemanticModel model) => RunAll(model, null, CancellationToken.None);
+
+    /// <summary>
+    /// Runs every state machine and workflow specification of a model, running workflow compute bodies through the evaluator's body-execution provider when it has one.
+    /// </summary>
+    /// <param name="model">The validated executable semantic model.</param>
+    /// <param name="evaluator">The evaluator that holds the provider and resolved bodies, or null to run without bodies.</param>
+    /// <param name="cancellationToken">The run cancellation.</param>
+    /// <returns>One result per specification.</returns>
+    /// <remarks>
+    /// With a provider, a compute node takes the outlet its body chooses; an <c>outcome</c> the specification states for the node must agree with it.
+    /// A body the provider cannot run makes the specification unsupported-as-failure with the diagnostic. Without a provider the specification's <c>outcome</c>, or the single <c>next</c> outlet, is used.
+    /// </remarks>
+    public static ImmutableArray<SemanticLifecycleSpecificationResult> RunAll(ExecutableSemanticModel model, ISemanticEvaluator? evaluator, CancellationToken cancellationToken)
     {
         var results = ImmutableArray.CreateBuilder<SemanticLifecycleSpecificationResult>();
         var application = model.Application;
         if (application.StateMachines.All(machine => machine.Specifications.IsDefaultOrEmpty) && application.Workflows.All(workflow => workflow.Specifications.IsDefaultOrEmpty)) return [];
         var compilation = SemanticExecutionPlan.CompileForSpecifications(model);
         AppendStateMachineResults(application, compilation, results);
-        AppendWorkflowResults(application, compilation, results);
+        AppendWorkflowResults(application, compilation, SemanticComputeBodyExecution.For(evaluator), results, cancellationToken);
         return results.ToImmutable();
     }
 
@@ -86,7 +99,7 @@ public static class SemanticLifecycleRunner
         }
     }
 
-    static void AppendWorkflowResults(SemanticApplication application, SemanticExecutionPlanCompilation compilation, ImmutableArray<SemanticLifecycleSpecificationResult>.Builder results)
+    static void AppendWorkflowResults(SemanticApplication application, SemanticExecutionPlanCompilation compilation, SemanticComputeBodyExecution computes, ImmutableArray<SemanticLifecycleSpecificationResult>.Builder results, CancellationToken cancellationToken)
     {
         foreach (var workflow in application.Workflows)
         {
@@ -94,7 +107,7 @@ public static class SemanticLifecycleRunner
             {
                 results.Add(compilation.Plan is null
                     ? new(workflow.Name, specification.Name, ["The model cannot be planned for execution."])
-                    : new(workflow.Name, specification.Name, RunWorkflow(compilation.Plan, workflow, specification)));
+                    : new(workflow.Name, specification.Name, RunWorkflow(compilation.Plan, workflow, specification, computes, cancellationToken)));
             }
         }
     }
@@ -164,7 +177,7 @@ public static class SemanticLifecycleRunner
         };
     }
 
-    static ImmutableArray<string> RunWorkflow(SemanticExecutionPlan plan, SemanticWorkflow workflow, SemanticLifecycleSpecification specification)
+    static ImmutableArray<string> RunWorkflow(SemanticExecutionPlan plan, SemanticWorkflow workflow, SemanticLifecycleSpecification specification, SemanticComputeBodyExecution computes, CancellationToken cancellationToken)
     {
         var failures = ImmutableArray.CreateBuilder<string>();
         var facts = Facts(plan, specification, out var rejection);
@@ -172,10 +185,12 @@ public static class SemanticLifecycleRunner
         var key = specification.WhenAppended is not null ? facts[^1].Destination : specification.WhenStarted ?? SemanticValue.Null;
         var trigger = FindTrigger(plan, workflow, specification, facts);
         var (values, problem) = ModelValues(plan, workflow.Subject, facts, key);
-        var run = new Run(workflow, specification, values);
+        var triggerValues = trigger?.TriggerKind == SemanticWorkflowTriggerKind.Event && !facts.IsEmpty ? new SemanticCompositeValue(facts[^1].Values) : null;
+        var run = new Run(workflow, specification, values) { Computes = computes, CancellationToken = cancellationToken, Key = facts.IsEmpty ? null : key, TriggerValues = triggerValues };
         if (problem is not null) failures.Add(problem);
         if (trigger is not null) run.Walk(trigger.Name);
         else run.Started = false;
+        failures.AddRange(run.Problems);
         foreach (var expectation in specification.Then)
         {
             var failure = WorkflowExpectationFailure(run, expectation);
@@ -277,10 +292,21 @@ public static class SemanticLifecycleRunner
         readonly Dictionary<string, SemanticWorkflowNode> _nodes = workflow.Nodes.ToDictionary(node => node.Name, StringComparer.Ordinal);
         readonly Dictionary<string, int> _arrivals = new(StringComparer.Ordinal);
         readonly List<string> _pendingJoins = [];
+        readonly Dictionary<string, ImmutableArray<SemanticAbilityFieldValue>> _earlier = new(StringComparer.Ordinal);
         readonly HashSet<string> _completedJoins = new(StringComparer.Ordinal);
         int _iterations = 1;
 
         public List<SemanticId> Sent { get; } = [];
+
+        public SemanticComputeBodyExecution Computes { get; init; } = SemanticComputeBodyExecution.None;
+
+        public CancellationToken CancellationToken { get; init; }
+
+        public SemanticValue? Key { get; init; }
+
+        public SemanticCompositeValue? TriggerValues { get; init; }
+
+        public List<string> Problems { get; } = [];
 
         public List<(SemanticId System, string Ability)> Invoked { get; } = [];
 
@@ -345,7 +371,7 @@ public static class SemanticLifecycleRunner
                 case SemanticWorkflowNodeKind.Action:
                     return (Act(node), null);
                 case SemanticWorkflowNodeKind.Compute:
-                    return ResolveOutcome(node);
+                    return ResolveCompute(node);
                 case SemanticWorkflowNodeKind.Wait when node.Duration is not null:
                     return ("resumed", null);
                 case SemanticWorkflowNodeKind.Wait or SemanticWorkflowNodeKind.Approval:
@@ -358,6 +384,33 @@ public static class SemanticLifecycleRunner
 
         string? ComputeDefault(SemanticWorkflowNode node) =>
             workflow.Edges.Any(edge => edge.From == node.Name && edge.Outlet == "next") ? "next" : null;
+
+        (string? Outlet, bool? BranchResult) ResolveCompute(SemanticWorkflowNode node)
+        {
+            if (!Computes.HasProvider) return ResolveOutcome(node);
+            var context = new SemanticComputeContext(
+                workflow.Name,
+                node.Name,
+                subject is null ? null : new SemanticCompositeValue([.. subject.Select(entry => new SemanticPropertyValue(entry.Key, entry.Value))]),
+                Key,
+                TriggerValues,
+                _earlier.ToImmutableDictionary(StringComparer.Ordinal),
+                null,
+                null);
+            var result = Computes.Compute(workflow, node, context, CancellationToken);
+            if (result.Diagnostic is not null)
+            {
+                Problems.Add($"The compute body of '{node.Name}' cannot run: {result.Diagnostic}");
+                End = RunEnd.Failed;
+                Node = node.Name;
+                return (null, false);
+            }
+
+            _earlier[node.Name] = result.Returned;
+            var stated = specification.Outcomes.FirstOrDefault(outcome => outcome.Node == node.Name)?.Outlet;
+            if (stated is not null && stated != result.Outlet) Problems.Add($"The specification expects '{node.Name}' to take '{stated}', but its body took '{result.Outlet}'.");
+            return (result.Outlet, null);
+        }
 
         (string? Outlet, bool? BranchResult) ResolveOutcome(SemanticWorkflowNode node)
         {
