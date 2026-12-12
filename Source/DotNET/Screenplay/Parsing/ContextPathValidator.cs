@@ -10,6 +10,7 @@ namespace Cratis.Screenplay.Parsing;
 /// Withdraws the parser's unknown <c>$context.&lt;root&gt;</c> warning for a root that a <c>provide</c> in scope names, once the whole
 /// application is assembled and every level's provided values are known.
 /// </summary>
+/// <param name="context"></param>
 internal sealed class ContextPathValidator(ParserContext context) : ScreenplaySyntaxWalker
 {
     readonly Stack<IReadOnlySet<string>> _scopes = new();

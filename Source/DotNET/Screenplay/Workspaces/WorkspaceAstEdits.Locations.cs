@@ -30,6 +30,8 @@ internal sealed partial class WorkspaceAstEdits
     /// Unchanged JSON objects retain their own locations in the map. For a replaced subtree, match equal
     /// siblings first, then same-kind named siblings, and only use indexes when collection lengths agree.
     /// </summary>
+    /// <param name="original"></param>
+    /// <param name="replacement"></param>
     void CarrySourceLocations(JsonNode original, JsonNode replacement)
     {
         if (_sourceLocations.TryGetValue(original, out var location))
@@ -103,6 +105,9 @@ internal sealed partial class WorkspaceAstEdits
     /// <summary>
     /// Carries rule-occurrence lineage (pending proof) only. Never touches printer metadata.
     /// </summary>
+    /// <param name="original"></param>
+    /// <param name="replacement"></param>
+    /// <param name="ruleLineage"></param>
     void CarryRuleLineage(JsonNode original, JsonNode replacement, bool ruleLineage)
     {
         CarryNodeMetadata(original, replacement, ruleLineage);
@@ -160,6 +165,8 @@ internal sealed partial class WorkspaceAstEdits
     /// unchanged, so each descendant corresponds to the descendant at the same path; this is not ambiguous
     /// replacement matching, which cannot tell structurally identical siblings apart.
     /// </summary>
+    /// <param name="original"></param>
+    /// <param name="moved"></param>
     void CarryExactCorrespondence(JsonNode original, JsonNode moved)
     {
         CarryNodeMetadata(original, moved, ruleLineage: true);

@@ -13,6 +13,8 @@ namespace Cratis.Screenplay.Parsing;
 internal static class ProjectionTargetValidator
 {
     /// <summary>Validates targets whose declared shapes are known.</summary>
+    /// <param name="declarations"></param>
+    /// <param name="context"></param>
     public static void Validate(ConsistencyDeclarations declarations, ParserContext context)
     {
         foreach (var (slice, scope) in declarations.Slices)

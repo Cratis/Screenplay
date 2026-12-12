@@ -41,5 +41,5 @@ public class when_compiling_a_complete_design_system : given.a_compiler
     [Fact] void should_print_canonically_and_compile_the_print_without_diagnostics() => _reprinted.Diagnostics.ShouldBeEmpty();
     [Fact] void should_print_the_same_text_on_the_second_pass() => new ScreenplayPrinter().Print(_reprinted.Value!).ShouldEqual(_printed);
     [Fact] void should_round_trip_through_syntax_json_losslessly() => SyntaxJson.StructurallyEqual(_result.Value!, _deserialized).ShouldBeTrue();
-    [Fact] void should_not_serialize_what_an_older_theme_never_had() => SyntaxJson.Serialize(new ThemeSyntax("Old", ["core"], SourceLocation.Start)).GetRawText().ShouldEqual("{\"kind\":\"ThemeSyntax\",\"compatibleWith\":[\"core\"],\"name\":\"Old\"}");
+    [Fact] void should_not_serialize_what_an_older_theme_never_had() => SyntaxJson.Serialize(new ThemeSyntax("Old", ["core"], SourceLocation.Start)).GetRawText().ShouldEqual(/*lang=json,strict*/ "{\"kind\":\"ThemeSyntax\",\"compatibleWith\":[\"core\"],\"name\":\"Old\"}");
 }

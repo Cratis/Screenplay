@@ -16,6 +16,7 @@ public sealed record WorkspaceEventMutability(string Basis, string? ReleaseBasel
     /// <param name="eventId">The event contract identity.</param>
     /// <param name="revision">The selected revision.</param>
     /// <returns>The mutability evidence; unreadable baselines cannot classify revisions.</returns>
+    /// <exception cref="InvalidWorkspaceAuthoring"></exception>
     public static WorkspaceEventMutability For(ReleaseBaselineRead? baseline, EventContractId? eventId, uint revision)
     {
         if (baseline is null || baseline.Status == "absent") return new("noBaseline", null, null);

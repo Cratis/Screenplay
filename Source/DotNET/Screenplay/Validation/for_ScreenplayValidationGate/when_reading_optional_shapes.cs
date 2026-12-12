@@ -12,7 +12,7 @@ public class when_reading_optional_shapes : given.a_gate_file
 
     void Because()
     {
-        var shapes = new[] { "{}", "{\"validation\":{}}", "{\"$schema\":\"\"}", "{\"validation\":{\"checks\":[]}}", "{\"validation\":{\"warningsAsErrors\":true,\"openQuestions\":\"fail\"}}" }
+        var shapes = new[] { "{}", /*lang=json,strict*/ "{\"validation\":{}}", /*lang=json,strict*/ "{\"$schema\":\"\"}", /*lang=json,strict*/ "{\"validation\":{\"checks\":[]}}", /*lang=json,strict*/ "{\"validation\":{\"warningsAsErrors\":true,\"openQuestions\":\"fail\"}}" }
             .Concat(CompletenessChecks.AcceptedNames.Select(name => JsonSerializer.Serialize(new { validation = new { checks = new[] { name } } })));
         _results = [.. shapes.Select(shape =>
         {

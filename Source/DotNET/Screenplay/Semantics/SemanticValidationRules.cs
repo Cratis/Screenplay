@@ -51,6 +51,7 @@ public static partial class SemanticValidationRules
     /// <param name="rule">The contract-validated rule.</param>
     /// <param name="value">The contract-validated value.</param>
     /// <returns><c>true</c> when the value satisfies the rule.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     internal static bool Satisfies(SemanticValidationRule rule, SemanticValue value) => rule.Kind switch
     {
         SemanticValidationRuleKind.NotEmpty => !SemanticEvaluator.IsEmpty(value),

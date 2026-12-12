@@ -181,6 +181,7 @@ public sealed class SemanticCompilation
     /// <summary>
     /// Copies every realization sidecar onto a new compilation, replacing only the ones given.
     /// </summary>
+    /// <param name="other"></param>
     internal SemanticCompilation WithSidecarsOf(SemanticCompilation other)
     {
         var copy = Copy(other.SpecificationOrigins, other.Environment, other.PassiveReadModels, other.Sinks, other.ReadModelSinks, other.GraphSinks, other.SystemConfigurations, other.Secrets);

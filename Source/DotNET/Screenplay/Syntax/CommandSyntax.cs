@@ -170,6 +170,7 @@ public enum ComparisonOperator
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
 /// <param name="Concurrency">The optional <see cref="ConcurrencySyntax"/> scoping the concurrency check for the command's appends.</param>
 /// <param name="Description">The optional human readable description of the command.</param>
+/// <param name="Reads"></param>
 public record CommandSyntax(
     string Name,
     IEnumerable<PropertySyntax> Properties,
@@ -323,6 +324,7 @@ public abstract record ValidateSyntax(SourceLocation Location) : SyntaxNode(Loca
 /// </summary>
 /// <param name="Rules">The <see cref="ValidationRuleSyntax">rules</see> in the block.</param>
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
+/// <param name="Requirements"></param>
 public record DeclarativeValidateSyntax(
     IEnumerable<ValidationRuleSyntax> Rules,
     SourceLocation Location,
@@ -404,6 +406,7 @@ public record ValidationRuleSyntax(
 /// <param name="Mappings">The <see cref="PropertyMappingSyntax">property mappings</see> for the produced event.</param>
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
 /// <param name="Tags">The <see cref="TagSyntax">tags</see> applied to the produced event.</param>
+/// <param name="For"></param>
 public record ProducesSyntax(
     string Event,
     ConditionSyntax? When,

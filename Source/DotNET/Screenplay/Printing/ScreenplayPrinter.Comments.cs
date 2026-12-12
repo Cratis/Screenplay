@@ -206,6 +206,8 @@ public sealed partial class ScreenplayPrinter
     /// directive's value lives in the owner's property of the same name (<c>file</c> in <c>File</c>,
     /// <c>by</c> in <c>By</c>, <c>handler</c> in <c>Handler</c>).
     /// </summary>
+    /// <param name="owner"></param>
+    /// <param name="line"></param>
     static SyntaxNode? RetainedDirectiveNode(SyntaxNode owner, int line)
     {
         foreach (var (key, location) in owner.DirectiveLocations)

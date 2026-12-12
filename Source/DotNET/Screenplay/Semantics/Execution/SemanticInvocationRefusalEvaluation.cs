@@ -8,6 +8,9 @@ namespace Cratis.Screenplay.Semantics.Execution;
 /// <summary>
 /// Classifies protected command refusals under decision 0030 and Arc 22.88.0's first-match contract.
 /// </summary>
+/// <param name="Reason"></param>
+/// <param name="Constraints"></param>
+/// <param name="Message"></param>
 internal sealed record SemanticInvocationRefusalEvaluation(string Reason, ImmutableArray<SemanticConstraintFailure> Constraints, string Message)
 {
     internal static SemanticInvocationRefusalEvaluation? Classify(SemanticExecutionResult result)

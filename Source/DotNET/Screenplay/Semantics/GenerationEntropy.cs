@@ -49,6 +49,7 @@ public static class GenerationEntropy
     /// </summary>
     /// <param name="supportCount">The number of distinct admissible values, not repeat decompositions.</param>
     /// <returns>The base-two logarithm, for display and collision estimates only.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static double SupportBits(BigInteger supportCount)
     {
         if (supportCount <= BigInteger.Zero) throw new InvalidSemanticContract("Entropy requires positive generation support.");
@@ -62,6 +63,7 @@ public static class GenerationEntropy
     /// <param name="supportCount">The number of distinct admissible values.</param>
     /// <param name="bits">The non-negative bit threshold.</param>
     /// <returns>Whether the support has at least two to the specified power values.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static bool HasAtLeastBits(BigInteger supportCount, int bits)
     {
         if (supportCount <= BigInteger.Zero || bits < 0) throw new InvalidSemanticContract("Entropy thresholds require positive support and non-negative bits.");

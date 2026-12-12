@@ -60,6 +60,7 @@ sealed class UiModelIndex
     /// </summary>
     /// <param name="slice">The dotted path of the screen's slice.</param>
     /// <param name="name">The command name.</param>
+    /// <param name="nearest"></param>
     /// <returns>The declaring slice path and the command, or null when no slice declares it.</returns>
     internal (string Slice, CommandSyntax Command)? Command(string slice, string name, bool nearest = false) =>
         Find(slice, candidate => candidate.Commands.FirstOrDefault(command => command.Name == name), nearest);
@@ -69,6 +70,7 @@ sealed class UiModelIndex
     /// </summary>
     /// <param name="slice">The dotted path of the screen's slice.</param>
     /// <param name="name">The query name.</param>
+    /// <param name="nearest"></param>
     /// <returns>The declaring slice path and the query, or null when no slice declares it.</returns>
     internal (string Slice, QuerySyntax Query)? Query(string slice, string name, bool nearest = false) =>
         Find(slice, candidate => candidate.Queries.FirstOrDefault(query => query.Name == name), nearest);

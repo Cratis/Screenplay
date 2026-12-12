@@ -8,6 +8,13 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>
 /// Retains producer evidence, including unknown destinations and routes.
 /// </summary>
+/// <param name="Event"></param>
+/// <param name="Scope"></param>
+/// <param name="Kind"></param>
+/// <param name="Type"></param>
+/// <param name="Command"></param>
+/// <param name="Route"></param>
+/// <param name="RouteKnown"></param>
 internal sealed record AuthoringProducer(
     EventSyntax Event,
     DeclarationScope Scope,

@@ -81,6 +81,7 @@ public sealed record SemanticAffectedProjectionInstance
 public static class SemanticAffectedProjectionInstances
 {
     /// <summary>Returns one relationship for each effective event/block, including the wildcard of a root <c>all</c> subscription.</summary>
+    /// <param name="projection"></param>
     public static ImmutableArray<SemanticAffectedProjectionInstance> GetAffectedInstances(this SemanticProjection projection)
     {
         ArgumentNullException.ThrowIfNull(projection);
@@ -88,6 +89,8 @@ public static class SemanticAffectedProjectionInstances
     }
 
     /// <summary>Returns relationships with fallback child identities resolved against the read-model schema.</summary>
+    /// <param name="projection"></param>
+    /// <param name="application"></param>
     /// <exception cref="ArgumentException">The projection's read model is not present in <paramref name="application"/>.</exception>
     public static ImmutableArray<SemanticAffectedProjectionInstance> GetAffectedInstances(this SemanticProjection projection, SemanticApplication application)
     {

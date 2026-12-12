@@ -12,6 +12,11 @@ namespace Cratis.Screenplay.Semantics.Execution;
 /// <param name="original">The world the request started from.</param>
 /// <param name="tentative">The world the queries read.</param>
 /// <param name="caller">The caller, when one is supplied.</param>
+/// <param name="reducers"></param>
+/// <param name="policies"></param>
+/// <param name="tenant"></param>
+/// <param name="calendarContext"></param>
+/// <param name="cancellationToken"></param>
 sealed class SemanticQueryRun(
     SemanticExecutionPlan plan,
     SemanticWorld original,

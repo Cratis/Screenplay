@@ -7,7 +7,7 @@ namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_clock
 
 public class with_a_handler_that_reads_the_context_zone : given.a_clock_binder
 {
-    const string TimeZoneMember = """
+    const string TimeZoneMember = /*lang=json,strict*/ """
         {"name":"TimeZone","isNullable":false,"isDerived":false,"type":{"kind":"runtime","modelType":null,"shape":null,"runtimeToken":"TimeZone","properties":[]},"source":{"kind":"context-contract","semanticId":null,"path":"TimeZone","constantValue":null,"eventRevision":null}}
         """;
 

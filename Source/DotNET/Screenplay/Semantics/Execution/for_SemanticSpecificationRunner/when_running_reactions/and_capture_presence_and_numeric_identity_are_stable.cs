@@ -45,7 +45,7 @@ public class and_capture_presence_and_numeric_identity_are_stable : given.a_v6_s
     [Fact]
     void should_reject_duplicate_numeric_values_at_different_scales_before_and_after_round_trip()
     {
-        foreach (var (current, previous) in new[] { ("[{\"id\":1},{\"id\":1.0}]", "[]"), ("[]", "[{\"id\":0},{\"id\":-0.0}]") })
+        foreach (var (current, previous) in new[] { (/*lang=json,strict*/ "[{\"id\":1},{\"id\":1.0}]", "[]"), ("[]", /*lang=json,strict*/ "[{\"id\":0},{\"id\":-0.0}]") })
         {
             var plan = PresentPlan("", current, previous);
             var run = Run(plan, "PresentRecord");
@@ -59,7 +59,7 @@ public class and_capture_presence_and_numeric_identity_are_stable : given.a_v6_s
     [Fact]
     void should_keep_numeric_and_text_children_separate_while_reordering_scaled_values()
     {
-        var run = Present("", "[{\"id\":\"1\"},{\"id\":1.00}]", "[{\"id\":1},{\"id\":\"1\"}]");
+        var run = Present("", /*lang=json,strict*/ "[{\"id\":\"1\"},{\"id\":1.00}]", /*lang=json,strict*/ "[{\"id\":1},{\"id\":\"1\"}]");
         run.Passed.ShouldBeTrue();
         ((SemanticAccepted)run.Execution).Facts.Length.ShouldEqual(1);
     }

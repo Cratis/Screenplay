@@ -58,6 +58,7 @@ public static class ReleaseBaselineStore
     /// <param name="bytes">The bytes, or null for absence.</param>
     /// <param name="application">The expected application identity.</param>
     /// <returns>The outcome and independent canonical revision.</returns>
+    /// <exception cref="InvalidReleaseBaseline"></exception>
     public static ReleaseBaselineRead ReadBytes(byte[]? bytes, ApplicationIdentity application)
     {
         if (bytes is null) return new("absent", AbsentRevision, new(application.ToString(), []));
@@ -86,6 +87,7 @@ public static class ReleaseBaselineStore
     /// <summary>Writes stable header keys and one sorted entry per LF-terminated line.</summary>
     /// <param name="document">The baseline.</param>
     /// <returns>The canonical bytes.</returns>
+    /// <exception cref="InvalidReleaseBaseline"></exception>
     public static byte[] Serialize(ReleaseBaselineDocument document)
     {
         _ = ApplicationIdentity.Parse(document.ApplicationIdentity);

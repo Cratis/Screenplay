@@ -113,6 +113,7 @@ internal static partial class SpecificationParser
     /// <summary>
     /// Splits a step into whitespace separated words, keeping a quoted string whole.
     /// </summary>
+    /// <param name="text"></param>
     static List<GraphWord> ReadGraphWords(string text)
     {
         var words = new List<GraphWord>();

@@ -22,7 +22,7 @@ public class when_ordering_admission_refusals : Specification
         _unknownMajor = Catch.Exception(() => UnknownPreservingSemanticModelReader.Read(bytes, new(39, 0, uint.MaxValue)));
         root["languageVersion"] = $"40.{uint.MaxValue}";
         _mismatchedPair = Catch.Exception(() => UnknownPreservingSemanticModelReader.Read(given.documents.Seal(root), given.documents.Range()));
-        var duplicateEnvelope = """{"languageVersion":"1.0","languageVersion":"2.0","semanticVersion":"3.0"}"""u8.ToArray();
+        var duplicateEnvelope = /*lang=json,strict*/ """{"languageVersion":"1.0","languageVersion":"2.0","semanticVersion":"3.0"}"""u8.ToArray();
         _duplicateEnvelope = Catch.Exception(() => UnknownPreservingSemanticModelReader.Read(duplicateEnvelope, given.documents.Range()));
     }
 

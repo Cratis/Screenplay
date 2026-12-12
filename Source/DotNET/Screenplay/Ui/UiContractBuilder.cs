@@ -65,6 +65,7 @@ public static class UiContractBuilder
     /// <param name="contract">The contract.</param>
     /// <param name="scope">The scope as <c>Module[.Feature...][.Slice]</c>.</param>
     /// <returns>The contract with only the screens in scope.</returns>
+    /// <exception cref="InvalidSemanticModelScope"></exception>
     public static UiContract Select(UiContract contract, string scope)
     {
         ArgumentNullException.ThrowIfNull(contract);

@@ -15,6 +15,7 @@ public sealed partial class SemanticModelBinder
         static bool IsAbilityTarget(string? target) => target?.Contains('.', StringComparison.Ordinal) == true;
 
         /// <summary>Gets the node results (name to returned fields) a workflow's ability and compute nodes make readable.</summary>
+        /// <param name="workflow"></param>
         Dictionary<string, ImmutableArray<SemanticAbilityField>> WorkflowNodeResults(WorkflowSyntax workflow)
         {
             var results = new Dictionary<string, ImmutableArray<SemanticAbilityField>>(StringComparer.Ordinal);
@@ -129,6 +130,8 @@ public sealed partial class SemanticModelBinder
         }
 
         /// <summary>Reports an unadmitted node-result read in a decision condition.</summary>
+        /// <param name="node"></param>
+        /// <param name="workflow"></param>
         bool ReadsNodeResult(WorkflowNodeSyntax node, WorkflowSyntax workflow)
         {
             if (node.Condition is null) return false;
