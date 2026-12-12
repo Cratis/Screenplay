@@ -208,6 +208,15 @@ internal static class SemanticTypedContextCatalog
             throw new InvalidSemanticContract("StateEntryBody requires context/result version 1 and pure capability.");
         }
 
+        return StateEntryDescriptorsFor(application, requirement, events, readModels);
+    }
+
+    static IEnumerable<SemanticTypedContextDescriptor> StateEntryDescriptorsFor(
+        SemanticApplication application,
+        SemanticImplementationRequirement requirement,
+        SemanticEventContract[] events,
+        SemanticReadModel[] readModels)
+    {
         var useSites = from machine in application.StateMachines
                        from state in machine.States
                        where state.Entering.Any(entry => entry.Kind == SemanticStateEntryKind.RunBody && entry.RequirementId == requirement.RequirementId)
@@ -215,8 +224,7 @@ internal static class SemanticTypedContextCatalog
         foreach (var (machine, state) in useSites)
         {
             var row = readModels.Single(value => value.Id == machine.ReadModel);
-            var enteringEvents = machine.Transitions.Where(transition => transition.To == state.Name).Select(transition => transition.Event).Distinct();
-            foreach (var id in enteringEvents)
+            foreach (var id in machine.Transitions.Where(transition => transition.To == state.Name).Select(transition => transition.Event).Distinct())
             {
                 var fact = events.Single(value => value.Id == id);
                 yield return Descriptor(
