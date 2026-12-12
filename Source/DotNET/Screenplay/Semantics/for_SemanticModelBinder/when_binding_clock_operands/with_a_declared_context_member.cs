@@ -12,7 +12,7 @@ public class with_a_declared_context_member : a_clock_binder
 {
     const string Context = "context\n  billingZone time zone\n  customerZone time zone\n";
 
-    const string BillingZoneMember = """
+    const string BillingZoneMember = /*lang=json,strict*/ """
         {"name":"BillingZone","isNullable":false,"isDerived":false,"type":{"kind":"runtime","modelType":null,"shape":null,"runtimeToken":"TimeZone","properties":[]},"source":{"kind":"application-context","semanticId":null,"path":"billingZone","constantValue":null,"eventRevision":null}}
         """;
 

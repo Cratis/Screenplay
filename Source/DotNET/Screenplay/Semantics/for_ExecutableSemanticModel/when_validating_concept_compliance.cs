@@ -38,13 +38,13 @@ public class when_validating_concept_compliance : Specification
     }
 
     [Theory]
-    [InlineData("{\"personal\":{\"special\":\"unknown\"}}", "special category")]
-    [InlineData("{\"personal\":{},\"secret\":{\"scope\":\"subject\"}}", "scope next to personal")]
-    [InlineData("{\"secret\":{\"scope\":\"unknown\"}}", "secret scope")]
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{\"special\":\"unknown\"}}", "special category")]
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{},\"secret\":{\"scope\":\"subject\"}}", "scope next to personal")]
+    [InlineData(/*lang=json,strict*/ "{\"secret\":{\"scope\":\"unknown\"}}", "secret scope")]
     [InlineData("{}", "compliance")]
-    [InlineData("{\"personal\":{\"criminal\":false}}", "criminal")]
-    [InlineData("{\"personal\":{\"reason\":\"note\"}}", "reason")]
-    void should_refuse_invalid_compliance_json(string compliance, string message) => ReadRefusal(Json().Replace("{\"personal\":{}}", compliance, StringComparison.Ordinal), message);
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{\"criminal\":false}}", "criminal")]
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{\"reason\":\"note\"}}", "reason")]
+    void should_refuse_invalid_compliance_json(string compliance, string message) => ReadRefusal(Json().Replace(/*lang=json,strict*/ "{\"personal\":{}}", compliance, StringComparison.Ordinal), message);
 
     [Fact]
     void should_refuse_json_compliance_on_an_enum() => ReadRefusal(Json().Replace("\"values\":[]", "\"values\":[\"one\",\"two\"]", StringComparison.Ordinal), "Enum concept");

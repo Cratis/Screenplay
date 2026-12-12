@@ -77,6 +77,7 @@ public static class ModelNotesStore
     /// <param name="bytes">The file bytes, or null for absence.</param>
     /// <param name="application">The expected application identity.</param>
     /// <returns>The explicit result; its revision hashes canonical bytes.</returns>
+    /// <exception cref="InvalidModelNotes"></exception>
     public static ModelNotesRead ReadBytes(byte[]? bytes, ApplicationIdentity application)
     {
         if (bytes is null) return new("absent", AbsentRevision, new(application.ToString(), []));

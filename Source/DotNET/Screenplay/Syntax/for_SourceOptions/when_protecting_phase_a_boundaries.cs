@@ -204,9 +204,9 @@ public class when_protecting_phase_a_boundaries
         {
             var declaration = family switch
             {
-                "projections" => "{\"kind\":\"ProjectionSyntax\",\"name\":\"P\",\"autoMap\":\"Inherit\"}",
-                "captures" => "{\"kind\":\"CaptureSyntax\",\"name\":\"C\"}",
-                _ => "{\"kind\":\"SpecificationSyntax\",\"name\":\"T\"}"
+                "projections" => /*lang=json,strict*/ "{\"kind\":\"ProjectionSyntax\",\"name\":\"P\",\"autoMap\":\"Inherit\"}",
+                "captures" => /*lang=json,strict*/ "{\"kind\":\"CaptureSyntax\",\"name\":\"C\"}",
+                _ => /*lang=json,strict*/ "{\"kind\":\"SpecificationSyntax\",\"name\":\"T\"}"
             };
             using var json = JsonDocument.Parse(App($"\"{family}\":[{declaration}]"));
             Catch.Exception(() => SyntaxJson.Deserialize(json.RootElement)).ShouldBeOfExactType<InvalidSyntaxJson>();

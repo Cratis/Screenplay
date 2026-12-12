@@ -78,6 +78,8 @@ public sealed record SemanticIdentityRename(SemanticAddress PreviousAddress, Sem
 public sealed record EventContractIdentityRename(SemanticAddress PreviousAddress, SemanticAddress CurrentAddress);
 
 /// <summary>An explicit, forward-only revision advancement at a stable event address.</summary>
+/// <param name="Address"></param>
+/// <param name="Revision"></param>
 public sealed record EventContractRevisionAdvancement(SemanticAddress Address, EventContractRevision Revision);
 
 /// <summary>
@@ -210,6 +212,13 @@ public sealed partial class SemanticIdentityCatalog
     /// Plans forward-only event revisions with explicit generation-one property continuity.
     /// This includes bootstrap from an empty catalog; callers must supply all current addresses.
     /// </summary>
+    /// <param name="previous"></param>
+    /// <param name="expectedRevision"></param>
+    /// <param name="documentKeys"></param>
+    /// <param name="semanticAddresses"></param>
+    /// <param name="eventAddresses"></param>
+    /// <param name="advancements"></param>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static SemanticIdentityCatalogMigrationPlan PlanEventRevisionAdvancement(
         SemanticIdentityCatalog previous,
         CatalogRevision expectedRevision,
@@ -274,6 +283,7 @@ public sealed partial class SemanticIdentityCatalog
     /// </summary>
     /// <param name="address">The current event declaration address.</param>
     /// <returns>The assigned contract identity and revision, or the deterministic legacy bootstrap assignment.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public EventContractIdentityAssignment ResolveEventContract(SemanticAddress address)
     {
         RequireApplicationAddress(Application, address);

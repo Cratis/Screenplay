@@ -131,6 +131,7 @@ internal static partial class ProducesParser
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to parse in.</param>
     /// <param name="parent">The <see cref="SourceLine"/> the body belongs to.</param>
+    /// <param name="inCommand"></param>
     /// <returns>What the body declared.</returns>
     /// <remarks>
     /// <c>for</c> is an indented line rather than an argument on the header. That is the ruling on

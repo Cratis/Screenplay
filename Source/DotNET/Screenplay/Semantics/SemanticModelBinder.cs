@@ -64,6 +64,8 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
     /// <summary>
     /// Stamps typed descriptors with the revision of their validated compilation.
     /// </summary>
+    /// <param name="compilation"></param>
+    /// <param name="descriptors"></param>
     static ImmutableArray<SemanticTypedContextDescriptor> DescriptorsFor(SemanticCompilation compilation, ImmutableArray<SemanticTypedContextDescriptor> descriptors) =>
         [.. descriptors.Select(value => value with { ModelRevision = compilation.Model.Revision })];
 

@@ -66,6 +66,7 @@ static class CanonicalJson
     /// <param name="value">The text.</param>
     /// <param name="name">The semantic field name.</param>
     /// <returns>The validated text.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     internal static string RequireNfc(string value, string name)
     {
         for (var index = 0; index < value.Length; index++)

@@ -8,6 +8,15 @@ namespace Cratis.Screenplay.Files;
 /// <summary>
 /// An event-flow or read-model decision edge, or a group that suppresses its internal edges, with its diagnostic.
 /// </summary>
+/// <param name="Diagnostic"></param>
+/// <param name="ConsumerScope"></param>
+/// <param name="ProducerScope"></param>
+/// <param name="Event"></param>
+/// <param name="Container"></param>
+/// <param name="Left"></param>
+/// <param name="Right"></param>
+/// <param name="OwnSubFeature"></param>
+/// <param name="Members"></param>
 internal sealed record TimelineFinding(
     Diagnostic Diagnostic,
     string[] ConsumerScope,

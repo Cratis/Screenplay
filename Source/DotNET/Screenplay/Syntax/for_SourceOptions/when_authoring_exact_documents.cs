@@ -154,13 +154,13 @@ public class when_authoring_exact_documents : Specification
     {
         var exact = _compiler.Parse("numbers exact\n" + Model).Value!;
         var text = SyntaxJson.Serialize(exact).GetRawText();
-        var plain = text.Replace("{\"literalType\":\"ExactNumber\",\"value\":\"9007199254740993\"}", "9007199254740993", StringComparison.Ordinal);
+        var plain = text.Replace(/*lang=json,strict*/ "{\"literalType\":\"ExactNumber\",\"value\":\"9007199254740993\"}", "9007199254740993", StringComparison.Ordinal);
         using var plainJson = JsonDocument.Parse(plain);
         Catch.Exception(() => SyntaxJson.Deserialize(plainJson.RootElement)).ShouldBeOfExactType<InvalidSyntaxJson>();
         var oldEnvelope = text.Replace("\"literalType\":\"ExactNumber\"", "\"literalType\":\"Decimal\"", StringComparison.Ordinal);
         using var oldJson = JsonDocument.Parse(oldEnvelope);
         Catch.Exception(() => SyntaxJson.Deserialize(oldJson.RootElement)).ShouldBeOfExactType<InvalidSyntaxJson>();
-        foreach (var invalid in new[] { "{}", "{\"numericMode\":\"EXACT\"}", "{\"numericMode\":\"exact\",\"other\":true}", "null" })
+        foreach (var invalid in new[] { "{}", /*lang=json,strict*/ "{\"numericMode\":\"EXACT\"}", /*lang=json,strict*/ "{\"numericMode\":\"exact\",\"other\":true}", "null" })
         {
             var changed = JsonNode.Parse(text)!.AsObject();
             changed["sourceOptions"] = JsonNode.Parse(invalid);

@@ -117,6 +117,8 @@ internal static class IdentityValidator
 /// <summary>
 /// Checks the caller root after all detail declarations are known.
 /// </summary>
+/// <param name="details"></param>
+/// <param name="context"></param>
 internal sealed class IdentityPathValidator(IReadOnlySet<string> details, ParserContext context) : ScreenplaySyntaxWalker
 {
     public override void VisitIdentityExpression(IdentityExpressionSyntax syntax)

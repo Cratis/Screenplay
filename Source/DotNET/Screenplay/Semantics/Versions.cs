@@ -810,11 +810,16 @@ public static class EsmSchemaV3Support
     public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [SemanticVersion.V1, SemanticVersion.V2, SemanticVersion.V3];
 
     /// <summary>Determines whether a version pair has defined meaning.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
     public static bool Supports(LanguageVersion languageVersion, SemanticVersion semanticVersion) =>
         EsmSchemaV2Support.Supports(languageVersion, semanticVersion) ||
         (languageVersion == LanguageVersion.V3 && semanticVersion == SemanticVersion.V3);
 
     /// <summary>Rejects unsupported version pairs.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static void EnsureSupported(LanguageVersion languageVersion, SemanticVersion semanticVersion)
     {
         if (!Supports(languageVersion, semanticVersion))
@@ -834,11 +839,16 @@ public static class EsmSchemaV4Support
     public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV3Support.SemanticVersions, SemanticVersion.V4];
 
     /// <summary>Determines whether the exact pair is supported.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
     public static bool Supports(LanguageVersion languageVersion, SemanticVersion semanticVersion) =>
         EsmSchemaV3Support.Supports(languageVersion, semanticVersion) ||
         (languageVersion == LanguageVersion.V4 && semanticVersion == SemanticVersion.V4);
 
     /// <summary>Rejects unsupported version pairs.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static void EnsureSupported(LanguageVersion languageVersion, SemanticVersion semanticVersion)
     {
         if (!Supports(languageVersion, semanticVersion))
@@ -858,11 +868,16 @@ public static class EsmSchemaV5Support
     public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV4Support.SemanticVersions, SemanticVersion.V5];
 
     /// <summary>Determines whether the exact pair is supported.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
     public static bool Supports(LanguageVersion languageVersion, SemanticVersion semanticVersion) =>
         EsmSchemaV4Support.Supports(languageVersion, semanticVersion) ||
         (languageVersion == LanguageVersion.V5 && semanticVersion == SemanticVersion.V5);
 
     /// <summary>Rejects unsupported version pairs.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static void EnsureSupported(LanguageVersion languageVersion, SemanticVersion semanticVersion)
     {
         if (!Supports(languageVersion, semanticVersion))
@@ -882,11 +897,16 @@ public static class EsmSchemaV6Support
     public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV5Support.SemanticVersions, SemanticVersion.V6];
 
     /// <summary>Determines whether the exact pair is supported.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
     public static bool Supports(LanguageVersion languageVersion, SemanticVersion semanticVersion) =>
         EsmSchemaV5Support.Supports(languageVersion, semanticVersion) ||
         (languageVersion == LanguageVersion.V6 && semanticVersion == SemanticVersion.V6);
 
     /// <summary>Rejects unsupported version pairs.</summary>
+    /// <param name="languageVersion"></param>
+    /// <param name="semanticVersion"></param>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static void EnsureSupported(LanguageVersion languageVersion, SemanticVersion semanticVersion)
     {
         if (!Supports(languageVersion, semanticVersion))

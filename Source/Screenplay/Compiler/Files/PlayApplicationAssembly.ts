@@ -50,6 +50,7 @@ import { resolveImports } from './PlayImports';
 import { recordAuthoredOrder } from './AuthoredOrder';
 import { selectOrderingRoot } from './OrderingRoot';
 import { timelineOrderDiagnostics } from './TimelineOrder';
+import { PlacedDocumentReuse } from './PlacedDocumentReuse';
 
 // One .play document of a folder: its path relative to the folder, and its text.
 export interface PlayFileSource {
@@ -81,17 +82,28 @@ export function assembleApplication(roots: Iterable<string>, source: PlayDocumen
 // Parses documents whose source identities and placements are already known (for example unsaved
 // editor buffers), then validates contracts against the merged declaration inventory. Editor callers may
 // defer example types whose imports are not in that inventory; resolved types are still checked.
-export function parsePlacedDocuments(documents: readonly PlacedPlayDocument[], languages?: ReadonlySet<string>, deferImportedExampleTypes = false): CompilationResult<ApplicationSyntax> & {
+export function parsePlacedDocuments(documents: readonly PlacedPlayDocument[], languages?: ReadonlySet<string>, deferImportedExampleTypes = false, reuse?: PlacedDocumentReuse): CompilationResult<ApplicationSyntax> & {
     readonly physicalEventSources: readonly { source: EventSourceSyntax; placementResolved: boolean }[];
     readonly sourceInventoryComplete: boolean;
     readonly continuationValues: ReturnType<typeof parseForAuthoring>['continuationValues'];
 } {
-    return parsePlacedDocumentsWithSyntax(documents, languages, deferImportedExampleTypes).result;
+    return parsePlacedDocumentsWithSyntax(documents, languages, deferImportedExampleTypes, reuse).result;
 }
 
-function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[], languages?: ReadonlySet<string>, deferImportedExampleTypes = false) {
-    const candidates = CommandStreamCandidates.capturePlaced(documents.filter(document => document.isPlacementResolved !== false).map(document => ({ lines: splitLines(document.source, false, document.path), placement: document.placement })), languages);
-    const physical = documents.map(document => parseForAuthoring(document.source, document.path, document.isPlacementResolved === false ? [] : document.placement, false, candidates, languages));
+function parsePhysicalDocuments(documents: readonly PlacedPlayDocument[], languages?: ReadonlySet<string>, reuse?: PlacedDocumentReuse) {
+    const candidates = CommandStreamCandidates.fromCaptured(documents.filter(document => document.isPlacementResolved !== false).map(document => {
+        const capture = () => CommandStreamCandidates.captureDocument(splitLines(document.source, false, document.path), document.placement, languages);
+        return reuse ? reuse.captured(document, languages, capture) : capture();
+    }));
+    const fingerprint = reuse ? candidates.fingerprint : '';
+    return documents.map(document => {
+        const parse = () => parseForAuthoring(document.source, document.path, document.isPlacementResolved === false ? [] : document.placement, false, candidates, languages);
+        return reuse ? reuse.parsed(document, fingerprint, languages, parse) : parse();
+    });
+}
+
+function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[], languages?: ReadonlySet<string>, deferImportedExampleTypes = false, reuse?: PlacedDocumentReuse) {
+    const physical = parsePhysicalDocuments(documents, languages, reuse);
     const physicalEventSources = physical.flatMap((result, index) => (result.value.eventSources ?? []).map(source => ({ source, placementResolved: documents[index].isPlacementResolved !== false })));
     const sourceInventoryComplete = documents.every(document => document.isPlacementResolved !== false) && physical.every(result => !EventSourceReadConfidence.hasUnknownExtent(result.diagnostics));
     const parsed = physical.map((result, index) => documents[index].isPlacementResolved === false ? { ...result, value: { ...result.value, eventSources: [] } } : result);

@@ -62,7 +62,7 @@ public class when_guarding_source_stream_contracts : given.a_compiler
     [InlineData("{}")]
     [InlineData("[{}]")]
     [InlineData("[42]")]
-    [InlineData("[{\"kind\":\"TypeRefSyntax\",\"name\":\"String\",\"isOptional\":false,\"isCollection\":false}]")]
+    [InlineData(/*lang=json,strict*/ "[{\"kind\":\"TypeRefSyntax\",\"name\":\"String\",\"isOptional\":false,\"isCollection\":false}]")]
     void should_reject_malformed_source_and_stream_collections_when_reading_json(string malformed)
     {
         var application = JsonNode.Parse(SyntaxJson.Serialize(_compiler.Parse("eventsource Account\n  stream Transactions").Value!).GetRawText())!;

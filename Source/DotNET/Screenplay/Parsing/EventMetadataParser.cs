@@ -11,6 +11,7 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>
 /// Reads authoring-only metadata shared by standalone and inline events.
 /// </summary>
+/// <param name="name"></param>
 internal sealed partial class EventMetadataParser(string name)
 {
     readonly Dictionary<string, SourceLocation> _locations = [];

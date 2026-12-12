@@ -22,7 +22,7 @@ public class when_round_tripping_the_v31_golden : Specification
     [Fact] void should_round_trip_strictly() => SemanticModelSerializer.Serialize(SemanticModelSerializer.Deserialize(_bytes)).ShouldEqual(_bytes);
     [Fact] void should_select_v31() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V31);
     [Fact] void should_leave_earlier_readers_unextended() => EsmSchemaV30Support.Supports(LanguageVersion.V31, SemanticVersion.V31).ShouldBeFalse();
-    [Fact] void should_write_the_anonymous_condition() => Encoding.UTF8.GetString(_bytes).ShouldContain("{\"kind\":\"anonymous\"}");
+    [Fact] void should_write_the_anonymous_condition() => Encoding.UTF8.GetString(_bytes).ShouldContain(/*lang=json,strict*/ "{\"kind\":\"anonymous\"}");
 
     [Fact]
     void should_refuse_the_shape_in_every_earlier_reader()

@@ -12,7 +12,7 @@ public class when_parsing_a_projection_structured_value : Specification
     ExpressionSyntax _expression = null!;
 
     void Establish() => _context = ParserContext.ForDiagnostics();
-    void Because() => _expression = ExpressionParser.ParseProjectionExpression(_context, "[{\"sku\":1}]", SourceLocation.Start);
+    void Because() => _expression = ExpressionParser.ParseProjectionExpression(_context, /*lang=json,strict*/ "[{\"sku\":1}]", SourceLocation.Start);
 
     [Fact] void should_not_emit_new_nodes_for_chronicle() => _expression.ShouldBeOfExactType<RawExpressionSyntax>();
     [Fact] void should_diagnose_the_unsupported_expression() => _context.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.InvalidExpression);
