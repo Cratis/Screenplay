@@ -434,7 +434,7 @@ export function scanDocument(lines: string[]): DocumentSymbols {
         }
     }
 
-    if (symbolRevisions.size >= 16) symbolRevisions.delete(symbolRevisions.keys().next().value!);
+    if (symbolRevisions.size >= 64) symbolRevisions.delete(symbolRevisions.keys().next().value!);
     symbolRevisions.set(source, symbols);
     return symbols;
 }

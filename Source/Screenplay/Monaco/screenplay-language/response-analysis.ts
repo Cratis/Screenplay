@@ -31,6 +31,9 @@ export const responseAvailability = 'Executable as ESM v7. Generated values requ
 
 // A bounded revision cache shared by symbols, validation, completion and hover. Index typed nodes
 // once, not by reparsing the document for each command or response field.
+// Measured (#1136): the oldest entry goes first, so refreshing more open documents than this misses every time -
+// a refresh with nothing changed took 13 s for 30 open documents over 160 files and 11 ms for 10.
+const revisionLimit = 64;
 const revisions = new Map<string, ReturnType<typeof analyze>>();
 const documentCache = new PlacedDocumentCache();
 
@@ -341,7 +344,7 @@ export function responseAnalysis(lines: string[], otherSources: readonly (string
     let analysis = revisions.get(key);
     if (analysis === undefined) {
         analysis = analyze(lines, otherSources, placement, path, isPlacementResolved);
-        if (revisions.size >= 16) revisions.delete(revisions.keys().next().value!);
+        if (revisions.size >= revisionLimit) revisions.delete(revisions.keys().next().value!);
         revisions.set(key, analysis);
     }
     return analysis;
