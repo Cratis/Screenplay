@@ -99,7 +99,7 @@ screenplay path/to/invoicing.play --warnaserror
 Ordinary native checks include [`PLAY0690`](diagnostics.md#reducer-instance-identity),
 the conservative reducer identity warning. It needs neither executable binding
 nor a completeness `--check` selection. As with other warnings, `--warnaserror`
-makes it fail the check.
+makes it fail the check. The ordinary check also reports [`PLAY1220`](diagnostics.md#raw-expressions) for host-language fragments in raw expressions; `--warnaserror` makes that warning fail validation too.
 
 | Option | Effect |
 |---|---|

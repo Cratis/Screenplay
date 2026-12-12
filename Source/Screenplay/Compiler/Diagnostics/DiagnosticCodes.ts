@@ -833,4 +833,5 @@ export const DiagnosticCodes = {
     InvalidIntervalConstraint: 'PLAY1210',
     InvalidIntervalConstraintType: 'PLAY1211',
     IntervalScopeIsEventSource: 'PLAY1212',
+    HostLanguageExpression: 'PLAY1220',
 } as const;

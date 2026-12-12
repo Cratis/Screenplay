@@ -107694,6 +107694,17 @@
       "title": "An interval constraint scopes claims by their event source.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1220",
+      "name": "HostLanguageExpression",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A raw expression or condition carries a host-language operator or call outside an admitted context.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [

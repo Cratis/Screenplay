@@ -171,6 +171,11 @@ internal static partial class ConditionParser
             return null;
         }
 
+        if (!options.Strict)
+        {
+            HostLanguageFragments.Warn(context, text, location);
+        }
+
         var (tokens, skippedTokenBefore) = TokenizeComparison(regex, text, !options.Strict && context.SourceOptions.NumericMode != NumericMode.Exact);
         var budget = new ConditionDepthBudget(context, location);
         return LogicalConditionParser.Parse(

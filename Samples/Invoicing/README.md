@@ -247,6 +247,8 @@ This excerpt belongs inside the command's `validate` block. Its hint records gui
 
 The cancellation row-click in `InvoiceDetails` opens `CancelInvoiceScreen` with `invoiceId` before input. That screen's guarded cancellation button reads the invoice's status and binds its identity explicitly, without navigating to its own input screen after execution. The guard offers an action; it does not authorize it or satisfy `CancelInvoice`'s validation. Remaining inputs come from the renderer. Guarded actions are syntax and renderer contracts, not executable-model assertions; downstream renderer support is required.
 
+`RegisterInvoice` leaves the `InvoiceRegistered.total` field optional instead of calling a host-language function in its event mapping. Mappings do not run such calls; the [raw-expression fixture](../../Documentation/screenplay/fixtures/raw-expression.play) and [PLAY1220](../../Documentation/screenplay/diagnostics.md#raw-expressions) describe that boundary.
+
 ## Parsed is not executable
 
 This document is a showcase of the language, not of what runs today. The

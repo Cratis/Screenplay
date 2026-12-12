@@ -10,6 +10,7 @@ import { parseClockOperand } from './ClockOperandParser';
 import { dotNetWhitespace, nativePattern } from '../Text/patterns';
 import { stringBodyPattern } from '../Text/StringLiteral';
 import { parseModeledMappingSource as parseMappingSource } from './ExpressionParser';
+import { warnOnHostLanguageFragment } from './HostLanguageFragments';
 import { ParserContext } from './ParserContext';
 import { ConditionDepthBudget } from './ConditionDepthBudget';
 
@@ -34,6 +35,7 @@ export function parseCondition(context: ParserContext, text: string, location: S
             return null;
         }
     }
+    if (!strict) warnOnHostLanguageFragment(context, text, location);
     const { tokens, skippedTokenBefore } = tokenizeComparison(regex, text, !strict && context.sourceOptions.numericMode !== 'exact');
     let position = 0;
     let malformedOperand = false;
