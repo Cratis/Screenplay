@@ -3,7 +3,8 @@
 
 import { ApplicationCompilation, compileApplication, Diagnostic, DiagnosticCodes, normalizePlayPath, PlayFileSource, PlayPlacement } from '@cratis/screenplay-compiler';
 import { eventModelPresentationRoot } from '@cratis/screenplay-event-models';
-import { analyzeOperations, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols, scanDocument } from '@cratis/screenplay-language';
+import { analyzeOperations, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols } from '@cratis/screenplay-language';
+import { ScanSymbols, scanText } from './SymbolStore';
 
 // What the compiler says about a file of the application that the editor's own checks cannot: whether its
 // imports resolve, and whether it holds what the module or feature it is placed in can. An import with the
@@ -162,12 +163,13 @@ export class WorkspaceApplication {
         return this.#compile(eventModelPresentationRoot(this.#texts));
     }
 
-    // Sets the text of a file; false when it is what the application already holds.
-    set(path: string, text: string): boolean {
+    // Sets the text of a file; false when it is what the application already holds. Its names are scanned by
+    // scan, which a load passes to reuse what an earlier session scanned.
+    set(path: string, text: string, scan: ScanSymbols = scanText): boolean {
         const key = normalizePlayPath(path);
         if (this.#texts.get(key) === text) return false;
         this.#texts.set(key, text);
-        this.#symbols.set(key, scanDocument(text.split(/\r?\n/)));
+        this.#symbols.set(key, scan(text));
         this.#compilations.clear();
         return true;
     }
