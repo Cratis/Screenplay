@@ -185,3 +185,4 @@
 | [0192](0192-event-generation-upgrade-steps.md) | Upgrade an event one generation at a time with rename, default and drop steps | proposed | none | — | direction by woksin on 2026-10-30; detailed contract proposed |
 | [0193](0193-rehearsals.md) | Rehearsals: stages inside production with an availability preset and their own settings (ESM v74) | accepted | implemented | 2026-12-11 | Einar Ingebrigtsen (direct request in a design session, Cratis/Architecture#71) |
 | [0194](0194-protected-command-reads-by-default-for-new-models.md) | Protected command reads are the default for new models, with an explicit opt-out | proposed | none | — | direction by woksin on #1007 (Option B); acceptance pending |
+| [0195](0195-admit-stream-scoped-and-reducer-protected-command-reads.md) | Admit stream-scoped projections, source-wide reducers and per-stream models as protected command reads | proposed | none | — | ruling by woksin on #805; acceptance pending |
