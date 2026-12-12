@@ -2131,7 +2131,7 @@ These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compilin
 
 ## Application calendar and clock operands
 
-Decisions 0106 and 0107 add the application calendar and clock operands. A model that uses them binds to ESM v37. Clock operands outside command conditions and `validate` comparison rules, a clock compared with another clock, and a `today` offset in hours or minutes report `PLAY0268`.
+Decisions 0106 and 0107 add the application calendar and clock operands; [Clocks and calendars](clocks-and-calendars.md) explains them. A model that uses them binds to ESM v37. Clock operands outside command conditions and `validate` comparison rules, a clock compared with another clock, and a `today` offset in hours or minutes report `PLAY0268`.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |

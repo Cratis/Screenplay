@@ -1243,7 +1243,8 @@ CommandDecl    = "command", Ident, NL,
    block; repeated authorize lines combine with and in authored order. *)
 
 CommandCalendarDecl = "calendar", ( StringLiteral | "from", "$context.", QualifiedName ), NL ;
-(* At most once per command (ESM v37). "from" names $context.timeZone or a declared member. *)
+(* At most once per command (ESM v37). "from" names $context.timeZone or a declared member.
+   See clocks-and-calendars.md for precedence between zone sources. *)
 
 CommandStreamDecl = "stream", Ident, ".", Ident, NL,
                     [ INDENT, ( "streamId", "=", MappingSource, NL | CommandStreamIdParts ), DEDENT ] ;
@@ -1506,7 +1507,8 @@ ClockOperand   = "today", [ ( "+" | "-" ), Integer, ( "day" | "days" ) ]
    Int or Decimal command property as the amount, or a protected read value
    in require only. today takes days only. ClockOperand in a mapping stays
    literal-only. Bare today/now remain paths;
-   property names are not globally reserved by these contextual spellings. *)
+   property names are not globally reserved by these contextual spellings.
+   See clocks-and-calendars.md for the receipt-instant rule and admitted positions. *)
 
 CompOp         = "==" | "!=" | ">" | ">=" | "<" | "<="
                | "contains" | "starts", "with" ;
