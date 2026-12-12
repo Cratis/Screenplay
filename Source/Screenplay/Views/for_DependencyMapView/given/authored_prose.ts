@@ -6,6 +6,8 @@ import { expect } from 'vitest';
 // One module, one feature, a state change and a state view, each carrying prose. Some constructs have a description,
 // some only documentation and some both; one query has a description the board does not draw.
 export const authoredProseSource = [
+    'system Mailer',
+    '  description "Sends mail"',
     'module Billing',
     '  description "Owns invoice decisions"',
     '  documentation',
@@ -19,6 +21,9 @@ export const authoredProseSource = [
     '      ```',
     '    slice StateChange IssueInvoice',
     '      description "Issue one invoice"',
+    '      operation ArchiveInvoice',
+    '        description "Archive the issued invoice"',
+    '        uses Mailer',
     '      command IssueInvoice',
     '        documentation',
     '          ```markdown',
@@ -27,6 +32,7 @@ export const authoredProseSource = [
     '        number String',
     '        produces InvoiceIssued',
     '          number = number',
+    '        produces ArchiveInvoice',
     '      event InvoiceIssued',
     '        description "An invoice was issued"',
     '        number String',
@@ -36,6 +42,13 @@ export const authoredProseSource = [
     '          number = "42"',
     '        then InvoiceIssued',
     '          number = "42"',
+    '    slice Automation NotifyFinance',
+    '      operation NotifyFinance',
+    '        description "Tell finance an invoice went out"',
+    '        uses Mailer',
+    '      reaction FinanceNotifier',
+    '        when InvoiceIssued',
+    '          invokes NotifyFinance',
     '    slice StateView InvoiceStatus',
     '      readmodel InvoiceStatus',
     '        description "Whether issuance happened"',
@@ -78,4 +91,9 @@ export function expectAuthoredProseVisible(board: Element): void {
     expect(board.textContent).not.toContain('Reporting is documented only');
     // Pins the board's current gap: it reads query descriptions but draws none. Delete when the board renders queries.
     expect(board.textContent).not.toContain('One invoice by number');
+    const operations = [...board.querySelectorAll('.system-operations__operation')];
+    expect(operations.filter(operation => operation.getAttribute('title')?.includes('Tell finance an invoice went out') && operation.textContent!.includes('Mailer'))).toHaveLength(1);
+    // Pins the board's current gap: it draws operations only in an automation's system row. Delete when the board draws them for other slices.
+    expect(board.textContent).not.toContain('Archive the issued invoice');
+    expect(operations.map(operation => operation.getAttribute('title') ?? '').filter(title => title.includes('Archive the issued invoice'))).toEqual([]);
 }
