@@ -31,6 +31,8 @@ export { selectOrderingRoot } from './Files/OrderingRoot';
 export { timelineOrderFindings, type TimelineFinding } from './Files/TimelineOrder';
 export * from './Files/PlayFolderMerge';
 export * from './Files/PlayApplicationAssembly';
+export * from './Files/PlacedDocumentReuse';
+export * from './Files/PlacedDocumentCache';
 export * from './Files/PlayDocumentSource';
 export * from './Files/PlayGlob';
 export * from './Files/PlayImports';
