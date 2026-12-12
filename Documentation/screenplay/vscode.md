@@ -64,6 +64,8 @@ workspace or `.play` files. Settings changes update open boards immediately.
 Text size is independent of spacing and canvas zoom; changing native **View**
 options keeps both readability choices.
 
+The board shows the `description` of each module, feature, slice, command, event, read model and specification. A slice, command, event, read model or specification with only `documentation` shows that instead; when one has both, focus or hover its description to read the documentation. An automation slice shows the description of its first trigger, or of its reaction when the trigger has none. This is a limitation of the board: a module or feature shows its prose only when it has a `description`, so one with only `documentation` shows nothing. Query descriptions and the prose of the application, reactions, operations and systems do not appear on the board.
+
 ## Restricted Mode
 
 In an untrusted workspace, the board and local language assistance (including
