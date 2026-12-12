@@ -11,7 +11,8 @@ public class and_the_values_match_the_declared_types : given.a_structured_specif
 
     [Fact] void should_bind_the_specifications() => _result.Success.ShouldBeTrue();
 
-    [Fact] void should_resolve_nested_composite_member_ids_and_preserve_array_order()
+    [Fact]
+    void should_resolve_nested_composite_member_ids_and_preserve_array_order()
     {
         var model = _result.Value!.Model.Application;
         var view = model.Modules.Single().Features.Single().Slices.Single().ReadModels.Single();
@@ -25,14 +26,16 @@ public class and_the_values_match_the_declared_types : given.a_structured_specif
         detail.Properties.Single().TargetProperty.ShouldEqual(model.Types.Single(type => type.Name == "Detail").Properties.Single().Id);
     }
 
-    [Fact] void should_bind_empty_lists_and_optional_nulls()
+    [Fact]
+    void should_bind_empty_lists_and_optional_nulls()
     {
         var state = _result.Value!.Model.Application.Modules.Single().Features.Single().Slices.Single().Specifications.Single(specification => specification.When is null).GivenReadModels.Single();
         state.Values.Any(value => value.Value is SemanticArrayValue { Values.IsEmpty: true }).ShouldBeTrue();
         state.Values.Any(value => value.Value is SemanticNullValue).ShouldBeTrue();
     }
 
-    [Fact] void should_bind_structured_command_and_event_values()
+    [Fact]
+    void should_bind_structured_command_and_event_values()
     {
         var specification = _result.Value!.Model.Application.Modules.Single().Features.Single().Slices.Single().Specifications.Single(specification => specification.When is not null);
         specification.When!.Values.Any(value => value.Value is SemanticArrayValue).ShouldBeTrue();

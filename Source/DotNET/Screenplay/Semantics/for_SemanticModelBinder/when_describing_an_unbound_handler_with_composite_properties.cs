@@ -23,7 +23,8 @@ public class when_describing_an_unbound_handler_with_composite_properties : give
         """);
 
     [Fact] void should_keep_the_compilation_unbound() => _result.Success.ShouldBeFalse();
-    [Fact] void should_include_the_transitive_type_definitions()
+    [Fact]
+    void should_include_the_transitive_type_definitions()
     {
         var descriptor = _result.TypedContextDescriptors.Single();
         descriptor.Types.Select(value => value.Name).ShouldContainOnly(["Order", "Details", "Code"]);

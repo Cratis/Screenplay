@@ -96,8 +96,13 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
         ...exampleSpecifications.flatMap(entry => resolver.slices.filter(owner => owner.scope.join('.') === entry.scope.join('.')).map(({ slice, scope }) => ({ slice, scope, specification: entry.specification }))),
         ...resolver.slices.flatMap(({ slice, scope }) => slice.specifications.map(specification => ({ slice, scope, specification })))
     ];
+    // Indexed once: looking these up per step made validation quadratic in the size of the application.
+    const commands = resolver.slices.flatMap(entry => entry.slice.commands.map(command => ({ command, scope: entry.scope })));
+    const stepsByEffective = new Map<object, (typeof expansion.specifications)[number]['steps'][number]>();
+    for (const step of expansion.specifications.flatMap(pair => pair.steps)) if (!stepsByEffective.has(step.effective)) stepsByEffective.set(step.effective, step);
+    const producersByEvent = new Map<EventSyntax, Producer[]>();
+    for (const producer of producers) (producersByEvent.get(producer.event) ?? producersByEvent.set(producer.event, []).get(producer.event)!).push(producer);
     for (const { slice, scope, specification } of validationSpecifications) {
-        const commands = resolver.slices.flatMap(entry => entry.slice.commands.map(command => ({ command, scope: entry.scope })));
         const parts = specification.when?.commandType.split('.') ?? [];
         const qualifiers = parts.slice(0, -1);
         const candidates = commands.filter(entry => entry.command.name === parts.at(-1) && qualifiers.every((segment, index) => entry.scope[entry.scope.length - qualifiers.length + index] === segment));
@@ -111,7 +116,7 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
             ...specification.thenEvents.map(node => ({ node, required: false, expected: !declarationSteps.has(node) })),
             ...(specification.whenRedelivered == null ? [] : [{ node: { ...specification.whenRedelivered, kind: 'SpecificationEventSyntax' as const }, required: false, expected: false }])];
         for (const { node, required, expected } of occurrences) {
-            const step = expansion.specifications.flatMap(pair => pair.steps).find(step => step.effective === node);
+            const step = stepsByEffective.get(node);
             const validateRoute = step?.route?.origin !== 'example';
             const validateFor = validateRoute || node.for !== step?.example?.for;
             const contextualError = (code: string, message: string, location: typeof node.location): void => {
@@ -122,7 +127,7 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
                 contextualError(DiagnosticCodes.InvalidSpecificationStream, "Expected 'stream Source.Stream', or 'no stream' on a then event.", node.noStream.location);
             let identifier: TypeRefSyntax | null = null;
             const event = eventOf(node.eventType, slice);
-            const eventProducers = producers.filter(producer => producer.event === event);
+            const eventProducers = event === null ? [] : producersByEvent.get(event) ?? [];
             if (node.stream != null) {
                 const route = node.stream;
                 const resolution = catalog.resolve(route.eventSource, route.stream);

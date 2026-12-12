@@ -52,45 +52,20 @@ sealed record WorkspaceReferenceMember(WorkspaceSyntaxEntry Entry, string Member
 
 static class WorkspaceReferenceMembers
 {
+    /// <summary>
+    /// Enumerates typed references in syntax and member order.
+    /// </summary>
+    /// <param name="index">The indexed workspace syntax.</param>
+    /// <returns>The reference occurrences.</returns>
     internal static IEnumerable<WorkspaceReferenceMember> All(WorkspaceSyntaxIndex index)
     {
         foreach (var entry in index.Entries)
         {
-            foreach (var (member, domain) in Members(entry, index))
+            foreach (var member in Members(entry, index))
             {
-                var property = entry.Node.GetType().GetProperty(char.ToUpperInvariant(member[0]) + member[1..])!;
-                var value = property.GetValue(entry.Node);
-                if (value is string text && text.Length > 0)
+                foreach (var reference in ReadMember(entry, index, member))
                 {
-                    if (IsBehaviorParameter(entry, index, text)) continue;
-                    var owner = domain switch
-                    {
-                        WorkspaceReferenceDomain.EventStreamIdPart => StreamPartOwner(entry, index),
-                        WorkspaceReferenceDomain.QueryFilter => QueryFilterOwner(entry, index),
-                        WorkspaceReferenceDomain.Property => WorkspaceStructuredReferences.Owner(entry, index),
-                        WorkspaceReferenceDomain.SpecificationParameter => TableOwner(entry, index),
-                        WorkspaceReferenceDomain.EventStream when entry.Node is CommandStreamSyntax route => route.EventSource,
-                        WorkspaceReferenceDomain.EventStream when entry.Node is SpecificationStreamSyntax route => route.EventSource,
-                        WorkspaceReferenceDomain.EventStream when entry.Node is ObserverFilterSyntax filter => filter.EventSource,
-                        _ => null
-                    };
-                    if ((domain != WorkspaceReferenceDomain.Property && entry.Node is not ScreenDataFilterSyntax) || owner is not null)
-                    {
-                        yield return new(entry, member, null, text, domain, owner);
-                    }
-                }
-                else if (value is IEnumerable values and not string)
-                {
-                    var position = 0;
-                    foreach (var item in values)
-                    {
-                        if (item is string name)
-                        {
-                            yield return new(entry, member, position, name, domain);
-                        }
-
-                        position++;
-                    }
+                    yield return reference;
                 }
             }
         }
@@ -121,30 +96,20 @@ static class WorkspaceReferenceMembers
         return null;
     }
 
-    // Move-only operands: parameters are bound at their uses site, never as declaration names.
+    /// <summary>
+    /// Enumerates move-only interaction operands, binding parameters at their uses site rather than at their declaration.
+    /// </summary>
+    /// <param name="index">The indexed workspace syntax.</param>
+    /// <returns>The direct operands followed by the bound arguments.</returns>
+    /// <exception cref="InvalidWorkspaceAuthoring">An argument has multiple target domains.</exception>
     internal static IEnumerable<WorkspaceReferenceMember> Interactions(WorkspaceSyntaxIndex index)
     {
         var parameters = new Dictionary<(string Behavior, string Parameter), HashSet<WorkspaceReferenceDomain>>();
-        foreach (var entry in index.Entries)
+        foreach (var operand in DirectInteractionOperands(index, parameters))
         {
-            var operand = entry.Node switch
-            {
-                ExecuteCommandActionSyntax execute => new WorkspaceReferenceMember(entry, "command", null, execute.Command, WorkspaceReferenceDomain.Command),
-                NavigateActionSyntax navigate => new WorkspaceReferenceMember(entry, "screen", null, navigate.Screen, WorkspaceReferenceDomain.Screen),
-                RefreshQueryActionSyntax refresh => new WorkspaceReferenceMember(entry, "query", null, refresh.Query, WorkspaceReferenceDomain.Query),
-                _ => null
-            };
-            if (operand is null) continue;
-            var behavior = Parents(entry, index).Select(parent => parent.Node).OfType<BehaviorSyntax>().FirstOrDefault();
-            if (behavior?.Name is { } name && behavior.Parameters.Any(parameter => parameter.Name == operand.Text))
-            {
-                var key = (name, operand.Text);
-                if (!parameters.TryGetValue(key, out var domains)) parameters[key] = domains = [];
-                domains.Add(operand.Domain);
-                continue;
-            }
             yield return operand;
         }
+
         foreach (var entry in index.Entries.Where(entry => entry.Node is BehaviorArgumentSyntax))
         {
             var argument = (BehaviorArgumentSyntax)entry.Node;
@@ -164,14 +129,19 @@ static class WorkspaceReferenceMembers
         }
     }
 
+    /// <summary>
+    /// Gets the typed reference members of a syntax entry.
+    /// </summary>
+    /// <param name="entry">The syntax entry to classify.</param>
+    /// <param name="index">The indexed workspace syntax.</param>
+    /// <returns>The member names and their target domains.</returns>
     internal static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> Members(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
     {
         var parent = entry.Parent is { } handle ? index.Find(handle) : null;
-        if (entry.Node is ProducesSyntax production && parent?.Node is not InvocationRefusalSyntax && index.OwningSlice(entry) is { } slice && !index.Productions.IsEventProduction(production, slice))
+        if (IsOperationProduction(entry, parent, index))
             return [("event", WorkspaceReferenceDomain.Operation)];
 
-        // 'from <Event>' inside 'source events' consumes an event; the same setting name under other sources is opaque.
-        if (entry.Node is CaptureSourceSettingSyntax setting && setting.Name == CaptureEventsSource.FromSetting && parent?.Node is CaptureSourceSyntax source && CaptureEventsSource.IsEvents(source))
+        if (IsCaptureSourceEvent(entry.Node, parent?.Node))
             return [("value", WorkspaceReferenceDomain.Event)];
 
         if (entry.Node is WorkflowNodeSyntax { By: { } by })
@@ -183,10 +153,110 @@ static class WorkspaceReferenceMembers
         return EventMembers(entry.Node).Concat(OtherMembers(entry, index));
     }
 
-    // The event-name catalog shared by repair consumer detection, rename and reference validation.
-    // The syntax index recursively visits additional constraint rules, projection children/nested/variants,
-    // reaction productions, capture appends, specification occurrences and screen/behavior interactions.
-    // Policies have no typed event member; their code/files (like imports) go through WorkspaceOpaqueText.
+    static IEnumerable<WorkspaceReferenceMember> ReadMember(
+        WorkspaceSyntaxEntry entry,
+        WorkspaceSyntaxIndex index,
+        (string Member, WorkspaceReferenceDomain Domain) member)
+    {
+        var property = entry.Node.GetType().GetProperty(char.ToUpperInvariant(member.Member[0]) + member.Member[1..])!;
+        var value = property.GetValue(entry.Node);
+        if (value is string text && text.Length > 0)
+        {
+            return ReadScalarMember(entry, index, member, text) is { } reference ? [reference] : [];
+        }
+
+        return value is IEnumerable values and not string ? ReadIndexedMembers(entry, member, values) : [];
+    }
+
+    static WorkspaceReferenceMember? ReadScalarMember(
+        WorkspaceSyntaxEntry entry,
+        WorkspaceSyntaxIndex index,
+        (string Member, WorkspaceReferenceDomain Domain) member,
+        string text)
+    {
+        if (IsBehaviorParameter(entry, index, text)) return null;
+        var owner = ScalarOwner(entry, index, member.Domain);
+        if ((member.Domain != WorkspaceReferenceDomain.Property && entry.Node is not ScreenDataFilterSyntax) || owner is not null)
+        {
+            return new(entry, member.Member, null, text, member.Domain, owner);
+        }
+
+        return null;
+    }
+
+    static string? ScalarOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index, WorkspaceReferenceDomain domain) => domain switch
+    {
+        WorkspaceReferenceDomain.EventStreamIdPart => StreamPartOwner(entry, index),
+        WorkspaceReferenceDomain.QueryFilter => QueryFilterOwner(entry, index),
+        WorkspaceReferenceDomain.Property => WorkspaceStructuredReferences.Owner(entry, index),
+        WorkspaceReferenceDomain.SpecificationParameter => TableOwner(entry, index),
+        WorkspaceReferenceDomain.EventStream when entry.Node is CommandStreamSyntax route => route.EventSource,
+        WorkspaceReferenceDomain.EventStream when entry.Node is SpecificationStreamSyntax route => route.EventSource,
+        WorkspaceReferenceDomain.EventStream when entry.Node is ObserverFilterSyntax filter => filter.EventSource,
+        _ => null
+    };
+
+    static IEnumerable<WorkspaceReferenceMember> ReadIndexedMembers(
+        WorkspaceSyntaxEntry entry,
+        (string Member, WorkspaceReferenceDomain Domain) member,
+        IEnumerable values)
+    {
+        var position = 0;
+        foreach (var item in values)
+        {
+            if (item is string name)
+            {
+                yield return new(entry, member.Member, position, name, member.Domain);
+            }
+
+            position++;
+        }
+    }
+
+    static IEnumerable<WorkspaceReferenceMember> DirectInteractionOperands(
+        WorkspaceSyntaxIndex index,
+        Dictionary<(string Behavior, string Parameter), HashSet<WorkspaceReferenceDomain>> parameters)
+    {
+        foreach (var entry in index.Entries)
+        {
+            var operand = InteractionOperand(entry);
+            if (operand is null || RecordBehaviorParameter(operand, index, parameters)) continue;
+            yield return operand;
+        }
+    }
+
+    static WorkspaceReferenceMember? InteractionOperand(WorkspaceSyntaxEntry entry) => entry.Node switch
+    {
+        ExecuteCommandActionSyntax execute => new(entry, "command", null, execute.Command, WorkspaceReferenceDomain.Command),
+        NavigateActionSyntax navigate => new(entry, "screen", null, navigate.Screen, WorkspaceReferenceDomain.Screen),
+        RefreshQueryActionSyntax refresh => new(entry, "query", null, refresh.Query, WorkspaceReferenceDomain.Query),
+        _ => null
+    };
+
+    static bool RecordBehaviorParameter(
+        WorkspaceReferenceMember operand,
+        WorkspaceSyntaxIndex index,
+        Dictionary<(string Behavior, string Parameter), HashSet<WorkspaceReferenceDomain>> parameters)
+    {
+        var behavior = Parents(operand.Entry, index).Select(parent => parent.Node).OfType<BehaviorSyntax>().FirstOrDefault();
+        if (behavior?.Name is { } name && behavior.Parameters.Any(parameter => parameter.Name == operand.Text))
+        {
+            var key = (name, operand.Text);
+            if (!parameters.TryGetValue(key, out var domains)) parameters[key] = domains = [];
+            domains.Add(operand.Domain);
+            return true;
+        }
+
+        return false;
+    }
+
+    static bool IsOperationProduction(WorkspaceSyntaxEntry entry, WorkspaceSyntaxEntry? parent, WorkspaceSyntaxIndex index) =>
+        entry.Node is ProducesSyntax production && parent?.Node is not InvocationRefusalSyntax && index.OwningSlice(entry) is { } slice && !index.Productions.IsEventProduction(production, slice);
+
+    // 'from <Event>' inside 'source events' consumes an event; the same setting name under other sources is opaque.
+    static bool IsCaptureSourceEvent(SyntaxNode node, SyntaxNode? parent) =>
+        node is CaptureSourceSettingSyntax setting && setting.Name == CaptureEventsSource.FromSetting && parent is CaptureSourceSyntax source && CaptureEventsSource.IsEvents(source);
+
     static string? QueryFilterOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
     {
         if (entry.Node is PathExpressionSyntax && Parents(entry, index).FirstOrDefault(ancestor => ancestor.Node is QuerySyntax) is { } query)
@@ -197,12 +267,17 @@ static class WorkspaceReferenceMembers
 
         if (entry.Node is ScreenDataFilterSyntax filter && entry.Parent is { } parent && index.Find(parent) is { Node: ScreenDataSyntax data } source)
         {
-            var queryOwner = WorkspaceReferenceBindings.ResolveQuery(data.Query, source, index);
-            return queryOwner?.Node is QuerySyntax syntax && syntax.Filters.Any(parameter => parameter.Name == filter.Argument && parameter.Matching is not null)
-                ? WorkspaceReferenceBindings.Key(queryOwner) : null;
+            return ScreenDataFilterOwner(filter, data, source, index);
         }
 
         return MatchingArgumentQuery(entry, index) is { } owner ? WorkspaceReferenceBindings.Key(owner) : null;
+    }
+
+    static string? ScreenDataFilterOwner(ScreenDataFilterSyntax filter, ScreenDataSyntax data, WorkspaceSyntaxEntry source, WorkspaceSyntaxIndex index)
+    {
+        var queryOwner = WorkspaceReferenceBindings.ResolveQuery(data.Query, source, index);
+        return queryOwner?.Node is QuerySyntax syntax && syntax.Filters.Any(parameter => parameter.Name == filter.Argument && parameter.Matching is not null)
+            ? WorkspaceReferenceBindings.Key(queryOwner) : null;
     }
 
     static WorkspaceSyntaxEntry? MatchingArgumentQuery(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
@@ -221,7 +296,14 @@ static class WorkspaceReferenceMembers
         }
         : null;
 
-    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> EventMembers(SyntaxNode node) => node switch
+    // The event-name catalog shared by repair consumer detection, rename and reference validation.
+    // The syntax index recursively visits additional constraint rules, projection children/nested/variants,
+    // reaction productions, capture appends, specification occurrences and screen/behavior interactions.
+    // Policies have no typed event member; their code/files (like imports) go through WorkspaceOpaqueText.
+    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> EventMembers(SyntaxNode node) =>
+        TimelineEventMembers(node) ?? LifecycleMembers(node);
+
+    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? TimelineEventMembers(SyntaxNode node) => node switch
     {
         IntervalConstraintSyntax or UniquePropertyConstraintSyntax or UniqueEventConstraintSyntax => [("event", WorkspaceReferenceDomain.Event), ("releasedBy", WorkspaceReferenceDomain.Event)],
         ConstraintSyntax => [("releasedBy", WorkspaceReferenceDomain.Event)],
@@ -233,6 +315,11 @@ static class WorkspaceReferenceMembers
         ConcurrencySyntax => [("eventTypes", WorkspaceReferenceDomain.Event)],
         SlicePlacementSyntax { Kind: SlicePlacementKind.Event } => [("name", WorkspaceReferenceDomain.Event)],
         NamedTriggerSourceSyntax => [("name", WorkspaceReferenceDomain.Trigger)],
+        _ => null
+    };
+
+    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> LifecycleMembers(SyntaxNode node) => node switch
+    {
         StateTransitionSyntax => [("event", WorkspaceReferenceDomain.Event)],
         StateMachineSyntax => [("follows", WorkspaceReferenceDomain.View)],
         WorkflowSyntax => [("subject", WorkspaceReferenceDomain.View)],

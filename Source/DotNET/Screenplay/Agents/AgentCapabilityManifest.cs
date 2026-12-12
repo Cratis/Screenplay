@@ -33,6 +33,7 @@ public sealed record AgentCapabilityManifest(string Contract, string TokenKind, 
     /// </summary>
     /// <param name="compilation">The complete source and semantic compilation result.</param>
     /// <returns>The manifest, or a refusal with no partial allowlist.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"></exception>
     public static AgentCapabilityManifestEmission From(CompilationResult<SemanticCompilation> compilation)
     {
         if (!compilation.Success) return new(null, AgentCapabilityManifestRefusal.CompilationErrors);

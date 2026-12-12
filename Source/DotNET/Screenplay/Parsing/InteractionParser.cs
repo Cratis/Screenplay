@@ -558,6 +558,7 @@ internal static partial class InteractionParser
     /// Whether the action has an outcome a continuation can branch on. <c>navigate</c>, <c>notify</c>,
     /// <c>set</c> and <c>close dialog</c> do not - they are effects that happen.
     /// </summary>
+    /// <param name="action"></param>
     static bool CanFail(InteractionActionSyntax action) =>
         action is ExecuteCommandActionSyntax or RefreshQueryActionSyntax or ConfirmActionSyntax or OpenDialogActionSyntax or RaiseTriggerActionSyntax;
 
@@ -597,6 +598,8 @@ internal static partial class InteractionParser
     /// <c>$strings.</c> reference, or a binding the surrounding scope supplies - a behavior's parameter, or a
     /// value from the interaction's context.
     /// </summary>
+    /// <param name="match"></param>
+    /// <param name="quotedGroup"></param>
     static string MessageText(Match match, int quotedGroup)
     {
         if (match.Groups[quotedGroup].Success)

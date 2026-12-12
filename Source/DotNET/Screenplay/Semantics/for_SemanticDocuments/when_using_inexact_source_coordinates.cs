@@ -30,7 +30,8 @@ public class when_using_inexact_source_coordinates : Specification
         ];
     }
 
-    [Fact] void should_reject_mismatched_split_crlf_and_out_of_range_coordinates_as_invalid_semantic_contracts() =>
+    [Fact]
+    void should_reject_mismatched_split_crlf_and_out_of_range_coordinates_as_invalid_semantic_contracts() =>
         _exceptions.All(_ => _.GetType() == typeof(InvalidSemanticContract)).ShouldBeTrue();
 }
 #endif

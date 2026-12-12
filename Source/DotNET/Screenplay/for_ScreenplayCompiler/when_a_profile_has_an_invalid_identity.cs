@@ -39,7 +39,7 @@ public class when_a_profile_has_an_invalid_identity : given.a_compiler
 
     void Because() => _result = _compiler.Compile(Source);
 
-    IEnumerable<Cratis.Screenplay.Diagnostics.Diagnostic> Refused => _result.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidAppearanceValue);
+    IEnumerable<Diagnostic> Refused => _result.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidAppearanceValue);
 
     [Fact] void should_refuse_the_long_initials_the_unknown_icon_the_remote_image_and_the_unknown_corners() => Refused.Select(diagnostic => diagnostic.Location.Line).ShouldContainOnly(3, 7, 11, 15);
     [Fact] void should_report_errors() => Refused.ShouldEachConformTo(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);

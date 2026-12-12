@@ -46,6 +46,6 @@ public class when_preserving_unknowns : Specification
     [Fact] void should_attribute_the_property_extension_to_its_known_property() => _propertyMember.Owner.ShouldEqual(_propertyId);
     [Fact] void should_not_classify_from_security_words_or_an_identity() => _propertyMember.IsSecurityRelevant.ShouldBeFalse();
     [Fact] void should_not_discover_semantics_inside_the_opaque_object() => _document.Unknowns.Length.ShouldEqual(2);
-    [Fact] void should_preserve_the_opaque_value_bytes() => Encoding.UTF8.GetString(_document.Unknowns.Single(member => member.Name == "future").Value.AsSpan()).ShouldEqual("{\"a\":[null,{\"a\":false,\"z\":1.25}],\"z\":\"caf\\u00E9\"}");
+    [Fact] void should_preserve_the_opaque_value_bytes() => Encoding.UTF8.GetString(_document.Unknowns.Single(member => member.Name == "future").Value.AsSpan()).ShouldEqual(/*lang=json,strict*/ "{\"a\":[null,{\"a\":false,\"z\":1.25}],\"z\":\"caf\\u00E9\"}");
 }
 #endif

@@ -52,6 +52,7 @@ public class when_asserting_localized_validation_messages : Specification
     [Fact] void should_pass_each_key_assertion() => _runs.All(run => run.Passed).ShouldBeTrue();
     [Fact] void should_report_three_rejections() => _runs.Length.ShouldEqual(3);
     [Fact] void should_mark_every_key_as_symbolic() => _runs.All(run => ((SemanticRejected)run.Execution).MessageIsStringKey).ShouldBeTrue();
-    [Fact] void should_keep_the_keys_verbatim() => _runs.Select(run => ((SemanticRejected)run.Execution).Details).Order(StringComparer.Ordinal).SequenceEqual(
+    [Fact]
+    void should_keep_the_keys_verbatim() => _runs.Select(run => ((SemanticRejected)run.Execution).Details).Order(StringComparer.Ordinal).SequenceEqual(
         ["$strings.projects.amountRequired", "$strings.projects.amountTooLarge", "$strings.projects.nameRequired"]).ShouldBeTrue();
 }

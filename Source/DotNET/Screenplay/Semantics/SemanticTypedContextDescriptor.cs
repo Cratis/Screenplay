@@ -36,6 +36,15 @@ public static class SemanticContextSourceKinds
 
     /// <summary>A value a <c>provide</c> adds to the context for everything beneath the level that declares it (ESM v53); its path names the provided value.</summary>
     public const string Provided = "provided";
+
+    /// <summary>The name of the state machine whose entry body runs.</summary>
+    public const string StateMachine = "state-machine";
+
+    /// <summary>The name of the state entered by the fact.</summary>
+    public const string MachineState = "machine-state";
+
+    /// <summary>The event payload of the fact that enters the state.</summary>
+    public const string EnteringFact = "entering-fact";
 }
 
 /// <summary>Portable tokens for non-model values supplied by the runtime.</summary>
@@ -55,6 +64,10 @@ public static class SemanticContextRuntimeTokens
 }
 
 /// <summary>A portable type in a code context: either a model type, a shaped declaration, or a named runtime contract.</summary>
+/// <param name="Kind"></param>
+/// <param name="ModelType"></param>
+/// <param name="Shape"></param>
+/// <param name="RuntimeToken"></param>
 public sealed record SemanticContextType(string Kind, SemanticTypeReference? ModelType, SemanticId? Shape, string? RuntimeToken)
 {
     /// <summary>The declared properties of a shaped payload, in model order. Optional members stay distinct from a nullable payload.</summary>
@@ -62,9 +75,15 @@ public sealed record SemanticContextType(string Kind, SemanticTypeReference? Mod
 }
 
 /// <summary>A model-declared property on a shaped payload.</summary>
+/// <param name="Name"></param>
+/// <param name="Id"></param>
+/// <param name="Type"></param>
 public sealed record SemanticContextProperty(string Name, SemanticId Id, SemanticTypeReference Type);
 
 /// <summary>Where a context member obtains its value. Runtime and derived values do not masquerade as model properties.</summary>
+/// <param name="Kind"></param>
+/// <param name="SemanticId"></param>
+/// <param name="Path"></param>
 public sealed record SemanticContextSource(string Kind, SemanticId? SemanticId, string Path)
 {
     /// <summary>A literal supplied by the declaration, never interpreted as a source path.</summary>
@@ -75,9 +94,19 @@ public sealed record SemanticContextSource(string Kind, SemanticId? SemanticId, 
 }
 
 /// <summary>One data or derived property of a context (not an accessor method).</summary>
+/// <param name="Name"></param>
+/// <param name="Type"></param>
+/// <param name="IsNullable"></param>
+/// <param name="IsDerived"></param>
+/// <param name="Source"></param>
 public sealed record SemanticTypedContextMember(string Name, SemanticContextType Type, bool IsNullable, bool IsDerived, SemanticContextSource Source);
 
 /// <summary>A wrapper-ready context for one requirement and, for policies, one authorized operation.</summary>
+/// <param name="RequirementId"></param>
+/// <param name="Role"></param>
+/// <param name="ContextVersion"></param>
+/// <param name="OperationId"></param>
+/// <param name="Members"></param>
 public sealed record SemanticTypedContextDescriptor(
     string RequirementId,
     SemanticImplementationRole Role,
@@ -97,7 +126,10 @@ public sealed record SemanticTypedContextDescriptor(
     /// <summary>Gets the revision that adds the <c>provided</c> source kind for a value a <c>provide</c> adds to the context (ESM v53).</summary>
     public const uint ProvidedContractRevision = 4;
 
-    /// <summary>Gets the result-v2 handler contract; null for legacy contexts.</summary>
+    /// <summary>Gets the revision written when a <c>StateEntryBody</c> descriptor is present (decision 0191).</summary>
+    public const uint StateEntryContractRevision = 5;
+
+    /// <summary>Gets the result-v2 handler contract; null for other contexts.</summary>
     public SemanticHandlerResultDescriptor? Result { get; init; }
 
     /// <summary>Revision of the ESM produced in the same compilation; null for failed compilations such as unbound handlers.</summary>
@@ -114,4 +146,9 @@ public sealed record SemanticTypedContextDescriptor(
 }
 
 /// <summary>A self-contained definition for a referenced model type.</summary>
+/// <param name="Id"></param>
+/// <param name="Name"></param>
+/// <param name="Kind"></param>
+/// <param name="Primitive"></param>
+/// <param name="Properties"></param>
 public sealed record SemanticContextTypeDefinition(SemanticId Id, string Name, SemanticTypeReferenceKind Kind, SemanticPrimitiveType Primitive, ImmutableArray<SemanticContextProperty> Properties);

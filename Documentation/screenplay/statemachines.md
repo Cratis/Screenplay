@@ -64,7 +64,13 @@ state Paid final
     email = "accounts@example.com"
 ```
 
-A bare `entering` followed by a C# fence or a `file` line attaches a body instead of a call. It parses and validates but is not executable yet (`PLAY0268`, #1252). A specification asserts the call with `then invokes <System>.<Ability>`.
+A specification asserts the call with `then invokes <System>.<Ability>`.
+
+## Attaching an entry body
+
+A bare `entering` followed by a C# fence or a `file` line attaches a pure body instead of a call. It gets a [typed context](context.md#typed-context-sidecars) for each event that can enter that state. Initializing the machine does not run an entry body. The body returns no result; assigning read-model fields or producing events or commands from it is not supported. Target execution requires a provider that supports the `StateEntryBody` role.
+
+The reference evaluator does not run the body. When the appended fact enters a state with a body, its specification reports the body as unevaluated and still checks the state and other declared entry effects. Unevaluated does not mean the body's behavior was verified. See decision [0191](https://github.com/Cratis/Screenplay/blob/main/decisions/0191-state-entry-body-role.md) for the contract.
 
 ## What it means
 

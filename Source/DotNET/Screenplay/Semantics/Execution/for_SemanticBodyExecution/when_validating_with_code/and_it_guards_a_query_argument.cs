@@ -28,7 +28,8 @@ public class and_it_guards_a_query_argument : given.a_code_validation
 
     void Because() => Result = Execute();
 
-    [Fact] void should_preserve_the_refusal_even_with_a_provider() =>
+    [Fact]
+    void should_preserve_the_refusal_even_with_a_provider() =>
         ((SemanticUnsupported)Result).Details.ShouldEqual("Concept 'Label' code validation 0 has an opaque validation predicate and requires a target provider.");
 
     [Fact] void should_not_invoke_the_provider() => ReceivedBodies.ShouldBeEmpty();

@@ -80,7 +80,8 @@ public class a_child_join_across_parents : Specification
     }
 
     [Fact] void should_project() => _failure.ShouldBeNull();
-    [Fact] void should_update_matching_children_under_both_parents() =>
+    [Fact]
+    void should_update_matching_children_under_both_parents() =>
         _instances.Select(instance => ((SemanticArrayValue)instance.Values.Single(_ => _.TargetProperty == _lines).Value).Values.Single())
             .All(child => SemanticValueRules.AreEqual(
                 ((SemanticCompositeValue)child).Properties.Single(_ => _.TargetProperty == _updates).Value, SemanticValue.Number(2))).ShouldBeTrue();

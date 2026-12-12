@@ -34,7 +34,7 @@ import { describePlacement, documentPlacement, isDocumentPlacement, PlayPlacemen
 import { PersonaSyntax, StickyNoteSyntax, UserSyntax } from '../Syntax/Authorization';
 import { SinkSyntax } from '../Syntax/Sinks';
 import { parseSinkDeclaration, resolveSinks, sinkKeyword } from './Sinks';
-import { ConceptSyntax, DomainSyntax, ImportSyntax, TypeSyntax } from '../Syntax/Declarations';
+import { ConceptAttributeSyntax, ConceptSyntax, DomainSyntax, ImportSyntax, TypeSyntax } from '../Syntax/Declarations';
 import { SpecificationExampleSyntax } from '../Syntax/Specifications';
 import { DefaultLocaleSyntax, TimeZoneSyntax } from '../Syntax/Calendar';
 import { ApplicationContextSyntax, ApplicationSyntax, FeatureSyntax, FileImportSyntax, ModuleSyntax } from '../Syntax/Structure';
@@ -100,6 +100,13 @@ const primitiveTypes = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'Dat
 // Top-level, module and feature constructs the C# compiler knows that this compiler does not model. They
 // are skipped whole, not reported.
 const opaqueTopLevel = new Set(['policy', 'authentication', 'onboarding', 'seed', 'ui', 'trigger', 'layout', 'behavior', 'sample']);
+
+// These keywords count as declarations even when their headers are malformed.
+const declarationKeywords = new Set([
+    'purpose', 'provide', 'example', 'exposure', 'instance', 'eventsource', 'system', 'statemachine', 'workflow',
+    'concept', 'type', 'persona', 'audience', 'availability', 'rehearsal', 'user', 'storyline', 'shape', 'screen', 'sticky',
+    'design', 'theme', ...opaqueTopLevel,
+]);
 
 // What belongs in a module or feature body; at the top level of a whole document it gets a hint saying so.
 const bodyKeywords = new Set(['slice', 'feature', 'description', 'documentation', 'authorize', 'available', 'screen', 'dialog', 'form', 'contribute', 'on', 'uses']);
@@ -270,6 +277,10 @@ function dispatchRoot(context: ParserContext, line: SourceLine, state: RootState
         preamble.parse(context, line, state);
         return;
     }
+    dispatchRootBody(context, line, state, keyword);
+}
+
+function dispatchRootBody(context: ParserContext, line: SourceLine, state: RootState, keyword: string): void {
     // The C# parser asks whether anything was declared before the domain, so an import it rejected,
     // a file import and an unknown construct do not count.
     state.sawOtherConstruct ||= declaresConstruct(keyword, line, state.placement);
@@ -439,9 +450,8 @@ function declaresConstruct(keyword: string, line: SourceLine, placement: PlayPla
     if (keyword === 'module') {
         return isDocumentPlacement(placement);
     }
-    if (keyword === 'identity') return line.content === 'identity';
-    if (keyword === 'context') return line.content === 'context';
-    return keyword === 'purpose' || keyword === 'provide' || keyword === 'example' || keyword === 'exposure' || keyword === 'instance' || keyword === 'eventsource' || keyword === 'system' || keyword === 'statemachine' || keyword === 'workflow' || keyword === 'concept' || keyword === 'type' || keyword === 'persona' || keyword === 'audience' || keyword === 'availability' || keyword === 'rehearsal' || keyword === 'user' || keyword === 'storyline' || keyword === 'shape' || keyword === 'screen' || keyword === 'sticky' || opaqueTopLevel.has(keyword) || keyword === 'design' || keyword === 'theme';
+    if (keyword === 'identity' || keyword === 'context') return line.content === keyword;
+    return declarationKeywords.has(keyword);
 }
 
 function parseModuleInPlacedFile(context: ParserContext, line: SourceLine, placement: PlayPlacement, moduleBody: ModuleBody | undefined): void {
@@ -517,6 +527,18 @@ function warnOnTabIndentation(context: ParserContext, lines: readonly SourceLine
     }
 }
 
+interface ConceptBody {
+    readonly name: string;
+    readonly type: string;
+    readonly attributes: ConceptAttributeSyntax[];
+    readonly values: string[];
+    readonly members: EnumerationMembers;
+    readonly validations: ValidateSyntax[];
+    description: string | null;
+    generation: GenerationSyntax | null;
+    declaredGeneration: boolean;
+}
+
 function parseConcept(context: ParserContext, line: SourceLine): ConceptSyntax {
     const match = conceptPattern.exec(line.content);
     if (match === null) {
@@ -529,47 +551,86 @@ function parseConcept(context: ParserContext, line: SourceLine): ConceptSyntax {
     if (type !== 'Enum' && !primitiveTypes.includes(type)) {
         context.error(DiagnosticCodes.UnknownPrimitiveType, `Unknown primitive type '${type}' - expected ${primitiveTypes.join(', ')} or Enum${nameSuggestionSuffix(type, primitiveTypes)}`, locationOf(line));
     }
-    const values: string[] = [];
-    const members = new EnumerationMembers();
-    let generation: GenerationSyntax | null = null;
-    let declaredGeneration = false;
-    let description: string | null = null;
-    const validations: ValidateSyntax[] = [];
+    const body: ConceptBody = {
+        name, type, attributes, values: [], members: new EnumerationMembers(), validations: [],
+        description: null, generation: null, declaredGeneration: false,
+    };
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
-        const memberName = type === 'Enum' ? members.tryNumbered(context, child) : undefined;
-        if (memberName !== undefined) {
-            values.push(memberName);
-        } else if (firstWord(child.content) === 'description' && (type !== 'Enum' || child.content !== 'description' || context.peekChild(child.indent)?.content.startsWith('```') === true)) {
-            description = parseDescription(context, child, description, `Concept '${name}'`);
-        } else if (isFileDirective(child)) {
-            continue;
-        } else if (firstWord(child.content) === 'validate') {
-            if (type === 'Enum' && child.content === 'validate' && context.peekChild(child.indent) === undefined) {
-                context.warning(DiagnosticCodes.ValidateReadAsEnumerationBlock,
-                    `'validate' in enumeration concept '${name}' declares an empty validate block, not a value named 'validate' - write '@validate' for the value`,
-                    locationOf(child));
-            }
-            const parsed = parseValidate(context, child, 'concept', name);
-            if (parsed !== undefined) validations.push(parsed);
-        } else if (firstWord(child.content) === 'generate' && !(type === 'Enum' && child.content === 'generate')) {
-            if (declaredGeneration) context.error(DiagnosticCodes.DuplicateGeneration, `Concept '${name}' declares generation more than once.`, locationOf(child));
-            const parsed = parseGeneration(context, child, type);
-            if (!declaredGeneration) generation = parsed;
-            declaredGeneration = true;
-        } else if (parseComplianceDirective(context, child, name, attributes)) {
-            // Compliance directives are modeled by their original concept marker.
-        } else if (type === 'Enum' && enumValuePattern.test(child.content)) {
-            values.push(unescapeIdentifier(child.content));
-        } else if (type === 'Enum') {
-            context.error(DiagnosticCodes.InvalidEnumerationValue, `Invalid enum value '${child.content}' - expected an identifier`, locationOf(child));
-        } else {
-            context.error(DiagnosticCodes.UnknownConceptDirective, `Unexpected '${child.content}' in concept body - expected validate, generate, 'file <path>' or '<attribute> reason "<text>"'${misplacedRuleHintForConcept(child.content)}`, locationOf(child));
-            context.skipBlock(child.indent);
-        }
+        parseConceptChild(context, child, body);
     }
-    const valueNumbers = members.finish(context, line, values.length);
+    const { values, validations, description, generation } = body;
+    const valueNumbers = body.members.finish(context, line, values.length);
     return { kind: 'ConceptSyntax', name, type, attributes, values, validations, description, ...(generation === null ? {} : { generation }), ...(valueNumbers === undefined ? {} : { valueNumbers }), location: locationOf(line) };
+}
+
+function parseConceptChild(context: ParserContext, child: SourceLine, body: ConceptBody): void {
+    const memberName = body.type === 'Enum' ? body.members.tryNumbered(context, child) : undefined;
+    if (memberName !== undefined) {
+        body.values.push(memberName);
+        return;
+    }
+    const keyword = firstWord(child.content);
+    if (keyword === 'description' && isConceptDescription(context, child, body.type)) {
+        body.description = parseDescription(context, child, body.description, `Concept '${body.name}'`);
+        return;
+    }
+    if (isFileDirective(child)) return;
+    if (tryParseConceptDirective(context, child, body, keyword)) return;
+    parseConceptValue(context, child, body);
+}
+
+function isConceptDescription(context: ParserContext, line: SourceLine, type: string): boolean {
+    // A bare 'description' can be an enum member unless a fenced description follows it.
+    if (!isBareKeywordInEnum(line, type, 'description')) return true;
+    return context.peekChild(line.indent)?.content.startsWith('```') === true;
+}
+
+function isBareKeywordInEnum(line: SourceLine, type: string, keyword: string): boolean {
+    return type === 'Enum' && line.content === keyword;
+}
+
+function tryParseConceptDirective(context: ParserContext, line: SourceLine, body: ConceptBody, keyword: string): boolean {
+    if (keyword === 'validate') {
+        parseConceptValidation(context, line, body);
+        return true;
+    }
+    if (keyword === 'generate' && !isBareKeywordInEnum(line, body.type, 'generate')) {
+        parseConceptGeneration(context, line, body);
+        return true;
+    }
+    // Compliance directives are modeled by their original concept marker.
+    return parseComplianceDirective(context, line, body.name, body.attributes);
+}
+
+function parseConceptValidation(context: ParserContext, line: SourceLine, body: ConceptBody): void {
+    if (isBareKeywordInEnum(line, body.type, 'validate') && context.peekChild(line.indent) === undefined) {
+        context.warning(DiagnosticCodes.ValidateReadAsEnumerationBlock,
+            `'validate' in enumeration concept '${body.name}' declares an empty validate block, not a value named 'validate' - write '@validate' for the value`,
+            locationOf(line));
+    }
+    const validation = parseValidate(context, line, 'concept', body.name);
+    if (validation !== undefined) body.validations.push(validation);
+}
+
+function parseConceptGeneration(context: ParserContext, line: SourceLine, body: ConceptBody): void {
+    if (body.declaredGeneration) context.error(DiagnosticCodes.DuplicateGeneration, `Concept '${body.name}' declares generation more than once.`, locationOf(line));
+    const generation = parseGeneration(context, line, body.type);
+    if (!body.declaredGeneration) body.generation = generation;
+    body.declaredGeneration = true;
+}
+
+function parseConceptValue(context: ParserContext, line: SourceLine, body: ConceptBody): void {
+    if (body.type !== 'Enum') {
+        context.error(DiagnosticCodes.UnknownConceptDirective, `Unexpected '${line.content}' in concept body - expected validate, generate, 'file <path>' or '<attribute> reason "<text>"'${misplacedRuleHintForConcept(line.content)}`, locationOf(line));
+        context.skipBlock(line.indent);
+        return;
+    }
+    if (enumValuePattern.test(line.content)) {
+        body.values.push(unescapeIdentifier(line.content));
+    } else {
+        context.error(DiagnosticCodes.InvalidEnumerationValue, `Invalid enum value '${line.content}' - expected an identifier`, locationOf(line));
+    }
 }
 
 // 'user <name> ["<display name>"] [as <Persona>, ...]' - the port of the C# ParseUser.
@@ -595,57 +656,35 @@ function parseUser(context: ParserContext, line: SourceLine): UserSyntax {
     };
 }
 
-// 'persona <Name>' with an optional description and the policies it holds - the port of the C# ParsePersona.
 const personaAudiencePattern = pattern('^audience\\s+([A-Za-z_]\\w*)$');
 
+type CanvasPair = readonly [number, number];
+
+interface PersonaBody {
+    readonly name: string;
+    readonly policies: string[];
+    readonly audiences: string[];
+    readonly audienceLocations: Record<string, SourceLocation>;
+    readonly goals: string[];
+    description: string | null;
+    position: CanvasPair | null;
+    size: CanvasPair | null;
+}
+
+// 'persona <Name>' with an optional description and the policies it holds - the port of the C# ParsePersona.
 function parsePersona(context: ParserContext, line: SourceLine): PersonaSyntax {
     const name = personaPattern.exec(line.content)?.[1] ?? '';
     if (name === '') {
         context.error(DiagnosticCodes.InvalidPersonaDeclaration, `Invalid persona declaration '${line.content}' - expected 'persona <Name>'`, locationOf(line));
     }
-    let description: string | null = null;
-    const policies: string[] = [];
-    const audiences: string[] = [];
-    const audienceLocations: Record<string, SourceLocation> = {};
-    const goals: string[] = [];
-    let position: readonly [number, number] | null = null;
-    let size: readonly [number, number] | null = null;
+    const body: PersonaBody = {
+        name, policies: [], audiences: [], audienceLocations: {}, goals: [], description: null, position: null, size: null,
+    };
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
-        const keyword = firstWord(child.content);
-        if (keyword === 'description') {
-            description = parseDescription(context, child, description, `Persona '${name}'`);
-        } else if (keyword === 'goal') {
-            const goal = personaGoalPattern.exec(child.content);
-            if (goal === null) {
-                context.error(DiagnosticCodes.InvalidPersonaDeclaration, `Invalid goal '${child.content}' - expected 'goal "<text>"'`, locationOf(child));
-            } else {
-                goals.push(unescapeString(goal[1]));
-            }
-        } else if (keyword === 'position') {
-            position = parseCanvasPair(context, child, 'position', 'x', 'y', position, true) ?? position;
-        } else if (keyword === 'size') {
-            size = parseCanvasPair(context, child, 'size', 'width', 'height', size, false) ?? size;
-        } else if (keyword === 'audience') {
-            const audience = personaAudiencePattern.exec(child.content);
-            if (audience === null) {
-                context.error(DiagnosticCodes.InvalidAudienceDeclaration, `Invalid audience reference '${child.content}' - expected 'audience <Name>'`, locationOf(child));
-            } else {
-                audiences.push(audience[1]);
-                audienceLocations[audienceLocationKey(audiences, audiences.length - 1)] = locationOf(child);
-            }
-        } else if (keyword === 'policy') {
-            const policy = personaPolicyPattern.exec(child.content);
-            if (policy === null) {
-                context.error(DiagnosticCodes.InvalidPersonaPolicyReference, `Invalid policy reference '${child.content}' - expected 'policy <Name>'`, locationOf(child));
-            } else {
-                policies.push(policy[1]);
-            }
-        } else {
-            context.error(DiagnosticCodes.UnknownPersonaDirective, `Unexpected '${keyword}' in persona body - expected description, goal, policy, audience, position or size`, locationOf(child));
-            context.skipBlock(child.indent);
-        }
+        parsePersonaChild(context, child, body);
     }
+    const { description, policies, audiences, audienceLocations, goals, position, size } = body;
     return {
         kind: 'PersonaSyntax', name, description, policies,
         ...(audiences.length > 0 ? { audiences, directiveLocations: audienceLocations } : {}),
@@ -656,6 +695,69 @@ function parsePersona(context: ParserContext, line: SourceLine): PersonaSyntax {
     };
 }
 
+function parsePersonaChild(context: ParserContext, line: SourceLine, body: PersonaBody): void {
+    const keyword = firstWord(line.content);
+    switch (keyword) {
+        case 'description':
+            body.description = parseDescription(context, line, body.description, `Persona '${body.name}'`);
+            return;
+        case 'goal':
+            addPersonaGoal(context, line, body.goals);
+            return;
+        case 'position':
+            body.position = parseCanvasPosition(context, line, body.position);
+            return;
+        case 'size':
+            body.size = parseCanvasSize(context, line, body.size);
+            return;
+        case 'audience':
+            addPersonaAudience(context, line, body);
+            return;
+        case 'policy':
+            addPersonaPolicy(context, line, body.policies);
+            return;
+        default:
+            context.error(DiagnosticCodes.UnknownPersonaDirective, `Unexpected '${keyword}' in persona body - expected description, goal, policy, audience, position or size`, locationOf(line));
+            context.skipBlock(line.indent);
+    }
+}
+
+function addPersonaGoal(context: ParserContext, line: SourceLine, goals: string[]): void {
+    const goal = personaGoalPattern.exec(line.content);
+    if (goal === null) {
+        context.error(DiagnosticCodes.InvalidPersonaDeclaration, `Invalid goal '${line.content}' - expected 'goal "<text>"'`, locationOf(line));
+        return;
+    }
+    goals.push(unescapeString(goal[1]));
+}
+
+function addPersonaAudience(context: ParserContext, line: SourceLine, body: PersonaBody): void {
+    const audience = personaAudiencePattern.exec(line.content);
+    if (audience === null) {
+        context.error(DiagnosticCodes.InvalidAudienceDeclaration, `Invalid audience reference '${line.content}' - expected 'audience <Name>'`, locationOf(line));
+        return;
+    }
+    body.audiences.push(audience[1]);
+    body.audienceLocations[audienceLocationKey(body.audiences, body.audiences.length - 1)] = locationOf(line);
+}
+
+function addPersonaPolicy(context: ParserContext, line: SourceLine, policies: string[]): void {
+    const policy = personaPolicyPattern.exec(line.content);
+    if (policy === null) {
+        context.error(DiagnosticCodes.InvalidPersonaPolicyReference, `Invalid policy reference '${line.content}' - expected 'policy <Name>'`, locationOf(line));
+        return;
+    }
+    policies.push(policy[1]);
+}
+
+function parseCanvasPosition(context: ParserContext, line: SourceLine, position: CanvasPair | null): CanvasPair | null {
+    return parseCanvasPair(context, line, 'position', 'x', 'y', position, true) ?? position;
+}
+
+function parseCanvasSize(context: ParserContext, line: SourceLine, size: CanvasPair | null): CanvasPair | null {
+    return parseCanvasPair(context, line, 'size', 'width', 'height', size, false) ?? size;
+}
+
 // 'sticky note on <canvas>' with the text it carries, an optional colour and where it sits on that canvas - the port of the C# ParseStickyNote.
 function parseStickyNote(context: ParserContext, line: SourceLine): StickyNoteSyntax | null {
     const canvasMatch = stickyNotePattern.exec(line.content);
@@ -664,35 +766,49 @@ function parseStickyNote(context: ParserContext, line: SourceLine): StickyNoteSy
         context.skipBlock(line.indent);
         return null;
     }
-    let text: string | null = null;
-    let colour: string | null = null;
-    let position: readonly [number, number] | null = null;
-    let size: readonly [number, number] | null = null;
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        const keyword = firstWord(child.content);
-        if (keyword === 'description') {
-            text = parseDescription(context, child, text, 'A sticky note');
-        } else if (keyword === 'colour') {
-            const match = stickyNoteColourPattern.exec(child.content);
-            if (match === null) {
-                context.error(DiagnosticCodes.InvalidPersonaDeclaration, `Invalid colour '${child.content}' - expected 'colour yellow', 'colour pink', 'colour green' or 'colour blue'`, locationOf(child));
-            } else {
-                colour = match[1];
-            }
-        } else if (keyword === 'position') {
-            position = parseCanvasPair(context, child, 'position', 'x', 'y', position, true) ?? position;
-        } else if (keyword === 'size') {
-            size = parseCanvasPair(context, child, 'size', 'width', 'height', size, false) ?? size;
-        } else {
-            context.error(DiagnosticCodes.UnknownPersonaDirective, `Unexpected '${keyword}' in sticky note body - expected description, colour, position or size`, locationOf(child));
-            context.skipBlock(child.indent);
-        }
-    }
+    const { text, colour, position, size } = parseStickyNoteBody(context, line);
     if (text === null || position === null) {
         context.error(DiagnosticCodes.InvalidPersonaDeclaration, 'A sticky note needs a description (the text on it) and a position', locationOf(line));
         return null;
     }
     return { kind: 'StickyNoteSyntax', canvas: canvasMatch[1] as StickyNoteSyntax['canvas'], text, colour, x: position[0], y: position[1], width: size === null ? null : size[0], height: size === null ? null : size[1], location: locationOf(line) };
+}
+
+function parseStickyNoteBody(context: ParserContext, line: SourceLine) {
+    let text: string | null = null;
+    let colour: string | null = null;
+    let position: CanvasPair | null = null;
+    let size: CanvasPair | null = null;
+    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
+        context.reader.takeSignificant();
+        const keyword = firstWord(child.content);
+        switch (keyword) {
+            case 'description':
+                text = parseDescription(context, child, text, 'A sticky note');
+                break;
+            case 'colour':
+                colour = parseStickyNoteColour(context, child, colour);
+                break;
+            case 'position':
+                position = parseCanvasPosition(context, child, position);
+                break;
+            case 'size':
+                size = parseCanvasSize(context, child, size);
+                break;
+            default:
+                context.error(DiagnosticCodes.UnknownPersonaDirective, `Unexpected '${keyword}' in sticky note body - expected description, colour, position or size`, locationOf(child));
+                context.skipBlock(child.indent);
+        }
+    }
+    return { text, colour, position, size };
+}
+
+function parseStickyNoteColour(context: ParserContext, line: SourceLine, colour: string | null): string | null {
+    const match = stickyNoteColourPattern.exec(line.content);
+    if (match === null) {
+        context.error(DiagnosticCodes.InvalidPersonaDeclaration, `Invalid colour '${line.content}' - expected 'colour yellow', 'colour pink', 'colour green' or 'colour blue'`, locationOf(line));
+        return colour;
+    }
+    return match[1];
 }
 

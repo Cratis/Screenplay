@@ -66,7 +66,8 @@ internal static class AuthoredOrder
                     {
                         trace[key] = [.. outer, .. declaration.Chain.Select(node => new AuthoredOrderStep(path, node, node.Location, null, null))];
                     }
-                }));
+                }
+                ));
             }
 
             foreach (var import in imports is not null ? imports[path] : ScreenplayCompiler.DiscoverImports(document.Source, path, languages))
@@ -93,7 +94,8 @@ internal static class AuthoredOrder
                                 new(path, import.Import, import.Import.Location, target, match)]);
                         }
                     }
-                }));
+                }
+                ));
             }
 
             foreach (var entry in entries.OrderBy(entry => entry.Location.Line).ThenBy(entry => entry.Location.Column))

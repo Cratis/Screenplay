@@ -28,6 +28,7 @@ public class when_compiling_a_form_with_an_unknown_field_property : given.a_comp
     [Fact] void should_succeed_with_a_warning() => _result.Success.ShouldBeTrue();
     [Fact] void should_report_the_unknown_field_property() => _result.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.UnknownFormFieldProperty);
     [Fact] void should_report_it_as_a_warning() => _result.Diagnostics.Single().Severity.ShouldEqual(DiagnosticSeverity.Warning);
-    [Fact] void should_name_the_field_and_the_command() =>
+    [Fact]
+    void should_name_the_field_and_the_command() =>
         _result.Diagnostics.Single().Message.ShouldEqual("Form 'RegisterInvoiceForm' has a field for 'customerName', which is not a property of command 'RegisterInvoice'");
 }

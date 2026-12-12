@@ -47,14 +47,19 @@ public class global_handlers_check_each_known_shape : given.a_compiler
         _join = _compiler.Compile(Source.Replace("from TitleChanged\n          title = title", "join item on title\n          with TitleChanged\n            title = title", StringComparison.Ordinal));
     }
 
-    [Fact] void should_reject_a_shared_member_missing_from_a_known_variant() =>
+    [Fact]
+    void should_reject_a_shared_member_missing_from_a_known_variant() =>
         _result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.GlobalHandlerPropertyNotOnVariant).ShouldBeTrue();
-    [Fact] void should_accept_a_shared_member_on_all_known_variants() =>
+    [Fact]
+    void should_accept_a_shared_member_on_all_known_variants() =>
         _valid.Diagnostics.All(diagnostic => diagnostic.Code != DiagnosticCodes.GlobalHandlerPropertyNotOnVariant).ShouldBeTrue();
-    [Fact] void should_leave_an_unknown_variant_shape_undecided() =>
+    [Fact]
+    void should_leave_an_unknown_variant_shape_undecided() =>
         string.Join("; ", _unknown.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.GlobalHandlerPropertyNotOnVariant).Select(diagnostic => diagnostic.Message)).ShouldEqual(string.Empty);
-    [Fact] void should_check_every_mappings() =>
+    [Fact]
+    void should_check_every_mappings() =>
         _every.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.GlobalHandlerPropertyNotOnVariant).ShouldBeTrue();
-    [Fact] void should_check_join_mappings() =>
+    [Fact]
+    void should_check_join_mappings() =>
         _join.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.GlobalHandlerPropertyNotOnVariant).ShouldBeTrue();
 }

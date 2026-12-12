@@ -35,7 +35,8 @@ public class when_validating_scoped_authorization : Specification
             """);
     }
 
-    [Fact] void should_warn_for_all_unknown_scoped_policies() => _unknown.Diagnostics.Where(_ => _.Code == DiagnosticCodes.UnknownPolicy).Select(_ => _.Message).ShouldContainOnly(
+    [Fact]
+    void should_warn_for_all_unknown_scoped_policies() => _unknown.Diagnostics.Where(_ => _.Code == DiagnosticCodes.UnknownPolicy).Select(_ => _.Message).ShouldContainOnly(
         "Unknown policy 'Missing' - declare it with 'policy Missing'",
         "Unknown policy 'AlsoMissing' - declare it with 'policy AlsoMissing'",
         "Unknown policy 'AnotherMissing' - declare it with 'policy AnotherMissing'");

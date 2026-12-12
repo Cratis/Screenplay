@@ -96,6 +96,7 @@ The other files pin separate serialization contracts, not ESM bytes:
 | `typed-contexts-v1.json` | `when_describing_typed_contexts.GoldenBytes()` — typed-context descriptor sidecars for bound rule, policy, validation and reducer contexts |
 | `unbound-handler-context-v1.json` | `when_describing_an_unbound_handler.GoldenBytes()` — typed-context descriptor sidecar for an unbound command handler |
 | `unbound-handler-context-v3.json` | `with_a_declared_context_member.GoldenBytes()` — revision 3 sidecar for an unbound handler whose command reads a declared context time-zone member |
+| `state-entry-body-context-v5.json` | `when_describing_state_entry_bodies.GoldenBytes()` — revision 5 sidecar for a pure state-entry body with two entering event contracts (decision 0191); regenerate it alone with `SCREENPLAY_REGENERATE_GOLDEN=state-entry-body-context-v5` |
 
 The ESM, expression and identity-catalog sources live in `../given/canonical_serialization_golden_vectors*.cs`;
 the typed-context sources live in the binder specs. Specs in this project compare the serialized sources

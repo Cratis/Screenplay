@@ -40,7 +40,8 @@ public class when_compiling_an_invocation_no_reaction_of_the_slice_makes : given
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_report_it_although_another_slice_invokes_it() => _result.Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.UnreachableSpecificationInvocation).Message
+    [Fact]
+    void should_report_it_although_another_slice_invokes_it() => _result.Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.UnreachableSpecificationInvocation).Message
         .ShouldEqual("Specification 'ClosingAPaidInvoice' states 'then invokes CloseInvoice', but no reaction of its slice 'Closing' invokes 'CloseInvoice'");
     [Fact] void should_report_it_on_the_statement() => _result.Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.UnreachableSpecificationInvocation).Location.Line.ShouldEqual(17);
 }

@@ -184,32 +184,49 @@ public sealed partial class ScreenplayPrinter :
             writer.Blank();
         }
 
-        foreach (var import in application.Imports)
-        {
-            ImplementationInvariants.Validate(import);
-            var origin = import.Origin is null ? string.Empty : $" from {StringLiteral.Quote(import.Origin)}";
-            writer.Line($"import {import.QualifiedName}{origin}", import);
-        }
-
-        if (application.ReactionProductionMode is { } mode)
-        {
-            if (mode != ReactionProductionMode.Atomic) throw new UnsupportedSyntaxForPrinting("reaction batches", mode.ToString());
-            writer.Line("reaction batches atomic");
-            writer.Blank();
-        }
-
-        if (application.CommandReadMode is { } readMode)
-        {
-            if (readMode != CommandReadMode.Protected) throw new UnsupportedSyntaxForPrinting("command reads", readMode.ToString());
-            writer.Line("command reads protected");
-            writer.Blank();
-        }
+        WriteImports(writer, application);
+        WriteReactionProductionMode(writer, application.ReactionProductionMode);
+        WriteCommandReadMode(writer, application.CommandReadMode);
 
         WriteTimeZone(writer, application.TimeZone);
         WriteDefaultLocale(writer, application.DefaultLocale);
         WriteApplicationContext(writer, application.Context);
 
         WriteFileImports(writer, application.FileImports);
+    }
+
+    void WriteImports(ScreenplayWriter writer, ApplicationSyntax application)
+    {
+        foreach (var import in application.Imports)
+        {
+            ImplementationInvariants.Validate(import);
+            var origin = import.Origin is null ? string.Empty : $" from {StringLiteral.Quote(import.Origin)}";
+            writer.Line($"import {import.QualifiedName}{origin}", import);
+        }
+    }
+
+    void WriteReactionProductionMode(ScreenplayWriter writer, ReactionProductionMode? mode)
+    {
+        if (mode is not { } value)
+        {
+            return;
+        }
+
+        if (value != ReactionProductionMode.Atomic) throw new UnsupportedSyntaxForPrinting("reaction batches", value.ToString());
+        writer.Line("reaction batches atomic");
+        writer.Blank();
+    }
+
+    void WriteCommandReadMode(ScreenplayWriter writer, CommandReadMode? readMode)
+    {
+        if (readMode is not { } value)
+        {
+            return;
+        }
+
+        if (value != CommandReadMode.Protected) throw new UnsupportedSyntaxForPrinting("command reads", value.ToString());
+        writer.Line("command reads protected");
+        writer.Blank();
     }
 
     void WriteApplicationDeclarations(ScreenplayWriter writer, ApplicationSyntax application)
@@ -339,9 +356,12 @@ public sealed partial class ScreenplayPrinter :
         }
     }
 
+    bool HasLeadingProfileContent(UiProfileSyntax uiProfile) =>
+        uiProfile.Platforms.Any() || uiProfile.DefaultSizeClass is not null || uiProfile.Packages.Any() || uiProfile.Icons.Any() || uiProfile.Layout is not null || uiProfile.Theme is not null;
+
     void WriteUiProfileShell(ScreenplayWriter writer, UiProfileSyntax uiProfile)
     {
-        var hasContent = uiProfile.Platforms.Any() || uiProfile.DefaultSizeClass is not null || uiProfile.Packages.Any() || uiProfile.Icons.Any() || uiProfile.Layout is not null || uiProfile.Theme is not null;
+        var hasContent = HasLeadingProfileContent(uiProfile);
         if (uiProfile.Root is { } root)
         {
             BlankBetween(writer, ref hasContent);
@@ -663,7 +683,7 @@ public sealed partial class ScreenplayPrinter :
         var numbers = concept.ValueNumbers?.ToArray();
         for (var index = 0; index < values.Count; index++)
         {
-            var number = numbers is null ? string.Empty : $" = {numbers[index].ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+            var number = numbers is null ? string.Empty : $" = {numbers[index].ToString(CultureInfo.InvariantCulture)}";
             writer.DirectiveLine(ReservedWords.Escape(values[index], ReservedWords.ConceptBody) + number, concept, DirectiveLocationKeys.ForValue("value", values, index));
         }
     }

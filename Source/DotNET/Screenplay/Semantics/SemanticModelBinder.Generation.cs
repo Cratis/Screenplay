@@ -73,7 +73,11 @@ public sealed partial class SemanticModelBinder
             }
             var generation = new SemanticGeneration(source.Strategy == "rule" ? "implementation" : source.Strategy)
             {
-                Pattern = source.Pattern, Checksum = source.Checksum, Minimum = range?.Minimum, Maximum = range?.Maximum, RequirementId = requirement?.RequirementId,
+                Pattern = source.Pattern,
+                Checksum = source.Checksum,
+                Minimum = range?.Minimum,
+                Maximum = range?.Maximum,
+                RequirementId = requirement?.RequirementId,
                 Prefix = source.Prefix,
                 Case = source.Case,
                 Size = source.Strategy == "nanoid" ? source.Size ?? 21 : source.Size,

@@ -11,7 +11,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
     const string Prefix = "module Projects\n  feature Registration\n    slice StateChange Register\n      command Register\n        handler\n";
     const string Info = "          ```csharp\n            return 1;\n\n            \treturn 2;\n          ```";
 
-    [Fact] void should_map_every_line_including_blank_lines_and_tabs_in_a_nested_body()
+    [Fact]
+    void should_map_every_line_including_blank_lines_and_tabs_in_a_nested_body()
     {
         const string source = Prefix + Info;
         var requirement = Bind(source).ImplementationRequirements.Single();
@@ -32,7 +33,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
         span.EndColumn.ShouldEqual(23);
     }
 
-    [Fact] void should_count_crlf_as_two_offsets_but_one_line_ending()
+    [Fact]
+    void should_count_crlf_as_two_offsets_but_one_line_ending()
     {
         var source = (Prefix + Info).Replace("\n", "\r\n", StringComparison.Ordinal);
         var requirement = Bind(source).ImplementationRequirements.Single();
@@ -44,7 +46,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
         span.End.ShouldEqual(source.IndexOf("\r\n          ```", span.Start, StringComparison.Ordinal));
     }
 
-    [Fact] void should_map_the_deprecated_tag_line_form()
+    [Fact]
+    void should_map_the_deprecated_tag_line_form()
     {
         var source = Prefix.Replace("handler\n", "validate csharp\n", StringComparison.Ordinal) + "          ```\n            return true;\n          ```";
         var requirement = Bind(source).ImplementationRequirements.Single();
@@ -53,7 +56,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
         requirement.BodySpan!.Value.Start.ShouldEqual(source.IndexOf("  return true;", StringComparison.Ordinal));
     }
 
-    [Fact] void should_map_a_last_body_line_before_a_closing_fence_at_eof()
+    [Fact]
+    void should_map_a_last_body_line_before_a_closing_fence_at_eof()
     {
         const string source = Prefix + "          ```csharp\n            return 1;\n          ```";
         var requirement = Bind(source).ImplementationRequirements.Single();
@@ -61,7 +65,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
         requirement.BodyLines.Single().Line.ShouldEqual(7);
     }
 
-    [Fact] void should_map_an_empty_body_to_the_start_of_its_closing_fence()
+    [Fact]
+    void should_map_an_empty_body_to_the_start_of_its_closing_fence()
     {
         const string source = Prefix + "          ```csharp\n          ```";
         var requirement = Bind(source).ImplementationRequirements.Single();
@@ -70,7 +75,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
         requirement.BodySpan!.Value.End.ShouldEqual(requirement.BodySpan.Value.Start);
     }
 
-    [Fact] void should_not_invent_a_file_span_for_inline_code_without_parser_positions()
+    [Fact]
+    void should_not_invent_a_file_span_for_inline_code_without_parser_positions()
     {
         const string source = Prefix + Info;
         var parsed = new ScreenplayCompiler().Parse(source).Value!;
@@ -83,7 +89,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
         requirement.BodyLines.IsEmpty.ShouldBeTrue();
     }
 
-    [Fact] void should_parse_identical_code_blocks_and_requirements_with_value_equality()
+    [Fact]
+    void should_parse_identical_code_blocks_and_requirements_with_value_equality()
     {
         const string source = Prefix + Info;
         var first = new ScreenplayCompiler().Parse(source).Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single().Handler!.Code!;
@@ -100,7 +107,8 @@ public class when_mapping_inline_implementation_bodies : given.a_semantic_binder
         (firstRequirement == secondRequirement with { BodyLines = [new CodeBlockSourceLine(99, 1)] }).ShouldBeFalse();
     }
 
-    [Fact] void should_keep_positions_out_of_structural_syntax_json()
+    [Fact]
+    void should_keep_positions_out_of_structural_syntax_json()
     {
         const string source = Prefix + Info;
         var syntax = new ScreenplayCompiler().Parse(source).Value!;

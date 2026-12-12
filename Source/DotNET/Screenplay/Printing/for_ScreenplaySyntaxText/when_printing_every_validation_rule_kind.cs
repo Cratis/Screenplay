@@ -19,7 +19,8 @@ public class when_printing_every_validation_rule_kind : Specification
     void Because() => _error = Catch.Exception(() => _printed = [.. _rules.Select(ScreenplaySyntaxText.ValidationRule)]);
 
     [Fact] void should_print_every_kind() => _error.ShouldBeNull();
-    [Fact] void should_print_a_keyword_or_operator_for_every_operand_kind() =>
+    [Fact]
+    void should_print_a_keyword_or_operator_for_every_operand_kind() =>
         _printed.Where((_, index) => _rules[index].Rule != ValidationRuleKind.NotEmpty).All(text => text != "amount 42").ShouldBeTrue();
     [Fact] void should_print_each_kind_distinctly() => _printed.Distinct().Count().ShouldEqual(_rules.Length);
 }

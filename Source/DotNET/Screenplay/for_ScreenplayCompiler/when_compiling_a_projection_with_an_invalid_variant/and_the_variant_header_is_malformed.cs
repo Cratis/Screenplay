@@ -19,6 +19,7 @@ public class and_the_variant_header_is_malformed : given.a_compiler
 
     void Because() => _result = _compiler.CompileProjection(Source);
 
-    [Fact] void should_report_the_invalid_variant_declaration() =>
+    [Fact]
+    void should_report_the_invalid_variant_declaration() =>
         _result.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.InvalidProjectionVariantDeclaration);
 }

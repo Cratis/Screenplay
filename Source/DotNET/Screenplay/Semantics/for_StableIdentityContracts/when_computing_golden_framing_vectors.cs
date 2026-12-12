@@ -17,7 +17,7 @@ public class when_computing_golden_framing_vectors : Specification
     void Because()
     {
         // These vectors freeze the first public v1 length-prefixed, domain-separated framing.
-        var payload = Encoding.UTF8.GetBytes("{\"golden\":true}");
+        var payload = Encoding.UTF8.GetBytes(/*lang=json,strict*/ "{\"golden\":true}");
         _applicationIdentity = ApplicationIdentity.Create("Projects").ToString();
         _semanticRevision = SemanticRevision.Compute(payload).ToString();
         _catalogRevision = CatalogRevision.Compute(payload).ToString();

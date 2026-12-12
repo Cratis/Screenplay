@@ -30,7 +30,8 @@ public class an_update_only_join : given.a_scoped_projection_plan
         Fact("CustomerRegistered", Unknown, ("customerName", Text("Nobody"))));
 
     [Fact] void should_project() => _failure.ShouldBeNull();
-    [Fact] void should_update_every_matching_instance() =>
+    [Fact]
+    void should_update_every_matching_instance() =>
         new[] { FirstOrder, SecondOrder }.All(_ => SemanticValueRules.AreEqual(Value(_, "customerName"), Text("Ada Lovelace"))).ShouldBeTrue();
     [Fact] void should_never_create_an_instance() => _instances.Length.ShouldEqual(2);
 

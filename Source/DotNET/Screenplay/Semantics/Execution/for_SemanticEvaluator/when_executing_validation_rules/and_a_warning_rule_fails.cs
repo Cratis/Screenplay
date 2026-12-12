@@ -22,7 +22,8 @@ public class and_a_warning_rule_fails : given.a_validated_command_plan
         var name = command.Properties.Single(_ => _.Name == "name").Id;
         var requirement = new SemanticRequirement(
             new SemanticComparison(new(name, null), SemanticComparisonOperator.NotEqual, new(default, SemanticValue.Text("bad"))),
-            "Bad name") { Severity = SemanticValidationSeverity.Information };
+            "Bad name")
+        { Severity = SemanticValidationSeverity.Information };
         var changed = command with { Validations = rules, Requirements = [requirement] };
         var feature = _plan.Model.Application.Modules.Single().Features.Single();
         var module = _plan.Model.Application.Modules.Single();

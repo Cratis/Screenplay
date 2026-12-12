@@ -10,7 +10,7 @@ public class when_reading_a_gate_naming_the_check_that_is_on_by_default : given.
 {
     ValidationGateReadResult _result;
 
-    void Establish() => File.WriteAllText(GatePath, """
+    void Establish() => File.WriteAllText(GatePath, /*lang=json,strict*/ """
         {
           "validation": {
             "checks": ["PLAY0533"]

@@ -36,7 +36,8 @@ public class and_several_list_items_are_invalid : for_SemanticModelBinder.given.
     void Because() => _result = Bind(Source);
 
     [Fact] void should_refuse_binding() => _result.Success.ShouldBeFalse();
-    [Fact] void should_report_the_missing_member_then_the_invalid_null_in_list_order() =>
+    [Fact]
+    void should_report_the_missing_member_then_the_invalid_null_in_list_order() =>
         _result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.Code)
             .ShouldEqual(DiagnosticCodes.MissingStructuredValueMember, DiagnosticCodes.InvalidSpecificationNull);
 }

@@ -53,6 +53,8 @@ The assistant calls `visualize-model` without arguments. The board shows every
 receives a short summary, such as how many slices, events, reactions and errors the board
 shows. The documents themselves go only to the board.
 
+The board shows the `description` of each module, feature, slice, command, event, read model and specification. A slice, command, event, read model or specification with only `documentation` shows that instead; when one has both, focus or hover its description to read the documentation. An automation slice shows the description of its first trigger, or of its reaction when the trigger has none. This is a limitation of the board: a module or feature shows its prose only when it has a `description`, so one with only `documentation` shows nothing. Query descriptions and the prose of the application, reactions and systems do not appear on the board. An automation slice lists the operations it declares in its system row, each with its description on hover. Operations declared in other slices are in the board's data but are not drawn.
+
 <a id="spacing-and-text-size"></a>
 
 The board has the Cratis logo in its upper left and its toolbar in its upper
@@ -163,11 +165,13 @@ the markers do not rely on color.
   proposed application, so it is only drawn, with a **Removed** badge, on *Current*.
 - An element is **Changed** when its own content differs, such as the fields of a
   command or event. Its parent slice, feature and module are not marked for it.
-  Reordering, collapsing and status changes are not changes.
+  Reordering, collapsing and status changes are not changes. Editing a `description` or
+  `documentation` is a change, so a proposal that only edits prose marks the element that
+  carries it **Changed**.
 - Some things the board draws have no marker of their own: queries, screens and their
-  prototypes, specifications, the automation trigger, and the persona lanes. A change in
+  prototypes, specifications, operations, the automation trigger, and the persona lanes. A change in
   one of them marks the element that holds it as **Changed**: the slice for a query,
-  screen, specification or trigger, and the first module of the lanes for a persona.
+  screen, specification, operation or trigger, and the first module of the lanes for a persona.
   A slice that adds a screen is therefore **Changed**, not **Added** on the screen.
 
 The toolbar says how much each view marks, for example **Proposed · 3 added,

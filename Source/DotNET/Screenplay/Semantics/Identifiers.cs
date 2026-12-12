@@ -121,6 +121,7 @@ public readonly record struct SemanticId
     /// </summary>
     /// <param name="address">The location-independent semantic address.</param>
     /// <returns>The deterministic identity.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static SemanticId Create(SemanticAddress address)
     {
         if (address is null)

@@ -30,6 +30,7 @@ public sealed class SemanticReactionSettlement(ISemanticEvaluator evaluator, ISe
     /// or a response; otherwise the failure with the input world unchanged. The host persists accepted facts itself.
     /// </returns>
     /// <remarks>Throws when a live invoker is configured; use <see cref="SettleAsync"/> for host work.</remarks>
+    /// <exception cref="InvalidOperationException"></exception>
     public SemanticExecutionResult Settle(
         SemanticExecutionPlan plan,
         SemanticWorld world,

@@ -27,8 +27,10 @@ public class when_compiling_a_single_aliased_read : given.a_compiler
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_accept_both_the_alias_and_the_unambiguous_view_name() =>
+    [Fact]
+    void should_accept_both_the_alias_and_the_unambiguous_view_name() =>
         _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownRequirementOperandSource).ShouldEqual(0);
-    [Fact] void should_keep_the_alias() =>
+    [Fact]
+    void should_keep_the_alias() =>
         _result.Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single().Reads!.Single().Alias.ShouldEqual("source");
 }

@@ -24,7 +24,8 @@ public class when_compiling_reads_with_reserved_aliases : given.a_compiler
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_reject_each_reserved_alias_with_a_specific_message() =>
+    [Fact]
+    void should_reject_each_reserved_alias_with_a_specific_message() =>
         _result.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidReadsDeclaration)
             .Select(diagnostic => diagnostic.Message).ShouldEqual(
                 "Invalid reads declaration 'reads Account as as by accountId' - 'as' cannot be used as a reads alias",

@@ -15,12 +15,14 @@ public class when_a_locale_lacks_a_key : Specification
         new("copy/app.en.strings", "title = \"Title\""),
         new("copy\\app.de.strings", "title = \"Titel\"\nextra = \"Extra\"")]);
 
-    [Fact] void should_report_a_warning_for_each_gap_in_the_union_of_keys() =>
+    [Fact]
+    void should_report_a_warning_for_each_gap_in_the_union_of_keys() =>
         _diagnostics.Select(diagnostic => (diagnostic.Code, diagnostic.Severity, diagnostic.Location)).SequenceEqual([
             ("PLAY1187", DiagnosticSeverity.Warning, new(1, 1, "copy/app.en.strings")),
             ("PLAY1187", DiagnosticSeverity.Warning, new(1, 1, "copy/app.nb.strings"))]).ShouldBeTrue();
 
-    [Fact] void should_identify_the_missing_key_and_the_first_locale_that_defines_it() =>
+    [Fact]
+    void should_identify_the_missing_key_and_the_first_locale_that_defines_it() =>
         MissingTitle.Arguments.ShouldEqual(DiagnosticArguments.Empty
             .With("key", DiagnosticArgument.Text("title"))
             .With("locale", DiagnosticArgument.Text("nb"))

@@ -15,11 +15,11 @@ public class and_capture_child_identity_is_checked : given.a_v6_scenario
 
     void Because()
     {
-        _duplicate = Present("[{\"id\":1},{\"id\":1}]", "[]");
-        _missing = Present("[{\"name\":\"missing\"}]", "[]");
-        _typed = Present("[{\"id\":\"1\"}]", "[{\"id\":1}]");
-        _reordered = Present("[{\"id\":2},{\"id\":1}]", "[{\"id\":1},{\"id\":2}]");
-        _isolated = Present("[]", "[{\"id\":1}]", "other");
+        _duplicate = Present(/*lang=json,strict*/ "[{\"id\":1},{\"id\":1}]", "[]");
+        _missing = Present(/*lang=json,strict*/ "[{\"name\":\"missing\"}]", "[]");
+        _typed = Present(/*lang=json,strict*/ "[{\"id\":\"1\"}]", /*lang=json,strict*/ "[{\"id\":1}]");
+        _reordered = Present(/*lang=json,strict*/ "[{\"id\":2},{\"id\":1}]", /*lang=json,strict*/ "[{\"id\":1},{\"id\":2}]");
+        _isolated = Present("[]", /*lang=json,strict*/ "[{\"id\":1}]", "other");
         _nested = Present("[]", "[]");
         _invalidType = Present("\"not a collection\"", "[]");
     }
@@ -65,5 +65,5 @@ public class and_capture_child_identity_is_checked : given.a_v6_scenario
         return Run("PresentRecord");
     }
 
-    static string Items(string json) => global::Cratis.Screenplay.given.StructuredValueText.Assignment("items", json, 10);
+    static string Items(string json) => Screenplay.given.StructuredValueText.Assignment("items", json, 10);
 }

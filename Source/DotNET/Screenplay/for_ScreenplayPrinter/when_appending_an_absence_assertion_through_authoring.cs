@@ -35,7 +35,7 @@ public class when_appending_an_absence_assertion_through_authoring : Specificati
         var specification = (SpecificationSyntax)entry.Node;
         var appended = specification.ThenAbsentReadModels.Single() with
         {
-            Key = new Cratis.Screenplay.Syntax.LiteralExpressionSyntax("second", SourceLocation.Start),
+            Key = new Syntax.LiteralExpressionSyntax("second", SourceLocation.Start),
             Location = SourceLocation.Start
         };
         _result = workspace.ProposeAuthoring(new()

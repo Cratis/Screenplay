@@ -27,10 +27,13 @@ public class when_compiling_repeated_reads_without_aliases : given.a_compiler
 
     void Because() => _result = _compiler.Compile(Source);
 
-    [Fact] void should_require_an_alias_on_the_unaliased_instance() =>
+    [Fact]
+    void should_require_an_alias_on_the_unaliased_instance() =>
         _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.MissingReadsAlias).ShouldEqual(1);
-    [Fact] void should_not_treat_an_ambiguous_view_name_as_a_requirement_source() =>
+    [Fact]
+    void should_not_treat_an_ambiguous_view_name_as_a_requirement_source() =>
         _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownRequirementOperandSource).ShouldEqual(1);
-    [Fact] void should_preserve_both_reads_for_a_correctable_document() =>
+    [Fact]
+    void should_preserve_both_reads_for_a_correctable_document() =>
         _result.Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single().Reads!.Count().ShouldEqual(2);
 }

@@ -32,7 +32,8 @@ public class when_using_colliding_portable_paths : Specification
         ];
     }
 
-    [Fact] void should_reject_case_and_nfc_collisions_as_invalid_semantic_contracts() =>
+    [Fact]
+    void should_reject_case_and_nfc_collisions_as_invalid_semantic_contracts() =>
         _exceptions.All(_ => _.GetType() == typeof(InvalidSemanticContract)).ShouldBeTrue();
 }
 #endif

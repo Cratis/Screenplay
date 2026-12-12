@@ -12,7 +12,8 @@ public class when_a_template_has_no_category : given.a_compiler
 
     void Because() => _result = _compiler.Compile("layout Shell\n  content\n\nmodule Sales\n  screen template Page\n    body\n\n  dialog template Confirm\n    body\n\n  screen template Categorized\n    category Page\n    body\n");
 
-    [Fact] void should_warn_for_each_template_without_one() =>
+    [Fact]
+    void should_warn_for_each_template_without_one() =>
         _result.Diagnostics.Select(diagnostic => (diagnostic.Code, diagnostic.Severity, diagnostic.Location.Line)).ShouldContainOnly(
             (DiagnosticCodes.TemplateCategoryMissing, DiagnosticSeverity.Warning, 1),
             (DiagnosticCodes.TemplateCategoryMissing, DiagnosticSeverity.Warning, 5),

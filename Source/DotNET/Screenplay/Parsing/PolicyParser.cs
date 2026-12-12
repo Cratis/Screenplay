@@ -126,7 +126,7 @@ internal static partial class PolicyParser
     }
 
     static PolicyConditionSyntax? ParseCondition(ParserContext context, string text, SourceLocation location, ConditionDepthBudget budget) =>
-        LogicalConditionParser.Parse<PolicyConditionSyntax>(
+        LogicalConditionParser.Parse(
             context,
             Tokenize(text, context.SourceOptions.NumericMode),
             location,

@@ -8,7 +8,7 @@ namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_possi
 public class with_routes_and_protected_reads : given.a_possible_events_binder
 {
     const string EventSource = "eventsource Store\n  identifier String\n  stream Main\n";
-    const string Protected = for_SemanticModelBinder.when_binding_protected_reads.given.a_protected_read_model.Source;
+    const string Protected = when_binding_protected_reads.given.a_protected_read_model.Source;
     const string LegacyProduction = "        produces Recorded\n          for id\n          value = View.value";
     const string PossibleProduction = "        handler\n          may produce\n            Recorded for id\n          implementation";
 

@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { languageId } from '@cratis/screenplay-language';
 import { applicationFileName } from './EventModelBoard/ApplicationRoot';
+import { SymbolStore } from './SymbolStore';
 import { WorkspaceApplication } from './WorkspaceApplication';
 
 // How long edits settle before the files that may depend on them are validated again.
@@ -29,10 +30,12 @@ export class ApplicationIndex implements vscode.Disposable {
     readonly #changed = new vscode.EventEmitter<void>();
     readonly #subscriptions: vscode.Disposable[] = [];
     #pending: ReturnType<typeof setTimeout> | undefined;
+    #loading: Promise<void> = Promise.resolve();
 
     readonly onDidChange = this.#changed.event;
 
-    constructor() {
+    // symbols, when given, holds what an earlier session scanned; a load reads from it and saves what it scanned.
+    constructor(readonly symbols?: Promise<SymbolStore | undefined>) {
         const watcher = vscode.workspace.createFileSystemWatcher(playFiles);
         this.#subscriptions.push(
             this.#changed,
@@ -48,7 +51,20 @@ export class ApplicationIndex implements vscode.Disposable {
     }
 
     // Reads every .play file of every workspace folder into the application it belongs to.
-    async load(): Promise<void> {
+    load(): Promise<void> {
+        this.#loading = this.#load();
+        return this.#loading;
+    }
+
+    // The application rooted in a folder, once the workspace has been read - undefined when no application is
+    // rooted there.
+    async applicationAt(root: vscode.Uri): Promise<WorkspaceApplication | undefined> {
+        await this.#loading;
+        return this.#applications.get(root.fsPath);
+    }
+
+    async #load(): Promise<void> {
+        const store = await this.symbols?.catch(() => undefined);
         this.#applications.clear();
         for (const folder of vscode.workspace.workspaceFolders ?? []) {
             this.#applications.set(folder.uri.fsPath, new WorkspaceApplication());
@@ -61,10 +77,11 @@ export class ApplicationIndex implements vscode.Disposable {
             const texts = await Promise.all(files.map(file => textOf(file)));
             files.forEach((file, index) => {
                 const owner = this.fileOf(file);
-                owner?.application.set(owner.path, texts[index]);
+                owner?.application.set(owner.path, texts[index], store?.scan);
             });
         }
         this.#changed.fire();
+        await store?.save();
     }
 
     // The application a document belongs to and its path in it - undefined outside every workspace folder.

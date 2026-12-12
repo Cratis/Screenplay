@@ -14,7 +14,8 @@ public class and_projection_failures_keep_their_distinct_order : given.a_lifecyc
 
     void Because() => _results = SemanticLifecycleRunner.RunAll(Model);
 
-    [Fact] void should_keep_one_projection_problem_before_expectation_failures() => _results[1].Failures.ToArray().ShouldEqual(new[]
+    [Fact]
+    void should_keep_one_projection_problem_before_expectation_failures() => _results[1].Failures.ToArray().ShouldEqual(new[]
     {
         "The facts cannot be projected: Projection 'InvoiceProjection' was not admitted by scoped execution-plan compilation.",
         "Expected state 'Overdue', but 'InvoiceLifecycle' is in 'Sent'."

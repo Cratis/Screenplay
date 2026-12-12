@@ -9,7 +9,7 @@ using Cratis.Screenplay.Workspaces;
 namespace Cratis.Screenplay.for_Samples.when_repairing_the_sample_timelines.given;
 
 // One class per sample, so the samples' repairs run in parallel instead of one after another in a single theory.
-public class a_sample_timeline(Xunit.ITestOutputHelper output) : for_Samples.given.the_samples
+public class a_sample_timeline(ITestOutputHelper output) : for_Samples.given.the_samples
 {
     protected void RepairsOnlyTheFindingsInThePlanTable(string name, int findings, int repairable)
     {
@@ -43,7 +43,7 @@ public class a_sample_timeline(Xunit.ITestOutputHelper output) : for_Samples.giv
             {
                 var unverified = WorkspaceTimelineRepairs.Find(index, workspace.Revision, diagnostic, false);
                 var preview = unverified.Length == 1 ? Workspaces.for_WorkspaceAuthoring.when_repairing_timeline_order.given.a_timeline.Propose(workspace, unverified[0]) : null;
-                Xunit.Assert.Fail($"{name}: {diagnostic.Message}; unverified={unverified.Length}; conflicts={string.Join(';', preview?.Conflicts.Select(conflict => conflict.Message) ?? [])}; ESM present={workspace.Compilation.Value is not null}; baseline errors={string.Join(';', workspace.Compilation.Diagnostics.Where(value => value.Severity == DiagnosticSeverity.Error).Select(value => value.Code + ':' + value.Message))}");
+                Assert.Fail($"{name}: {diagnostic.Message}; unverified={unverified.Length}; conflicts={string.Join(';', preview?.Conflicts.Select(conflict => conflict.Message) ?? [])}; ESM present={workspace.Compilation.Value is not null}; baseline errors={string.Join(';', workspace.Compilation.Diagnostics.Where(value => value.Severity == DiagnosticSeverity.Error).Select(value => value.Code + ':' + value.Message))}");
             }
             var repair = repairs.Single();
             var operation = repair.Operations.Single();

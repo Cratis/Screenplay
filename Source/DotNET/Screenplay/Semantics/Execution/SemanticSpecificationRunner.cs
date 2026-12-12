@@ -120,7 +120,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
     internal static SemanticSpecificationRun EnrichFailures(SemanticCompilation compilation, SemanticSpecificationRun run, bool includeFixtureValues = true)
     {
         if (run.Passed || !compilation.SpecificationOrigins.TryGetValue(run.Specification, out var origin) ||
-            (origin.Case is null && !origin.Steps.Any(step => step.Example is not null || step.Values.Any(value => value.Origin == Syntax.Specifications.SpecificationValueOrigin.Case))))
+            (origin.Case is null && !origin.Steps.Any(step => step.Example is not null || step.Values.Any(value => value.Origin == SpecificationValueOrigin.Case))))
         {
             return run;
         }

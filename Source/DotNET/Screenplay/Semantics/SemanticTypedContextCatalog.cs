@@ -144,6 +144,9 @@ internal static class SemanticTypedContextCatalog
                         }
                     }
                     break;
+                case SemanticImplementationRole.StateEntryBody:
+                    matches.AddRange(StateEntryDescriptors(application, requirement, events, readModels));
+                    break;
                 case SemanticImplementationRole.PolicyPredicate:
                     // Policy references in the ESM are name-only; use-site joins necessarily use the declared name.
                     var policyNames = application.Policies.Where(value => value.Condition is SemanticOpaquePolicyCondition opaque && opaque.RequirementId == requirement.RequirementId)
@@ -193,6 +196,57 @@ internal static class SemanticTypedContextCatalog
         }
         return result.ToImmutable();
     }
+
+    static IEnumerable<SemanticTypedContextDescriptor> StateEntryDescriptors(
+        SemanticApplication application,
+        SemanticImplementationRequirement requirement,
+        SemanticEventContract[] events,
+        SemanticReadModel[] readModels)
+    {
+        if (requirement.ContextVersion != 1 || requirement.ResultVersion != 1 || requirement.RequiredCapability != "pure")
+        {
+            throw new InvalidSemanticContract("StateEntryBody requires context/result version 1 and pure capability.");
+        }
+
+        return StateEntryDescriptorsFor(application, requirement, events, readModels);
+    }
+
+    static IEnumerable<SemanticTypedContextDescriptor> StateEntryDescriptorsFor(
+        SemanticApplication application,
+        SemanticImplementationRequirement requirement,
+        SemanticEventContract[] events,
+        SemanticReadModel[] readModels)
+    {
+        var useSites = from machine in application.StateMachines
+                       from state in machine.States
+                       where state.Entering.Any(entry => entry.Kind == SemanticStateEntryKind.RunBody && entry.RequirementId == requirement.RequirementId)
+                       select (Machine: machine, State: state);
+        foreach (var (machine, state) in useSites)
+        {
+            var row = readModels.Single(value => value.Id == machine.ReadModel);
+            foreach (var id in machine.Transitions.Where(transition => transition.To == state.Name).Select(transition => transition.Event).Distinct())
+            {
+                var fact = events.Single(value => value.Id == id);
+                yield return Descriptor(
+                    requirement,
+                    fact.Id,
+                    StateEntryName("Machine", SemanticContextSourceKinds.StateMachine, machine.Name),
+                    StateEntryName("State", SemanticContextSourceKinds.MachineState, state.Name),
+                    Shaped("Row", row.Id, SemanticContextSourceKinds.ReadModel, row.Properties, true),
+                    Shaped("Fact", fact.Id, SemanticContextSourceKinds.EnteringFact, fact.Properties) with
+                    {
+                        Source = new(SemanticContextSourceKinds.EnteringFact, fact.Id, "Fact") { EventRevision = fact.Revision }
+                    },
+                    new("Key", Runtime(SemanticContextRuntimeTokens.Text), false, false, new(SemanticContextSourceKinds.EventSourceId, fact.Id, "eventSourceId")),
+                    Fixed("Tenant", SemanticContextRuntimeTokens.TenantId),
+                    Fixed("Occurred", SemanticContextRuntimeTokens.DateTime),
+                    Fixed("SequenceNumber", SemanticContextRuntimeTokens.WholeNumber));
+            }
+        }
+    }
+
+    static SemanticTypedContextMember StateEntryName(string name, string source, string value) =>
+        new(name, Runtime(SemanticContextRuntimeTokens.Text), false, false, new(source, null, string.Empty) { ConstantValue = value });
 
     static ImmutableArray<SemanticContextTypeDefinition> TypeClosure(SemanticApplication application, SemanticTypedContextDescriptor descriptor)
     {

@@ -13,7 +13,8 @@ public class with_compatible_or_excluded_queries : given.a_reducer_identity_mode
     void should_check_optional_and_live_instances(string result) => Warnings(Model.Replace("ByMonth => Totals", $"ByMonth => {result}", StringComparison.Ordinal)).Length.ShouldEqual(1);
     [Fact] void should_allow_multiple_producers_in_the_same_nominal_domain() => Warnings((Model + SecondCommand.Replace("SelectionId", "ResourceId", StringComparison.Ordinal)).Replace("Month key", "ResourceId key", StringComparison.Ordinal).Replace("by month Month", "by month ResourceId", StringComparison.Ordinal)).ShouldBeEmpty();
     [Fact] void should_allow_a_matching_producer_for_an_event_with_mixed_domains_if_other_evidence_is_unknown() => Warnings((Model + SecondCommand).Replace("on Recorded", "on Recorded\n        on Unknown", StringComparison.Ordinal).Replace("event Recorded", "event Unknown\n      event Recorded", StringComparison.Ordinal).Replace("Month key", "ResourceId key", StringComparison.Ordinal).Replace("by month Month", "by month ResourceId", StringComparison.Ordinal)).ShouldBeEmpty();
-    [Fact] void should_allow_several_events_in_one_identity_domain() => Warnings((Model.Replace("on Recorded", "on Recorded\n        on Another", StringComparison.Ordinal)
+    [Fact]
+    void should_allow_several_events_in_one_identity_domain() => Warnings((Model.Replace("on Recorded", "on Recorded\n        on Another", StringComparison.Ordinal)
         .Replace("event Recorded", "event Another\n        resource ResourceId\n      event Recorded", StringComparison.Ordinal)
         + SecondCommand.Replace("SelectionId", "ResourceId", StringComparison.Ordinal).Replace("Select", "Again", StringComparison.Ordinal).Replace("produces Recorded", "produces Another", StringComparison.Ordinal))
         .Replace("Month key", "ResourceId key", StringComparison.Ordinal).Replace("by month Month", "by month ResourceId", StringComparison.Ordinal)).ShouldBeEmpty();

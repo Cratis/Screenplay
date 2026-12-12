@@ -10,7 +10,7 @@ public class when_resolving_references_that_are_not_locked : Specification
 {
     string _root;
     ExtensionLock _locked;
-    IReadOnlyList<Cratis.Screenplay.Diagnostics.Diagnostic> _diagnostics;
+    IReadOnlyList<Diagnostic> _diagnostics;
 
     void Establish()
     {

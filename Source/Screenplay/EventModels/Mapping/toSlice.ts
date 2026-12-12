@@ -16,6 +16,7 @@ import { SliceScope } from './SliceScope';
 import { toAutomationTrigger } from './toAutomationTrigger';
 import { toCaptureSource, toCaptureTrigger } from './toCaptureSource';
 import { toCommand } from './toCommand';
+import { toOperations } from './toOperations';
 import { specificationRouteAnnotations } from './specificationRouteAnnotations';
 import { toSpecifications } from './toSpecifications';
 
@@ -70,6 +71,10 @@ export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number
         : undefined;
     if (trigger !== undefined) {
         document.automationTrigger = trigger;
+    }
+    const operations = toOperations(slice, scope);
+    if (operations.length > 0) {
+        document.operations = operations;
     }
     return document;
 }

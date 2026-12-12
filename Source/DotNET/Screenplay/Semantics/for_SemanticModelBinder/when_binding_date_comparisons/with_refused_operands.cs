@@ -47,7 +47,8 @@ public class with_refused_operands : given.a_date_comparison
 
     [Fact] void should_examine_every_refused_position() => _results.Count.ShouldEqual(105);
     [Fact] void should_refuse_them_all() => _results.TrueForAll(result => !result.Success).ShouldBeTrue();
-    [Fact] void should_report_only_the_admission_diagnostic_even_for_invalid_literals() => Assert.True(
+    [Fact]
+    void should_report_only_the_admission_diagnostic_even_for_invalid_literals() => Assert.True(
         _results.TrueForAll(result => result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax) && result.Diagnostics.All(diagnostic => diagnostic.Code != DiagnosticCodes.InvalidSemanticBinding)),
         string.Join('\n', _results.SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.ToString())));
 }

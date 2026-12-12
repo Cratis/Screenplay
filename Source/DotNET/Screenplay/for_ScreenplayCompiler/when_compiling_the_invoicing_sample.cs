@@ -68,7 +68,8 @@ public class when_compiling_the_invoicing_sample : given.a_compiler
     [Fact] void should_parse_the_dynamic_event_tag() => ((ContextExpressionSyntax)RegisteredEvent.Tags!.Last().Value).Path.ShouldEqual("identity.id");
     [Fact] void should_parse_the_named_predicate_rule() => RegisterCommand.Validations.OfType<DeclarativeValidateSyntax>().Single().Rules.Count(_ => _.Rule == ValidationRuleKind.Rule).ShouldEqual(1);
     [Fact] void should_parse_the_validation_rules() => RegisterCommand.Validations.OfType<DeclarativeValidateSyntax>().Single().Rules.Count().ShouldEqual(8);
-    [Fact] void should_parse_the_rule_file_reference() => RegisterCommand.Validations.OfType<DeclarativeValidateSyntax>().Single().Rules
+    [Fact]
+    void should_parse_the_rule_file_reference() => RegisterCommand.Validations.OfType<DeclarativeValidateSyntax>().Single().Rules
         .Single(_ => _.Rule == ValidationRuleKind.Rule).File!.Path.ShouldEqual("Validations/BeUnusedInvoiceNumber.cs");
     [Fact] void should_parse_the_code_validation() => RegisterCommand.Validations.OfType<CodeValidateSyntax>().Count().ShouldEqual(1);
     [Fact] void should_parse_the_authorize_policies() => RegisterCommand.Authorize!.References().Select(_ => _.Name).ShouldContainOnly("CanManageInvoice", "IsAdultCustomer");

@@ -589,6 +589,12 @@ internal static partial class ArrangementParser
     /// <param name="Arrangement">The <c>arrangement</c> block, or <c>null</c> when the body only names slots.</param>
     /// <param name="FitsSlot">The slot named by <c>fits slot</c>, or <c>null</c> when the body does not say.</param>
     /// <param name="FitsSlotLocation">The source position of <c>fits slot</c>, or <c>null</c> when absent.</param>
+    /// <param name="Behaviors"></param>
+    /// <param name="UsedBehaviors"></param>
+    /// <param name="Category"></param>
+    /// <param name="TemplateType"></param>
+    /// <param name="Exposes"></param>
+    /// <param name="RecursiveSlots"></param>
     internal sealed record Body(
         IReadOnlyList<SlotSyntax> Slots,
         ArrangementSyntax? Arrangement,

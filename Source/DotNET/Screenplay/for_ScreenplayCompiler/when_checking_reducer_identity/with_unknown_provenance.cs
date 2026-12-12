@@ -24,6 +24,7 @@ public class with_unknown_provenance : given.a_reducer_identity_model
     [Fact] void should_skip_foreign_event_origins() => Warnings(Model.Replace("event Recorded", "public event Recorded from \"Partner\"", StringComparison.Ordinal)).ShouldBeEmpty();
     [Fact] void should_not_infer_provenance_from_fixtures() => Warnings(Model[..Model.IndexOf("    slice StateChange", StringComparison.Ordinal)] + "\n      specification Example\n        given Recorded for \"resource\"\n        when append Recorded for \"resource\"").ShouldBeEmpty();
     [Fact] void should_suppress_multi_domain_warning_with_any_unknown_producer() => Warnings(Model + SecondCommand + Inherited).ShouldBeEmpty();
-    [Fact] void should_still_warn_for_a_different_complete_event() => Warnings(Model.Replace("on Recorded", "on Recorded\n        on Unknown", StringComparison.Ordinal)
+    [Fact]
+    void should_still_warn_for_a_different_complete_event() => Warnings(Model.Replace("on Recorded", "on Recorded\n        on Unknown", StringComparison.Ordinal)
         .Replace("event Recorded", "event Unknown\n      event Recorded", StringComparison.Ordinal)).Length.ShouldEqual(1);
 }

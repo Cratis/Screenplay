@@ -17,7 +17,8 @@ public class with_filtered_producers : given.a_reducer_identity_model
     [Fact] void should_not_use_stream_id_type_as_instance_identity() => Warnings(Routed).Single().Message.ShouldContain("identity ResourceId");
     [Fact] void should_accept_one_domain_across_distinct_streams() => Warnings(Routed.Replace("from Resource.Daily\n        ", string.Empty, StringComparison.Ordinal).Replace("identifier SelectionId", "identifier ResourceId", StringComparison.Ordinal).Replace("selection SelectionId identifier", "selection ResourceId identifier", StringComparison.Ordinal).Replace("Month key", "ResourceId key", StringComparison.Ordinal).Replace("by month Month", "by month ResourceId", StringComparison.Ordinal)).ShouldBeEmpty();
     [Fact] void should_use_a_production_override_instead_of_the_command_route() => Warnings(Routed.Replace("for resource", "for resource\n          stream Resource.Other", StringComparison.Ordinal)).ShouldBeEmpty();
-    [Fact] void should_keep_filter_exclusion_without_inventing_identity_evidence()
+    [Fact]
+    void should_keep_filter_exclusion_without_inventing_identity_evidence()
     {
         var diagnostics = new ScreenplayCompiler().Compile(Routed.Replace("from Resource.Daily", "from Resource.Other", StringComparison.Ordinal)).Diagnostics;
         diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.ObserverFilterExcludesEveryProducer).ShouldBeTrue();

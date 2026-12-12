@@ -18,8 +18,18 @@ public class when_validating_concept_compliance : Specification
     [Fact] void should_refuse_v13_without_markers() => Refuse(_personal with { Compliance = null });
 
     [Theory]
-    [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)]
-    [InlineData(7)] [InlineData(8)] [InlineData(9)] [InlineData(10)] [InlineData(11)] [InlineData(12)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
+    [InlineData(11)]
+    [InlineData(12)]
     void should_refuse_compliance_in_older_models(uint version)
     {
         Catch.Exception(() => ExecutableSemanticModel.Create(new(version, 0), new(version, 0), Application(_personal))).ShouldBeOfExactType<InvalidSemanticContract>();
@@ -28,19 +38,21 @@ public class when_validating_concept_compliance : Specification
     }
 
     [Theory]
-    [InlineData("{\"personal\":{\"special\":\"unknown\"}}", "special category")]
-    [InlineData("{\"personal\":{},\"secret\":{\"scope\":\"subject\"}}", "scope next to personal")]
-    [InlineData("{\"secret\":{\"scope\":\"unknown\"}}", "secret scope")]
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{\"special\":\"unknown\"}}", "special category")]
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{},\"secret\":{\"scope\":\"subject\"}}", "scope next to personal")]
+    [InlineData(/*lang=json,strict*/ "{\"secret\":{\"scope\":\"unknown\"}}", "secret scope")]
     [InlineData("{}", "compliance")]
-    [InlineData("{\"personal\":{\"criminal\":false}}", "criminal")]
-    [InlineData("{\"personal\":{\"reason\":\"note\"}}", "reason")]
-    void should_refuse_invalid_compliance_json(string compliance, string message) => ReadRefusal(Json().Replace("{\"personal\":{}}", compliance, StringComparison.Ordinal), message);
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{\"criminal\":false}}", "criminal")]
+    [InlineData(/*lang=json,strict*/ "{\"personal\":{\"reason\":\"note\"}}", "reason")]
+    void should_refuse_invalid_compliance_json(string compliance, string message) => ReadRefusal(Json().Replace(/*lang=json,strict*/ "{\"personal\":{}}", compliance, StringComparison.Ordinal), message);
 
     [Fact]
     void should_refuse_json_compliance_on_an_enum() => ReadRefusal(Json().Replace("\"values\":[]", "\"values\":[\"one\",\"two\"]", StringComparison.Ordinal), "Enum concept");
 
     [Theory]
-    [InlineData("source")] [InlineData("scalar")] [InlineData("composite")]
+    [InlineData("source")]
+    [InlineData("scalar")]
+    [InlineData("composite")]
     void should_refuse_compliance_on_event_source_and_stream_identities(string role)
     {
         var application = IdentityApplication(role);
@@ -52,9 +64,14 @@ public class when_validating_concept_compliance : Specification
     }
 
     [Theory]
-    [InlineData("racialOrEthnicOrigin")] [InlineData("politicalOpinions")] [InlineData("religiousOrPhilosophicalBeliefs")]
-    [InlineData("tradeUnionMembership")] [InlineData("genetic")] [InlineData("biometric")]
-    [InlineData("health")] [InlineData("sexLifeOrSexualOrientation")]
+    [InlineData("racialOrEthnicOrigin")]
+    [InlineData("politicalOpinions")]
+    [InlineData("religiousOrPhilosophicalBeliefs")]
+    [InlineData("tradeUnionMembership")]
+    [InlineData("genetic")]
+    [InlineData("biometric")]
+    [InlineData("health")]
+    [InlineData("sexLifeOrSexualOrientation")]
     void should_round_trip_every_special_category(string category)
     {
         var model = Create(Application(_personal with { Compliance = new(new(category, true), null) }));
@@ -62,8 +79,12 @@ public class when_validating_concept_compliance : Specification
     }
 
     [Theory]
-    [InlineData("root", false)] [InlineData("children", false)] [InlineData("nested", false)]
-    [InlineData("root", true)] [InlineData("children", true)] [InlineData("nested", true)]
+    [InlineData("root", false)]
+    [InlineData("children", false)]
+    [InlineData("nested", false)]
+    [InlineData("root", true)]
+    [InlineData("children", true)]
+    [InlineData("nested", true)]
     void should_refuse_compliance_on_capture_append_identities(string level, bool secret)
     {
         var application = CaptureIdentityApplication(level);

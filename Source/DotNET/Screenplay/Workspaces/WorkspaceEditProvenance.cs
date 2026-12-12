@@ -62,6 +62,9 @@ sealed class WorkspaceEditProvenance
     /// <summary>
     /// Maps every original occurrence under a subtree proven identical to the candidate subtree at another position.
     /// </summary>
+    /// <param name="before"></param>
+    /// <param name="original"></param>
+    /// <param name="candidate"></param>
     internal void Subtree(WorkspaceSyntaxIndex before, (DocumentId Document, string Path) original, (DocumentId Document, string Path) candidate)
     {
         foreach (var entry in Under(before, original))
@@ -74,6 +77,10 @@ sealed class WorkspaceEditProvenance
     /// Maps a replaced JSON subtree: the replacement corresponds to the original, as does every singular child of the
     /// same syntax kind; a child member or collection proven structurally unchanged corresponds entirely.
     /// </summary>
+    /// <param name="original"></param>
+    /// <param name="originalPosition"></param>
+    /// <param name="replacement"></param>
+    /// <param name="position"></param>
     internal void Replacement(JsonNode original, (DocumentId Document, string Path) originalPosition, JsonNode replacement, (DocumentId Document, string Path) position)
     {
         Map(position, originalPosition);
@@ -106,6 +113,10 @@ sealed class WorkspaceEditProvenance
     /// <summary>
     /// Maps two structurally identical JSON subtrees position by position.
     /// </summary>
+    /// <param name="original"></param>
+    /// <param name="originalPosition"></param>
+    /// <param name="candidate"></param>
+    /// <param name="position"></param>
     internal void Identical(JsonNode original, (DocumentId Document, string Path) originalPosition, JsonNode candidate, (DocumentId Document, string Path) position)
     {
         if (original is JsonObject before && candidate is JsonObject after)
@@ -136,6 +147,10 @@ sealed class WorkspaceEditProvenance
     /// structurally identical to exactly one unclaimed candidate and vice versa. Anything else is new; a candidate with
     /// several equally plausible originals, or an original claimed by several candidates, is ambiguous.
     /// </summary>
+    /// <param name="before"></param>
+    /// <param name="original"></param>
+    /// <param name="after"></param>
+    /// <param name="candidate"></param>
     internal void Region(WorkspaceSyntaxIndex before, (DocumentId Document, string Path) original, WorkspaceSyntaxIndex after, (DocumentId Document, string Path) candidate)
     {
         var originals = Under(before, original).Where(entry => entry.Node is SpecificationAbsentReadModelSyntax && !_images.ContainsKey((entry.Handle.Document, entry.Handle.Path))).ToArray();

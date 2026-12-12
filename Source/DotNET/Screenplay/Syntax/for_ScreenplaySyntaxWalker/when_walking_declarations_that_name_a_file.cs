@@ -53,13 +53,14 @@ public class when_walking_declarations_that_name_a_file : Specification
     {
         _document = new ScreenplayCompiler().Compile(Source).Value!;
         _walker = new();
-        _expected = global::Cratis.Screenplay.given.SyntaxNodes.Under(_document);
+        _expected = Screenplay.given.SyntaxNodes.Under(_document);
     }
 
     void Because() => _walker.VisitApplication(_document);
 
     [Fact] void should_reach_every_node_the_tree_holds() => _walker.Nodes.Count.ShouldEqual(_expected.Count);
     [Fact] void should_reach_every_file_reference() => _walker.Nodes.OfType<FileReferenceSyntax>().Count().ShouldEqual(8);
-    [Fact] void should_reach_the_one_each_declaration_names() =>
+    [Fact]
+    void should_reach_the_one_each_declaration_names() =>
         _walker.Nodes.OfType<FileReferenceSyntax>().Select(_ => _.Path).Distinct().Count().ShouldEqual(7);
 }

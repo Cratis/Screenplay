@@ -34,7 +34,8 @@ public class when_binding_concept_code_validation : given.a_semantic_binder
     [Fact] void should_admit_a_reference_plan() => SemanticExecutionPlan.Compile(_result.Value!.Model).Success.ShouldBeTrue();
     [Fact] void should_round_trip_the_concept_code_contract() => Serialization.SemanticModelSerializer.Deserialize(Serialization.SemanticModelSerializer.Serialize(_result.Value!.Model)).Application.Concepts.Single().Validations.Single().Kind.ShouldEqual(SemanticValidationRuleKind.CodeValidation);
     [Fact] void should_require_pure_capability() => _result.ImplementationRequirements.Single().RequiredCapability.ShouldEqual("pure");
-    [Fact] void should_report_unsupported_instead_of_accepting()
+    [Fact]
+    void should_report_unsupported_instead_of_accepting()
     {
         var plan = SemanticExecutionPlan.Compile(_result.Value!.Model).Plan!;
         var command = plan.Commands.Values.Single();

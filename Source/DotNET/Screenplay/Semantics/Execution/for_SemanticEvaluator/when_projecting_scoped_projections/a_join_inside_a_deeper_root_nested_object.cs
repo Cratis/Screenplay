@@ -23,6 +23,7 @@ public class a_join_inside_a_deeper_root_nested_object : given.a_nested_join_pro
 
     [Fact] void should_admit_the_projection() => _compilation.Issues.ShouldBeEmpty();
     [Fact] void should_project() => _failure.ShouldBeNull();
-    [Fact] void should_backfill_inside_the_full_nested_path() =>
+    [Fact]
+    void should_backfill_inside_the_full_nested_path() =>
         Member(Member(Value("root", "envelope"), "Envelope", "details"), "Details", "value").ShouldEqual(SemanticValue.Text("joined value"));
 }

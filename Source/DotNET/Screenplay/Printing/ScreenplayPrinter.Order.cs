@@ -27,6 +27,8 @@ public sealed partial class ScreenplayPrinter
     /// <summary>
     /// Prints members in their authored order when their physical or layout positions share a document, otherwise in canonical order.
     /// </summary>
+    /// <param name="members"></param>
+    /// <param name="owner"></param>
     /// <remarks>
     /// Source locations suffice for parsed siblings in one document: their lines are unique, and no public
     /// syntax constructor or JSON shape needs to change. A folder merge can combine different paths, whose

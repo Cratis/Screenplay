@@ -9,7 +9,8 @@ namespace Cratis.Screenplay.Semantics.Serialization.for_CanonicalSemanticModelSe
 
 public class when_reading_invalid_event_lineage : Specification
 {
-    [Fact] void should_reject_a_missing_prior_revision()
+    [Fact]
+    void should_reject_a_missing_prior_revision()
     {
         var document = V4();
         var @event = Event(document);
@@ -17,14 +18,16 @@ public class when_reading_invalid_event_lineage : Specification
         Reject(document);
     }
 
-    [Fact] void should_reject_an_incorrect_predecessor()
+    [Fact]
+    void should_reject_an_incorrect_predecessor()
     {
         var document = V4();
         Event(document)["predecessor"] = 1;
         Reject(document);
     }
 
-    [Fact] void should_reject_out_of_order_revisions()
+    [Fact]
+    void should_reject_out_of_order_revisions()
     {
         var document = V4();
         var priors = (JsonArray)Event(document)["priorRevisions"]!;
@@ -34,7 +37,8 @@ public class when_reading_invalid_event_lineage : Specification
         Reject(document);
     }
 
-    [Fact] void should_reject_lineage_fields_in_legacy_bytes()
+    [Fact]
+    void should_reject_lineage_fields_in_legacy_bytes()
     {
         foreach (var bytes in new[] { canonical_serialization_golden_vectors.SemanticModelBytes,
                      canonical_serialization_golden_vectors.SemanticModelV2Bytes,

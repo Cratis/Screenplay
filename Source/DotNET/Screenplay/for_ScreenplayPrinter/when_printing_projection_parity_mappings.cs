@@ -38,7 +38,7 @@ public class when_printing_projection_parity_mappings : given.a_printer
                     name = name
         """;
 
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

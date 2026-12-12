@@ -10,6 +10,9 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>
 /// Reads JSON-shaped values, retaining the exact authored spans of keys and nested literals.
 /// </summary>
+/// <param name="text"></param>
+/// <param name="start"></param>
+/// <param name="context"></param>
 internal sealed class StructuredValueParser(string text, SourceLocation start, ParserContext context)
 {
     int _position;

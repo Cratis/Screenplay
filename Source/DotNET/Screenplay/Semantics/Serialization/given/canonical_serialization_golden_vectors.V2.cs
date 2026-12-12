@@ -42,10 +42,10 @@ public static partial class canonical_serialization_golden_vectors
                     ThenEvents = [.. specification.ThenEvents.Select(value => value with { EventSource = identity })]
                 },
                 "creates an entity from existing state" => specification with
-            {
-                When = specification.When! with { EventSource = identity },
-                GivenEvents = [.. specification.GivenEvents.Select(value => value with { EventSource = identity })],
-                ThenEvents = [.. specification.ThenEvents.Select(value => value with { EventSource = identity })]
+                {
+                    When = specification.When! with { EventSource = identity },
+                    GivenEvents = [.. specification.GivenEvents.Select(value => value with { EventSource = identity })],
+                    ThenEvents = [.. specification.ThenEvents.Select(value => value with { EventSource = identity })]
                 },
                 _ => specification
             }).ToImmutableArray();

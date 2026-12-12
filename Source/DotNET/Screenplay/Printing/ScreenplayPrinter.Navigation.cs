@@ -22,6 +22,8 @@ public sealed partial class ScreenplayPrinter
     /// <summary>
     /// Writes a default item as <c>default &lt;id&gt; …</c> - its outlet's item form without the item's keyword.
     /// </summary>
+    /// <param name="item"></param>
+    /// <param name="line"></param>
     static string ItemHead(OutletItemSyntax item, string line) => item.IsDefault ? $"default {line[(line.IndexOf(' ', StringComparison.Ordinal) + 1)..]}" : line;
 
     static void WriteOutletPosition(ScreenplayWriter writer, OutletItemSyntax item)

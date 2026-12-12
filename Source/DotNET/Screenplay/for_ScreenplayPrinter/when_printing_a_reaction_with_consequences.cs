@@ -46,7 +46,8 @@ public class when_printing_a_reaction_with_consequences : given.a_printer
     [Fact] void should_keep_the_command_mappings() => Trigger.Invokes!.Single().Mappings.Single().Property.ShouldEqual("workspaceId");
 
     // #33 - where the event lands, on an indented line rather than an argument on the header.
-    [Fact] void should_keep_where_the_event_lands() =>
+    [Fact]
+    void should_keep_where_the_event_lands() =>
         ((PathExpressionSyntax)Trigger.Produces!.Single().For!).Path.ShouldEqual("workspaceId");
     [Fact] void should_print_the_target_indented() => _roundtrip.Printed.ShouldContain("for workspaceId");
     [Fact] void should_print_the_invocation() => _roundtrip.Printed.ShouldContain("invokes SendWelcomeMail");

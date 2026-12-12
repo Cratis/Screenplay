@@ -48,7 +48,9 @@ public class when_preserving_stream_properties_through_syntax_json
         };
         var fragment = application with
         {
-            EventSources = [], Imports = [], Types = [],
+            EventSources = [],
+            Imports = [],
+            Types = [],
             Modules = [module with { Features = [feature with { Slices = [slice with { Commands = [command] }] }] }]
         };
         var printed = new ScreenplayPrinter().Print(fragment);

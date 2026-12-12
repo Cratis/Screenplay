@@ -10,7 +10,8 @@ public class a_direction_on_a_slice_that_is_not_a_translation : given.a_model_to
     void Because() => _error = Rebuild(OutboundModel, "PublishOrderShipped", slice => slice with { Kind = SemanticSliceKind.StateView });
 
     [Fact] void should_refuse_the_model() => _error.ShouldBeOfExactType<InvalidSemanticContract>();
-    [Fact] void should_say_why()
+    [Fact]
+    void should_say_why()
     {
         _error.ShouldNotBeNull();
         _error.Message.ShouldContain("only a Translate slice");

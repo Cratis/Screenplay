@@ -61,13 +61,16 @@ public class when_compiling_a_registered_trigger : Specification
     // The registration declares 'repository' and 'sha'; the reaction takes 'repository' and 'ref'. Exactly one
     // diagnostic is what says the declared one was accepted and the undeclared one was not.
     [Fact] void should_report_only_the_value_the_registration_does_not_declare() => _registeredWithValues.Diagnostics.Count().ShouldEqual(1);
-    [Fact] void should_name_the_value_the_registration_does_not_declare() =>
+    [Fact]
+    void should_name_the_value_the_registration_does_not_declare() =>
         _registeredWithValues.Diagnostics.Single().Message.ShouldEqual("'GitPushed' carries no 'ref' - a reaction can only take values the occurrence provides");
-    [Fact] void should_report_that_value_under_the_unknown_value_code() =>
+    [Fact]
+    void should_report_that_value_under_the_unknown_value_code() =>
         _registeredWithValues.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.UnknownTriggerData);
 
     [Fact] void should_report_a_trigger_nothing_registered() => _unregistered.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.UnknownTrigger);
     [Fact] void should_report_it_as_a_warning() => _unregistered.Diagnostics.Single().Severity.ShouldEqual(DiagnosticSeverity.Warning);
-    [Fact] void should_accept_a_built_in_trigger_without_registration() =>
+    [Fact]
+    void should_accept_a_built_in_trigger_without_registration() =>
         _unregistered.Diagnostics.Any(_ => _.Message.Contains("Startup", StringComparison.Ordinal)).ShouldBeFalse();
 }

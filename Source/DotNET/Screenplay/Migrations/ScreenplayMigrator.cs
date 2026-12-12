@@ -123,9 +123,9 @@ public sealed class ScreenplayMigrator(IEnumerable<IScreenplayMigration> steps)
 
     internal (MigrationReport Report, string Root, IReadOnlyDictionary<string, (byte[] Hash, Encoding Encoding)> Revisions) MigratePathWithRevisions(string path, MigrationPlan plan)
     {
-        var fullPath = System.IO.Path.GetFullPath(path);
+        var fullPath = Path.GetFullPath(path);
         var isFile = File.Exists(fullPath);
-        var root = isFile ? System.IO.Path.GetDirectoryName(fullPath)! : fullPath;
+        var root = isFile ? Path.GetDirectoryName(fullPath)! : fullPath;
         var documents = new List<PlayFileContent>();
         var revisions = new Dictionary<string, (byte[] Hash, Encoding Encoding)>(StringComparer.Ordinal);
         foreach (var file in new PlayFiles().FindIn(root))
@@ -137,7 +137,7 @@ public sealed class ScreenplayMigrator(IEnumerable<IScreenplayMigration> steps)
             revisions.Add(file.RelativePath, (SHA256.HashData(bytes), reader.CurrentEncoding));
         }
 
-        var only = isFile ? PlayGlob.Normalize(System.IO.Path.GetRelativePath(root, fullPath)) : null;
+        var only = isFile ? PlayGlob.Normalize(Path.GetRelativePath(root, fullPath)) : null;
         var report = Migrate(documents, plan, only is null ? null : relative => string.Equals(relative, only, StringComparison.Ordinal));
         return (report, root, revisions);
     }

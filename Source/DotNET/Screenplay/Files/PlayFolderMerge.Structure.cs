@@ -134,6 +134,7 @@ internal static partial class PlayFolderMerge
     /// <summary>
     /// Combines distinct authorization gates across files without ever weakening an earlier gate.
     /// </summary>
+    /// <param name="feature"></param>
     // Once merged, a feature is the feature - whether a file was placed in it no longer says anything.
     static FeatureSyntax Unplaced(FeatureSyntax feature) =>
         feature with { IsPlacement = false, Features = [.. feature.Features.Select(Unplaced)] };

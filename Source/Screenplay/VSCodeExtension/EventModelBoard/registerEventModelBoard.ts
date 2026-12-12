@@ -3,10 +3,11 @@
 
 import * as vscode from 'vscode';
 import { EventModelBoardEditor, eventModelBoardViewType, showSource } from './EventModelBoardEditor';
+import { HeldApplications } from './boardSources';
 
 // The board as the default editor for .play files, and the commands that move between it and the text.
-export function registerEventModelBoard(context: vscode.ExtensionContext): void {
-    EventModelBoardEditor.register(context);
+export function registerEventModelBoard(context: vscode.ExtensionContext, held?: HeldApplications): void {
+    EventModelBoardEditor.register(context, held);
     context.subscriptions.push(
         vscode.commands.registerCommand('screenplay.showBoard', (uri?: vscode.Uri) => {
             const target = uri ?? vscode.window.activeTextEditor?.document.uri;

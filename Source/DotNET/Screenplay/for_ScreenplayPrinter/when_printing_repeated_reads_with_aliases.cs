@@ -26,13 +26,17 @@ public class when_printing_repeated_reads_with_aliases : given.a_printer
 
     void Because() => _roundtrip = RoundTrip(Source);
 
-    [Fact] void should_print_both_aliases_before_their_keys() =>
+    [Fact]
+    void should_print_both_aliases_before_their_keys() =>
         _roundtrip.Printed.ShouldContain("reads Account as source by sourceId\n");
-    [Fact] void should_print_the_second_alias() =>
+    [Fact]
+    void should_print_the_second_alias() =>
         _roundtrip.Printed.ShouldContain("reads Account as destination by destinationId\n");
-    [Fact] void should_reparse_both_aliases() =>
+    [Fact]
+    void should_reparse_both_aliases() =>
         _roundtrip.Reparsed.Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single().Reads!.Count().ShouldEqual(2);
-    [Fact] void should_preserve_the_syntax_tree() =>
+    [Fact]
+    void should_preserve_the_syntax_tree() =>
         SyntaxJson.StructurallyEqual(_roundtrip.Original!.Value!, _roundtrip.Reparsed.Value!).ShouldBeTrue();
     [Fact] void should_print_the_same_text_on_a_second_pass() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);
 }

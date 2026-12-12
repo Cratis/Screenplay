@@ -39,7 +39,8 @@ public class when_compiling_a_command_that_reads_state : given.a_compiler
     [Fact] void should_declare_the_key_it_reads_by() => Reads.By.ShouldEqual("engagementId");
 
     // The point of the declaration - a mapping fed from state, which is what dropped to an inline block before.
-    [Fact] void should_map_a_produced_property_from_state() =>
+    [Fact]
+    void should_map_a_produced_property_from_state() =>
         ((PathExpressionSyntax)Mapping.Source).Path.ShouldEqual("EngagementScope.consultantId");
 
     ReadsSyntax Reads => Command.Reads!.Single();

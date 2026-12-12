@@ -17,6 +17,9 @@ sealed record McpSpecificationResult(string Address, string SemanticId, string O
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Members { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Unevaluated { get; init; }
 }
 sealed record McpSpecificationReport(string SourceRevision, string Outcome, int Discovered, int Selected, int Executed, int Passed, int Failed, int Unsupported, Diagnostic[] Diagnostics, SemanticPlanIssue[] PlanIssues, McpSpecificationResult[] Results);
 
@@ -62,7 +65,8 @@ internal static partial class McpSpecificationExecution
         var results = selected.Select(assignment => Evaluate(context, assignment))
             .Concat(lifecycle.Select(result => new McpSpecificationResult($"{result.Owner}.{result.Name}", string.Empty, result.Passed ? "passed" : "failed", result.Passed ? "accepted" : "rejected")
             {
-                Failures = [.. result.Failures.Distinct(StringComparer.Ordinal)]
+                Failures = [.. result.Failures.Distinct(StringComparer.Ordinal)],
+                Unevaluated = result.Unevaluated.IsEmpty ? null : result.Unevaluated.ToArray()
             }))
             .ToArray();
         var passed = results.Count(result => result.Outcome == "passed");

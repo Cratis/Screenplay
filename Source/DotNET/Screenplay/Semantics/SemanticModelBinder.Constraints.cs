@@ -105,7 +105,8 @@ public sealed partial class SemanticModelBinder
                 [.. targets],
                 [.. releasedBy],
                 constraint.IgnoreCasing,
-                constraint.Message) { Buffer = buffer };
+                constraint.Message)
+            { Buffer = buffer };
         }
 
         SemanticConstraintTarget? BindConstraintTarget(ConstraintSyntax constraint, SemanticConstraintBuffer? buffer)

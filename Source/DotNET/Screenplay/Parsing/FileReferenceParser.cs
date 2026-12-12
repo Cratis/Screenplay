@@ -93,6 +93,10 @@ internal static partial class FileReferenceParser
     /// <summary>
     /// Parses a file directive, preserving the location of a replaced file for comment placement.
     /// </summary>
+    /// <param name="context"></param>
+    /// <param name="line"></param>
+    /// <param name="previous"></param>
+    /// <param name="directiveLocations"></param>
     internal static FileReferenceSyntax ParseReplacing(
         ParserContext context,
         SourceLine line,

@@ -7,7 +7,7 @@ namespace Cratis.Screenplay.for_ScreenplayPrinter;
 
 public class when_parsing_invalid_validation_severities : given.a_printer
 {
-    CompilationResult<Cratis.Screenplay.Syntax.ApplicationSyntax> _result;
+    CompilationResult<Syntax.ApplicationSyntax> _result;
 
     void Because() => _result = _compiler.Compile(
         """

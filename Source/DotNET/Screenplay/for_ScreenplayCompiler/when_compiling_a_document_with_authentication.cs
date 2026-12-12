@@ -34,6 +34,7 @@ public class when_compiling_a_document_with_authentication : given.a_compiler
 
     // Two OpenId providers are two different identity providers, and the name is what tells them apart.
     [Fact] void should_keep_both_generic_providers() => _authentication.Providers.Count(_ => _.Name == "OpenId").ShouldEqual(2);
-    [Fact] void should_identify_a_named_provider_by_its_name() =>
+    [Fact]
+    void should_identify_a_named_provider_by_its_name() =>
         _authentication.Providers.Where(_ => _.Name == "OpenId").Select(_ => _.Identity).ShouldContainOnly("Partner", "Supplier");
 }

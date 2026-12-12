@@ -45,12 +45,14 @@ public class when_printing_a_string_comparison : given.a_printer
 
     [Fact] void should_read_contains() => Left().Operator.ShouldEqual(ComparisonOperator.Contains);
     [Fact] void should_read_starts_with() => Right().Operator.ShouldEqual(ComparisonOperator.StartsWith);
-    [Fact] void should_keep_the_operand_after_a_two_word_operator() =>
+    [Fact]
+    void should_keep_the_operand_after_a_two_word_operator() =>
         ((LiteralExpressionSyntax)Right().Right).Value.ShouldEqual("URGENT");
     [Fact] void should_print_contains() => _roundtrip.Printed.ShouldContain("labels contains \"important\"");
     [Fact] void should_print_starts_with() => _roundtrip.Printed.ShouldContain("title starts with \"URGENT\"");
 
-    [Fact] void should_read_it_in_a_reaction_condition() =>
+    [Fact]
+    void should_read_it_in_a_reaction_condition() =>
         ((ComparisonConditionSyntax)Reaction.Where!).Operator.ShouldEqual(ComparisonOperator.Contains);
 
     LogicalConditionSyntax Condition =>

@@ -178,3 +178,4 @@
 | [0188](0188-host-independent-iana-zone-registry.md) | A host-independent IANA time zone registry | accepted | none | 2026-12-11 | Cratis/Screenplay#1127 |
 | [0189](0189-interval-overlap-constraints.md) | Interval overlap constraints (ESM v73) | accepted | none | 2026-12-11 | Cratis/Screenplay#1226 |
 | [0190](0190-rehearsals.md) | Rehearsals: stages inside production with an availability preset and their own settings (ESM v74) | accepted | implemented | 2026-12-11 | Einar Ingebrigtsen (direct request in a design session, Cratis/Architecture#71) |
+| [0191](0191-state-entry-body-role.md) | State-entry body role: typed context, result, effects and determinism | proposed | none | 2026-12-12 | Cratis/Screenplay#139 |

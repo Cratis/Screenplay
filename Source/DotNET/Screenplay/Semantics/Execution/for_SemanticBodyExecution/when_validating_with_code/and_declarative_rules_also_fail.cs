@@ -51,7 +51,8 @@ public class and_declarative_rules_also_fail : given.a_code_validation
         {
             Contexts.Add(context);
             return SemanticValidationBodyResult.Invalid($"Code {++call}");
-        }) { PredicateAnswer = new(false) };
+        })
+        { PredicateAnswer = new(false) };
     }
 
     void Because() => Result = Execute();

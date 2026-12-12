@@ -43,7 +43,8 @@ public class when_compiling_with_a_registered_inline_language : Specification
     [Fact] void should_still_reject_it_without_the_registration() => _withoutRegistration.Diagnostics.ShouldNotBeEmpty();
 
     // The set the language ships with is unaffected by what a consumer adds.
-    [Fact] void should_keep_the_built_in_languages() =>
+    [Fact]
+    void should_keep_the_built_in_languages() =>
         ScreenplayLanguageRegistry.Default.InlineLanguages.ShouldContainOnly(ScreenplayLanguageRegistry.BuiltInInlineLanguages);
 
     [Theory]

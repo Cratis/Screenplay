@@ -29,7 +29,7 @@ public class when_walking_a_projection_with_set_once_remove_and_ordering : Speci
 
     void Because() => _walker.VisitProjection(_projection);
 
-    [Fact] void should_reach_every_node_the_projection_holds() => _walker.Nodes.Count.ShouldEqual(global::Cratis.Screenplay.given.SyntaxNodes.Under(_projection).Count);
+    [Fact] void should_reach_every_node_the_projection_holds() => _walker.Nodes.Count.ShouldEqual(Screenplay.given.SyntaxNodes.Under(_projection).Count);
     [Fact] void should_dispatch_set_once_to_its_own_method() => _walker.SetOnce.ShouldContainOnly("createdBy");
     [Fact] void should_dispatch_remove_to_its_own_method() => _walker.Removed.ShouldContainOnly("slots.$eventContent.slot");
     [Fact] void should_visit_the_ordering() => _walker.SortedBy.ShouldContainOnly("addedAt");

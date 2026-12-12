@@ -52,7 +52,8 @@ public class when_running_a_denied_specification : Specification
     [Fact] void should_match_a_separate_validation_error() => _validation.Passed.ShouldBeTrue();
     [Fact] void should_not_conflate_validation_with_denial() => ((SemanticRejected)_validation.Execution).Category.ShouldEqual(SemanticRejectionCategory.Validation);
 
-    [Fact] void should_match_a_denial_before_opaque_code_validation()
+    [Fact]
+    void should_match_a_denial_before_opaque_code_validation()
     {
         var source = Source.Replace(
             "        validate\n          require quantity > 0",

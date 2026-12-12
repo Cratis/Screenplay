@@ -76,7 +76,7 @@ Existing fields named `system`, `operation`, `command`, `execute` or `compensate
 
 ## Inspect and edit
 
-Monaco and VS Code provide declaration-aware suggestions, typed input/source assistance, phase/hint hover and attachment navigation. Ambiguous references receive no guessed declaration. The board describes ordered operation and system intent in existing command details; it creates no operation event card, event identity or passing operation assertion state.
+Monaco and VS Code provide declaration-aware suggestions, typed input/source assistance, phase/hint hover and attachment navigation. Ambiguous references receive no guessed declaration. The board lists the operations a slice declares, with signature and description, in the system row of an automation slice. It creates no operation event card, event identity or passing operation assertion state.
 
 [MCP authoring tools](mcp/authoring-tools.md#operation-and-system-intent) expose revision-pinned inventories and typed source handles without executable identities. Use existing typed AST proposals with Authoring validation. Executable validation refuses these constructs with `PLAY0268`; accepted source does not realize or confirm code.
 

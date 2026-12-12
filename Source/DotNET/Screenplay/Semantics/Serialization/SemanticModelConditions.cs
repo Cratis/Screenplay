@@ -18,10 +18,14 @@ public static partial class SemanticModelCanonicalJson
                 WriteConditionOperand(writer, "left", comparison.Left);
                 writer.WriteString("operator", comparison.Operator switch
                 {
-                    SemanticComparisonOperator.Equal => "==", SemanticComparisonOperator.NotEqual => "!=",
-                    SemanticComparisonOperator.GreaterThan => ">", SemanticComparisonOperator.GreaterThanOrEqual => ">=",
-                    SemanticComparisonOperator.LessThan => "<", SemanticComparisonOperator.LessThanOrEqual => "<=",
-                    SemanticComparisonOperator.Contains => "contains", SemanticComparisonOperator.StartsWith => "startsWith",
+                    SemanticComparisonOperator.Equal => "==",
+                    SemanticComparisonOperator.NotEqual => "!=",
+                    SemanticComparisonOperator.GreaterThan => ">",
+                    SemanticComparisonOperator.GreaterThanOrEqual => ">=",
+                    SemanticComparisonOperator.LessThan => "<",
+                    SemanticComparisonOperator.LessThanOrEqual => "<=",
+                    SemanticComparisonOperator.Contains => "contains",
+                    SemanticComparisonOperator.StartsWith => "startsWith",
                     _ => throw new InvalidSemanticContract("Unknown condition comparison operator.")
                 });
                 WriteConditionOperand(writer, "right", comparison.Right);
@@ -29,7 +33,8 @@ public static partial class SemanticModelCanonicalJson
             case SemanticLogicalCondition logical:
                 writer.WriteString("kind", logical.Operator switch
                 {
-                    SemanticLogicalOperator.And => "and", SemanticLogicalOperator.Or => "or",
+                    SemanticLogicalOperator.And => "and",
+                    SemanticLogicalOperator.Or => "or",
                     _ => throw new InvalidSemanticContract("Unknown logical operator.")
                 });
                 writer.WritePropertyName("left");
@@ -132,9 +137,12 @@ internal static partial class SemanticModelRead
         {
             var comparison = op switch
             {
-                "==" => SemanticComparisonOperator.Equal, "!=" => SemanticComparisonOperator.NotEqual,
-                ">" => SemanticComparisonOperator.GreaterThan, ">=" => SemanticComparisonOperator.GreaterThanOrEqual,
-                "<" => SemanticComparisonOperator.LessThan, "<=" => SemanticComparisonOperator.LessThanOrEqual,
+                "==" => SemanticComparisonOperator.Equal,
+                "!=" => SemanticComparisonOperator.NotEqual,
+                ">" => SemanticComparisonOperator.GreaterThan,
+                ">=" => SemanticComparisonOperator.GreaterThanOrEqual,
+                "<" => SemanticComparisonOperator.LessThan,
+                "<=" => SemanticComparisonOperator.LessThanOrEqual,
                 "contains" when schemaVersion >= LanguageVersion.V45.Major => SemanticComparisonOperator.Contains,
                 "startsWith" when schemaVersion >= LanguageVersion.V45.Major => SemanticComparisonOperator.StartsWith,
                 _ => throw new InvalidSemanticContract("Unknown condition comparison operator.")

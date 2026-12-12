@@ -67,29 +67,7 @@ internal sealed partial class McpWorkspaces
 
     internal object Open(JsonElement arguments)
     {
-        // A dynamic server chooses its root here: an explicit path wins, then a single client root,
-        // then the working directory when it already holds Screenplay source. A configured root admits its Git worktrees.
-        var requestedPath = McpJson.OptionalString(arguments, "path");
-        if (requestedPath is not null)
-        {
-            var requestedRoot = ResolveRequestedRoot(requestedPath);
-            if (_configuredRoot is not null)
-            {
-                BindRoot(requestedRoot);
-            }
-            else
-            {
-                _clientRoot = null;
-                _clientModelRoot = null;
-                _rootBindingConflict = null;
-                _discoveredRootPaths = [];
-                BindRoot(requestedRoot);
-            }
-        }
-        else if (_root is null)
-        {
-            BindDefaultRoot();
-        }
+        BindOpeningRoot(arguments);
 
         var serialized = McpJson.OptionalString(arguments, "workspaceJson");
         RefusePendingWorkspace();
@@ -104,11 +82,7 @@ internal sealed partial class McpWorkspaces
         var candidate = serialized is null
             ? state?.Open(Root) ?? OpenFromDisk(Root, name)
             : McpAttachmentContents.Refresh(Root, McpWorkspaceTransport.Restore(serialized));
-        if (persisted is not null && !McpManagedFiles.Equal(persisted, McpState.Serialize(candidate)) &&
-            (serialized is not null || !McpState.MatchesMaterialization(persisted, candidate)))
-        {
-            throw new McpFailure("IdentityImportConflict: workspaceJson cannot replace a different persisted identity catalog or document mapping.");
-        }
+        VerifyPersistedIdentities(persisted, candidate, importing: serialized is not null);
 
         Root.Verify(candidate);
         new McpManagedFiles(Root).Verify(McpState.FileName, persisted);
@@ -199,33 +173,7 @@ internal sealed partial class McpWorkspaces
             _statePlans.Clear();
         }
 
-        string? metadataProblem = null;
-        try
-        {
-            if (result.Success)
-            {
-                if (_clientModelRoot is { PhysicalIdentity: null })
-                {
-                    // The first successful apply can materialize a previously missing model directory.
-                    _clientModelRoot = McpDirectoryIdentity.Capture(Root);
-                }
-
-                AfterApply?.Invoke();
-                if (evidence is null && destinationEvidence is null)
-                {
-                    _workspace = McpAttachmentContents.Refresh(Root, proposal.Workspace);
-                }
-            }
-
-            _ = RefreshRootBindingConflict();
-        }
-        catch (Exception failure) when (failure is McpFailure or IOException or UnauthorizedAccessException)
-        {
-            // A failed status inspection does not turn a verified apply into an unknown write outcome.
-            _rootBindingConflict = previousConflict;
-            metadataProblem = failure.Message;
-        }
-
+        var metadataProblem = RefreshApplyMetadata(result, proposal, evidence ?? destinationEvidence, previousConflict);
         var response = new
         {
             result.Success,
@@ -236,7 +184,7 @@ internal sealed partial class McpWorkspaces
             result.InstalledDocuments,
             metadataProblem,
             validation = proposal.Validation,
-            referencePolicy = proposal is McpAuthoringProposal authored ? authored.ReferencePolicy.ToString() : null,
+            referencePolicy = DescribeReferencePolicy(proposal),
             workspace = result.Success ? afterDescription : beforeDescription
         };
         return McpJson.ToolResult(WithRootBindingConflict(response), !result.Success, enforceBudget: false);
@@ -312,6 +260,22 @@ internal sealed partial class McpWorkspaces
         }
     }
 
+    static void VerifyPersistedIdentities(byte[]? persisted, ScreenplayWorkspace candidate, bool importing)
+    {
+        if (persisted is not null && !McpManagedFiles.Equal(persisted, McpState.Serialize(candidate)) &&
+            (importing || !McpState.MatchesMaterialization(persisted, candidate)))
+        {
+            throw new McpFailure("IdentityImportConflict: workspaceJson cannot replace a different persisted identity catalog or document mapping.");
+        }
+    }
+
+    static string? DescribeReferencePolicy(IMcpProposal proposal) =>
+        proposal is McpAuthoringProposal authored ? authored.ReferencePolicy.ToString() : null;
+
+    static string ProposalReviewGuidance(IMcpProposal proposal, bool layout) =>
+        (layout && WorkspaceTimelineRepairs.Timeline(proposal.Before).Root is null ? "No ordering root was found; path order was used. " : string.Empty) +
+        "Use read-proposal to inspect the complete plan, any dropped comments, and exact before/after bytes before apply.";
+
     static object? DescribeMove(WorkspaceMoveReport? report) => report is null ? null : new
     {
         identityMigrations = report.IdentityMigrations.Select(migration => new { migration.Domain, migration.Id, previousAddress = McpSemanticAddresses.Describe(migration.PreviousAddress), currentAddress = McpSemanticAddresses.Describe(migration.CurrentAddress) }),
@@ -377,6 +341,41 @@ internal sealed partial class McpWorkspaces
         return (File.Exists(identities) || hasJournal, hasJournal);
     }
 
+    string? RefreshApplyMetadata(McpDiskResult result, IMcpProposal proposal, McpRepairEvidence? pinnedEvidence, McpRootBindingConflict? previousConflict)
+    {
+        try
+        {
+            if (result.Success)
+            {
+                RefreshAppliedWorkspace(proposal, pinnedEvidence);
+            }
+
+            _ = RefreshRootBindingConflict();
+            return null;
+        }
+        catch (Exception failure) when (failure is McpFailure or IOException or UnauthorizedAccessException)
+        {
+            // A failed status inspection does not turn a verified apply into an unknown write outcome.
+            _rootBindingConflict = previousConflict;
+            return failure.Message;
+        }
+    }
+
+    void RefreshAppliedWorkspace(IMcpProposal proposal, McpRepairEvidence? pinnedEvidence)
+    {
+        if (_clientModelRoot is { PhysicalIdentity: null })
+        {
+            // The first successful apply can materialize a previously missing model directory.
+            _clientModelRoot = McpDirectoryIdentity.Capture(Root);
+        }
+
+        AfterApply?.Invoke();
+        if (pinnedEvidence is null)
+        {
+            _workspace = McpAttachmentContents.Refresh(Root, proposal.Workspace);
+        }
+    }
+
     // A host root is the project the user works in, not necessarily the folder holding the model.
     McpRoot ProjectRootFromClientUri(string uri)
     {
@@ -430,22 +429,9 @@ internal sealed partial class McpWorkspaces
     {
         BeforeStore?.Invoke();
         RefusePendingWorkspace();
-        var pinned = McpJson.Boolean(arguments, "pinRepairEvidence");
-        var evidence = pinned ? McpRepairEvidence.Pin(Root, proposal) : null;
-        McpRepairEvidence? destinationEvidence = null;
-        if (proposal is McpAuthoringProposal { Result.ProductionDestinationReport: not null })
-        {
-            Root.Verify(proposal.Before);
-            new McpManagedFiles(Root).Verify(McpState.FileName, _stateBytes);
-            destinationEvidence = McpRepairEvidence.Pin(Root, proposal, requirePhysicalSeparation: true);
-        }
-        if (!pinned && destinationEvidence is null) proposal = RefreshProposal(proposal);
+        (proposal, var evidence, var destinationEvidence) = PrepareProposal(proposal, arguments);
         var candidate = proposal.Workspace;
-        McpRoot.CheckDocuments(candidate.Documents);
-        foreach (var document in candidate.Documents)
-        {
-            _ = Root.PathFor(document.Path);
-        }
+        VerifyCandidatePaths(candidate);
 
         RequireCompilable(proposal, candidate);
         var baselinePlan = PlanBaseline(proposal, arguments);
@@ -476,7 +462,7 @@ internal sealed partial class McpWorkspaces
             releaseBaselineRevision = baselinePlan.Read.Revision,
             eventRename = EventRenameReport(proposal),
             validation = proposal.Validation,
-            referencePolicy = proposal is McpAuthoringProposal policy ? policy.ReferencePolicy.ToString() : null,
+            referencePolicy = DescribeReferencePolicy(proposal),
             before = McpWorkspaceTransport.Describe(proposal.Before, includeContent),
             after = McpWorkspaceTransport.Describe(candidate, includeContent),
             moveReport = proposal is McpAuthoringProposal moved ? DescribeMove(moved.Result.MoveReport) : null,
@@ -494,8 +480,7 @@ internal sealed partial class McpWorkspaces
             changes = includeContent ? proposal.WritePlan.Entries.Select(DescribeChange) : null,
             introducedExecutableErrors = introducedErrors,
             executableGuidance = introducedErrors.Count == 0 ? null : McpIntroducedErrors.Guidance,
-            review = (layout && WorkspaceTimelineRepairs.Timeline(proposal.Before).Root is null ? "No ordering root was found; path order was used. " : string.Empty) +
-                "Use read-proposal to inspect the complete plan, any dropped comments, and exact before/after bytes before apply.",
+            review = ProposalReviewGuidance(proposal, layout),
             summary
         };
         var response = McpJson.ToolResult(result, summary: summary);
@@ -505,6 +490,62 @@ internal sealed partial class McpWorkspaces
         if (evidence is not null) _repairEvidence.Add(proposal, evidence);
         if (destinationEvidence is not null) _destinationEvidence.Add(proposal, destinationEvidence);
         return response;
+    }
+
+    (IMcpProposal Proposal, McpRepairEvidence? Evidence, McpRepairEvidence? DestinationEvidence) PrepareProposal(IMcpProposal proposal, JsonElement arguments)
+    {
+        var pinned = McpJson.Boolean(arguments, "pinRepairEvidence");
+        var evidence = pinned ? McpRepairEvidence.Pin(Root, proposal) : null;
+        McpRepairEvidence? destinationEvidence = null;
+        if (proposal is McpAuthoringProposal { Result.ProductionDestinationReport: not null })
+        {
+            Root.Verify(proposal.Before);
+            new McpManagedFiles(Root).Verify(McpState.FileName, _stateBytes);
+            destinationEvidence = McpRepairEvidence.Pin(Root, proposal, requirePhysicalSeparation: true);
+        }
+
+        if (!pinned && destinationEvidence is null)
+        {
+            proposal = RefreshProposal(proposal);
+        }
+
+        return (proposal, evidence, destinationEvidence);
+    }
+
+    void VerifyCandidatePaths(ScreenplayWorkspace candidate)
+    {
+        McpRoot.CheckDocuments(candidate.Documents);
+        foreach (var document in candidate.Documents)
+        {
+            _ = Root.PathFor(document.Path);
+        }
+    }
+
+    void BindOpeningRoot(JsonElement arguments)
+    {
+        // A dynamic server chooses its root here: an explicit path wins, then a single client root,
+        // then the working directory when it already holds Screenplay source. A configured root admits its Git worktrees.
+        var requestedPath = McpJson.OptionalString(arguments, "path");
+        if (requestedPath is not null)
+        {
+            var requestedRoot = ResolveRequestedRoot(requestedPath);
+            if (_configuredRoot is not null)
+            {
+                BindRoot(requestedRoot);
+            }
+            else
+            {
+                _clientRoot = null;
+                _clientModelRoot = null;
+                _rootBindingConflict = null;
+                _discoveredRootPaths = [];
+                BindRoot(requestedRoot);
+            }
+        }
+        else if (_root is null)
+        {
+            BindDefaultRoot();
+        }
     }
 
     void BindRoot(McpRoot candidate)
@@ -600,6 +641,11 @@ internal sealed partial class McpWorkspaces
             return proposal;
         }
 
+        return RefreshRetainedProposal(id, proposal);
+    }
+
+    IMcpProposal RefreshRetainedProposal(string id, IMcpProposal proposal)
+    {
         var refreshed = RefreshProposal(proposal);
         if (!ReferenceEquals(proposal, refreshed))
         {

@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_read_model_member_types.given;
 
-public class a_member : Cratis.Screenplay.for_ScreenplayCompiler.when_validating_read_model_member_types.given.a_member
+public class a_member : for_ScreenplayCompiler.when_validating_read_model_member_types.given.a_member
 {
     protected CompilationResult<SemanticCompilation> Binding;
 

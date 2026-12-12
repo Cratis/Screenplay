@@ -35,10 +35,12 @@ public partial class when_holding_the_catalogue_against_the_documentation : Spec
         _documented = [.. CodeRegex().Matches(catalogue).Select(match => match.Groups[1].Value).Distinct(StringComparer.Ordinal)];
     }
 
-    [Fact] void should_document_every_declared_code() =>
+    [Fact]
+    void should_document_every_declared_code() =>
         Report("declared but absent from the catalogue", _declared.Except(_documented, StringComparer.Ordinal)).ShouldEqual(string.Empty);
 
-    [Fact] void should_not_list_a_code_that_is_not_declared() =>
+    [Fact]
+    void should_not_list_a_code_that_is_not_declared() =>
         Report("listed in the catalogue but declared nowhere", _documented.Except(_declared, StringComparer.Ordinal)).ShouldEqual(string.Empty);
 
     [Fact]

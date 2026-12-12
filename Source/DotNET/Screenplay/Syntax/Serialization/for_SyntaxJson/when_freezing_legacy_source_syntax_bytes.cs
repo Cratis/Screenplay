@@ -219,7 +219,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
 
                     // The samples now spell the caller as $identity, which has its own parser and printer specs;
                     // project it back to the $context.identity node it means so the pre-root bytes stay frozen.
-                    .Replace("{\"kind\":\"IdentityExpressionSyntax\",\"path\":\"userName\"}", "{\"kind\":\"ContextExpressionSyntax\",\"path\":\"identity.userName\"}", StringComparison.Ordinal);
+                    .Replace(/*lang=json,strict*/ "{\"kind\":\"IdentityExpressionSyntax\",\"path\":\"userName\"}", /*lang=json,strict*/ "{\"kind\":\"ContextExpressionSyntax\",\"path\":\"identity.userName\"}", StringComparison.Ordinal);
             }
 
             // The samples demonstrate clock value offsets (#1228), which have their own conformance vector; the frozen bytes predate them.

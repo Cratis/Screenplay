@@ -26,6 +26,7 @@ public class when_compiling_a_command_that_reads_something_undeclared : given.a_
     [Fact] void should_report_two_warnings() => _result.Diagnostics.Count().ShouldEqual(2);
     [Fact] void should_report_the_unknown_read_model() => _result.Diagnostics.First().Code.ShouldEqual(DiagnosticCodes.UnknownReadModel);
     [Fact] void should_report_the_key_that_is_not_a_property() => _result.Diagnostics.Last().Code.ShouldEqual(DiagnosticCodes.UnknownReadsKey);
-    [Fact] void should_report_them_as_warnings() =>
+    [Fact]
+    void should_report_them_as_warnings() =>
         _result.Diagnostics.All(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning).ShouldBeTrue();
 }

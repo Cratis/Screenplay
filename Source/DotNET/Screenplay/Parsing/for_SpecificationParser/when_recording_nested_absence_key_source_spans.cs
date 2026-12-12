@@ -21,7 +21,8 @@ public class when_recording_nested_absence_key_source_spans : Specification
 
     [Fact] void should_record_the_nested_literals_actual_column() => _literal.RawLocation!.Column.ShouldEqual("      part = ".Length + 1);
     [Fact] void should_record_the_nested_literals_authored_length() => _literal.RawLength.ShouldEqual(5);
-    [Fact] void should_record_a_scalar_absence_key_source_span()
+    [Fact]
+    void should_record_a_scalar_absence_key_source_span()
     {
         const string source = "specification NoItem\n  then no readmodel InvoiceView for \"first\"  // keep this";
         var result = new ScreenplayCompiler().CompileSpecification(source);

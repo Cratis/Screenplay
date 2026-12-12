@@ -16,7 +16,8 @@ public class and_several_commands : given.a_protected_read_model
         .Diagnostics.Where(value => value.Code == DiagnosticCodes.UnprotectableDecisionRead)];
 
     [Fact] void should_report_a_refusal_in_every_command() => _refusals.Length.ShouldEqual(2);
-    [Fact] void should_name_each_command() => _refusals.Select(value => value.Arguments["command"]).ShouldEqual([
+    [Fact]
+    void should_name_each_command() => _refusals.Select(value => value.Arguments["command"]).ShouldEqual([
         DiagnosticArgument.Declaration("command", ["M", "F", "Write", "Update"]),
         DiagnosticArgument.Declaration("command", ["M", "F", "Write", "Second"])]);
     [Fact] void should_name_each_read() => _refusals.Select(value => value.Arguments["read"]).ShouldEqual([DiagnosticArgument.Text("View"), DiagnosticArgument.Text("other")]);

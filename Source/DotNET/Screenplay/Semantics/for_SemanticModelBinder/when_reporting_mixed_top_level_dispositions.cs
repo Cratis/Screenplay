@@ -21,7 +21,8 @@ public class when_reporting_mixed_top_level_dispositions : given.a_semantic_bind
         """);
 
     [Fact] void should_refuse_to_publish_a_model() => _result.Value.ShouldBeNull();
-    [Fact] void should_report_authoring_metadata_before_deferred_metadata() => _result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
+    [Fact]
+    void should_report_authoring_metadata_before_deferred_metadata() => _result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldEqual(
         DiagnosticCodes.ReportOnlySemanticSyntax,
         DiagnosticCodes.UnknownPolicy,
         DiagnosticCodes.ReportOnlySemanticSyntax,

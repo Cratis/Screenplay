@@ -191,7 +191,7 @@ internal static partial class UiBindingParser
     [GeneratedRegex(@"^([A-Za-z_]\w*)\.(.+)$", RegexOptions.NonBacktracking)]
     private static partial Regex RequiredQualifiedPathRegex();
 
-    [GeneratedRegex("^\\\"(" + Cratis.Screenplay.Text.StringLiteral.BodyPattern + ")\\\"\\.(.+)$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex("^\\\"(" + Text.StringLiteral.BodyPattern + ")\\\"\\.(.+)$", RegexOptions.NonBacktracking)]
     private static partial Regex QuotedComponentPathRegex();
 
     [GeneratedRegex(@"^mode\s+(oneWay|twoWay)\b(.*)$", RegexOptions.NonBacktracking)]
