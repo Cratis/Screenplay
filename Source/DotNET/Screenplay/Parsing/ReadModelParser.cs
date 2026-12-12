@@ -27,6 +27,8 @@ internal static partial class ReadModelParser
         var directiveLocations = new Dictionary<string, SourceLocation>();
         FileReferenceSyntax? file = null;
         var passive = false;
+        CommandStreamSyntax? stream = null;
+        var streamCandidates = new List<CommandStreamSyntax>();
         int? bodyIndent = null;
 
         while (context.TryPeekChild(header.Indent, out var line))
@@ -51,6 +53,17 @@ internal static partial class ReadModelParser
             {
                 file = FileReferenceParser.ParseReplacing(context, line, file, directiveLocations);
             }
+            else if (ParseStreamDirective(context, line) is { } route)
+            {
+                if (stream is not null || streamCandidates.Count > 0)
+                    context.Error(DiagnosticCodes.InvalidCommandStream, "A read model declares at most one stream.", line.Location);
+                if (route.PropertyCandidate is not null || stream is not null) streamCandidates.Add(route);
+                else
+                {
+                    stream = route;
+                    directiveLocations.TryAdd("stream", line.Location);
+                }
+            }
             else if (ParseProperty(context, line, name, propertyIndent) is { } property)
             {
                 properties.Add(property);
@@ -62,8 +75,22 @@ internal static partial class ReadModelParser
             Documentation = documentation,
             File = file,
             IsPassive = passive,
+            Stream = stream,
+            StreamCandidates = streamCandidates,
             DirectiveLocations = directiveLocations
         };
+    }
+
+    static CommandStreamSyntax? ParseStreamDirective(ParserContext context, SourceLine line)
+    {
+        if (context.StreamCandidates is not { } candidates || ProducesParser.QualifiedRouteProperty(line) is not { } property) return null;
+        var parts = property.Type.Name.Split('.');
+        if (!candidates.HasSource(parts[0])) return null;
+        var ambiguous = candidates.HasUniqueStream(parts[0], parts[1]) && candidates.HasPropertyType(property.Type.Name);
+        var route = EventSourceParser.ParseRoute(context, line, property, ambiguous);
+        if (route.StreamId is not null || route.StreamIdParts.Any())
+            context.Error(DiagnosticCodes.InvalidCommandStream, "A read model declares a stream kind, not a stream id.", line.Location);
+        return route;
     }
 
     static string ParseName(ParserContext context, SourceLine header)

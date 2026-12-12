@@ -53,6 +53,12 @@ public record ReadModelSyntax(
     /// </remarks>
     public bool IsPassive { get; init; }
 
+    /// <summary>Gets the stream this model is folded from, if declared.</summary>
+    public CommandStreamSyntax? Stream { get; init; }
+
+    /// <summary>Gets ambiguous stream declarations retained for diagnostics.</summary>
+    public IEnumerable<CommandStreamSyntax> StreamCandidates { get; init; } = [];
+
     /// <summary>
     /// Gets the name of the sink this read model is stored in, or <c>null</c> when it uses the implicit default sink for
     /// read models. Written as a bare <c>sink &lt;Name&gt;</c> body directive.

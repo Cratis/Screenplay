@@ -79,6 +79,7 @@ public abstract partial class ScreenplaySyntaxWalker
         {
             VisitPropertyMapping(part);
         }
+        if (syntax.Stream is not null) VisitCommandStream(syntax.Stream);
     }
 
     /// <summary>

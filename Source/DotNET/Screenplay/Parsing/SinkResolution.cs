@@ -125,7 +125,7 @@ internal static class SinkResolution
         }
 
         if (!resolved) return readModel;
-        if (readModel.IsPassive && readModel.Sink is null)
+        if ((readModel.IsPassive || readModel.Stream is not null) && readModel.Sink is null)
         {
             context.Error(DiagnosticCodes.PassiveReadModelSink, $"Passive read model '{readModel.Name}' cannot name sink '{sink}'", locations[SinkParser.Keyword]);
         }

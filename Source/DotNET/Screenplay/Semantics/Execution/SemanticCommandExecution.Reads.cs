@@ -5,6 +5,8 @@ namespace Cratis.Screenplay.Semantics.Execution;
 
 internal sealed partial class SemanticCommandExecution
 {
+    readonly Dictionary<string, SemanticEventRoute> _decisionReadRoutes = new(StringComparer.Ordinal);
+
     SemanticExecutionResult? ReadRequired()
     {
         foreach (var read in command.Reads)
@@ -17,7 +19,16 @@ internal sealed partial class SemanticCommandExecution
             var key = _commandValues[read.Key];
             if (RefusedReadKeys.IsRefused(key)) return MissingRead(read);
 
-            var instance = world.ReadModels.FirstOrDefault(instance => instance.ReadModel == read.ReadModel && SemanticValueRules.AreEqual(instance.Key, key));
+            IReadOnlyList<SemanticReadModelInstance> instances = world.ReadModels;
+            if (read.Stream is { } declaration)
+            {
+                if (ResolveRoute(declaration, out var route) is { } routeRefusal) return routeRefusal;
+                _decisionReadRoutes.Add(read.Name, route!);
+                var fold = SemanticStreamDecisionProjection.Fold(plan, world.Facts, read.ReadModel, route!, cancellationToken);
+                if (fold.Failure is { } failure) return new SemanticUnsupported(world, SemanticExecutionCapability.Projection, failure.Details);
+                instances = fold.Rows;
+            }
+            var instance = instances.FirstOrDefault(instance => instance.ReadModel == read.ReadModel && SemanticValueRules.AreEqual(instance.Key, key));
             if (instance is null) return MissingRead(read);
 
             _reads.Add(read.Name, instance.Values.ToDictionary(value => value.TargetProperty, value => value.Value));

@@ -17,4 +17,10 @@ public sealed record SemanticDecisionRead(string Name, SemanticId ReadModel, Sem
     /// Absent means the generated <c>&lt;ReadModel&gt; does not exist.</c> text.
     /// </summary>
     public string? Message { get; init; }
+
+    /// <summary>Gets the selected stream route, if the read is stream-scoped.</summary>
+    public SemanticCommandRoute? Stream { get; init; }
+
+    /// <summary>Gets the unique reducer that supplies this read, if the view is reducer-built.</summary>
+    public string? Reducer { get; init; }
 }

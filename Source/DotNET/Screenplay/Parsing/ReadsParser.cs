@@ -56,10 +56,35 @@ internal static partial class ReadsParser
         var message = ParseMessage(context, line, match.Groups[4], canRefuse);
         var parts = new List<PropertyMappingSyntax>();
         var hasBlock = false;
+        CommandStreamSyntax? stream = null;
+        string? allStreams = null;
+        var hasStream = false;
         var directiveLocations = new Dictionary<string, SourceLocation>();
         while (context.TryPeekChild(line.Indent, out var child))
         {
             context.Reader.TakeSignificant();
+            if (LineText.FirstWord(child.Content) == "stream" && canRefuse)
+            {
+                if (hasStream)
+                {
+                    context.Error(DiagnosticCodes.InvalidCommandStream, "A read can declare at most one stream route.", child.Location);
+                    context.SkipBlock(child.Indent);
+                    continue;
+                }
+                hasStream = true;
+                var source = AllStreamsRegex().Match(child.Content);
+                if (source.Success)
+                {
+                    allStreams = source.Groups[1].Value;
+                    directiveLocations["stream"] = child.Location;
+                    RejectChildren(context, child);
+                }
+                else
+                {
+                    stream = ProducesParser.ParseQualifiedRoute(context, child);
+                }
+                continue;
+            }
             if (child.Content != "by" || hasBlock || by.Success)
             {
                 context.Error(DiagnosticCodes.ReadsWithChildren, "A reads line allows only one by child block, without a single by value.", child.Location);
@@ -89,6 +114,8 @@ internal static partial class ReadsParser
         {
             Alias = alias.Success ? alias.Value : null,
             ByParts = parts,
+            Stream = stream,
+            AllStreams = allStreams,
             Message = message,
             DirectiveLocations = directiveLocations
         };
@@ -136,6 +163,9 @@ internal static partial class ReadsParser
 
     [GeneratedRegex("^(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\S+))$", RegexOptions.NonBacktracking)]
     private static partial Regex MessageRegex();
+
+    [GeneratedRegex(@"^stream\s+([A-Za-z_]\w*)$", RegexOptions.NonBacktracking)]
+    private static partial Regex AllStreamsRegex();
 
     [GeneratedRegex(@"^reads\s+[A-Z]\w*\s+optional(?:\s|$)", RegexOptions.NonBacktracking)]
     private static partial Regex OptionalReadsRegex();

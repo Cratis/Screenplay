@@ -556,6 +556,8 @@ public sealed partial class ScreenplayPrinter :
             WriteDocumentation(writer, readModel.Documentation, readModel);
             WriteFile(writer, readModel.File);
             if (readModel.IsPassive) writer.Line("passive");
+            foreach (var candidate in readModel.StreamCandidates) WriteCommandStream(writer, candidate);
+            if (readModel.Stream is { } stream) WriteCommandStream(writer, stream);
             if (readModel.Sink is { } sink) writer.Line($"sink {sink}");
             WriteProperties(writer, readModel.Properties, readModel.Properties.Any(NeedsSinkEscape) ? _readModelBodyWithSink : ReservedWords.ReadModelBody);
         }

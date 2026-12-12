@@ -242,6 +242,12 @@ public record ReadsSyntax(string ReadModel, string? By, SourceLocation Location)
     /// </summary>
     public IEnumerable<PropertyMappingSyntax> ByParts { get; init; } = [];
 
+    /// <summary>Gets the stream selected for this read, if any.</summary>
+    public CommandStreamSyntax? Stream { get; init; }
+
+    /// <summary>Gets the source named without a stream, an all-streams scope that cannot be protected.</summary>
+    public string? AllStreams { get; init; }
+
     /// <summary>
     /// Gets the refusal text, or the <c>$strings.&lt;key&gt;</c> reference, returned when no instance of the read model exists.
     /// An init member preserves the published positional constructor and deconstruction contract.

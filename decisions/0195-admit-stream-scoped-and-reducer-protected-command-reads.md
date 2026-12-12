@@ -72,7 +72,7 @@ PLAY0781 keeps one published keyword per refusal; keywords are permanent and exi
 | `Join` | `join` | Unchanged. |
 | `Hierarchy` | `children` | Unchanged. |
 | `OpenEndedEventTypes` | `open-subscription` | Unchanged. |
-| `Derivatives` | `derivative` (new) | A projection over derived event types is refused; today it falls under `open-subscription`, and the new keyword splits it out without changing which models are refused. |
+| `Derivatives` | `open-subscription` | No distinct derivative construct is expressible in Screenplay; `every` and `all` keep their published reason. |
 | `FromEventProperty` | `payload-key` | Unchanged. |
 | `NotEventSourceKeyed` | `singleton`, `payload-key` | Unchanged. |
 | `KeyConversion`, `InvalidKey` | `key-type` | Unchanged. |
@@ -100,7 +100,7 @@ Reads of one key, stream and view merge. The ESM records the read's stream route
 
 ### What the ESM records
 
-Only for the admitting version: a read gains an optional `stream` member (declared stream id and the stream-id mapping, scalar or composite per 0033) and a read model reference may name a reducer. Earlier schemas and programmatic validators reject both. Exact member spellings are pinned by the admitting version's golden file, with an identical-source control that keeps the earlier version.
+Only for ESM v75: `DecisionRead.stream` records the source, stream and stream-id mapping (scalar or composite per 0033); `DecisionRead.reducer` names the view's unique reducer; `ReadModel.stream` records the source and stream kind. Earlier schemas and programmatic validators reject these members. Exact member spellings are pinned by the admitting version's golden file, with an identical-source control that keeps the earlier version.
 
 ## Options considered
 

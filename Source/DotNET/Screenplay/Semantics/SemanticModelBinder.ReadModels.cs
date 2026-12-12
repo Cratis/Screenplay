@@ -64,11 +64,24 @@ public sealed partial class SemanticModelBinder
                 .ToImmutableArray();
             return new(
                 readModel,
-                new(id, readModel.Name, properties),
+                new(id, readModel.Name, properties) { Stream = BindReadModelStream(readModel) },
                 properties.ToDictionary(_ => _.Name, StringComparer.Ordinal))
             {
                 Address = address
             };
+        }
+
+        SemanticObserverFilter? BindReadModelStream(ReadModelSyntax model)
+        {
+            if (model.Stream is not { } route) return null;
+            if (!ProtectedCommandReads)
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A per-stream read model requires 'command reads protected'.", route.Location);
+                return null;
+            }
+            return ResolveRoute(route.EventSource, route.Stream, route.Location) is { } resolved
+                ? new(resolved.Source.Id, resolved.Stream.Id)
+                : null;
         }
 
         SemanticKeyedQuery? BindQuery(SemanticAddress slice, QuerySyntax query)

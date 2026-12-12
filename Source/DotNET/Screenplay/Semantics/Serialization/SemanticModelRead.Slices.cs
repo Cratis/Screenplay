@@ -33,13 +33,13 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
-    internal static SemanticReadModel ReadModel(ref Utf8JsonReader reader)
+    internal static SemanticReadModel ReadModel(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "read model");
-        var state = new ReadModelState();
+        var state = new ReadModelState(schemaVersion);
         ReadModelState.Fields.Read(ref reader, state);
         Required(state.HasIdentity && !state.Properties.IsDefault, "read model");
-        return new(state.Id, state.Name!, state.Properties) { PropertyOrder = state.PropertyOrder };
+        return new(state.Id, state.Name!, state.Properties) { PropertyOrder = state.PropertyOrder, Stream = state.Stream };
     }
 
     internal static SemanticProjection Projection(ref Utf8JsonReader reader, uint schemaVersion)
@@ -88,7 +88,7 @@ internal static partial class SemanticModelRead
             .Add("kind", (ref Utf8JsonReader reader, SliceState state, string property) => state.Kind = ParseSliceKind(String(ref reader, property)))
             .Add("events", (ref Utf8JsonReader reader, SliceState state, string property) => state.Events = Array(ref reader, (ref Utf8JsonReader item) => Event(ref item, state.SchemaVersion), property))
             .Add("commands", (ref Utf8JsonReader reader, SliceState state, string property) => state.Commands = Array(ref reader, (ref Utf8JsonReader item) => Command(ref item, state.SchemaVersion), property))
-            .Add("readModels", (ref Utf8JsonReader reader, SliceState state, string property) => state.ReadModels = Array(ref reader, ReadModel, property))
+            .Add("readModels", (ref Utf8JsonReader reader, SliceState state, string property) => state.ReadModels = Array(ref reader, (ref Utf8JsonReader item) => ReadModel(ref item, state.SchemaVersion), property))
             .Add("projections", (ref Utf8JsonReader reader, SliceState state, string property) => state.Projections = Array(ref reader, (ref Utf8JsonReader item) => Projection(ref item, state.SchemaVersion), property))
             .Add("reducers", (ref Utf8JsonReader reader, SliceState state, string property) => state.Reducers = Array(ref reader, (ref Utf8JsonReader item) => Reducer(ref item, state.SchemaVersion), property))
             .Add("queries", (ref Utf8JsonReader reader, SliceState state, string property) => state.Queries = Array(ref reader, (ref Utf8JsonReader item) => Query(ref item, state.SchemaVersion), property))

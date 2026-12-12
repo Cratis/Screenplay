@@ -448,6 +448,9 @@ public sealed record SemanticCommand(
 /// <param name="Properties">The read model properties.</param>
 public sealed record SemanticReadModel(SemanticId Id, string Name, ImmutableArray<SemanticProperty> Properties)
 {
+    /// <summary>Gets the declared source and stream kind for a passive per-stream model.</summary>
+    public SemanticObserverFilter? Stream { get; init; }
+
     /// <summary>
     /// Gets optional property identities in declaration order, when different from canonical identity order.
     /// This presentation metadata does not change key identity or execution.

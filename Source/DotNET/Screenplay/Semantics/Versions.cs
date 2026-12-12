@@ -323,6 +323,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>Rehearsals with their availability presets.</summary>
     public static readonly LanguageVersion V74 = new(74, 0);
 
+    /// <summary>Stream-scoped, reducer and per-stream protected command reads.</summary>
+    public static readonly LanguageVersion V75 = new(75, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -668,6 +671,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>Rehearsals with their availability presets.</summary>
     public static readonly SemanticVersion V74 = new(74, 0);
+
+    /// <summary>Stream-scoped, reducer and per-stream protected command reads.</summary>
+    public static readonly SemanticVersion V75 = new(75, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1508,7 +1514,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV74Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV75Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1521,7 +1527,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV74Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV75Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;
