@@ -110,9 +110,20 @@ export interface SliceDocument {
     queries: QueryItemDocument[];
     actors: UserExperienceActorDocument[];
     automationTrigger?: AutomationTriggerDocument;
+    operations?: OperationItemDocument[];
     specifications: SliceSpecificationDocument[];
     annotations?: SliceAnnotationDocument[];
     commentCount: number;
+}
+
+// An operation of an external system a slice declares. The board draws operations only in the system row of an
+// automation slice; on any other slice they are in the document but not drawn.
+export interface OperationItemDocument {
+    id: string;
+    system: string;
+    name: string;
+    signature: string;
+    description?: string;
 }
 
 // A finding the board draws in the slice header. Specification-targeted information also shows authored routing

@@ -149,7 +149,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         if (!failures.IsEmpty)
         {
             ReportValidationFailures(context, failures);
-            return FailedBinding(context, prepared.Descriptors);
+            return FailedBinding(context, [.. prepared.Descriptors.Where(descriptor => descriptor.Role != SemanticImplementationRole.StateEntryBody)]);
         }
 
         var model = ExecutableSemanticModel.CreateValidated(languageVersion, semanticVersion, prepared.Application);

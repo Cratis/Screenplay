@@ -181,4 +181,5 @@
 | [0188](0188-host-independent-iana-zone-registry.md) | A host-independent IANA time zone registry | accepted | none | 2026-12-11 | Cratis/Screenplay#1127 |
 | [0189](0189-interval-overlap-constraints.md) | Interval overlap constraints (ESM v73) | accepted | none | 2026-12-11 | Cratis/Screenplay#1226 |
 | [0190](0190-host-language-fragments-warn-then-error.md) | Host-language operators and calls outside admitted contexts warn now and become errors in the next language version | accepted | none | 2026-10-30 | woksin (Q-168, delegated through L0) |
+| [0191](0191-state-entry-body-role.md) | State-entry body role: typed context, result, effects and determinism | proposed | none | 2026-12-12 | Cratis/Screenplay#139 |
 | [0192](0192-event-generation-upgrade-steps.md) | Upgrade an event one generation at a time with rename, default and drop steps | proposed | none | — | direction by woksin on 2026-10-30; detailed contract proposed |

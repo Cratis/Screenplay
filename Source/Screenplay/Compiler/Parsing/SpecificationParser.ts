@@ -122,14 +122,31 @@ interface SpecificationBody {
     thenInvocations?: SpecificationInvocationSyntax[];
 }
 
+interface SpecificationDetails {
+    name: string;
+    description: string | null;
+    parameters: NonNullable<SpecificationSyntax['parameters']>[number][];
+    cases: NonNullable<SpecificationSyntax['cases']>[number][];
+}
+
 export function parseSpecification(context: ParserContext, line: SourceLine): SpecificationSyntax {
     const name = header.exec(line.content)?.[1] ?? '';
     if (name === '') {
         context.error(DiagnosticCodes.InvalidSpecificationDeclaration, `Invalid specification declaration '${line.content}' - expected 'specification <Name>'`, locationOf(line));
     }
-    let description: string | null = null;
-    const parameters: NonNullable<SpecificationSyntax['parameters']>[number][] = [];
-    const cases: NonNullable<SpecificationSyntax['cases']>[number][] = [];
+    const details: SpecificationDetails = { name, description: null, parameters: [], cases: [] };
+    const body = parseSpecificationBody(context, line, details);
+    validateNoEvents(context, body);
+    validateQueryRejection(context, line, body);
+    const { description, parameters, cases } = details;
+    const { whenDeclared: _, noEventsLine: _noEventsLine, ...members } = body;
+    const specification: SpecificationSyntax = { kind: 'SpecificationSyntax', sourceOptions: context.sourceOptions, name, description, ...members,
+        ...(parameters.length === 0 ? {} : { parameters }), ...(cases.length === 0 ? {} : { cases }), location: locationOf(line) };
+    validateTable(specification, context);
+    return specification;
+}
+
+function parseSpecificationBody(context: ParserContext, line: SourceLine, details: SpecificationDetails): SpecificationBody {
     const body: SpecificationBody = {
         givenOperationFailures: [], thenOperations: [], thenCompensated: [], thenAbsentReadModels: [], thenQueries: [],
         given: [], givenReadModels: [], givenGraphs: [], thenGraphs: [], when: null, whenAppended: null, whenRedelivered: null, whenDeclared: false,
@@ -138,41 +155,45 @@ export function parseSpecification(context: ParserContext, line: SourceLine): Sp
     };
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
-        if (isFileDirective(child)) {
-            continue;
-        }
-        if (parseOperationStep(context, child, body)) continue;
-        // Absence assertions admit any whitespace after 'then'; every other directive keeps its first word.
-        const keyword = thenNoPrefix.test(child.content) ? 'then' : firstWord(child.content);
-        if (keyword === 'parameter') {
-            const parameter = parseParameter(context, child);
-            if (parameter !== null) parameters.push(parameter);
-        } else if (keyword === 'case') {
-            const row = parseCase(context, child);
-            if (row !== null) cases.push(row);
-        } else if (keyword === 'description') {
-            description = parseDescription(context, child, description, `Specification '${name}'`);
-        } else if (keyword === 'given') {
-            parseGiven(context, child, body);
-        } else if (keyword === 'when') {
-            parseWhen(context, child, body, name);
-        } else if (keyword === 'then') {
-            parseThen(context, child, body);
-        } else {
-            context.error(DiagnosticCodes.UnknownSpecificationDirective, `Unexpected '${firstWord(child.content)}' in specification body`, locationOf(child));
-            context.skipBlock(child.indent);
-        }
+        if (isFileDirective(child) || parseOperationStep(context, child, body)) continue;
+        parseSpecificationDirective(context, child, body, details);
     }
-    if (body.noEventsLine !== undefined && (body.thenEvents.length > 0 || body.thenEventsInAnyOrder || body.thenErrors.length > 0 || body.thenDenied !== null)) {
-        context.error(DiagnosticCodes.InvalidNoEventsExpectation,
-            "'then no events' cannot accompany event, event-order, error or denial expectations.", locationOf(body.noEventsLine));
+    return body;
+}
+
+function parseSpecificationDirective(context: ParserContext, line: SourceLine, body: SpecificationBody, details: SpecificationDetails): void {
+    // Absence assertions admit any whitespace after 'then'; every other directive keeps its first word.
+    const keyword = thenNoPrefix.test(line.content) ? 'then' : firstWord(line.content);
+    if (keyword === 'parameter' || keyword === 'case') return parseTableDirective(context, line, details, keyword);
+    if (keyword === 'description') {
+        details.description = parseDescription(context, line, details.description, `Specification '${details.name}'`);
+        return;
     }
-    validateQueryRejection(context, line, body);
-    const { whenDeclared: _, noEventsLine: _noEventsLine, ...members } = body;
-    const specification: SpecificationSyntax = { kind: 'SpecificationSyntax', sourceOptions: context.sourceOptions, name, description, ...members,
-        ...(parameters.length === 0 ? {} : { parameters }), ...(cases.length === 0 ? {} : { cases }), location: locationOf(line) };
-    validateTable(specification, context);
-    return specification;
+    if (keyword === 'given') return parseGiven(context, line, body);
+    if (keyword === 'when') return parseWhen(context, line, body, details.name);
+    if (keyword === 'then') return parseThen(context, line, body);
+    context.error(DiagnosticCodes.UnknownSpecificationDirective, `Unexpected '${firstWord(line.content)}' in specification body`, locationOf(line));
+    context.skipBlock(line.indent);
+}
+
+function parseTableDirective(context: ParserContext, line: SourceLine, details: SpecificationDetails, keyword: 'parameter' | 'case'): void {
+    if (keyword === 'parameter') {
+        const parameter = parseParameter(context, line);
+        if (parameter !== null) details.parameters.push(parameter);
+        return;
+    }
+    const row = parseCase(context, line);
+    if (row !== null) details.cases.push(row);
+}
+
+function validateNoEvents(context: ParserContext, body: SpecificationBody): void {
+    if (body.noEventsLine === undefined || !hasOutcomeConflictingWithNoEvents(body)) return;
+    context.error(DiagnosticCodes.InvalidNoEventsExpectation,
+        "'then no events' cannot accompany event, event-order, error or denial expectations.", locationOf(body.noEventsLine));
+}
+
+function hasOutcomeConflictingWithNoEvents(body: SpecificationBody): boolean {
+    return body.thenEvents.length > 0 || body.thenEventsInAnyOrder || body.thenErrors.length > 0 || body.thenDenied !== null;
 }
 
 function validateQueryRejection(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
@@ -223,19 +244,23 @@ function parseOperationStep(context: ParserContext, line: SourceLine, body: Spec
         context.error(DiagnosticCodes.InvalidOperationSpecification, "Expected 'given operation <Name> fails', 'then operation <Name>' or 'then compensated <Name>'.", locationOf(line));
         skipBody(context, line.indent);
     } else if (match[1] === 'then operation') {
-        const values: PropertyMappingSyntax[] = [];
-        for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-            context.reader.takeSignificant();
-            const value = parseConcreteMapping(context, child, mappingPattern, DiagnosticCodes.InvalidOperationSpecification);
-            if (value !== null) values.push(value);
-        }
-        body.thenOperations.push({ kind: 'SpecificationOperationSyntax', operation: match[2], values, location: locationOf(line) });
+        body.thenOperations.push(parseOperationExpectation(context, line, match[2]));
     } else {
         rejectOperationChildren(context, line, DiagnosticCodes.InvalidOperationSpecification, 'Failure and compensation assertions cannot have children.');
         if (match[1] === 'given operation') body.givenOperationFailures.push({ kind: 'SpecificationOperationFailureSyntax', operation: match[2], location: locationOf(line) });
         else body.thenCompensated.push({ kind: 'SpecificationCompensatedSyntax', operation: match[2], location: locationOf(line) });
     }
     return true;
+}
+
+function parseOperationExpectation(context: ParserContext, line: SourceLine, operation: string): SpecificationOperationSyntax {
+    const values: PropertyMappingSyntax[] = [];
+    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
+        context.reader.takeSignificant();
+        const value = parseConcreteMapping(context, child, mappingPattern, DiagnosticCodes.InvalidOperationSpecification);
+        if (value !== null) values.push(value);
+    }
+    return { kind: 'SpecificationOperationSyntax', operation, values, location: locationOf(line) };
 }
 
 // The Given state the rules read and write: a narrow view of the specification body, so null versus undefined and lazy initialization stay the body's own.
@@ -296,24 +321,30 @@ function parseGivenGeneratedValue(context: ParserContext, line: SourceLine, stat
 
 function parseGivenAbilityAnswer(context: ParserContext, line: SourceLine, state: GivenState): void {
     const match = givenAbilityAnswerPattern.exec(line.content);
-    const answerKind = match?.[2];
-    if (match === null || (answerKind === 'returns' && (match[3] !== undefined || match[4] !== undefined)) ||
-        (answerKind === 'answers' && match[3] === undefined) || (answerKind === 'fails' && match[3] !== undefined)) {
+    if (match === null || !isAbilityAnswerForm(match)) {
         context.error(DiagnosticCodes.InvalidSpecificationInvocation, `Invalid ability answer '${line.content}' - expected 'given <System>.<Ability> returns', 'answers <Outcome>' or 'fails ["reason"]'`, locationOf(line));
         skipBody(context, line.indent);
         return;
     }
+    const answerKind = match[2];
     const values = answerKind === 'returns' ? parseValues(context, line) : [];
     if (answerKind !== 'returns') skipBody(context, line.indent);
     (state.givenAbilityAnswers ??= []).push({
         kind: 'SpecificationAbilityAnswerSyntax',
         ability: match[1],
-        answer: answerKind!,
+        answer: answerKind,
         outcome: match[3] ?? null,
         reason: match[4] !== undefined ? unescapeString(match[4]) : null,
         values,
         location: locationOf(line),
     });
+}
+
+function isAbilityAnswerForm(match: RegExpExecArray): boolean {
+    const [, , answer, outcome, reason] = match;
+    if (answer === 'returns') return outcome === undefined && reason === undefined;
+    if (answer === 'answers') return outcome !== undefined;
+    return outcome === undefined;
 }
 
 function parseGivenCapture(context: ParserContext, line: SourceLine, state: GivenState): void {
@@ -368,6 +399,13 @@ const callerIdPattern = pattern(`^id${dotNetWhitespace}+"(${stringBodyPattern})"
 const callerRolePattern = pattern(`^role${dotNetWhitespace}+"(${stringBodyPattern})"$`);
 const callerClaimPattern = pattern(`^claim${dotNetWhitespace}+"(${stringBodyPattern})"${dotNetWhitespace}*=${dotNetWhitespace}*"(${stringBodyPattern})"$`);
 
+interface CallerFixture {
+    authenticated: boolean;
+    id?: string;
+    roles: string[];
+    claims: SpecificationCallerClaimSyntax[];
+}
+
 // 'given caller' and the authenticated, role and claim lines under it.
 function parseCaller(context: ParserContext, line: SourceLine): SpecificationCallerSyntax | null {
     if (line.content !== 'given caller') {
@@ -375,51 +413,55 @@ function parseCaller(context: ParserContext, line: SourceLine): SpecificationCal
         context.skipBlock(line.indent);
         return null;
     }
-    let authenticated = false;
-    let id: string | undefined;
-    const roles: string[] = [];
-    const claims: SpecificationCallerClaimSyntax[] = [];
+    const fixture: CallerFixture = { authenticated: false, roles: [], claims: [] };
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
-        const role = callerRolePattern.exec(child.content);
-        const claim = callerClaimPattern.exec(child.content);
-        const identifier = callerIdPattern.exec(child.content);
-        if (child.content === 'authenticated' && !authenticated) {
-            authenticated = true;
-        } else if (identifier !== null && id === undefined) {
-            id = unescapeString(identifier[1]);
-        } else if (role !== null) {
-            roles.push(unescapeString(role[1]));
-        } else if (claim !== null) {
-            claims.push({ kind: 'SpecificationCallerClaimSyntax', type: unescapeString(claim[1]), value: unescapeString(claim[2]), location: locationOf(child) });
-        } else {
-            context.error(containsCaseReference(child.content) ? DiagnosticCodes.InvalidSpecificationCaseReference : DiagnosticCodes.InvalidSpecificationCaller, `Invalid caller fixture '${child.content}' - expected authenticated, role "...", or claim "..." = "...".`, locationOf(child));
-        }
+        parseCallerFixture(context, child, fixture);
     }
+    const { authenticated, id, roles, claims } = fixture;
     return { kind: 'SpecificationCallerSyntax', authenticated, roles, claims, ...(id === undefined ? {} : { id }), location: locationOf(line) };
+}
+
+function parseCallerFixture(context: ParserContext, line: SourceLine, fixture: CallerFixture): void {
+    const role = callerRolePattern.exec(line.content);
+    const claim = callerClaimPattern.exec(line.content);
+    const identifier = callerIdPattern.exec(line.content);
+    if (line.content === 'authenticated' && !fixture.authenticated) {
+        fixture.authenticated = true;
+    } else if (identifier !== null && fixture.id === undefined) {
+        fixture.id = unescapeString(identifier[1]);
+    } else if (role !== null) {
+        fixture.roles.push(unescapeString(role[1]));
+    } else if (claim !== null) {
+        fixture.claims.push({ kind: 'SpecificationCallerClaimSyntax', type: unescapeString(claim[1]), value: unescapeString(claim[2]), location: locationOf(line) });
+    } else {
+        context.error(containsCaseReference(line.content) ? DiagnosticCodes.InvalidSpecificationCaseReference : DiagnosticCodes.InvalidSpecificationCaller, `Invalid caller fixture '${line.content}' - expected authenticated, role "...", or claim "..." = "...".`, locationOf(line));
+    }
 }
 
 function parseWhen(context: ParserContext, line: SourceLine, body: SpecificationBody, name: string): void {
     const appends = line.content.startsWith('when append');
     if (body.whenDeclared) {
-        const code = body.whenAppended !== null || appends ? DiagnosticCodes.ConflictingSpecificationActions : DiagnosticCodes.DuplicateSpecificationWhen;
-        context.error(code, `Specification '${name}' already declares a 'when' - a specification can have at most one`, locationOf(line));
-        skipBody(context, line.indent);
+        rejectDuplicateWhen(context, line, name, body.whenAppended !== null || appends);
         return;
     }
     body.whenDeclared = true;
+    parseWhenAction(context, line, body, appends);
+}
+
+function rejectDuplicateWhen(context: ParserContext, line: SourceLine, name: string, conflicts: boolean): void {
+    const code = conflicts ? DiagnosticCodes.ConflictingSpecificationActions : DiagnosticCodes.DuplicateSpecificationWhen;
+    context.error(code, `Specification '${name}' already declares a 'when' - a specification can have at most one`, locationOf(line));
+    skipBody(context, line.indent);
+}
+
+function parseWhenAction(context: ParserContext, line: SourceLine, body: SpecificationBody, appends: boolean): void {
     if (appends) {
         body.whenAppended = parseEventStep(context, line, whenAppendPattern, 'when append') ?? null;
         return;
     }
     if (whenRedeliveredPrefix.test(line.content)) {
-        const match = whenRedeliveredPattern.exec(line.content);
-        if (match === null) {
-            context.error(DiagnosticCodes.UnmatchedRedeliveredOccurrence, "Expected 'when redelivered <Event> to <Reaction>'.", locationOf(line));
-            skipBody(context, line.indent);
-        } else {
-            body.whenRedelivered = { kind: 'SpecificationRedeliverySyntax', eventType: match[1], reaction: match[2], ...parseValuesWithEventSource(context, line, undefined, undefined, 'when redelivered'), location: locationOf(line) };
-        }
+        body.whenRedelivered = parseRedelivery(context, line);
         return;
     }
     if (whenClockPrefix.test(line.content)) {
@@ -427,8 +469,9 @@ function parseWhen(context: ParserContext, line: SourceLine, body: Specification
         return;
     }
     if (whenTriggerPrefix.test(line.content)) {
-        body.whenTrigger = parseNamedStep(context, line, whenTriggerPattern, DiagnosticCodes.InvalidSpecificationTrigger, 'when trigger', 'when trigger <Trigger>',
-            (trigger, values) => ({ kind: 'SpecificationTriggerSyntax', trigger, values, location: locationOf(line) }));
+        body.whenTrigger = parseNamedStep(context, line, {
+            regex: whenTriggerPattern, code: DiagnosticCodes.InvalidSpecificationTrigger, keyword: 'when trigger', expected: 'when trigger <Trigger>',
+        }, (trigger, values) => ({ kind: 'SpecificationTriggerSyntax', trigger, values, location: locationOf(line) }));
         return;
     }
     if (whenCapturePrefix.test(line.content)) {
@@ -436,186 +479,279 @@ function parseWhen(context: ParserContext, line: SourceLine, body: Specification
         return;
     }
     if (whenQueryPrefix.test(line.content)) {
-        body.whenQuery = parseNamedStep(context, line, whenQueryPattern, DiagnosticCodes.InvalidSpecificationQueryAction, 'when query', 'when query <Query>',
-            (query, values) => ({ kind: 'SpecificationWhenQuerySyntax', query, arguments: values, location: locationOf(line) }), true);
+        body.whenQuery = parseNamedStep(context, line, {
+            regex: whenQueryPattern, code: DiagnosticCodes.InvalidSpecificationQueryAction, keyword: 'when query', expected: 'when query <Query>', queryArguments: true,
+        }, (query, values) => ({ kind: 'SpecificationWhenQuerySyntax', query, arguments: values, location: locationOf(line) }));
         return;
     }
+    body.when = parseWhenCommand(context, line);
+}
+
+function parseRedelivery(context: ParserContext, line: SourceLine): SpecificationRedeliverySyntax | null {
+    const match = whenRedeliveredPattern.exec(line.content);
+    if (match === null) {
+        context.error(DiagnosticCodes.UnmatchedRedeliveredOccurrence, "Expected 'when redelivered <Event> to <Reaction>'.", locationOf(line));
+        skipBody(context, line.indent);
+        return null;
+    }
+    return { kind: 'SpecificationRedeliverySyntax', eventType: match[1], reaction: match[2], ...parseValuesWithEventSource(context, line, { eventKeyword: 'when redelivered' }), location: locationOf(line) };
+}
+
+function parseWhenCommand(context: ParserContext, line: SourceLine): SpecificationCommandSyntax | null {
     const match = whenPattern.exec(line.content);
     if (match === null) {
         context.error(DiagnosticCodes.InvalidSpecificationWhen, `Invalid 'when' declaration '${line.content}' - expected 'when <CommandType>' or 'when append <EventType>'`, locationOf(line));
         skipBody(context, line.indent);
-        return;
+        return null;
     }
     const generatedValues: PropertyMappingSyntax[] = [];
-    const values = parseValuesWithEventSource(context, line, generatedValues, match);
-    body.when = { kind: 'SpecificationCommandSyntax', commandType: match[1], ...values, generatedValues, inlineProperty: match.groups?.property ?? null, location: locationOf(line) };
+    const values = parseValuesWithEventSource(context, line, { generated: generatedValues, inline: match });
+    return { kind: 'SpecificationCommandSyntax', commandType: match[1], ...values, generatedValues, inlineProperty: match.groups?.property ?? null, location: locationOf(line) };
 }
 
+type ThenRule = (context: ParserContext, line: SourceLine, body: SpecificationBody) => boolean;
+
+function thenRule(matches: (line: SourceLine) => boolean, parse: (context: ParserContext, line: SourceLine, body: SpecificationBody) => void): ThenRule {
+    return (context, line, body) => {
+        if (!matches(line)) return false;
+        parse(context, line, body);
+        return true;
+    };
+}
+
+// Stop at the first matching directive, even if its body is invalid. Unmatched lines are event assertions.
+const thenRules: readonly ThenRule[] = [
+    thenRule(line => noEventsPrefix.test(line.content), parseThenNoEvents),
+    thenRule(line => thenReturnsPrefix.test(line.content), parseThenReturn),
+    thenRule(line => line.content.startsWith('then events'), parseThenEventOrder),
+    thenRule(line => thenResultPrefix.test(line.content), parseResult),
+    thenRule(line => noResultPrefix.test(line.content), parseThenNoResult),
+    thenRule(line => thenInvokesPrefix.test(line.content), parseThenInvocation),
+    thenRule(line => line.content.startsWith('then denied'), parseThenDenied),
+    tryParseThenError,
+    thenRule(line => thenNoPrefix.test(line.content), parseThenAbsenceDirective),
+    thenRule(line => thenGraphPrefix.test(line.content), parseThenGraph),
+    thenRule(line => thenQueryPrefix.test(line.content), parseThenQueryDirective),
+    thenRule(line => readModelPrefix.test(line.content), parseThenReadModel),
+];
+
 function parseThen(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
-    if (noEventsPrefix.test(line.content)) {
-        if (line.content !== 'then no events' || body.thenNoEvents) {
-            context.error(DiagnosticCodes.InvalidNoEventsExpectation, "Expected one 'then no events' directive.", locationOf(line));
-        } else {
-            body.thenNoEvents = true;
-            body.noEventsLine = line;
-        }
-        const child = context.peekChild(line.indent);
-        if (child !== undefined) context.error(DiagnosticCodes.InvalidNoEventsExpectation, "'then no events' cannot have child mappings.", locationOf(child));
+    for (const rule of thenRules) {
+        if (rule(context, line, body)) return;
+    }
+    const event = parseEventStep(context, line, thenEventPattern, 'then');
+    if (event !== undefined) body.thenEvents.push(event);
+}
+
+function parseThenNoEvents(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    if (line.content !== 'then no events' || body.thenNoEvents) {
+        context.error(DiagnosticCodes.InvalidNoEventsExpectation, "Expected one 'then no events' directive.", locationOf(line));
+    } else {
+        body.thenNoEvents = true;
+        body.noEventsLine = line;
+    }
+    const child = context.peekChild(line.indent);
+    if (child !== undefined) context.error(DiagnosticCodes.InvalidNoEventsExpectation, "'then no events' cannot have child mappings.", locationOf(child));
+    skipBody(context, line.indent);
+}
+
+function parseThenReturn(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    const expectation = parseReturn(context, line);
+    if (body.thenReturns !== null) {
+        context.error(DiagnosticCodes.InvalidReturnExpectation, 'A specification declares at most one return expectation.', locationOf(line));
+    } else {
+        body.thenReturns = expectation;
+    }
+}
+
+function parseThenEventOrder(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    if (line.content !== 'then events in any order' || body.thenEventsInAnyOrder) {
+        context.error(DiagnosticCodes.InvalidSpecificationEventOrder, 'Expected one \'then events in any order\' directive.', locationOf(line));
+    } else {
+        body.thenEventsInAnyOrder = true;
+    }
+    skipBody(context, line.indent);
+}
+
+function parseThenNoResult(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    if (line.content !== 'then no result' || body.thenNoResult !== null) {
+        context.error(DiagnosticCodes.InvalidSpecificationQueryAction, 'Expected one \'then no result\' directive.', locationOf(line));
+    } else {
+        body.thenNoResult = { kind: 'SpecificationNoResultSyntax', location: locationOf(line) };
+    }
+    skipBody(context, line.indent);
+}
+
+function parseThenInvocation(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    const invocation = parseNamedStep(context, line, {
+        regex: thenInvokesPattern, code: DiagnosticCodes.InvalidSpecificationInvocation, keyword: 'then invokes', expected: 'then invokes <Command>',
+    }, (command, values): SpecificationInvocationSyntax => ({ kind: 'SpecificationInvocationSyntax', command, values, location: locationOf(line) }));
+    if (invocation !== null) (body.thenInvocations ??= []).push(invocation);
+}
+
+function parseThenDenied(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    if (line.content !== 'then denied') {
+        context.error(DiagnosticCodes.InvalidSpecificationDenied, 'Expected exactly \'then denied\'.', locationOf(line));
         skipBody(context, line.indent);
-        return;
+    } else if (body.thenDenied !== null) {
+        context.error(DiagnosticCodes.DuplicateSpecificationCallerOrDenied, "A specification has at most one 'then denied' outcome.", locationOf(line));
+    } else {
+        body.thenDenied = { kind: 'SpecificationDeniedSyntax', location: locationOf(line) };
     }
-    if (thenReturnsPrefix.test(line.content)) {
-        const expectation = parseReturn(context, line);
-        if (body.thenReturns !== null) {
-            context.error(DiagnosticCodes.InvalidReturnExpectation, 'A specification declares at most one return expectation.', locationOf(line));
-        } else {
-            body.thenReturns = expectation;
-        }
-        return;
-    }
-    if (line.content.startsWith('then events')) {
-        if (line.content !== 'then events in any order' || body.thenEventsInAnyOrder) {
-            context.error(DiagnosticCodes.InvalidSpecificationEventOrder, 'Expected one \'then events in any order\' directive.', locationOf(line));
-        } else {
-            body.thenEventsInAnyOrder = true;
-        }
-        skipBody(context, line.indent);
-        return;
-    }
-    if (thenResultPrefix.test(line.content)) {
-        parseResult(context, line, body);
-        return;
-    }
-    if (noResultPrefix.test(line.content)) {
-        if (line.content !== 'then no result' || body.thenNoResult !== null) {
-            context.error(DiagnosticCodes.InvalidSpecificationQueryAction, 'Expected one \'then no result\' directive.', locationOf(line));
-        } else {
-            body.thenNoResult = { kind: 'SpecificationNoResultSyntax', location: locationOf(line) };
-        }
-        skipBody(context, line.indent);
-        return;
-    }
-    if (thenInvokesPrefix.test(line.content)) {
-        const invocation = parseNamedStep(context, line, thenInvokesPattern, DiagnosticCodes.InvalidSpecificationInvocation, 'then invokes', 'then invokes <Command>',
-            (command, values): SpecificationInvocationSyntax => ({ kind: 'SpecificationInvocationSyntax', command, values, location: locationOf(line) }));
-        if (invocation !== null) (body.thenInvocations ??= []).push(invocation);
-        return;
-    }
-    if (line.content.startsWith('then denied')) {
-        if (line.content !== 'then denied') {
-            context.error(DiagnosticCodes.InvalidSpecificationDenied, 'Expected exactly \'then denied\'.', locationOf(line));
-            skipBody(context, line.indent);
-        } else if (body.thenDenied !== null) {
-            context.error(DiagnosticCodes.DuplicateSpecificationCallerOrDenied, "A specification has at most one 'then denied' outcome.", locationOf(line));
-        } else {
-            body.thenDenied = { kind: 'SpecificationDeniedSyntax', location: locationOf(line) };
-        }
-        return;
-    }
+}
+
+function tryParseThenError(context: ParserContext, line: SourceLine, body: SpecificationBody): boolean {
     if (line.content === 'then error') {
         body.thenErrors.push({ kind: 'SpecificationErrorSyntax', name: null, location: locationOf(line) });
-        return;
+        return true;
     }
     if (line.content.startsWith('then error case.')) {
         const caseValue = parseMappingSource(line.content.substring(11), { ...locationOf(line), column: locationOf(line).column + 11 }, context);
         if (caseValue.kind === 'CaseValueExpressionSyntax') body.thenErrors.push({ kind: 'SpecificationErrorSyntax', name: null, caseValue, location: locationOf(line) });
-        return;
+        return true;
     }
     const error = thenErrorPattern.exec(line.content);
     if (error !== null) {
         body.thenErrors.push({ kind: 'SpecificationErrorSyntax', name: unescapeString(error[1]), location: locationOf(line) });
-        return;
+        return true;
     }
-    if (firstWord(line.content.substring('then'.length).trim()) === 'error') {
-        context.error(DiagnosticCodes.InvalidThenError, `Invalid 'then error' declaration '${line.content}' - expected 'then error' or 'then error "<reason>"'`, locationOf(line));
-        skipBody(context, line.indent);
-        return;
+    if (firstWord(line.content.substring('then'.length).trim()) !== 'error') return false;
+    context.error(DiagnosticCodes.InvalidThenError, `Invalid 'then error' declaration '${line.content}' - expected 'then error' or 'then error "<reason>"'`, locationOf(line));
+    skipBody(context, line.indent);
+    return true;
+}
+
+function parseThenAbsenceDirective(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    const absent = parseThenAbsence(context, line);
+    if (absent !== null) body.thenAbsentReadModels.push(absent);
+}
+
+function parseThenGraph(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    const graph = parseGraphStep(context, line, 'then', graphHelpers);
+    if (graph !== undefined) body.thenGraphs.push(graph);
+}
+
+function parseThenQueryDirective(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    const query = parseThenQuery(context, line);
+    if (query !== null) body.thenQueries.push(query);
+}
+
+function parseThenReadModel(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
+    const readModel = parseReadModelStep(context, line, thenReadModelPattern, 'then');
+    if (readModel !== undefined) body.thenReadModels.push(readModel);
+}
+
+function parseThenAbsence(context: ParserContext, line: SourceLine): SpecificationAbsentReadModelSyntax | null {
+    // Legacy documents keep skipping these assertions silently; Exact mirrors the native diagnostics.
+    if (context.sourceOptions.numericMode === 'exact') return parseAbsentReadModel(context, line);
+    const match = thenAbsentReadModelPattern.exec(line.content);
+    if (match !== null && opensAbsenceKeyBlock(context, line, match)) {
+        return { kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key: parseStructuredValue(context.valueContext, line, undefined), location: locationOf(line) };
     }
-    if (thenNoPrefix.test(line.content)) {
-        // Legacy documents keep skipping these assertions silently; Exact mirrors the native diagnostics.
-        if (context.sourceOptions.numericMode === 'exact') {
-            const absent = parseAbsentReadModel(context, line);
-            if (absent !== null) body.thenAbsentReadModels.push(absent);
-            return;
-        }
-        const match = thenAbsentReadModelPattern.exec(line.content);
-        if (match !== null && match[2] === undefined && context.peekChild(line.indent) !== undefined) {
-            // 'for' ending the line opens the key's members as an indented block.
-            body.thenAbsentReadModels.push({ kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key: parseStructuredValue(context.valueContext, line, undefined), location: locationOf(line) });
-            return;
-        }
-        if (match !== null && match[2] !== undefined && !match[2].endsWith(' exactly')) {
-            const key = parseMappingSource(match[2].trim(), locationOf(line), context.valueContext);
-            if (key.kind === 'LiteralExpressionSyntax' || key.kind === 'ObjectExpressionSyntax' || key.kind === 'CaseValueExpressionSyntax') body.thenAbsentReadModels.push({ kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key, location: locationOf(line) });
-        }
-        context.skipOpaqueBlock(line.indent);
-        return;
-    }
-    if (thenGraphPrefix.test(line.content)) {
-        const graph = parseGraphStep(context, line, 'then', graphHelpers);
-        if (graph !== undefined) body.thenGraphs.push(graph);
-        return;
-    }
-    if (thenQueryPrefix.test(line.content)) {
-        // Legacy documents keep skipping malformed query bodies silently; Exact reports what the native parser reports.
-        const exact = context.sourceOptions.numericMode === 'exact';
-        const reject = (code: string, message: string, at: SourceLine): void => {
-            if (!exact) return context.skipOpaqueBlock(at.indent);
-            context.error(code, message, locationOf(at));
-            context.skipBlock(at.indent);
-        };
-        const match = thenQueryPattern.exec(line.content);
-        if (match === null) return reject(DiagnosticCodes.InvalidSpecificationQuery, `Invalid 'then query' declaration '${line.content}' - expected 'then query <Query> [exactly]'`, line);
-        const args: PropertyMappingSyntax[] = [];
-        const results: SpecificationQueryResultSyntax[] = [];
-        let hasArguments = false;
-        for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-            context.reader.takeSignificant();
-            if (child.content === 'arguments' && !hasArguments) args.push(...parseValues(context.valueContext, child, true, undefined, context));
-            else if (child.content === 'arguments') reject(DiagnosticCodes.DuplicateSpecificationQueryArguments, `Query assertion '${match[1]}' already declares arguments`, child);
-            else if (child.content === 'result') results.push({ kind: 'SpecificationQueryResultSyntax', properties: parseValues(context.valueContext, child, true), exactly: false, location: locationOf(child) });
-            else reject(DiagnosticCodes.UnknownSpecificationQueryDirective, `Unexpected '${firstWord(child.content)}' in 'then query' body - expected arguments or result`, child);
-            hasArguments ||= child.content === 'arguments';
-        }
-        body.thenQueries.push({ kind: 'SpecificationQuerySyntax', query: match[1], arguments: args, results, exactly: match[2] !== undefined, location: locationOf(line) });
-        return;
-    }
-    if (readModelPrefix.test(line.content)) {
-        const readModel = parseReadModelStep(context, line, thenReadModelPattern, 'then');
-        if (readModel !== undefined) {
-            body.thenReadModels.push(readModel);
-        }
-        return;
-    }
-    const event = parseEventStep(context, line, thenEventPattern, 'then');
-    if (event !== undefined) {
-        body.thenEvents.push(event);
-    }
+    const absence = parseLegacyAbsenceKey(context, line, match);
+    context.skipOpaqueBlock(line.indent);
+    return absence;
+}
+
+function parseLegacyAbsenceKey(context: ParserContext, line: SourceLine, match: RegExpExecArray | null): SpecificationAbsentReadModelSyntax | null {
+    if (match === null || !hasInlineAbsenceKey(match[2])) return null;
+    const key = parseMappingSource(match[2].trim(), locationOf(line), context.valueContext);
+    return isConcreteAbsenceKey(key) ? { kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key, location: locationOf(line) } : null;
 }
 
 // The Exact port of C# ParseAbsentReadModel: every malformed part is reported rather than dropped.
 function parseAbsentReadModel(context: ParserContext, line: SourceLine): SpecificationAbsentReadModelSyntax | null {
     const match = thenAbsentReadModelPattern.exec(line.content);
-    if (match !== null && match[2] === undefined && context.peekChild(line.indent) !== undefined) {
-        return { kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key: parseStructuredValue(context, line, undefined), location: locationOf(line) } as SpecificationAbsentReadModelSyntax;
+    if (match !== null && opensAbsenceKeyBlock(context, line, match)) {
+        return { kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key: parseStructuredValue(context, line, undefined), location: locationOf(line) };
     }
-    if (match === null || match[2] === undefined || match[2].endsWith(' exactly')) {
+    if (match === null || !hasInlineAbsenceKey(match[2])) {
         context.error(DiagnosticCodes.InvalidAbsentReadModelStep, `Invalid absence assertion '${line.content}' - expected 'then no readmodel <ReadModelType> for <key>'`, locationOf(line));
         skipBody(context, line.indent);
         return null;
     }
-    const keyText = match[2].trim();
+    const key = parseExactAbsenceKey(context, line, match[2].trim());
+    const hasChildren = rejectAbsenceChildren(context, line);
+    return hasChildren || key === null ? null : { kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key, location: locationOf(line) };
+}
+
+function opensAbsenceKeyBlock(context: ParserContext, line: SourceLine, match: RegExpExecArray): boolean {
+    // 'for' ending the line opens the key's members as an indented block.
+    return match[2] === undefined && context.peekChild(line.indent) !== undefined;
+}
+
+function hasInlineAbsenceKey(key: string | undefined): key is string {
+    return key !== undefined && !key.endsWith(' exactly');
+}
+
+function isConcreteAbsenceKey(key: ExpressionSyntax | null): key is Extract<ExpressionSyntax, { kind: 'LiteralExpressionSyntax' | 'ObjectExpressionSyntax' | 'CaseValueExpressionSyntax' }> {
+    return key !== null && (key.kind === 'LiteralExpressionSyntax' || key.kind === 'ObjectExpressionSyntax' || key.kind === 'CaseValueExpressionSyntax');
+}
+
+function parseExactAbsenceKey(context: ParserContext, line: SourceLine, keyText: string): SpecificationAbsentReadModelSyntax['key'] | null {
     const validString = !(keyText.startsWith('"') || keyText.startsWith("'")) || absentKeyStringPattern.test(keyText);
     const key = validString ? parseMappingSource(keyText, locationOf(line), context.valueContext) : null;
-    const concrete = key !== null && (key.kind === 'LiteralExpressionSyntax' || key.kind === 'ObjectExpressionSyntax' || key.kind === 'CaseValueExpressionSyntax');
-    if (!concrete) context.error(DiagnosticCodes.InvalidAbsentReadModelStep, `Invalid absence key '${keyText}' - expected exactly one concrete value.`, locationOf(line));
+    if (isConcreteAbsenceKey(key)) return key;
+    context.error(DiagnosticCodes.InvalidAbsentReadModelStep, `Invalid absence key '${keyText}' - expected exactly one concrete value.`, locationOf(line));
+    return null;
+}
+
+function rejectAbsenceChildren(context: ParserContext, line: SourceLine): boolean {
     let hasChildren = false;
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
         context.error(DiagnosticCodes.InvalidAbsentReadModelStep, 'An absent read model assertion cannot have child mappings.', locationOf(child));
         hasChildren = true;
     }
-    return hasChildren || !concrete ? null : { kind: 'SpecificationAbsentReadModelSyntax', name: match[1], key, location: locationOf(line) } as SpecificationAbsentReadModelSyntax;
+    return hasChildren;
+}
+
+type RejectQueryDirective = (code: string, message: string, at: SourceLine) => void;
+
+function thenQueryRejection(context: ParserContext): RejectQueryDirective {
+    // Legacy documents keep skipping malformed query bodies silently; Exact reports what the native parser reports.
+    const exact = context.sourceOptions.numericMode === 'exact';
+    return (code, message, at) => {
+        if (!exact) return context.skipOpaqueBlock(at.indent);
+        context.error(code, message, locationOf(at));
+        context.skipBlock(at.indent);
+    };
+}
+
+function parseThenQuery(context: ParserContext, line: SourceLine): SpecificationQuerySyntax | null {
+    const reject = thenQueryRejection(context);
+    const match = thenQueryPattern.exec(line.content);
+    if (match === null) {
+        reject(DiagnosticCodes.InvalidSpecificationQuery, `Invalid 'then query' declaration '${line.content}' - expected 'then query <Query> [exactly]'`, line);
+        return null;
+    }
+    const query: ThenQueryBody = { query: match[1], args: [], results: [], hasArguments: false };
+    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
+        context.reader.takeSignificant();
+        parseThenQueryChild(context, child, query, reject);
+    }
+    return { kind: 'SpecificationQuerySyntax', query: match[1], arguments: query.args, results: query.results, exactly: match[2] !== undefined, location: locationOf(line) };
+}
+
+interface ThenQueryBody {
+    query: string;
+    args: PropertyMappingSyntax[];
+    results: SpecificationQueryResultSyntax[];
+    hasArguments: boolean;
+}
+
+function parseThenQueryChild(context: ParserContext, child: SourceLine, body: ThenQueryBody, reject: RejectQueryDirective): void {
+    if (child.content === 'arguments') {
+        if (body.hasArguments) reject(DiagnosticCodes.DuplicateSpecificationQueryArguments, `Query assertion '${body.query}' already declares arguments`, child);
+        else body.args.push(...parseValues(context.valueContext, child, { nativeIdentifiers: true, queryArgumentsContext: context }));
+        body.hasArguments = true;
+        return;
+    }
+    if (child.content === 'result') {
+        body.results.push({ kind: 'SpecificationQueryResultSyntax', properties: parseValues(context.valueContext, child, { nativeIdentifiers: true }), exactly: false, location: locationOf(child) });
+        return;
+    }
+    reject(DiagnosticCodes.UnknownSpecificationQueryDirective, `Unexpected '${firstWord(child.content)}' in 'then query' body - expected arguments or result`, child);
 }
 
 function skipBody(context: ParserContext, indent: number): void {
@@ -656,21 +792,29 @@ function parseGivenGenerated(context: ParserContext, line: SourceLine): Specific
 }
 
 function parseCapture(context: ParserContext, line: SourceLine, keyword: string): SpecificationCaptureSyntax | null {
-    return parseNamedStep(context, line, capturePattern, DiagnosticCodes.InvalidSpecificationCapture, `${keyword} capture`, `${keyword} capture <Capture>`,
-        (capture, record) => ({ kind: 'SpecificationCaptureSyntax', capture, record, location: locationOf(line) }));
+    return parseNamedStep(context, line, {
+        regex: capturePattern, code: DiagnosticCodes.InvalidSpecificationCapture, keyword: `${keyword} capture`, expected: `${keyword} capture <Capture>`,
+    }, (capture, record) => ({ kind: 'SpecificationCaptureSyntax', capture, record, location: locationOf(line) }));
+}
+
+interface NamedStepForm {
+    regex: RegExp;
+    code: string;
+    keyword: string;
+    expected: string;
+    queryArguments?: boolean;
 }
 
 // A step naming one thing on its header line, with '<field> = <value>' lines beneath it.
-function parseNamedStep<T>(
-    context: ParserContext, line: SourceLine, regex: RegExp, code: string, keyword: string, expected: string,
-    create: (name: string, values: PropertyMappingSyntax[]) => T, queryArguments = false): T | null {
+function parseNamedStep<T>(context: ParserContext, line: SourceLine, form: NamedStepForm, create: (name: string, values: PropertyMappingSyntax[]) => T): T | null {
+    const { regex, code, keyword, expected, queryArguments } = form;
     const match = regex.exec(line.content);
     if (match === null) {
         context.error(code, `Invalid '${keyword}' declaration '${line.content}' - expected '${expected}'`, locationOf(line));
         skipBody(context, line.indent);
         return null;
     }
-    return create(match[1], parseValues(context, line, false, undefined, queryArguments ? context : undefined));
+    return create(match[1], parseValues(context, line, { queryArgumentsContext: queryArguments ? context : undefined }));
 }
 
 function parseResult(context: ParserContext, line: SourceLine, body: SpecificationBody): void {
@@ -693,7 +837,7 @@ function parseReadModelStep(context: ParserContext, line: SourceLine, regex: Reg
     return {
         kind: 'SpecificationReadModelSyntax',
         name: match[1],
-        properties: parseValues(context, line, false, match),
+        properties: parseValues(context, line, { inline: match }),
         exactly: keyword === 'then' && match.groups?.exactly !== undefined,
         inlineProperty: match.groups?.property ?? null,
         location: locationOf(line),
@@ -707,103 +851,148 @@ function parseEventStep(context: ParserContext, line: SourceLine, regex: RegExp,
         skipBody(context, line.indent);
         return undefined;
     }
-    return { kind: 'SpecificationEventSyntax', eventType: match[1], ...parseValuesWithEventSource(context, line, undefined, match, keyword), inlineProperty: match.groups?.property ?? null, location: locationOf(line) };
+    return { kind: 'SpecificationEventSyntax', eventType: match[1], ...parseValuesWithEventSource(context, line, { inline: match, eventKeyword: keyword }), inlineProperty: match.groups?.property ?? null, location: locationOf(line) };
 }
 
 export const specificationStream = sourceStreamPattern('^stream\\s+([A-Za-z_]\\w*)\\.([A-Za-z_]\\w*)$');
 const specificationStreamId = pattern('^streamId\\s*=(?!=|>)\\s*(.+)$');
 
-function parseValuesWithEventSource(context: ParserContext, parent: SourceLine, generated?: PropertyMappingSyntax[], inline?: RegExpExecArray, eventKeyword?: string): { values: PropertyMappingSyntax[]; for: ExpressionSyntax | null; stream?: SpecificationStreamSyntax; noStream?: SpecificationNoStreamSyntax; tags?: TagSyntax[]; noTags?: SpecificationNoTagsSyntax } {
-    const values: PropertyMappingSyntax[] = [];
-    addInlineValue(context, parent, inline, values);
-    let eventSource: ExpressionSyntax | null = null;
-    let stream: SpecificationStreamSyntax | undefined;
-    let noStream: SpecificationNoStreamSyntax | undefined;
+interface OccurrenceOptions {
+    generated?: PropertyMappingSyntax[];
+    inline?: RegExpExecArray;
+    eventKeyword?: string;
+}
+
+type OccurrenceRoute = SpecificationStreamSyntax | SpecificationNoStreamSyntax;
+
+interface OccurrenceBody {
+    values: PropertyMappingSyntax[];
+    eventSource: ExpressionSyntax | null;
+    route?: OccurrenceRoute;
+}
+
+function parseValuesWithEventSource(context: ParserContext, parent: SourceLine, options: OccurrenceOptions): { values: PropertyMappingSyntax[]; for: ExpressionSyntax | null; stream?: SpecificationStreamSyntax; noStream?: SpecificationNoStreamSyntax; tags?: TagSyntax[]; noTags?: SpecificationNoTagsSyntax } {
+    const { generated, inline, eventKeyword } = options;
+    const body: OccurrenceBody = { values: [], eventSource: null };
+    addInlineValue(context, parent, inline, body.values);
     const tagExpectations = new TagExpectationParser(context, eventKeyword);
-    let hasRoute = false;
     for (let child = context.peekChild(parent.indent); child !== undefined; child = context.peekChild(parent.indent)) {
         context.reader.takeSignificant();
-        let structured: PropertyMappingSyntax | undefined;
         if (generated !== undefined && generatedFixturePrefix.test(child.content)) {
-            const fixture = parseConcreteMapping(context, child, generatedFixturePattern, DiagnosticCodes.InvalidGeneratedFixture);
-            if (fixture !== null) generated.push(fixture);
+            addGeneratedFixture(context, child, generated);
             continue;
         }
         const mapping = mappingPattern.exec(child.content);
-        if (tagExpectations.tryParseValue(child, mapping, values)) continue;
-        if (firstWord(child.content) === 'stream' || child.content.startsWith('no stream')) {
-            if (eventKeyword === undefined) {
-                context.error(DiagnosticCodes.SpecificationStreamOnCommand, 'A command occurrence cannot declare a route; assert it on a then event.', locationOf(child));
-                context.skipBlock(child.indent);
-                continue;
-            }
-            if (hasRoute) {
-                context.error(DiagnosticCodes.InvalidSpecificationStream, 'An event occurrence declares at most one stream or no stream directive.', locationOf(child));
-                context.skipBlock(child.indent);
-                continue;
-            }
-            const route = specificationStream.exec(child.content);
-            if (child.content === 'no stream' && (eventKeyword === 'then' || eventKeyword === 'when redelivered')) {
-                noStream = { kind: 'SpecificationNoStreamSyntax', location: locationOf(child) };
-                hasRoute = true;
-                rejectSpecificationRouteChildren(context, child);
-            } else if (route !== null) {
-                stream = parseSpecificationStream(context, child, route);
-                hasRoute = true;
-            } else {
-                context.error(DiagnosticCodes.InvalidSpecificationStream, "Expected 'stream Source.Stream', or 'no stream' on a then event.", locationOf(child));
-                context.skipBlock(child.indent);
-            }
-        } else if (firstWord(child.content) === 'for') {
-            const source = child.content.substring('for'.length).trim();
-            if (source.length === 0) {
-                context.error(DiagnosticCodes.InvalidSpecificationEventSource, 'Invalid event-source assertion \'for\' - expected \'for <value>\'', locationOf(child));
-            } else if (eventSource !== null) {
-                context.error(DiagnosticCodes.DuplicateSpecificationEventSource, 'A specification step can declare its event-source assertion only once', locationOf(child));
-            } else {
-                eventSource = parseMappingSource(source, locationOf(child), context);
-            }
-        } else if ((structured = tryParseStructuredMapping(context, child)) !== undefined) {
-            addFixtureValue(context, values, structured);
-        } else {
-            context.error(DiagnosticCodes.InvalidSpecificationValue, `Invalid property mapping '${child.content}' - expected '<property> = <value>'`, locationOf(child), diagnosticText('text', child.content));
-        }
+        if (tagExpectations.tryParseValue(child, mapping, body.values)) continue;
+        parseOccurrenceDirective(context, child, body, eventKeyword);
     }
-    return { values, for: eventSource, ...(stream === undefined ? {} : { stream }), ...(noStream === undefined ? {} : { noStream }), ...tagExpectations.syntax };
+    return { values: body.values, for: body.eventSource, ...occurrenceRouteMembers(body.route), ...tagExpectations.syntax };
 }
 
+function occurrenceRouteMembers(route: OccurrenceRoute | undefined): { stream?: SpecificationStreamSyntax; noStream?: SpecificationNoStreamSyntax } {
+    if (route === undefined) return {};
+    return route.kind === 'SpecificationStreamSyntax' ? { stream: route } : { noStream: route };
+}
+
+function addGeneratedFixture(context: ParserContext, line: SourceLine, generated: PropertyMappingSyntax[]): void {
+    const fixture = parseConcreteMapping(context, line, generatedFixturePattern, DiagnosticCodes.InvalidGeneratedFixture);
+    if (fixture !== null) generated.push(fixture);
+}
+
+function parseOccurrenceDirective(context: ParserContext, line: SourceLine, body: OccurrenceBody, eventKeyword: string | undefined): void {
+    const keyword = firstWord(line.content);
+    if (keyword === 'stream' || line.content.startsWith('no stream')) {
+        body.route = parseOccurrenceRoute(context, line, eventKeyword, body.route);
+        return;
+    }
+    if (keyword === 'for') {
+        body.eventSource = parseOccurrenceSource(context, line, body.eventSource);
+        return;
+    }
+    const structured = tryParseStructuredMapping(context, line);
+    if (structured !== undefined) addFixtureValue(context, body.values, structured);
+    else reportInvalidValue(context, line);
+}
+
+function parseOccurrenceRoute(context: ParserContext, line: SourceLine, eventKeyword: string | undefined, existing: OccurrenceRoute | undefined): OccurrenceRoute | undefined {
+    if (eventKeyword === undefined) {
+        context.error(DiagnosticCodes.SpecificationStreamOnCommand, 'A command occurrence cannot declare a route; assert it on a then event.', locationOf(line));
+        context.skipBlock(line.indent);
+        return existing;
+    }
+    if (existing !== undefined) {
+        context.error(DiagnosticCodes.InvalidSpecificationStream, 'An event occurrence declares at most one stream or no stream directive.', locationOf(line));
+        context.skipBlock(line.indent);
+        return existing;
+    }
+    const route = specificationStream.exec(line.content);
+    if (isNoStreamExpectation(line, eventKeyword)) {
+        const noStream: SpecificationNoStreamSyntax = { kind: 'SpecificationNoStreamSyntax', location: locationOf(line) };
+        rejectSpecificationRouteChildren(context, line);
+        return noStream;
+    }
+    if (route !== null) return parseSpecificationStream(context, line, route);
+    context.error(DiagnosticCodes.InvalidSpecificationStream, "Expected 'stream Source.Stream', or 'no stream' on a then event.", locationOf(line));
+    context.skipBlock(line.indent);
+    return undefined;
+}
+
+function isNoStreamExpectation(line: SourceLine, eventKeyword: string): boolean {
+    return line.content === 'no stream' && (eventKeyword === 'then' || eventKeyword === 'when redelivered');
+}
+
+function parseOccurrenceSource(context: ParserContext, line: SourceLine, existing: ExpressionSyntax | null): ExpressionSyntax | null {
+    const source = line.content.substring('for'.length).trim();
+    if (source.length === 0) {
+        context.error(DiagnosticCodes.InvalidSpecificationEventSource, 'Invalid event-source assertion \'for\' - expected \'for <value>\'', locationOf(line));
+        return existing;
+    }
+    if (existing !== null) {
+        context.error(DiagnosticCodes.DuplicateSpecificationEventSource, 'A specification step can declare its event-source assertion only once', locationOf(line));
+        return existing;
+    }
+    return parseMappingSource(source, locationOf(line), context);
+}
+
+type SpecificationStreamId =
+    | { kind: 'scalar'; value: PropertyMappingSyntax }
+    | { kind: 'parts'; parts: PropertyMappingSyntax[]; location: SourceLocation };
+
 export function parseSpecificationStream(context: ParserContext, header: SourceLine, route: RegExpExecArray): SpecificationStreamSyntax {
-    let streamId: PropertyMappingSyntax | null = null;
-    let streamIdParts: PropertyMappingSyntax[] = [];
-    let block = false;
-    const directiveLocations: Record<string, ReturnType<typeof locationOf>> = {};
+    let id: SpecificationStreamId | undefined;
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
-        if (child.content === 'streamId') {
-            if (streamId !== null || block) {
-                context.error(DiagnosticCodes.InvalidSpecificationStream, "Declare either one 'streamId = <literal>' mapping or one streamId part block.", locationOf(child));
-                context.skipBlock(child.indent);
-            } else {
-                block = true;
-                directiveLocations.streamId = locationOf(child);
-                streamIdParts = parseRouteParts(context, child, DiagnosticCodes.InvalidSpecificationStream).map(part => part.source.kind === 'PathExpressionSyntax' && part.source.path.startsWith('case.')
-                    ? { ...part, source: parseMappingSource(part.source.path, part.source.location, context) } : part);
-            }
-            continue;
-        }
-        const mapping = specificationStreamId.exec(child.content);
-        if (mapping === null || streamId !== null || block) {
-            context.error(DiagnosticCodes.InvalidSpecificationStream, "Declare either one 'streamId = <literal>' mapping or one streamId part block.", locationOf(child));
-            context.skipBlock(child.indent);
-            continue;
-        }
-        const location = { ...locationOf(child), column: child.indent + 1 + child.content.indexOf(mapping[1], child.content.indexOf('=') + 1) };
-        streamId = { kind: 'PropertyMappingSyntax', property: 'streamId', source: parseMappingSource(mapping[1], location, context), location: locationOf(child) };
-        rejectSpecificationRouteChildren(context, child);
+        id = parseSpecificationStreamId(context, child, id !== undefined) ?? id;
     }
+    const streamId = id?.kind === 'scalar' ? id.value : null;
+    const streamIdParts = id?.kind === 'parts' ? id.parts : [];
+    const directiveLocations: Record<string, SourceLocation> = id?.kind === 'parts' ? { streamId: id.location } : {};
     return { kind: 'SpecificationStreamSyntax', eventSource: route[1], stream: route[2], streamId, streamIdParts, directiveLocations,
         referenceLocation: { ...locationOf(header), column: header.indent + 1 + header.content.indexOf(route[1], 'stream'.length) },
         referenceLength: route[1].length + 1 + route[2].length, location: locationOf(header) };
+}
+
+function parseSpecificationStreamId(context: ParserContext, line: SourceLine, alreadyDeclared: boolean): SpecificationStreamId | undefined {
+    const block = line.content === 'streamId';
+    const mapping = block ? null : specificationStreamId.exec(line.content);
+    if (alreadyDeclared) return rejectStreamId(context, line);
+    if (block) return { kind: 'parts', location: locationOf(line), parts: parseSpecificationStreamIdParts(context, line) };
+    if (mapping === null) return rejectStreamId(context, line);
+    const location = { ...locationOf(line), column: line.indent + 1 + line.content.indexOf(mapping[1], line.content.indexOf('=') + 1) };
+    const value: PropertyMappingSyntax = { kind: 'PropertyMappingSyntax', property: 'streamId', source: parseMappingSource(mapping[1], location, context), location: locationOf(line) };
+    rejectSpecificationRouteChildren(context, line);
+    return { kind: 'scalar', value };
+}
+
+function parseSpecificationStreamIdParts(context: ParserContext, line: SourceLine): PropertyMappingSyntax[] {
+    return parseRouteParts(context, line, DiagnosticCodes.InvalidSpecificationStream).map(part => part.source.kind === 'PathExpressionSyntax' && part.source.path.startsWith('case.')
+        ? { ...part, source: parseMappingSource(part.source.path, part.source.location, context) } : part);
+}
+
+function rejectStreamId(context: ParserContext, line: SourceLine): undefined {
+    context.error(DiagnosticCodes.InvalidSpecificationStream, "Declare either one 'streamId = <literal>' mapping or one streamId part block.", locationOf(line));
+    context.skipBlock(line.indent);
+    return undefined;
 }
 
 export function rejectSpecificationRouteChildren(context: ParserContext, line: SourceLine): void {
@@ -814,28 +1003,44 @@ export function rejectSpecificationRouteChildren(context: ParserContext, line: S
     }
 }
 
-function parseValues(context: ParserContext, parent: SourceLine, nativeIdentifiers = false, inline?: RegExpExecArray, queryArgumentsContext?: ParserContext): PropertyMappingSyntax[] {
+interface ValueOptions {
+    nativeIdentifiers?: boolean;
+    inline?: RegExpExecArray;
+    queryArgumentsContext?: ParserContext;
+}
+
+function parseValues(context: ParserContext, parent: SourceLine, options: ValueOptions = {}): PropertyMappingSyntax[] {
+    const { nativeIdentifiers = false, inline, queryArgumentsContext } = options;
     const values: PropertyMappingSyntax[] = [];
     addInlineValue(context, parent, inline, values);
     for (let child = context.peekChild(parent.indent); child !== undefined; child = context.peekChild(parent.indent)) {
         context.reader.takeSignificant();
-        const mapping = (nativeIdentifiers || context.sourceOptions.numericMode === 'exact' ? nativeMappingPattern : mappingPattern).exec(child.content);
-        const structured = mapping === null ? tryParseStructuredMapping(context, child) : undefined;
-        if (mapping === null && structured === undefined) {
-            context.error(DiagnosticCodes.InvalidSpecificationValue, `Invalid property mapping '${child.content}' - expected '<property> = <value>'`, locationOf(child), diagnosticText('text', child.content));
-            continue;
-        }
-        const value = structured ?? mappingOf(context, child, mapping!, nativeIdentifiers);
-        if (queryArgumentsContext !== undefined) {
-            if (values.some(existing => existing.property === value.property)) {
-                queryArgumentsContext.error(DiagnosticCodes.UnknownSpecificationQueryArgument, `Query argument '${value.property}' is repeated.`, value.location, diagnosticText('argument', value.property));
-            }
-            values.push(value);
-        } else {
-            addFixtureValue(context, values, value);
-        }
+        const value = parseFixtureValue(context, child, nativeIdentifiers);
+        if (value === undefined) continue;
+        if (queryArgumentsContext !== undefined) addQueryArgument(queryArgumentsContext, values, value);
+        else addFixtureValue(context, values, value);
     }
     return values;
+}
+
+function parseFixtureValue(context: ParserContext, line: SourceLine, nativeIdentifiers: boolean): PropertyMappingSyntax | undefined {
+    const regex = nativeIdentifiers || context.sourceOptions.numericMode === 'exact' ? nativeMappingPattern : mappingPattern;
+    const mapping = regex.exec(line.content);
+    if (mapping !== null) return mappingOf(context, line, mapping, nativeIdentifiers);
+    const structured = tryParseStructuredMapping(context, line);
+    if (structured === undefined) reportInvalidValue(context, line);
+    return structured;
+}
+
+function reportInvalidValue(context: ParserContext, line: SourceLine): void {
+    context.error(DiagnosticCodes.InvalidSpecificationValue, `Invalid property mapping '${line.content}' - expected '<property> = <value>'`, locationOf(line), diagnosticText('text', line.content));
+}
+
+function addQueryArgument(context: ParserContext, values: PropertyMappingSyntax[], value: PropertyMappingSyntax): void {
+    if (values.some(existing => existing.property === value.property)) {
+        context.error(DiagnosticCodes.UnknownSpecificationQueryArgument, `Query argument '${value.property}' is repeated.`, value.location, diagnosticText('argument', value.property));
+    }
+    values.push(value);
 }
 
 function mappingOf(context: ParserContext, line: SourceLine, match: RegExpExecArray, nativeIdentifiers = false): PropertyMappingSyntax {
@@ -846,14 +1051,36 @@ const lifecycleWhenStart = pattern('^when\\s+start\\s+(.+)$');
 const lifecycleOutcome = pattern('^outcome\\s+([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)$');
 const lifecycleThen = pattern('^then\\s+(is|sends|invokes|starts|completes|fails\\s+at|waits\\s+at)(?:\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)?))?$');
 
+const lifecycleExpectationKinds: Readonly<Partial<Record<string, LifecycleExpectationKind>>> = {
+    is: 'State',
+    sends: 'Sends',
+    invokes: 'Sends',
+    starts: 'Starts',
+    completes: 'Completes',
+    'fails at': 'Fails',
+    'waits at': 'Waits',
+};
+
 function lifecycleExpectation(line: SourceLine): LifecycleExpectationSyntax | undefined {
     const match = lifecycleThen.exec(line.content);
     if (match === null) return undefined;
-    const word = match[1].replace(/\s+/g, ' ');
-    const expectation: LifecycleExpectationKind = word === 'is' ? 'State' : word === 'sends' || word === 'invokes' ? 'Sends' : word === 'starts' ? 'Starts' : word === 'completes' ? 'Completes' : word === 'fails at' ? 'Fails' : 'Waits';
+    const expectation = lifecycleExpectationKinds[match[1].replace(/\s+/g, ' ')] ?? 'Waits';
     if (match[2]?.includes('.') === true && expectation !== 'Sends') return undefined;
     if ((match[2] !== undefined) === (expectation === 'Completes')) return undefined;
     return { kind: 'LifecycleExpectationSyntax', expectation, target: match[2] ?? null, location: locationOf(line) };
+}
+
+interface LifecycleBody {
+    name: string;
+    code: string;
+    description: string | null;
+    given: SpecificationEventSyntax[];
+    whenAppended: SpecificationEventSyntax | null;
+    whenStarted: ExpressionSyntax | null;
+    whenDeclared: boolean;
+    outcomes: LifecycleOutcomeSyntax[];
+    then: LifecycleExpectationSyntax[];
+    directiveLocations: Record<string, SourceLocation>;
 }
 
 // A specification written inside a statemachine or a workflow - the port of C# SpecificationParser.ParseLifecycle.
@@ -864,57 +1091,70 @@ export function parseLifecycleSpecification(context: ParserContext, header: Sour
         skipBody(context, header.indent);
         return { kind: 'LifecycleSpecificationSyntax', name: '', description: null, given: [], whenAppended: null, whenStarted: null, outcomes: [], then: [], location: locationOf(header) };
     }
-    const name = match[1];
-    let description: string | null = null;
-    const given: SpecificationEventSyntax[] = [];
-    let whenAppended: SpecificationEventSyntax | null = null;
-    let whenStarted: ExpressionSyntax | null = null;
-    let whenDeclared = false;
-    const outcomes: LifecycleOutcomeSyntax[] = [];
-    const then: LifecycleExpectationSyntax[] = [];
-    const directiveLocations: Record<string, SourceLocation> = {};
+    const body: LifecycleBody = {
+        name: match[1], code, description: null, given: [], whenAppended: null, whenStarted: null, whenDeclared: false,
+        outcomes: [], then: [], directiveLocations: {},
+    };
     for (let line = context.peekChild(header.indent); line !== undefined; line = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
-        const keyword = firstWord(line.content);
-        if (keyword === 'description') {
-            description = parseDescription(context, line, description, `Specification '${name}'`);
-            directiveLocations.description ??= locationOf(line);
-        } else if (keyword === 'given') {
-            const fact = parseEventStep(context, line, givenPattern, 'given');
-            if (fact !== undefined) given.push(fact);
-        } else if (keyword === 'when') {
-            if (whenDeclared) {
-                context.error(code, `Specification '${name}' already declares a 'when'.`, locationOf(line));
-                skipBody(context, line.indent);
-                continue;
-            }
-            whenDeclared = true;
-            const start = lifecycleWhenStart.exec(line.content);
-            if (start !== null) {
-                const index = line.content.indexOf(start[1], 'when start'.length);
-                whenStarted = parseMappingSource(start[1].trim(), sourceLocation(line.number, line.indent + (line.contentOffset ?? 0) + 1 + index, line.path), context);
-            } else if (line.content.startsWith('when append')) whenAppended = parseEventStep(context, line, whenAppendPattern, 'when append') ?? null;
-            else {
-                context.error(code, `Invalid '${line.content}' - expected 'when append <Event>' or 'when start <key>'.`, locationOf(line));
-                skipBody(context, line.indent);
-            }
-        } else if (keyword === 'outcome') {
-            const outcome = lifecycleOutcome.exec(line.content);
-            if (outcome !== null) outcomes.push({ kind: 'LifecycleOutcomeSyntax', node: outcome[1], outlet: outcome[2], location: locationOf(line) });
-            else context.error(code, `Invalid outcome '${line.content}' - expected 'outcome <Node> <outlet>'.`, locationOf(line));
-            rejectOperationChildren(context, line, code, 'An outcome cannot have children.');
-        } else if (keyword === 'then') {
-            const expectation = lifecycleExpectation(line);
-            if (expectation !== undefined) {
-                then.push(expectation);
-                if (expectation.expectation === 'Sends' && line.content.startsWith('then sends')) context.warning(DiagnosticCodes.LegacyInlineCodeFence, "'then sends' is deprecated - use 'then invokes <Command>'.", locationOf(line));
-            }
-            else context.error(code, `Invalid '${line.content}' - expected 'then is <State>', 'then invokes <Command>', 'then starts <Workflow>', 'then completes', 'then fails at <Node>' or 'then waits at <Node>'.`, locationOf(line));
-            rejectOperationChildren(context, line, code, 'A then line cannot have children.');
-        } else {
-            context.error(code, `Unexpected '${line.content}' in specification '${name}' - expected description, given, when, outcome or then.`, locationOf(line));
-            context.skipBlock(line.indent);
-        }
+        parseLifecycleDirective(context, line, body);
     }
+    const { name, description, given, whenAppended, whenStarted, outcomes, then, directiveLocations } = body;
     return { kind: 'LifecycleSpecificationSyntax', name, description, given, whenAppended, whenStarted, outcomes, then, location: locationOf(header), directiveLocations };
+}
+
+function parseLifecycleDirective(context: ParserContext, line: SourceLine, body: LifecycleBody): void {
+    const keyword = firstWord(line.content);
+    if (keyword === 'description') {
+        body.description = parseDescription(context, line, body.description, `Specification '${body.name}'`);
+        body.directiveLocations.description ??= locationOf(line);
+        return;
+    }
+    if (keyword === 'given') {
+        const fact = parseEventStep(context, line, givenPattern, 'given');
+        if (fact !== undefined) body.given.push(fact);
+        return;
+    }
+    if (keyword === 'when') return parseLifecycleWhen(context, line, body);
+    if (keyword === 'outcome') return parseLifecycleOutcome(context, line, body);
+    if (keyword === 'then') return parseLifecycleThen(context, line, body);
+    context.error(body.code, `Unexpected '${line.content}' in specification '${body.name}' - expected description, given, when, outcome or then.`, locationOf(line));
+    context.skipBlock(line.indent);
+}
+
+function parseLifecycleWhen(context: ParserContext, line: SourceLine, body: LifecycleBody): void {
+    if (body.whenDeclared) {
+        context.error(body.code, `Specification '${body.name}' already declares a 'when'.`, locationOf(line));
+        skipBody(context, line.indent);
+        return;
+    }
+    body.whenDeclared = true;
+    const start = lifecycleWhenStart.exec(line.content);
+    if (start !== null) {
+        const index = line.content.indexOf(start[1], 'when start'.length);
+        body.whenStarted = parseMappingSource(start[1].trim(), sourceLocation(line.number, line.indent + (line.contentOffset ?? 0) + 1 + index, line.path), context);
+    } else if (line.content.startsWith('when append')) {
+        body.whenAppended = parseEventStep(context, line, whenAppendPattern, 'when append') ?? null;
+    } else {
+        context.error(body.code, `Invalid '${line.content}' - expected 'when append <Event>' or 'when start <key>'.`, locationOf(line));
+        skipBody(context, line.indent);
+    }
+}
+
+function parseLifecycleOutcome(context: ParserContext, line: SourceLine, body: LifecycleBody): void {
+    const outcome = lifecycleOutcome.exec(line.content);
+    if (outcome !== null) body.outcomes.push({ kind: 'LifecycleOutcomeSyntax', node: outcome[1], outlet: outcome[2], location: locationOf(line) });
+    else context.error(body.code, `Invalid outcome '${line.content}' - expected 'outcome <Node> <outlet>'.`, locationOf(line));
+    rejectOperationChildren(context, line, body.code, 'An outcome cannot have children.');
+}
+
+function parseLifecycleThen(context: ParserContext, line: SourceLine, body: LifecycleBody): void {
+    const expectation = lifecycleExpectation(line);
+    if (expectation === undefined) {
+        context.error(body.code, `Invalid '${line.content}' - expected 'then is <State>', 'then invokes <Command>', 'then starts <Workflow>', 'then completes', 'then fails at <Node>' or 'then waits at <Node>'.`, locationOf(line));
+    } else {
+        body.then.push(expectation);
+        if (expectation.expectation === 'Sends' && line.content.startsWith('then sends')) context.warning(DiagnosticCodes.LegacyInlineCodeFence, "'then sends' is deprecated - use 'then invokes <Command>'.", locationOf(line));
+    }
+    rejectOperationChildren(context, line, body.code, 'A then line cannot have children.');
 }
