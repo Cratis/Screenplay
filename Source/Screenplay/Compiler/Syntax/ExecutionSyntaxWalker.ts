@@ -4,7 +4,7 @@
 import type { CommandSyntax } from './Commands';
 import type { EventSyntax } from './Declarations';
 import type { ConcurrencySyntax, ReducerRuleSyntax, ReducerSyntax, TriggerDataSyntax } from './DependencySources';
-import type { CommandStreamSyntax, EventSourceSyntax, EventStreamSyntax } from './EventSources';
+import type { EventSourceSyntax, EventStreamSyntax } from './EventSources';
 import type { EventStreamIdPartSyntax } from './EventStreamIdPartSyntax';
 import type { HandlerSyntax } from './Implementations';
 import type { InvocationRefusalSyntax } from './InvocationRefusalSyntax';
@@ -59,13 +59,6 @@ export abstract class ExecutionSyntaxWalker extends SpecificationSyntaxWalker {
         this.visitTypeRef(syntax.type);
     }
     visitObserverFilter(syntax: ObserverFilterSyntax): void { this.visitNode(syntax); }
-
-    visitCommandStream(syntax: CommandStreamSyntax): void {
-        this.visitNode(syntax);
-        if (syntax.streamId !== null) this.visitPropertyMapping(syntax.streamId);
-        syntax.streamIdParts.forEach(part => this.visitPropertyMapping(part));
-        if (syntax.propertyCandidate !== null) this.visitProperty(syntax.propertyCandidate);
-    }
 
     visitSystem(syntax: SystemSyntax): void {
         this.visitNode(syntax);

@@ -78,7 +78,7 @@ internal static class SemanticArrayClassification
         "graphSpecifications/given", "graphSpecifications/givenGraphs", "graphSpecifications/thenGraphs", "givenGraphs/elements", "thenGraphs/elements", "elements/values",
         "stateMachines/transitions", "states/entering", "workflows/edges", "specifications/given", "specifications/outcomes", "specifications/then",
         "queries/filters", "data/filters", "tones/cases", "reactions/triggers", "triggers/invokes", "triggers/produces",
-        "route/streamIdParts", "streams/streamIdParts",
+        "route/streamIdParts", "stream/streamIdParts", "streams/streamIdParts",
         "scope/children", "scope/from", "scope/join", "scope/nested", "scope/removedWith", "scope/removedWithJoin",
         "specifications/givenCaptures", "specifications/givenEvents", "specifications/givenGenerated",
         "specifications/givenReadModels", "specifications/thenAbsentReadModels", "specifications/thenErrors",

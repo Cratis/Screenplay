@@ -212,6 +212,7 @@
                 { "include": "#description-block" },
                 { "include": "#fenced-csharp" },
                 { "include": "#fenced-java" },
+                { "include": "#protected-read-block" },
                 { "include": "#stream-id-parts" },
                 { "include": "#keyword-input" },
                 { "include": "#keywords" },
@@ -229,6 +230,12 @@
             "beginCaptures": { "2": { "name": "variable.other.screenplay" }, "3": { "name": "keyword.other.screenplay" }, "4": { "name": "entity.name.type.screenplay" } },
             "while": "^(?=\\1[ ]+\\S|[ ]*$)",
             "patterns": [{ "include": "#handler-implementation" }, { "include": "#fenced-csharp" }, { "include": "#fenced-java" }, { "include": "#fenced-typescript" }, { "include": "#fenced-react" }, { "include": "#fenced-html" }, { "include": "#fenced-sql" }, { "include": "#keywords" }, { "include": "#common" }]
+        },
+        "protected-read-block": {
+            "begin": "^([ \\t]*)(reads)\\s+([A-Za-z_]\\w*)(?=\\s|$)",
+            "beginCaptures": { "2": { "name": "keyword.other.screenplay" }, "3": { "name": "entity.name.type.screenplay" } },
+            "while": "^(?=\\1[ \\t]+\\S|[ \\t]*$)",
+            "patterns": [{ "include": "#specification-stream" }, { "include": "#keywords" }, { "include": "#common" }]
         },
         "stream-id-parts": {
             "begin": "^([ \\t]*)(streamId)(?=\\s*(?://.*)?$)",

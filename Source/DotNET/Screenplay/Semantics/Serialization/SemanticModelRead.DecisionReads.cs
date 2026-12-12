@@ -16,6 +16,8 @@ internal static partial class SemanticModelRead
         SemanticId key = default;
         string? presence = null;
         string? message = null;
+        SemanticCommandRoute? stream = null;
+        string? reducer = null;
         while (NextProperty(ref reader, seen, "decision read") is { } property)
         {
             switch (property)
@@ -25,10 +27,15 @@ internal static partial class SemanticModelRead
                 case "key": key = Identifier(ref reader, property); break;
                 case "presence": presence = String(ref reader, property); break;
                 case "message" when schemaVersion >= LanguageVersion.V64.Major: message = String(ref reader, property); break;
+                case "stream" when schemaVersion >= SemanticVersion.V75.Major:
+                    RequiredToken(ref reader, JsonTokenType.StartObject, property);
+                    stream = CommandRoute(ref reader);
+                    break;
+                case "reducer" when schemaVersion >= SemanticVersion.V75.Major: reducer = String(ref reader, property); break;
                 default: throw Unknown(property, "decision read");
             }
         }
         Required(name is not null && model.IsSet && key.IsSet && presence == "required", "decision read");
-        return new(name!, model, key, SemanticDecisionReadPresence.Required) { Message = message };
+        return new(name!, model, key, SemanticDecisionReadPresence.Required) { Message = message, Stream = stream, Reducer = reducer };
     }
 }

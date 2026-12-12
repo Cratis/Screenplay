@@ -165,6 +165,7 @@ internal static partial class SemanticModelValidator
                 {
                     ValidateProperties(readModel.Properties);
                     ReadModelKeyProperties(readModel);
+                    ValidateReadModelStream(readModel);
                 });
             }
         }

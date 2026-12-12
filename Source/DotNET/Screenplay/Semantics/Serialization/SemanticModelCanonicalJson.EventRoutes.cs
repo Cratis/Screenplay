@@ -47,18 +47,18 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteObserverFilter(Utf8JsonWriter writer, SemanticObserverFilter filter)
+    static void WriteObserverFilter(Utf8JsonWriter writer, SemanticObserverFilter filter, string property = "from")
     {
-        writer.WritePropertyName("from");
+        writer.WritePropertyName(property);
         writer.WriteStartObject();
         writer.WriteString("source", filter.Source.ToString());
         if (filter.Stream is { } stream) writer.WriteString("stream", stream.ToString());
         writer.WriteEndObject();
     }
 
-    static void WriteCommandRoute(Utf8JsonWriter writer, SemanticCommandRoute route)
+    static void WriteCommandRoute(Utf8JsonWriter writer, SemanticCommandRoute route, string property = "route")
     {
-        WriteRouteStart(writer, route.Source, route.Stream);
+        WriteRouteStart(writer, route.Source, route.Stream, property);
         if (route.StreamId is { } expression)
         {
             writer.WritePropertyName("streamId");
@@ -100,9 +100,9 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteRouteStart(Utf8JsonWriter writer, SemanticId source, SemanticId stream)
+    static void WriteRouteStart(Utf8JsonWriter writer, SemanticId source, SemanticId stream, string property = "route")
     {
-        writer.WritePropertyName("route");
+        writer.WritePropertyName(property);
         writer.WriteStartObject();
         writer.WriteString("source", source.ToString());
         writer.WriteString("stream", stream.ToString());

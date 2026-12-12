@@ -279,18 +279,20 @@ public partial class ScreenplayPrinter
         var by = reads.By is null ? string.Empty : $" by {reads.By}";
         var message = reads.Message is null ? string.Empty : $" message {ScreenplaySyntaxText.LocalizableString(reads.Message)}";
         writer.Line($"reads {reads.ReadModel}{alias}{by}{message}", reads);
-        if (!reads.ByParts.Any())
-        {
-            return;
-        }
+        if (!reads.ByParts.Any() && reads.Stream is null && reads.AllStreams is null) return;
 
         using var indent = writer.Indent();
-        writer.DirectiveLine("by", reads, "by");
-        using var partsIndent = writer.Indent();
-        foreach (var part in reads.ByParts)
+        if (reads.ByParts.Any())
         {
-            writer.Line($"{part.Property} = {writer.Expression(part.Source)}", part);
+            writer.DirectiveLine("by", reads, "by");
+            using var partsIndent = writer.Indent();
+            foreach (var part in reads.ByParts)
+            {
+                writer.Line($"{part.Property} = {writer.Expression(part.Source)}", part);
+            }
         }
+        if (reads.Stream is { } stream) WriteCommandStream(writer, stream);
+        if (reads.AllStreams is { } source) writer.DirectiveLine($"stream {source}", reads, "stream");
     }
 
     void WriteAuthorize(ScreenplayWriter writer, AuthorizeSyntax authorize)

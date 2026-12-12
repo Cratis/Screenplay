@@ -74,7 +74,7 @@ export function resolveSinks(application: ApplicationSyntax, context: ParserCont
             return false;
         });
         if (properties.length === model.properties.length) return model;
-        if (model.isPassive === true && model.sink === undefined) {
+        if ((model.isPassive === true || model.stream != null) && model.sink === undefined) {
             context.error(DiagnosticCodes.PassiveReadModelSink, `Passive read model '${model.name}' cannot name sink '${state.sink}'`, state.location!);
         }
         return { ...model, properties, sink: state.sink, directiveLocations: { ...model.directiveLocations, sink: state.location! } };

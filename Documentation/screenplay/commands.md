@@ -235,6 +235,20 @@ An unaliased single read uses its view name in a `require` path. If you declare 
 
 These paths bind under the application-root `command reads protected` preamble when every referenced read is admitted. `PLAY0784` names an unknown read/property path; `PLAY0785` requires an alias for an ambiguous view name. With an alias, use that alias as the read name.
 
+### Select one stream or read a reducer (ESM v75)
+
+A command can read a projection from one source, stream kind and stream id. A passive per-stream view declares its kind; the command selects the same kind and maps the id from an input or literal. The instance key (`by`, or the command identifier) is separate from the stream id. For example, `ReversePayment` reads a payment by its payment id inside the transaction stream for an invoice:
+
+```play
+reads RecordedPayment
+  stream Payment.Transactions
+    streamId = invoiceId
+```
+
+Use a `streamId` block with one named mapping per part for a composite stream id. On the view, write `stream Payment.Transactions` without an id mapping. A per-stream view cannot be queried directly. A qualifying ordinary projection can also be read with a stream clause. Reads of all streams, routes that disagree with the view or a producer of its handled events, and missing id mappings are refused. The selected stream controls both which state is visible and which intervening facts can cause a conflict.
+
+A view built by one unfiltered reducer can instead be read by key, without a stream clause. A matching event handled by that reducer can conflict regardless of the stream that produced it. Multiple builders, reducer filters and stream-scoped reducers are refused. A host still supplies any opaque reducer implementation.
+
 ### What `reads` guarantees
 
 Application-root `command reads protected` opts the composed application into protected command reads (ESM v25), under [decision 0085](https://github.com/Cratis/Screenplay/blob/main/decisions/0085-admit-protected-command-reads-through-an-explicit-preamble.md), amending 0017. Declare it once, in the root document; imported commands inherit it. Duplicate, conflicting or non-root declarations report `PLAY0780`. Without it, legacy command reads retain `PLAY0271`, read paths retain `PLAY0268`, and unchanged models keep their bytes and version. A later version alone does not opt a model in.
@@ -245,7 +259,7 @@ A protected read must meet all of these conditions:
 - Its lookup is a required, scalar, non-generated command input of type String, a String concept or canonical GUID. Omitted `by` uses the command's declared identifier; no identifier reports `PLAY0782`.
 - Repeated reads use distinct aliases. A command cannot combine reads and `concurrency` (`PLAY0783`).
 
-`PLAY0781` refuses reducers, joins and removal joins, children/nested scopes, open subscriptions (`every`/`all`), payload keys, composite keys (`by-parts`), missing removal handlers, empty handled event sets, named sources/streams, singleton views and unsupported, generated, optional or collection keys. The diagnostic carries the closed reason; see [protected-read diagnostics](diagnostics.md#protected-command-reads). `optional`, `advisory` and `via query` remain refused. There is no unguarded fallback. Aliases qualify single-level `read.property` paths in requirements and produced-event mappings only; deeper paths and other positions remain `PLAY0268`.
+`PLAY0781` refuses joins and removal joins, children/nested scopes, open subscriptions (`every`/`all`), payload keys, composite keys (`by-parts`), missing projection removal handlers, empty handled event sets, named source/stream shapes without an admitted scope, singleton views and unsupported, generated, optional or collection keys. The diagnostic carries the closed reason; see [protected-read diagnostics](diagnostics.md#protected-command-reads). `optional`, `advisory` and `via query` remain refused. There is no unguarded fallback. Aliases qualify single-level `read.property` paths in requirements and produced-event mappings only; deeper paths and other positions remain `PLAY0268`.
 
 Execution orders authorization → property rules → required reads → derive/provide → requirements → productions/responses. Missing required state rejects with `Validation` and message `<ReadModel> does not exist.` before any requirement or mapping is evaluated. The message names only the read model, never the runtime key or event details. A read can name its own refusal: `reads Account message "No such account"` or `reads Account message $strings.accounts.missing` answers with that text (or the localized text of the key) instead (ESM v64). An empty or unquoted message is `PLAY1191`, and a message where no refusal can show it - a reaction or policy `reads`, or a command read outside `command reads protected` - is `PLAY1192`. A property-rule rejection therefore takes precedence over absence. Optional view properties follow the existing optional comparison and mapping rules.
 

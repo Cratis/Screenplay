@@ -30,6 +30,13 @@ public static class SemanticDecisionReadRefusalKeywords
         SemanticDecisionReadRefusal.GeneratedKey => "generated-key",
         SemanticDecisionReadRefusal.OptionalKey => "optional-key",
         SemanticDecisionReadRefusal.CollectionKey => "collection-key",
+        SemanticDecisionReadRefusal.StreamScopeRequired => "stream-scope-required",
+        SemanticDecisionReadRefusal.AllStreams => "all-streams",
+        SemanticDecisionReadRefusal.StreamIdRequired => "stream-id-required",
+        SemanticDecisionReadRefusal.StreamScopeMismatch => "stream-scope-mismatch",
+        SemanticDecisionReadRefusal.ReducerDependencies => "reducer-dependencies",
+        SemanticDecisionReadRefusal.ReducerFilters => "reducer-filters",
+        SemanticDecisionReadRefusal.StreamReducer => "stream-reducer",
         _ => throw new InvalidSemanticContract($"Decision read refusal '{refusal}' has no published keyword.")
     };
 
@@ -55,6 +62,13 @@ public static class SemanticDecisionReadRefusalKeywords
         SemanticDecisionReadRefusal.GeneratedKey => "The key is generated after reads must run. Take the key as a caller-supplied input, not a 'generated' one.",
         SemanticDecisionReadRefusal.OptionalKey => "The lookup key is optional. Make the key required.",
         SemanticDecisionReadRefusal.CollectionKey => "The lookup key is a collection. Use a scalar key.",
+        SemanticDecisionReadRefusal.StreamScopeRequired => "A per-stream model requires a stream scope. Give the read a 'stream <Source>.<Stream>' route.",
+        SemanticDecisionReadRefusal.AllStreams => "A read cannot span all stream types of a source. Select one stream type.",
+        SemanticDecisionReadRefusal.StreamIdRequired => "The read requires an explicit stream id. Supply the stream's scalar mapping or all its named parts.",
+        SemanticDecisionReadRefusal.StreamScopeMismatch => "The read's stream scope differs from the model or a producer of a handled event. Use one source and stream type throughout.",
+        SemanticDecisionReadRefusal.ReducerDependencies => "The reducer has non-infrastructure dependencies. Use a dependency-free reducer; dependencies are not expressible in Screenplay.",
+        SemanticDecisionReadRefusal.ReducerFilters => "The reducer filters its events. Remove its 'from' filter or read a different view.",
+        SemanticDecisionReadRefusal.StreamReducer => "A reducer read cannot be stream-scoped. Use an unfiltered reducer and a key-only read, or a stream-scoped projection read.",
         _ => throw new InvalidSemanticContract($"Decision read refusal '{refusal}' has no published remedy.")
     };
 }

@@ -64,11 +64,32 @@ public sealed partial class SemanticModelBinder
                 .ToImmutableArray();
             return new(
                 readModel,
-                new(id, readModel.Name, properties),
+                new(id, readModel.Name, properties) { Stream = BindReadModelStream(readModel) },
                 properties.ToDictionary(_ => _.Name, StringComparer.Ordinal))
             {
                 Address = address
             };
+        }
+
+        SemanticObserverFilter? BindReadModelStream(ReadModelSyntax model)
+        {
+            if (model.Stream is not { } route) return null;
+            if (!ProtectedCommandReads)
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A per-stream read model requires 'command reads protected'.", route.Location);
+                return null;
+            }
+
+            // Read models are registered before event sources are bound. Use the same declared addresses here.
+            var resolution = new EventSourceCatalog(syntax).Resolve(route.EventSource, route.Stream);
+            if (resolution.Kind != EventSourceResolutionKind.Unique)
+            {
+                Error(DiagnosticCodes.InvalidCommandStream, $"Stream '{route.EventSource}.{route.Stream}' must name one declared stream belonging to its source.", route.Location);
+                return null;
+            }
+            var source = SemanticAddress.ForEventSource(_applicationIdentity, route.EventSource);
+            var stream = SemanticAddress.ForEventStream(source, route.Stream);
+            return new(Resolve(source, route.Location), Resolve(stream, route.Location));
         }
 
         SemanticKeyedQuery? BindQuery(SemanticAddress slice, QuerySyntax query)

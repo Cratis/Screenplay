@@ -17,6 +17,8 @@ import type { QueryToneCaseSyntax, QueryToneSyntax } from './QueryTones';
 export abstract class ReadSideSyntaxWalker extends ExecutionSyntaxWalker {
     visitReadModel(syntax: ReadModelSyntax): void {
         this.visitNode(syntax);
+        if (syntax.stream != null) this.visitCommandStream(syntax.stream);
+        syntax.streamCandidates?.forEach(candidate => this.visitCommandStream(candidate));
         syntax.properties.forEach(node => this.visitProperty(node));
     }
 

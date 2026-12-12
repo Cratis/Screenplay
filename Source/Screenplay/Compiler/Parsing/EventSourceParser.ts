@@ -99,6 +99,24 @@ function parsePin(context: ParserContext, line: SourceLine, name: string, previo
     return previous;
 }
 
+const qualifiedRoutePattern = sourceStreamPattern('^stream\\s+([A-Za-z_]\\w*\\.[A-Za-z_]\\w*)$');
+
+export function qualifiedRouteProperty(line: SourceLine): PropertySyntax | undefined {
+    const match = qualifiedRoutePattern.exec(line.content);
+    if (match === null) return undefined;
+    const location = locationOf(line);
+    const typeLocation = { ...location, column: line.indent + line.content.indexOf(match[1]) + 1 };
+    return { kind: 'PropertySyntax', name: 'stream', type: { kind: 'TypeRefSyntax', name: match[1], isCollection: false, isOptional: false, location: typeLocation }, isIdentifier: false, location };
+}
+
+export function parseQualifiedRoute(context: ParserContext, line: SourceLine): CommandStreamSyntax | undefined {
+    const candidate = qualifiedRouteProperty(line);
+    if (candidate !== undefined) return parseCommandStream(context, line, candidate, false);
+    context.error(DiagnosticCodes.InvalidCommandStream, "Expected 'stream <Source>.<Stream>'.", locationOf(line));
+    context.skipBlock(line.indent);
+    return undefined;
+}
+
 export function parseCommandStream(context: ParserContext, header: SourceLine, candidate: PropertySyntax, ambiguous: boolean): CommandStreamSyntax {
     const [eventSource, stream] = candidate.type.name.split('.');
     const route: CommandStreamSyntax = { kind: 'CommandStreamSyntax', eventSource, stream, streamId: null, streamIdParts: [], propertyCandidate: null, referenceLocation: candidate.type.location, referenceLength: candidate.type.name.length, location: locationOf(header) };

@@ -18,35 +18,70 @@ internal static class SemanticDecisionReadAdmission
         return !enumeration && primitive is SemanticPrimitiveType.Text or SemanticPrimitiveType.Uuid ? null : SemanticDecisionReadRefusal.KeyType;
     }
 
+    internal static bool Routed(bool commandRoute, bool namedSequence, IEnumerable<SemanticProjection> projections, IEnumerable<(SemanticId EventContract, bool Routed)> producers)
+    {
+        var handled = HandledEvents(projections);
+        return commandRoute || namedSequence || producers.Any(producer => producer.Routed && handled.Contains(producer.EventContract));
+    }
+
     internal static bool Routed(
         bool commandRoute,
         bool namedSequence,
         IEnumerable<SemanticProjection> projections,
-        IEnumerable<(SemanticId EventContract, bool Routed)> producers)
+        IEnumerable<(SemanticId EventContract, SemanticObserverFilter? Route)> producers,
+        SemanticObserverFilter? readRoute)
     {
-        var handled = projections.SelectMany(projection => projection.Scope is { } scope
+        return readRoute is not null ? namedSequence : Routed(commandRoute, namedSequence, projections, producers.Select(producer => (producer.EventContract, producer.Route is not null)));
+    }
+
+    internal static bool HasOtherProducers(IEnumerable<SemanticProjection> projections, IEnumerable<(SemanticId EventContract, SemanticObserverFilter? Route)> producers, SemanticObserverFilter readRoute)
+    {
+        var handled = HandledEvents(projections);
+        return producers.Any(producer => producer.Route != readRoute && handled.Contains(producer.EventContract));
+    }
+
+    internal static HashSet<SemanticId> HandledEvents(IEnumerable<SemanticProjection> projections) =>
+        projections.SelectMany(projection => projection.Scope is { } scope
             ? scope.From.Select(from => from.EventContract).Concat(scope.Removals.Select(removal => removal.EventContract))
             : projection.Transitions.Select(transition => transition.EventContract)).ToHashSet();
-        return commandRoute || namedSequence || producers.Any(producer => producer.Routed && handled.Contains(producer.EventContract));
+
+    internal static SemanticDecisionReadRefusal? Reducer(int count, bool hasProjection, bool hasReadScope, bool hasStreamFilter, bool hasFilter, bool hasEvents)
+    {
+        if (count != 1 || hasProjection) return SemanticDecisionReadRefusal.Reducer;
+        if (hasReadScope || hasStreamFilter) return SemanticDecisionReadRefusal.StreamReducer;
+        if (hasFilter) return SemanticDecisionReadRefusal.ReducerFilters;
+        return hasEvents ? null : SemanticDecisionReadRefusal.EmptyHandledSet;
+    }
+
+    internal static SemanticDecisionReadRefusal? StreamScope(SemanticObserverFilter? view, SemanticObserverFilter? read, bool allStreams, bool missingId)
+    {
+        if (allStreams) return SemanticDecisionReadRefusal.AllStreams;
+        if (read is null) return view is null ? null : SemanticDecisionReadRefusal.StreamScopeRequired;
+        if (view is not null && view != read) return SemanticDecisionReadRefusal.StreamScopeMismatch;
+        return missingId ? SemanticDecisionReadRefusal.StreamIdRequired : null;
     }
 
     // Capture appends have no output-route member in the admitted ESM; their source filter is not an output route.
     internal static bool HasPossibleEventRoute(SemanticCommand command) => command.Handler is { ResultVersion: 2 } handler && handler.PossibleEvents.Any(entry => entry.Route is not null);
 
     internal static IEnumerable<(SemanticId EventContract, bool Routed)> Producers(IEnumerable<SemanticSlice> slices) =>
+        ProducerRoutes(slices).Select(producer => (producer.EventContract, producer.Route is not null));
+
+    internal static IEnumerable<(SemanticId EventContract, SemanticObserverFilter? Route)> ProducerRoutes(IEnumerable<SemanticSlice> slices) =>
         slices.SelectMany(slice => ProducerItems(slice.Commands).SelectMany(command => ProducerItems(command.Produces).Concat(command.Handler is { ResultVersion: 2 } handler ? ProducerItems(handler.PossibleEvents) : []).Select(produced =>
-                (produced.EventContract, command.Route is not null || produced.Route is not null)))
+                (produced.EventContract, Scope(produced.Route ?? command.Route))))
             .Concat(ProducerItems(slice.Reactions).SelectMany(reaction => ProducerItems(reaction.Triggers)).SelectMany(trigger =>
                 ProducerItems(trigger.Produces).Concat(ProducerItems(trigger.Invokes).SelectMany(invocation => ProducerItems(invocation.OnRefused)).SelectMany(branch => ProducerItems(branch.Produces))))
-                .Select(produced => (produced.EventContract, produced.Route is not null)))
+                .Select(produced => (produced.EventContract, Scope(produced.Route))))
             .Concat(ProducerItems(slice.Captures).SelectMany(capture => ProducerItems(capture.Appends)
                     .Concat(ProducerItems(capture.Children).SelectMany(child => ProducerItems(child.Appends)))
                     .Concat(ProducerItems(capture.Nested).SelectMany(nested => ProducerItems(nested.Appends))))
-                .Select(append => (append.EventContract, false))));
+                .Select(append => (append.EventContract, (SemanticObserverFilter?)null))));
 
-    internal static SemanticDecisionReadRefusal? View(IEnumerable<SemanticProjection> projections, bool reducer, bool routed)
+    internal static SemanticObserverFilter? Scope(SemanticCommandRoute? route) => route is null ? null : new(route.Source, route.Stream);
+
+    internal static SemanticDecisionReadRefusal? View(IEnumerable<SemanticProjection> projections, bool routed)
     {
-        if (reducer) return SemanticDecisionReadRefusal.Reducer;
         var builders = projections.ToArray();
         var handled = new HashSet<SemanticId>();
         var removes = false;

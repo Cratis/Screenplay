@@ -48,6 +48,14 @@ internal static class EventSourceValidator
 
         ObserverFilterValidator.Validate(application, declarations, context);
         var catalog = new EventSourceCatalog(application);
+        var decisionRoutes = declarations.Slices.SelectMany(entry => (entry.Slice.ReadModels ?? []).Select(model => model.Stream)
+            .Concat(entry.Slice.Commands.SelectMany(command => command.Reads ?? []).Select(read => read.Stream)));
+        foreach (var route in decisionRoutes.OfType<CommandStreamSyntax>())
+        {
+            var resolution = catalog.Resolve(route.EventSource, route.Stream);
+            if (resolution.Kind != EventSourceResolutionKind.Unique)
+                context.Error(DiagnosticCodes.InvalidCommandStream, $"Stream '{route.EventSource}.{route.Stream}' is {resolution.Kind}; routing requires one physical source and stream.", route.Location);
+        }
         var values = new ResponseValueTypes(application);
         foreach (var (slice, command, route, overrideProduction) in declarations.Slices.SelectMany(entry => entry.Slice.Commands.SelectMany(command =>
             (command.Stream is { } commandRoute ? new[] { (entry.Slice, Command: command, Route: commandRoute, Production: (ProducesSyntax?)null) } : [])

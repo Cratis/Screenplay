@@ -15,10 +15,17 @@ public class with_unrepresentable_read_forms : given.a_protected_read_model
         new ScreenplayCompiler().Parse(Source.Replace("reads View by id", declaration, StringComparison.Ordinal)).Diagnostics.ShouldContain(diagnostic => diagnostic.Code == code);
 
     [Fact]
-    void should_not_publish_unreachable_refusal_reasons()
+    void should_publish_the_protected_read_refusals_including_the_reducer_dependencies_parity_reason()
     {
         var reasons = Enum.GetNames<SemanticDecisionReadRefusal>();
-        reasons.Length.ShouldEqual(14);
+        reasons.Length.ShouldEqual(21);
+        reasons.ShouldContain(nameof(SemanticDecisionReadRefusal.StreamScopeRequired));
+        reasons.ShouldContain(nameof(SemanticDecisionReadRefusal.AllStreams));
+        reasons.ShouldContain(nameof(SemanticDecisionReadRefusal.StreamIdRequired));
+        reasons.ShouldContain(nameof(SemanticDecisionReadRefusal.StreamScopeMismatch));
+        reasons.ShouldContain(nameof(SemanticDecisionReadRefusal.ReducerFilters));
+        reasons.ShouldContain(nameof(SemanticDecisionReadRefusal.StreamReducer));
+        reasons.ShouldContain(nameof(SemanticDecisionReadRefusal.ReducerDependencies));
         reasons.ShouldNotContain("Derivative");
         reasons.ShouldNotContain("ViaQuery");
         reasons.ShouldNotContain("UnlimitedEvery");

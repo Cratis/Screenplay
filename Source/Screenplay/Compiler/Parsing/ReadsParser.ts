@@ -7,7 +7,9 @@ import { ReadsSyntax } from '../Syntax/ReadsSyntax';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { pattern } from '../Text/patterns';
 import { captureReads } from './DependencySourceParser';
+import { parseQualifiedRoute } from './EventSourceParser';
 import { parseMappingSource } from './ExpressionParser';
+import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
 import { locationOf, SourceLine } from './SourceLine';
 
@@ -23,8 +25,13 @@ export function parseReads(context: ParserContext, line: SourceLine, canRefuse =
     }
     const parts: PropertyMappingSyntax[] = [];
     let hasBlock = false;
+    let scope: Pick<ReadsSyntax, 'stream' | 'allStreams'> | undefined;
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
+        if (canRefuse && firstWord(child.content) === 'stream') {
+            scope = parseReadScope(context, child, scope);
+            continue;
+        }
         if (child.content !== 'by' || hasBlock || read.by !== null) {
             context.error(DiagnosticCodes.ReadsWithChildren, 'A reads line allows only one by child block, without a single by value.', locationOf(child));
             context.skipBlock(child.indent);
@@ -48,7 +55,26 @@ export function parseReads(context: ParserContext, line: SourceLine, canRefuse =
         context.error(DiagnosticCodes.InvalidReadModelKeyLookup, 'A reads by block requires at least two distinct named key parts.', locationOf(line));
     }
     const message = clause.text === undefined ? undefined : parseMessage(context, line, clause.text, canRefuse);
-    return { ...read, ...(hasBlock ? { byParts: parts } : {}), ...(message === undefined ? {} : { message }) };
+    return { ...read, ...(hasBlock ? { byParts: parts } : {}), ...(message === undefined ? {} : { message }), ...scope };
+}
+
+function parseReadScope(context: ParserContext, line: SourceLine, previous: Pick<ReadsSyntax, 'stream' | 'allStreams'> | undefined): Pick<ReadsSyntax, 'stream' | 'allStreams'> {
+    if (previous !== undefined) {
+        context.error(DiagnosticCodes.InvalidCommandStream, 'A read can declare at most one stream route.', locationOf(line));
+        context.skipBlock(line.indent);
+        return previous;
+    }
+    const source = /^stream\s+([A-Za-z_]\w*)$/.exec(line.content);
+    if (source === null) {
+        const stream = parseQualifiedRoute(context, line);
+        return stream === undefined ? {} : { stream };
+    }
+    const mapping = context.peekChild(line.indent);
+    if (mapping !== undefined) {
+        context.error(DiagnosticCodes.ReadsWithChildren, 'A source-only read stream does not accept a stream id mapping.', locationOf(mapping));
+        context.skipBlock(line.indent);
+    }
+    return { allStreams: source[1] };
 }
 
 function parseMessage(context: ParserContext, line: SourceLine, clause: string, canRefuse: boolean): string | undefined {

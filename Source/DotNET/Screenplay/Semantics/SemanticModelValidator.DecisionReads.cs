@@ -30,10 +30,7 @@ internal static partial class SemanticModelValidator
                 var identifiers = view.Properties.Where(property => property.IsIdentifier).ToArray();
                 if (identifiers.Length != 1) throw new InvalidSemanticContract("A decision read view must have one event-source instance key.");
                 RequireCompatible(key.Type, identifiers[0].Type, "decision read key");
-                var projections = slices.SelectMany(slice => slice.Projections).Where(projection => projection.Target == SemanticProjectionTargetKind.ReadModel && projection.ReadModel == view.Id).ToArray();
-                var routed = SemanticDecisionReadAdmission.Routed(command.Route is not null, SemanticDecisionReadAdmission.HasPossibleEventRoute(command), projections, SemanticDecisionReadAdmission.Producers(slices));
-                var reducer = slices.SelectMany(slice => slice.Reducers).Any(value => value.ReadModel == view.Id);
-                if (SemanticDecisionReadAdmission.View(projections, reducer, routed) is { } refusal)
+                if (DecisionReadRefusal(command, read, view, slices) is { } refusal)
                     throw new InvalidSemanticContract($"Decision read '{read.Name}' is unprotectable: {refusal}.");
                 if (command.Reads.Count(other => other.ReadModel == read.ReadModel) > 1 && read.Name == view.Name)
                     throw new InvalidSemanticContract("Repeated reads of a view require distinguishing aliases on every read.");
@@ -41,6 +38,45 @@ internal static partial class SemanticModelValidator
                     throw new InvalidSemanticContract("A read alias cannot collide with a command property.");
                 _validatedDecisionReads.Add(read.Name, view);
             }
+        }
+
+        void ValidateReadModelStream(SemanticReadModel readModel)
+        {
+            if (readModel.Stream is not { } route) return;
+            if (!_semanticVersion.IsAtLeast(SemanticVersion.V75) || _eventRoutesApplication.CommandReadMode != SemanticCommandReadMode.Protected || route.Stream is null)
+                throw new InvalidSemanticContract("A per-stream read model requires ESM v75, protected command read mode and a declared source and stream.");
+            ValidateObserverFilter(route);
+            if (AllSlices(_eventRoutesApplication).Any(slice => slice.Queries.Any(query => query.ReadModel == readModel.Id)))
+                throw new InvalidSemanticContract("A per-stream read model cannot be queried directly.");
+        }
+
+        SemanticDecisionReadRefusal? DecisionReadRefusal(SemanticCommand command, SemanticDecisionRead read, SemanticReadModel view, SemanticSlice[] slices)
+        {
+            var projections = slices.SelectMany(slice => slice.Projections).Where(projection => projection.Target == SemanticProjectionTargetKind.ReadModel && projection.ReadModel == view.Id).ToArray();
+            var reducers = slices.SelectMany(slice => slice.Reducers).Where(reducer => reducer.Target == SemanticProjectionTargetKind.ReadModel && reducer.ReadModel == view.Id).ToArray();
+            if (!_semanticVersion.IsAtLeast(SemanticVersion.V75) && (read.Stream is not null || read.Reducer is not null || view.Stream is not null))
+                throw new InvalidSemanticContract("Stream and reducer protected read members require ESM v75.");
+            if (reducers.Length > 0)
+            {
+                var reducer = reducers[0];
+                if (read.Reducer != reducer.Name || !_semanticVersion.IsAtLeast(SemanticVersion.V75)) return SemanticDecisionReadRefusal.Reducer;
+                return SemanticDecisionReadAdmission.Reducer(
+                    reducers.Length,
+                    projections.Length > 0,
+                    view.Stream is not null || read.Stream is not null,
+                    reducer.From?.Stream is not null,
+                    reducer.From is not null,
+                    !reducer.Transitions.IsEmpty);
+            }
+            if (read.Reducer is not null) return SemanticDecisionReadRefusal.Reducer;
+            if (read.Stream is not null) ValidateBoundRoute(command, read.Stream);
+            var route = SemanticDecisionReadAdmission.Scope(read.Stream);
+            if (SemanticDecisionReadAdmission.StreamScope(view.Stream, route, false, false) is { } scopeRefusal) return scopeRefusal;
+            var producers = SemanticDecisionReadAdmission.ProducerRoutes(slices);
+            var routed = SemanticDecisionReadAdmission.Routed(command.Route is not null, SemanticDecisionReadAdmission.HasPossibleEventRoute(command), projections, producers, route);
+            if (SemanticDecisionReadAdmission.View(projections, routed) is { } refusal) return refusal;
+            return route is not null && SemanticDecisionReadAdmission.HasOtherProducers(projections, producers, route)
+                ? SemanticDecisionReadRefusal.StreamScopeMismatch : null;
         }
 
         SemanticTypeReference ResolveDecisionReadProperty(string read, SemanticId property)

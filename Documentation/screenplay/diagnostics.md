@@ -301,7 +301,7 @@ For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder 
 | `PLAY0781` | `command` | declaration | no | The command declaring the read. | — |
 | `PLAY0781` | `read` | text | no | The read model name or alias as the command reads it. | — |
 | `PLAY0781` | `readModel` | declaration | no | The read model declaration that cannot be protected. | — |
-| `PLAY0781` | `reason` | keyword | no | The closed refusal reason, the name of the decision-read refusal. | reducer, join, children, open-subscription, payload-key, by-parts, no-removal, empty-handled-set, named-source-or-stream, singleton, key-type, generated-key, optional-key, collection-key |
+| `PLAY0781` | `reason` | keyword | no | The closed refusal reason, the name of the decision-read refusal. | reducer, join, children, open-subscription, payload-key, by-parts, no-removal, empty-handled-set, named-source-or-stream, singleton, key-type, generated-key, optional-key, collection-key, stream-scope-required, all-streams, stream-id-required, stream-scope-mismatch, reducer-dependencies, reducer-filters, stream-reducer |
 | `PLAY0782` | `command` | declaration | no | The command declaring the read. | — |
 | `PLAY0782` | `read` | text | no | The read model name or alias as the command reads it. | — |
 | `PLAY0783` | `command` | declaration | no | The command declaring both reads and concurrency. | — |
@@ -835,13 +835,13 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0785` | Error | The binder finds a read path naming a view read more than once instead of a distinguishing alias. |
 | `PLAY0786` | Information | The binder identifies an eligible legacy model at its first command `reads`; the typed repair adds the preamble to the application root (domain document) or sole document after preview, revision checks and explicit acceptance. It requires individual review, not fix-all. |
 
-`PLAY0781` reasons are `reducer`, `join` (including removal joins), `children` (including nested scopes), `open-subscription`, `payload-key`, `by-parts`, `no-removal`, `empty-handled-set`, `named-source-or-stream`, `singleton`, `key-type`, `generated-key`, `optional-key` and `collection-key`. Both `every` and `all` map to `open-subscription`. There is no derivative construct or reserved derivative reason. `reads … via query` retains its parser refusal, `PLAY0175`; it has no binder refusal enum value.
+The `PLAY0781` reasons are listed below. Both `every` and `all` map to `open-subscription`. There is no derivative construct or reserved derivative reason. `reads … via query` retains its parser refusal, `PLAY0175`; it has no binder refusal enum value.
 
 The `PLAY0781` message names the reason keyword and quotes its meaning and fix from the table below. Hosts read the refusal from the `reason` argument instead of the message text. Its values are the lowercase, hyphenated keywords above, which are published and never change; they are not the names of the C# `SemanticDecisionReadRefusal` enum. A host must tolerate values it does not know. A refused read reports `PLAY0781` once; its `read.property` paths do not add `PLAY0784`, which stays for reads never declared. `PLAY0784` and `PLAY0785` always carry the `command` that declares the read path. The `read` argument is the alias when the command gives one, otherwise the read model name.
 
 | Reason | Meaning | How to fix |
 |---|---|---|
-| `reducer` | A reducer builds the view. | Build the view with a projection, or read a different view. |
+| `reducer` | A reducer-built view does not have exactly one builder. | Read a view built by one unfiltered reducer or by a protectable projection. |
 | `join` | The projection joins, including a removal join. | A protected read is filled from the events of its own instance only. Remove `join` and `remove via join` from this read model, or read a separate read model without the join and keep the join in a list or view read model. |
 | `children` | The projection has children or nested scopes. | Read a flat view; keep the nested shape in a separate read model. |
 | `open-subscription` | The projection declares `every` or `all`. | Replace it with explicit `from <Event>` subscriptions. |
@@ -855,6 +855,13 @@ The `PLAY0781` message names the reason keyword and quotes its meaning and fix f
 | `generated-key` | The key is generated after reads must run. | Take the key as a caller-supplied input, not a `generated` one. |
 | `optional-key` | The lookup key is optional. | Make the key required. |
 | `collection-key` | The lookup key is a collection. | Use a scalar key. |
+| `stream-scope-required` | A per-stream model requires a stream scope. | Give the read a `stream <Source>.<Stream>` route. |
+| `all-streams` | A read cannot span all stream types of a source. | Select one stream type. |
+| `stream-id-required` | A stream id mapping is missing. | Supply the declared scalar mapping or all its named parts. |
+| `stream-scope-mismatch` | The read's source or stream kind differs from the model's declaration or a producer of a handled event. | Use one source and stream type throughout. |
+| `reducer-dependencies` | A reducer has non-infrastructure dependencies. Published for parity but unreachable in Screenplay, which cannot declare those dependencies. | Use a dependency-free reducer. |
+| `reducer-filters` | A reducer has a source filter. | Remove the `from` filter or read a different view. |
+| `stream-reducer` | A reducer or a read of its view is stream-scoped. | Use an unfiltered reducer and a key-only read, or a stream-scoped projection read. |
 
 ### Rules about the whole artifact
 

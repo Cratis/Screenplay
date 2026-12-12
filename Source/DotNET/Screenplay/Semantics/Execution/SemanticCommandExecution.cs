@@ -181,8 +181,8 @@ internal sealed partial class SemanticCommandExecution(
         if (!command.Reads.IsDefaultOrEmpty)
         {
             if (failures.Count > 0) return ValidationFailure(failures);
-            _dependencies = SemanticDecisionDependencies.Capture(plan, command, _commandValues);
             if (ReadRequired() is { } readRefusal) return readRefusal;
+            _dependencies = SemanticDecisionDependencies.Capture(plan, command, _commandValues, _decisionReadRoutes);
         }
 
         AddUnmetRequirements(failures);
@@ -237,18 +237,20 @@ internal sealed partial class SemanticCommandExecution(
         foreach (var declaredRoute in command.Produces.Select(produced => produced.Route).Append(command.Route)
             .Concat((command.Handler?.PossibleEvents ?? []).Select(produced => produced.Route)).OfType<SemanticCommandRoute>())
         {
-            var (source, stream) = SemanticEventRouting.Resolve(plan.Model.Application, declaredRoute.Source, declaredRoute.Stream);
-            var scalar = declaredRoute.StreamId is null ? null : Evaluate(declaredRoute.StreamId);
-            var parts = declaredRoute.StreamIdParts.Select(part => new SemanticFixtureRoutePart(part.Part, Evaluate(part.Value))).ToImmutableArray();
-            if (!SemanticEventRouting.TryFormat(source, stream, scalar, parts, plan.Model.Application.Concepts, out var route, out var failure))
-            {
-                return Contract(SemanticStreamIdFormatter.FailureMessage(failure));
-            }
-
+            if (ResolveRoute(declaredRoute, out var route) is { } refusal) return refusal;
             _routes[declaredRoute] = route!;
         }
 
         return null;
+    }
+
+    SemanticRejected? ResolveRoute(SemanticCommandRoute declaredRoute, out SemanticEventRoute? route)
+    {
+        var (source, stream) = SemanticEventRouting.Resolve(plan.Model.Application, declaredRoute.Source, declaredRoute.Stream);
+        var scalar = declaredRoute.StreamId is null ? null : Evaluate(declaredRoute.StreamId);
+        var parts = declaredRoute.StreamIdParts.Select(part => new SemanticFixtureRoutePart(part.Part, Evaluate(part.Value))).ToImmutableArray();
+        return SemanticEventRouting.TryFormat(source, stream, scalar, parts, plan.Model.Application.Concepts, out route, out var failure)
+            ? null : Contract(SemanticStreamIdFormatter.FailureMessage(failure));
     }
 
     SemanticValue Evaluate(SemanticExpression expression, SemanticCommandOccurrence? occurrence = null) =>
