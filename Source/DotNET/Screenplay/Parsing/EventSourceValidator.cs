@@ -48,7 +48,9 @@ internal static class EventSourceValidator
 
         ObserverFilterValidator.Validate(application, declarations, context);
         var catalog = new EventSourceCatalog(application);
-        foreach (var route in declarations.Slices.SelectMany(entry => entry.Slice.ReadModels ?? []).Select(model => model.Stream).OfType<CommandStreamSyntax>())
+        var decisionRoutes = declarations.Slices.SelectMany(entry => (entry.Slice.ReadModels ?? []).Select(model => model.Stream)
+            .Concat(entry.Slice.Commands.SelectMany(command => command.Reads ?? []).Select(read => read.Stream)));
+        foreach (var route in decisionRoutes.OfType<CommandStreamSyntax>())
         {
             var resolution = catalog.Resolve(route.EventSource, route.Stream);
             if (resolution.Kind != EventSourceResolutionKind.Unique)

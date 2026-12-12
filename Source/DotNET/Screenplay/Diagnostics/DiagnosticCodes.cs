@@ -3299,7 +3299,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A command decision read cannot be protected, with a closed refusal reason describing its shape or key.
     /// </summary>
-    [DiagnosticArgumentDefinitions("command:declaration;The command declaring the read.", "read:text;The read model name or alias as the command reads it.", "readModel:declaration;The read model declaration that cannot be protected.", "reason:keyword=reducer|join|children|open-subscription|payload-key|by-parts|no-removal|empty-handled-set|named-source-or-stream|singleton|key-type|generated-key|optional-key|collection-key;The closed refusal reason, the name of the decision-read refusal.")]
+    [DiagnosticArgumentDefinitions("command:declaration;The command declaring the read.", "read:text;The read model name or alias as the command reads it.", "readModel:declaration;The read model declaration that cannot be protected.", "reason:keyword=reducer|join|children|open-subscription|payload-key|by-parts|no-removal|empty-handled-set|named-source-or-stream|singleton|key-type|generated-key|optional-key|collection-key|stream-scope-required|all-streams|stream-id-required|stream-scope-mismatch|reducer-dependencies|reducer-filters|stream-reducer;The closed refusal reason, the name of the decision-read refusal.")]
     public const string UnprotectableDecisionRead = "PLAY0781";
 
     /// <summary>

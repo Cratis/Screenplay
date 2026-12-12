@@ -28,6 +28,7 @@ internal static partial class SemanticModelRead
                 case "presence": presence = String(ref reader, property); break;
                 case "message" when schemaVersion >= LanguageVersion.V64.Major: message = String(ref reader, property); break;
                 case "stream" when schemaVersion >= SemanticVersion.V75.Major:
+                    RequiredToken(ref reader, JsonTokenType.StartObject, property);
                     stream = CommandRoute(ref reader);
                     break;
                 case "reducer" when schemaVersion >= SemanticVersion.V75.Major: reducer = String(ref reader, property); break;

@@ -1278,7 +1278,8 @@ ResponseField  = [ "@" ], LowerIdent, [ TypeRef ], "=", [ "@" ], LowerIdent, NL 
 ReadsDecl      = "reads", Ident, [ "as", LowerIdent ],
                  [ "by", LowerIdent ], NL,
                  [ INDENT, ( ReadsByParts, [ ReadStream ] | ReadStream, [ ReadsByParts ] ), DEDENT ] ;
-ReadStream     = "stream", Ident, ".", Ident, NL, [ INDENT, CommandStreamId, DEDENT ] ;
+ReadStream     = "stream", Ident, ".", Ident, NL,
+                 [ INDENT, ( "streamId", "=", MappingSource, NL | CommandStreamIdParts ), DEDENT ] ;
 (* Only protected command reads may select a stream. One stream child is allowed;
    it supplies scalar or composite stream id mappings as declared by that stream.
    A source without a stream kind is refused (PLAY0781 all-streams). *)

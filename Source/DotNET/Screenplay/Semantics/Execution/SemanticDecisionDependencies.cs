@@ -24,7 +24,7 @@ public sealed record SemanticDecisionDependencies
     public static SemanticDecisionDependencies Empty { get; } = new([]);
 
     /// <summary>
-    /// Gets one entry per distinct protected key, merged across every read of that key.
+    /// Gets one entry per distinct protected key and route, merged across reads of that key and route.
     /// </summary>
     public ImmutableArray<Entry> Entries { get; }
 
@@ -43,7 +43,8 @@ public sealed record SemanticDecisionDependencies
     /// Determines whether a later fact changes state this decision depended on.
     /// </summary>
     /// <remarks>
-    /// A fact matches when its event contract is in an entry's set and its destination equals that entry's key. Key comparison is ordinal, matching projection instance keying, including UUID text.
+    /// A fact matches when its event contract is in an entry's set and its destination equals that entry's key.
+    /// A stream-scoped entry also requires the same physical route. Key comparison is ordinal, matching projection instance keying, including UUID text.
     /// </remarks>
     /// <param name="fact">The fact after the decision boundary.</param>
     /// <returns><see langword="true"/> when the fact conflicts with the decision.</returns>
@@ -65,8 +66,7 @@ public sealed record SemanticDecisionDependencies
             var handled = read.Reducer is null
                 ? SemanticDecisionReadAdmission.HandledEvents(plan.Projections.Values.Where(projection =>
                     projection.Target == SemanticProjectionTargetKind.ReadModel && projection.ReadModel == read.ReadModel && projection.Scope is not null)).ToImmutableHashSet()
-                : plan.Model.Application.Modules.SelectMany(module => module.Features).SelectMany(Slices)
-                    .SelectMany(slice => slice.Reducers).Where(reducer => reducer.ReadModel == read.ReadModel && reducer.Name == read.Reducer)
+                : SemanticEvaluator.AllReducers(plan).Where(reducer => reducer.ReadModel == read.ReadModel && reducer.Name == read.Reducer)
                     .SelectMany(reducer => reducer.Transitions).Select(transition => transition.EventContract).ToImmutableHashSet();
             var index = entries.FindIndex(entry => entry.Route == route && SemanticValueRules.AreEqual(entry.Key, key));
             if (index < 0) entries.Add(new(key, handled) { Route = route });
@@ -75,8 +75,6 @@ public sealed record SemanticDecisionDependencies
 
         return new([.. entries]);
     }
-
-    static IEnumerable<SemanticSlice> Slices(SemanticFeature feature) => feature.Slices.Concat(feature.Features.SelectMany(Slices));
 
     /// <summary>
     /// Represents one protected key and the event contracts that change the read models behind it.
