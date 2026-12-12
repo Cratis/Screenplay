@@ -34,7 +34,7 @@ statemachine ParcelFlow
       text = "packed"
     entering
       ```csharp
-      return Empty;
+      return;
       ```
     on PickupBooked -> Shipped
   state Shipped final

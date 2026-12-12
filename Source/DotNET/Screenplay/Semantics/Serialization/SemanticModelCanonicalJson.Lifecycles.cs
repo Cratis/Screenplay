@@ -106,7 +106,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteLifecycleSpecifications(Utf8JsonWriter writer, System.Collections.Immutable.ImmutableArray<SemanticLifecycleSpecification> specifications)
+    static void WriteLifecycleSpecifications(Utf8JsonWriter writer, ImmutableArray<SemanticLifecycleSpecification> specifications)
     {
         if (specifications.IsDefaultOrEmpty) return;
         WriteArray(writer, "specifications", specifications, (output, specification) =>

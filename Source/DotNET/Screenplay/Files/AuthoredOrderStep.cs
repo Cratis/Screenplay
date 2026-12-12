@@ -10,4 +10,9 @@ namespace Cratis.Screenplay.Files;
 /// One original declaration occurrence or import match on the first successful route to a presentation rank.
 /// The import node and its location identify the document-local occurrence; no trace enters semantic bytes.
 /// </summary>
+/// <param name="Path"></param>
+/// <param name="Node"></param>
+/// <param name="Location"></param>
+/// <param name="TargetPath"></param>
+/// <param name="MatchIndex"></param>
 internal sealed record AuthoredOrderStep(string Path, SyntaxNode Node, SourceLocation Location, string? TargetPath, int? MatchIndex);

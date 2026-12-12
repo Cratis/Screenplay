@@ -15,6 +15,21 @@ namespace Cratis.Screenplay.Parsing;
 internal static partial class SpecificationParser
 {
     /// <summary>
+    /// The Then rules in the order they are tried. Unmatched lines fall through to the assertion parser.
+    /// </summary>
+    static readonly ThenRule[] _thenRules =
+    [
+        new(line => ThenNoEventsPrefixRegex().IsMatch(line.Content), ParseThenNoEvents),
+        new(line => ThenReturnsPrefixRegex().IsMatch(line.Content), ParseThenReturn),
+        new(line => line.Content.StartsWith("then events", StringComparison.Ordinal), (context, line, body) => ParseThenMarker(context, line, body.Then, isEventOrder: true)),
+        new(line => KeywordRegex("then", "result").IsMatch(line.Content), (context, line, body) => AddParsed(body.Then.Results, ParseResult(context, line))),
+        new(line => NoResultRegex().IsMatch(line.Content), (context, line, body) => ParseThenMarker(context, line, body.Then, isEventOrder: false)),
+        new(line => IsGraphStep(line.Content, "then"), (context, line, body) => AddParsed(body.Then.Graphs, ParseGraph(context, line, "then"))),
+        new(line => ThenInvokesPrefixRegex().IsMatch(line.Content), (context, line, body) => AddParsed(body.Then.Invocations, ParseThenInvokes(context, line))),
+        new(line => line.Content.StartsWith("then denied", StringComparison.Ordinal), ParseThenDenial)
+    ];
+
+    /// <summary>
     /// Parses the specifications of a standalone specification document.
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to parse in.</param>
@@ -25,22 +40,7 @@ internal static partial class SpecificationParser
         var examples = new List<SpecificationExampleSyntax>();
         while (context.Reader.PeekSignificant() is { } line)
         {
-            if (line.Content.StartsWith("specification", StringComparison.Ordinal))
-            {
-                context.Reader.TakeSignificant();
-                specifications.Add(Parse(context, line));
-            }
-            else if (LineText.FirstWord(line.Content) == "example")
-            {
-                context.Reader.TakeSignificant();
-                examples.Add(ParseExample(context, line));
-            }
-            else
-            {
-                context.Error(DiagnosticCodes.ExpectedSpecification, $"Expected 'specification', got '{LineText.FirstWord(line.Content)}'", line.Location);
-                context.Reader.TakeSignificant();
-                SkipBody(context, line.Indent);
-            }
+            ParseDocumentLine(context, line, specifications, examples);
         }
 
         if (specifications.Count == 0 && context.Diagnostics.Count == 0)
@@ -50,14 +50,7 @@ internal static partial class SpecificationParser
 
         foreach (var specification in specifications)
         {
-            foreach (var row in specification.Cases)
-            {
-                var effectiveName = $"{specification.Name}_{row.Name}";
-                if (specifications.Exists(other => !ReferenceEquals(other, specification) && other.Name == effectiveName) || specifications.SelectMany(other => other.Cases.Select(row => $"{other.Name}_{row.Name}")).Count(name => name == effectiveName) > 1)
-                {
-                    context.Error(DiagnosticCodes.SpecificationCaseNameCollision, $"Case '{row.Name}' derives specification '{effectiveName}', which collides in this document.", row.Location);
-                }
-            }
+            ValidateDocumentCaseNames(context, specifications, specification);
         }
 
         return [.. specifications.Select(specification => specification with { Examples = examples })];
@@ -71,277 +64,328 @@ internal static partial class SpecificationParser
     /// <returns>The parsed <see cref="SpecificationSyntax"/>.</returns>
     public static SpecificationSyntax Parse(ParserContext context, SourceLine header)
     {
-        var match = HeaderRegex().Match(header.Content);
-        var name = string.Empty;
-
-        if (!match.Success)
-        {
-            context.Error(DiagnosticCodes.InvalidSpecificationDeclaration, $"Invalid specification declaration '{header.Content}' - expected 'specification <Name>'", header.Location);
-        }
-        else
-        {
-            name = match.Groups[1].Value;
-        }
-
-        var parameters = new List<SpecificationParameterSyntax>();
-        var cases = new List<SpecificationCaseSyntax>();
-        var givenState = new GivenBodyState();
-        var givenOperationFailures = new List<SpecificationOperationFailureSyntax>();
-        var thenOperations = new List<SpecificationOperationSyntax>();
-        var thenCompensated = new List<SpecificationCompensatedSyntax>();
-        var thenInvocations = new List<SpecificationInvocationSyntax>();
-        SpecificationCommandSyntax? when = null;
-        SpecificationEventSyntax? whenAppended = null;
-        SpecificationRedeliverySyntax? whenRedelivered = null;
-        var whenDeclared = false;
-        var eventsInAnyOrder = false;
-        var thenNoEvents = false;
-        SourceLocation? eventsInAnyOrderLocation = null;
-        var thenEvents = new List<SpecificationEventSyntax>();
-        var thenReadModels = new List<SpecificationReadModelSyntax>();
-        var thenAbsentReadModels = new List<SpecificationAbsentReadModelSyntax>();
-        var thenGraphs = new List<SpecificationGraphSyntax>();
-        var thenQueries = new List<SpecificationQuerySyntax>();
-        var thenErrors = new List<SpecificationErrorSyntax>();
-        SpecificationDeniedSyntax? denied = null;
-        SpecificationReturnSyntax? thenReturns = null;
-        FileReferenceSyntax? file = null;
-        string? description = null;
-        var directiveLocations = new Dictionary<string, SourceLocation>();
-        SpecificationClockSyntax? whenClock = null;
-        SpecificationTriggerSyntax? whenTrigger = null;
-        SpecificationCaptureSyntax? whenCapture = null;
-        SpecificationWhenQuerySyntax? whenQuery = null;
-        var thenResults = new List<SpecificationQueryResultSyntax>();
-        SpecificationNoResultSyntax? thenNoResult = null;
-
+        var body = new SpecificationBodyState(ParseName(context, header));
         while (context.TryPeekChild(header.Indent, out var line))
         {
             context.Reader.TakeSignificant();
-            if (FileReferenceParser.IsDirective(line))
+            ParseBodyLine(context, line, body);
+        }
+
+        ValidateEventExpectations(context, body);
+        var specification = BuildSpecification(context, header, body);
+        ValidateTable(specification, context);
+        return specification;
+    }
+
+    static void ParseDocumentLine(ParserContext context, SourceLine line, List<SpecificationSyntax> specifications, List<SpecificationExampleSyntax> examples)
+    {
+        if (line.Content.StartsWith("specification", StringComparison.Ordinal))
+        {
+            context.Reader.TakeSignificant();
+            specifications.Add(Parse(context, line));
+        }
+        else if (LineText.FirstWord(line.Content) == "example")
+        {
+            context.Reader.TakeSignificant();
+            examples.Add(ParseExample(context, line));
+        }
+        else
+        {
+            context.Error(DiagnosticCodes.ExpectedSpecification, $"Expected 'specification', got '{LineText.FirstWord(line.Content)}'", line.Location);
+            context.Reader.TakeSignificant();
+            SkipBody(context, line.Indent);
+        }
+    }
+
+    static void ValidateDocumentCaseNames(ParserContext context, List<SpecificationSyntax> specifications, SpecificationSyntax specification)
+    {
+        foreach (var row in specification.Cases)
+        {
+            var effectiveName = $"{specification.Name}_{row.Name}";
+            if (HasCaseNameCollision(specifications, specification, effectiveName))
             {
-                file = FileReferenceParser.ParseReplacing(context, line, file, directiveLocations);
-                continue;
+                context.Error(DiagnosticCodes.SpecificationCaseNameCollision, $"Case '{row.Name}' derives specification '{effectiveName}', which collides in this document.", row.Location);
             }
+        }
+    }
 
-            if (TryParseOperationStep(context, line, givenOperationFailures, thenOperations, thenCompensated)) continue;
+    static bool HasCaseNameCollision(List<SpecificationSyntax> specifications, SpecificationSyntax specification, string effectiveName) =>
+        specifications.Exists(other => !ReferenceEquals(other, specification) && other.Name == effectiveName) ||
+        specifications.SelectMany(other => other.Cases.Select(row => $"{other.Name}_{row.Name}")).Count(name => name == effectiveName) > 1;
 
-            // Absence assertions admit any whitespace after 'then'; every other directive keeps its space-separated first word.
-            switch (ThenNoPrefixRegex().IsMatch(line.Content) ? "then" : LineText.FirstWord(line.Content))
+    static string ParseName(ParserContext context, SourceLine header)
+    {
+        var match = HeaderRegex().Match(header.Content);
+        if (match.Success)
+        {
+            return match.Groups[1].Value;
+        }
+
+        context.Error(DiagnosticCodes.InvalidSpecificationDeclaration, $"Invalid specification declaration '{header.Content}' - expected 'specification <Name>'", header.Location);
+        return string.Empty;
+    }
+
+    static void ParseBodyLine(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        if (FileReferenceParser.IsDirective(line))
+        {
+            body.File = FileReferenceParser.ParseReplacing(context, line, body.File, body.DirectiveLocations);
+            return;
+        }
+
+        if (TryParseOperationStep(context, line, body.OperationFailures, body.Then.Operations, body.Then.Compensated)) return;
+
+        DispatchBodyDirective(context, line, body);
+    }
+
+    static void DispatchBodyDirective(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        // Absence assertions admit any whitespace after 'then'; every other directive keeps its space-separated first word.
+        switch (ThenNoPrefixRegex().IsMatch(line.Content) ? "then" : LineText.FirstWord(line.Content))
+        {
+            case "parameter":
+                AddParsed(body.Parameters, ParseParameter(context, line));
+                break;
+            case "case":
+                AddParsed(body.Cases, ParseCase(context, line));
+                break;
+            case "description":
+                ParseDescription(context, line, body);
+                break;
+            case "given":
+                DispatchGiven(context, line, body.Given);
+                break;
+            case "when":
+                ParseWhenStep(context, line, body);
+                break;
+            case "then":
+                DispatchThen(context, line, body);
+                break;
+            default:
+                context.Error(DiagnosticCodes.UnknownSpecificationDirective, $"Unexpected '{LineText.FirstWord(line.Content)}' in specification body", line.Location);
+                SkipBody(context, line.Indent);
+                break;
+        }
+    }
+
+    static void AddParsed<T>(List<T> steps, T? step)
+        where T : class
+    {
+        if (step is not null)
+        {
+            steps.Add(step);
+        }
+    }
+
+    static void ParseDescription(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        var previousDescription = body.Description;
+        body.Description = DescriptionParser.Parse(context, line, previousDescription, $"Specification '{body.Name}'");
+        if (previousDescription is null && body.Description is not null)
+        {
+            body.DirectiveLocations["description"] = line.Location;
+        }
+    }
+
+    static void ParseWhenStep(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        var state = body.When;
+        if (state.Declared)
+        {
+            context.Error(
+                state.Appended is not null || line.Content.StartsWith("when append", StringComparison.Ordinal)
+                    ? DiagnosticCodes.ConflictingSpecificationActions : DiagnosticCodes.DuplicateSpecificationWhen,
+                $"Specification '{body.Name}' already declares a 'when' - a specification can have at most one",
+                line.Location);
+            SkipBody(context, line.Indent);
+            return;
+        }
+
+        state.Declared = true;
+        DispatchWhen(context, line, state);
+    }
+
+    static void DispatchWhen(ParserContext context, SourceLine line, WhenBodyState state)
+    {
+        if (line.Content.StartsWith("when append", StringComparison.Ordinal))
+        {
+            state.Appended = ParseEventReference(context, line, WhenAppendRegex(), "when append");
+        }
+        else if (WhenRedeliveredPrefixRegex().IsMatch(line.Content))
+        {
+            state.Redelivered = ParseRedelivery(context, line);
+        }
+        else if (KeywordRegex("when", "clock").IsMatch(line.Content))
+        {
+            state.Clock = ParseClock(context, line, "when");
+        }
+        else if (KeywordRegex("when", "trigger").IsMatch(line.Content))
+        {
+            state.Trigger = ParseTrigger(context, line);
+        }
+        else if (KeywordRegex("when", "capture").IsMatch(line.Content))
+        {
+            state.Capture = ParseCapture(context, line, "when");
+        }
+        else if (KeywordRegex("when", "query").IsMatch(line.Content))
+        {
+            state.Query = ParseWhenQuery(context, line);
+        }
+        else
+        {
+            state.Command = ParseWhen(context, line);
+        }
+    }
+
+    static void DispatchThen(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        foreach (var rule in _thenRules)
+        {
+            if (rule.Matches(line))
             {
-                case "parameter":
-                    if (ParseParameter(context, line) is { } parameter) parameters.Add(parameter);
-                    break;
-                case "case":
-                    if (ParseCase(context, line) is { } row) cases.Add(row);
-                    break;
-                case "description":
-                    var previousDescription = description;
-                    description = DescriptionParser.Parse(context, line, description, $"Specification '{name}'");
-                    if (previousDescription is null && description is not null)
-                    {
-                        directiveLocations["description"] = line.Location;
-                    }
-                    break;
-                case "given":
-                    DispatchGiven(context, line, givenState);
-                    break;
-                case "when":
-                    if (whenDeclared)
-                    {
-                        context.Error(
-                            whenAppended is not null || line.Content.StartsWith("when append", StringComparison.Ordinal)
-                                ? DiagnosticCodes.ConflictingSpecificationActions : DiagnosticCodes.DuplicateSpecificationWhen,
-                            $"Specification '{name}' already declares a 'when' - a specification can have at most one",
-                            line.Location);
-                        SkipBody(context, line.Indent);
-                        break;
-                    }
-
-                    whenDeclared = true;
-                    if (line.Content.StartsWith("when append", StringComparison.Ordinal))
-                    {
-                        whenAppended = ParseEventReference(context, line, WhenAppendRegex(), "when append");
-                    }
-                    else if (WhenRedeliveredPrefixRegex().IsMatch(line.Content))
-                    {
-                        whenRedelivered = ParseRedelivery(context, line);
-                    }
-                    else if (KeywordRegex("when", "clock").IsMatch(line.Content))
-                    {
-                        whenClock = ParseClock(context, line, "when");
-                    }
-                    else if (KeywordRegex("when", "trigger").IsMatch(line.Content))
-                    {
-                        whenTrigger = ParseTrigger(context, line);
-                    }
-                    else if (KeywordRegex("when", "capture").IsMatch(line.Content))
-                    {
-                        whenCapture = ParseCapture(context, line, "when");
-                    }
-                    else if (KeywordRegex("when", "query").IsMatch(line.Content))
-                    {
-                        whenQuery = ParseWhenQuery(context, line);
-                    }
-                    else
-                    {
-                        when = ParseWhen(context, line);
-                    }
-                    break;
-                case "then":
-                    if (ThenNoEventsPrefixRegex().IsMatch(line.Content))
-                    {
-                        if (line.Content != "then no events" || thenNoEvents)
-                        {
-                            context.Error(DiagnosticCodes.InvalidNoEventsExpectation, "Expected one 'then no events' directive.", line.Location);
-                        }
-                        else
-                        {
-                            thenNoEvents = true;
-                            directiveLocations["then no events"] = line.Location;
-                        }
-
-                        if (context.TryPeekChild(line.Indent, out var child))
-                        {
-                            context.Error(DiagnosticCodes.InvalidNoEventsExpectation, "'then no events' cannot have child mappings.", child.Location);
-                        }
-
-                        SkipBody(context, line.Indent);
-                    }
-                    else if (ThenReturnsPrefixRegex().IsMatch(line.Content))
-                    {
-                        var expectation = ParseReturn(context, line);
-                        if (thenReturns is not null)
-                        {
-                            context.Error(DiagnosticCodes.InvalidReturnExpectation, "A specification declares at most one return expectation.", line.Location);
-                        }
-                        else
-                        {
-                            thenReturns = expectation;
-                        }
-                    }
-                    else if (line.Content.StartsWith("then events", StringComparison.Ordinal))
-                    {
-                        if (line.Content != "then events in any order" || eventsInAnyOrder)
-                        {
-                            context.Error(DiagnosticCodes.InvalidSpecificationEventOrder, "Expected one 'then events in any order' directive.", line.Location);
-                        }
-                        else
-                        {
-                            eventsInAnyOrder = true;
-                            eventsInAnyOrderLocation = line.Location;
-                        }
-                        SkipBody(context, line.Indent);
-                    }
-                    else if (KeywordRegex("then", "result").IsMatch(line.Content))
-                    {
-                        if (ParseResult(context, line) is { } result)
-                        {
-                            thenResults.Add(result);
-                        }
-                    }
-                    else if (NoResultRegex().IsMatch(line.Content))
-                    {
-                        if (line.Content != "then no result" || thenNoResult is not null)
-                        {
-                            context.Error(DiagnosticCodes.InvalidSpecificationQueryAction, "Expected one 'then no result' directive.", line.Location);
-                        }
-                        else
-                        {
-                            thenNoResult = new(line.Location);
-                        }
-
-                        SkipBody(context, line.Indent);
-                    }
-                    else if (IsGraphStep(line.Content, "then"))
-                    {
-                        if (ParseGraph(context, line, "then") is { } graph)
-                        {
-                            thenGraphs.Add(graph);
-                        }
-                    }
-                    else if (ThenInvokesPrefixRegex().IsMatch(line.Content))
-                    {
-                        if (ParseThenInvokes(context, line) is { } invocation)
-                        {
-                            thenInvocations.Add(invocation);
-                        }
-                    }
-                    else if (line.Content.StartsWith("then denied", StringComparison.Ordinal))
-                    {
-                        if (line.Content != "then denied")
-                        {
-                            context.Error(DiagnosticCodes.InvalidSpecificationDenied, "Expected exactly 'then denied'.", line.Location);
-                            SkipBody(context, line.Indent);
-                        }
-                        else if (denied is not null)
-                        {
-                            context.Error(DiagnosticCodes.DuplicateSpecificationCallerOrDenied, "A specification has at most one 'then denied' outcome.", line.Location);
-                        }
-                        else
-                        {
-                            denied = new(line.Location);
-                        }
-                    }
-                    else
-                    {
-                        ParseThen(context, line, thenEvents, thenReadModels, thenAbsentReadModels, thenQueries, thenErrors);
-                    }
-                    break;
-                default:
-                    context.Error(DiagnosticCodes.UnknownSpecificationDirective, $"Unexpected '{LineText.FirstWord(line.Content)}' in specification body", line.Location);
-                    SkipBody(context, line.Indent);
-                    break;
+                rule.Parse(context, line, body);
+                return;
             }
         }
 
-        if (thenNoEvents && (thenEvents.Count > 0 || eventsInAnyOrder || thenErrors.Count > 0 || denied is not null))
+        ParseThen(context, line, body.Then);
+    }
+
+    static void ParseThenNoEvents(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        if (line.Content != "then no events" || body.Then.NoEvents)
+        {
+            context.Error(DiagnosticCodes.InvalidNoEventsExpectation, "Expected one 'then no events' directive.", line.Location);
+        }
+        else
+        {
+            body.Then.NoEvents = true;
+            body.DirectiveLocations["then no events"] = line.Location;
+        }
+
+        if (context.TryPeekChild(line.Indent, out var child))
+        {
+            context.Error(DiagnosticCodes.InvalidNoEventsExpectation, "'then no events' cannot have child mappings.", child.Location);
+        }
+
+        SkipBody(context, line.Indent);
+    }
+
+    static void ParseThenReturn(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        var expectation = ParseReturn(context, line);
+        if (body.Then.Returns is not null)
+        {
+            context.Error(DiagnosticCodes.InvalidReturnExpectation, "A specification declares at most one return expectation.", line.Location);
+        }
+        else
+        {
+            body.Then.Returns = expectation;
+        }
+    }
+
+    static void ParseThenMarker(ParserContext context, SourceLine line, ThenBodyState then, bool isEventOrder)
+    {
+        var (expected, alreadyDeclared) = isEventOrder
+            ? ("then events in any order", then.EventOrderLocation is not null)
+            : ("then no result", then.NoResult is not null);
+        if (line.Content != expected || alreadyDeclared)
+        {
+            var message = $"Expected one '{expected}' directive.";
+            if (isEventOrder)
+            {
+                context.Error(DiagnosticCodes.InvalidSpecificationEventOrder, message, line.Location);
+            }
+            else
+            {
+                context.Error(DiagnosticCodes.InvalidSpecificationQueryAction, message, line.Location);
+            }
+        }
+        else if (isEventOrder)
+        {
+            then.EventOrderLocation = line.Location;
+        }
+        else
+        {
+            then.NoResult = new(line.Location);
+        }
+
+        SkipBody(context, line.Indent);
+    }
+
+    static void ParseThenDenial(ParserContext context, SourceLine line, SpecificationBodyState body)
+    {
+        if (line.Content != "then denied")
+        {
+            context.Error(DiagnosticCodes.InvalidSpecificationDenied, "Expected exactly 'then denied'.", line.Location);
+            SkipBody(context, line.Indent);
+        }
+        else if (body.Then.Denied is not null)
+        {
+            context.Error(DiagnosticCodes.DuplicateSpecificationCallerOrDenied, "A specification has at most one 'then denied' outcome.", line.Location);
+        }
+        else
+        {
+            body.Then.Denied = new(line.Location);
+        }
+    }
+
+    static void ValidateEventExpectations(ParserContext context, SpecificationBodyState body)
+    {
+        var then = body.Then;
+        if (then.NoEvents && HasEventExpectation(then))
         {
             context.Error(
                 DiagnosticCodes.InvalidNoEventsExpectation,
                 "'then no events' cannot accompany event, event-order, error or denial expectations.",
-                directiveLocations["then no events"]);
+                body.DirectiveLocations["then no events"]);
         }
+    }
 
-        var specification = new SpecificationSyntax(name, givenState.Events, when, thenEvents, thenErrors, header.Location, givenState.ReadModels, thenReadModels)
+    static bool HasEventExpectation(ThenBodyState then) =>
+        then.Events.Count > 0 || then.EventOrderLocation is not null || then.Errors.Count > 0 || then.Denied is not null;
+
+    static SpecificationSyntax BuildSpecification(ParserContext context, SourceLine header, SpecificationBodyState body)
+    {
+        var given = body.Given;
+        var when = body.When;
+        var then = body.Then;
+        return new SpecificationSyntax(body.Name, given.Events, when.Command, then.Events, then.Errors, header.Location, given.ReadModels, then.ReadModels)
         {
-            Parameters = parameters,
-            Cases = cases,
-            Description = description,
+            Parameters = body.Parameters,
+            Cases = body.Cases,
+            Description = body.Description,
             SourceOptions = context.SourceOptions,
-            File = file,
-            ThenQueries = thenQueries,
-            ThenAbsentReadModels = thenAbsentReadModels,
-            GivenCaller = givenState.Caller,
-            GivenCallerPersona = givenState.CallerPersona,
-            ThenDenied = denied,
-            ThenReturns = thenReturns,
-            GivenOperationFailures = givenOperationFailures,
-            ThenOperations = thenOperations,
-            ThenCompensated = thenCompensated,
-            ThenInvocations = thenInvocations,
-            GivenGraphs = givenState.Graphs,
-            ThenGraphs = thenGraphs,
-            WhenAppended = whenAppended,
-            WhenRedelivered = whenRedelivered,
-            ThenEventsInAnyOrder = eventsInAnyOrder,
-            ThenNoEvents = thenNoEvents,
-            GivenClock = givenState.Clock,
-            GivenTimeZone = givenState.TimeZone,
-            GivenCaptures = givenState.Captures,
-            GivenAbilityAnswers = givenState.AbilityAnswers,
-            GivenGenerated = givenState.Generated,
-            WhenClock = whenClock,
-            WhenTrigger = whenTrigger,
-            WhenCapture = whenCapture,
-            WhenQuery = whenQuery,
-            ThenResults = thenResults,
-            ThenNoResult = thenNoResult,
-            DirectiveLocations = WithEventOrderLocation(directiveLocations, eventsInAnyOrderLocation)
+            File = body.File,
+            ThenQueries = then.Queries,
+            ThenAbsentReadModels = then.AbsentReadModels,
+            GivenCaller = given.Caller,
+            GivenCallerPersona = given.CallerPersona,
+            ThenDenied = then.Denied,
+            ThenReturns = then.Returns,
+            GivenOperationFailures = body.OperationFailures,
+            ThenOperations = then.Operations,
+            ThenCompensated = then.Compensated,
+            ThenInvocations = then.Invocations,
+            GivenGraphs = given.Graphs,
+            ThenGraphs = then.Graphs,
+            WhenAppended = when.Appended,
+            WhenRedelivered = when.Redelivered,
+            ThenEventsInAnyOrder = then.EventOrderLocation is not null,
+            ThenNoEvents = then.NoEvents,
+            GivenClock = given.Clock,
+            GivenTimeZone = given.TimeZone,
+            GivenCaptures = given.Captures,
+            GivenAbilityAnswers = given.AbilityAnswers,
+            GivenGenerated = given.Generated,
+            WhenClock = when.Clock,
+            WhenTrigger = when.Trigger,
+            WhenCapture = when.Capture,
+            WhenQuery = when.Query,
+            ThenResults = then.Results,
+            ThenNoResult = then.NoResult,
+            DirectiveLocations = WithEventOrderLocation(body.DirectiveLocations, then.EventOrderLocation)
         };
-        ValidateTable(specification, context);
-
-        return specification;
     }
 
     [GeneratedRegex(@"^then\s+no\s+events\b", RegexOptions.NonBacktracking)]
@@ -514,7 +558,6 @@ internal static partial class SpecificationParser
         }
 
         var authenticated = false;
-        var seenAuthenticated = false;
         string? id = null;
         var roles = new List<string>();
         var claims = new List<SpecificationCallerClaimSyntax>();
@@ -522,9 +565,9 @@ internal static partial class SpecificationParser
         while (context.TryPeekChild(line.Indent, out var child))
         {
             context.Reader.TakeSignificant();
-            if (child.Content == "authenticated" && !seenAuthenticated)
+            if (child.Content == "authenticated" && !authenticated)
             {
-                authenticated = seenAuthenticated = true;
+                authenticated = true;
                 directiveLocations["authenticated"] = child.Location;
                 continue;
             }
@@ -537,26 +580,34 @@ internal static partial class SpecificationParser
                 continue;
             }
 
-            var role = CallerRoleRegex().Match(child.Content);
-            if (role.Success)
+            if (!TryParseCallerAccess(child, roles, claims, directiveLocations))
             {
-                roles.Add(StringLiteral.Unescape(role.Groups[1].Value));
-                directiveLocations[DirectiveLocationKeys.ForValue("role", roles, roles.Count - 1)] = child.Location;
-                continue;
+                ReportInvalidCallerFixture(context, child);
             }
-
-            var claim = CallerClaimRegex().Match(child.Content);
-            if (claim.Success)
-            {
-                claims.Add(new(StringLiteral.Unescape(claim.Groups[1].Value), StringLiteral.Unescape(claim.Groups[2].Value), child.Location));
-                continue;
-            }
-
-            context.Error(ContainsCaseReference(child.Content) ? DiagnosticCodes.InvalidSpecificationCaseReference : DiagnosticCodes.InvalidSpecificationCaller, $"Invalid caller fixture '{child.Content}' - expected authenticated, role \"...\", or claim \"...\" = \"...\".", child.Location);
         }
 
         return new(authenticated, roles, claims, line.Location) { DirectiveLocations = directiveLocations, Id = id };
     }
+
+    static bool TryParseCallerAccess(SourceLine line, List<string> roles, List<SpecificationCallerClaimSyntax> claims, Dictionary<string, SourceLocation> directiveLocations)
+    {
+        var role = CallerRoleRegex().Match(line.Content);
+        if (role.Success)
+        {
+            roles.Add(StringLiteral.Unescape(role.Groups[1].Value));
+            directiveLocations[DirectiveLocationKeys.ForValue("role", roles, roles.Count - 1)] = line.Location;
+            return true;
+        }
+
+        var claim = CallerClaimRegex().Match(line.Content);
+        if (!claim.Success) return false;
+
+        claims.Add(new(StringLiteral.Unescape(claim.Groups[1].Value), StringLiteral.Unescape(claim.Groups[2].Value), line.Location));
+        return true;
+    }
+
+    static void ReportInvalidCallerFixture(ParserContext context, SourceLine line) =>
+        context.Error(ContainsCaseReference(line.Content) ? DiagnosticCodes.InvalidSpecificationCaseReference : DiagnosticCodes.InvalidSpecificationCaller, $"Invalid caller fixture '{line.Content}' - expected authenticated, role \"...\", or claim \"...\" = \"...\".", line.Location);
 
     static SpecificationCommandSyntax? ParseWhen(ParserContext context, SourceLine line)
     {
@@ -578,84 +629,63 @@ internal static partial class SpecificationParser
         };
     }
 
-    static void ParseThen(
-        ParserContext context,
-        SourceLine line,
-        List<SpecificationEventSyntax> thenEvents,
-        List<SpecificationReadModelSyntax> thenReadModels,
-        List<SpecificationAbsentReadModelSyntax> thenAbsentReadModels,
-        List<SpecificationQuerySyntax> thenQueries,
-        List<SpecificationErrorSyntax> thenErrors)
+    static void ParseThen(ParserContext context, SourceLine line, ThenBodyState state)
+    {
+        if (TryParseThenError(context, line, state.Errors)) return;
+
+        if (ThenNoPrefixRegex().IsMatch(line.Content))
+        {
+            AddParsed(state.AbsentReadModels, ParseAbsentReadModel(context, line));
+        }
+        else if (ThenQueryPrefixRegex().IsMatch(line.Content))
+        {
+            AddParsed(state.Queries, ParseQuery(context, line));
+        }
+        else if (ReadModelPrefixRegex().IsMatch(line.Content))
+        {
+            AddParsed(state.ReadModels, ParseReadModel(context, line, ThenReadModelRegex(), "then"));
+        }
+        else
+        {
+            AddParsed(state.Events, ParseEventReference(context, line, ThenEventRegex(), "then"));
+        }
+    }
+
+    static bool TryParseThenError(ParserContext context, SourceLine line, List<SpecificationErrorSyntax> thenErrors)
     {
         // A bare 'then error' states the operation is rejected without naming a reason - the reason a
         // recovered specification usually carries in its name rather than in an assertion.
         if (line.Content == "then error")
         {
             thenErrors.Add(new(null, line.Location));
-            return;
+            return true;
         }
 
         if (line.Content.StartsWith("then error case.", StringComparison.Ordinal))
         {
             thenErrors.Add(new(null, line.Location) { CaseValue = (CaseValueExpressionSyntax)ParseSpecificationValue(context, line.Content[11..], line.LocationAt(11)) });
-            return;
+            return true;
         }
 
         var errorMatch = ThenErrorRegex().Match(line.Content);
         if (errorMatch.Success)
         {
             thenErrors.Add(new(StringLiteral.Unescape(errorMatch.Groups[1].Value), line.Location));
-            return;
+            return true;
         }
 
-        if (LineText.FirstWord(line.Content["then".Length..].Trim()) == "error")
-        {
-            context.Error(DiagnosticCodes.InvalidThenError, $"Invalid 'then error' declaration '{line.Content}' - expected 'then error' or 'then error \"<reason>\"'", line.Location);
-            SkipBody(context, line.Indent);
-            return;
-        }
+        if (LineText.FirstWord(line.Content["then".Length..].Trim()) != "error") return false;
 
-        if (ThenNoPrefixRegex().IsMatch(line.Content))
-        {
-            if (ParseAbsentReadModel(context, line) is { } absent)
-            {
-                thenAbsentReadModels.Add(absent);
-            }
-
-            return;
-        }
-
-        if (ThenQueryPrefixRegex().IsMatch(line.Content))
-        {
-            if (ParseQuery(context, line) is { } query)
-            {
-                thenQueries.Add(query);
-            }
-
-            return;
-        }
-
-        if (ReadModelPrefixRegex().IsMatch(line.Content))
-        {
-            if (ParseReadModel(context, line, ThenReadModelRegex(), "then") is { } thenReadModel)
-            {
-                thenReadModels.Add(thenReadModel);
-            }
-
-            return;
-        }
-
-        if (ParseEventReference(context, line, ThenEventRegex(), "then") is { } thenEvent)
-        {
-            thenEvents.Add(thenEvent);
-        }
+        context.Error(DiagnosticCodes.InvalidThenError, $"Invalid 'then error' declaration '{line.Content}' - expected 'then error' or 'then error \"<reason>\"'", line.Location);
+        SkipBody(context, line.Indent);
+        return true;
     }
 
     static SpecificationAbsentReadModelSyntax? ParseAbsentReadModel(ParserContext context, SourceLine line)
     {
         var match = ThenAbsentReadModelRegex().Match(line.Content);
-        var block = match.Success && !match.Groups[2].Success && context.TryPeekChild(line.Indent, out _);
-        if (!match.Success || (!match.Groups[2].Success && !block) || match.Groups[2].Value.EndsWith(" exactly", StringComparison.Ordinal))
+        var block = IsAbsenceKeyBlock(context, line, match);
+        if (!block && !HasInlineAbsenceKey(match))
         {
             context.Error(DiagnosticCodes.InvalidAbsentReadModelStep, $"Invalid absence assertion '{line.Content}' - expected 'then no readmodel <ReadModelType> for <key>'", line.Location);
             SkipBody(context, line.Indent);
@@ -668,21 +698,43 @@ internal static partial class SpecificationParser
             return new(match.Groups[1].Value, StructuredBlockParser.ParseValue(context, line, marker: null), line.Location);
         }
 
-        var keyGroup = match.Groups[2];
+        var key = ParseInlineAbsenceKey(context, line, match.Groups[2]);
+        var hasChildren = RejectInlineAbsenceChildren(context, line);
+        return hasChildren || key is null ? null : new(match.Groups[1].Value, key, line.Location);
+    }
+
+    static bool IsAbsenceKeyBlock(ParserContext context, SourceLine line, Match match) =>
+        match.Success && !match.Groups[2].Success && context.TryPeekChild(line.Indent, out _);
+
+    static bool HasInlineAbsenceKey(Match match) =>
+        match.Success && match.Groups[2].Success && !match.Groups[2].Value.EndsWith(" exactly", StringComparison.Ordinal);
+
+    static ExpressionSyntax? ParseInlineAbsenceKey(ParserContext context, SourceLine line, Group keyGroup)
+    {
         var keyText = keyGroup.Value.Trim();
         var keyStart = line.LocationAt(keyGroup.Index + (keyGroup.Value.Length - keyGroup.Value.TrimStart().Length));
-        var validString = !(keyText.StartsWith('"') || keyText.StartsWith('\'')) || AbsentKeyStringRegex().IsMatch(keyText);
-        var key = validString ? ParseSpecificationValue(context, keyText, keyText.StartsWith('{') || keyText.StartsWith('[') || keyText.StartsWith("case.", StringComparison.Ordinal) ? keyStart : line.Location) : null;
+        var key = IsValidAbsenceKeyText(keyText)
+            ? ParseSpecificationValue(context, keyText, NeedsAbsenceKeyLocation(keyText) ? keyStart : line.Location)
+            : null;
         if (key is LiteralExpressionSyntax literal)
         {
-            key = literal with { RawLocation = keyStart, RawLength = keyText.Length };
+            return literal with { RawLocation = keyStart, RawLength = keyText.Length };
         }
 
-        if (key is not LiteralExpressionSyntax and not ObjectExpressionSyntax and not CaseValueExpressionSyntax)
-        {
-            context.Error(DiagnosticCodes.InvalidAbsentReadModelStep, $"Invalid absence key '{keyText}' - expected exactly one concrete value.", line.Location);
-        }
+        if (key is ObjectExpressionSyntax or CaseValueExpressionSyntax) return key;
 
+        context.Error(DiagnosticCodes.InvalidAbsentReadModelStep, $"Invalid absence key '{keyText}' - expected exactly one concrete value.", line.Location);
+        return null;
+    }
+
+    static bool IsValidAbsenceKeyText(string text) =>
+        !(text.StartsWith('"') || text.StartsWith('\'')) || AbsentKeyStringRegex().IsMatch(text);
+
+    static bool NeedsAbsenceKeyLocation(string text) =>
+        text.StartsWith('{') || text.StartsWith('[') || text.StartsWith("case.", StringComparison.Ordinal);
+
+    static bool RejectInlineAbsenceChildren(ParserContext context, SourceLine line)
+    {
         var hasChildren = false;
         while (context.TryPeekChild(line.Indent, out var child))
         {
@@ -691,7 +743,7 @@ internal static partial class SpecificationParser
             hasChildren = true;
         }
 
-        return hasChildren || key is not LiteralExpressionSyntax and not ObjectExpressionSyntax and not CaseValueExpressionSyntax ? null : new(match.Groups[1].Value, key, line.Location);
+        return hasChildren;
     }
 
     static SpecificationQuerySyntax? ParseQuery(ParserContext context, SourceLine line)
@@ -794,88 +846,99 @@ internal static partial class SpecificationParser
         var values = new List<PropertyMappingSyntax>();
         AddInlineValue(context, parent, inline, values);
         ExpressionSyntax? eventSource = null;
-        SpecificationStreamSyntax? stream = null;
-        SpecificationNoStreamSyntax? noStream = null;
+        (SpecificationStreamSyntax? Stream, SpecificationNoStreamSyntax? NoStream) route = default;
         var tagExpectations = new TagExpectations(context, eventKeyword);
-        var hasRoute = false;
         while (context.TryPeekChild(parent.Indent, out var child))
         {
             context.Reader.TakeSignificant();
-            if (generated is not null && GeneratedFixturePrefixRegex().IsMatch(child.Content))
-            {
-                if (ParseConcreteMapping(context, child, GeneratedFixtureRegex(), DiagnosticCodes.InvalidGeneratedFixture) is { } fixture)
-                {
-                    generated.Add(fixture);
-                }
-
-                continue;
-            }
+            if (TryParseGeneratedFixture(context, child, generated)) continue;
 
             var mapping = MappingRegex().Match(child.Content);
             if (tagExpectations.TryParseValue(child, mapping, values)) continue;
 
-            if (LineText.FirstWord(child.Content) == "stream" || child.Content.StartsWith("no stream", StringComparison.Ordinal))
+            if (IsRouteDirective(child))
             {
-                if (eventKeyword is null)
-                {
-                    context.Error(DiagnosticCodes.SpecificationStreamOnCommand, "A command occurrence cannot declare a route; assert it on a then event.", child.Location);
-                    context.SkipBlock(child.Indent);
-                    continue;
-                }
-                if (hasRoute)
-                {
-                    context.Error(DiagnosticCodes.InvalidSpecificationStream, "An event occurrence declares at most one stream or no stream directive.", child.Location);
-                    context.SkipBlock(child.Indent);
-                    continue;
-                }
-                if (child.Content == "no stream" && (eventKeyword == "then" || eventKeyword == "when redelivered"))
-                {
-                    noStream = new(child.Location);
-                    hasRoute = true;
-                    RejectSpecificationRouteChildren(context, child);
-                }
-                else if (SpecificationStreamRegex().Match(child.Content) is { Success: true } route)
-                {
-                    stream = ParseSpecificationStream(context, child, route);
-                    hasRoute = true;
-                }
-                else
-                {
-                    context.Error(DiagnosticCodes.InvalidSpecificationStream, "Expected 'stream Source.Stream', or 'no stream' on a then event.", child.Location);
-                    context.SkipBlock(child.Indent);
-                }
-                continue;
+                route = ParseOccurrenceRoute(context, child, eventKeyword, route);
             }
-
-            if (LineText.FirstWord(child.Content) == "for")
+            else if (LineText.FirstWord(child.Content) == "for")
             {
-                var source = child.Content["for".Length..].Trim();
-                if (source.Length == 0)
-                {
-                    context.Error(DiagnosticCodes.InvalidSpecificationEventSource, "Invalid event-source assertion 'for' - expected 'for <value>'", child.Location);
-                    continue;
-                }
-
-                if (eventSource is not null)
-                {
-                    context.Error(DiagnosticCodes.DuplicateSpecificationEventSource, "A specification step can declare its event-source assertion only once", child.Location);
-                    continue;
-                }
-
-                eventSource = ParseSpecificationValue(context, source, child.Location);
-                continue;
+                eventSource = ParseEventSourceAssertion(context, child, eventSource);
             }
-
-            if (StructuredBlockParser.TryParseMapping(context, child, out var structured))
+            else if (StructuredBlockParser.TryParseMapping(context, child, out var structured))
             {
                 AddFixtureValue(context, values, structured);
-                continue;
             }
-
-            context.Error(DiagnosticCodes.InvalidSpecificationValue, $"Invalid property mapping '{child.Content}' - expected '<property> = <value>'", child.Location, DiagnosticArguments.Empty.With("text", DiagnosticArgument.Text(child.Content)));
+            else
+            {
+                ReportInvalidPropertyMapping(context, child);
+            }
         }
 
-        return (values, eventSource, stream, noStream, tagExpectations.Tags, tagExpectations.NoTags);
+        return (values, eventSource, route.Stream, route.NoStream, tagExpectations.Tags, tagExpectations.NoTags);
+    }
+
+    static bool TryParseGeneratedFixture(ParserContext context, SourceLine line, List<PropertyMappingSyntax>? generated)
+    {
+        if (generated is null || !GeneratedFixturePrefixRegex().IsMatch(line.Content)) return false;
+
+        AddParsed(generated, ParseConcreteMapping(context, line, GeneratedFixtureRegex(), DiagnosticCodes.InvalidGeneratedFixture));
+        return true;
+    }
+
+    static bool IsRouteDirective(SourceLine line) =>
+        LineText.FirstWord(line.Content) == "stream" || line.Content.StartsWith("no stream", StringComparison.Ordinal);
+
+    static (SpecificationStreamSyntax? Stream, SpecificationNoStreamSyntax? NoStream) ParseOccurrenceRoute(
+        ParserContext context,
+        SourceLine line,
+        string? eventKeyword,
+        (SpecificationStreamSyntax? Stream, SpecificationNoStreamSyntax? NoStream) existing)
+    {
+        if (eventKeyword is null)
+        {
+            context.Error(DiagnosticCodes.SpecificationStreamOnCommand, "A command occurrence cannot declare a route; assert it on a then event.", line.Location);
+        }
+        else if (existing.Stream is not null || existing.NoStream is not null)
+        {
+            context.Error(DiagnosticCodes.InvalidSpecificationStream, "An event occurrence declares at most one stream or no stream directive.", line.Location);
+        }
+        else if (line.Content == "no stream" && AllowsNoStream(eventKeyword))
+        {
+            var noStream = new SpecificationNoStreamSyntax(line.Location);
+            RejectSpecificationRouteChildren(context, line);
+            return (null, noStream);
+        }
+        else if (SpecificationStreamRegex().Match(line.Content) is { Success: true } route)
+        {
+            return (ParseSpecificationStream(context, line, route), null);
+        }
+        else
+        {
+            context.Error(DiagnosticCodes.InvalidSpecificationStream, "Expected 'stream Source.Stream', or 'no stream' on a then event.", line.Location);
+        }
+
+        context.SkipBlock(line.Indent);
+        return existing;
+    }
+
+    static bool AllowsNoStream(string eventKeyword) => eventKeyword == "then" || eventKeyword == "when redelivered";
+
+    static ExpressionSyntax? ParseEventSourceAssertion(ParserContext context, SourceLine line, ExpressionSyntax? existing)
+    {
+        var source = line.Content["for".Length..].Trim();
+        if (source.Length == 0)
+        {
+            context.Error(DiagnosticCodes.InvalidSpecificationEventSource, "Invalid event-source assertion 'for' - expected 'for <value>'", line.Location);
+            return existing;
+        }
+
+        if (existing is not null)
+        {
+            context.Error(DiagnosticCodes.DuplicateSpecificationEventSource, "A specification step can declare its event-source assertion only once", line.Location);
+            return existing;
+        }
+
+        return ParseSpecificationValue(context, source, line.Location);
     }
 
     static SpecificationStreamSyntax ParseSpecificationStream(ParserContext context, SourceLine header, Match route)
@@ -944,31 +1007,50 @@ internal static partial class SpecificationParser
         while (context.TryPeekChild(parent.Indent, out var child))
         {
             context.Reader.TakeSignificant();
-            var match = MappingRegex().Match(child.Content);
-            PropertyMappingSyntax? value = null;
-            if (!match.Success && !StructuredBlockParser.TryParseMapping(context, child, out value))
+            if (ParseValueMapping(context, child) is { } value)
             {
-                context.Error(DiagnosticCodes.InvalidSpecificationValue, $"Invalid property mapping '{child.Content}' - expected '<property> = <value>'", child.Location, DiagnosticArguments.Empty.With("text", DiagnosticArgument.Text(child.Content)));
-                continue;
-            }
-
-            value ??= ParseSpecificationMapping(context, match.Groups[1].Value, match.Groups[2], child);
-            if (queryArguments)
-            {
-                if (values.Exists(existing => existing.Property == value.Property))
-                {
-                    context.Error(DiagnosticCodes.UnknownSpecificationQueryArgument, $"Query argument '{value.Property}' is repeated.", value.Location, DiagnosticArguments.Empty.With("argument", DiagnosticArgument.Text(value.Property)));
-                }
-                values.Add(value);
-            }
-            else
-            {
-                AddFixtureValue(context, values, value);
+                AddValueMapping(context, values, value, queryArguments);
             }
         }
 
         return values;
     }
+
+    static PropertyMappingSyntax? ParseValueMapping(ParserContext context, SourceLine line)
+    {
+        var match = MappingRegex().Match(line.Content);
+        if (match.Success)
+        {
+            return ParseSpecificationMapping(context, match.Groups[1].Value, match.Groups[2], line);
+        }
+
+        if (StructuredBlockParser.TryParseMapping(context, line, out var structured))
+        {
+            return structured;
+        }
+
+        ReportInvalidPropertyMapping(context, line);
+        return null;
+    }
+
+    static void AddValueMapping(ParserContext context, List<PropertyMappingSyntax> values, PropertyMappingSyntax value, bool queryArguments)
+    {
+        if (!queryArguments)
+        {
+            AddFixtureValue(context, values, value);
+            return;
+        }
+
+        if (values.Exists(existing => existing.Property == value.Property))
+        {
+            context.Error(DiagnosticCodes.UnknownSpecificationQueryArgument, $"Query argument '{value.Property}' is repeated.", value.Location, DiagnosticArguments.Empty.With("argument", DiagnosticArgument.Text(value.Property)));
+        }
+
+        values.Add(value);
+    }
+
+    static void ReportInvalidPropertyMapping(ParserContext context, SourceLine line) =>
+        context.Error(DiagnosticCodes.InvalidSpecificationValue, $"Invalid property mapping '{line.Content}' - expected '<property> = <value>'", line.Location, DiagnosticArguments.Empty.With("text", DiagnosticArgument.Text(line.Content)));
 
     [GeneratedRegex("^id\\s+\"(" + StringLiteral.BodyPattern + ")\"$", RegexOptions.NonBacktracking)]
     private static partial Regex CallerIdRegex();
@@ -1070,4 +1152,81 @@ internal static partial class SpecificationParser
 
     [GeneratedRegex(@"^([\w.]+)\s*=(?:\s+(?<2>.+)|(?<2>[^=>\n].*))$", RegexOptions.NonBacktracking)]
     private static partial Regex MappingRegex();
+
+    sealed record ThenRule(Func<SourceLine, bool> Matches, Action<ParserContext, SourceLine, SpecificationBodyState> Parse);
+
+    sealed class SpecificationBodyState(string name)
+    {
+        public string Name { get; } = name;
+
+        public List<SpecificationParameterSyntax> Parameters { get; } = [];
+
+        public List<SpecificationCaseSyntax> Cases { get; } = [];
+
+        public GivenBodyState Given { get; } = new();
+
+        public WhenBodyState When { get; } = new();
+
+        public ThenBodyState Then { get; } = new();
+
+        public List<SpecificationOperationFailureSyntax> OperationFailures { get; } = [];
+
+        public FileReferenceSyntax? File { get; set; }
+
+        public string? Description { get; set; }
+
+        public Dictionary<string, SourceLocation> DirectiveLocations { get; } = [];
+    }
+
+    sealed class WhenBodyState
+    {
+        public bool Declared { get; set; }
+
+        public SpecificationCommandSyntax? Command { get; set; }
+
+        public SpecificationEventSyntax? Appended { get; set; }
+
+        public SpecificationRedeliverySyntax? Redelivered { get; set; }
+
+        public SpecificationClockSyntax? Clock { get; set; }
+
+        public SpecificationTriggerSyntax? Trigger { get; set; }
+
+        public SpecificationCaptureSyntax? Capture { get; set; }
+
+        public SpecificationWhenQuerySyntax? Query { get; set; }
+    }
+
+    sealed class ThenBodyState
+    {
+        public SourceLocation? EventOrderLocation { get; set; }
+
+        public bool NoEvents { get; set; }
+
+        public List<SpecificationEventSyntax> Events { get; } = [];
+
+        public List<SpecificationReadModelSyntax> ReadModels { get; } = [];
+
+        public List<SpecificationAbsentReadModelSyntax> AbsentReadModels { get; } = [];
+
+        public List<SpecificationQuerySyntax> Queries { get; } = [];
+
+        public List<SpecificationQueryResultSyntax> Results { get; } = [];
+
+        public List<SpecificationGraphSyntax> Graphs { get; } = [];
+
+        public List<SpecificationErrorSyntax> Errors { get; } = [];
+
+        public List<SpecificationOperationSyntax> Operations { get; } = [];
+
+        public List<SpecificationCompensatedSyntax> Compensated { get; } = [];
+
+        public List<SpecificationInvocationSyntax> Invocations { get; } = [];
+
+        public SpecificationDeniedSyntax? Denied { get; set; }
+
+        public SpecificationReturnSyntax? Returns { get; set; }
+
+        public SpecificationNoResultSyntax? NoResult { get; set; }
+    }
 }

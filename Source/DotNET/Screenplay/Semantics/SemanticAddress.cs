@@ -386,6 +386,7 @@ public sealed class SemanticAddress : IEquatable<SemanticAddress>
     /// <param name="query">The owning query address.</param>
     /// <param name="name">The argument name.</param>
     /// <returns>The query-argument address.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static SemanticAddress ForQueryArgument(SemanticAddress query, string name)
     {
         if (query is null || query.Kind != SemanticKind.Query)
@@ -463,6 +464,7 @@ public sealed class SemanticAddress : IEquatable<SemanticAddress>
     /// <param name="owner">A composite-type, trigger, command, event-contract, or read-model address.</param>
     /// <param name="name">The property name.</param>
     /// <returns>The property address.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static SemanticAddress ForProperty(SemanticAddress owner, string name)
     {
         if (owner is null || owner.Kind is not (SemanticKind.CompositeType or SemanticKind.Trigger or SemanticKind.Command or SemanticKind.EventContract or SemanticKind.ReadModel))
@@ -474,6 +476,10 @@ public sealed class SemanticAddress : IEquatable<SemanticAddress>
     }
 
     /// <summary>Creates a revision-scoped property address for a multi-generation event.</summary>
+    /// <param name="owner"></param>
+    /// <param name="revision"></param>
+    /// <param name="name"></param>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static SemanticAddress ForEventProperty(SemanticAddress owner, EventContractRevision revision, string name)
     {
         if (owner is null || owner.Kind != SemanticKind.EventContract || !revision.IsValid || revision.Value == uint.MaxValue)

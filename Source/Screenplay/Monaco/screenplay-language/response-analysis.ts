@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AuthoringProductionKind, AuthoringProductionResolver, CommandSyntax, dependencySourcesOf, Diagnostic, EventSourceReadConfidence, FeatureSyntax, OperationSyntax, parseForAuthoring, parsePlacedDocuments, responseCommandResolver, SpecificationSyntax } from '@cratis/screenplay-compiler';
+import { AuthoringProductionKind, AuthoringProductionResolver, CommandSyntax, dependencySourcesOf, Diagnostic, EventSourceReadConfidence, FeatureSyntax, OperationSyntax, parseForAuthoring, parsePlacedDocuments, PlacedDocumentCache, PlacedDocumentReuse, PlacedPlayDocument, responseCommandResolver, SpecificationSyntax } from '@cratis/screenplay-compiler';
 import { fenceMap, indentOf, withoutComment } from './document-context';
 import { ResponseAnalysis } from './ResponseAnalysis';
 import { ContinuationResponseField } from './ContinuationResponseField';
@@ -32,6 +32,7 @@ export const responseAvailability = 'Executable as ESM v7. Generated values requ
 // A bounded revision cache shared by symbols, validation, completion and hover. Index typed nodes
 // once, not by reparsing the document for each command or response field.
 const revisions = new Map<string, ReturnType<typeof analyze>>();
+const documentCache = new PlacedDocumentCache();
 
 function authoringSource(lines: string[], headers: readonly string[]) {
     const fences = fenceMap(lines);
@@ -82,15 +83,38 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
     });
     const prepared = preparedDocuments[0];
     const locations = new Map(preparedDocuments.map(document => [document.path, document.locations]));
+    const reusable = new Set<PlacedPlayDocument>();
+    const reusablePaths = new Set<string>();
+    for (const document of preparedDocuments) {
+        // Wrapped fragments are remapped in place; use the same path mapping as the walk.
+        if (locations.get(document.path) === document.locations && document.locations.every((location, index) => location.line === index + 1 && location.column === 0)) {
+            reusable.add(document);
+            reusablePaths.add(document.path);
+        }
+    }
+    const reuse: PlacedDocumentReuse = {
+        captured: (...args) => documentCache.captured(...args),
+        parsed: (document, fingerprint, languages, parse) => reusable.has(document) ? documentCache.parsed(document, fingerprint, languages, parse) : parse(),
+    };
     // Put the buffer after its supplied context so duplicate real declarations are reported at
     // the current source, not silently dropped from its source-local diagnostic view.
     // Editor context can omit imported declarations. Defer only those missing types; imports whose
     // targets are present in the merged inventory still receive declaration-dependent validation.
-    const parsed = parsePlacedDocuments([...preparedDocuments.slice(1), prepared], undefined, true);
+    const parsed = parsePlacedDocuments([...preparedDocuments.slice(1), prepared], undefined, true, reuse);
     const commands = new Map<number, CommandSyntax>();
     const specifications = new Map<number, SpecificationSyntax>();
     const calendarReads = new Map<number, string | null>();
     const visited = new WeakSet<object>();
+    const remap = (node: Record<string, unknown>, path: string, line: number, column: number): void => {
+        const original = locations.get(path)?.[line - 1];
+        if (!original) return;
+        const mappedColumn = Math.max(1, column - original.column);
+        if (line === original.line && column === mappedColumn) return;
+        // Don't leave a remapped location in a parse available to later analyses.
+        if (reusablePaths.delete(path)) documentCache.forget(path);
+        if (line !== original.line) node.line = original.line;
+        if (column !== mappedColumn) node.column = mappedColumn;
+    };
     const walk = (value: unknown): void => {
         if (value === null || typeof value !== 'object' || visited.has(value)) return;
         visited.add(value);
@@ -99,8 +123,7 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
         // Source locations also occur as standalone members (usesLocation, targetLocation).
         // Mutate each original identity once: shared locations must not be shifted twice.
         if (typeof node.path === 'string' && typeof node.line === 'number' && typeof node.column === 'number') {
-            const original = locations.get(node.path)?.[node.line - 1];
-            if (original) { node.line = original.line; node.column = Math.max(1, node.column - original.column); }
+            remap(node, node.path, node.line, node.column);
             return;
         }
         for (const child of Object.values(node)) walk(child);

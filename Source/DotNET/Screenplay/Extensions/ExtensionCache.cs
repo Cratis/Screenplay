@@ -53,6 +53,7 @@ public class ExtensionCache(string root)
     /// </summary>
     /// <param name="digest">The package digest.</param>
     /// <param name="contract">The bytes of <c>contract.play</c>.</param>
+    /// <exception cref="ArgumentException"></exception>
     public void Store(string digest, byte[] contract)
     {
         if (!ExtensionHashes.IsWellFormed(digest)) throw new ArgumentException($"'{digest}' is not a sha256 digest.", nameof(digest));

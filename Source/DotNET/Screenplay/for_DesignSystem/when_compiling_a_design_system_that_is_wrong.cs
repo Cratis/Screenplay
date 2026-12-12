@@ -6,7 +6,7 @@ using Cratis.Screenplay.for_DesignSystem.given;
 
 namespace Cratis.Screenplay.for_DesignSystem;
 
-public class when_compiling_a_design_system_that_is_wrong : given.a_compiler
+public class when_compiling_a_design_system_that_is_wrong : a_compiler
 {
     const string Document = a_design_system_document.Source;
 

@@ -3,7 +3,7 @@
 
 namespace Cratis.Screenplay.Semantics.Execution.for_SemanticEvaluator.when_extending_a_world;
 
-public class with_an_accepted_suffix : for_SemanticEvaluator.when_committing_protected_reads.given.a_protected_command
+public class with_an_accepted_suffix : when_committing_protected_reads.given.a_protected_command
 {
     SemanticFact[] History() =>
     [

@@ -12,6 +12,12 @@ namespace Cratis.Screenplay.Semantics.Execution;
 /// <param name="world">The world the command runs against.</param>
 /// <param name="command">The planned command.</param>
 /// <param name="request">The execution request.</param>
+/// <param name="ruleBodies"></param>
+/// <param name="reducers"></param>
+/// <param name="policies"></param>
+/// <param name="handlers"></param>
+/// <param name="commitRun"></param>
+/// <param name="cancellationToken"></param>
 internal sealed partial class SemanticCommandExecution(
     SemanticExecutionPlan plan,
     SemanticWorld world,

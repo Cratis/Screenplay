@@ -41,6 +41,7 @@ internal static partial class ValidationRuleParser
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to report diagnostics to.</param>
     /// <param name="line">The <see cref="SourceLine"/> holding the rule.</param>
+    /// <param name="owner"></param>
     /// <returns>The parsed <see cref="ValidationRuleSyntax"/>, or <c>null</c> when the rule is malformed.</returns>
     public static ValidationRuleSyntax? Parse(ParserContext context, SourceLine line, ValidationOwnerKind owner)
     {
@@ -256,6 +257,7 @@ internal static partial class ValidationRuleParser
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to report diagnostics to.</param>
     /// <param name="ruleLine">The consumed <see cref="SourceLine"/> holding the rule.</param>
+    /// <param name="commandOwner"></param>
     /// <returns>The <see cref="FileReferenceSyntax"/> or <see cref="CodeBlockSyntax"/> found, or both <c>null</c> when the rule stays a bare name.</returns>
     static (FileReferenceSyntax? File, CodeBlockSyntax? Code, ImplementationSyntax? Implementation) ParseImplementation(ParserContext context, SourceLine ruleLine, bool commandOwner)
     {

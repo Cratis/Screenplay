@@ -36,7 +36,7 @@ public class when_advancing_a_persisted_event_revision : Specification
     }
 
     [Fact] void should_refuse_implicit_advancement() => _withoutAdvancement.Success.ShouldBeFalse();
-    [Fact] void should_report_the_generation_diagnostic() => _withoutAdvancement.Diagnostics.Any(value => value.Code == Cratis.Screenplay.Diagnostics.DiagnosticCodes.UnsupportedEventGenerationSemantics).ShouldBeTrue();
+    [Fact] void should_report_the_generation_diagnostic() => _withoutAdvancement.Diagnostics.Any(value => value.Code == Diagnostics.DiagnosticCodes.UnsupportedEventGenerationSemantics).ShouldBeTrue();
     [Fact] void should_carry_the_generation_one_property_identity() => _withAdvancement.Workspace!.IdentityCatalog.Semantics.Single(value => value.Address.Kind == SemanticKind.Property && value.Address.Parts[^3].Key == "1").Id.ShouldEqual(_firstProperty);
     [Fact] void should_keep_the_persisted_identity() => _withAdvancement.Workspace!.IdentityCatalog.EventContracts.Single().Id.ShouldEqual(_original);
     [Fact] void should_record_the_declared_revision() => _withAdvancement.Workspace!.IdentityCatalog.EventContracts.Single().Revision.Value.ShouldEqual(2u);

@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 
 namespace Cratis.Screenplay.Semantics.Execution.for_SemanticEvaluator.when_evaluating_clock_operands.given;
 
-public class a_clock_command : Semantics.for_SemanticModelBinder.when_binding_clock_operands.given.a_clock_binder
+public class a_clock_command : for_SemanticModelBinder.when_binding_clock_operands.given.a_clock_binder
 {
     protected SemanticExecutionPlan Plan = null!;
     protected SemanticCommand CommandModel = null!;

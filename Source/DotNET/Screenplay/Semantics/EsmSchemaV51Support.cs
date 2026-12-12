@@ -35,6 +35,7 @@ public static class EsmSchemaV51Support
     /// </summary>
     /// <param name="languageVersion">The language version.</param>
     /// <param name="semanticVersion">The semantic version.</param>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static void EnsureSupported(LanguageVersion languageVersion, SemanticVersion semanticVersion)
     {
         if (!Supports(languageVersion, semanticVersion)) throw new InvalidSemanticContract($"The ESM schema-v51 contract does not declare language version '{languageVersion}' and semantic version '{semanticVersion}'.");

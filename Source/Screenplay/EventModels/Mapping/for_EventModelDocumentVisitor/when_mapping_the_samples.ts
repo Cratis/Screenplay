@@ -65,6 +65,55 @@ describe('when mapping the samples', () => {
         }
     });
 
+    // Every description and documentation the author wrote on a construct the board has a field for reaches the document,
+    // matched by name within its slice. The counts keep the walk from passing without matching anything.
+    it('should carry every authored prose on supported constructs into the document', () => {
+        type Prose = { description?: string; documentation?: string };
+        const proseOf = (node: { description?: string | null; documentation?: string | null } | undefined) =>
+            ({ description: node?.description?.trim() ? node.description : undefined, documentation: node?.documentation?.trim() ? node.documentation : undefined });
+        const found: { path: string[]; kind: string; name: string; description?: string; documentation?: string }[] = [];
+        const expected: typeof found = [];
+        const record = (path: string[], kind: string, name: string, authored: Prose, mapped: Prose) => {
+            expected.push({ path, kind, name, ...authored });
+            found.push({ path, kind, name, ...mapped });
+        };
+        const checkFeatures = (features: readonly FeatureSyntax[], mapped: FeatureDocument[], path: string[]): void => {
+            for (const feature of features) {
+                const document = mapped.find(candidate => candidate.name === feature.name)!;
+                const at = [...path, feature.name];
+                for (const slice of feature.slices) {
+                    const target = document.slices.find(candidate => candidate.name === slice.name)!;
+                    const where = [...at, slice.name];
+                    // The slice description is joined with reducer lines, so only its start is the authored text.
+                    if (slice.description?.trim()) record(where, 'slice description', slice.name, { description: slice.description }, { description: target.description.startsWith(slice.description) ? slice.description : target.description });
+                    record(where, 'slice documentation', slice.name, { documentation: proseOf(slice).documentation }, { documentation: target.documentation });
+                    for (const command of slice.commands.filter(candidate => candidate.name === target.command?.name)) record(where, 'command', command.name, proseOf(command), proseOf(target.command));
+                    for (const event of slice.events) {
+                        const item = target.events.find(candidate => candidate.name === event.name);
+                        if (item !== undefined) record(where, 'event', event.name, proseOf(event), proseOf(item));
+                    }
+                    for (const readModel of slice.readModels.filter(candidate => candidate.name === target.readModel?.name)) record(where, 'read model', readModel.name, proseOf(readModel), proseOf(target.readModel));
+                    for (const query of slice.queries) record(where, 'query', query.name, { description: proseOf(query).description }, { description: target.queries.find(candidate => candidate.name === query.name)?.description });
+                    // The board retitles a specification (humanized, with off-card details, one per table case), so each
+                    // authored description is looked for among the mapped ones of its slice.
+                    for (const specification of slice.specifications.filter(candidate => candidate.description?.trim())) {
+                        const mapped = target.specifications.find(candidate => candidate.description === specification.description);
+                        record(where, 'specification', specification.name, { description: specification.description! }, { description: mapped?.description });
+                    }
+                }
+                checkFeatures(feature.features, document.subFeatures, at);
+            }
+        };
+        for (const [sample, application] of applications) {
+            const modules = documents.get(sample)!.collections.flatMap(collection => collection.modules);
+            for (const module of application.modules) {
+                checkFeatures(module.features, modules.find(candidate => candidate.name === module.name)!.features, [sample, module.name]);
+            }
+        }
+        found.should.deep.equal(expected);
+        for (const kind of ['command', 'event', 'read model', 'specification']) found.filter(entry => entry.kind === kind).length.should.be.greaterThan(0);
+    });
+
     // A screen is drawn in the row of every persona allowed to use it; the samples gate every screen so that
     // one is, and none falls to the generic user.
     it('should draw every screen for a persona', () =>

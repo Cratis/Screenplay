@@ -63,6 +63,7 @@ internal static class SemanticCaptureExpression
     /// <param name="expression">The parsed expression.</param>
     /// <param name="field">Looks up a scalar, a missing field, or an explicitly unsupported source.</param>
     /// <returns>The boolean outcome or the first reached unsupported lookup.</returns>
+    /// <exception cref="InvalidSemanticContract"></exception>
     public static Evaluation Evaluate(Node expression, Func<string, Lookup> field)
     {
         switch (expression)

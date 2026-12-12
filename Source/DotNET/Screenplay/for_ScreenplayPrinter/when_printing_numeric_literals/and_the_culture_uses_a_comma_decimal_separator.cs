@@ -9,7 +9,7 @@ namespace Cratis.Screenplay.for_ScreenplayPrinter.when_printing_numeric_literals
 
 public class and_the_culture_uses_a_comma_decimal_separator : given.a_printer
 {
-    given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
     string _separator;
 
     void Because()

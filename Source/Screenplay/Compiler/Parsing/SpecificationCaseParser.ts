@@ -93,10 +93,21 @@ export function parseCase(context: ParserContext, line: SourceLine): Specificati
 }
 
 export function caseReferences(value: unknown): CaseValueExpressionSyntax[] {
-    if (Array.isArray(value)) return value.flatMap(caseReferences);
-    if (value === null || typeof value !== 'object') return [];
-    if ('kind' in value && value.kind === 'CaseValueExpressionSyntax') return [value as CaseValueExpressionSyntax];
-    return Object.values(value).flatMap(caseReferences);
+    return collectCaseReferences(value, []);
+}
+
+function collectCaseReferences(value: unknown, found: CaseValueExpressionSyntax[]): CaseValueExpressionSyntax[] {
+    if (value === null || typeof value !== 'object') return found;
+    if (Array.isArray(value)) {
+        for (const item of value) collectCaseReferences(item, found);
+        return found;
+    }
+    if ('kind' in value && value.kind === 'CaseValueExpressionSyntax') {
+        found.push(value as CaseValueExpressionSyntax);
+        return found;
+    }
+    for (const child of Object.values(value)) collectCaseReferences(child, found);
+    return found;
 }
 
 export function validateTable(specification: SpecificationSyntax, context: ParserContext): void {

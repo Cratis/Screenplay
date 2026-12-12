@@ -4,6 +4,7 @@
 #if DEBUG
 using System.Globalization;
 using Cratis.Screenplay.Semantics.for_SemanticModelBinder;
+using Cratis.Screenplay.Semantics.for_SemanticTypedContextCatalog;
 
 namespace Cratis.Screenplay.Semantics.Serialization.given;
 
@@ -17,7 +18,7 @@ namespace Cratis.Screenplay.Semantics.Serialization.given;
 public static class golden_vector_regeneration
 {
     /// <summary>
-    /// The environment variable requesting the current golden with <c>1</c> or its version number.
+    /// The environment variable requesting the current golden with <c>1</c> or its version number, or just the <c>state-entry-body-context-v5</c> sidecar.
     /// </summary>
     public const string Variable = "SCREENPLAY_REGENERATE_GOLDEN";
 
@@ -27,7 +28,7 @@ public static class golden_vector_regeneration
     public static bool IsRequested => Environment.GetEnvironmentVariable(Variable) is not (null or "" or "0");
 
     /// <summary>
-    /// Rewrites only the current full ESM golden (and, with <c>1</c>, the non-ESM sidecars).
+    /// Rewrites the current full ESM golden (and, with <c>1</c>, the non-ESM sidecars), or just the named state-entry sidecar.
     /// </summary>
     /// <exception cref="GoldenVectorsRegenerated">The request is refused or regeneration completed.</exception>
     public static void RegenerateWhenRequested()
@@ -49,6 +50,17 @@ public static class golden_vector_regeneration
 
     internal static void Regenerate(string request, string directory)
     {
+        if (request == "state-entry-body-context-v5")
+        {
+            if (!Directory.Exists(directory))
+            {
+                throw new GoldenVectorsRegenerated($"The golden vector directory '{directory}' does not exist, so nothing was regenerated.");
+            }
+
+            var file = Write(directory, "state-entry-body-context-v5.json", when_describing_state_entry_bodies.GoldenBytes());
+            throw new GoldenVectorsRegenerated($"Golden vector regenerated ({file}) in '{directory}'. Review the diff, then rebuild and rerun without {Variable}.");
+        }
+
         var current = frozen_esm_goldens.CurrentVersion;
         if (request != "1" && int.TryParse(request, NumberStyles.None, CultureInfo.InvariantCulture, out var version) && frozen_esm_goldens.Sha256.ContainsKey(version))
         {

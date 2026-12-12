@@ -13,7 +13,8 @@ import type { BoardChangeSets } from './BoardChangeSets';
 // and the command, read model, event and external event cards. Queries, screens (the prototypes in a slice's
 // `actors`), specifications, the automation trigger and the persona lanes of a module collection are not
 // drawn with a marker, so a change in one of them is part of what its nearest marked owner is: the slice, or
-// for a persona lane the first module of its collection.
+// for a persona lane the first module of its collection. Operations mark the slice the same way. Prose is
+// content: an edit to a `description` or `documentation` changes the element that carries it.
 interface Element {
     readonly id: string;
     readonly fingerprint: string;

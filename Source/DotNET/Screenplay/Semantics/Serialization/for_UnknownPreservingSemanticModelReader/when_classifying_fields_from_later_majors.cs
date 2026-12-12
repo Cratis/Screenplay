@@ -40,7 +40,7 @@ public class when_classifying_fields_from_later_majors : Specification
     [Fact] void should_preserve_a_later_major_name_as_one_opaque_boundary() => _older.Unknowns.Single().Path.ShouldEqual("/application/eventSources");
     [Fact] void should_not_apply_later_major_routing_security_or_discover_opaque_semantics() => _older.Unknowns.Single().Category.ShouldEqual(UnknownEsmCategory.Unclassified);
     [Fact] void should_attribute_the_opaque_boundary_to_the_known_application() => _older.Unknowns.Single().Owner.ShouldEqual(_older.Model.Application.Id);
-    [Fact] void should_preserve_the_entire_opaque_value() => Encoding.UTF8.GetString(_older.Unknowns.Single().Value.AsSpan()).ShouldEqual("{\"a\":[null],\"z\":{\"id\":\"not-an-identity\",\"policies\":true}}");
+    [Fact] void should_preserve_the_entire_opaque_value() => Encoding.UTF8.GetString(_older.Unknowns.Single().Value.AsSpan()).ShouldEqual(/*lang=json,strict*/ "{\"a\":[null],\"z\":{\"id\":\"not-an-identity\",\"policies\":true}}");
     [Fact] void should_reconstruct_the_full_wire_bytes_unchanged() => _older.CopyBytes().AsSpan().SequenceEqual(_input).ShouldBeTrue();
     [Fact] void should_keep_later_major_fields_out_of_the_known_projection() => _older.Model.Revision.ShouldEqual(SemanticModelSerializer.Deserialize(given.documents.Frozen(1)).Revision);
     [Fact] void should_still_refuse_unknowns_at_the_registered_pair() => _registeredRefusal.ShouldBeOfExactType<InvalidSemanticContract>();

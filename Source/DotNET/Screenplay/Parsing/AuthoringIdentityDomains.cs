@@ -8,6 +8,8 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>
 /// Resolves nominal identity domains using the same scoped declarations as authoring validation.
 /// </summary>
+/// <param name="application"></param>
+/// <param name="declarations"></param>
 internal sealed class AuthoringIdentityDomains(ApplicationSyntax application, ConsistencyDeclarations declarations)
 {
     readonly (Declaration Declaration, AuthoringIdentityDomainKind Kind)[] _types = [.. application.Concepts.Select(concept => (Named(concept.Name), AuthoringIdentityDomainKind.Concept))

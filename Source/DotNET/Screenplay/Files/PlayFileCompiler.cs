@@ -71,7 +71,7 @@ public class PlayFileCompiler(IPlayFiles playFiles, IScreenplayCompiler compiler
     public ApplicationCompilation<ApplicationSyntax> CompileApplication(string path)
     {
         var file = Locate(path);
-        var source = new DiskPlayDocumentSource(playFiles, System.IO.Path.GetDirectoryName(file.Path)!);
+        var source = new DiskPlayDocumentSource(playFiles, Path.GetDirectoryName(file.Path)!);
         source.Add(file);
         return Assemble(source, [file.RelativePath]);
     }
@@ -92,7 +92,7 @@ public class PlayFileCompiler(IPlayFiles playFiles, IScreenplayCompiler compiler
     {
         var entry = MemoryPlayDocuments.NormalizePath(path);
         var folder = new MemoryPlayDocuments(documents, entry);
-        return Assemble(folder.Source, [System.IO.Path.GetFileName(entry)], folder.File);
+        return Assemble(folder.Source, [Path.GetFileName(entry)], folder.File);
     }
 
     /// <inheritdoc/>
@@ -110,8 +110,8 @@ public class PlayFileCompiler(IPlayFiles playFiles, IScreenplayCompiler compiler
 
     static PlayFile Locate(string path)
     {
-        var full = System.IO.Path.GetFullPath(path);
-        return new(full, System.IO.Path.GetFileName(full));
+        var full = Path.GetFullPath(path);
+        return new(full, Path.GetFileName(full));
     }
 
     ApplicationCompilation<ApplicationSyntax> Assemble(DiskPlayDocumentSource source, IEnumerable<string> roots) =>

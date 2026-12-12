@@ -7,7 +7,7 @@ public class when_reading_declared_settings : given.a_gate_file
 {
     ValidationGateReadResult _result;
 
-    void Establish() => File.WriteAllText(GatePath, """
+    void Establish() => File.WriteAllText(GatePath, /*lang=json,strict*/ """
         {
           "$schema": "https://example.test/schema.json",
           "validation": {

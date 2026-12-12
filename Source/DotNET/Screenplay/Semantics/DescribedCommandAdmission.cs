@@ -41,6 +41,8 @@ internal static class DescribedCommandAdmission
     /// Names which admission condition an attached command handler fails. A command with no production keeps the original,
     /// unextended text because the published canonical corpus pins it.
     /// </summary>
+    /// <param name="command"></param>
+    /// <param name="requirement"></param>
     internal static string AttachmentRefusalMessage(CommandSyntax command, SemanticImplementationRequirement? requirement)
     {
         var prefix = $"Command '{command.Name}' handler requires a constrained implementation attachment";

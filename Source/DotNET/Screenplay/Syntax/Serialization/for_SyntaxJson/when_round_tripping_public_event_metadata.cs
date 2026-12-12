@@ -9,8 +9,8 @@ namespace Cratis.Screenplay.Syntax.Serialization.for_SyntaxJson;
 public class when_round_tripping_public_event_metadata
 {
     [Theory]
-    [InlineData("{\"kind\":\"EventSyntax\",\"name\":\"Shipped\"}")]
-    [InlineData("{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"EventSyntax\",\"name\":\"Shipped\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\"}")]
     void should_default_legacy_event_and_import_json_without_changing_serialized_bytes(string json)
     {
         var node = SyntaxJson.Deserialize(JsonSerializer.Deserialize<JsonElement>(json));
@@ -21,8 +21,8 @@ public class when_round_tripping_public_event_metadata
     }
 
     [Theory]
-    [InlineData("{\"kind\":\"EventSyntax\",\"name\":\"Shipped\",\"visibility\":\"Public\",\"origin\":\"../opaque.play\"}")]
-    [InlineData("{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\",\"visibility\":\"Public\",\"origin\":\"../opaque.play\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"EventSyntax\",\"name\":\"Shipped\",\"visibility\":\"Public\",\"origin\":\"../opaque.play\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\",\"visibility\":\"Public\",\"origin\":\"../opaque.play\"}")]
     void should_preserve_metadata_through_typed_json(string json)
     {
         var node = SyntaxJson.Deserialize(JsonSerializer.Deserialize<JsonElement>(json));
@@ -33,10 +33,10 @@ public class when_round_tripping_public_event_metadata
     }
 
     [Theory]
-    [InlineData("{\"kind\":\"EventSyntax\",\"name\":\"Shipped\",\"visibility\":\"Unknown\"}")]
-    [InlineData("{\"kind\":\"EventSyntax\",\"name\":\"Shipped\",\"origin\":\"store\"}")]
-    [InlineData("{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\",\"visibility\":\"Public\"}")]
-    [InlineData("{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\",\"visibility\":\"Public\",\"origin\":\"\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"EventSyntax\",\"name\":\"Shipped\",\"visibility\":\"Unknown\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"EventSyntax\",\"name\":\"Shipped\",\"origin\":\"store\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\",\"visibility\":\"Public\"}")]
+    [InlineData(/*lang=json,strict*/ "{\"kind\":\"ImportSyntax\",\"qualifiedName\":\"Shipping.Shipped\",\"visibility\":\"Public\",\"origin\":\"\"}")]
     void should_reject_unrepresentable_contract_metadata(string json) => Assert.Throws<InvalidSyntaxJson>(() => SyntaxJson.Deserialize(JsonSerializer.Deserialize<JsonElement>(json)));
 
     [Fact]

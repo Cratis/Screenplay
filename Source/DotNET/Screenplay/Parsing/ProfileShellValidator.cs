@@ -114,6 +114,9 @@ internal static partial class ProfileShellValidator
     /// <summary>
     /// The facts <c>TemplateApplicability.ValidateLayout</c>, <c>ValidateScreenTemplate</c> and <c>ValidateDialogTemplate</c> decide by.
     /// </summary>
+    /// <param name="template"></param>
+    /// <param name="scope"></param>
+    /// <param name="asShell"></param>
     internal static List<string> Applicability(TemplateDescriptor template, string scope, bool asShell)
     {
         var problems = new List<string>();

@@ -292,6 +292,8 @@ public sealed record SemanticEventContract(
     public ImmutableArray<SemanticEventRevision> PriorRevisions { get; init; } = [];
 
     /// <summary>Looks up a revision by contract identity and revision number.</summary>
+    /// <param name="contractId"></param>
+    /// <param name="revision"></param>
     public SemanticEventRevision? FindRevision(EventContractId contractId, EventContractRevision revision)
     {
         if (ContractId != contractId)
@@ -309,6 +311,9 @@ public sealed record SemanticEventContract(
 }
 
 /// <summary>A complete historical event schema belonging to one contract.</summary>
+/// <param name="Revision"></param>
+/// <param name="Predecessor"></param>
+/// <param name="Properties"></param>
 public sealed record SemanticEventRevision(
     EventContractRevision Revision,
     EventContractRevision? Predecessor,

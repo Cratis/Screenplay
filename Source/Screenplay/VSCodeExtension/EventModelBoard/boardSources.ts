@@ -8,6 +8,13 @@ import { fileImports } from '@cratis/screenplay-language';
 import { compileEventModelApplication } from '@cratis/screenplay-event-models';
 import { applicationFileName, findApplicationRoot } from './ApplicationRoot';
 import { filesOf, narrowTo, scopeOf } from './boardScope';
+import type { WorkspaceApplication } from '../WorkspaceApplication';
+
+// The applications the editor already holds, so the board draws what diagnostics compiled instead of reading
+// and compiling the application again.
+export interface HeldApplications {
+    applicationAt(root: vscode.Uri): Promise<WorkspaceApplication | undefined>;
+}
 
 // What the board compiles for a document: the application it belongs to, under the name the board shows.
 export interface BoardCompilation {
@@ -26,8 +33,8 @@ export interface BoardCompilation {
 // application.play stands for the whole application, and so does a file with no slice to show, such as one that
 // only declares concepts or types. Text that is open and unsaved is what is compiled, for the document itself
 // and for every other file of the folder. A document of its own that imports files is the root of the
-// application its imports make up.
-export async function compileForBoard(document: vscode.TextDocument): Promise<BoardCompilation> {
+// application its imports make up. A folder application the editor already holds is drawn from that.
+export async function compileForBoard(document: vscode.TextDocument, held?: HeldApplications): Promise<BoardCompilation> {
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri;
     const root = document.uri.scheme === 'file'
         ? await findApplicationRoot(document.uri.fsPath, workspaceFolder?.fsPath, exists)
@@ -49,9 +56,16 @@ export async function compileForBoard(document: vscode.TextDocument): Promise<Bo
         reached.add(rootFile);
         return { name, root: folder, files: [...reached], result };
     }
+    return compileFolderApplication(document, root, held);
+}
+
+// The board for a document of a folder application: the whole application, narrowed to what the document
+// stands for unless it is application.play or stands for nothing narrower.
+async function compileFolderApplication(document: vscode.TextDocument, root: string, held?: HeldApplications): Promise<BoardCompilation> {
     const rootUri = vscode.Uri.file(root);
-    const sources = await sourcesBeneath(rootUri, rootUri);
-    const application = compileEventModelApplication(sources, applicationFileName);
+    const holding = await held?.applicationAt(rootUri);
+    const sources = holding?.sources ?? await sourcesBeneath(rootUri, rootUri);
+    const application = holding?.eventModelCompilation() ?? compileEventModelApplication(sources, applicationFileName);
     const whole = { name: path.basename(root), root: rootUri, files: sources.map(source => source.path), result: application, wholeApplication: application.value };
     const documentPath = path.relative(root, document.uri.fsPath).split(path.sep).join('/');
     if (documentPath === applicationFileName) {

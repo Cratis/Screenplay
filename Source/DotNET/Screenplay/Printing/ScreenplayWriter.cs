@@ -136,9 +136,12 @@ internal sealed class ScreenplayWriter
     internal void Structured(string header, ExpressionSyntax value, Func<ExpressionSyntax, string>? scalar = null) => WriteStructured(header, value, scalar ?? Expression);
 
     /// <summary>Tracks a declaration's first line and the end of its printed children.</summary>
+    /// <param name="node"></param>
     internal NodeScope Anchor(SyntaxNode node) => new(this, node, _line);
 
     /// <summary>Writes one line and associates it with its exact syntax node.</summary>
+    /// <param name="text"></param>
+    /// <param name="node"></param>
     internal void Line(string text, SyntaxNode node)
     {
         var first = _line;
@@ -147,6 +150,9 @@ internal sealed class ScreenplayWriter
     }
 
     /// <summary>Writes a scalar directive and associates its authored position with its owner.</summary>
+    /// <param name="text"></param>
+    /// <param name="owner"></param>
+    /// <param name="key"></param>
     internal void DirectiveLine(string text, SyntaxNode owner, string key)
     {
         if (DirectiveLocationKeys.IsCollectionKey(key))
@@ -240,6 +246,8 @@ internal sealed class ScreenplayWriter
     }
 
     /// <summary>Writes a template's fits-slot directive and records its line for source comments.</summary>
+    /// <param name="text"></param>
+    /// <param name="template"></param>
     internal void FitsSlotLine(string text, ScreenTemplateSyntax template)
     {
         _fitsSlotAnchors[template] = _line;
@@ -285,6 +293,9 @@ internal sealed class ScreenplayWriter
     }
 
     /// <summary>Tracks a syntax owner's printed extent.</summary>
+    /// <param name="writer"></param>
+    /// <param name="node"></param>
+    /// <param name="first"></param>
     internal readonly struct NodeScope(ScreenplayWriter writer, SyntaxNode node, int first) : IDisposable
     {
         /// <inheritdoc/>

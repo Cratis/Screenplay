@@ -71,9 +71,9 @@ public class when_reading_projection_templates : Specification
     [Theory]
     [InlineData("[]")]
     [InlineData("[{}]")]
-    [InlineData("[{\"text\":\"prefix\",\"value\":{\"kind\":\"eventSourceIdentity\"}}]")]
-    [InlineData("[{\"value\":{\"kind\":\"template\",\"parts\":[{\"text\":\"nested\"}]}}]")]
-    [InlineData("[{\"value\":{\"kind\":\"literal\",\"value\":\"literal\"}}]")]
+    [InlineData(/*lang=json,strict*/ "[{\"text\":\"prefix\",\"value\":{\"kind\":\"eventSourceIdentity\"}}]")]
+    [InlineData(/*lang=json,strict*/ "[{\"value\":{\"kind\":\"template\",\"parts\":[{\"text\":\"nested\"}]}}]")]
+    [InlineData(/*lang=json,strict*/ "[{\"value\":{\"kind\":\"literal\",\"value\":\"literal\"}}]")]
     void should_reject_malformed_parts(string parts)
     {
         var root = JsonNode.Parse(canonical_serialization_golden_vectors.EsmV68Bytes)!;

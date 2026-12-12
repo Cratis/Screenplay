@@ -5,7 +5,7 @@ using Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_clock_ope
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_clock_operands;
 
-public class with_clock_operands_in_command_conditions : given.a_clock_binder
+public class with_clock_operands_in_command_conditions : a_clock_binder
 {
     const string Body = "        validate\n          require dueDate >= today - 7 days\n        produces when date of occurred <= date of now + 2 hours\n          Done\n            for id\n";
 

@@ -12,6 +12,9 @@ namespace Cratis.Screenplay.Parsing;
 internal static class IdentifierComplianceValidator
 {
     /// <summary>Validates command identifiers, command/reaction destinations and event source declarations.</summary>
+    /// <param name="application"></param>
+    /// <param name="declarations"></param>
+    /// <param name="context"></param>
     public static void Validate(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
         var personal = application.Concepts.Where(concept => concept.AttributeNames.Contains(ConceptAttributeSyntax.Pii))

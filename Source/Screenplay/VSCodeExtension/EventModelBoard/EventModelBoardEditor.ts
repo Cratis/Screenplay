@@ -4,6 +4,7 @@
 import * as vscode from 'vscode';
 import { BoardToExtensionMessage, BoardViewOptions, ExtensionToBoardMessage } from '../Webview/BoardMessage';
 import { BoardRefresh } from './BoardRefresh';
+import { HeldApplications } from './boardSources';
 import { boardHtml, createNonce } from './boardHtml';
 import { ViewOptionsStore } from './ViewOptionsStore';
 
@@ -16,11 +17,11 @@ export const eventModelBoardViewType = 'screenplay.eventModelBoard';
 export class EventModelBoardEditor implements vscode.CustomTextEditorProvider {
     readonly #boards = new Set<vscode.Webview>();
 
-    constructor(private readonly extensionUri: vscode.Uri, private readonly viewOptions: ViewOptionsStore) {}
+    constructor(private readonly extensionUri: vscode.Uri, private readonly viewOptions: ViewOptionsStore, private readonly held?: HeldApplications) {}
 
-    static register(context: vscode.ExtensionContext): void {
+    static register(context: vscode.ExtensionContext, held?: HeldApplications): void {
         const provider = new EventModelBoardEditor(context.extensionUri,
-            new ViewOptionsStore(context.globalState, () => vscode.workspace.getConfiguration('screenplay.eventModelBoard')));
+            new ViewOptionsStore(context.globalState, () => vscode.workspace.getConfiguration('screenplay.eventModelBoard')), held);
         context.subscriptions.push(vscode.window.registerCustomEditorProvider(
             eventModelBoardViewType, provider, { webviewOptions: { retainContextWhenHidden: true } }));
         context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
@@ -40,7 +41,7 @@ export class EventModelBoardEditor implements vscode.CustomTextEditorProvider {
             nonce: createNonce(),
         });
 
-        const board = new BoardRefresh(document, panel.webview);
+        const board = new BoardRefresh(document, panel.webview, this.held);
         this.#boards.add(panel.webview);
         const received = panel.webview.onDidReceiveMessage((message: BoardToExtensionMessage) => {
             if (message.type === 'ready') {

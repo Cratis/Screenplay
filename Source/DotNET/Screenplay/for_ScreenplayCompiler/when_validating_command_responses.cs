@@ -69,10 +69,10 @@ public class when_validating_command_responses : given.a_compiler
     [InlineData("String", "null", false)]
     [InlineData("Status", "\"accepted\"", true)]
     [InlineData("Status", "\"other\"", false)]
-    [InlineData("Payload", "{\"names\": [\"one\", \"two\"], \"note\": null}", true)]
-    [InlineData("Payload", "{\"names\": [false]}", false)]
-    [InlineData("Payload", "{\"names\": \"one\"}", false)]
-    [InlineData("Payload", "{\"unknown\": true}", false)]
+    [InlineData("Payload", /*lang=json,strict*/ "{\"names\": [\"one\", \"two\"], \"note\": null}", true)]
+    [InlineData("Payload", /*lang=json,strict*/ "{\"names\": [false]}", false)]
+    [InlineData("Payload", /*lang=json,strict*/ "{\"names\": \"one\"}", false)]
+    [InlineData("Payload", /*lang=json,strict*/ "{\"unknown\": true}", false)]
     [InlineData("Payload", "\"not an object\"", false)]
     void should_check_concrete_return_values_against_known_types(string type, string value, bool valid) =>
         _compiler.Compile(Prefix + $"      command C\n        result {type}\n        returns result\n      specification Accepts\n        when C\n        then returns {value}")

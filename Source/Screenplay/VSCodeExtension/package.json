@@ -328,7 +328,7 @@
         "@cratis/arc": "22.50.1",
         "@cratis/arc.react": "22.50.1",
         "@cratis/components": "4.63.0",
-        "@cratis/event-models": "0.394.9",
+        "@cratis/event-models": "0.394.11",
         "@cratis/fundamentals": "7.34.4",
         "@cratis/scene": "0.322.3",
         "@types/chai": "^5.2.3",

@@ -52,7 +52,7 @@ internal static partial class AuthorizeParser
                 line.Location));
         }
 
-        var requirement = LogicalConditionParser.Parse<PolicyRequirementSyntax>(
+        var requirement = LogicalConditionParser.Parse(
             context,
             tokens,
             line.Location,

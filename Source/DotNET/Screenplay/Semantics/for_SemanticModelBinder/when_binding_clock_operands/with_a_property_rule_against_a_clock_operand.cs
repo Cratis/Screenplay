@@ -7,7 +7,7 @@ using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder.when_binding_clock_operands;
 
-public class with_a_property_rule_against_a_clock_operand : given.a_clock_binder
+public class with_a_property_rule_against_a_clock_operand : a_clock_binder
 {
     [Theory]
     [InlineData("now", SemanticClockKind.Now)]

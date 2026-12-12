@@ -5,7 +5,7 @@ using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.for_ScreenplayPrinter.when_printing_a_combined_policy_condition;
 
-public class and_the_group_is_the_left_operand : for_ScreenplayPrinter.given.a_printer
+public class and_the_group_is_the_left_operand : given.a_printer
 {
     const string Source =
         """
@@ -15,7 +15,7 @@ public class and_the_group_is_the_left_operand : for_ScreenplayPrinter.given.a_p
 
     const string Shape = "((role:InvoiceManager Or role:Accountant) And authenticated)";
 
-    for_ScreenplayPrinter.given.a_printer.RoundTripResult _roundtrip;
+    RoundTripResult _roundtrip;
 
     void Because() => _roundtrip = RoundTrip(Source);
 

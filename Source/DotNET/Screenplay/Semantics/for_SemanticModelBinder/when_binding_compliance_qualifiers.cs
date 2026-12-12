@@ -11,11 +11,11 @@ namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder;
 public class when_binding_compliance_qualifiers : given.a_semantic_binder
 {
     [Theory]
-    [InlineData("pii", "pii special health\n  pii criminal", "{\"personal\":{\"special\":\"health\",\"criminal\":true}}")]
-    [InlineData("personal", "personal criminal", "{\"personal\":{\"criminal\":true}}")]
-    [InlineData("secret", "secret scope namespace", "{\"secret\":{\"scope\":\"namespace\"}}")]
-    [InlineData("pii secret", "pii reason \"A note\"", "{\"personal\":{},\"secret\":{}}")]
-    [InlineData("pii secret", "secret scope global", "{\"personal\":{},\"secret\":{}}")]
+    [InlineData("pii", "pii special health\n  pii criminal", /*lang=json,strict*/ "{\"personal\":{\"special\":\"health\",\"criminal\":true}}")]
+    [InlineData("personal", "personal criminal", /*lang=json,strict*/ "{\"personal\":{\"criminal\":true}}")]
+    [InlineData("secret", "secret scope namespace", /*lang=json,strict*/ "{\"secret\":{\"scope\":\"namespace\"}}")]
+    [InlineData("pii secret", "pii reason \"A note\"", /*lang=json,strict*/ "{\"personal\":{},\"secret\":{}}")]
+    [InlineData("pii secret", "secret scope global", /*lang=json,strict*/ "{\"personal\":{},\"secret\":{}}")]
     void should_admit_markers_as_v13_without_reasons_or_personal_secret_scope(string markers, string settings, string compliance)
     {
         var result = Bind($"concept Protected : String {markers}\n  {settings}");
