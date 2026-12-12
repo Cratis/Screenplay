@@ -3,6 +3,8 @@
 
 namespace Cratis.Screenplay.Extensions.for_ExtensionAutoRestore;
 
+// The extension cache folder is process-wide state (an environment variable and the default cache), so these specs run one at a time.
+[Collection("extension-cache")]
 public class when_an_editor_opens_a_model_with_an_unrestored_extension : Specification
 {
     string _root;

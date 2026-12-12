@@ -3,6 +3,8 @@
 
 namespace Cratis.Screenplay.Tool.for_RestoreCommand;
 
+// The extension cache folder is process-wide state (an environment variable and the default cache), so these specs run one at a time.
+[Collection("extension-cache")]
 public class when_restoring_from_the_lock_a_reference_it_does_not_pin : for_ModelCheck.given.a_model
 {
     int _exitCode;

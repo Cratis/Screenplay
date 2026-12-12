@@ -6,6 +6,8 @@ using Cratis.Screenplay.Extensions;
 namespace Cratis.Screenplay.Tool.for_RestoreCommand;
 
 [PerFactSpecificationLifecycle]
+// The extension cache folder is process-wide state (an environment variable and the default cache), so these specs run one at a time.
+[Collection("extension-cache")]
 public class when_restoring_a_model_that_does_not_parse : for_ModelCheck.given.a_model
 {
     string _source;
