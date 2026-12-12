@@ -28,5 +28,5 @@ public class when_printing_ability_invocations : Specification
     [Fact] void should_keep_the_compute_node() => _printed.ShouldContain("compute Risk");
     [Fact] void should_keep_the_approval_ability() => _printed.ShouldContain("approval Review by Anyone via Carrier.Ask expires after 2 days");
     [Fact] void should_keep_the_entering_invocation() => _printed.ShouldContain("entering invokes Chat.Post");
-    [Fact] void should_keep_the_entering_body() => _printed.ShouldContain("return Empty;");
+    [Fact] void should_keep_the_entering_body() => _printed.ShouldContain("return;");
 }

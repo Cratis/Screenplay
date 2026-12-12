@@ -454,6 +454,7 @@ slice first. Work that should happen after the command commits belongs in a reac
 - A state machine **`entering`** line may carry a body instead of `invokes` or `starts`. It reuses the
   reaction-effect contract (decision 0121, version pair 1,1) over the followed read model: it returns events or
   commands, never both, and does no I/O. I/O goes through `entering invokes`.
+  *Deferred by decision 0191:* the entering body currently has no result; returning events or commands is deferred.
 
 Ability `implementation` bodies (section 2) are the effectful counterpart. Together they keep principle 2 true:
 anything with an external effect is an invocation.

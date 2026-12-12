@@ -177,3 +177,4 @@
 | [0187](0187-query-calendars.md) | Query calendars (ESM v72) | accepted | none | 2026-12-11 | Cratis/Screenplay#1235 |
 | [0188](0188-host-independent-iana-zone-registry.md) | A host-independent IANA time zone registry | accepted | none | 2026-12-11 | Cratis/Screenplay#1127 |
 | [0189](0189-interval-overlap-constraints.md) | Interval overlap constraints (ESM v73) | accepted | none | 2026-12-11 | Cratis/Screenplay#1226 |
+| [0191](0191-state-entry-body-role.md) | State-entry body role: typed context, result, effects and determinism | proposed | none | 2026-12-12 | Cratis/Screenplay#139 |
