@@ -183,6 +183,8 @@ export const state = {
     renamedFiles: new Emitter(),
     changedWorkspaceFolders: new Emitter(),
     changedConfiguration: new Emitter(),
+    visibleTextEditors: [] as { document: unknown }[],
+    changedVisibleTextEditors: new Emitter(),
 };
 
 export interface DocumentLinkProviderStub {
@@ -204,6 +206,8 @@ export function reset(): void {
     state.renamedFiles = new Emitter();
     state.changedWorkspaceFolders = new Emitter();
     state.changedConfiguration = new Emitter();
+    state.visibleTextEditors = [];
+    state.changedVisibleTextEditors = new Emitter();
 }
 
 export const workspace = {
@@ -280,6 +284,11 @@ export const workspace = {
     onDidRenameFiles: (listener: Listener) => state.renamedFiles.event(listener),
     onDidChangeWorkspaceFolders: (listener: Listener) => state.changedWorkspaceFolders.event(listener),
     onDidChangeConfiguration: (listener: Listener) => state.changedConfiguration.event(listener),
+};
+
+export const window = {
+    get visibleTextEditors() { return state.visibleTextEditors; },
+    onDidChangeVisibleTextEditors: (listener: Listener) => state.changedVisibleTextEditors.event(listener),
 };
 
 export const languages = {
