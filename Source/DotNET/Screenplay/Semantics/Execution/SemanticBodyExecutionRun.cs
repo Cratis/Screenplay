@@ -60,6 +60,9 @@ sealed class SemanticBodyExecutionRun : IDisposable, IAsyncDisposable
         public ValueTask<SemanticPerformerBodyResult> PerformAsync(SemanticImplementationBody body, SemanticPerformerContext context, CancellationToken cancellationToken) =>
             new(SemanticPerformerBodyResult.Unsupported(diagnostic));
 
+        public ValueTask<SemanticComputeBodyResult> ComputeAsync(SemanticImplementationBody body, SemanticComputeContext context, CancellationToken cancellationToken) =>
+            new(SemanticComputeBodyResult.Unsupported(diagnostic));
+
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

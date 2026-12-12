@@ -89,6 +89,17 @@ public interface ISemanticBodyExecutionProvider : IAsyncDisposable
     /// <remarks>Exceptions and cancellation map to Unsupported. Existing providers remain unsupported by default.</remarks>
     ValueTask<SemanticReducerBodyResult> ReduceAsync(SemanticImplementationBody body, SemanticReducerContext context, CancellationToken cancellationToken) =>
         new(SemanticReducerBodyResult.Unsupported(SemanticBodyExecutionDefaults.NotImplemented("Reducer transition", body)));
+
+    /// <summary>
+    /// Executes a workflow <c>compute</c> body at context and result version 1 (decision 0159, section 6).
+    /// </summary>
+    /// <param name="body">The resolved, content-verified compute body.</param>
+    /// <param name="context">The subject, trigger values and earlier node results; no read access.</param>
+    /// <param name="cancellationToken">Run cancellation; hosts must also enforce time limits.</param>
+    /// <returns>The chosen outlet and returned values, or an unsupported result.</returns>
+    /// <remarks>The body is pure: the host refuses I/O and may replay it. Faults and timeouts are Unsupported. Existing providers default to Unsupported.</remarks>
+    ValueTask<SemanticComputeBodyResult> ComputeAsync(SemanticImplementationBody body, SemanticComputeContext context, CancellationToken cancellationToken) =>
+        new(SemanticComputeBodyResult.Unsupported(SemanticBodyExecutionDefaults.NotImplemented("Workflow compute", body)));
 }
 
 /// <summary>Represents resolved source for one implementation requirement.</summary>

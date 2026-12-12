@@ -50,7 +50,8 @@ internal static partial class McpSpecificationExecution
         var selected = declarations.Where(assignment =>
             (specification is null || assignment.Address == specification || assignment.Id.ToString() == specification || TableAddress(compilation, assignment.Id, assignment.Address) == specification) &&
             (scope is null || assignment.Address == scope || assignment.Address.StartsWith($"{scope}.", StringComparison.Ordinal) || TableAddress(compilation, assignment.Id, assignment.Address) == scope)).ToArray();
-        var allLifecycle = SemanticLifecycleRunner.RunAll(compilation.Model).Concat(SemanticGraphRunner.RunAll(compilation.Model).Select(result => new SemanticLifecycleSpecificationResult(result.Owner, result.Name, result.Failures))).ToArray();
+        using var bodyRun = new SemanticBodyExecutionRun(execution.Factory, compilation.Model.Application, execution.Factory is null ? [] : McpRuleBodies.Resolve(workspace), execution.CancellationToken);
+        var allLifecycle = SemanticLifecycleRunner.RunAll(compilation.Model, bodyRun.Evaluator, execution.CancellationToken).Concat(SemanticGraphRunner.RunAll(compilation.Model).Select(result => new SemanticLifecycleSpecificationResult(result.Owner, result.Name, result.Failures))).ToArray();
         var lifecycle = allLifecycle
             .Where(result => documents is null && (specification is null || $"{result.Owner}.{result.Name}" == specification) && (scope is null || result.Owner == scope || $"{result.Owner}.{result.Name}".StartsWith($"{scope}.", StringComparison.Ordinal)))
             .ToArray();
@@ -60,7 +61,6 @@ internal static partial class McpSpecificationExecution
         }
 
         var admitted = SemanticExecutionPlan.CompileForSpecifications(compilation.Model);
-        using var bodyRun = new SemanticBodyExecutionRun(execution.Factory, compilation.Model.Application, execution.Factory is null ? [] : McpRuleBodies.Resolve(workspace), execution.CancellationToken);
         var context = new McpSpecificationRun(compilation, admitted, new SemanticSpecificationRunner(bodyRun.Evaluator).WithCancellation(execution.CancellationToken), verbose);
         var results = selected.Select(assignment => Evaluate(context, assignment))
             .Concat(lifecycle.Select(result => new McpSpecificationResult($"{result.Owner}.{result.Name}", string.Empty, result.Passed ? "passed" : "failed", result.Passed ? "accepted" : "rejected")

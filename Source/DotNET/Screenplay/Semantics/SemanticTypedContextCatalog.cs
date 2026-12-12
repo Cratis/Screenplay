@@ -147,6 +147,9 @@ internal static class SemanticTypedContextCatalog
                 case SemanticImplementationRole.StateEntryBody:
                     matches.AddRange(StateEntryDescriptors(application, requirement, events, readModels));
                     break;
+                case SemanticImplementationRole.WorkflowCompute:
+                    matches.AddRange(WorkflowComputeDescriptors(application, requirement, events, readModels));
+                    break;
                 case SemanticImplementationRole.PolicyPredicate:
                     // Policy references in the ESM are name-only; use-site joins necessarily use the declared name.
                     var policyNames = application.Policies.Where(value => value.Condition is SemanticOpaquePolicyCondition opaque && opaque.RequirementId == requirement.RequirementId)
@@ -245,6 +248,64 @@ internal static class SemanticTypedContextCatalog
         }
     }
 
+    static IEnumerable<SemanticTypedContextDescriptor> WorkflowComputeDescriptors(
+        SemanticApplication application,
+        SemanticImplementationRequirement requirement,
+        SemanticEventContract[] events,
+        SemanticReadModel[] readModels)
+    {
+        if (requirement.ContextVersion != 1 || requirement.ResultVersion != 1 || requirement.RequiredCapability != "pure")
+        {
+            throw new InvalidSemanticContract("WorkflowCompute requires context/result version 1 and pure capability.");
+        }
+
+        return WorkflowComputeDescriptorsFor(application, requirement, events, readModels);
+    }
+
+    static IEnumerable<SemanticTypedContextDescriptor> WorkflowComputeDescriptorsFor(
+        SemanticApplication application,
+        SemanticImplementationRequirement requirement,
+        SemanticEventContract[] events,
+        SemanticReadModel[] readModels)
+    {
+        foreach (var workflow in application.Workflows)
+        {
+            foreach (var node in workflow.Nodes.Where(value => value.Kind == SemanticWorkflowNodeKind.Compute && value.RequirementId == requirement.RequirementId))
+            {
+                var row = readModels.Single(value => value.Id == workflow.Subject);
+                var outlets = workflow.Edges.Where(edge => edge.From == node.Name).Select(edge => edge.Outlet).Distinct(StringComparer.Ordinal).ToImmutableArray();
+                var result = new SemanticComputeResultDescriptor(1, outlets, [.. node.Returns.Select(field => new SemanticComputeReturn(field.Name, Model(field.Type)))]);
+                var earlier = workflow.Nodes.Where(value => value.Name != node.Name).SelectMany(value => value.Returns.Select(field =>
+                    new SemanticTypedContextMember(Pascal(value.Name) + Pascal(field.Name), Model(field.Type), true, false, new(SemanticContextSourceKinds.NodeResult, null, $"{value.Name}/{field.Name}")))).ToArray();
+                var triggers = workflow.Nodes.Where(value => value.Kind == SemanticWorkflowNodeKind.Trigger && value.TriggerKind == SemanticWorkflowTriggerKind.Event)
+                    .Select(value => value.Event).Distinct().ToArray();
+                foreach (var id in triggers.Length == 0 ? [default] : triggers)
+                {
+                    var fact = id == default ? null : events.Single(value => value.Id == id);
+                    var members = new List<SemanticTypedContextMember>
+                    {
+                        StateEntryName("Workflow", SemanticContextSourceKinds.Workflow, workflow.Name),
+                        StateEntryName("Node", SemanticContextSourceKinds.WorkflowNode, node.Name),
+                        Shaped("Subject", row.Id, SemanticContextSourceKinds.ReadModel, row.Properties, true),
+                        new("Key", Runtime(SemanticContextRuntimeTokens.Text), true, false, new(SemanticContextSourceKinds.ContextContract, null, "Key"))
+                    };
+                    if (fact is not null)
+                    {
+                        members.Add(Shaped("Trigger", fact.Id, SemanticContextSourceKinds.TriggerFact, fact.Properties) with
+                        {
+                            Source = new(SemanticContextSourceKinds.TriggerFact, fact.Id, "Trigger") { EventRevision = fact.Revision }
+                        });
+                    }
+
+                    members.AddRange(earlier);
+                    members.Add(Fixed("Tenant", SemanticContextRuntimeTokens.TenantId));
+                    members.Add(Fixed("Occurred", SemanticContextRuntimeTokens.DateTime));
+                    yield return Descriptor(requirement, fact?.Id, [.. members]) with { Compute = result };
+                }
+            }
+        }
+    }
+
     static SemanticTypedContextMember StateEntryName(string name, string source, string value) =>
         new(name, Runtime(SemanticContextRuntimeTokens.Text), false, false, new(source, null, string.Empty) { ConstantValue = value });
 
@@ -279,6 +340,7 @@ internal static class SemanticTypedContextCatalog
             foreach (var property in contextType?.Properties ?? []) Visit(property.Type);
         }
         foreach (var member in descriptor.Members) VisitType(member.Type);
+        foreach (var returned in descriptor.Compute?.Returns ?? []) VisitType(returned.Type);
         foreach (var entry in descriptor.Result?.Entries ?? [])
         {
             VisitType(entry.Payload);
