@@ -50,6 +50,8 @@ function fromCompiler(document: vscode.TextDocument, compiled: CompilerDiagnosti
 export function registerDiagnostics(context: vscode.ExtensionContext, index: ApplicationIndex): void {
     const collection = vscode.languages.createDiagnosticCollection(languageId);
     const handles = new Map<string, ReturnType<typeof setTimeout>>();
+    const stale = new Set<string>();
+    const visibleDocuments = () => new Set(vscode.window.visibleTextEditors.map(editor => editor.document.uri.toString()));
     let disposed = false;
     context.subscriptions.push({
         dispose: () => {
@@ -62,6 +64,7 @@ export function registerDiagnostics(context: vscode.ExtensionContext, index: App
 
     const refresh = (document: vscode.TextDocument) => {
         if (disposed || document.languageId !== languageId || document.isClosed) return;
+        stale.delete(document.uri.toString());
         const lines = document.getText().split(/\r?\n/);
         const file = index.fileOf(document.uri);
         const compilerDiagnostics = file?.application.diagnosticsFor(file.path);
@@ -89,10 +92,22 @@ export function registerDiagnostics(context: vscode.ExtensionContext, index: App
             const pending = handles.get(document.uri.toString());
             if (pending !== undefined) clearTimeout(pending);
             handles.delete(document.uri.toString());
+            stale.delete(document.uri.toString());
             collection.delete(document.uri);
         }),
-        // A change to any file can resolve or break a name or an import in another.
-        index.onDidChange(() => vscode.workspace.textDocuments.forEach(refresh)),
+        // A change to any file can resolve or break a name or an import in another. Each refresh analyses the
+        // whole application, so only documents in a visible editor are refreshed now; the rest are refreshed
+        // when they are shown.
+        index.onDidChange(() => {
+            const visible = visibleDocuments();
+            vscode.workspace.textDocuments.forEach(document => {
+                if (visible.has(document.uri.toString())) refresh(document);
+                else if (document.languageId === languageId) stale.add(document.uri.toString());
+            });
+        }),
+        vscode.window.onDidChangeVisibleTextEditors(editors => editors.forEach(({ document }) => {
+            if (stale.delete(document.uri.toString())) refresh(document);
+        })),
     );
     vscode.workspace.textDocuments.forEach(refresh);
 }
