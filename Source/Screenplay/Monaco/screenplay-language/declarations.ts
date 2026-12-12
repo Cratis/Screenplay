@@ -26,7 +26,7 @@ const header = new RegExp(
         'screen\\s+template', 'dialog\\s+template', 'slice\\s+\\w+', 'ui\\s+profile', 'sample\\s+data', 'toolbar',
         'concept', 'type', 'policy', 'purpose', 'persona', 'user', 'storyline', 'shape', 'module', 'layout', 'theme', 'feature', 'event', 'system', 'eventsource',
         'operation', 'command', 'query', 'projection', 'reaction', 'reducer', 'readmodel', 'trigger', 'screen', 'dialog', 'form',
-        'constraint', 'specification', 'behavior', 'exposure', 'instance', 'audience', 'availability',
+        'constraint', 'specification', 'behavior', 'exposure', 'instance', 'audience', 'availability', 'rehearsal',
     ].join('|') + ')\\s+)([A-Za-z_][\\w.]*)');
 
 /**
@@ -45,7 +45,9 @@ export function declarationHeaders(lines: readonly string[]): DeclarationHeader[
         const keyword = match[1].trim().replace(/^public\s+/, '').replace(/\s+/g, ' ');
         // An indented 'audience' names an audience a persona belongs to; only the top-level one declares it.
         if (keyword === 'audience' && /^\s/.test(text)) return;
-        headers.push({ keyword, name: match[2], line, column: match[1].length });
+        // A rehearsal name may hold hyphens (`rehearsal Load-Test`).
+        const name = keyword === 'rehearsal' ? /^[A-Za-z][A-Za-z0-9-]*/.exec(text.slice(match[1].length))?.[0] ?? match[2] : match[2];
+        headers.push({ keyword, name, line, column: match[1].length });
     });
 
     return headers;

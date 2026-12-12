@@ -12,8 +12,8 @@ import { locationOf, SourceLine } from './SourceLine';
 
 const secretHeader = pattern('^secret\\s+([A-Za-z_]\\w*)$');
 const extensionPattern = pattern('^extension\\s+"((?:[^"\\\\]|\\\\.)*)"(?:\\s+version\\s+(\\S+))?$');
-const settingFromSecret = pattern('^setting\\s+([A-Za-z_]\\w*)\\s+from\\s+secret\\s+([A-Za-z_]\\w*)$');
-const settingLiteral = pattern('^setting\\s+([A-Za-z_]\\w*)\\s*=\\s*(\\S.*)$');
+const settingFromSecret = pattern('^setting\\s+([A-Za-z_]\\w*)(?:\\s+in\\s+([^\\s=]+))?\\s+from\\s+secret\\s+([A-Za-z_]\\w*)$');
+const settingLiteral = pattern('^setting\\s+([A-Za-z_]\\w*)(?:\\s+in\\s+([^\\s=]+))?\\s*=\\s*(\\S.*)$');
 const stringBody = pattern('^"(?:[^"\\\\]|\\\\.)*"$');
 const numberPattern = pattern('^-?\\d+(?:\\.\\d+)?$');
 const activationPattern = pattern('^activation\\s+(?:(always)|on\\s+demand(?:\\s+idle\\s+after\\s+(\\d+)\\s+(seconds?|minutes?|hours?|days?))?)$');
@@ -56,15 +56,22 @@ export function parseSetting(context: ParserContext, line: SourceLine): SystemSe
     skipChildren(context, line);
     const location = locationOf(line);
     const fromSecret = settingFromSecret.exec(line.content);
-    if (fromSecret !== null) return { kind: 'SystemSettingSyntax', name: fromSecret[1], secret: fromSecret[2], value: null, valueKind: null, location };
+    if (fromSecret !== null) return { kind: 'SystemSettingSyntax', name: fromSecret[1], secret: fromSecret[3], value: null, valueKind: null, ...rehearsalOf(fromSecret), location };
     const literal = settingLiteral.exec(line.content);
-    if (literal !== null) {
-        const text = literal[2];
-        if (text.length > 1 && text.startsWith('"') && text.endsWith('"') && stringBody.test(text)) return { kind: 'SystemSettingSyntax', name: literal[1], secret: null, value: unescapeString(text.slice(1, -1)), valueKind: 'string', location };
-        if (text === 'true' || text === 'false') return { kind: 'SystemSettingSyntax', name: literal[1], secret: null, value: text, valueKind: 'boolean', location };
-        if (numberPattern.test(text)) return { kind: 'SystemSettingSyntax', name: literal[1], secret: null, value: text, valueKind: 'number', location };
-    }
-    context.error(DiagnosticCodes.InvalidSystemDeclaration, "Expected 'setting <name> from secret <Name>' or 'setting <name> = <string, number or true or false>'.", location);
+    const value = literal === null ? null : parseLiteral(literal[3]);
+    if (literal !== null && value !== null) return { kind: 'SystemSettingSyntax', name: literal[1], secret: null, value: value.text, valueKind: value.kind, ...rehearsalOf(literal), location };
+    context.error(DiagnosticCodes.InvalidSystemDeclaration, "Expected 'setting <name> [in <Rehearsal>] from secret <Name>' or 'setting <name> [in <Rehearsal>] = <string, number or true or false>'.", location);
+    return null;
+}
+
+function rehearsalOf(match: RegExpExecArray): { rehearsal?: string } {
+    return match[2] === undefined ? {} : { rehearsal: match[2] };
+}
+
+function parseLiteral(text: string): { text: string; kind: string } | null {
+    if (text.length > 1 && text.startsWith('"') && text.endsWith('"') && stringBody.test(text)) return { text: unescapeString(text.slice(1, -1)), kind: 'string' };
+    if (text === 'true' || text === 'false') return { text, kind: 'boolean' };
+    if (numberPattern.test(text)) return { text, kind: 'number' };
     return null;
 }
 

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateRehearsals } from '../Parsing/RehearsalParser';
 import { StorylineSyntax } from '../Syntax/Storylines';
 import type { ShapeSyntax } from '../Syntax/Shapes';
 import { validateAgents } from '../Parsing/AgentsValidator';
@@ -114,6 +115,8 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
         ...presentOnly('provides', applications.flatMap(application => application.provides ?? [])),
         ...presentOnly('audiences', declaredInOneFile(applications.flatMap(application => application.audiences ?? []), 'audience', diagnostics)),
         ...presentOnly('availabilities', declaredInOneFile(applications.flatMap(application => application.availabilities ?? []), 'availability', diagnostics)),
+        // Rehearsal names are compared ignoring case across the whole application, so the validator reports duplicates.
+        ...presentOnly('rehearsals', applications.flatMap(application => application.rehearsals ?? [])),
         eventSources: applications.flatMap(application => application.eventSources ?? []),
         declaredTriggers: applications.flatMap(application => application.declaredTriggers ?? []),
         modules,
@@ -142,6 +145,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
     validateIdentity(value, identityContext);
     validateProvides(value, identityContext);
     validateAvailability(value, identityContext);
+    validateRehearsals(value, identityContext);
     validateAvailabilityInvocations(value, identityContext);
     validateDesignSystem(value, identityContext);
     validateAgents(value, identityContext);

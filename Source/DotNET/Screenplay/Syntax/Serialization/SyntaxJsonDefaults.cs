@@ -14,6 +14,7 @@ internal static class SyntaxJsonDefaults
         CompositionDefaults.Omit(node, member, value) ||
         OmitScreenDefaults(node, member, value) ||
         OmitAbsentDefaultLocale(node, member, value) ||
+        OmitRehearsalDefaults(node, member, value) ||
         OmitTagExpectations(node, member, value);
 
     static bool OmitScreenDefaults(SyntaxNode node, string member, object? value) =>
@@ -36,6 +37,11 @@ internal static class SyntaxJsonDefaults
     // An application with no default locale writes no member, so every syntax that predates decision 0172 keeps its bytes.
     static bool OmitAbsentDefaultLocale(SyntaxNode node, string member, object? value) =>
         value is null && node is ApplicationSyntax && member == "defaultLocale";
+
+    // An application without rehearsals, a setting for production and a rehearsal without a description write no member, so every syntax that predates rehearsals keeps its bytes.
+    static bool OmitRehearsalDefaults(SyntaxNode node, string member, object? value) =>
+        (node is ApplicationSyntax && member == "rehearsals" && value is IEnumerable<RehearsalSyntax> rehearsals && !rehearsals.Any()) ||
+        (value is null && (node, member) is (SystemSettingSyntax, "rehearsal") or (RehearsalSyntax, "description"));
 
     static bool OmitInputs(SyntaxNode node, string member, object? value) =>
         node is ScreenActionSyntax && member == "inputs" && value is IEnumerable<InteractionArgumentSyntax> inputs && !inputs.Any();

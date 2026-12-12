@@ -61,6 +61,8 @@ import { SeedSyntax } from '../Syntax/Seeds';
 import { parseSeed } from './SeedParser';
 import { parseSystem } from './OperationParser';
 import { parseSecret } from './SystemConfigurationParser';
+import { parseRehearsal } from './RehearsalParser';
+import type { RehearsalSyntax } from '../Syntax/Rehearsal';
 import { parseStateMachine } from './StateMachineParser';
 import { parseWorkflow } from './WorkflowParser';
 import { StateMachineSyntax, WorkflowSyntax } from '../Syntax/Lifecycles';
@@ -102,7 +104,7 @@ const opaqueTopLevel = new Set(['policy', 'authentication', 'onboarding', 'seed'
 // These keywords count as declarations even when their headers are malformed.
 const declarationKeywords = new Set([
     'purpose', 'provide', 'example', 'exposure', 'instance', 'eventsource', 'system', 'statemachine', 'workflow',
-    'concept', 'type', 'persona', 'audience', 'availability', 'user', 'storyline', 'shape', 'screen', 'sticky',
+    'concept', 'type', 'persona', 'audience', 'availability', 'rehearsal', 'user', 'storyline', 'shape', 'screen', 'sticky',
     'design', 'theme', ...opaqueTopLevel,
 ]);
 
@@ -165,6 +167,7 @@ interface RootState {
     readonly provides: ProvideSyntax[];
     readonly audiences: AudienceSyntax[];
     readonly availabilities: AvailabilitySyntax[];
+    readonly rehearsals: RehearsalSyntax[];
     readonly seeds: SeedSyntax[];
     readonly examples: SpecificationExampleSyntax[];
     readonly declaredTriggers: NonNullable<ApplicationSyntax['declaredTriggers']>[number][];
@@ -190,7 +193,7 @@ function createRootState(placement: PlayPlacement): RootState {
         identity: null, applicationContext: null, reactionProductionMode: null, sawReactionBatches: false, commandReadMode: null,
         timeZone: null, sawTimeZone: false, defaultLocale: null, sawDefaultLocale: false, sawCommandReads: false, domain: null, sawOtherConstruct: false,
         imports: [], fileImports: [], concepts: [], types: [], systems: [], secrets: [], stateMachines: [], workflows: [], eventSources: [], modules: [],
-        personas: [], users: [], storylines: [], shapes: [], screens: [], agents: null, sinks: [], stickyNotes: [], policies: [], purposes: [], provides: [], audiences: [], availabilities: [], seeds: [], examples: [], declaredTriggers: [], exposures: [], instanceContributions: [],
+        personas: [], users: [], storylines: [], shapes: [], screens: [], agents: null, sinks: [], stickyNotes: [], policies: [], purposes: [], provides: [], audiences: [], availabilities: [], rehearsals: [], seeds: [], examples: [], declaredTriggers: [], exposures: [], instanceContributions: [],
         themes: [], designSystems: [], designProfiles: [], behaviors: [], layouts: []
     };
 }
@@ -238,6 +241,7 @@ const bodyRules: readonly RootRule[] = [
     { matches: isKeyword(sinkKeyword), parse: (context, line, state) => { const sink = parseSinkDeclaration(context, line); if (sink !== undefined) state.sinks.push(sink); } },
     { matches: isKeyword('audience'), parse: (context, line, state) => { state.audiences.push(parseAudienceDeclaration(context, line)); } },
     { matches: isKeyword('availability'), parse: (context, line, state) => { state.availabilities.push(parseAvailabilityDeclaration(context, line)); } },
+    { matches: isKeyword('rehearsal'), parse: (context, line, state) => { const rehearsal = parseRehearsal(context, line); if (rehearsal !== null) state.rehearsals.push(rehearsal); } },
     { matches: isKeyword('persona'), parse: (context, line, state) => { state.personas.push(parsePersona(context, line)); } },
     { matches: isKeyword('sticky'), parse: parseRootStickyNote },
     { matches: isKeyword('seed'), parse: (context, line, state) => { state.seeds.push(parseSeed(context.valueContext, line)); } },
@@ -434,7 +438,7 @@ function buildApplication(context: ParserContext, state: RootState): Application
         modules.unshift(place(placement, featureBody.build(context.start, true), context.start));
     }
     const { commandReadMode, timeZone, applicationContext, reactionProductionMode, identity, domain, imports, concepts, types, systems, stateMachines, workflows, eventSources, examples, personas, users, storylines, shapes, screens, sinks, policies, purposes, provides, seeds, declaredTriggers, fileImports, exposures, stickyNotes, instanceContributions, themes, designSystems, designProfiles } = state;
-    const root: ApplicationSyntax = resolveSinks({ kind: 'ApplicationSyntax', ...presentOnly('agents', state.agents), ...presentOnly('commandReadMode', commandReadMode), ...presentOnly('timeZone', timeZone), ...presentOnly('defaultLocale', state.defaultLocale), ...presentOnly('context', applicationContext), ...presentOnly('reactionProductionMode', reactionProductionMode), ...presentOnly('identity', identity), sourceOptions: context.sourceOptions, domain, imports, concepts, types, systems, ...nonEmptyOnly('stateMachines', stateMachines), ...nonEmptyOnly('workflows', workflows), eventSources, examples, modules, personas, policies, purposes, ...nonEmptyOnly('provides', provides), ...nonEmptyOnly('audiences', state.audiences), ...nonEmptyOnly('availabilities', state.availabilities), seeds, declaredTriggers, fileImports, ...nonEmptyOnly('exposures', exposures), ...nonEmptyOnly('users', users), ...nonEmptyOnly('storylines', storylines), ...nonEmptyOnly('shapes', shapes), ...nonEmptyOnly('screens', screens), ...nonEmptyOnly('behaviors', state.behaviors), ...nonEmptyOnly('layouts', state.layouts), ...nonEmptyOnly('sinks', sinks), ...nonEmptyOnly('secrets', state.secrets), ...nonEmptyOnly('stickyNotes', stickyNotes), ...nonEmptyOnly('instanceContributions', instanceContributions), ...nonEmptyOnly('themes', themes), ...nonEmptyOnly('designSystems', designSystems), ...nonEmptyOnly('designProfiles', designProfiles), location: context.start }, context);
+    const root: ApplicationSyntax = resolveSinks({ kind: 'ApplicationSyntax', ...presentOnly('agents', state.agents), ...presentOnly('commandReadMode', commandReadMode), ...presentOnly('timeZone', timeZone), ...presentOnly('defaultLocale', state.defaultLocale), ...presentOnly('context', applicationContext), ...presentOnly('reactionProductionMode', reactionProductionMode), ...presentOnly('identity', identity), sourceOptions: context.sourceOptions, domain, imports, concepts, types, systems, ...nonEmptyOnly('stateMachines', stateMachines), ...nonEmptyOnly('workflows', workflows), eventSources, examples, modules, personas, policies, purposes, ...nonEmptyOnly('provides', provides), ...nonEmptyOnly('audiences', state.audiences), ...nonEmptyOnly('availabilities', state.availabilities), ...nonEmptyOnly('rehearsals', state.rehearsals), seeds, declaredTriggers, fileImports, ...nonEmptyOnly('exposures', exposures), ...nonEmptyOnly('users', users), ...nonEmptyOnly('storylines', storylines), ...nonEmptyOnly('shapes', shapes), ...nonEmptyOnly('screens', screens), ...nonEmptyOnly('behaviors', state.behaviors), ...nonEmptyOnly('layouts', state.layouts), ...nonEmptyOnly('sinks', sinks), ...nonEmptyOnly('secrets', state.secrets), ...nonEmptyOnly('stickyNotes', stickyNotes), ...nonEmptyOnly('instanceContributions', instanceContributions), ...nonEmptyOnly('themes', themes), ...nonEmptyOnly('designSystems', designSystems), ...nonEmptyOnly('designProfiles', designProfiles), location: context.start }, context);
     if (context.authoredDeclarations) recordAuthoredDocument(root);
     return root;
 }

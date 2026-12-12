@@ -195,6 +195,12 @@ public record ApplicationSyntax(
     /// </summary>
     public IEnumerable<AvailabilitySyntax> Availabilities { get; init; } = [];
 
+    /// <summary>
+    /// Gets the <c>rehearsal</c> declarations - the stages inside the production deployment a caller can select, each with
+    /// the audiences it grants and the parts it suspends.
+    /// </summary>
+    public IEnumerable<RehearsalSyntax> Rehearsals { get; init; } = [];
+
     /// <summary>Gets every physical application-owned event source declaration.</summary>
     public IEnumerable<EventSourceSyntax> EventSources { get; init; } = [];
 

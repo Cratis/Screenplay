@@ -23,12 +23,19 @@ public sealed record SemanticSystemConfiguration(
     SemanticSystemActivation? Activation);
 
 /// <summary>
-/// Represents one mapped system setting: either read from a named secret or given a literal.
+/// Represents one mapped system setting: either read from a named secret or given a literal, for production or for one rehearsal.
 /// </summary>
 /// <param name="Name">The setting name.</param>
 /// <param name="Secret">The named secret the value comes from, or <see langword="null"/> for a literal.</param>
 /// <param name="Value">The literal value, or <see langword="null"/> when it comes from a secret.</param>
-public sealed record SemanticSystemSetting(string Name, string? Secret, string? Value);
+public sealed record SemanticSystemSetting(string Name, string? Secret, string? Value)
+{
+    /// <summary>
+    /// Gets the rehearsal the value is for, or <see langword="null"/> for the production value. A rehearsal without its own
+    /// value for a setting falls back to the production value.
+    /// </summary>
+    public string? Rehearsal { get; init; }
+}
 
 /// <summary>
 /// Represents an activation override on a system.

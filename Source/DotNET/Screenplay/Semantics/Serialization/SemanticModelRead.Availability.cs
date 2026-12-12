@@ -29,6 +29,30 @@ internal static partial class SemanticModelRead
         return new(name!);
     }
 
+    internal static SemanticRehearsal Rehearsal(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "rehearsal");
+        var seen = NewSeen();
+        string? name = null;
+        string? description = null;
+        ImmutableArray<string> grants = default;
+        ImmutableArray<string> suspends = default;
+        while (NextProperty(ref reader, seen, "rehearsal") is { } property)
+        {
+            switch (property)
+            {
+                case "name": name = String(ref reader, property); break;
+                case "description": description = String(ref reader, property); break;
+                case "grants": grants = StringArray(ref reader, property); break;
+                case "suspends": suspends = StringArray(ref reader, property); break;
+                default: throw Unknown(property, "rehearsal");
+            }
+        }
+
+        Required(!string.IsNullOrEmpty(name) && !grants.IsDefault && !suspends.IsDefault, "rehearsal");
+        return new(name!, grants, suspends) { Description = description };
+    }
+
     internal static SemanticAvailability Availability(ref Utf8JsonReader reader)
     {
         Object(ref reader, "availability");

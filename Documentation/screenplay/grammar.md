@@ -24,7 +24,7 @@ Declarations and body directives can appear in any order unless a rule below sta
 (* Screenplay DSL — Full EBNF                                    *)
 (* ============================================================ *)
 
-Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | PurposeDecl | ProvideDecl
+Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
                | PersonaDecl | UserDecl | StorylineDecl | ShapeDecl | ScreenDecl | SinkDecl | StickyNoteDecl | AuthenticationDecl | OnboardingDecl | IdentityDecl | ContextDecl | TriggerDecl | DesignSystemDecl | ThemeDecl
                | LayoutDecl | UiProfileDecl | BehaviorDecl | ExposureDecl | InstanceDecl
                | SystemDecl | SecretDecl | StateMachineDecl | WorkflowDecl | EventSourceDecl | ExampleDecl | Module | SeedDecl } ;
@@ -131,7 +131,8 @@ SystemDecl     = "system", Ident, NL,
 SecretDecl     = "secret", Ident, NL,
                  [ INDENT, { DescriptionDecl }, DEDENT ] ;     (* top level; named once, never holds a value *)
 ExtensionDecl  = "extension", String, [ "version", Token ], NL ;
-SettingDecl    = "setting", Ident, ( "from", "secret", Ident | "=", Literal ), NL ;
+SettingDecl    = "setting", Ident, [ "in", RehearsalName ], ( "from", "secret", Ident | "=", Literal ), NL ;
+                 (* without "in", the production value; a rehearsal without its own value falls back to it *)
 (* The contract file of an extension package is its own document: extension-contracts.md *)
 ContractFile   = "extension", Ident, NL,
                  INDENT, { "display", "name", String, NL | DescriptionLine | "icon", String, NL
@@ -1301,6 +1302,10 @@ AuthorizeDecl  = "authorize", PolicyRequirement, NL ;
 
 AudienceDecl   = "audience", Ident, NL,
                  [ INDENT, [ DescriptionDecl ], DEDENT ] ;
+RehearsalDecl  = "rehearsal", RehearsalName, NL,
+                 [ INDENT, { DescriptionDecl | "grants", Ident, NL | "suspends", PartPath, NL }, DEDENT ] ;
+RehearsalName  = Letter, { Letter | Digit | "-" } ;     (* at most 32 characters; not Production or Main; unique ignoring case *)
+PartPath       = Ident, { "/", Ident } ;                (* Module, Module/Feature, Module/Feature/Slice, nested features between *)
 AvailabilityDecl = "availability", Ident, NL,
                  [ INDENT, { DescriptionDecl | AvailabilityLine }, DEDENT ] ;
 AvailabilityLine = "for", AudienceRequirement, NL

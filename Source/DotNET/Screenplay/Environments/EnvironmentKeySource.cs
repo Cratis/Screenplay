@@ -18,5 +18,11 @@ public enum EnvironmentKeySource
     Secret,
 
     /// <summary>A setting of a <c>system</c> the model does not map, read from configuration under <c>systems.&lt;System&gt;.&lt;setting&gt;</c>.</summary>
-    SystemSetting
+    SystemSetting,
+
+    /// <summary>
+    /// A setting of a <c>system</c> in a <c>rehearsal</c>, read from configuration under
+    /// <c>rehearsals.&lt;Rehearsal&gt;.systems.&lt;System&gt;.&lt;setting&gt;</c>; optional, and falls back to the production value.
+    /// </summary>
+    RehearsalSetting
 }

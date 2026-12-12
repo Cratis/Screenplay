@@ -41,6 +41,7 @@ static class ReferenceKinds
         PolicyReferenceSyntax value => [(value.Name, ["Policy"], "authorizes")],
         AudienceAvailabilityRequirementSyntax value => [(value.Audience, ["Audience"], "availableFor")],
         AvailabilityReferenceSyntax value => [(value.Availability, ["Availability"], "availableWith")],
+        RehearsalGrantSyntax value => [(value.Audience, ["Audience"], "rehearsalGrants")],
         PurposeReferenceSyntax value => [(value.Name, ["Purpose"], "purpose")],
         SlicePlacementSyntax { Kind: SlicePlacementKind.Event } value => [(value.Name, _eventKinds, "shows")],
         SlicePlacementSyntax value => [(value.Name, ["ReadModel"], "shows")],

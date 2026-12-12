@@ -94,6 +94,8 @@ static class EnvironmentCommand
             {
                 key = key.Key,
                 secret = key.IsSecret,
+                optional = key.IsOptional,
+                fallsBackTo = key.FallsBackTo,
                 source = key.Source.ToString(),
                 owner = key.Owner,
                 description = key.Description
@@ -110,7 +112,15 @@ static class EnvironmentCommand
 
         foreach (var key in requirements.Keys)
         {
-            output.WriteLine(key.IsSecret ? $"{key.Key}  (secret)" : key.Key);
+            output.WriteLine(Describe(key));
         }
+    }
+
+    static string Describe(EnvironmentKey key)
+    {
+        var notes = new List<string>();
+        if (key.IsSecret) notes.Add("secret");
+        if (key.IsOptional) notes.Add(key.FallsBackTo is null ? "optional" : $"optional, falls back to {key.FallsBackTo}");
+        return notes.Count == 0 ? key.Key : $"{key.Key}  ({string.Join(", ", notes)})";
     }
 }

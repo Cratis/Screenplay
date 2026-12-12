@@ -85,6 +85,9 @@ sealed class ReadOwnership : ScreenplaySyntaxWalker
     public override void VisitAvailability(AvailabilitySyntax syntax) => Owned(syntax, () => base.VisitAvailability(syntax));
 
     /// <inheritdoc/>
+    public override void VisitRehearsal(RehearsalSyntax syntax) => Owned(syntax, () => base.VisitRehearsal(syntax));
+
+    /// <inheritdoc/>
     public override void VisitPersona(PersonaSyntax syntax) => Owned(syntax, () => base.VisitPersona(syntax));
 
     /// <inheritdoc/>

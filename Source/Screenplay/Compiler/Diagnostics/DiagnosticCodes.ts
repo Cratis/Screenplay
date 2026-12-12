@@ -833,5 +833,12 @@ export const DiagnosticCodes = {
     InvalidIntervalConstraint: 'PLAY1210',
     InvalidIntervalConstraintType: 'PLAY1211',
     IntervalScopeIsEventSource: 'PLAY1212',
+    InvalidRehearsalDeclaration: 'PLAY1213',
+    InvalidRehearsalName: 'PLAY1214',
+    ReservedRehearsalName: 'PLAY1215',
+    DuplicateRehearsal: 'PLAY1216',
+    UnknownRehearsalAudience: 'PLAY1217',
+    UnknownRehearsalPart: 'PLAY1218',
+    UnknownRehearsal: 'PLAY1219',
     HostLanguageExpression: 'PLAY1220',
 } as const;

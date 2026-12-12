@@ -19,7 +19,7 @@ internal static class EsmSchemaMembers
     static readonly ImmutableDictionary<EsmBaselineShape, ImmutableArray<(string Member, string Kind)>> _members = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Envelope"] = "schema:s schemaVersion:i languageVersion:s semanticVersion:s revision:s application:1",
-        ["Application"] = "id:s name:s concepts:[] types:[] modules:[] policies:[] triggers:[] stateMachines:[] workflows:[] graphs:[] graphProjections:[] graphSpecifications:[] graphQueries:[] eventSources:[] reactionProductionMode:s commandReadMode:s timeZone:1 contextMembers:[] agents:1 systems:[] audiences:[] availabilities:[] provides:[] screens:[]",
+        ["Application"] = "id:s name:s concepts:[] types:[] modules:[] policies:[] triggers:[] stateMachines:[] workflows:[] graphs:[] graphProjections:[] graphSpecifications:[] graphQueries:[] eventSources:[] reactionProductionMode:s commandReadMode:s timeZone:1 contextMembers:[] agents:1 systems:[] audiences:[] availabilities:[] provides:[] screens:[] rehearsals:[]",
         ["Agents"] = "tokenKind:s operations:[]",
         ["System"] = "id:s name:s abilities:[]",
         ["Ability"] = "name:s effect:s inputs:[] returns:[] outcomes:s[] answersLater:b realization:1",
@@ -196,6 +196,7 @@ internal static class EsmSchemaMembers
         ["ScreenComponent"] = "name:s system:s component:s properties:s[] handles:[]",
         ["ScreenSignalHandler"] = "signal:s commands:s[]",
         ["Audience"] = "name:s",
+        ["Rehearsal"] = "name:s description:s? grants:s[] suspends:s[]",
         ["Availability"] = "name:s requirements:[]",
         ["AvailabilityRequirement"] = "kind:s audience:s negated:b availability:s condition:1 operator:s left:1 right:1",
         ["AvailabilityCondition"] = "kind:s path:s operator:s operand:1 left:1 right:1",

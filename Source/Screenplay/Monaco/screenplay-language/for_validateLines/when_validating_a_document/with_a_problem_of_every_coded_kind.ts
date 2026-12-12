@@ -11,6 +11,15 @@ import { ValidationIssue, validateLines } from '../../validation';
 // One document holding every condition the editor and the compiler both check, so a condition added
 // later without a code fails here rather than reaching a user as a codeless squiggle.
 const document = [
+    'rehearsal Production',
+    'rehearsal Load_Test',
+    'rehearsal Staging',
+    '  owner Someone',
+    '  grants Undeclared',
+    '  suspends Nowhere',
+    'rehearsal staging',
+    'system Partner',
+    '  setting baseUrl in Demo = "https://sandbox.partner.com"',
     'screen InvalidActionPresentation',
     '  action ArchiveInvoice for screen',
     '    presentation placement "row-menu"',

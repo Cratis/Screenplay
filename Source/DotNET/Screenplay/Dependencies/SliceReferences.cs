@@ -69,6 +69,7 @@ internal sealed class SliceReferences(string? readModel = null) : ScreenplaySynt
         ["provideType"] = null,
         ["sink"] = null,
         ["availableFor"] = null,
+        ["rehearsalGrants"] = null,
         ["availableWith"] = null,
 
         // A slice placement ('shows event|readmodel') draws a linked copy on the timeline: presentation, not a dependency.

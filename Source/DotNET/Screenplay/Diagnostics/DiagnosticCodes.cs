@@ -4325,7 +4325,7 @@ public static class DiagnosticCodes
     /// <summary>A declared <c>secret</c> is not mapped by any system setting.</summary>
     public const string UnusedSecret = "PLAY0993";
 
-    /// <summary>A system maps the same setting more than once.</summary>
+    /// <summary>A system maps the same setting more than once for production, or more than once for the same rehearsal.</summary>
     public const string DuplicateSystemSetting = "PLAY0994";
 
     /// <summary>A system maps a setting that its extension's contract does not declare.</summary>
@@ -4876,6 +4876,27 @@ public static class DiagnosticCodes
 
     /// <summary>An interval constraint scopes claims by their event source.</summary>
     public const string IntervalScopeIsEventSource = "PLAY1212";
+
+    /// <summary>A <c>rehearsal</c> declaration is malformed: an unexpected line, a <c>grants</c> or <c>suspends</c> line without a name, or more than one description.</summary>
+    public const string InvalidRehearsalDeclaration = "PLAY1213";
+
+    /// <summary>A rehearsal name does not start with a letter followed by up to 31 letters, digits or hyphens.</summary>
+    public const string InvalidRehearsalName = "PLAY1214";
+
+    /// <summary>A rehearsal is named <c>Production</c> or <c>Main</c>; production is the absence of a rehearsal.</summary>
+    public const string ReservedRehearsalName = "PLAY1215";
+
+    /// <summary>The same rehearsal is declared more than once; rehearsal names compare ignoring case.</summary>
+    public const string DuplicateRehearsal = "PLAY1216";
+
+    /// <summary>A rehearsal <c>grants</c> an audience that is not declared.</summary>
+    public const string UnknownRehearsalAudience = "PLAY1217";
+
+    /// <summary>A rehearsal <c>suspends</c> a path that names no module, feature or slice.</summary>
+    public const string UnknownRehearsalPart = "PLAY1218";
+
+    /// <summary>A system <c>setting ... in &lt;Rehearsal&gt;</c> names a rehearsal that is not declared.</summary>
+    public const string UnknownRehearsal = "PLAY1219";
 
     /// <summary>A raw expression or condition carries a host-language operator or call outside an admitted context.</summary>
     public const string HostLanguageExpression = "PLAY1220";

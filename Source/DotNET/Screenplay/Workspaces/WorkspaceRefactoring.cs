@@ -150,6 +150,24 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         _ => []
     };
 
+    static void RejectRehearsalName(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, string newName)
+    {
+        if (target.Node is not RehearsalSyntax)
+        {
+            return;
+        }
+
+        if (RehearsalParser.ReservedNames.Contains(newName) || !RehearsalParser.IsValidName(newName))
+        {
+            throw new InvalidWorkspaceAuthoring($"'{newName}' cannot name a rehearsal: a rehearsal name starts with a letter followed by up to 31 letters, digits or hyphens, and 'Production' and 'Main' are reserved.");
+        }
+
+        if (index.Entries.Any(entry => entry.Handle != target.Handle && entry.Node is RehearsalSyntax rehearsal && string.Equals(rehearsal.Name, newName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidWorkspaceAuthoring($"The application already declares rehearsal '{newName}'; rehearsal names are unique ignoring case.");
+        }
+    }
+
     static void RejectHierarchyCollision(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, string newName)
     {
         if (target.Node is not (ModuleSyntax or FeatureSyntax))
@@ -310,12 +328,12 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
     static bool HasRenameAddress(WorkspaceSyntaxEntry target) => target.Address is not null ||
         target.Node is SpecificationExampleSyntax or EventSourceSyntax or EventStreamSyntax or EventStreamIdPartSyntax or PersonaSyntax or AudienceSyntax or AvailabilitySyntax or
-            SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or SpecificationSyntax or ProvideSyntax;
+            RehearsalSyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or SpecificationSyntax or ProvideSyntax;
 
     static bool SupportsRename(SyntaxNode node) =>
         node is ConceptSyntax or TypeSyntax or CommandSyntax or EventSyntax or ReadModelSyntax or QuerySyntax or QueryParameterSyntax { Matching: not null } or
             ModuleSyntax or FeatureSyntax or SliceSyntax or SpecificationExampleSyntax or SpecificationSyntax or ReactionSyntax or EventSourceSyntax or EventStreamSyntax or
-            PersonaSyntax or AudienceSyntax or AvailabilitySyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or EventStreamIdPartSyntax or ProvideSyntax;
+            PersonaSyntax or AudienceSyntax or AvailabilitySyntax or RehearsalSyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or EventStreamIdPartSyntax or ProvideSyntax;
 
     static void RejectConstraintRename(WorkspaceSyntaxEntry? target)
     {
@@ -539,7 +557,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
         if (target is null || !HasRenameAddress(target) || (!compositeProperty && !SupportsRename(target.Node)))
         {
-            throw new InvalidWorkspaceAuthoring("The target must be a current concept, type, composite-type property (not a read-model property or key part), command, event, read model, query, module, feature, slice, example, specification, reaction, event source, stream, stream id part, sink, secret or provide declaration handle.");
+            throw new InvalidWorkspaceAuthoring("The target must be a current concept, type, composite-type property (not a read-model property or key part), command, event, read model, query, module, feature, slice, example, specification, reaction, event source, stream, stream id part, audience, availability, rehearsal, sink, secret or provide declaration handle.");
         }
 
         RequireRenameNames(target, request);
@@ -582,6 +600,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
         var eventSource = RequireUniqueEventSource(index, target);
         RejectSinkOrSecretCollision(index, target, request);
+        RejectRehearsalName(index, target, request.NewName);
         RejectEventRouteCollision(index, target, request, eventSource);
 
         RequireStreamPartTarget(index, target, request.NewName);

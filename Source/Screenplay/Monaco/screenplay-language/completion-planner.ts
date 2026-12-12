@@ -16,6 +16,7 @@ import * as items from './completion-items';
 import * as scope from './scope-items';
 import { CompletionEntry } from './completion-items';
 import { purposeItems } from './purpose-items';
+import { rehearsalItems } from './availability-items';
 import { readModelKeyCompletions } from './read-model-key-completions';
 import { commandReadCompletions } from './command-read-completions';
 import { designCompletions } from './design-completions';
@@ -37,6 +38,7 @@ export type CompletionPlan =
     | { kind: 'policies' }
     | { kind: 'audiences' }
     | { kind: 'availabilities' }
+    | { kind: 'rehearsals' }
     | { kind: 'events' }
     | { kind: 'triggers' }
     | { kind: 'commands' }
@@ -161,6 +163,8 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             return items.workflowItems;
         case 'system':
             return items.systemItems;
+        case 'rehearsal':
+            return rehearsalItems;
         case 'ability':
             return items.abilityItems;
         case 'operation':
@@ -391,6 +395,13 @@ export function planCompletions(
     }
     if (/^\s+audience\s+\w*$/.test(textBefore) && chain[0] === 'persona') {
         return { kind: 'audiences' };
+    }
+    // A rehearsal grants declared audiences; a system setting names a declared rehearsal after `in`.
+    if (/^\s+grants\s+\w*$/.test(textBefore) && chain[0] === 'rehearsal') {
+        return { kind: 'audiences' };
+    }
+    if (/^\s+setting\s+\w+\s+in\s+[\w-]*$/.test(textBefore) && chain[0] === 'system') {
+        return { kind: 'rehearsals' };
     }
     if (/\bauthorize\s+[\w\s]*$/.test(textBefore) || chain[0] === 'authorize') {
         return { kind: 'policies' };

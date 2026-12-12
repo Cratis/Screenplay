@@ -83,7 +83,7 @@ if (compiled.Success)
 }
 ```
 
-`EnvironmentRequirements` (namespace `Cratis.Screenplay.Environments`, package `Cratis.Screenplay`) holds `Keys` in declaration order and `Secrets`, the keys that must be supplied as secrets. Each `EnvironmentKey` has `Key`, `Source` (`AuthenticationProvider`, `Onboarding`, `Secret` or `SystemSetting`), `Owner`, `Description`, `IsSecret` and `Location`. The requirements are not part of the executable semantic model and do not change its bytes.
+`EnvironmentRequirements` (namespace `Cratis.Screenplay.Environments`, package `Cratis.Screenplay`) holds `Keys` in declaration order and `Secrets`, the keys that must be supplied as secrets. Each `EnvironmentKey` has `Key`, `Source` (`AuthenticationProvider`, `Onboarding`, `Secret`, `SystemSetting` or `RehearsalSetting`), `Owner`, `Description`, `IsSecret`, `Location`, `IsOptional` and `FallsBackTo`. Only a rehearsal key is optional; every other key is required and falls back to nothing. The requirements are not part of the executable semantic model and do not change its bytes.
 
 ## System settings and named secrets
 
@@ -113,6 +113,31 @@ An unknown setting, an unknown or unused secret and a duplicate mapping are erro
 
 See also [Systems and abilities](systems.md). The CLI configuration documentation (Cratis/cli) links back here for the `systems.<System>.<setting>` keys.
 
+## Settings in a rehearsal
+
+A [rehearsal](rehearsals.md) runs inside the production deployment with its own data and configuration. A system setting can have a different value in a rehearsal, so the rehearsal talks to a partner's sandbox instead of its live service:
+
+```play
+rehearsal Staging
+  description "Against partners' test systems"
+
+secret PartnerKey
+secret PartnerSandboxKey
+
+system PartnerApi
+  extension "ghcr.io/acme/extension-partner" version 1
+  setting baseUrl = "https://api.partner.com"
+  setting baseUrl in Staging = "https://sandbox.partner.com"
+  setting apiKey from secret PartnerKey
+  setting apiKey in Staging from secret PartnerSandboxKey
+```
+
+- `setting <name> in <Rehearsal> = <literal>` and `setting <name> in <Rehearsal> from secret <Name>` give the value the setting has in that rehearsal. The rehearsal must be declared (`PLAY1219`), and a system maps a setting at most once per rehearsal (`PLAY0994`).
+- **Fallback.** Without a value for a rehearsal, the rehearsal uses the production value. Configuration can still supply one under `rehearsals.<Rehearsal>.systems.<System>.<setting>`; that key is optional.
+- The rehearsal settings are realization metadata like every other setting: they change no bytes of the executable model and are carried on `SystemConfigurations` (`SemanticSystemSetting.Rehearsal`).
+
+`EnvironmentRequirements` lists, for every declared rehearsal, one `rehearsals.<Rehearsal>.systems.<System>.<setting>` key for each setting the model maps for production - and, when it is given the contracts, each contract setting - unless the model already gives the setting a value in that rehearsal. These keys have the source `RehearsalSetting`, are owned by the rehearsal, are optional, keep the secret flag of the production setting, and name the key they fall back to in `FallsBackTo`: `secrets.<Name>` for a setting mapped from a secret, otherwise `systems.<System>.<setting>`.
+
 ## From the command line
 
 ```bash
@@ -128,4 +153,11 @@ authentication.providers.EntraId.clientSecret  (secret)
 authentication.providers.EntraId.tenantId
 ```
 
-`--format json` writes one document with `key`, `secret`, `source`, `owner` and `description` for every key. The command exits `0` when it listed the keys, `1` when the model has errors (it lists nothing for a model that does not compile) and `2` when it could not run. See [the tool](tool.md).
+A key a rehearsal may override is marked optional, with the key it falls back to:
+
+```text
+secrets.PartnerKey  (secret)
+rehearsals.Staging.systems.PartnerApi.apiKey  (secret, optional, falls back to secrets.PartnerKey)
+```
+
+`--format json` writes one document with `key`, `secret`, `optional`, `fallsBackTo`, `source`, `owner` and `description` for every key. The command exits `0` when it listed the keys, `1` when the model has errors (it lists nothing for a model that does not compile) and `2` when it could not run. See [the tool](tool.md).

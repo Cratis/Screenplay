@@ -444,7 +444,7 @@ Do not parse the file's JSON yourself.
 
 ## List the environment keys a model needs
 
-`screenplay environment [<file.play|folder>] [--format text|json]` lists the keys a model needs from the [environment](environments.md) it runs in — each authentication provider's `clientId` and `clientSecret`, the mail settings of onboarding — and marks the ones that must be secrets. The default path is the current directory and the default format is text, one key per line. Source errors exit `1` and list nothing; bad arguments, unavailable paths and empty model directories exit `2`. A model that needs nothing prints a single line saying so.
+`screenplay environment [<file.play|folder>] [--format text|json]` lists the keys a model needs from the [environment](environments.md) it runs in — each authentication provider's `clientId` and `clientSecret`, the mail settings of onboarding, the named secrets — and marks the ones that must be secrets. For every declared [rehearsal](rehearsals.md) it lists the `rehearsals.<Rehearsal>.systems.<System>.<setting>` keys that may override a production setting, marked optional with the key they fall back to. The default path is the current directory and the default format is text, one key per line. Source errors exit `1` and list nothing; bad arguments, unavailable paths and empty model directories exit `2`. A model that needs nothing prints a single line saying so.
 
 ## Restore extensions
 

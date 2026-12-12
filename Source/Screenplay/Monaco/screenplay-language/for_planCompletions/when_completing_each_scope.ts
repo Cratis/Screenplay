@@ -57,8 +57,8 @@ const scopes: Record<string, [string, string[]]> = {
 
 const gates = ['available for', 'available when', 'available with'];
 const availabilityEntries: Record<string, string[]> = {
-    'the root': ['audience', 'availability'],
-    'a domain': ['audience', 'availability'],
+    'the root': ['audience', 'availability', 'rehearsal'],
+    'a domain': ['audience', 'availability', 'rehearsal'],
     'a module': gates,
     'a feature': gates,
     'a persona': ['audience'],

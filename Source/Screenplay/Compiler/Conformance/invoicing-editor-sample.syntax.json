@@ -24705,6 +24705,25 @@
     }
   ],
   "reactionProductionMode": "Atomic",
+  "rehearsals": [
+    {
+      "kind": "RehearsalSyntax",
+      "description": "Try invoicing against the mail sandbox before it reaches customers",
+      "grants": [
+        {
+          "kind": "RehearsalGrantSyntax",
+          "audience": "Preview"
+        }
+      ],
+      "name": "Staging",
+      "suspends": [
+        {
+          "kind": "RehearsalSuspensionSyntax",
+          "path": "PublicVerification"
+        }
+      ]
+    }
+  ],
   "screens": [
     {
       "kind": "ScreenSyntax",
@@ -24787,6 +24806,11 @@
       "kind": "SecretSyntax",
       "description": "The API key of the transactional mail service",
       "name": "MailerApiKey"
+    },
+    {
+      "kind": "SecretSyntax",
+      "description": "The API key of the mail service's sandbox, which delivers nothing",
+      "name": "MailerSandboxApiKey"
     }
   ],
   "shapes": [
@@ -25534,9 +25558,25 @@
         },
         {
           "kind": "SystemSettingSyntax",
+          "name": "apiKey",
+          "rehearsal": "Staging",
+          "secret": "MailerSandboxApiKey",
+          "value": null,
+          "valueKind": null
+        },
+        {
+          "kind": "SystemSettingSyntax",
           "name": "senderName",
           "secret": null,
           "value": "Invoicing",
+          "valueKind": "string"
+        },
+        {
+          "kind": "SystemSettingSyntax",
+          "name": "senderName",
+          "rehearsal": "Staging",
+          "secret": null,
+          "value": "Invoicing (staging)",
           "valueKind": "string"
         },
         {

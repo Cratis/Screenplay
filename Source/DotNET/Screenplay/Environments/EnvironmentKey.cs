@@ -20,4 +20,15 @@ public record EnvironmentKey(
     string Owner,
     string Description,
     bool IsSecret,
-    SourceLocation Location);
+    SourceLocation Location)
+{
+    /// <summary>
+    /// Gets a value indicating whether the environment may leave the value out. An optional key falls back to <see cref="FallsBackTo"/>.
+    /// </summary>
+    public bool IsOptional { get; init; }
+
+    /// <summary>
+    /// Gets the key whose value is used when an optional key is not supplied, or <see langword="null"/> when the key is required.
+    /// </summary>
+    public string? FallsBackTo { get; init; }
+}

@@ -31,14 +31,21 @@ public record SystemExtensionSyntax(string Reference, string? Version, SourceLoc
 /// </summary>
 /// <remarks>
 /// Exactly one of <see cref="Secret"/> and <see cref="Value"/> is set. A literal is for non-secret settings only, and
-/// the environment may override it.
+/// the environment may override it. A line written <c>setting &lt;name&gt; in &lt;Rehearsal&gt; ...</c> gives the value the
+/// setting has in that rehearsal; without one for a rehearsal, the rehearsal falls back to the production value.
 /// </remarks>
 /// <param name="Name">The setting name as the extension's contract declares it.</param>
 /// <param name="Secret">The name of the declared <see cref="SecretSyntax"/> the value comes from, or <see langword="null"/> for a literal.</param>
 /// <param name="Value">The literal value as text, or <see langword="null"/> when it comes from a secret.</param>
 /// <param name="ValueKind">The kind of literal: <c>string</c>, <c>number</c> or <c>boolean</c>, or <see langword="null"/> when it comes from a secret.</param>
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
-public record SystemSettingSyntax(string Name, string? Secret, string? Value, string? ValueKind, SourceLocation Location) : SyntaxNode(Location);
+public record SystemSettingSyntax(string Name, string? Secret, string? Value, string? ValueKind, SourceLocation Location) : SyntaxNode(Location)
+{
+    /// <summary>
+    /// Gets the name of the rehearsal the value is for, or <see langword="null"/> for the production value.
+    /// </summary>
+    public string? Rehearsal { get; init; }
+}
 
 /// <summary>
 /// Represents the <c>activation always | on demand [idle after &lt;n&gt; &lt;unit&gt;]</c> line of a system.

@@ -83,7 +83,8 @@ internal static partial class SemanticModelRead
             .Add("screens", LanguageVersion.V56.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Screens = Array(ref reader, (ref Utf8JsonReader item) => Screen(ref item, state.SchemaVersion), property))
             .Add("audiences", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Audiences = Array(ref reader, Audience, property))
             .Add("availabilities", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Availabilities = Array(ref reader, Availability, property))
-            .Add("provides", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Provides = Array(ref reader, ProvidedValue, property));
+            .Add("provides", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Provides = Array(ref reader, ProvidedValue, property))
+            .Add("rehearsals", LanguageVersion.V74.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Rehearsals = Array(ref reader, Rehearsal, property));
 
         public ImmutableArray<SemanticConcept> Concepts { get; set; }
 
@@ -127,6 +128,8 @@ internal static partial class SemanticModelRead
 
         public ImmutableArray<SemanticProvidedValue> Provides { get; set; } = [];
 
+        public ImmutableArray<SemanticRehearsal> Rehearsals { get; set; } = [];
+
         public ImmutableArray<string> ContextMembers { get; set; } = [];
 
         bool HasCollections => !Concepts.IsDefault && !Types.IsDefault && !Modules.IsDefault;
@@ -146,7 +149,7 @@ internal static partial class SemanticModelRead
         public SemanticApplication Build()
         {
             Required(HasIdentity && HasCollections && (SchemaVersion < LanguageVersion.V37.Major || TimeZone is not null), "application");
-            return new(Id, Name!, Concepts, Types, Modules) { Screens = Screens, Audiences = Audiences, Availabilities = Availabilities, Provides = Provides, Policies = Policies, Triggers = Triggers, StateMachines = StateMachines, Workflows = Workflows, Graphs = Graphs, GraphProjections = GraphProjections, GraphSpecifications = GraphSpecifications, GraphQueries = GraphQueries, EventSources = EventSources, ReactionProductionMode = ReactionProductionMode, CommandReadMode = CommandReadMode, TimeZone = TimeZone, ContextMembers = ContextMembers, Agents = Agents, Systems = Systems.IsDefault ? [] : Systems };
+            return new(Id, Name!, Concepts, Types, Modules) { Screens = Screens, Audiences = Audiences, Availabilities = Availabilities, Rehearsals = Rehearsals, Provides = Provides, Policies = Policies, Triggers = Triggers, StateMachines = StateMachines, Workflows = Workflows, Graphs = Graphs, GraphProjections = GraphProjections, GraphSpecifications = GraphSpecifications, GraphQueries = GraphQueries, EventSources = EventSources, ReactionProductionMode = ReactionProductionMode, CommandReadMode = CommandReadMode, TimeZone = TimeZone, ContextMembers = ContextMembers, Agents = Agents, Systems = Systems.IsDefault ? [] : Systems };
         }
     }
 

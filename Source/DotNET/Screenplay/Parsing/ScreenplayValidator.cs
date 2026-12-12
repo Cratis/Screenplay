@@ -199,6 +199,7 @@ internal static partial class ScreenplayValidator
         IdentityValidator.Validate(application, names.Types.Union(names.ReadModels).ToHashSet(StringComparer.Ordinal), context);
         ProvideValidator.Validate(application, names.Types.Union(names.ReadModels).ToHashSet(StringComparer.Ordinal), context);
         AvailabilityValidator.Validate(application, context);
+        RehearsalValidator.Validate(application, context);
         AvailabilityInvocationValidator.Validate(application, context);
 
         ValidatePersonaPolicies(application, names.Policies, allowUnresolvedPersonaPolicies, context);

@@ -276,6 +276,7 @@ static class ContractAdmission
         new("audience", "audience Plus\n", Baseline: string.Empty),
         new("availability", "audience Plus\navailability Sold\n  for Plus\n", Baseline: "audience Plus\n"),
         new("available", "audience Plus\nmodule M\n  available for Plus\n", Baseline: "audience Plus\nmodule M\n"),
+        new("rehearsal", "audience Plus\nrehearsal Staging\n  grants Plus\n", Baseline: "audience Plus\n"),
         new("negated audience", "audience Plus\naudience Incident\nmodule M\n  available for Plus and not Incident\n", Baseline: "audience Plus\naudience Incident\nmodule M\n  available for Plus\n"),
         new("element gate", "audience Plus\n" + Slice + Event + Command + "      screen Input\n        action Record\n          available for Plus\n", Baseline: "audience Plus\n" + Slice + Event + Command + "      screen Input\n        action Record\n"),
         new("persona", "persona Person\n"),

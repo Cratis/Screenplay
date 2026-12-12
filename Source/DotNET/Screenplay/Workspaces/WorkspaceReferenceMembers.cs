@@ -40,7 +40,8 @@ enum WorkspaceReferenceDomain
     Secret,
     Slice,
     Audience,
-    Availability
+    Availability,
+    Rehearsal
 }
 
 sealed record WorkspaceReferenceMember(WorkspaceSyntaxEntry Entry, string Member, int? Index, string Text, WorkspaceReferenceDomain Domain, string? Owner = null)
@@ -402,7 +403,7 @@ static class WorkspaceReferenceMembers
         SpecificationAbsentReadModelSyntax => [("name", WorkspaceReferenceDomain.View)],
         SlicePlacementSyntax { Kind: SlicePlacementKind.ReadModel } => [("name", WorkspaceReferenceDomain.View)],
         ReadModelSyntax or GraphSyntax => [("sink", WorkspaceReferenceDomain.Sink)],
-        SystemSettingSyntax => [("secret", WorkspaceReferenceDomain.Secret)],
+        SystemSettingSyntax => [("secret", WorkspaceReferenceDomain.Secret), ("rehearsal", WorkspaceReferenceDomain.Rehearsal)],
         ScreenTableSearchSyntax => [("query", WorkspaceReferenceDomain.Query), ("parameter", WorkspaceReferenceDomain.QueryFilter)],
         ScreenDataFilterSyntax => [("argument", WorkspaceReferenceDomain.QueryFilter)],
         ScreenDataSyntax or FormPopulateViaQuerySyntax or SpecificationQuerySyntax or SpecificationWhenQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
@@ -444,6 +445,7 @@ static class WorkspaceReferenceMembers
         PolicyReferenceSyntax => [("name", WorkspaceReferenceDomain.Policy)],
         PersonaSyntax => [("policies", WorkspaceReferenceDomain.Policy), ("audiences", WorkspaceReferenceDomain.Audience)],
         AudienceAvailabilityRequirementSyntax => [("audience", WorkspaceReferenceDomain.Audience)],
+        RehearsalGrantSyntax => [("audience", WorkspaceReferenceDomain.Audience)],
         AvailabilityReferenceSyntax => [("availability", WorkspaceReferenceDomain.Availability)],
         UserSyntax => [("personas", WorkspaceReferenceDomain.Persona)],
         StorylineStepSyntax step => [("target", StorylineDomain(step.ElementKind))],

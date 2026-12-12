@@ -22,11 +22,13 @@ export function validateSystemConfiguration(application: ApplicationSyntax, cont
             context.error(DiagnosticCodes.SystemAbilitiesBesideExtension, `System '${system.name}' names extension '${system.extension.reference}' and declares abilities; the extension's contract is the only source of its abilities.`, system.abilities[0].location);
         }
         for (const setting of system.settings ?? []) {
-            if (mapped.has(setting.name)) {
-                context.error(DiagnosticCodes.DuplicateSystemSetting, `System '${system.name}' maps setting '${setting.name}' more than once.`, setting.location);
+            const mappedKey = `${setting.name}\u0000${setting.rehearsal?.toLowerCase() ?? ''}`;
+            if (mapped.has(mappedKey)) {
+                const scope = setting.rehearsal === undefined ? '' : ` in rehearsal '${setting.rehearsal}'`;
+                context.error(DiagnosticCodes.DuplicateSystemSetting, `System '${system.name}' maps setting '${setting.name}'${scope} more than once.`, setting.location);
                 continue;
             }
-            mapped.add(setting.name);
+            mapped.add(mappedKey);
             if (setting.secret === null) continue;
             const key = setting.secret.toLowerCase();
             if (declared.has(key)) used.add(key);

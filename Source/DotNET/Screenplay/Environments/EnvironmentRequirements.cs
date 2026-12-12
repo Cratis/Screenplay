@@ -22,6 +22,7 @@ namespace Cratis.Screenplay.Environments;
 /// <item><description><c>onboarding.email.sender</c> and <c>onboarding.email.server.host</c>, <c>.port</c>, <c>.username</c> and <c>.password</c> when the model declares onboarding.</description></item>
 /// <item><description><c>secrets.&lt;Name&gt;</c> for every declared <c>secret</c>, once, however many systems map from it.</description></item>
 /// <item><description><c>systems.&lt;System&gt;.&lt;setting&gt;</c> for every setting an extension's contract declares and the model does not map, when the contracts are supplied.</description></item>
+/// <item><description><c>rehearsals.&lt;Rehearsal&gt;.systems.&lt;System&gt;.&lt;setting&gt;</c> for every declared rehearsal and every setting of a system the model maps or its contract declares, unless the model gives the setting a value in that rehearsal. These keys are optional and fall back to the production value.</description></item>
 /// </list>
 /// A key marked <see cref="EnvironmentKey.IsSecret"/> is referenced, never carried: only the key travels.
 /// </remarks>
@@ -39,6 +40,9 @@ public sealed record EnvironmentRequirements(ImmutableArray<EnvironmentKey> Keys
 
     /// <summary>The prefix of every implicit system setting key.</summary>
     public const string SystemPrefix = "systems.";
+
+    /// <summary>The prefix of every rehearsal-scoped key.</summary>
+    public const string RehearsalPrefix = "rehearsals.";
 
     /// <summary>
     /// Gets requirements that need nothing from the environment.
@@ -109,19 +113,55 @@ public sealed record EnvironmentRequirements(ImmutableArray<EnvironmentKey> Keys
     /// <returns>The key to ask the environment for.</returns>
     public static string SystemKey(string system, string setting) => $"{SystemPrefix}{system}.{setting}";
 
+    /// <summary>
+    /// Gets the key of the value a key has in one rehearsal.
+    /// </summary>
+    /// <param name="rehearsal">The name of the rehearsal.</param>
+    /// <param name="key">The production key, for example <c>systems.PartnerApi.baseUrl</c>.</param>
+    /// <returns>The key to ask the environment for, for example <c>rehearsals.Staging.systems.PartnerApi.baseUrl</c>.</returns>
+    public static string RehearsalKey(string rehearsal, string key) => $"{RehearsalPrefix}{rehearsal}.{key}";
+
     static void AddSystemSettings(ImmutableArray<EnvironmentKey>.Builder keys, ApplicationSyntax application, IEnumerable<ExtensionConfigurationContract> contracts)
     {
         var byReference = contracts.ToDictionary(contract => contract.Reference, StringComparer.Ordinal);
+        var rehearsalSettings = new List<(SystemSyntax System, string Setting, bool IsSecret, string FallsBackTo)>();
         foreach (var system in application.Systems)
         {
+            foreach (var setting in system.Settings.Where(setting => setting.Rehearsal is null))
+            {
+                rehearsalSettings.Add((system, setting.Name, setting.Secret is not null, setting.Secret is null ? SystemKey(system.Name, setting.Name) : SecretKey(setting.Secret)));
+            }
+
             if (system.Extension is null || !byReference.TryGetValue(system.Extension.Reference, out var contract)) continue;
-            var mapped = system.Settings.Select(setting => setting.Name).ToHashSet(StringComparer.Ordinal);
+            var mapped = system.Settings.Where(setting => setting.Rehearsal is null).Select(setting => setting.Name).ToHashSet(StringComparer.Ordinal);
             foreach (var setting in contract.Settings.Where(setting => !mapped.Contains(setting.Name)))
             {
                 keys.Add(new(SystemKey(system.Name, setting.Name), EnvironmentKeySource.SystemSetting, system.Name, setting.Description ?? $"The {setting.Name} setting of the {system.Name} system.", setting.IsSecret, system.Location));
+                rehearsalSettings.Add((system, setting.Name, setting.IsSecret, SystemKey(system.Name, setting.Name)));
+            }
+        }
+
+        foreach (var rehearsal in application.Rehearsals)
+        {
+            foreach (var (system, setting, isSecret, fallsBackTo) in rehearsalSettings.Where(entry => !MapsIn(entry.System, entry.Setting, rehearsal.Name)))
+            {
+                keys.Add(new(
+                    RehearsalKey(rehearsal.Name, SystemKey(system.Name, setting)),
+                    EnvironmentKeySource.RehearsalSetting,
+                    rehearsal.Name,
+                    $"The {setting} setting of the {system.Name} system in the {rehearsal.Name} rehearsal; without it, the production value is used.",
+                    isSecret,
+                    rehearsal.Location)
+                {
+                    IsOptional = true,
+                    FallsBackTo = fallsBackTo
+                });
             }
         }
     }
+
+    static bool MapsIn(SystemSyntax system, string setting, string rehearsal) =>
+        system.Settings.Any(candidate => candidate.Name == setting && string.Equals(candidate.Rehearsal, rehearsal, StringComparison.OrdinalIgnoreCase));
 
     static void AddProvider(ImmutableArray<EnvironmentKey>.Builder keys, AuthenticationProviderSyntax provider)
     {
