@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoardToolbarFrame, BoardViewMenu, EventModelBoard, EventModelPresentationProvider, MenuDropdownOpenProvider, readEventModelDocument } from '@cratis/event-models';
 import { ToolbarButton } from '@cratis/components/Toolbar';
 import { defaultDependencyMapOptions, dependencyMapMenuItems, DependencyMapView, DependencyView, useDependencyOverlay } from '@cratis/screenplay-views';
-import type { DependencyMap, DependencyOverlay } from '@cratis/screenplay-event-models';
+import { unpackDependencyOverlay, type DependencyMap, type DependencyOverlay, type PackedDependencyOverlay } from '@cratis/screenplay-event-models';
 import '@cratis/screenplay-views/dependency-map.css';
 import { boardChrome } from './boardChrome';
 import { BoardErrorBoundary } from './BoardErrorBoundary';
@@ -17,7 +17,7 @@ import { vscode } from './vscodeApi';
 interface Board {
     readonly document: unknown;
     readonly dependencies: DependencyMap;
-    readonly overlay?: DependencyOverlay;
+    readonly overlay?: PackedDependencyOverlay;
     readonly problems: readonly BoardProblem[];
 }
 
@@ -76,7 +76,8 @@ export const BoardApp = () => {
         }
     }, [board]);
 
-    const overlay = useDependencyOverlay(board?.overlay ?? noOverlay, model instanceof Error ? undefined : model, boardHost);
+    const unpacked = useMemo(() => board?.overlay === undefined ? noOverlay : unpackDependencyOverlay(board.overlay), [board?.overlay]);
+    const overlay = useDependencyOverlay(unpacked, model instanceof Error ? undefined : model, boardHost);
     if (failure !== undefined && (board === undefined || model === undefined)) {
         return <div className='screenplay-board__message'>The board could not be compiled: {failure}</div>;
     }

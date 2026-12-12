@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { DependencyMap, DependencyOverlay } from '@cratis/screenplay-event-models';
+import type { DependencyMap, PackedDependencyOverlay } from '@cratis/screenplay-event-models';
 import type { BoardDensity, BoardTextSize } from '@cratis/event-models';
 
 // What the extension tells the board webview, and what the webview tells it back. Both sides import this,
@@ -21,7 +21,7 @@ export interface ShowBoardMessage {
     readonly type: 'show';
     readonly document: unknown;
     readonly dependencies: DependencyMap;
-    readonly overlay?: DependencyOverlay;
+    readonly overlay?: PackedDependencyOverlay;
     readonly problems: readonly BoardProblem[];
 }
 
