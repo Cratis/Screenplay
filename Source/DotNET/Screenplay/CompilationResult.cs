@@ -11,7 +11,7 @@ namespace Cratis.Screenplay;
 /// Represents the outcome of a compilation.
 /// </summary>
 /// <typeparam name="TResult">The type of value the compilation produces.</typeparam>
-/// <param name="Value">The compiled value, or <c>default</c> when compilation failed.</param>
+/// <param name="Value">The compiled value, or <see langword="default"/> when compilation failed.</param>
 /// <param name="Diagnostics">The <see cref="Diagnostic">diagnostics</see> produced during compilation.</param>
 public record CompilationResult<TResult>(TResult? Value, IEnumerable<Diagnostic> Diagnostics)
 {

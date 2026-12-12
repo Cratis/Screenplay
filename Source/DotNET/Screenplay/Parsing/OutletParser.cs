@@ -14,7 +14,7 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 /// <remarks>
 /// A layout, screen template or dialog template declares <c>outlet &lt;name&gt; of &lt;kind&gt; [for item|for screen] [in &lt;slot&gt;]</c>
-/// with <c>default</c> items. A module, feature or slice screen writes <c>outlet &lt;name&gt; inherits|extends|overrides</c>
+/// with <see langword="default"/> items. A module, feature or slice screen writes <c>outlet &lt;name&gt; inherits|extends|overrides</c>
 /// with its own items and <c>hide &lt;id&gt;</c> lines. Items are recognized by their first word; whether an item fits its
 /// outlet's kind is checked once the outlet it changes is known, by <see cref="OutletValidator"/>.
 /// </remarks>
@@ -63,7 +63,7 @@ internal static partial class OutletParser
     }
 
     /// <summary>
-    /// Parses an outlet a layout, screen template or dialog template declares, and its <c>default</c> items.
+    /// Parses an outlet a layout, screen template or dialog template declares, and its <see langword="default"/> items.
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to read from and report to.</param>
     /// <param name="header">The consumed <c>outlet &lt;name&gt; of &lt;kind&gt;</c> line.</param>
