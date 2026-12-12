@@ -78,6 +78,14 @@ internal static partial class SemanticModelRead
         return new(name!, kind!.Value) { Value = value, Record = record, Records = EmptyIfMissing(records) };
     }
 
+    internal static SemanticCaptureFieldKind ParseCaptureFieldKind(string value) => value switch
+    {
+        "value" => SemanticCaptureFieldKind.Value,
+        "record" => SemanticCaptureFieldKind.Record,
+        "records" => SemanticCaptureFieldKind.Records,
+        _ => throw DiscriminatorError(value, "capture record field kind")
+    };
+
     static bool HasCaptureFieldPayload(
         SemanticCaptureFieldKind? kind,
         SemanticValue? value,
@@ -88,12 +96,4 @@ internal static partial class SemanticModelRead
             (SemanticCaptureFieldKind.Records, null, null, false);
 
     static ImmutableArray<SemanticCaptureRecord> EmptyIfMissing(ImmutableArray<SemanticCaptureRecord> records) => records.IsDefault ? [] : records;
-
-    internal static SemanticCaptureFieldKind ParseCaptureFieldKind(string value) => value switch
-    {
-        "value" => SemanticCaptureFieldKind.Value,
-        "record" => SemanticCaptureFieldKind.Record,
-        "records" => SemanticCaptureFieldKind.Records,
-        _ => throw DiscriminatorError(value, "capture record field kind")
-    };
 }

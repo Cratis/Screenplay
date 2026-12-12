@@ -50,6 +50,49 @@ internal static partial class SemanticModelValidator
         readonly Dictionary<SemanticId, SemanticCapture> _captures = [];
         bool _occurrenceRoots;
 
+        static bool HasMisplacedAutomation(SemanticSlice slice) => slice.Kind switch
+        {
+            SemanticSliceKind.Translate => false,
+            SemanticSliceKind.Automation => !slice.Captures.IsEmpty,
+            _ => !slice.Reactions.IsEmpty || !slice.Captures.IsEmpty
+        };
+
+        static bool HasClockFields(SemanticReactionTrigger trigger) => trigger is
+            { Every: not null } or { At: not null } or { OnDayOfWeek: not null } or { OnDayOfMonth: not null };
+
+        static bool IsBuiltInTrigger(SemanticReactionTrigger trigger)
+        {
+            if (trigger.Source.IsSet) return false;
+
+            return trigger switch
+            {
+                { Kind: SemanticReactionTriggerKind.Startup or SemanticReactionTriggerKind.Shutdown } => true,
+                { Kind: SemanticReactionTriggerKind.Interval, Every: > 0, At: null, OnDayOfWeek: null, OnDayOfMonth: null } => true,
+                { Kind: SemanticReactionTriggerKind.Schedule, Every: null, At: >= 0 and < SecondsPerDay } => HasValidScheduleDay(trigger),
+                _ => false
+            };
+        }
+
+        static bool HasValidScheduleDay(SemanticReactionTrigger trigger) => (trigger.OnDayOfWeek, trigger.OnDayOfMonth) is
+            (null, null or (>= 1 and <= 31)) or (>= 0 and <= 6, null);
+
+        static void RequireEventMappings(SemanticEventContract eventContract, HashSet<SemanticId> mapped)
+        {
+            if (eventContract.Properties.Any(_ => !_.Type.IsOptional && !mapped.Contains(_.Id)))
+            {
+                throw new InvalidSemanticContract("A produced event must map every required event property.");
+            }
+        }
+
+        static bool HasCaptureMapShape(SemanticCaptureMap operation) => operation switch
+        {
+            { Kind: SemanticCaptureMapKind.Value, Targets.Length: 1, Source.Length: > 0, Template.IsEmpty: true, Separator: null } => true,
+            { Kind: SemanticCaptureMapKind.Template, Targets.Length: 1, Source: null, Separator: null, Template.IsEmpty: false } =>
+                operation.Template.All(part => (part.Text is null) != (part.Field is null)),
+            { Kind: SemanticCaptureMapKind.Split, Targets.Length: >= 1, Source.Length: > 0, Separator.Length: > 0, Template.IsEmpty: true, Translations.IsEmpty: true } => true,
+            _ => false
+        };
+
         void RegisterTriggers(SemanticApplication application)
         {
             RequireObjects(application.Triggers, nameof(application.Triggers), "trigger");
@@ -85,13 +128,6 @@ internal static partial class SemanticModelValidator
                 _captures.Add(capture.Id, capture);
             }
         }
-
-        static bool HasMisplacedAutomation(SemanticSlice slice) => slice.Kind switch
-        {
-            SemanticSliceKind.Translate => false,
-            SemanticSliceKind.Automation => !slice.Captures.IsEmpty,
-            _ => !slice.Reactions.IsEmpty || !slice.Captures.IsEmpty
-        };
 
         void ValidateTriggers()
         {
@@ -192,8 +228,6 @@ internal static partial class SemanticModelValidator
             }
         }
 
-        readonly record struct ReactionOccurrence(SemanticExpressionRootKind Root, Dictionary<SemanticId, SemanticProperty> Values);
-
         ReactionOccurrence OccurrenceValues(SemanticReaction reaction, SemanticReactionTrigger trigger)
         {
             if (trigger.Kind is not (SemanticReactionTriggerKind.Interval or SemanticReactionTriggerKind.Schedule) && HasClockFields(trigger))
@@ -211,25 +245,6 @@ internal static partial class SemanticModelValidator
                 _ => throw new InvalidSemanticContract($"Reaction '{reaction.Name}' has an unresolved or malformed trigger.")
             };
         }
-
-        static bool HasClockFields(SemanticReactionTrigger trigger) => trigger is
-            { Every: not null } or { At: not null } or { OnDayOfWeek: not null } or { OnDayOfMonth: not null };
-
-        static bool IsBuiltInTrigger(SemanticReactionTrigger trigger)
-        {
-            if (trigger.Source.IsSet) return false;
-
-            return trigger switch
-            {
-                { Kind: SemanticReactionTriggerKind.Startup or SemanticReactionTriggerKind.Shutdown } => true,
-                { Kind: SemanticReactionTriggerKind.Interval, Every: > 0, At: null, OnDayOfWeek: null, OnDayOfMonth: null } => true,
-                { Kind: SemanticReactionTriggerKind.Schedule, Every: null, At: >= 0 and < SecondsPerDay } => HasValidScheduleDay(trigger),
-                _ => false
-            };
-        }
-
-        static bool HasValidScheduleDay(SemanticReactionTrigger trigger) => (trigger.OnDayOfWeek, trigger.OnDayOfMonth) is
-            (null, null or (>= 1 and <= 31)) or (>= 0 and <= 6, null);
 
         void ValidateReactionProduces(
             SemanticReaction reaction,
@@ -289,14 +304,6 @@ internal static partial class SemanticModelValidator
             destination is SemanticResolvedExpression && ResolveExpression(destination, occurrence.Root, occurrence.Values) is { } sourceType &&
             SameValueType(sourceType, destinationType) && IsRequiredScalar(sourceType);
 
-        static void RequireEventMappings(SemanticEventContract eventContract, HashSet<SemanticId> mapped)
-        {
-            if (eventContract.Properties.Any(_ => !_.Type.IsOptional && !mapped.Contains(_.Id)))
-            {
-                throw new InvalidSemanticContract("A produced event must map every required event property.");
-            }
-        }
-
         void ValidateCapture(SemanticCapture capture)
         {
             RequireName(capture.Key, $"key of capture '{capture.Name}'");
@@ -347,15 +354,6 @@ internal static partial class SemanticModelValidator
                 throw new InvalidSemanticContract($"Capture '{capture}' has a malformed {operation.Kind} map operation.");
             }
         }
-
-        static bool HasCaptureMapShape(SemanticCaptureMap operation) => operation switch
-        {
-            { Kind: SemanticCaptureMapKind.Value, Targets.Length: 1, Source.Length: > 0, Template.IsEmpty: true, Separator: null } => true,
-            { Kind: SemanticCaptureMapKind.Template, Targets.Length: 1, Source: null, Separator: null, Template.IsEmpty: false } =>
-                operation.Template.All(part => (part.Text is null) != (part.Field is null)),
-            { Kind: SemanticCaptureMapKind.Split, Targets.Length: >= 1, Source.Length: > 0, Separator.Length: > 0, Template.IsEmpty: true, Translations.IsEmpty: true } => true,
-            _ => false
-        };
 
         void ValidateCaptureAppend(string capture, SemanticCaptureAppend append)
         {
@@ -430,5 +428,7 @@ internal static partial class SemanticModelValidator
                     throw new InvalidSemanticContract($"Capture '{capture}' sets an event property from neither a field, a value nor the occurrence time.");
             }
         }
+
+        readonly record struct ReactionOccurrence(SemanticExpressionRootKind Root, Dictionary<SemanticId, SemanticProperty> Values);
     }
 }

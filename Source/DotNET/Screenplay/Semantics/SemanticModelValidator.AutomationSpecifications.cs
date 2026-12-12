@@ -7,22 +7,6 @@ internal static partial class SemanticModelValidator
 {
     private sealed partial class ValidationContext
     {
-        void ValidateAutomationSpecification(SemanticSpecification specification)
-        {
-            var actions = new object?[] { specification.When, specification.WhenAppended, specification.WhenClock, specification.WhenTrigger, specification.WhenCapture, specification.WhenRedelivered }
-                .Count(action => action is not null);
-            if (actions > 1)
-            {
-                throw new InvalidSemanticContract($"Specification '{specification.Name}' states more than one action.");
-            }
-
-            ValidateSpecificationClocks(specification);
-            if (specification.WhenTrigger is { } fired) ValidateSpecificationTrigger(specification.Name, fired);
-            ValidatePinnedGeneratedValues(specification);
-            ValidateSpecificationInvocations(specification);
-            ValidateSpecificationCaptureRecords(specification);
-        }
-
         static void ValidateSpecificationClocks(SemanticSpecification specification)
         {
             if (!IsOptionalRoundTripInstant(specification.GivenClock) || !IsOptionalRoundTripInstant(specification.WhenClock))
@@ -38,6 +22,31 @@ internal static partial class SemanticModelValidator
         }
 
         static bool IsOptionalRoundTripInstant(string? clock) => clock is null || IsRoundTripInstant(clock);
+
+        static bool HasCaptureFieldShape(SemanticCaptureField field) => field switch
+        {
+            { Kind: SemanticCaptureFieldKind.Value, Record: null, Records.IsEmpty: true } =>
+                field.Value is SemanticNullValue or SemanticTextValue or SemanticNumberValue or SemanticBooleanValue,
+            { Kind: SemanticCaptureFieldKind.Record, Value: null, Record: not null, Records.IsEmpty: true } => true,
+            { Kind: SemanticCaptureFieldKind.Records, Value: null, Record: null } => true,
+            _ => false
+        };
+
+        void ValidateAutomationSpecification(SemanticSpecification specification)
+        {
+            var actions = new object?[] { specification.When, specification.WhenAppended, specification.WhenClock, specification.WhenTrigger, specification.WhenCapture, specification.WhenRedelivered }
+                .Count(action => action is not null);
+            if (actions > 1)
+            {
+                throw new InvalidSemanticContract($"Specification '{specification.Name}' states more than one action.");
+            }
+
+            ValidateSpecificationClocks(specification);
+            if (specification.WhenTrigger is { } fired) ValidateSpecificationTrigger(specification.Name, fired);
+            ValidatePinnedGeneratedValues(specification);
+            ValidateSpecificationInvocations(specification);
+            ValidateSpecificationCaptureRecords(specification);
+        }
 
         void ValidateSpecificationTrigger(string specification, SemanticSpecificationTrigger fired)
         {
@@ -170,14 +179,5 @@ internal static partial class SemanticModelValidator
             if (field.Record is not null) ValidateCaptureRecord(field.Record, childDepth);
             foreach (var child in field.Records) ValidateCaptureRecord(child, childDepth);
         }
-
-        static bool HasCaptureFieldShape(SemanticCaptureField field) => field switch
-        {
-            { Kind: SemanticCaptureFieldKind.Value, Record: null, Records.IsEmpty: true } =>
-                field.Value is SemanticNullValue or SemanticTextValue or SemanticNumberValue or SemanticBooleanValue,
-            { Kind: SemanticCaptureFieldKind.Record, Value: null, Record: not null, Records.IsEmpty: true } => true,
-            { Kind: SemanticCaptureFieldKind.Records, Value: null, Record: null } => true,
-            _ => false
-        };
     }
 }

@@ -24,26 +24,6 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
-    sealed class ReactionReadState(uint schemaVersion) : IdentifiedReadState(schemaVersion)
-    {
-        public static readonly FieldTable<ReactionReadState> Fields = TableFor<ReactionReadState>("reaction")
-            .Add("triggers", (ref Utf8JsonReader reader, ReactionReadState state, string property) => state.Triggers = Array(ref reader, (ref Utf8JsonReader item) => ReactionTrigger(ref item, state.SchemaVersion), property))
-            .Add("from", 10, (ref Utf8JsonReader reader, ReactionReadState state, string property) => state.From = Nested(ref reader, ObserverFilter, property))
-            .Add("runsAs", 10, (ref Utf8JsonReader reader, ReactionReadState state, string property) => state.RunsAs = Nested(ref reader, ReactionIdentity, property));
-
-        public ImmutableArray<SemanticReactionTrigger> Triggers { get; set; }
-
-        public SemanticObserverFilter? From { get; set; }
-
-        public SemanticReactionIdentity? RunsAs { get; set; }
-
-        public SemanticReaction Build()
-        {
-            Required(HasIdentity && !Triggers.IsDefault, "reaction");
-            return new(Id, Name!, Triggers) { From = From, RunsAs = RunsAs };
-        }
-    }
-
     internal static SemanticReactionIdentity ReactionIdentity(ref Utf8JsonReader reader)
     {
         Object(ref reader, "reaction identity");
@@ -72,6 +52,319 @@ internal static partial class SemanticModelRead
         var state = new ReactionTriggerReadState(schemaVersion);
         ReactionTriggerReadState.Fields.Read(ref reader, state);
         return state.Build();
+    }
+
+    internal static SemanticInvocation Invocation(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        Object(ref reader, "invocation");
+        var state = new InvocationReadState(schemaVersion);
+        InvocationReadState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static SemanticAbilityInputMapping AbilityInput(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        Object(ref reader, "ability input");
+        var seen = NewSeen();
+        string? input = null;
+        SemanticExpression? source = null;
+        while (NextProperty(ref reader, seen, "ability input") is { } property)
+        {
+            switch (property)
+            {
+                case "input": input = String(ref reader, property); break;
+                case "source": source = Nested(ref reader, (ref Utf8JsonReader item) => Expression(ref item, schemaVersion), property); break;
+                default: throw Unknown(property, "ability input");
+            }
+        }
+
+        Required(input is not null && source is not null, "ability input");
+        return new(input!, source!);
+    }
+
+    internal static SemanticInvocationBranch InvocationBranch(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        var state = ReadInvocationBranch(ref reader, schemaVersion, isRefusal: false);
+        return new(state.Selector!, state.Produces);
+    }
+
+    internal static SemanticInvocationRefusal InvocationRefusal(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        var state = ReadInvocationBranch(ref reader, schemaVersion, isRefusal: true);
+        return new(state.Selector!, state.Constraint, state.Produces);
+    }
+
+    internal static SemanticCapture Capture(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        Object(ref reader, "capture");
+        var state = new CaptureReadState(schemaVersion);
+        CaptureReadState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static SemanticCaptureChildren CaptureChildren(ref Utf8JsonReader reader)
+    {
+        var state = ReadCaptureLevel(ref reader, isChildren: true);
+        Required(state.IdentifiedBy is not null, "capture children");
+        return new(state.Field!, state.IdentifiedBy!, state.Map, state.Appends);
+    }
+
+    internal static SemanticCaptureNested CaptureNested(ref Utf8JsonReader reader)
+    {
+        var state = ReadCaptureLevel(ref reader, isChildren: false);
+        return new(state.Field!, state.Map, state.Appends);
+    }
+
+    internal static SemanticCaptureMap CaptureMap(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "capture map operation");
+        var state = new CaptureMapReadState();
+        CaptureMapReadState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static SemanticCaptureTemplatePart CaptureTemplatePart(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "capture template part");
+        var seen = NewSeen();
+        string? text = null;
+        string? field = null;
+        while (NextProperty(ref reader, seen, "capture template part") is { } property)
+        {
+            switch (property)
+            {
+                case "text": text = String(ref reader, property); break;
+                case "field": field = String(ref reader, property); break;
+                default: throw Unknown(property, "capture template part");
+            }
+        }
+
+        Required((text is null) != (field is null), "capture template part");
+        return new(text, field);
+    }
+
+    internal static SemanticCaptureTranslation CaptureTranslation(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "capture translation");
+        var seen = NewSeen();
+        string? from = null;
+        string? to = null;
+        while (NextProperty(ref reader, seen, "capture translation") is { } property)
+        {
+            switch (property)
+            {
+                case "from": from = String(ref reader, property); break;
+                case "to": to = String(ref reader, property); break;
+                default: throw Unknown(property, "capture translation");
+            }
+        }
+
+        Required(from is not null && to is not null, "capture translation");
+        return new(from!, to!);
+    }
+
+    internal static SemanticCaptureAppend CaptureAppend(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "capture append");
+        var state = new CaptureAppendReadState();
+        CaptureAppendReadState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static SemanticCaptureCondition CaptureCondition(ref Utf8JsonReader reader)
+    {
+        var state = new CaptureConditionReadState();
+        CaptureConditionReadState.PropertyTable.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static SemanticCaptureMapping CaptureMapping(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "capture mapping");
+        var seen = NewSeen();
+        SemanticId target = default;
+        string? field = null;
+        SemanticExpression? value = null;
+        while (NextProperty(ref reader, seen, "capture mapping") is { } property)
+        {
+            switch (property)
+            {
+                case "targetProperty": target = SemanticId.Parse(String(ref reader, property)); break;
+                case "field": field = String(ref reader, property); break;
+                case "value": RequiredToken(ref reader, JsonTokenType.StartObject, property); value = Expression(ref reader); break;
+                default: throw Unknown(property, "capture mapping");
+            }
+        }
+
+        Required(target.IsSet && (field is null) != (value is null), "capture mapping");
+        return new(target) { Field = field, Value = value };
+    }
+
+    internal static SemanticAbilityFieldValue AbilityFieldValue(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "ability field value");
+        var seen = NewSeen();
+        string? name = null;
+        SemanticValue? value = null;
+        while (NextProperty(ref reader, seen, "ability field value") is { } property)
+        {
+            switch (property)
+            {
+                case "name": name = String(ref reader, property); break;
+                case "value": value = Nested(ref reader, Value, property); break;
+                default: throw Unknown(property, "ability field value");
+            }
+        }
+
+        Required(name is not null && value is not null, "ability field value");
+        return new(name!, value!);
+    }
+
+    internal static SemanticAbilityAnswer AbilityAnswer(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "ability answer");
+        var state = new AbilityAnswerReadState();
+        AbilityAnswerReadState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static SemanticSpecificationInvocation SpecificationInvocation(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        Object(ref reader, "specification invocation");
+        var state = new SpecificationInvocationReadState(schemaVersion);
+        SpecificationInvocationReadState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static SemanticSpecificationGeneratedValue SpecificationGeneratedValue(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "pinned generated value");
+        var seen = NewSeen();
+        SemanticId command = default;
+        SemanticId target = default;
+        SemanticValue? value = null;
+        while (NextProperty(ref reader, seen, "pinned generated value") is { } property)
+        {
+            switch (property)
+            {
+                case "command": command = SemanticId.Parse(String(ref reader, property)); break;
+                case "targetProperty": target = SemanticId.Parse(String(ref reader, property)); break;
+                case "value": value = Nested(ref reader, Value, property); break;
+                default: throw Unknown(property, "pinned generated value");
+            }
+        }
+
+        Required(command.IsSet && target.IsSet && value is not null, "pinned generated value");
+        return new(command, target, value!);
+    }
+
+    internal static SemanticSpecificationTrigger SpecificationTrigger(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "specification trigger");
+        var state = new SpecificationTriggerReadState();
+        SpecificationTriggerReadState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    internal static long Int64(ref Utf8JsonReader reader, string name)
+    {
+        RequiredRead(ref reader, name);
+        if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt64(out var value))
+        {
+            throw Malformed(name, "a 64-bit integer");
+        }
+
+        return value;
+    }
+
+    internal static int Int32(ref Utf8JsonReader reader, string name)
+    {
+        RequiredRead(ref reader, name);
+        if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out var value))
+        {
+            throw Malformed(name, "a 32-bit integer");
+        }
+
+        return value;
+    }
+
+    internal static SemanticReactionTriggerKind ParseReactionTriggerKind(string value) => value switch
+    {
+        "event" => SemanticReactionTriggerKind.Event,
+        "applicationTrigger" => SemanticReactionTriggerKind.ApplicationTrigger,
+        "startup" => SemanticReactionTriggerKind.Startup,
+        "shutdown" => SemanticReactionTriggerKind.Shutdown,
+        "interval" => SemanticReactionTriggerKind.Interval,
+        "schedule" => SemanticReactionTriggerKind.Schedule,
+        _ => throw DiscriminatorError(value, "reaction trigger kind")
+    };
+
+    internal static SemanticCaptureMapKind ParseCaptureMapKind(string value) => value switch
+    {
+        "value" => SemanticCaptureMapKind.Value,
+        "template" => SemanticCaptureMapKind.Template,
+        "split" => SemanticCaptureMapKind.Split,
+        _ => throw DiscriminatorError(value, "capture map kind")
+    };
+
+    internal static SemanticCaptureConditionKind ParseCaptureConditionKind(string value) => value switch
+    {
+        "anyChanged" => SemanticCaptureConditionKind.AnyChanged,
+        "allChanged" => SemanticCaptureConditionKind.AllChanged,
+        "transition" => SemanticCaptureConditionKind.Transition,
+        "added" => SemanticCaptureConditionKind.Added,
+        "removed" => SemanticCaptureConditionKind.Removed,
+        "expression" => SemanticCaptureConditionKind.Expression,
+        _ => throw DiscriminatorError(value, "capture condition kind")
+    };
+
+    static InvocationBranchReadState ReadInvocationBranch(ref Utf8JsonReader reader, uint schemaVersion, bool isRefusal)
+    {
+        var owner = isRefusal ? "refusal branch" : "invocation branch";
+        Object(ref reader, owner);
+        var state = new InvocationBranchReadState(schemaVersion, isRefusal);
+        InvocationBranchReadState.Fields.Read(ref reader, state, owner);
+        Required(state.Selector is not null && !state.Produces.IsDefault, owner);
+        return state;
+    }
+
+    static CaptureLevelReadState ReadCaptureLevel(ref Utf8JsonReader reader, bool isChildren)
+    {
+        var owner = isChildren ? "capture children" : "capture nested record";
+        Object(ref reader, owner);
+        var state = new CaptureLevelReadState(isChildren);
+        CaptureLevelReadState.Fields.Read(ref reader, state, owner);
+        Required(state.Field is not null && !state.Map.IsDefault && !state.Appends.IsDefault, owner);
+        return state;
+    }
+
+    // A missing property leaves the state null; an explicit null has the model's unset identifier value.
+    static SemanticId NullableIdentifier(ref Utf8JsonReader reader, string property) =>
+        NullableString(ref reader, property) is { } value ? SemanticId.Parse(value) : default;
+
+    static SemanticCaptureEventsSource? ApplyCaptureEventSourceKey(SemanticCaptureEventsSource? eventsSource, bool keyIsEventSource)
+        => keyIsEventSource
+            ? (eventsSource ?? throw new InvalidSemanticContract("A capture declares 'keyIsEventSource' without 'sourceEvents'.")) with { KeyIsEventSource = true }
+            : eventsSource;
+
+    sealed class ReactionReadState(uint schemaVersion) : IdentifiedReadState(schemaVersion)
+    {
+        public static readonly FieldTable<ReactionReadState> Fields = TableFor<ReactionReadState>("reaction")
+            .Add("triggers", (ref Utf8JsonReader reader, ReactionReadState state, string property) => state.Triggers = Array(ref reader, (ref Utf8JsonReader item) => ReactionTrigger(ref item, state.SchemaVersion), property))
+            .Add("from", 10, (ref Utf8JsonReader reader, ReactionReadState state, string property) => state.From = Nested(ref reader, ObserverFilter, property))
+            .Add("runsAs", 10, (ref Utf8JsonReader reader, ReactionReadState state, string property) => state.RunsAs = Nested(ref reader, ReactionIdentity, property));
+
+        public ImmutableArray<SemanticReactionTrigger> Triggers { get; set; }
+
+        public SemanticObserverFilter? From { get; set; }
+
+        public SemanticReactionIdentity? RunsAs { get; set; }
+
+        public SemanticReaction Build()
+        {
+            Required(HasIdentity && !Triggers.IsDefault, "reaction");
+            return new(Id, Name!, Triggers) { From = From, RunsAs = RunsAs };
+        }
     }
 
     sealed class ReactionTriggerReadState(uint schemaVersion) : ReadState(schemaVersion)
@@ -126,14 +419,6 @@ internal static partial class SemanticModelRead
         }
     }
 
-    internal static SemanticInvocation Invocation(ref Utf8JsonReader reader, uint schemaVersion)
-    {
-        Object(ref reader, "invocation");
-        var state = new InvocationReadState(schemaVersion);
-        InvocationReadState.Fields.Read(ref reader, state);
-        return state.Build();
-    }
-
     sealed class InvocationReadState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<InvocationReadState> Fields = new FieldTable<InvocationReadState>("invocation")
@@ -174,48 +459,6 @@ internal static partial class SemanticModelRead
         }
     }
 
-    internal static SemanticAbilityInputMapping AbilityInput(ref Utf8JsonReader reader, uint schemaVersion)
-    {
-        Object(ref reader, "ability input");
-        var seen = NewSeen();
-        string? input = null;
-        SemanticExpression? source = null;
-        while (NextProperty(ref reader, seen, "ability input") is { } property)
-        {
-            switch (property)
-            {
-                case "input": input = String(ref reader, property); break;
-                case "source": source = Nested(ref reader, (ref Utf8JsonReader item) => Expression(ref item, schemaVersion), property); break;
-                default: throw Unknown(property, "ability input");
-            }
-        }
-
-        Required(input is not null && source is not null, "ability input");
-        return new(input!, source!);
-    }
-
-    internal static SemanticInvocationBranch InvocationBranch(ref Utf8JsonReader reader, uint schemaVersion)
-    {
-        var state = ReadInvocationBranch(ref reader, schemaVersion, isRefusal: false);
-        return new(state.Selector!, state.Produces);
-    }
-
-    internal static SemanticInvocationRefusal InvocationRefusal(ref Utf8JsonReader reader, uint schemaVersion)
-    {
-        var state = ReadInvocationBranch(ref reader, schemaVersion, isRefusal: true);
-        return new(state.Selector!, state.Constraint, state.Produces);
-    }
-
-    static InvocationBranchReadState ReadInvocationBranch(ref Utf8JsonReader reader, uint schemaVersion, bool isRefusal)
-    {
-        var owner = isRefusal ? "refusal branch" : "invocation branch";
-        Object(ref reader, owner);
-        var state = new InvocationBranchReadState(schemaVersion, isRefusal);
-        InvocationBranchReadState.Fields.Read(ref reader, state, owner);
-        Required(state.Selector is not null && !state.Produces.IsDefault, owner);
-        return state;
-    }
-
     sealed class InvocationBranchReadState(uint schemaVersion, bool isRefusal) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<InvocationBranchReadState> Fields = new FieldTable<InvocationBranchReadState>("invocation branch")
@@ -230,14 +473,6 @@ internal static partial class SemanticModelRead
         public string? Constraint { get; set; }
 
         public ImmutableArray<SemanticProducedEvent> Produces { get; set; }
-    }
-
-    internal static SemanticCapture Capture(ref Utf8JsonReader reader, uint schemaVersion)
-    {
-        Object(ref reader, "capture");
-        var state = new CaptureReadState(schemaVersion);
-        CaptureReadState.Fields.Read(ref reader, state);
-        return state.Build();
     }
 
     sealed class CaptureReadState(uint schemaVersion) : IdentifiedReadState(schemaVersion)
@@ -274,29 +509,6 @@ internal static partial class SemanticModelRead
         }
     }
 
-    internal static SemanticCaptureChildren CaptureChildren(ref Utf8JsonReader reader)
-    {
-        var state = ReadCaptureLevel(ref reader, isChildren: true);
-        Required(state.IdentifiedBy is not null, "capture children");
-        return new(state.Field!, state.IdentifiedBy!, state.Map, state.Appends);
-    }
-
-    internal static SemanticCaptureNested CaptureNested(ref Utf8JsonReader reader)
-    {
-        var state = ReadCaptureLevel(ref reader, isChildren: false);
-        return new(state.Field!, state.Map, state.Appends);
-    }
-
-    static CaptureLevelReadState ReadCaptureLevel(ref Utf8JsonReader reader, bool isChildren)
-    {
-        var owner = isChildren ? "capture children" : "capture nested record";
-        Object(ref reader, owner);
-        var state = new CaptureLevelReadState(isChildren);
-        CaptureLevelReadState.Fields.Read(ref reader, state, owner);
-        Required(state.Field is not null && !state.Map.IsDefault && !state.Appends.IsDefault, owner);
-        return state;
-    }
-
     sealed class CaptureLevelReadState(bool isChildren) : ReadState(0)
     {
         public static readonly FieldTable<CaptureLevelReadState> Fields = new FieldTable<CaptureLevelReadState>("capture nested record")
@@ -314,14 +526,6 @@ internal static partial class SemanticModelRead
         public ImmutableArray<SemanticCaptureMap> Map { get; set; }
 
         public ImmutableArray<SemanticCaptureAppend> Appends { get; set; }
-    }
-
-    internal static SemanticCaptureMap CaptureMap(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "capture map operation");
-        var state = new CaptureMapReadState();
-        CaptureMapReadState.Fields.Read(ref reader, state);
-        return state.Build();
     }
 
     sealed class CaptureMapReadState() : ReadState(0)
@@ -351,54 +555,6 @@ internal static partial class SemanticModelRead
             Required(Kind is not null && !Targets.IsDefault, "capture map operation");
             return new(Kind!.Value, Targets) { Source = Source, Template = Template, Separator = Separator, Translations = Translations };
         }
-    }
-
-    internal static SemanticCaptureTemplatePart CaptureTemplatePart(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "capture template part");
-        var seen = NewSeen();
-        string? text = null;
-        string? field = null;
-        while (NextProperty(ref reader, seen, "capture template part") is { } property)
-        {
-            switch (property)
-            {
-                case "text": text = String(ref reader, property); break;
-                case "field": field = String(ref reader, property); break;
-                default: throw Unknown(property, "capture template part");
-            }
-        }
-
-        Required((text is null) != (field is null), "capture template part");
-        return new(text, field);
-    }
-
-    internal static SemanticCaptureTranslation CaptureTranslation(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "capture translation");
-        var seen = NewSeen();
-        string? from = null;
-        string? to = null;
-        while (NextProperty(ref reader, seen, "capture translation") is { } property)
-        {
-            switch (property)
-            {
-                case "from": from = String(ref reader, property); break;
-                case "to": to = String(ref reader, property); break;
-                default: throw Unknown(property, "capture translation");
-            }
-        }
-
-        Required(from is not null && to is not null, "capture translation");
-        return new(from!, to!);
-    }
-
-    internal static SemanticCaptureAppend CaptureAppend(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "capture append");
-        var state = new CaptureAppendReadState();
-        CaptureAppendReadState.Fields.Read(ref reader, state);
-        return state.Build();
     }
 
     sealed class CaptureAppendReadState() : ReadState(0)
@@ -433,13 +589,6 @@ internal static partial class SemanticModelRead
         }
     }
 
-    internal static SemanticCaptureCondition CaptureCondition(ref Utf8JsonReader reader)
-    {
-        var state = new CaptureConditionReadState();
-        CaptureConditionReadState.PropertyTable.Read(ref reader, state);
-        return state.Build();
-    }
-
     sealed class CaptureConditionReadState() : ReadState(0)
     {
         public static readonly FieldTable<CaptureConditionReadState> PropertyTable = new FieldTable<CaptureConditionReadState>("capture condition")
@@ -464,56 +613,6 @@ internal static partial class SemanticModelRead
             Required(Kind is not null && !Fields.IsDefault, "capture condition");
             return new(Kind!.Value, Fields) { From = From, To = To, Expression = Expression };
         }
-    }
-
-    internal static SemanticCaptureMapping CaptureMapping(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "capture mapping");
-        var seen = NewSeen();
-        SemanticId target = default;
-        string? field = null;
-        SemanticExpression? value = null;
-        while (NextProperty(ref reader, seen, "capture mapping") is { } property)
-        {
-            switch (property)
-            {
-                case "targetProperty": target = SemanticId.Parse(String(ref reader, property)); break;
-                case "field": field = String(ref reader, property); break;
-                case "value": RequiredToken(ref reader, JsonTokenType.StartObject, property); value = Expression(ref reader); break;
-                default: throw Unknown(property, "capture mapping");
-            }
-        }
-
-        Required(target.IsSet && (field is null) != (value is null), "capture mapping");
-        return new(target) { Field = field, Value = value };
-    }
-
-    internal static SemanticAbilityFieldValue AbilityFieldValue(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "ability field value");
-        var seen = NewSeen();
-        string? name = null;
-        SemanticValue? value = null;
-        while (NextProperty(ref reader, seen, "ability field value") is { } property)
-        {
-            switch (property)
-            {
-                case "name": name = String(ref reader, property); break;
-                case "value": value = Nested(ref reader, Value, property); break;
-                default: throw Unknown(property, "ability field value");
-            }
-        }
-
-        Required(name is not null && value is not null, "ability field value");
-        return new(name!, value!);
-    }
-
-    internal static SemanticAbilityAnswer AbilityAnswer(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "ability answer");
-        var state = new AbilityAnswerReadState();
-        AbilityAnswerReadState.Fields.Read(ref reader, state);
-        return state.Build();
     }
 
     sealed class AbilityAnswerReadState() : ReadState(0)
@@ -552,14 +651,6 @@ internal static partial class SemanticModelRead
         }
     }
 
-    internal static SemanticSpecificationInvocation SpecificationInvocation(ref Utf8JsonReader reader, uint schemaVersion)
-    {
-        Object(ref reader, "specification invocation");
-        var state = new SpecificationInvocationReadState(schemaVersion);
-        SpecificationInvocationReadState.Fields.Read(ref reader, state);
-        return state.Build();
-    }
-
     sealed class SpecificationInvocationReadState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<SpecificationInvocationReadState> Fields = new FieldTable<SpecificationInvocationReadState>("specification invocation")
@@ -592,36 +683,6 @@ internal static partial class SemanticModelRead
         }
     }
 
-    internal static SemanticSpecificationGeneratedValue SpecificationGeneratedValue(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "pinned generated value");
-        var seen = NewSeen();
-        SemanticId command = default;
-        SemanticId target = default;
-        SemanticValue? value = null;
-        while (NextProperty(ref reader, seen, "pinned generated value") is { } property)
-        {
-            switch (property)
-            {
-                case "command": command = SemanticId.Parse(String(ref reader, property)); break;
-                case "targetProperty": target = SemanticId.Parse(String(ref reader, property)); break;
-                case "value": value = Nested(ref reader, Value, property); break;
-                default: throw Unknown(property, "pinned generated value");
-            }
-        }
-
-        Required(command.IsSet && target.IsSet && value is not null, "pinned generated value");
-        return new(command, target, value!);
-    }
-
-    internal static SemanticSpecificationTrigger SpecificationTrigger(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "specification trigger");
-        var state = new SpecificationTriggerReadState();
-        SpecificationTriggerReadState.Fields.Read(ref reader, state);
-        return state.Build();
-    }
-
     sealed class SpecificationTriggerReadState() : ReadState(0)
     {
         public static readonly FieldTable<SpecificationTriggerReadState> Fields = new FieldTable<SpecificationTriggerReadState>("specification trigger")
@@ -641,67 +702,6 @@ internal static partial class SemanticModelRead
             return new(Kind!.Value, Values) { Trigger = Trigger.GetValueOrDefault() };
         }
     }
-
-    // A missing property leaves the state null; an explicit null has the model's unset identifier value.
-    static SemanticId NullableIdentifier(ref Utf8JsonReader reader, string property) =>
-        NullableString(ref reader, property) is { } value ? SemanticId.Parse(value) : default;
-
-    internal static long Int64(ref Utf8JsonReader reader, string name)
-    {
-        RequiredRead(ref reader, name);
-        if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt64(out var value))
-        {
-            throw Malformed(name, "a 64-bit integer");
-        }
-
-        return value;
-    }
-
-    internal static int Int32(ref Utf8JsonReader reader, string name)
-    {
-        RequiredRead(ref reader, name);
-        if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out var value))
-        {
-            throw Malformed(name, "a 32-bit integer");
-        }
-
-        return value;
-    }
-
-    internal static SemanticReactionTriggerKind ParseReactionTriggerKind(string value) => value switch
-    {
-        "event" => SemanticReactionTriggerKind.Event,
-        "applicationTrigger" => SemanticReactionTriggerKind.ApplicationTrigger,
-        "startup" => SemanticReactionTriggerKind.Startup,
-        "shutdown" => SemanticReactionTriggerKind.Shutdown,
-        "interval" => SemanticReactionTriggerKind.Interval,
-        "schedule" => SemanticReactionTriggerKind.Schedule,
-        _ => throw DiscriminatorError(value, "reaction trigger kind")
-    };
-
-    internal static SemanticCaptureMapKind ParseCaptureMapKind(string value) => value switch
-    {
-        "value" => SemanticCaptureMapKind.Value,
-        "template" => SemanticCaptureMapKind.Template,
-        "split" => SemanticCaptureMapKind.Split,
-        _ => throw DiscriminatorError(value, "capture map kind")
-    };
-
-    internal static SemanticCaptureConditionKind ParseCaptureConditionKind(string value) => value switch
-    {
-        "anyChanged" => SemanticCaptureConditionKind.AnyChanged,
-        "allChanged" => SemanticCaptureConditionKind.AllChanged,
-        "transition" => SemanticCaptureConditionKind.Transition,
-        "added" => SemanticCaptureConditionKind.Added,
-        "removed" => SemanticCaptureConditionKind.Removed,
-        "expression" => SemanticCaptureConditionKind.Expression,
-        _ => throw DiscriminatorError(value, "capture condition kind")
-    };
-
-    static SemanticCaptureEventsSource? ApplyCaptureEventSourceKey(SemanticCaptureEventsSource? eventsSource, bool keyIsEventSource)
-        => keyIsEventSource
-            ? (eventsSource ?? throw new InvalidSemanticContract("A capture declares 'keyIsEventSource' without 'sourceEvents'.")) with { KeyIsEventSource = true }
-            : eventsSource;
 
     sealed class AutomationSpecification
     {
