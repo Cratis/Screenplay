@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { languageId } from '@cratis/screenplay-language';
 import { applicationFileName } from './EventModelBoard/ApplicationRoot';
+import { SymbolStore } from './SymbolStore';
 import { WorkspaceApplication } from './WorkspaceApplication';
 
 // How long edits settle before the files that may depend on them are validated again.
@@ -33,7 +34,8 @@ export class ApplicationIndex implements vscode.Disposable {
 
     readonly onDidChange = this.#changed.event;
 
-    constructor() {
+    // symbols, when given, holds what an earlier session scanned; a load reads from it and saves what it scanned.
+    constructor(readonly symbols?: Promise<SymbolStore | undefined>) {
         const watcher = vscode.workspace.createFileSystemWatcher(playFiles);
         this.#subscriptions.push(
             this.#changed,
@@ -62,6 +64,7 @@ export class ApplicationIndex implements vscode.Disposable {
     }
 
     async #load(): Promise<void> {
+        const store = await this.symbols?.catch(() => undefined);
         this.#applications.clear();
         for (const folder of vscode.workspace.workspaceFolders ?? []) {
             this.#applications.set(folder.uri.fsPath, new WorkspaceApplication());
@@ -74,10 +77,11 @@ export class ApplicationIndex implements vscode.Disposable {
             const texts = await Promise.all(files.map(file => textOf(file)));
             files.forEach((file, index) => {
                 const owner = this.fileOf(file);
-                owner?.application.set(owner.path, texts[index]);
+                owner?.application.set(owner.path, texts[index], store?.scan);
             });
         }
         this.#changed.fire();
+        await store?.save();
     }
 
     // The application a document belongs to and its path in it - undefined outside every workspace folder.
