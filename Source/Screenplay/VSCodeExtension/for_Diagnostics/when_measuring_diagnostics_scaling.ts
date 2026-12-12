@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { appendFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { completenessDiagnostics, parse } from '@cratis/screenplay-compiler';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';

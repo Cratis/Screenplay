@@ -225,7 +225,7 @@ public sealed class ContractCatalogGenerator : ISourceGenerator
     {
         XmlTextSyntax text => string.Concat(text.TextTokens.Select(token => token.ValueText)),
         XmlElementSyntax element => string.Concat(element.Content.Select(XmlText)),
-        XmlEmptyElementSyntax empty => empty.Attributes.OfType<XmlCrefAttributeSyntax>().SingleOrDefault()?.Cref.ToString() ?? string.Empty,
+        XmlEmptyElementSyntax empty => empty.Attributes.OfType<XmlCrefAttributeSyntax>().SingleOrDefault()?.Cref.ToString() ?? empty.Attributes.OfType<XmlTextAttributeSyntax>().SingleOrDefault(attribute => attribute.Name.LocalName.ValueText == "langword")?.TextTokens.Aggregate(string.Empty, (current, token) => current + token.ValueText) ?? string.Empty,
         _ => string.Empty
     };
 
