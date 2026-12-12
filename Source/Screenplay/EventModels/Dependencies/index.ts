@@ -15,3 +15,6 @@ export { dependencyHighlight } from './dependencyHighlight';
 export { layoutDependencyMap } from './layoutDependencyMap';
 export type { DependencyOverlay, DependencyOverlayLink, DependencyOverlayScope } from './DependencyOverlay';
 export { dependencyOverlayFor } from './dependencyOverlayFor';
+export type { PackedDependencyOverlay, PackedDependencyOverlayScope } from './PackedDependencyOverlay';
+export { packDependencyOverlay } from './packDependencyOverlay';
+export { unpackDependencyOverlay } from './unpackDependencyOverlay';
