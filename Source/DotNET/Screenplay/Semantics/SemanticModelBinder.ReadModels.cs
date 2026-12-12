@@ -79,6 +79,7 @@ public sealed partial class SemanticModelBinder
                 Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A per-stream read model requires 'command reads protected'.", route.Location);
                 return null;
             }
+
             // Read models are registered before event sources are bound. Use the same declared addresses here.
             var resolution = new EventSourceCatalog(syntax).Resolve(route.EventSource, route.Stream);
             if (resolution.Kind != EventSourceResolutionKind.Unique)

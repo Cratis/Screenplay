@@ -60,8 +60,13 @@ internal static partial class SemanticModelValidator
             {
                 var reducer = reducers[0];
                 if (read.Reducer != reducer.Name || !_semanticVersion.IsAtLeast(SemanticVersion.V75)) return SemanticDecisionReadRefusal.Reducer;
-                return SemanticDecisionReadAdmission.Reducer(reducers.Length, projections.Length > 0, view.Stream is not null || read.Stream is not null,
-                    reducer.From?.Stream is not null, reducer.From is not null, !reducer.Transitions.IsEmpty);
+                return SemanticDecisionReadAdmission.Reducer(
+                    reducers.Length,
+                    projections.Length > 0,
+                    view.Stream is not null || read.Stream is not null,
+                    reducer.From?.Stream is not null,
+                    reducer.From is not null,
+                    !reducer.Transitions.IsEmpty);
             }
             if (read.Reducer is not null) return SemanticDecisionReadRefusal.Reducer;
             if (read.Stream is not null) ValidateBoundRoute(command, read.Stream);

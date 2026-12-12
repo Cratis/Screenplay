@@ -115,9 +115,13 @@ public sealed partial class SemanticModelBinder
             if (reducers.Length > 0)
             {
                 var reducer = reducers[0];
-                var refusal = SemanticDecisionReadAdmission.Reducer(reducers.Length, projections.Length > 0,
+                var refusal = SemanticDecisionReadAdmission.Reducer(
+                    reducers.Length,
+                    projections.Length > 0,
                     read.Stream is not null || read.AllStreams is not null || view.Model.Stream is not null,
-                    reducer.From?.Stream is not null, reducer.From is not null, reducer.Rules.Any());
+                    reducer.From?.Stream is not null,
+                    reducer.From is not null,
+                    reducer.Rules.Any());
                 if (refusal is not null) return refusal;
                 reducerName = reducer.Name;
             }

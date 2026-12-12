@@ -77,7 +77,11 @@ internal static partial class ReadsParser
                 {
                     allStreams = source.Groups[1].Value;
                     directiveLocations["stream"] = child.Location;
-                    RejectChildren(context, child);
+                    if (context.TryPeekChild(child.Indent, out var mapping))
+                    {
+                        context.Error(DiagnosticCodes.ReadsWithChildren, "A source-only read stream does not accept a stream id mapping.", mapping.Location);
+                        context.SkipBlock(child.Indent);
+                    }
                 }
                 else
                 {

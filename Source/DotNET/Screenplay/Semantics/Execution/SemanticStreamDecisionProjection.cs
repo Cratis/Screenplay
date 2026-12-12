@@ -16,8 +16,10 @@ internal static class SemanticStreamDecisionProjection
         // Replay also works with worlds restored by consumers through SemanticWorld.Create.
         var rows = new List<SemanticReadModelInstance>();
         var observed = new List<SemanticFact>();
-        var validator = new SemanticValueValidator(plan.Model.Application.Concepts.ToDictionary(concept => concept.Id),
-            plan.Model.Application.Types.ToDictionary(type => type.Id), memoize: true);
+        var validator = new SemanticValueValidator(
+            plan.Model.Application.Concepts.ToDictionary(concept => concept.Id),
+            plan.Model.Application.Types.ToDictionary(type => type.Id),
+            memoize: true);
         var projection = new SemanticFactProjection(plan, validator, rows, observed, []);
         foreach (var fact in facts.Where(fact => fact.Route == route))
         {

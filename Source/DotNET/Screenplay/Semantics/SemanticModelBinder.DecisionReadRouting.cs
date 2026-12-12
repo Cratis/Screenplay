@@ -29,6 +29,7 @@ public sealed partial class SemanticModelBinder
             if (route is null) return null;
             if (_eventSources.TryGetValue(route.EventSource, out var source) && source.Streams.FirstOrDefault(stream => stream.Name == route.Stream) is { } stream)
                 return new(source.Id, stream.Id);
+
             // Keep invalid routes distinct from unrouted writes; the route binder reports the invalid declaration.
             return new(default);
         }

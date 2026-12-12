@@ -27,8 +27,7 @@ internal static partial class ReadModelParser
         var directiveLocations = new Dictionary<string, SourceLocation>();
         FileReferenceSyntax? file = null;
         var passive = false;
-        CommandStreamSyntax? stream = null;
-        var streamCandidates = new List<CommandStreamSyntax>();
+        var streams = new List<CommandStreamSyntax>();
         int? bodyIndent = null;
 
         while (context.TryPeekChild(header.Indent, out var line))
@@ -55,14 +54,10 @@ internal static partial class ReadModelParser
             }
             else if (ParseStreamDirective(context, line) is { } route)
             {
-                if (stream is not null || streamCandidates.Count > 0)
+                if (streams.Count > 0)
                     context.Error(DiagnosticCodes.InvalidCommandStream, "A read model declares at most one stream.", line.Location);
-                if (route.PropertyCandidate is not null || stream is not null) streamCandidates.Add(route);
-                else
-                {
-                    stream = route;
-                    directiveLocations.TryAdd("stream", line.Location);
-                }
+                streams.Add(route);
+                if (route.PropertyCandidate is null) directiveLocations.TryAdd("stream", line.Location);
             }
             else if (ParseProperty(context, line, name, propertyIndent) is { } property)
             {
@@ -70,13 +65,14 @@ internal static partial class ReadModelParser
             }
         }
 
+        var stream = streams.FirstOrDefault(route => route.PropertyCandidate is null);
         return new(name, properties, header.Location, description)
         {
             Documentation = documentation,
             File = file,
             IsPassive = passive,
             Stream = stream,
-            StreamCandidates = streamCandidates,
+            StreamCandidates = [.. streams.Where(route => !ReferenceEquals(route, stream))],
             DirectiveLocations = directiveLocations
         };
     }

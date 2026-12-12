@@ -67,6 +67,17 @@ public class when_parsing_stream_scopes : Specification
     }
 
     [Fact]
+    void should_report_ambiguity_when_a_readmodel_stream_is_also_a_property_type()
+    {
+        var source = Source.Replace("eventsource Ledger", "import Ledger.Accounts\ntype Accounts\n  label String\neventsource Ledger", StringComparison.Ordinal);
+        var parsed = new ScreenplayCompiler().Parse(source);
+        parsed.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.AmbiguousCommandStream);
+        var model = Slices(parsed.Value!).SelectMany(slice => slice.ReadModels ?? []).Single();
+        model.Stream.ShouldBeNull();
+        model.StreamCandidates.Single().PropertyCandidate!.Type.Name.ShouldEqual("Ledger.Accounts");
+    }
+
+    [Fact]
     void should_reject_a_repeated_read_stream()
     {
         var source = Source.Replace("reads View\n", "reads View\n          stream Ledger\n", StringComparison.Ordinal);
