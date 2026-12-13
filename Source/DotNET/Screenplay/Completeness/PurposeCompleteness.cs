@@ -22,19 +22,32 @@ internal static class PurposeCompleteness
         }
 
         var conceptsIn = PurposeCoverage.ConceptResolver(application);
-        foreach (var (slice, purposes) in coverage)
+        foreach (var diagnostic in coverage.SelectMany(entry => CheckSlice(application, entry.Slice, entry.Purposes, conceptsIn(entry.Slice))))
         {
-            var concepts = conceptsIn(slice).Where(concept => concept.Attributes.Any(attribute => attribute.Name == "pii")).ToArray();
-            if (concepts.Length == 0) continue;
-            var covered = application.Purposes.Where(purpose => purposes.Any(reference => reference.Name == purpose.Name)).ToArray();
-            if (covered.Length == 0) yield return Diagnostic.Warning(DiagnosticCodes.PersonalDataWithoutPurpose, $"Slice '{slice.Name}' carries pii concepts but has no declared purpose in scope", slice.Location);
-            foreach (var purpose in covered)
-            {
-                if (purpose.Condition is null && concepts.Any(concept => concept.Attributes.Any(attribute => attribute.SpecialCategory is not null)))
-                    yield return Diagnostic.Warning(DiagnosticCodes.SpecialDataWithoutCondition, $"Purpose '{purpose.Name}' covers special-category pii in slice '{slice.Name}' but has no condition (Art. 9(2))", purpose.Location);
-                if (purpose.Authorization is null && concepts.Any(concept => concept.Attributes.Any(attribute => attribute.Criminal)))
-                    yield return Diagnostic.Warning(DiagnosticCodes.CriminalDataWithoutAuthorization, $"Purpose '{purpose.Name}' covers criminal-offence pii in slice '{slice.Name}' but has no authorization (Art. 10)", purpose.Location);
-            }
+            yield return diagnostic;
+        }
+    }
+
+    static IEnumerable<Diagnostic> CheckSlice(ApplicationSyntax application, SliceSyntax slice, IReadOnlyList<PurposeReferenceSyntax> purposes, IEnumerable<ConceptSyntax> concepts)
+    {
+        var personalConcepts = concepts.Where(concept => concept.Attributes.Any(attribute => attribute.Name == "pii")).ToArray();
+        if (personalConcepts.Length == 0) yield break;
+
+        var purposeNames = purposes.Select(reference => reference.Name).ToHashSet(StringComparer.Ordinal);
+        var covered = application.Purposes.Where(purpose => purposeNames.Contains(purpose.Name)).ToArray();
+        if (covered.Length == 0)
+        {
+            yield return Diagnostic.Warning(DiagnosticCodes.PersonalDataWithoutPurpose, $"Slice '{slice.Name}' carries pii concepts but has no declared purpose in scope", slice.Location);
+            yield break;
+        }
+
+        var personalDataAttributes = personalConcepts.SelectMany(concept => concept.Attributes);
+        foreach (var purpose in covered)
+        {
+            if (purpose.Condition is null && personalDataAttributes.Any(attribute => attribute.SpecialCategory is not null))
+                yield return Diagnostic.Warning(DiagnosticCodes.SpecialDataWithoutCondition, $"Purpose '{purpose.Name}' covers special-category pii in slice '{slice.Name}' but has no condition (Art. 9(2))", purpose.Location);
+            if (purpose.Authorization is null && personalDataAttributes.Any(attribute => attribute.Criminal))
+                yield return Diagnostic.Warning(DiagnosticCodes.CriminalDataWithoutAuthorization, $"Purpose '{purpose.Name}' covers criminal-offence pii in slice '{slice.Name}' but has no authorization (Art. 10)", purpose.Location);
         }
     }
 
