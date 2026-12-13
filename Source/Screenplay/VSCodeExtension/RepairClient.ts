@@ -73,12 +73,14 @@ export class RepairClient {
             if (!names.has(required)) throw new RepairFailure('UnsupportedContract', `Repair server lacks ${required}. Install a release containing repair contract v1.`);
         }
         const advertised = new Set(validateCapabilities(await this.tool('repair-capabilities', {})));
-        if (!names.has('read-ast') || !names.has(extractInlineEvent)) advertised.delete(extractInlineEvent);
+        for (const { tool } of refactoringContracts) {
+            if (!names.has('read-ast') || !names.has(tool)) advertised.delete(tool);
+        }
         this.advertised = advertised;
     }
 
     async tool(name: string, args: Record<string, unknown>, signal?: AbortSignal, beforeSend?: () => void, writeAttempt?: () => void): Promise<Record<string, unknown>> {
-        const envelope = object(await this.request('tools/call', { name, arguments: args }, signal, beforeSend, (name === 'propose-repair' || name === extractInlineEvent) ? value => {
+        const envelope = object(await this.request('tools/call', { name, arguments: args }, signal, beforeSend, ['propose-repair', extractInlineEvent, proposeRename].includes(name) ? value => {
             const late = object(object(value).structuredContent);
             if (late.success === true && typeof late.proposalId === 'string') void this.tool('discard-proposal', { proposalId: late.proposalId }).catch(() => {});
         } : undefined, writeAttempt));
@@ -184,6 +186,11 @@ export class RepairClient {
 }
 
 export const extractInlineEvent = 'propose-extract-inline-event';
+export const proposeRename = 'propose-rename';
+const refactoringContracts = [
+    { tool: extractInlineEvent, subjectKind: 'inline-event', requiredFormatting: 'CanonicalizeTouchedDocuments', pinRepairEvidence: false },
+    { tool: proposeRename, subjectKind: 'non-event-declaration', requiredFormatting: 'PreserveTrivia', pinRepairEvidence: false },
+];
 export const pinnedRepairs = ['PLAY0166', 'PLAY0478'];
 export const suggestedTypeRepairs = ['PLAY0008', 'PLAY0165', 'PLAY0273'];
 const unpinnedRepairs = [...suggestedTypeRepairs, 'PLAY0469', 'PLAY0516', 'PLAY0661', 'PLAY0664'];
@@ -216,8 +223,10 @@ export function validateCapabilities(value: unknown): ReadonlySet<string> {
         if (action && acceptsAdvertisedAction(action, false)) advertised.add(code);
     }
     const refactorings = caps.refactorings === undefined ? [] : array(caps.refactorings).map(object);
-    if (refactorings.some(item => item.tool === extractInlineEvent && item.subjectKind === 'inline-event' &&
-        item.requiredFormatting === 'CanonicalizeTouchedDocuments' && item.pinRepairEvidence === false)) advertised.add(extractInlineEvent);
+    for (const expected of refactoringContracts) {
+        const matches = (item: Record<string, unknown>) => Object.entries(expected).every(([key, value]) => item[key] === value);
+        if (refactorings.some(matches)) advertised.add(expected.tool);
+    }
     const limits = object(caps.limits);
     for (const name of ['retainedProposals', 'bytePageBytes', 'itemPageItems', 'structuredResponseBytes', 'requestCharacters']) {
         if (integer(limits[name]) < 1) throw new RepairFailure('MalformedContract', 'Invalid repair limits.');
