@@ -1,10 +1,11 @@
 ---
 id: 0199
 title: A toolbar button's dialog and an action item choose a command input from a query
-status: proposed
+status: accepted
 stage: none
 class: contract
 reversibility: costly
+decided: 2026-12-13
 decider: woksin (delegated through L0)
 applies-to:
   - Source/DotNET/Screenplay/Syntax/**
@@ -175,12 +176,16 @@ The costs:
 - There are two new codes, and PLAY0913 is broader.
 - Forms keep their inferred pickers while hosts do not. This asymmetry is accepted rather than reopened here.
 
-## Open points
+## Relation to 0111
 
-1. Plain screen `action <Command>` lines are left out, because their inputs are in the ESM (`ScreenAction.inputs`). Adding them later is additive, provided the choice stays out of the bound action.
-2. A host choice on an input the selected row would fill by nominal key wins silently. Should it warn instead?
-3. Making `show` optional once `display` (0111 item 3) ships, and adding `with <argument> from <input>` for query arguments (0111 item 1), are both additive.
-4. `choose <input> from query …` sits under a host and starts with a lowercase input name. 0111 item 4's `choose <Concept> from <Query>` is a document-level line. The two differ by position and by the `query` keyword. Is that distinct enough?
+A host-level `choose <input> from query <Query> show <field>` applies to one input on one invoker. [0111](0111-explicit-reference-choice-for-identifier-inputs.md)'s `choose <Concept> from <Query>` is the document-wide default for a concept. For the input a host line names, the host-level choice wins over the 0111 default. One executable specification pins this.
+
+## Resolved points
+
+1. Plain screen `action <Command>` lines stay out for now. Their inputs are in the ESM (`ScreenAction.inputs`), so adding them later is additive and breaks nothing, provided the choice stays out of the bound action.
+2. A host choice on an input the selected row would fill by nominal key wins, without a warning: explicit beats inferred, as the precedence in Decision item 2 states. One specification pins it.
+3. `show` is required for now. Making it optional once `display` (0111 item 3) ships, and adding `with <argument> from <input>` for query arguments (0111 item 1), are both additive and come later.
+4. The host-level line differs from 0111 item 4's document-level `choose <Concept> from <Query>` by position and by the `query` keyword; see Relation to 0111.
 
 ## Related issues
 
