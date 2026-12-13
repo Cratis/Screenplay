@@ -48,16 +48,12 @@ sealed class WorkspaceAuthoringTransaction(
             return Failure(WorkspaceConflictKind.StaleCatalogRevision, "The authoring request has a stale identity catalog revision.");
         }
 
-        if (!Enum.IsDefined(request.Validation) || !Enum.IsDefined(request.Formatting) || !Enum.IsDefined(request.ReferencePolicy) ||
-            request.Operations.IsDefault || request.Documents.IsDefault || request.SemanticRenames.IsDefault ||
-            WorkspaceAuthoringEventValidation.ArraysAreDefault(request) || request.RetiredSemanticAddresses.IsDefault || request.RetiredEventAddresses.IsDefault)
+        if (!HasKnownOptions(request) || !HasInitializedArrays(request))
         {
             return Failure(WorkspaceConflictKind.InvalidOperation, "Authoring options must be known and request arrays must be non-default.");
         }
 
-        if (request.SemanticRenames.Any(rename => rename is null || rename.PreviousAddress is null || rename.CurrentAddress is null) ||
-            WorkspaceAuthoringEventValidation.EndpointsAreMissing(request) ||
-            request.RetiredSemanticAddresses.Any(address => address is null) || request.RetiredEventAddresses.Any(address => address is null))
+        if (HasMissingMigrationAddresses(request))
         {
             return Failure(WorkspaceConflictKind.InvalidIdentityMigration, "Identity migration endpoints and retirement addresses must be present.");
         }
@@ -74,12 +70,27 @@ sealed class WorkspaceAuthoringTransaction(
         {
             return Failure(WorkspaceConflictKind.InvalidOperation, exception.Message, document: exception.Document, path: exception.Path);
         }
-        catch (Exception exception) when (exception is InvalidScreenplayWorkspace or InvalidWorkspaceDocument or InvalidPortablePlayPath or JsonException or ArgumentException or InvalidOperationException ||
-            exception.GetType().Namespace == "Cratis.Screenplay.Syntax.Serialization")
+        catch (Exception exception) when (IsInvalidOperation(exception))
         {
             return Failure(WorkspaceConflictKind.InvalidOperation, exception.Message);
         }
     }
+
+    static bool HasKnownOptions(WorkspaceAuthoringRequest request) =>
+        Enum.IsDefined(request.Validation) && Enum.IsDefined(request.Formatting) && Enum.IsDefined(request.ReferencePolicy);
+
+    static bool HasInitializedArrays(WorkspaceAuthoringRequest request) =>
+        !request.Operations.IsDefault && !request.Documents.IsDefault && !request.SemanticRenames.IsDefault &&
+        !WorkspaceAuthoringEventValidation.ArraysAreDefault(request) && !request.RetiredSemanticAddresses.IsDefault && !request.RetiredEventAddresses.IsDefault;
+
+    static bool HasMissingMigrationAddresses(WorkspaceAuthoringRequest request) =>
+        request.SemanticRenames.Any(rename => rename is null || rename.PreviousAddress is null || rename.CurrentAddress is null) ||
+        WorkspaceAuthoringEventValidation.EndpointsAreMissing(request) ||
+        request.RetiredSemanticAddresses.Any(address => address is null) || request.RetiredEventAddresses.Any(address => address is null);
+
+    static bool IsInvalidOperation(Exception exception) =>
+        exception is InvalidScreenplayWorkspace or InvalidWorkspaceDocument or InvalidPortablePlayPath or JsonException or ArgumentException or InvalidOperationException ||
+        string.Equals(exception.GetType().Namespace, "Cratis.Screenplay.Syntax.Serialization", StringComparison.Ordinal);
 
     // A typed replacement of a keyed query's 'by' argument that changes only its name renames that one argument
     // occurrence. When the query keys a read model named by an absence assertion, this is the absence identifier
@@ -90,12 +101,9 @@ sealed class WorkspaceAuthoringTransaction(
         var migrations = new Dictionary<SemanticAddress, SemanticAddress>();
         foreach (var (target, value) in edits.Replacements)
         {
-            if (string.Equals(target.Member, "by", StringComparison.Ordinal) && target is { Address: { } previous, Node: QueryParameterSyntax original } && value is QueryParameterSyntax replacement &&
-                original.Name != replacement.Name && SyntaxJson.StructurallyEqual(original with { Name = replacement.Name }, replacement) &&
-                target.Parent is { } parent && index.Find(parent) is { Node: QuerySyntax query, Address: { } owner } &&
-                views.Contains(query.ReturnType.Name.Split('.')[^1]))
+            if (IdentifierMigration(index, views, target, value) is { } migration)
             {
-                migrations[previous] = SemanticAddress.ForQueryArgument(owner, replacement.Name);
+                migrations[migration.Previous] = migration.Current;
             }
         }
 
@@ -111,6 +119,19 @@ sealed class WorkspaceAuthoringTransaction(
 
         return migrations;
     }
+
+    static (SemanticAddress Previous, SemanticAddress Current)? IdentifierMigration(WorkspaceSyntaxIndex index, HashSet<string> views, WorkspaceSyntaxEntry target, SyntaxNode value)
+    {
+        if (!string.Equals(target.Member, "by", StringComparison.Ordinal) || target is not { Address: { } previous, Node: QueryParameterSyntax original }) return null;
+        if (value is not QueryParameterSyntax replacement || !IsNameOnlyReplacement(original, replacement)) return null;
+        if (target.Parent is not { } parent || index.Find(parent) is not { Node: QuerySyntax query, Address: { } owner }) return null;
+        return views.Contains(query.ReturnType.Name.Split('.')[^1])
+            ? (previous, SemanticAddress.ForQueryArgument(owner, replacement.Name))
+            : null;
+    }
+
+    static bool IsNameOnlyReplacement(QueryParameterSyntax original, QueryParameterSyntax replacement) =>
+        !string.Equals(original.Name, replacement.Name, StringComparison.Ordinal) && SyntaxJson.StructurallyEqual(original with { Name = replacement.Name }, replacement);
 
     static WorkspaceConflictKind BaselineConflictKind(ReleaseBaselineResult check)
     {
@@ -228,36 +249,30 @@ sealed class WorkspaceAuthoringTransaction(
     {
         foreach (var operation in operations)
         {
-            if (operation is CreateWorkspaceSyntaxDocument create)
-            {
-                StageCreation(proposal, create);
-                continue;
-            }
-
-            if (operation is ReplaceWorkspaceSyntaxDocument replace)
-            {
-                StageReplacement(proposal, replace);
-                continue;
-            }
-
-            if (operation is not (MoveWorkspaceDocument or RenameWorkspaceDocument or RemoveWorkspaceDocument))
-            {
-                throw new InvalidWorkspaceAuthoring("Authoring admits typed document creation/replacement, move, rename, or removal only. Raw source replacements and text patches belong to strict Propose.");
-            }
-
-            if (operation is RemoveWorkspaceDocument remove && proposal.AstEdits.Touched.Contains(remove.Document))
-            {
-                throw new InvalidWorkspaceAuthoring("A removed document cannot also own an AST source or destination handle.");
-            }
-
-            var conflict = WorkspaceTransactionOperations.Apply(operation, workspace, proposal.Candidates, proposal.Targeted, [], proposal.DocumentRenames, proposal.RetiredDocuments);
-            if (conflict is not null)
-            {
-                return conflict;
-            }
+            var conflict = StageDocument(operation, proposal);
+            if (conflict is not null) return conflict;
         }
 
         return null;
+    }
+
+    WorkspaceConflict? StageDocument(WorkspaceOperation operation, AuthoringEdits proposal)
+    {
+        switch (operation)
+        {
+            case CreateWorkspaceSyntaxDocument create:
+                StageCreation(proposal, create);
+                return null;
+            case ReplaceWorkspaceSyntaxDocument replace:
+                StageReplacement(proposal, replace);
+                return null;
+            case RemoveWorkspaceDocument remove when proposal.AstEdits.Touched.Contains(remove.Document):
+                throw new InvalidWorkspaceAuthoring("A removed document cannot also own an AST source or destination handle.");
+            case MoveWorkspaceDocument or RenameWorkspaceDocument or RemoveWorkspaceDocument:
+                return WorkspaceTransactionOperations.Apply(operation, workspace, proposal.Candidates, proposal.Targeted, [], proposal.DocumentRenames, proposal.RetiredDocuments);
+            default:
+                throw new InvalidWorkspaceAuthoring("Authoring admits typed document creation/replacement, move, rename, or removal only. Raw source replacements and text patches belong to strict Propose.");
+        }
     }
 
     PrintedDocuments PrintEdits(AuthoringEdits proposal, WorkspaceAuthoringFormatting formatting)
