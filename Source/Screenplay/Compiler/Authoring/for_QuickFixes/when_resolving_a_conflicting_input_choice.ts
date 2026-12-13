@@ -28,7 +28,7 @@ describe('when resolving a conflicting input choice', () => {
         const source = fixture.replace(choice, `${choice}\n            ${parameter}`);
         const commandStart = source.indexOf('    slice StateChange');
         const screenStart = source.indexOf('    slice StateView');
-        const command = source.slice(commandStart, screenStart).replace(/^    /gm, '');
+        const command = source.slice(commandStart, screenStart).replace(/^ {4}/gm, '');
         const screen = source.slice(0, commandStart) + '    import "./retry.play"\n' + source.slice(screenStart);
         const documents = new Map([['screen.play', screen], ['retry.play', command]]);
         expect(findQuickFixes(screen, { path: 'screen.play', documents, diagnosticCode: 'PLAY1229' })).toHaveLength(2);
