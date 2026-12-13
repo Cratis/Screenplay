@@ -15,6 +15,9 @@ internal static partial class StructuralComparison
 {
     sealed class Snapshot
     {
+        // The executable model names and references these declarations by name rather than semantic ID.
+        static readonly HashSet<string> _nameIdentifiedKinds = ["Policy", "Constraint"];
+
         readonly AuthoringSnapshot _source;
         readonly WorkspaceSyntaxIndex _syntax;
         readonly bool _sourceComplete;
@@ -90,7 +93,7 @@ internal static partial class StructuralComparison
             if (unavailable > 0) yield return new(StructuralGapKind.NotComparableAssigned, $"{unavailable} assigned semantic IDs have no unique comparable authored members; every catalog kind is included in this count.");
             var ambiguous = Unassigned.Count(pair => !ComparableAuthoring(pair.Key) && (section == "members" || section == "declarations" || section == "identities" || (section == "events" && pair.Value[0].Kind == "Event") || (section == "specifications" && pair.Value[0].Kind == "Specification")));
             if (ambiguous > 0) yield return new(StructuralGapKind.NotComparableIndexed, $"{ambiguous} indexed kind/address groups have no comparable authored members; ambiguous or unsupported groups were not discarded.");
-            if ((section == "members" || section == "declarations" || section == "identities") && Unassigned.Count > 0)
+            if ((section == "members" || section == "declarations" || section == "identities") && Unassigned.Values.Any(group => !_nameIdentifiedKinds.Contains(group[0].Kind)))
                 yield return new(StructuralGapKind.AddressKeysOnly, "Unassigned authoring declarations use exact kind/address keys only; semantic rename/identity continuity cannot be established.");
             if (section == "events" && Unassigned.Values.Any(group => group[0].Kind == "Event"))
                 yield return new(StructuralGapKind.UnassignedEventContracts, "Unassigned event contracts use authoring addresses only; persisted contract identity cannot be compared.");
