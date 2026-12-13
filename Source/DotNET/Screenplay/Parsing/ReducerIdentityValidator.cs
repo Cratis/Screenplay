@@ -9,93 +9,193 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>
 /// Warns about statically inconsistent nominal reducer identities, not runtime identifier values.
 /// </summary>
-internal static class ReducerIdentityValidator
+internal sealed class ReducerIdentityValidator
 {
+    readonly ConsistencyDeclarations _declarations;
+    readonly ParserContext _context;
+    readonly AuthoringIdentityDomains _domains;
+    readonly ILookup<EventSyntax, AuthoringProducer> _producers;
+    readonly EventSourceCatalog _catalog;
+
+    ReducerIdentityValidator(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
+    {
+        _declarations = declarations;
+        _context = context;
+        _domains = new(application, declarations);
+        _producers = AuthoringProducers.In(application, declarations).ToLookup<AuthoringProducer, EventSyntax>(producer => producer.Event, ReferenceEqualityComparer.Instance);
+        _catalog = new(application);
+    }
+
     internal static void Validate(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
-        if (!declarations.Slices.Any(entry => (entry.Slice.Reducers ?? []).Any())) return;
-        var domains = new AuthoringIdentityDomains(application, declarations);
-        var producers = AuthoringProducers.In(application, declarations).ToLookup<AuthoringProducer, EventSyntax>(producer => producer.Event, ReferenceEqualityComparer.Instance);
-        var catalog = new EventSourceCatalog(application);
-        foreach (var (slice, scope) in declarations.Slices)
+        if (!declarations.Slices.Any(entry => (entry.Slice.Reducers ?? []).Any()))
+        {
+            return;
+        }
+
+        new ReducerIdentityValidator(application, declarations, context).ValidateReducers();
+    }
+
+    static bool IsSingleKeyLookup(QuerySyntax query) =>
+        !query.ReturnType.IsCollection && query.Performer is null && query.By is not null && !query.ByParts.Any();
+
+    static bool HasMismatchedDomains(EventEvidence[] evidence)
+    {
+        var known = evidence.SelectMany(item => item.Domains.OfType<AuthoringIdentityDomain>()).Distinct().ToArray();
+        return evidence.Length > 0 && evidence.All(item => item.Complete) && known.Length > 1;
+    }
+
+    void ValidateReducers()
+    {
+        foreach (var (slice, scope) in _declarations.Slices)
         {
             foreach (var reducer in slice.Reducers ?? [])
             {
-                if (declarations.Resolve(reducer.ReadModel, scope, owner => owner.ReadModels ?? [], model => model.Name) is not { } target ||
-                    declarations.Event(reducer.ReadModel, scope) is not null || ProjectionBuilds(target.Node, declarations))
-                {
-                    continue;
-                }
-                if (declarations.ViewKey(reducer.ReadModel, scope).Length > 1) continue;
-                if (reducer.From is { } filter && !ValidFilter(filter, catalog)) continue;
-                var evidence = reducer.Rules.Select(rule => Evidence(rule, scope, reducer.From, declarations, domains, producers, catalog)).ToArray();
-                var known = evidence.SelectMany(item => item.Domains.OfType<AuthoringIdentityDomain>()).Distinct().ToArray();
-                if (evidence.Length > 0 && evidence.All(item => item.Complete) && known.Length > 1)
-                {
-                    var pairs = evidence.SelectMany(item => item.Domains.OfType<AuthoringIdentityDomain>().Select(domain => $"{item.Event}/{domain.Name}"))
-                        .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
-                    context.Warning(
-                        DiagnosticCodes.ReducerIdentityMismatch,
-                        $"Reducer '{reducer.Name}' observes events with different event-source identity types: {string.Join(", ", pairs)}. They do not establish one shared instance identity. Use a projection with explicit property keys, or joins for related existing instances.",
-                        reducer.Location);
-                    continue;
-                }
-                foreach (var (querySlice, queryScope) in declarations.Slices)
-                {
-                    foreach (var query in querySlice.Queries.Where(query => !query.ReturnType.IsCollection && query.Performer is null && query.By is not null && !query.ByParts.Any()))
-                    {
-                        if (declarations.Resolve(query.ReturnType.Name, queryScope, owner => owner.ReadModels ?? [], model => model.Name) is not { } queried ||
-                            !ReferenceEquals(queried.Node, target.Node) || !ValidLookup(query, target.Node, queried.Scope, queryScope, declarations, domains))
-                        {
-                            continue;
-                        }
-                        var queryDomain = domains.Resolve(query.By!.Type, queryScope)!;
-                        var incompatible = evidence.FirstOrDefault(item => item.Complete && item.Domains.Length > 0 && item.Domains.All(domain => domain != queryDomain));
-                        if (incompatible is null) continue;
-                        var names = incompatible.Domains.OfType<AuthoringIdentityDomain>().Select(domain => domain.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
-                        context.Warning(
-                            DiagnosticCodes.ReducerIdentityMismatch,
-                            $"Query '{query.Name}' looks up '{target.Node.Name}' by '{query.By!.Name}' ({queryDomain.Name}), but reducer '{reducer.Name}' observes '{incompatible.Event}' with event-source identity {string.Join(", ", names)}. Reducer instances are keyed by each event's event-source id. Use a projection with a property key on each relevant 'from', or a join to update existing instances.",
-                            query.Location);
-                    }
-                }
+                ValidateReducer(reducer, scope);
             }
         }
     }
 
-    static bool ProjectionBuilds(ReadModelSyntax target, ConsistencyDeclarations declarations) => declarations.Slices.Any(entry => entry.Slice.Projections.Any(projection =>
-        declarations.Resolve(projection.ReadModel ?? projection.Name, entry.Scope, owner => owner.ReadModels ?? [], model => model.Name) is { } resolved && ReferenceEquals(resolved.Node, target)));
+    void ValidateReducer(ReducerSyntax reducer, DeclarationScope scope)
+    {
+        if (ReducerTarget(reducer, scope) is not { } target)
+        {
+            return;
+        }
 
-    static bool ValidLookup(QuerySyntax query, ReadModelSyntax model, DeclarationScope modelScope, DeclarationScope queryScope, ConsistencyDeclarations declarations, AuthoringIdentityDomains domains)
+        if (reducer.From is { } filter && !ValidFilter(filter))
+        {
+            return;
+        }
+
+        var evidence = reducer.Rules.Select(rule => Evidence(rule, scope, reducer.From)).ToArray();
+        if (HasMismatchedDomains(evidence))
+        {
+            WarnAboutMixedDomains(reducer, evidence);
+            return;
+        }
+
+        ValidateQueries(target, reducer, evidence);
+    }
+
+    ReadModelSyntax? ReducerTarget(ReducerSyntax reducer, DeclarationScope scope)
+    {
+        if (ResolveReadModel(reducer.ReadModel, scope) is not { } target || _declarations.Event(reducer.ReadModel, scope) is not null)
+        {
+            return null;
+        }
+
+        if (ProjectionBuilds(target.Node) || _declarations.ViewKey(reducer.ReadModel, scope).Length > 1)
+        {
+            return null;
+        }
+
+        return target.Node;
+    }
+
+    bool ProjectionBuilds(ReadModelSyntax target) => _declarations.Slices.Any(entry => entry.Slice.Projections.Any(projection =>
+        ResolveReadModel(projection.ReadModel ?? projection.Name, entry.Scope) is { } resolved && ReferenceEquals(resolved.Node, target)));
+
+    (ReadModelSyntax Node, DeclarationScope Scope)? ResolveReadModel(string name, DeclarationScope scope) =>
+        _declarations.Resolve(name, scope, owner => owner.ReadModels ?? [], model => model.Name);
+
+    void WarnAboutMixedDomains(ReducerSyntax reducer, EventEvidence[] evidence)
+    {
+        var pairs = evidence.SelectMany(item => item.Domains.OfType<AuthoringIdentityDomain>().Select(domain => $"{item.Event}/{domain.Name}"))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        _context.Warning(
+            DiagnosticCodes.ReducerIdentityMismatch,
+            $"Reducer '{reducer.Name}' observes events with different event-source identity types: {string.Join(", ", pairs)}. They do not establish one shared instance identity. Use a projection with explicit property keys, or joins for related existing instances.",
+            reducer.Location);
+    }
+
+    void ValidateQueries(ReadModelSyntax target, ReducerSyntax reducer, EventEvidence[] evidence)
+    {
+        foreach (var (slice, scope) in _declarations.Slices)
+        {
+            foreach (var query in slice.Queries.Where(IsSingleKeyLookup))
+            {
+                ValidateQuery(query, scope, target, reducer, evidence);
+            }
+        }
+    }
+
+    void ValidateQuery(QuerySyntax query, DeclarationScope queryScope, ReadModelSyntax target, ReducerSyntax reducer, EventEvidence[] evidence)
+    {
+        if (ResolveReadModel(query.ReturnType.Name, queryScope) is not { } queried || !ReferenceEquals(queried.Node, target))
+        {
+            return;
+        }
+
+        if (LookupDomain(query, queryScope, target, queried.Scope) is not { } queryDomain)
+        {
+            return;
+        }
+
+        var incompatible = evidence.FirstOrDefault(item => item.ConflictsWith(queryDomain));
+        if (incompatible is null)
+        {
+            return;
+        }
+
+        var names = incompatible.Domains.OfType<AuthoringIdentityDomain>().Select(domain => domain.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        _context.Warning(
+            DiagnosticCodes.ReducerIdentityMismatch,
+            $"Query '{query.Name}' looks up '{target.Name}' by '{query.By!.Name}' ({queryDomain.Name}), but reducer '{reducer.Name}' observes '{incompatible.Event}' with event-source identity {string.Join(", ", names)}. Reducer instances are keyed by each event's event-source id. Use a projection with a property key on each relevant 'from', or a join to update existing instances.",
+            query.Location);
+    }
+
+    AuthoringIdentityDomain? LookupDomain(QuerySyntax query, DeclarationScope queryScope, ReadModelSyntax model, DeclarationScope modelScope)
     {
         var by = query.By!;
-        var key = declarations.ViewKey(query.ReturnType.Name, queryScope);
+        var key = _declarations.ViewKey(query.ReturnType.Name, queryScope);
         var properties = model.Properties.Where(property => property.Name == by.Name).ToArray();
-        var domain = domains.Resolve(by.Type, queryScope);
+        var domain = _domains.Resolve(by.Type, queryScope);
+        if (domain is null or { Kind: AuthoringIdentityDomainKind.Composite })
+        {
+            return null;
+        }
 
-        return domain is not null && domain.Kind != AuthoringIdentityDomainKind.Composite && key.Length == 1 && key[0].Name == by.Name && properties is [var property] &&
-            domains.Resolve(property.Type, modelScope) == domain;
+        if (key is not [var keyProperty] || keyProperty.Name != by.Name || properties is not [var property])
+        {
+            return null;
+        }
+
+        return _domains.Resolve(property.Type, modelScope) == domain ? domain : null;
     }
 
-    static EventEvidence Evidence(ReducerRuleSyntax rule, DeclarationScope scope, ObserverFilterSyntax? filter, ConsistencyDeclarations declarations, AuthoringIdentityDomains domains, ILookup<EventSyntax, AuthoringProducer> producers, EventSourceCatalog catalog)
+    EventEvidence Evidence(ReducerRuleSyntax rule, DeclarationScope scope, ObserverFilterSyntax? filter)
     {
-        if (declarations.Event(rule.Event, scope) is not { } @event) return new(rule.Event, [null]);
-        var all = producers[@event].ToArray();
-        if (all.Length == 0) return new(rule.Event, [null]);
-        var feasible = all.Where(producer => Feasible(producer, filter, catalog));
+        if (_declarations.Event(rule.Event, scope) is not { } @event)
+        {
+            return new(rule.Event, [null]);
+        }
 
-        return new(rule.Event, [.. feasible.Select(producer => (filter is null || producer.RouteKnown) && ValidRoute(producer.Route, catalog) ? domains.Resolve(producer.IdentityType, producer.Scope) : null)]);
+        var all = _producers[@event].ToArray();
+        if (all.Length == 0)
+        {
+            return new(rule.Event, [null]);
+        }
+
+        var feasible = all.Where(producer => Feasible(producer, filter));
+        return new(rule.Event, [.. feasible.Select(producer => KnownProducerDomain(producer, filter))]);
     }
 
-    static bool ValidFilter(ObserverFilterSyntax filter, EventSourceCatalog catalog) =>
-        (filter.Stream is null ? catalog.Resolve(filter.EventSource) : catalog.Resolve(filter.EventSource, filter.Stream)).Kind == EventSourceResolutionKind.Unique;
+    AuthoringIdentityDomain? KnownProducerDomain(AuthoringProducer producer, ObserverFilterSyntax? filter) =>
+        (filter is null || producer.RouteKnown) && ValidRoute(producer.Route) ? _domains.Resolve(producer.IdentityType, producer.Scope) : null;
 
-    static bool ValidRoute(CommandStreamSyntax? route, EventSourceCatalog catalog) => route is null ||
-        (route.PropertyCandidate is null && catalog.Resolve(route.EventSource, route.Stream).Kind == EventSourceResolutionKind.Unique);
+    bool ValidFilter(ObserverFilterSyntax filter) =>
+        (filter.Stream is null ? _catalog.Resolve(filter.EventSource) : _catalog.Resolve(filter.EventSource, filter.Stream)).Kind == EventSourceResolutionKind.Unique;
 
-    static bool Feasible(AuthoringProducer producer, ObserverFilterSyntax? filter, EventSourceCatalog catalog)
+    bool ValidRoute(CommandStreamSyntax? route) => route is null ||
+        (route.PropertyCandidate is null && _catalog.Resolve(route.EventSource, route.Stream).Kind == EventSourceResolutionKind.Unique);
+
+    bool Feasible(AuthoringProducer producer, ObserverFilterSyntax? filter)
     {
-        if (filter is null || !producer.RouteKnown || !ValidRoute(producer.Route, catalog)) return true;
+        if (filter is null || !producer.RouteKnown || !ValidRoute(producer.Route))
+        {
+            return true;
+        }
 
         return producer.Route is { } route && route.EventSource == filter.EventSource && (filter.Stream is null || route.Stream == filter.Stream);
     }
@@ -103,5 +203,8 @@ internal static class ReducerIdentityValidator
     sealed record EventEvidence(string Event, AuthoringIdentityDomain?[] Domains)
     {
         internal bool Complete => Domains.All(domain => domain is not null);
+
+        internal bool ConflictsWith(AuthoringIdentityDomain domain) =>
+            Complete && Domains.Length > 0 && Domains.All(candidate => candidate != domain);
     }
 }
