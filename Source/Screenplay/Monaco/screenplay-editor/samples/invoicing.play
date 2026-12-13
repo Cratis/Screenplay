@@ -427,8 +427,14 @@ availability AuditTrailEnabled
 // A rehearsal is a stage inside the production deployment, selected per request, with its own
 // data. Its preset applies on top of production: it grants audiences and suspends parts. A system
 // setting can have its own value in it; without one the rehearsal uses the production value.
+// Who may select it is gated like a command: available to preview tenants by their production grants,
+// then authorized for invoicing staff. Accountants may switch parts off while trying it out.
 rehearsal Staging
   description "Try invoicing against the mail sandbox before it reaches customers"
+  available for Preview
+  authorize IsInvoicingStaff
+  overrides narrow for Preview
+    authorize IsAccountant
   grants Preview
   suspends PublicVerification
 

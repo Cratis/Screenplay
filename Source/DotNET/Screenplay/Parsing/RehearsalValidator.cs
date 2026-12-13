@@ -7,8 +7,8 @@ using Cratis.Screenplay.Syntax;
 namespace Cratis.Screenplay.Parsing;
 
 /// <summary>
-/// Checks the <c>rehearsal</c> declarations of an application against each other and against the audiences and parts
-/// their presets name, and the rehearsals system settings name.
+/// Checks the <c>rehearsal</c> declarations of an application against each other, against the audiences and parts
+/// their presets name and the policies their access names, and the rehearsals system settings name.
 /// </summary>
 internal static class RehearsalValidator
 {
@@ -21,8 +21,10 @@ internal static class RehearsalValidator
     {
         var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var audiences = application.Audiences.Select(audience => audience.Name).ToHashSet(StringComparer.Ordinal);
+        var policies = application.Policies.GroupBy(policy => policy.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         foreach (var rehearsal in application.Rehearsals)
         {
+            ValidateAccess(rehearsal, policies, context);
             if (!declared.Add(rehearsal.Name))
             {
                 context.Error(DiagnosticCodes.DuplicateRehearsal, $"Duplicate rehearsal '{rehearsal.Name}' - declare each rehearsal once; rehearsal names compare ignoring case", rehearsal.Location);
@@ -39,6 +41,41 @@ internal static class RehearsalValidator
             }
         }
 
+        ValidateSettings(application, declared, context);
+    }
+
+    static void ValidateAccess(RehearsalSyntax rehearsal, Dictionary<string, PolicySyntax> policies, ParserContext context)
+    {
+        if (!rehearsal.Available.Any() && rehearsal.Authorize is null)
+        {
+            context.Add(new(
+                DiagnosticSeverity.Information,
+                DiagnosticCodes.RehearsalNotSelectable,
+                $"Rehearsal '{rehearsal.Name}' declares neither 'available' nor 'authorize', so nobody may select it outside Development - add 'available for <Audience>' or 'authorize <Policy>'",
+                rehearsal.Location));
+        }
+
+        ValidatePolicy(rehearsal.Name, rehearsal.Authorize, policies, context);
+        ValidatePolicy(rehearsal.Name, rehearsal.Overrides?.Authorize, policies, context);
+    }
+
+    static void ValidatePolicy(string rehearsal, AuthorizeSyntax? authorize, Dictionary<string, PolicySyntax> policies, ParserContext context)
+    {
+        foreach (var reference in authorize?.References() ?? [])
+        {
+            if (!policies.TryGetValue(reference.Name, out var policy))
+            {
+                context.Error(DiagnosticCodes.UnknownRehearsalPolicy, $"Rehearsal '{rehearsal}' authorizes with policy '{reference.Name}', which is not declared - declare it with 'policy {reference.Name}'", reference.Location);
+            }
+            else if ((policy.Inputs ?? []).Any() || (policy.Reads ?? []).Any())
+            {
+                context.Error(DiagnosticCodes.RehearsalPolicyRequiresArtifact, $"Rehearsal '{rehearsal}' authorizes with policy '{reference.Name}', which declares inputs or reads that only a command or query can supply - name a policy over the caller alone", reference.Location);
+            }
+        }
+    }
+
+    static void ValidateSettings(ApplicationSyntax application, HashSet<string> declared, ParserContext context)
+    {
         foreach (var system in application.Systems)
         {
             foreach (var setting in system.Settings.Where(setting => setting.Rehearsal is not null && !declared.Contains(setting.Rehearsal)))

@@ -39,9 +39,11 @@ internal static class SyntaxJsonDefaults
         value is null && node is ApplicationSyntax && member == "defaultLocale";
 
     // An application without rehearsals, a setting for production and a rehearsal without a description write no member, so every syntax that predates rehearsals keeps its bytes.
+    // A rehearsal without access gates or overrides, and overrides without a policy, write no member, so every rehearsal that predates rehearsal access keeps its bytes.
     static bool OmitRehearsalDefaults(SyntaxNode node, string member, object? value) =>
         (node is ApplicationSyntax && member == "rehearsals" && value is IEnumerable<RehearsalSyntax> rehearsals && !rehearsals.Any()) ||
-        (value is null && (node, member) is (SystemSettingSyntax, "rehearsal") or (RehearsalSyntax, "description"));
+        (node is RehearsalSyntax && member == "available" && value is IEnumerable<AvailableSyntax> gates && !gates.Any()) ||
+        (value is null && (node, member) is (SystemSettingSyntax, "rehearsal") or (RehearsalSyntax, "description" or "authorize" or "overrides") or (RehearsalOverridesSyntax, "authorize"));
 
     static bool OmitInputs(SyntaxNode node, string member, object? value) =>
         node is ScreenActionSyntax && member == "inputs" && value is IEnumerable<InteractionArgumentSyntax> inputs && !inputs.Any();

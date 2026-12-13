@@ -8,7 +8,8 @@ using Cratis.Screenplay.Semantics.Execution;
 namespace Cratis.Screenplay.Semantics;
 
 /// <summary>
-/// Provides the rules of rehearsal names and part paths, and applies a rehearsal's availability preset.
+/// Provides the rules of rehearsal names and part paths, applies a rehearsal's availability preset and decides who may
+/// select a rehearsal and override availability in it.
 /// </summary>
 public static class SemanticRehearsals
 {
@@ -53,9 +54,7 @@ public static class SemanticRehearsals
     /// <exception cref="InvalidSemanticContract">The application declares no such rehearsal.</exception>
     public static SemanticAvailabilityState Apply(SemanticApplication application, SemanticAvailabilityState state, string rehearsal)
     {
-        var declared = (application.Rehearsals.IsDefault ? [] : application.Rehearsals)
-            .FirstOrDefault(candidate => string.Equals(candidate.Name, rehearsal, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidSemanticContract($"The application declares no rehearsal '{rehearsal}'.");
+        var declared = Declared(application, rehearsal);
         var suspended = declared.Suspends.Select(path => Resolve(application, path)).OfType<SemanticId>();
         return state with
         {
@@ -63,6 +62,68 @@ public static class SemanticRehearsals
             Suspended = state.Suspended.Union(suspended)
         };
     }
+
+    /// <summary>
+    /// Decides whether a caller may select a rehearsal outside Development: availability first, then authorization.
+    /// </summary>
+    /// <remarks>
+    /// The availability gates are decided against production: pass the caller's tenant, user and system grants, never a
+    /// state a rehearsal preset was applied to, so a rehearsal cannot make itself available. A gate that cannot be decided,
+    /// such as a condition over the request context, never opens. A rehearsal with neither gates nor a policy is
+    /// <see cref="SemanticRehearsalAccess.Forbidden"/>: only the application can open it. Availability alone still requires
+    /// an authenticated caller.
+    /// </remarks>
+    /// <param name="application">The <see cref="SemanticApplication"/> that declares the rehearsal.</param>
+    /// <param name="rehearsal">The name of the rehearsal, compared ignoring case.</param>
+    /// <param name="production">The caller's <see cref="SemanticAvailabilityState"/> in production.</param>
+    /// <param name="authenticated">Whether the caller is authenticated.</param>
+    /// <param name="satisfies">Decides whether the caller satisfies a declared policy, by name.</param>
+    /// <returns>The <see cref="SemanticRehearsalAccess"/> of the caller.</returns>
+    /// <exception cref="InvalidSemanticContract">The application declares no such rehearsal.</exception>
+    public static SemanticRehearsalAccess Access(SemanticApplication application, string rehearsal, SemanticAvailabilityState production, bool authenticated, Func<string, bool> satisfies)
+    {
+        var declared = Declared(application, rehearsal);
+        return Decide(application, declared.Availability, declared.Policy, production, authenticated, satisfies);
+    }
+
+    /// <summary>
+    /// Decides how far a caller may override availability per request while in a rehearsal, by the same rules as
+    /// <see cref="Access"/> applied to the rehearsal's <c>overrides</c>.
+    /// </summary>
+    /// <param name="application">The <see cref="SemanticApplication"/> that declares the rehearsal.</param>
+    /// <param name="rehearsal">The name of the rehearsal, compared ignoring case.</param>
+    /// <param name="production">The caller's <see cref="SemanticAvailabilityState"/> in production.</param>
+    /// <param name="authenticated">Whether the caller is authenticated.</param>
+    /// <param name="satisfies">Decides whether the caller satisfies a declared policy, by name.</param>
+    /// <returns>The <see cref="SemanticAvailabilityOverridePermission"/>, or <see langword="null"/> when the caller may not override.</returns>
+    /// <exception cref="InvalidSemanticContract">The application declares no such rehearsal.</exception>
+    public static SemanticAvailabilityOverridePermission? OverridePermission(SemanticApplication application, string rehearsal, SemanticAvailabilityState production, bool authenticated, Func<string, bool> satisfies)
+    {
+        if (Declared(application, rehearsal).Overrides is not { } overrides) return null;
+        return Decide(application, overrides.Availability, overrides.Policy, production, authenticated, satisfies) == SemanticRehearsalAccess.Selectable
+            ? overrides.Permission
+            : null;
+    }
+
+    static SemanticRehearsalAccess Decide(
+        SemanticApplication application,
+        ImmutableArray<SemanticAvailabilityRequirement> availability,
+        string? policy,
+        SemanticAvailabilityState production,
+        bool authenticated,
+        Func<string, bool> satisfies)
+    {
+        var gated = !availability.IsDefaultOrEmpty;
+        if (!gated && policy is null) return SemanticRehearsalAccess.Forbidden;
+        if (gated && new SemanticAvailabilityPaths(application).Gates(availability, production) != SemanticAvailabilityPaths.Verdict.Open) return SemanticRehearsalAccess.NotAvailable;
+        if (policy is null) return authenticated ? SemanticRehearsalAccess.Selectable : SemanticRehearsalAccess.Forbidden;
+        return satisfies(policy) ? SemanticRehearsalAccess.Selectable : SemanticRehearsalAccess.Forbidden;
+    }
+
+    static SemanticRehearsal Declared(SemanticApplication application, string rehearsal) =>
+        (application.Rehearsals.IsDefault ? [] : application.Rehearsals)
+            .FirstOrDefault(candidate => string.Equals(candidate.Name, rehearsal, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidSemanticContract($"The application declares no rehearsal '{rehearsal}'.");
 
     static SemanticId? Resolve(ImmutableArray<SemanticFeature> features, ImmutableArray<SemanticSlice> slices, string[] segments)
     {

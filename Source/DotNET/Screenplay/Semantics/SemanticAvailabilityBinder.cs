@@ -42,7 +42,15 @@ internal static class SemanticAvailabilityBinder
         [.. rehearsals.Select(rehearsal => new SemanticRehearsal(
             rehearsal.Name,
             [.. rehearsal.Grants.Select(grant => grant.Audience)],
-            [.. rehearsal.Suspends.Select(suspension => suspension.Path)]) { Description = rehearsal.Description })];
+            [.. rehearsal.Suspends.Select(suspension => suspension.Path)])
+        {
+            Description = rehearsal.Description,
+            Availability = Gates(rehearsal.Available),
+            Policy = Policy(rehearsal.Authorize),
+            Overrides = rehearsal.Overrides is { } overrides
+                ? new SemanticRehearsalOverrides(Permission(overrides.Permission), Gates([overrides.Available])) { Policy = Policy(overrides.Authorize) }
+                : null
+        })];
 
     /// <summary>
     /// Binds the gates of a construct.
@@ -99,4 +107,9 @@ internal static class SemanticAvailabilityBinder
         ComparisonOperator.LessThanOrEqual => SemanticComparisonOperator.LessThanOrEqual,
         _ => throw new InvalidSemanticContract("An availability condition compares with ==, !=, >, >=, < or <=.")
     };
+
+    static string? Policy(AuthorizeSyntax? authorize) => authorize?.Requirement is PolicyReferenceSyntax reference ? reference.Name : null;
+
+    static SemanticAvailabilityOverridePermission Permission(RehearsalOverridePermission permission) =>
+        permission == RehearsalOverridePermission.Widen ? SemanticAvailabilityOverridePermission.Widen : SemanticAvailabilityOverridePermission.Narrow;
 }

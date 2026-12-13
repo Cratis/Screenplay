@@ -55,6 +55,23 @@ sealed class SemanticAvailabilityPaths
         return Combine(result, Gates(own, state));
     }
 
+    internal Verdict Gates(ImmutableArray<SemanticAvailabilityRequirement> gates, SemanticAvailabilityState state)
+    {
+        var result = Verdict.Open;
+        if (gates.IsDefaultOrEmpty) return result;
+        foreach (var gate in gates)
+        {
+            result = Combine(result, Holds(gate, state, []) switch
+            {
+                true => Verdict.Open,
+                false => Verdict.Closed,
+                _ => Verdict.Unknown
+            });
+        }
+
+        return result;
+    }
+
     static Verdict Combine(Verdict left, Verdict right)
     {
         if (left == Verdict.Closed || right == Verdict.Closed) return Verdict.Closed;
@@ -94,23 +111,6 @@ sealed class SemanticAvailabilityPaths
                 _paths[query.Id] = [.. sliceTrail];
             }
         }
-    }
-
-    Verdict Gates(ImmutableArray<SemanticAvailabilityRequirement> gates, SemanticAvailabilityState state)
-    {
-        var result = Verdict.Open;
-        if (gates.IsDefaultOrEmpty) return result;
-        foreach (var gate in gates)
-        {
-            result = Combine(result, Holds(gate, state, []) switch
-            {
-                true => Verdict.Open,
-                false => Verdict.Closed,
-                _ => Verdict.Unknown
-            });
-        }
-
-        return result;
     }
 
     bool? Holds(SemanticAvailabilityRequirement requirement, SemanticAvailabilityState state, HashSet<string> expanding) => requirement switch

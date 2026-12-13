@@ -71,7 +71,7 @@ internal static partial class WorkspaceIdentifierSpans
         (CaseValueExpressionSyntax, "parameter") => line.Contains("case.", StringComparison.Ordinal),
         (PropertyMappingSyntax, "property") => line.Contains('='),
         (SpecificationCallerPersonaSyntax, "name") => line.StartsWith("given caller as ", StringComparison.Ordinal),
-        (AudienceAvailabilityRequirementSyntax, "audience") => string.Equals(keyword, "available", StringComparison.Ordinal) || string.Equals(keyword, "for", StringComparison.Ordinal),
+        (AudienceAvailabilityRequirementSyntax, "audience") => string.Equals(keyword, "available", StringComparison.Ordinal) || string.Equals(keyword, "for", StringComparison.Ordinal) || string.Equals(keyword, "overrides", StringComparison.Ordinal),
         (AvailabilityReferenceSyntax, "availability") => string.Equals(keyword, "available", StringComparison.Ordinal) || string.Equals(keyword, "with", StringComparison.Ordinal),
         (SystemSettingSyntax, "secret") => keyword == "setting" && line.Contains(" from secret ", StringComparison.Ordinal),
         (SystemSettingSyntax, "rehearsal") => keyword == "setting" && line.Contains(" in ", StringComparison.Ordinal),

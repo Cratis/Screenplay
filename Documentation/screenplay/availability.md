@@ -78,7 +78,7 @@ screen VesselScreen
 - **Specifications always run with everything available.** They verify behavior, not entitlement, so there is no `given availability` form, and the reference evaluator treats every gate as available.
 - **Personas carry audiences for authoring only.** `audience Plus` under a `persona` tells the board, Studio and documentation which audiences the persona is in. It changes nothing at runtime and is not part of the executable model.
 - **The runtime context carries `$context.audiences`**, the union of the tenant's, the user's and the system caller's audiences. Withdrawing a grant removes it from its own level only.
-- **A rehearsal is a fourth grant level.** A request in a [rehearsal](rehearsals.md) also holds the audiences the rehearsal `grants`, and the parts it `suspends` are suspended for it. The preset is applied on top of production and never removes a grant.
+- **A rehearsal is a fourth grant level.** A request in a [rehearsal](rehearsals.md) also holds the audiences the rehearsal `grants`, and the parts it `suspends` are suspended for it. The preset is applied on top of production and never removes a grant. Who may select a rehearsal is written with the same `available` gate and decided against the production grants alone, and per-request overrides exist only inside a rehearsal that declares `overrides`; see [who may use a rehearsal](rehearsals.md#who-may-use-a-rehearsal).
 
 ## Values a condition may read
 

@@ -29,14 +29,36 @@ internal static partial class SemanticModelRead
         return new(name!);
     }
 
-    internal static SemanticRehearsal Rehearsal(ref Utf8JsonReader reader)
+    internal static SemanticRehearsal Rehearsal(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "rehearsal");
-        var state = new RehearsalState();
+        var state = new RehearsalState(schemaVersion);
         RehearsalState.Fields.Read(ref reader, state);
         Required(!string.IsNullOrEmpty(state.Name) && !state.Grants.IsDefault && !state.Suspends.IsDefault, "rehearsal");
-        return new(state.Name!, state.Grants, state.Suspends) { Description = state.Description };
+        return new(state.Name!, state.Grants, state.Suspends)
+        {
+            Description = state.Description,
+            Availability = state.Availability.IsDefault ? [] : state.Availability,
+            Policy = state.Policy,
+            Overrides = state.Overrides
+        };
     }
+
+    internal static SemanticRehearsalOverrides RehearsalOverrides(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "rehearsal overrides");
+        var state = new RehearsalOverridesState();
+        RehearsalOverridesState.Fields.Read(ref reader, state);
+        Required(state.Permission is not null && !state.Availability.IsDefaultOrEmpty, "rehearsal overrides");
+        return new(state.Permission!.Value, state.Availability) { Policy = state.Policy };
+    }
+
+    internal static SemanticAvailabilityOverridePermission ReadOverridePermission(ref Utf8JsonReader reader, string property) => String(ref reader, property) switch
+    {
+        "narrow" => SemanticAvailabilityOverridePermission.Narrow,
+        "widen" => SemanticAvailabilityOverridePermission.Widen,
+        var other => throw new InvalidSemanticContract($"Unknown availability override permission '{other}'.")
+    };
 
     internal static SemanticAvailability Availability(ref Utf8JsonReader reader)
     {
@@ -112,11 +134,14 @@ internal static partial class SemanticModelRead
 
     static SemanticLogicalOperator ReadAvailabilityLogicalOperator(string op) => op == "and" ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or;
 
-    sealed class RehearsalState() : ReadState(0)
+    sealed class RehearsalState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<RehearsalState> Fields = new FieldTable<RehearsalState>("rehearsal")
             .Add("name", (ref reader, state, property) => state.Name = String(ref reader, property))
             .Add("description", (ref reader, state, property) => state.Description = String(ref reader, property))
+            .Add("available", LanguageVersion.V77.Major, (ref reader, state, property) => state.Availability = Array(ref reader, AvailabilityRequirement, property))
+            .Add("policy", LanguageVersion.V77.Major, (ref reader, state, property) => state.Policy = String(ref reader, property))
+            .Add("overrides", LanguageVersion.V77.Major, (ref reader, state, property) => state.Overrides = Nested(ref reader, RehearsalOverrides, property))
             .Add("grants", (ref reader, state, property) => state.Grants = StringArray(ref reader, property))
             .Add("suspends", (ref reader, state, property) => state.Suspends = StringArray(ref reader, property));
 
@@ -124,9 +149,29 @@ internal static partial class SemanticModelRead
 
         public string? Description { get; private set; }
 
+        public ImmutableArray<SemanticAvailabilityRequirement> Availability { get; private set; }
+
+        public string? Policy { get; private set; }
+
+        public SemanticRehearsalOverrides? Overrides { get; private set; }
+
         public ImmutableArray<string> Grants { get; private set; }
 
         public ImmutableArray<string> Suspends { get; private set; }
+    }
+
+    sealed class RehearsalOverridesState() : ReadState(0)
+    {
+        public static readonly FieldTable<RehearsalOverridesState> Fields = new FieldTable<RehearsalOverridesState>("rehearsal overrides")
+            .Add("permission", (ref reader, state, property) => state.Permission = ReadOverridePermission(ref reader, property))
+            .Add("available", (ref reader, state, property) => state.Availability = Array(ref reader, AvailabilityRequirement, property))
+            .Add("policy", (ref reader, state, property) => state.Policy = String(ref reader, property));
+
+        public SemanticAvailabilityOverridePermission? Permission { get; private set; }
+
+        public ImmutableArray<SemanticAvailabilityRequirement> Availability { get; private set; }
+
+        public string? Policy { get; private set; }
     }
 
     sealed class AvailabilityRequirementState() : ReadState(0)

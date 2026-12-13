@@ -32,7 +32,8 @@ describe('when parsing a rehearsal', () => {
     const result = parse(source);
     const rehearsal = result.value.rehearsals![0];
 
-    it('should report nothing', () => expect(result.diagnostics).toEqual([]));
+    it('should only report that nobody may select it outside Development', () => expect(result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity])).toEqual([['PLAY1223', 'information']]));
+    it('should omit access the rehearsal does not declare', () => expect(Object.keys(rehearsal)).not.toContain('available'));
     it('should read the name and description', () => expect([rehearsal.name, rehearsal.description]).toEqual(['Staging', "Against partners' test systems"]));
     it('should read the audience it grants', () => expect(rehearsal.grants.map(grant => grant.audience)).toEqual(['Preview']));
     it('should read the part it suspends', () => expect(rehearsal.suspends.map(suspension => suspension.path)).toEqual(['Payments/Settlement']));
@@ -42,7 +43,8 @@ describe('when parsing a rehearsal', () => {
 });
 
 describe('when validating rehearsals', () => {
-    const codes = (text: string) => parseForAuthoring(text, undefined, undefined, true).diagnostics.map(diagnostic => diagnostic.code);
+    // A rehearsal without access is reported as information; these are about the rest of the declaration.
+    const codes = (text: string) => parseForAuthoring(text, undefined, undefined, true).diagnostics.filter(diagnostic => diagnostic.severity !== 'information').map(diagnostic => diagnostic.code);
 
     it('should refuse a malformed line', () => expect(codes('rehearsal Staging\n  grants\n  suspends Payments/\n  owner Someone\n')).toEqual(['PLAY1213', 'PLAY1213', 'PLAY1213']));
     it('should refuse an invalid name', () => expect(codes('rehearsal Load_Test\nrehearsal 2026\nrehearsal Load-Test-With-A-Name-Far-Longer-Than-Allowed\n')).toEqual(['PLAY1214', 'PLAY1214', 'PLAY1214']));
@@ -70,4 +72,44 @@ module Billing
     it('should match the rehearsal of a setting ignoring case', () => expect(codes('rehearsal Staging\nsystem S\n  setting k in staging = 1\n')).toEqual([]));
     it('should refuse a duplicate mapping in one rehearsal', () => expect(codes('rehearsal Staging\nsystem S\n  setting k in Staging = 1\n  setting k in staging = 2\n')).toEqual(['PLAY0994']));
     it('should accept the same setting for production and a rehearsal', () => expect(codes('rehearsal Staging\nsystem S\n  setting k = 1\n  setting k in Staging = 2\n')).toEqual([]));
+});
+
+const accessSource = `audience Preview
+audience Rehearsers
+audience Testers
+
+policy RehearsalUsers
+  require role "Tester"
+
+policy Developers
+  require role "Developer"
+
+rehearsal Staging
+  available for Rehearsers or Testers
+  authorize RehearsalUsers
+  overrides widen for Testers and not Preview
+    authorize Developers
+  grants Preview
+`;
+
+describe('when parsing a rehearsal with access', () => {
+    const result = parse(accessSource);
+    const rehearsal = result.value.rehearsals![0];
+
+    it('should report nothing', () => expect(result.diagnostics).toEqual([]));
+    it('should read the audiences it is available for', () => expect(rehearsal.available!.map(gate => gate.requirement.kind)).toEqual(['LogicalAvailabilityRequirementSyntax']));
+    it('should read the policy', () => expect(rehearsal.authorize!.requirement).toMatchObject({ kind: 'PolicyReferenceSyntax', name: 'RehearsalUsers' }));
+    it('should read the override permission', () => expect(rehearsal.overrides!.permission).toEqual('Widen'));
+    it('should read who may override', () => expect(rehearsal.overrides!.available.requirement.kind).toEqual('LogicalAvailabilityRequirementSyntax'));
+    it('should read the policy overriding requires', () => expect(rehearsal.overrides!.authorize!.requirement).toMatchObject({ kind: 'PolicyReferenceSyntax', name: 'Developers' }));
+});
+
+describe('when validating rehearsal access', () => {
+    const codes = (text: string) => parseForAuthoring(text, undefined, undefined, true).diagnostics.map(diagnostic => diagnostic.code);
+
+    it('should report a rehearsal nobody may select', () => expect(codes('rehearsal Staging\n')).toEqual(['PLAY1223']));
+    it('should refuse an authorize naming more than one policy', () => expect(codes('policy A\n  require authenticated\npolicy B\n  require authenticated\nrehearsal Staging\n  authorize A or B\n')).toEqual(['PLAY1213', 'PLAY1223']));
+    it('should refuse a malformed or repeated overrides', () => expect(codes('audience T\nrehearsal Staging\n  available for T\n  overrides sideways for T\n  overrides narrow for T\n    available for T\n  overrides widen for T\n')).toEqual(['PLAY1213', 'PLAY1213', 'PLAY1213']));
+    it('should refuse an undeclared policy', () => expect(codes('audience T\nrehearsal Staging\n  authorize Missing\n  overrides narrow for T\n    authorize AlsoMissing\n')).toEqual(['PLAY1221', 'PLAY1221']));
+    it('should refuse a policy only a command or query can supply', () => expect(codes('policy OwnsAsset\n  asset String\n  require authenticated\nrehearsal Staging\n  authorize OwnsAsset\n')).toEqual(['PLAY1222']));
 });

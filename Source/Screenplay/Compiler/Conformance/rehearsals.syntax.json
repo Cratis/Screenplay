@@ -5,6 +5,16 @@
       "kind": "AudienceSyntax",
       "description": "Tenants taking part in the preview",
       "name": "Preview"
+    },
+    {
+      "kind": "AudienceSyntax",
+      "description": "May work in rehearsals",
+      "name": "Rehearsers"
+    },
+    {
+      "kind": "AudienceSyntax",
+      "description": "May try parts on and off in a rehearsal",
+      "name": "Testers"
     }
   ],
   "concepts": [],
@@ -81,6 +91,32 @@
   "rehearsals": [
     {
       "kind": "RehearsalSyntax",
+      "authorize": {
+        "kind": "AuthorizeSyntax",
+        "requirement": {
+          "kind": "PolicyReferenceSyntax",
+          "name": "RehearsalUsers"
+        }
+      },
+      "available": [
+        {
+          "kind": "AvailableSyntax",
+          "requirement": {
+            "kind": "LogicalAvailabilityRequirementSyntax",
+            "left": {
+              "kind": "AudienceAvailabilityRequirementSyntax",
+              "audience": "Rehearsers",
+              "negated": false
+            },
+            "operator": "Or",
+            "right": {
+              "kind": "AudienceAvailabilityRequirementSyntax",
+              "audience": "Testers",
+              "negated": false
+            }
+          }
+        }
+      ],
       "description": "Against partners' test systems",
       "grants": [
         {
@@ -89,6 +125,34 @@
         }
       ],
       "name": "Staging",
+      "overrides": {
+        "kind": "RehearsalOverridesSyntax",
+        "authorize": {
+          "kind": "AuthorizeSyntax",
+          "requirement": {
+            "kind": "PolicyReferenceSyntax",
+            "name": "RehearsalUsers"
+          }
+        },
+        "available": {
+          "kind": "AvailableSyntax",
+          "requirement": {
+            "kind": "LogicalAvailabilityRequirementSyntax",
+            "left": {
+              "kind": "AudienceAvailabilityRequirementSyntax",
+              "audience": "Testers",
+              "negated": false
+            },
+            "operator": "And",
+            "right": {
+              "kind": "AudienceAvailabilityRequirementSyntax",
+              "audience": "Preview",
+              "negated": true
+            }
+          }
+        },
+        "permission": "Narrow"
+      },
       "suspends": [
         {
           "kind": "RehearsalSuspensionSyntax",
@@ -98,14 +162,42 @@
     },
     {
       "kind": "RehearsalSyntax",
+      "available": [
+        {
+          "kind": "AvailableSyntax",
+          "requirement": {
+            "kind": "AudienceAvailabilityRequirementSyntax",
+            "audience": "Rehearsers",
+            "negated": false
+          }
+        }
+      ],
       "grants": [],
       "name": "Load-Test",
+      "overrides": {
+        "kind": "RehearsalOverridesSyntax",
+        "available": {
+          "kind": "AvailableSyntax",
+          "requirement": {
+            "kind": "AudienceAvailabilityRequirementSyntax",
+            "audience": "Testers",
+            "negated": false
+          }
+        },
+        "permission": "Widen"
+      },
       "suspends": [
         {
           "kind": "RehearsalSuspensionSyntax",
           "path": "Payments"
         }
       ]
+    },
+    {
+      "kind": "RehearsalSyntax",
+      "grants": [],
+      "name": "Demo",
+      "suspends": []
     }
   ],
   "secrets": [

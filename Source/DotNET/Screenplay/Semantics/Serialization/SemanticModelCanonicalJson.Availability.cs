@@ -47,16 +47,32 @@ public static partial class SemanticModelCanonicalJson
     {
         if (application.Rehearsals.IsDefaultOrEmpty) return;
         if (!version.IsAtLeast(SemanticVersion.V74)) throw new InvalidSemanticContract("Rehearsals require ESM v74 or later.");
-        WriteArray(writer, "rehearsals", application.Rehearsals.OrderBy(_ => _.Name, StringComparer.Ordinal), WriteRehearsal);
+        WriteArray(writer, "rehearsals", application.Rehearsals.OrderBy(_ => _.Name, StringComparer.Ordinal), (output, rehearsal) => WriteRehearsal(output, rehearsal, version));
     }
 
-    static void WriteRehearsal(Utf8JsonWriter writer, SemanticRehearsal rehearsal)
+    static void WriteRehearsal(Utf8JsonWriter writer, SemanticRehearsal rehearsal, SemanticVersion version)
     {
         writer.WriteStartObject();
         CanonicalJson.WriteString(writer, "name", rehearsal.Name);
         if (rehearsal.Description is not null) CanonicalJson.WriteString(writer, "description", rehearsal.Description);
+        WriteRehearsalAccess(writer, rehearsal, version);
         WriteArray(writer, "grants", rehearsal.Grants, CanonicalJson.WriteStringValue);
         WriteArray(writer, "suspends", rehearsal.Suspends, CanonicalJson.WriteStringValue);
+        writer.WriteEndObject();
+    }
+
+    static void WriteRehearsalAccess(Utf8JsonWriter writer, SemanticRehearsal rehearsal, SemanticVersion version)
+    {
+        if (!SemanticModelValidator.UsesRehearsalAccess(rehearsal)) return;
+        if (!version.IsAtLeast(SemanticVersion.V77)) throw new InvalidSemanticContract("Rehearsal access requires ESM v77 or later.");
+        if (!rehearsal.Availability.IsDefaultOrEmpty) WriteArray(writer, "available", rehearsal.Availability, WriteAvailabilityRequirement);
+        if (rehearsal.Policy is not null) CanonicalJson.WriteString(writer, "policy", rehearsal.Policy);
+        if (rehearsal.Overrides is not { } overrides) return;
+        writer.WritePropertyName("overrides");
+        writer.WriteStartObject();
+        writer.WriteString("permission", overrides.Permission == SemanticAvailabilityOverridePermission.Widen ? "widen" : "narrow");
+        WriteArray(writer, "available", overrides.Availability, WriteAvailabilityRequirement);
+        if (overrides.Policy is not null) CanonicalJson.WriteString(writer, "policy", overrides.Policy);
         writer.WriteEndObject();
     }
 

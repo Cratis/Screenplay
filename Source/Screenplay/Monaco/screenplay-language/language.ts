@@ -109,6 +109,8 @@ export const typeModifierKeywords = ['optional'];
 export const clauseKeywords = [
     'grants',
     'suspends',
+    'narrow',
+    'widen',
     'tone',
     'goal',
     'colour',

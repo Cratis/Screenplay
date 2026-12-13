@@ -35,9 +35,21 @@ public partial class ScreenplayPrinter
         using (writer.Indent())
         {
             WriteDescription(writer, rehearsal.Description, rehearsal);
+            WriteAvailable(writer, rehearsal.Available);
+            if (rehearsal.Authorize is not null) WriteAuthorize(writer, rehearsal.Authorize);
+            if (rehearsal.Overrides is { } overrides) WriteRehearsalOverrides(writer, overrides);
             foreach (var grant in rehearsal.Grants) writer.Line($"grants {grant.Audience}", grant);
             foreach (var suspension in rehearsal.Suspends) writer.Line($"suspends {suspension.Path}", suspension);
         }
+    }
+
+    void WriteRehearsalOverrides(ScreenplayWriter writer, RehearsalOverridesSyntax overrides)
+    {
+        var permission = overrides.Permission == RehearsalOverridePermission.Widen ? "widen" : "narrow";
+        writer.Line($"overrides {permission} {ScreenplaySyntaxText.AvailabilityRequirement(overrides.Available.Requirement)}", overrides);
+        if (overrides.Authorize is null) return;
+        using var indent = writer.Indent();
+        WriteAuthorize(writer, overrides.Authorize);
     }
 
     void WriteAvailability(ScreenplayWriter writer, AvailabilitySyntax availability)
