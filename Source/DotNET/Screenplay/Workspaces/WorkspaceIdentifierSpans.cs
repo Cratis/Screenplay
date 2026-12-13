@@ -15,98 +15,10 @@ internal static partial class WorkspaceIdentifierSpans
     internal static bool Supports(SyntaxNode node, string member, string line)
     {
         var keyword = line.Split(' ', '\t')[0];
-        return WorkspaceProvideSpans.Supports(node, member, line) ?? (node, member) switch
-        {
-            (SpecificationExampleSyntax, "name" or "type") => keyword == "example",
-            (SpecificationSyntax, "name") => keyword == "specification",
-            (SpecificationParameterSyntax, "name") => keyword == "parameter",
-            (SpecificationCaseSyntax, "name") => keyword == "case",
-            (CaseValueExpressionSyntax, "parameter") => line.Contains("case.", StringComparison.Ordinal),
-            (PropertyMappingSyntax, "property") => line.Contains('='),
-            (SpecificationCallerPersonaSyntax, "name") => line.StartsWith("given caller as ", StringComparison.Ordinal),
-            (PersonaSyntax, "name") => keyword == "persona",
-            (PersonaSyntax, var reference) when reference.StartsWith("audiences/", StringComparison.Ordinal) => keyword == "audience",
-            (AudienceSyntax, "name") => keyword == "audience",
-            (AvailabilitySyntax, "name") => keyword == "availability",
-            (AudienceAvailabilityRequirementSyntax, "audience") => string.Equals(keyword, "available", StringComparison.Ordinal) || string.Equals(keyword, "for", StringComparison.Ordinal),
-            (AvailabilityReferenceSyntax, "availability") => string.Equals(keyword, "available", StringComparison.Ordinal) || string.Equals(keyword, "with", StringComparison.Ordinal),
-            (SinkSyntax, "name") => keyword == "sink",
-            (SecretSyntax, "name") => keyword == "secret",
-            (SystemSettingSyntax, "secret") => keyword == "setting" && line.Contains(" from secret ", StringComparison.Ordinal),
-            (SystemSettingSyntax, "rehearsal") => keyword == "setting" && line.Contains(" in ", StringComparison.Ordinal),
-            (RehearsalSyntax, "name") => keyword == "rehearsal",
-            (RehearsalGrantSyntax, "audience") => keyword == "grants",
-            (ReadModelSyntax or GraphSyntax, "sink") => keyword == "sink",
-            (ConceptSyntax, "name") => keyword == "concept",
-            (TypeSyntax, "name") => keyword == "type",
-            (ModuleSyntax, "name") => keyword == "module",
-            (FeatureSyntax, "name") => keyword == "feature",
-            (DependsOnSyntax, "target") => keyword == "depends",
-            (StorylineStepSyntax, "target") => StorylineParser.StepKeywords.ContainsKey(keyword),
-            (SliceSyntax, "name") => keyword == "slice",
-            (SlicePlacementSyntax, "name") => keyword == "shows",
-            (CommandSyntax, "name") => keyword == "command",
-            (EventSyntax, "name") => keyword == "event" || keyword == "public" || (keyword == "produces" && line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) == "event"),
-            (ReadModelSyntax, "name") => keyword == "readmodel",
-            (QuerySyntax, "name") => keyword == "query",
-            (QueryToneSyntax, "field") => keyword == "tone",
-            (ScreenColumnSyntax, "property") => keyword == "column",
-            (QueryParameterSyntax { Matching: not null }, "name") => keyword == "filter",
-            (ScreenTableSearchSyntax, "query" or "parameter") => keyword == "search",
-            (ScreenDataFilterSyntax, "argument") => keyword == "filter",
-            (ReactionSyntax, "name") => keyword == "reaction",
-            (EventSourceSyntax, "name") => keyword == "eventsource",
-            (EventStreamSyntax, "name") => keyword == "stream",
-            (EventStreamIdPartSyntax, "name") => line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length >= 2,
-            (CommandStreamSyntax or SpecificationStreamSyntax, "eventSource" or "stream") => keyword == "stream",
-            (ObserverFilterSyntax, "eventSource" or "stream") => keyword == "from",
-            (ConstraintSyntax, "name") => keyword == "constraint",
-            (InvocationRefusalSyntax, "constraint") => keyword == "on",
-            (SpecificationRedeliverySyntax, "eventType" or "reaction") => keyword == "when",
-            (TypeRefSyntax, "name") => line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length >= 2,
-            (PropertySyntax, "name") => line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length >= 2,
-            (CompositeKeySyntax, "type") => keyword == "key",
-            (ProducesSyntax, "event") => keyword == "produces",
-            (SeedEventSyntax, "event") => keyword == "event" || keyword == "append",
-            (CaptureAppendSyntax, "event") => keyword == "append",
-            (CaptureSourceSettingSyntax, "value") => keyword == "from",
-            (EventSpecSyntax, "event") => keyword == "from",
-            (JoinEventSyntax, "event") => keyword == "with",
-            (ClearWithSyntax, "event") => keyword == "clear",
-            (RemoveWithSyntax or RemoveViaJoinSyntax, "event") => keyword == "remove",
-            (ProjectionEntersOnSyntax, "event") => keyword == "enters",
-            (ReducerRuleSyntax, "event") => keyword == "on",
-            (EventInteractionTriggerSyntax, "eventName") => keyword == "on",
-            (IntervalConstraintSyntax, "event" or "start" or "end" or "lengthProperty") => keyword == "no",
-            (IntervalConstraintSyntax, var reference) when reference.StartsWith("scope/", StringComparison.Ordinal) => keyword == "no",
-
-            (UniquePropertyConstraintSyntax or UniqueEventConstraintSyntax, "event") => keyword == "unique",
-            (ConstraintSyntax, var reference) when reference.StartsWith("releasedBy/", StringComparison.Ordinal) => keyword == "released",
-            (SpecificationEventSyntax, "eventType") => keyword == "given" || keyword == "then" || keyword == "and" || keyword == "when",
-            (SpecificationCommandSyntax, "commandType") => keyword == "when",
-            (SpecificationReadModelSyntax or SpecificationAbsentReadModelSyntax, "name") => keyword == "given" || keyword == "then" || keyword == "and",
-            (SpecificationQuerySyntax, "query") => keyword == "then" || keyword == "and",
-            (InvokesSyntax, "command") => keyword == "invokes",
-            (SpecificationInvocationSyntax, "command") => keyword == "invokes",
-            (ExecuteCommandActionSyntax, "command") => keyword == "execute",
-            (NavigateActionSyntax, "screen") => keyword == "navigate",
-            (OpenDialogActionSyntax, "dialogTemplate") => keyword == "open",
-            (RefreshQueryActionSyntax, "query") => keyword == "refresh",
-            (RaiseTriggerActionSyntax, "trigger") => keyword == "raise",
-            (DialogTemplateSyntax, "name") => keyword == "dialog",
-            (ScreenActionSyntax, "command") => keyword == "action",
-            (ScreenActionAlternativeSyntax, "command") => keyword == "when",
-            (ScreenActionOtherwiseSyntax, "command") => keyword == "otherwise",
-            (FormSyntax, "for") => keyword == "form",
-            (ReadsSyntax, "readModel") => keyword == "reads",
-            (ProjectionSyntax, "readModel") => keyword == "projection",
-            (ReducerSyntax, "readModel") => keyword == "reducer",
-            (ScreenDataSyntax, "query") => keyword == "data",
-            (FormPopulateViaQuerySyntax, "query") => keyword == "populate",
-            (ScreenNavigateSyntax, "screen") => keyword == "navigate" || keyword == "on",
-            (NamedTriggerSourceSyntax, "name") => keyword == "when",
-            _ => false
-        };
+        var reference = (node, member);
+        return WorkspaceProvideSpans.Supports(node, member, line)
+            ?? SupportsLineShape(reference, keyword, line)
+            ?? (keyword == (NameKeyword(reference) ?? ReferenceKeyword(reference)));
     }
 
     internal static IEnumerable<(int Offset, int Length)> Find(SyntaxNode node, string member, string line, string expected, int? identifierOffset = null)
@@ -116,69 +28,9 @@ internal static partial class WorkspaceIdentifierSpans
             return Find(line, expected).Where(span => span.Offset == offset);
         }
 
-        if (WorkspaceProvideSpans.Find(node, member, line, expected) is { } provided)
-        {
-            return provided;
-        }
-
-        if (node is IntervalConstraintSyntax && member != "name" && !member.StartsWith("releasedBy/", StringComparison.Ordinal))
-        {
-            return FindIntervalReference(member, line, expected);
-        }
-
-        if (node is EventSyntax && member == "name")
-        {
-            var match = EventHeaderRegex().Match(line);
-            var group = match.Groups["name"];
-            return match.Success && group.Value == expected ? [(group.Index, group.Length)] : [];
-        }
-
-        if (node is EventStreamIdPartSyntax && member == "name")
-        {
-            var name = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries)[0];
-            return name == expected ? [(0, name.Length)] : [];
-        }
-
-        if (node is CaseValueExpressionSyntax && member == "parameter")
-        {
-            return Find(line, $"case.{expected}").Select(span => (span.Offset + 5, span.Length - 5));
-        }
-
-        if (node is SpecificationRedeliverySyntax && (member == "eventType" || member == "reaction"))
-        {
-            var match = RedeliveryRegex().Match(line);
-            var group = match.Groups[member];
-            return match.Success && group.Value == expected ? [(group.Index, group.Length)] : [];
-        }
-
-        if (node is ObserverFilterSyntax && (member == "eventSource" || member == "stream"))
-        {
-            var match = ObserverFilterRegex().Match(line);
-            var group = match.Groups[member];
-            return match.Success && group.Value == expected ? [(group.Index, group.Length)] : [];
-        }
-
-        if (node is CommandStreamSyntax or SpecificationStreamSyntax && (member == "eventSource" || member == "stream"))
-        {
-            var match = StreamRouteRegex().Match(line);
-            var group = match.Groups[member];
-            return match.Success && group.Value == expected ? [(group.Index, group.Length)] : [];
-        }
-
-        var searchHeader = node switch
-        {
-            ScreenTableSearchSyntax => TableSearchReferenceRegex().Match(line),
-            ScreenDataFilterSyntax => ScreenDataFilterReferenceRegex().Match(line),
-            QueryParameterSyntax { Matching: not null } => MatchingFilterNameRegex().Match(line),
-            _ => null
-        };
-        if (searchHeader is not null)
-        {
-            var group = searchHeader.Groups[member];
-            return group.Success && group.Value == expected ? [(group.Index, group.Length)] : [];
-        }
-
-        return Find(line, expected);
+        return WorkspaceProvideSpans.Find(node, member, line, expected)
+            ?? FindSpecialReference(node, new ReferenceSearch(member, line, expected))
+            ?? Find(line, expected);
     }
 
     internal static IEnumerable<(int Offset, int Length)> FindMatchingArguments(string line, string expected) =>
@@ -187,42 +39,25 @@ internal static partial class WorkspaceIdentifierSpans
 
     internal static IEnumerable<(int Offset, int Length)> Find(string line, string expected)
     {
-        var comment = SourceLineSplitter.CommentStart(line);
-        if (comment >= 0) line = line[..comment];
+        line = WithoutComment(line);
 
         for (var position = 0; position < line.Length;)
         {
             var character = line[position];
             if (character is '\'' or '"' or '`')
             {
-                var quote = character;
-                position++;
-                while (position < line.Length)
-                {
-                    if (line[position++] == '\\')
-                    {
-                        position = Math.Min(position + 1, line.Length);
-                    }
-                    else if (line[position - 1] == quote)
-                    {
-                        break;
-                    }
-                }
-
+                position = SkipQuotedText(line, position + 1, character);
                 continue;
             }
 
-            if (!char.IsLetter(character) && character != '_')
+            if (!IsIdentifierStart(character))
             {
                 position++;
                 continue;
             }
 
-            var start = position++;
-            while (position < line.Length && (char.IsLetterOrDigit(line[position]) || line[position] is '_' or '.'))
-            {
-                position++;
-            }
+            var start = position;
+            position = SkipIdentifier(line, start + 1);
 
             if (line.AsSpan(start, position - start).SequenceEqual(expected))
             {
@@ -231,14 +66,195 @@ internal static partial class WorkspaceIdentifierSpans
         }
     }
 
-    static IEnumerable<(int Offset, int Length)> FindIntervalReference(string member, string line, string expected)
+    static bool? SupportsLineShape((SyntaxNode Node, string Member) reference, string keyword, string line) => reference switch
+    {
+        (CaseValueExpressionSyntax, "parameter") => line.Contains("case.", StringComparison.Ordinal),
+        (PropertyMappingSyntax, "property") => line.Contains('='),
+        (SpecificationCallerPersonaSyntax, "name") => line.StartsWith("given caller as ", StringComparison.Ordinal),
+        (AudienceAvailabilityRequirementSyntax, "audience") => string.Equals(keyword, "available", StringComparison.Ordinal) || string.Equals(keyword, "for", StringComparison.Ordinal),
+        (AvailabilityReferenceSyntax, "availability") => string.Equals(keyword, "available", StringComparison.Ordinal) || string.Equals(keyword, "with", StringComparison.Ordinal),
+        (SystemSettingSyntax, "secret") => keyword == "setting" && line.Contains(" from secret ", StringComparison.Ordinal),
+        (SystemSettingSyntax, "rehearsal") => keyword == "setting" && line.Contains(" in ", StringComparison.Ordinal),
+        (StorylineStepSyntax, "target") => StorylineParser.StepKeywords.ContainsKey(keyword),
+        (EventSyntax, "name") => keyword == "event" || keyword == "public" || (keyword == "produces" && line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) == "event"),
+        (EventStreamIdPartSyntax, "name") => line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length >= 2,
+        (TypeRefSyntax, "name") => line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length >= 2,
+        (PropertySyntax, "name") => line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length >= 2,
+        (SeedEventSyntax, "event") => keyword == "event" || keyword == "append",
+        (SpecificationEventSyntax, "eventType") => keyword == "given" || keyword == "then" || keyword == "and" || keyword == "when",
+        (SpecificationReadModelSyntax or SpecificationAbsentReadModelSyntax, "name") => keyword == "given" || keyword == "then" || keyword == "and",
+        (SpecificationQuerySyntax, "query") => keyword == "then" || keyword == "and",
+        (ScreenNavigateSyntax, "screen") => keyword == "navigate" || keyword == "on",
+        _ => null
+    };
+
+    static string? NameKeyword((SyntaxNode Node, string Member) reference) => reference switch
+    {
+        (SpecificationSyntax, "name") => "specification",
+        (SpecificationParameterSyntax, "name") => "parameter",
+        (SpecificationCaseSyntax, "name") => "case",
+        (PersonaSyntax, "name") => "persona",
+        (AudienceSyntax, "name") => "audience",
+        (AvailabilitySyntax, "name") => "availability",
+        (SinkSyntax, "name") => "sink",
+        (SecretSyntax, "name") => "secret",
+        (RehearsalSyntax, "name") => "rehearsal",
+        (ConceptSyntax, "name") => "concept",
+        (TypeSyntax, "name") => "type",
+        (ModuleSyntax, "name") => "module",
+        (FeatureSyntax, "name") => "feature",
+        (SliceSyntax, "name") => "slice",
+        (SlicePlacementSyntax, "name") => "shows",
+        (CommandSyntax, "name") => "command",
+        (ReadModelSyntax, "name") => "readmodel",
+        (QuerySyntax, "name") => "query",
+        (QueryParameterSyntax { Matching: not null }, "name") => "filter",
+        (ReactionSyntax, "name") => "reaction",
+        (EventSourceSyntax, "name") => "eventsource",
+        (EventStreamSyntax, "name") => "stream",
+        (ConstraintSyntax, "name") => "constraint",
+        (DialogTemplateSyntax, "name") => "dialog",
+        (NamedTriggerSourceSyntax, "name") => "when",
+        _ => null
+    };
+
+    static string? ReferenceKeyword((SyntaxNode Node, string Member) reference) => reference switch
+    {
+        (SpecificationExampleSyntax, "name" or "type") => "example",
+        (PersonaSyntax, var member) when member.StartsWith("audiences/", StringComparison.Ordinal) => "audience",
+        (RehearsalGrantSyntax, "audience") => "grants",
+        (ReadModelSyntax or GraphSyntax, "sink") => "sink",
+        (DependsOnSyntax, "target") => "depends",
+        (QueryToneSyntax, "field") => "tone",
+        (ScreenColumnSyntax, "property") => "column",
+        (ScreenTableSearchSyntax, "query" or "parameter") => "search",
+        (ScreenDataFilterSyntax, "argument") => "filter",
+        (CommandStreamSyntax or SpecificationStreamSyntax, "eventSource" or "stream") => "stream",
+        (ObserverFilterSyntax, "eventSource" or "stream") => "from",
+        (InvocationRefusalSyntax, "constraint") => "on",
+        (SpecificationRedeliverySyntax, "eventType" or "reaction") => "when",
+        (CompositeKeySyntax, "type") => "key",
+        (ProducesSyntax, "event") => "produces",
+        (CaptureAppendSyntax, "event") => "append",
+        (CaptureSourceSettingSyntax, "value") => "from",
+        (EventSpecSyntax, "event") => "from",
+        (JoinEventSyntax, "event") => "with",
+        (ClearWithSyntax, "event") => "clear",
+        (RemoveWithSyntax or RemoveViaJoinSyntax, "event") => "remove",
+        (ProjectionEntersOnSyntax, "event") => "enters",
+        (ReducerRuleSyntax, "event") => "on",
+        (EventInteractionTriggerSyntax, "eventName") => "on",
+        (IntervalConstraintSyntax, "event" or "start" or "end" or "lengthProperty") => "no",
+        (IntervalConstraintSyntax, var member) when member.StartsWith("scope/", StringComparison.Ordinal) => "no",
+        (UniquePropertyConstraintSyntax or UniqueEventConstraintSyntax, "event") => "unique",
+        (ConstraintSyntax, var member) when member.StartsWith("releasedBy/", StringComparison.Ordinal) => "released",
+        (SpecificationCommandSyntax, "commandType") => "when",
+        (InvokesSyntax, "command") => "invokes",
+        (SpecificationInvocationSyntax, "command") => "invokes",
+        (ExecuteCommandActionSyntax, "command") => "execute",
+        (NavigateActionSyntax, "screen") => "navigate",
+        (OpenDialogActionSyntax, "dialogTemplate") => "open",
+        (RefreshQueryActionSyntax, "query") => "refresh",
+        (RaiseTriggerActionSyntax, "trigger") => "raise",
+        (ScreenActionSyntax, "command") => "action",
+        (ScreenActionAlternativeSyntax, "command") => "when",
+        (ScreenActionOtherwiseSyntax, "command") => "otherwise",
+        (FormSyntax, "for") => "form",
+        (ReadsSyntax, "readModel") => "reads",
+        (ProjectionSyntax, "readModel") => "projection",
+        (ReducerSyntax, "readModel") => "reducer",
+        (ScreenDataSyntax, "query") => "data",
+        (FormPopulateViaQuerySyntax, "query") => "populate",
+        _ => null
+    };
+
+    static IEnumerable<(int Offset, int Length)>? FindSpecialReference(SyntaxNode node, ReferenceSearch search) => (node, search.Member) switch
+    {
+        (IntervalConstraintSyntax, not "name") when !search.Member.StartsWith("releasedBy/", StringComparison.Ordinal) => FindIntervalReference(search),
+        (EventStreamIdPartSyntax, "name") => FindStreamPart(search),
+        (CaseValueExpressionSyntax, "parameter") => Find(search.Line, $"case.{search.Expected}").Select(span => (span.Offset + 5, span.Length - 5)),
+        _ => FindHeaderReference(node, search)
+    };
+
+    static IEnumerable<(int Offset, int Length)> FindStreamPart(ReferenceSearch search)
+    {
+        var name = search.Line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries)[0];
+        return name == search.Expected ? [(0, name.Length)] : [];
+    }
+
+    static IEnumerable<(int Offset, int Length)>? FindHeaderReference(SyntaxNode node, ReferenceSearch search)
+    {
+        var header = (node, search.Member) switch
+        {
+            (EventSyntax, "name") => EventHeaderRegex(),
+            (SpecificationRedeliverySyntax, "eventType" or "reaction") => RedeliveryRegex(),
+            (ObserverFilterSyntax, "eventSource" or "stream") => ObserverFilterRegex(),
+            (CommandStreamSyntax or SpecificationStreamSyntax, "eventSource" or "stream") => StreamRouteRegex(),
+            _ => null
+        };
+        return header is null ? FindFilterReference(node, search) : FindHeaderGroup(header, search);
+    }
+
+    static IEnumerable<(int Offset, int Length)> FindHeaderGroup(Regex header, ReferenceSearch search)
+    {
+        var match = header.Match(search.Line);
+        var group = match.Groups[search.Member];
+        return match.Success && group.Value == search.Expected ? [(group.Index, group.Length)] : [];
+    }
+
+    static IEnumerable<(int Offset, int Length)>? FindFilterReference(SyntaxNode node, ReferenceSearch search)
+    {
+        var header = node switch
+        {
+            ScreenTableSearchSyntax => TableSearchReferenceRegex(),
+            ScreenDataFilterSyntax => ScreenDataFilterReferenceRegex(),
+            QueryParameterSyntax { Matching: not null } => MatchingFilterNameRegex(),
+            _ => null
+        };
+        if (header is null) return null;
+        var group = header.Match(search.Line).Groups[search.Member];
+        return group.Success && group.Value == search.Expected ? [(group.Index, group.Length)] : [];
+    }
+
+    static int SkipQuotedText(string line, int position, char quote)
+    {
+        while (position < line.Length)
+        {
+            var character = line[position++];
+            if (character == quote) break;
+            if (character == '\\') position = Math.Min(position + 1, line.Length);
+        }
+
+        return position;
+    }
+
+    static bool IsIdentifierStart(char character) => char.IsLetter(character) || character == '_';
+
+    static int SkipIdentifier(string line, int position)
+    {
+        while (position < line.Length && IsIdentifierPart(line[position]))
+        {
+            position++;
+        }
+
+        return position;
+    }
+
+    static bool IsIdentifierPart(char character) => char.IsLetterOrDigit(character) || character is '_' or '.';
+
+    static string WithoutComment(string line)
     {
         var comment = SourceLineSplitter.CommentStart(line);
-        var rule = ConstraintParser.IntervalRegex().Match((comment >= 0 ? line[..comment] : line).TrimEnd());
-        var name = member == "lengthProperty" ? "length" : member;
-        if (member.StartsWith("scope/", StringComparison.Ordinal)) name = "scope";
+        return comment >= 0 ? line[..comment] : line;
+    }
+
+    static IEnumerable<(int Offset, int Length)> FindIntervalReference(ReferenceSearch search)
+    {
+        var rule = ConstraintParser.IntervalRegex().Match(WithoutComment(search.Line).TrimEnd());
+        var name = search.Member == "lengthProperty" ? "length" : search.Member;
+        if (search.Member.StartsWith("scope/", StringComparison.Ordinal)) name = "scope";
         var group = rule.Groups[name];
-        return group.Success ? Find(group.Value, expected).Select(span => (group.Index + span.Offset, span.Length)) : [];
+        return group.Success ? Find(group.Value, search.Expected).Select(span => (group.Index + span.Offset, span.Length)) : [];
     }
 
     [GeneratedRegex(@"^search\s+sets\s+(?<query>[A-Za-z_]\w*(?:\.\w+)*)\.(?<parameter>[a-z_]\w*)", RegexOptions.NonBacktracking)]
@@ -266,4 +282,6 @@ internal static partial class WorkspaceIdentifierSpans
 
     [GeneratedRegex(@"^stream\s+(?<eventSource>[A-Za-z_]\w*)\.(?<stream>[A-Za-z_]\w*)", RegexOptions.NonBacktracking)]
     private static partial Regex StreamRouteRegex();
+
+    readonly record struct ReferenceSearch(string Member, string Line, string Expected);
 }
