@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import { should } from 'chai';
 import { removeSpecFixtureDirectory, specFixtureDirectory } from '../tests/specFixtureDirectory';
 import { createHash } from 'node:crypto';
-import { RepairClient, RepairFailure } from '../RepairClient';
+import { RepairClient, RepairFailure, extractInlineEvent } from '../RepairClient';
 import { RepairSession } from '../RepairSession';
 
 should();
@@ -21,6 +21,9 @@ const identityRevision = createHash('sha256').update(identity).digest('hex');
 const sourceLocation = { path: 'application.play', line: 2, column: 3 };
 const issue = { code: 'PLAY0478', message: 'Routing advice', severity: 'Information', location: sourceLocation };
 const descriptor = { diagnosticCode: 'PLAY0478', requiredFormatting: 'CanonicalizeTouchedDocuments', canFixAll: false, location: sourceLocation, subject: { revision: 'base', documentId: 'document', path: 'commands/0/produces/0' } };
+const inlineOwner = { revision: base.revision, documentId: 'document', path: '/commands/0/produces/0' };
+const inlineEvent = { kind: 'EventSyntax', name: 'Recorded', member: 'inlineEvent', parent: inlineOwner, handle: { ...inlineOwner, path: `${inlineOwner.path}/inlineEvent` }, location: sourceLocation };
+let advertised: Set<string>;
 let session: RepairSession;
 let malformed: string;
 let version: number;
@@ -42,8 +45,9 @@ beforeEach(async () => {
     root = specFixtureDirectory('repair-review-');
     fs.writeFileSync(path.join(root, 'application.play'), before);
     malformed = ''; version = 1; dirty = false; applied = false; calls = []; sources = ['application.play']; dispatchedArgs = undefined;
+    advertised = new Set(['PLAY0166', 'PLAY0478', 'PLAY0516', 'PLAY0661', 'PLAY0664']);
     vi.spyOn(RepairClient.prototype, 'initialize').mockImplementation(async function (this: RepairClient) {
-        this.advertised = new Set(['PLAY0166', 'PLAY0478', 'PLAY0516', 'PLAY0661', 'PLAY0664']);
+        this.advertised = advertised;
     });
     vi.spyOn(RepairClient.prototype, 'tool').mockImplementation(async (name, args, _signal, guard, writeAttempt) => {
         guard?.(); writeAttempt?.(); calls.push(name);
@@ -55,7 +59,12 @@ beforeEach(async () => {
             if (malformed === 'lateEpoch') { malformed = ''; session.invalidate(); }
             return { workspace: base, repairEvidenceRevision: pin, page: page(items, args, 'base') };
         }
-        if (name === 'propose-repair') return { ...binding, success: true, validation: 'Authoring', proposalId: 'retained', changeCount: sources.length, authoringDiagnosticCount: 0, droppedCommentCount: 0, stateChange: { path: '.screenplay/identities.json', beforeExists: false, beforeBytes: 0, afterBytes: identity.length, beforeRevision: 'absent', afterRevision: identityRevision } };
+        if (name === 'read-ast') {
+            const standalone = { ...inlineEvent, name: 'Archived', member: 'events', handle: { ...inlineEvent.handle, path: '/slice/events/0' } };
+            return { workspace: base, page: page([inlineEvent, standalone], args, base.revision) };
+        }
+        if (name === extractInlineEvent && malformed === 'extractStale') throw new RepairFailure('StaleRevision', 'Reopen the workspace.');
+        if (name === 'propose-repair' || name === extractInlineEvent) return { ...binding, success: true, validation: 'Authoring', proposalId: 'retained', changeCount: sources.length, authoringDiagnosticCount: 0, droppedCommentCount: 0, stateChange: { path: '.screenplay/identities.json', beforeExists: false, beforeBytes: 0, afterBytes: identity.length, beforeRevision: 'absent', afterRevision: identityRevision } };
         if (name === 'read-proposal') {
             let result: unknown;
             if (args.view === 'before' || args.view === 'after') {
@@ -371,4 +380,49 @@ it('allows a checking open-workspace when nothing is open, and refuses it during
     const discovery = session.discover();
     await expect(session.readTool('open-workspace', {})).rejects.toMatchObject({ kind: 'SessionBusy' });
     await discovery;
+});
+
+
+it.each([false, true])('discovers only advertised inline extraction (advertised: %s)', async enabled => {
+    if (enabled) advertised.add(extractInlineEvent);
+    const { choices } = await session.discover();
+    expect(choices.filter(choice => choice.code === extractInlineEvent).map(choice => choice.subject)).toEqual(enabled ? [inlineEvent.handle] : []);
+    expect(calls.includes('read-ast')).toBe(enabled);
+});
+
+async function discoverExtraction() {
+    advertised.add(extractInlineEvent);
+    return (await session.discover()).choices.find(choice => choice.code === extractInlineEvent)!;
+}
+
+it.each([
+    ['FormattingConsentRequired', false],
+    ['DirtyBuffer', true],
+])('refuses extraction before proposing when the result is %s', async (kind, formattingConsented) => {
+    const choice = await discoverExtraction();
+    dirty = kind === 'DirtyBuffer';
+    await expect(session.preview(choice.token, undefined, formattingConsented)).rejects.toMatchObject({ kind });
+    expect(calls).not.toContain(extractInlineEvent);
+});
+
+it('surfaces a stale-revision extraction refusal without creating an apply review', async () => {
+    const choice = await discoverExtraction();
+    malformed = 'extractStale';
+    await expect(session.preview(choice.token, undefined, true)).rejects.toMatchObject({ kind: 'StaleRevision' });
+    expect(calls).not.toContain('read-proposal');
+});
+
+it('previews and applies the unpinned extraction against the revision that supplied its handle', async () => {
+    const choice = await discoverExtraction();
+    const preview = await session.preview(choice.token, undefined, true);
+    const requests = vi.mocked(RepairClient.prototype.tool).mock.calls;
+    expect(requests.find(([name]) => name === 'read-ast')?.[1]).toMatchObject({ expectedRevision: base.revision, kind: 'EventSyntax', includeContent: false });
+    expect(requests.find(([name]) => name === extractInlineEvent)?.[1]).toEqual({
+        expectedRevision: base.revision, expectedCatalogRevision: base.catalogRevision, subject: inlineEvent.handle, formatting: 'CanonicalizeTouchedDocuments',
+    });
+    expect(preview.files[0]).toMatchObject({ before, after });
+    expect(calls).not.toContain('apply');
+    await session.apply(preview.token);
+    expect(dispatchedArgs).toMatchObject({ proposalId: 'retained', expectedRevision: base.revision, expectedCatalogRevision: base.catalogRevision });
+    expect(dispatchedArgs).not.toHaveProperty('expectedRepairEvidenceRevision');
 });

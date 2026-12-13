@@ -27,6 +27,10 @@ static class McpRepairCapabilities
                 canFixAll = false, pinRepairEvidence = false
             }
         },
+        refactorings = new[]
+        {
+            new { tool = "propose-extract-inline-event", subjectKind = "inline-event", requiredFormatting = "CanonicalizeTouchedDocuments", pinRepairEvidence = false }
+        },
         evidence = new { version = 1, optional = true, revisionPrefix = "re1:", candidateResolutionChanges = "Refused", plannedWriteOverlap = "Refused", plannedWriteOverlapFailureKind = "RepairEvidenceWriteConflict" },
         structuredFailures = new { version = 1, discriminator = "failureKind", unknownApplyOutcome = "ApplyOutcomeUnknown" },
         savedFilesOnly = true,
