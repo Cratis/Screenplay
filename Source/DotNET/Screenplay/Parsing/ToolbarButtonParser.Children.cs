@@ -90,7 +90,7 @@ internal static partial class ToolbarButtonParser
             if (TryReadConfirmation(child)) return;
             if (PropertyChoiceParser.Read(context, child, _choices, (DiagnosticCodes.InvalidToolbarButton, true))) return;
 
-            context.Error(DiagnosticCodes.InvalidToolbarButton, $"Unexpected '{child.Content}' under toolbar button '{id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line and nothing else", child.Location);
+            context.Error(DiagnosticCodes.InvalidToolbarButton, $"Unexpected '{child.Content}' under toolbar button '{id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line, an outlet position and 'choose' lines, and nothing else", child.Location);
             context.SkipBlock(child.Indent);
         }
 
