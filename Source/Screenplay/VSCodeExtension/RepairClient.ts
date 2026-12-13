@@ -72,11 +72,13 @@ export class RepairClient {
         for (const required of ['repair-capabilities', 'open-workspace', 'read-workspace', 'propose-repair', 'read-proposal', 'workspace-state', 'discard-proposal', 'apply']) {
             if (!names.has(required)) throw new RepairFailure('UnsupportedContract', `Repair server lacks ${required}. Install a release containing repair contract v1.`);
         }
-        this.advertised = validateCapabilities(await this.tool('repair-capabilities', {}));
+        const advertised = new Set(validateCapabilities(await this.tool('repair-capabilities', {})));
+        if (!names.has('read-ast') || !names.has(extractInlineEvent)) advertised.delete(extractInlineEvent);
+        this.advertised = advertised;
     }
 
     async tool(name: string, args: Record<string, unknown>, signal?: AbortSignal, beforeSend?: () => void, writeAttempt?: () => void): Promise<Record<string, unknown>> {
-        const envelope = object(await this.request('tools/call', { name, arguments: args }, signal, beforeSend, name === 'propose-repair' ? value => {
+        const envelope = object(await this.request('tools/call', { name, arguments: args }, signal, beforeSend, (name === 'propose-repair' || name === extractInlineEvent) ? value => {
             const late = object(object(value).structuredContent);
             if (late.success === true && typeof late.proposalId === 'string') void this.tool('discard-proposal', { proposalId: late.proposalId }).catch(() => {});
         } : undefined, writeAttempt));
@@ -181,6 +183,7 @@ export class RepairClient {
     }
 }
 
+export const extractInlineEvent = 'propose-extract-inline-event';
 export const pinnedRepairs = ['PLAY0166', 'PLAY0478'];
 export const suggestedTypeRepairs = ['PLAY0008', 'PLAY0165', 'PLAY0273'];
 const unpinnedRepairs = [...suggestedTypeRepairs, 'PLAY0469', 'PLAY0516', 'PLAY0661', 'PLAY0664'];
@@ -212,6 +215,9 @@ export function validateCapabilities(value: unknown): ReadonlySet<string> {
         const action = actions.find(action => action.diagnosticCode === code);
         if (action && acceptsAdvertisedAction(action, false)) advertised.add(code);
     }
+    const refactorings = caps.refactorings === undefined ? [] : array(caps.refactorings).map(object);
+    if (refactorings.some(item => item.tool === extractInlineEvent && item.subjectKind === 'inline-event' &&
+        item.requiredFormatting === 'CanonicalizeTouchedDocuments' && item.pinRepairEvidence === false)) advertised.add(extractInlineEvent);
     const limits = object(caps.limits);
     for (const name of ['retainedProposals', 'bytePageBytes', 'itemPageItems', 'structuredResponseBytes', 'requestCharacters']) {
         if (integer(limits[name]) < 1) throw new RepairFailure('MalformedContract', 'Invalid repair limits.');

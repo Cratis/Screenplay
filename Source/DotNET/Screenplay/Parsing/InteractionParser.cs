@@ -304,112 +304,7 @@ internal static partial class InteractionParser
             return null;
         }
 
-        var arguments = new List<InteractionArgumentSyntax>();
-        var onSuccess = new List<InteractionActionSyntax>();
-        var onFailure = new List<InteractionActionSyntax>();
-        var onResult = new List<InteractionActionSyntax>();
-        var directiveLocations = new Dictionary<string, SourceLocation>();
-
-        while (context.TryPeekChild(line.Indent, out var child))
-        {
-            context.Reader.TakeSignificant();
-
-            var with = WithRegex().Match(child.Content);
-            if (with.Success)
-            {
-                arguments.Add(new(with.Groups[1].Value, with.Groups[2].Value.Trim(), child.Location));
-                continue;
-            }
-
-            if (LineText.FirstWord(child.Content) == "with")
-            {
-                context.Error(DiagnosticCodes.InvalidInteractionArgument, $"Invalid argument '{child.Content}' - expected 'with <name> from <binding>'", child.Location);
-                continue;
-            }
-
-            var continuation = ContinuationRegex().Match(child.Content);
-            if (continuation.Success)
-            {
-                if (ParseContinuation(context, child, continuation.Groups[1].Value, action, depth, onSuccess, onFailure, onResult))
-                {
-                    var key = $"on {continuation.Groups[1].Value}";
-                    if (directiveLocations.TryGetValue(key, out var previousContinuation))
-                    {
-                        directiveLocations[$"omitted:{key}:{previousContinuation.Line}"] = previousContinuation;
-                    }
-
-                    directiveLocations[key] = child.Location;
-                }
-
-                continue;
-            }
-
-            context.Error(
-                DiagnosticCodes.UnknownInteractionAction,
-                $"Unexpected '{child.Content}' in '{line.Content}' - expected 'with <name> from <binding>', 'on success', 'on failure' or 'on result'",
-                child.Location);
-            context.SkipBlock(child.Indent);
-        }
-
-        return action with
-        {
-            Arguments = arguments,
-            OnSuccess = onSuccess,
-            OnFailure = onFailure,
-            OnResult = onResult,
-            DirectiveLocations = directiveLocations
-        };
-    }
-
-    static bool ParseContinuation(
-        ParserContext context,
-        SourceLine line,
-        string keyword,
-        InteractionActionSyntax action,
-        int depth,
-        List<InteractionActionSyntax> onSuccess,
-        List<InteractionActionSyntax> onFailure,
-        List<InteractionActionSyntax> onResult)
-    {
-        var target = keyword switch
-        {
-            "success" => onSuccess,
-            "failure" => onFailure,
-            _ => onResult
-        };
-
-        // A continuation only means something on an action with an outcome. Attaching one to a navigation or a
-        // notification is reported rather than accepted, because the author expects those actions to run.
-        if (string.Equals(keyword, "result", StringComparison.Ordinal) && action is not OpenDialogActionSyntax)
-        {
-            context.Error(
-                DiagnosticCodes.ResultContinuationOnNonDialogAction,
-                $"'on result' is only valid on 'open dialog' - {ActionText(action)} produces no result",
-                line.Location);
-            context.SkipBlock(line.Indent);
-            return false;
-        }
-
-        if (!string.Equals(keyword, "result", StringComparison.Ordinal) && !CanFail(action))
-        {
-            context.Error(
-                DiagnosticCodes.ContinuationOnNonFailableAction,
-                $"'on {keyword}' is not valid on {ActionText(action)} - it has no outcome to branch on, so the continuation could never run",
-                line.Location);
-            context.SkipBlock(line.Indent);
-            return false;
-        }
-
-        while (context.TryPeekChild(line.Indent, out var child))
-        {
-            context.Reader.TakeSignificant();
-            if (ParseAction(context, child, depth + 1) is { } continuation)
-            {
-                target.Add(continuation);
-            }
-        }
-
-        return true;
+        return new ActionBody(context, line, action, depth).Parse();
     }
 
     static InteractionActionSyntax? ParseActionHeader(ParserContext context, SourceLine line) => LineText.FirstWord(line.Content) switch
@@ -677,4 +572,124 @@ internal static partial class InteractionParser
 
     [GeneratedRegex(@"^([A-Za-z_]\w*)\s+(.+)$", RegexOptions.NonBacktracking)]
     private static partial Regex BehaviorArgumentRegex();
+
+    sealed class ActionBody(ParserContext context, SourceLine header, InteractionActionSyntax action, int depth)
+    {
+        readonly List<InteractionArgumentSyntax> _arguments = [];
+        readonly List<InteractionActionSyntax> _onSuccess = [];
+        readonly List<InteractionActionSyntax> _onFailure = [];
+        readonly List<InteractionActionSyntax> _onResult = [];
+        readonly Dictionary<string, SourceLocation> _directiveLocations = [];
+
+        /// <summary>
+        /// Parses the arguments and continuations following the action header.
+        /// </summary>
+        /// <returns>The action with its parsed directives.</returns>
+        public InteractionActionSyntax Parse()
+        {
+            while (context.TryPeekChild(header.Indent, out var child))
+            {
+                context.Reader.TakeSignificant();
+                ParseDirective(child);
+            }
+
+            return action with
+            {
+                Arguments = _arguments,
+                OnSuccess = _onSuccess,
+                OnFailure = _onFailure,
+                OnResult = _onResult,
+                DirectiveLocations = _directiveLocations
+            };
+        }
+
+        void ParseDirective(SourceLine child)
+        {
+            if (ParseArgument(child)) return;
+            var continuation = ContinuationRegex().Match(child.Content);
+            if (continuation.Success)
+            {
+                ParseContinuation(child, continuation.Groups[1].Value);
+                return;
+            }
+
+            context.Error(
+                DiagnosticCodes.UnknownInteractionAction,
+                $"Unexpected '{child.Content}' in '{header.Content}' - expected 'with <name> from <binding>', 'on success', 'on failure' or 'on result'",
+                child.Location);
+            context.SkipBlock(child.Indent);
+        }
+
+        bool ParseArgument(SourceLine child)
+        {
+            var with = WithRegex().Match(child.Content);
+            if (with.Success)
+            {
+                _arguments.Add(new(with.Groups[1].Value, with.Groups[2].Value.Trim(), child.Location));
+                return true;
+            }
+
+            if (LineText.FirstWord(child.Content) != "with") return false;
+            context.Error(DiagnosticCodes.InvalidInteractionArgument, $"Invalid argument '{child.Content}' - expected 'with <name> from <binding>'", child.Location);
+            return true;
+        }
+
+        void ParseContinuation(SourceLine line, string keyword)
+        {
+            if (!ValidateContinuation(line, keyword))
+            {
+                context.SkipBlock(line.Indent);
+                return;
+            }
+
+            var target = keyword switch
+            {
+                "success" => _onSuccess,
+                "failure" => _onFailure,
+                _ => _onResult
+            };
+            while (context.TryPeekChild(line.Indent, out var child))
+            {
+                context.Reader.TakeSignificant();
+                if (ParseAction(context, child, depth + 1) is { } continuation)
+                {
+                    target.Add(continuation);
+                }
+            }
+
+            RecordContinuationLocation(line, keyword);
+        }
+
+        // Attaching a continuation to an action without the corresponding outcome is reported rather than accepted.
+        bool ValidateContinuation(SourceLine line, string keyword)
+        {
+            if (keyword == "result")
+            {
+                if (action is OpenDialogActionSyntax) return true;
+                context.Error(
+                    DiagnosticCodes.ResultContinuationOnNonDialogAction,
+                    $"'on result' is only valid on 'open dialog' - {ActionText(action)} produces no result",
+                    line.Location);
+                return false;
+            }
+
+            if (CanFail(action)) return true;
+            context.Error(
+                DiagnosticCodes.ContinuationOnNonFailableAction,
+                $"'on {keyword}' is not valid on {ActionText(action)} - it has no outcome to branch on, so the continuation could never run",
+                line.Location);
+            return false;
+        }
+
+        void RecordContinuationLocation(SourceLine line, string keyword)
+        {
+            var key = $"on {keyword}";
+            if (_directiveLocations.TryGetValue(key, out var previousContinuation))
+            {
+                _directiveLocations[$"omitted:{key}:{previousContinuation.Line}"] = previousContinuation;
+            }
+
+            _directiveLocations[key] = line.Location;
+        }
+    }
 }

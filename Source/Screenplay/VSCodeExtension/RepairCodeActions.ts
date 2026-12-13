@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ApplicationIndex } from './ApplicationIndex';
-import { RepairFailure, RepairLaunch } from './RepairClient';
+import { RepairFailure, RepairLaunch, extractInlineEvent } from './RepairClient';
 import { RepairSession, RepairPreview, SavedVersions, ServerDiagnostic } from './RepairSession';
 import { RepairPreviewProvider } from './RepairPreviewProvider';
 import { classifyRootDocument, contains } from './RepairDocuments';
@@ -310,7 +310,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
         vscode.workspace.onDidCloseTextDocument(document => documentChanged(document, 'buffer-close')),
         vscode.languages.registerCodeActionsProvider({ language: 'screenplay', scheme: 'file' }, {
             async provideCodeActions(document, range, actionContext, cancellation) {
-                if (actionContext.only && !vscode.CodeActionKind.QuickFix.contains(actionContext.only)) return [];
+                if (actionContext.only && ![vscode.CodeActionKind.QuickFix, vscode.CodeActionKind.RefactorExtract].some(kind => actionContext.only?.contains(kind))) return [];
                 const abort = new AbortController();
                 const cancelled = cancellation.onCancellationRequested(() => { current?.session?.trace('input:provider-cancel'); abort.abort(); });
                 try {
@@ -318,11 +318,14 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                     if (!contains(owner.session.launch.root, document.uri.fsPath)) return [];
                     const discovered = await owner.session.discover(abort.signal);
                     publish(owner, discovered.diagnostics);
-                    return discovered.choices.filter(choice => path.relative(path.join(owner.session.launch.root, choice.location.path!), document.uri.fsPath) === '' && range.intersection(new vscode.Range(choice.location.line - 1, choice.location.column - 1, choice.location.line - 1, Math.max(choice.location.column, document.lineAt(choice.location.line - 1).text.length)))).map(choice => {
-                        const action = new vscode.CodeAction(`${choice.title} — preview C# repair…`, vscode.CodeActionKind.QuickFix);
+                    return discovered.choices.filter(choice => path.relative(path.join(owner.session.launch.root, choice.location.path!), document.uri.fsPath) === '' && range.intersection(new vscode.Range(choice.location.line - 1, choice.location.column - 1, choice.location.line - 1, Math.max(choice.location.column, document.lineAt(choice.location.line - 1).text.length)))).flatMap(choice => {
+                        const extracting = choice.code === extractInlineEvent;
+                        const kind = extracting ? vscode.CodeActionKind.RefactorExtract : vscode.CodeActionKind.QuickFix;
+                        if (actionContext.only && !actionContext.only.contains(kind)) return [];
+                        const action = new vscode.CodeAction(`${choice.title} — preview C# ${extracting ? 'refactoring' : 'repair'}…`, kind);
                         action.isPreferred = false;
                         action.command = { command: previewCommand, title: action.title, arguments: [choice.token] };
-                        return action;
+                        return [action];
                     });
                 } catch (error) {
                     // Do not pop dialogs during passive editor lightbulb probes. An explicit refresh command explains refusals.
@@ -330,7 +333,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                     return [];
                 } finally { cancelled.dispose(); }
             },
-        }, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
+        }, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, vscode.CodeActionKind.RefactorExtract] }),
         vscode.commands.registerCommand('screenplay.repair.refresh', async () => {
             // connect(true) deliberately resets authority synchronously before its first await.
             // Capture the selected generation AFTER that reset, including failed initialization.
@@ -351,7 +354,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                 const preview = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Collecting complete C# repair preview', cancellable: true }, async (_progress, cancellation) => {
                     const abort = new AbortController();
                     const subscription = cancellation.onCancellationRequested(() => { owner.session.trace('input:preview-cancel'); abort.abort(); });
-                    try { return await owner.session.preview(token, abort.signal); } finally { subscription.dispose(); }
+                    try { return await owner.session.preview(token, abort.signal, true); } finally { subscription.dispose(); }
                 });
                 authorize(owner);
                 const previewEpoch = owner.session.epoch;

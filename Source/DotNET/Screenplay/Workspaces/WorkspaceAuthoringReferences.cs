@@ -3,14 +3,13 @@
 
 using System.Collections.Immutable;
 using Cratis.Screenplay.Diagnostics;
-using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Serialization;
 
 namespace Cratis.Screenplay.Workspaces;
 
-static class WorkspaceAuthoringReferences
+internal static partial class WorkspaceAuthoringReferences
 {
     internal static void Validate(ScreenplayWorkspace before, ScreenplayWorkspace after, WorkspaceAuthoringRequest request, ImmutableArray<Diagnostic>.Builder diagnostics, IReadOnlyDictionary<SemanticAddress, SemanticAddress>? referenceRenames)
     {
@@ -33,6 +32,7 @@ static class WorkspaceAuthoringReferences
             migrations[rename.PreviousAddress] = rename.CurrentAddress;
         }
         var targetMigrations = WorkspaceEventGenerationReferences.Targets(previousIndex, currentIndex, request.EventRevisionAdvancements, migrations);
+        var comparison = new ReferenceComparison(previousIndex, currentIndex, migrations, targetMigrations);
         var previousBindings = new WorkspaceReferenceBindings(previousIndex).Bindings;
         var routeSelections = RouteCandidateSelections(previousIndex, currentIndex, request);
         var promotions = PropertyCandidatePromotions(previousIndex, currentIndex, request);
@@ -59,33 +59,11 @@ static class WorkspaceAuthoringReferences
                 matched.Add(original.Reference.Key);
             }
 
-            if (original?.Target is { } resolved)
-            {
-                if (binding.Target is null || (original.Reference.Text == binding.Reference.Text && !SameTarget(resolved, binding.Target, targetMigrations)))
-                {
-                    throw Refusal($"Existing reference '{binding.Reference.Key}' would lose its resolved target or silently rebind unchanged reference text. Edit the reference explicitly to a valid target, or supply a semantic migration for a genuine identity rename.", (binding.Reference, currentIndex, "current"));
-                }
-            }
-            else if (original is not null && binding.Target is not null && original.Reference.Text == binding.Reference.Text &&
-                !IsCreatedDeclaration(binding.Target, previousIndex, currentIndex, migrations))
-            {
-                throw Refusal($"Existing reference binding debt at '{binding.Reference.Key}' would become resolved; its intended target cannot be inferred safely.", (binding.Reference, currentIndex, "current"));
-            }
-            else if (binding.Target is null)
-            {
-                var unchanged = original is not null && original.Reference.Text == binding.Reference.Text && original.Outcome == binding.Outcome &&
-                    SyntaxJson.StructurallyEqual(original.Reference.Entry.Node, binding.Reference.Entry.Node);
-                if (!unchanged && request.ReferencePolicy == WorkspaceAuthoringReferencePolicy.Safe)
-                {
-                    throw Refusal($"New {binding.Outcome} {binding.Reference.Domain} reference '{binding.Reference.Text}' at '{binding.Reference.Key}'. Use Draft to retain deliberate reference debt.", (binding.Reference, currentIndex, original is null ? "introduced" : "current"));
-                }
-
-                ReportDebt(binding, diagnostics);
-            }
+            ValidateBindingChange(original, binding, comparison, request.ReferencePolicy, diagnostics);
         }
 
         var disappeared = previousBindings.Where(binding => !matched.Contains(binding.Reference.Key) && !routeSelections.Removed.Contains(binding.Reference.Key)).ToList();
-        PairRelocated(introduced, disappeared, previousIndex, currentIndex, new(migrations, targetMigrations));
+        PairRelocated(introduced, disappeared, comparison);
         var ambiguous = disappeared.Select(binding => binding.Reference.Text).Intersect(introduced.Select(binding => binding.Reference.Text), StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
         if (ambiguous.Count > 0)
         {
@@ -103,6 +81,46 @@ static class WorkspaceAuthoringReferences
         }
     }
 
+    static void ValidateBindingChange(
+        WorkspaceReferenceBinding? original,
+        WorkspaceReferenceBinding binding,
+        ReferenceComparison comparison,
+        WorkspaceAuthoringReferencePolicy policy,
+        ImmutableArray<Diagnostic>.Builder diagnostics)
+    {
+        if (original?.Target is { } resolved)
+        {
+            if (binding.Target is null || (original.Reference.Text == binding.Reference.Text && !SameTarget(resolved, binding.Target, comparison.Targets)))
+            {
+                throw Refusal($"Existing reference '{binding.Reference.Key}' would lose its resolved target or silently rebind unchanged reference text. Edit the reference explicitly to a valid target, or supply a semantic migration for a genuine identity rename.", (binding.Reference, comparison.After, "current"));
+            }
+
+            return;
+        }
+
+        if (binding.Target is { } target)
+        {
+            if (original is not null && original.Reference.Text == binding.Reference.Text &&
+                !IsCreatedDeclaration(target, comparison.Before, comparison.After, comparison.Owners))
+            {
+                throw Refusal($"Existing reference binding debt at '{binding.Reference.Key}' would become resolved; its intended target cannot be inferred safely.", (binding.Reference, comparison.After, "current"));
+            }
+
+            return;
+        }
+
+        if (!IsUnchangedDebt(original, binding) && policy == WorkspaceAuthoringReferencePolicy.Safe)
+        {
+            throw Refusal($"New {binding.Outcome} {binding.Reference.Domain} reference '{binding.Reference.Text}' at '{binding.Reference.Key}'. Use Draft to retain deliberate reference debt.", (binding.Reference, comparison.After, original is null ? "introduced" : "current"));
+        }
+
+        ReportDebt(binding, diagnostics);
+    }
+
+    static bool IsUnchangedDebt(WorkspaceReferenceBinding? original, WorkspaceReferenceBinding binding) =>
+        original is not null && original.Reference.Text == binding.Reference.Text && original.Outcome == binding.Outcome &&
+        SyntaxJson.StructurallyEqual(original.Reference.Entry.Node, binding.Reference.Entry.Node);
+
     // Removing or reordering a sibling shifts the collection index in every later reference path, so an
     // unchanged reference looks like one that disappeared plus one that was introduced. Pair them only when
     // they are the same reference: same owner, same member, same text and the same resolved target. Anything
@@ -110,20 +128,12 @@ static class WorkspaceAuthoringReferences
     static void PairRelocated(
         List<WorkspaceReferenceBinding> introduced,
         List<WorkspaceReferenceBinding> disappeared,
-        WorkspaceSyntaxIndex before,
-        WorkspaceSyntaxIndex after,
-        ReferenceMigrations migrations)
+        ReferenceComparison comparison)
     {
         foreach (var binding in introduced.ToArray())
         {
-            var owner = Owner(binding.Reference, after, []);
-            var match = disappeared.Find(candidate =>
-                candidate.Reference.Domain == binding.Reference.Domain &&
-                candidate.Reference.Member == binding.Reference.Member &&
-                string.Equals(candidate.Reference.Text, binding.Reference.Text, StringComparison.Ordinal) &&
-                Equals(Owner(candidate.Reference, before, migrations.Owners), owner) &&
-                candidate.Target is not null && binding.Target is not null &&
-                SameTarget(candidate.Target, binding.Target, migrations.Targets));
+            var owner = Owner(binding.Reference, comparison.After, []);
+            var match = disappeared.Find(candidate => IsRelocatedReference(candidate, binding, owner, comparison));
             if (match is not null)
             {
                 disappeared.Remove(match);
@@ -132,150 +142,18 @@ static class WorkspaceAuthoringReferences
         }
     }
 
+    static bool IsRelocatedReference(WorkspaceReferenceBinding candidate, WorkspaceReferenceBinding binding, object owner, ReferenceComparison comparison) =>
+        candidate.Reference.Domain == binding.Reference.Domain &&
+        candidate.Reference.Member == binding.Reference.Member &&
+        string.Equals(candidate.Reference.Text, binding.Reference.Text, StringComparison.Ordinal) &&
+        Equals(Owner(candidate.Reference, comparison.Before, comparison.Owners), owner) &&
+        candidate.Target is not null && binding.Target is not null &&
+        SameTarget(candidate.Target, binding.Target, comparison.Targets);
+
     static object Owner(WorkspaceReferenceMember reference, WorkspaceSyntaxIndex index, Dictionary<SemanticAddress, SemanticAddress> migrations)
     {
         var occurrence = Occurrence(reference, index, migrations);
         return (object?)occurrence.Owner ?? occurrence.Document;
-    }
-
-    // A command replacement may explicitly select one retained property candidate. Prove the
-    // exact structural relocation, without weakening correspondence for arbitrary removals/additions
-    // or changing source/stream identities. All existing binding/debt checks still run afterward.
-    static Dictionary<WorkspaceNodeHandle, ReferenceOccurrence> PropertyCandidatePromotions(
-        WorkspaceSyntaxIndex before, WorkspaceSyntaxIndex after, WorkspaceAuthoringRequest request)
-    {
-        var result = new Dictionary<WorkspaceNodeHandle, ReferenceOccurrence>();
-        var comparer = (IEqualityComparer<SyntaxNode>)ReferenceEqualityComparer.Instance;
-        var originalNodes = before.Entries.ToLookup(entry => entry.Node, comparer);
-        var currentNodes = after.Entries.ToLookup(entry => entry.Node, comparer);
-        var commandOwners = after.Entries.Where(entry => entry.Node is CommandSyntax && entry.Address is not null)
-            .ToLookup(entry => (entry.Handle.Document, entry.Address));
-        foreach (var operation in request.Operations.OfType<ReplaceWorkspaceNode>())
-        {
-            var entry = before.Find(operation.Target);
-            if (entry?.Node is not CommandSyntax command || entry.Address is null || operation.Node is not CommandSyntax replacement) continue;
-            foreach (var candidate in command.StreamCandidates.Where(candidate => candidate.PropertyCandidate is not null))
-            {
-                var property = candidate.PropertyCandidate!;
-                var intended = command with
-                {
-                    Properties = [.. command.Properties, property],
-                    StreamCandidates = [.. command.StreamCandidates.Where(value => !ReferenceEquals(value, candidate))]
-                };
-                if (!SyntaxJson.StructurallyEqual(intended, replacement)) continue;
-                var owners = commandOwners[(entry.Handle.Document, entry.Address)].Take(2).ToArray();
-                if (owners is not [var owner] || owner.Node is not CommandSyntax current) continue;
-                var properties = current.Properties.Where(value => SyntaxJson.StructurallyEqual(value, property)).Take(2).ToArray();
-                if (properties is not [var selected]) continue;
-                var originalTypes = originalNodes[property.Type].Take(2).ToArray();
-                var selectedTypes = currentNodes[selected.Type].Take(2).ToArray();
-                if (originalTypes is [var original] && selectedTypes is [var target])
-                {
-                    var reference = new WorkspaceReferenceMember(target, "name", null, selected.Type.Name, WorkspaceReferenceDomain.Type);
-                    result[original.Handle] = Occurrence(reference, after, []);
-                }
-            }
-        }
-
-        return result;
-    }
-
-    // Only a command replacement selecting an exact retained route can account for the type
-    // candidate disappearing and the two route references appearing. Do not infer a route from
-    // a property, waive debt checks, or excuse any other removed reference in the same proposal.
-    static (HashSet<string> Removed, HashSet<string> Introduced) RouteCandidateSelections(
-        WorkspaceSyntaxIndex before, WorkspaceSyntaxIndex after, WorkspaceAuthoringRequest request)
-    {
-        var removed = new HashSet<string>(StringComparer.Ordinal);
-        var introduced = new HashSet<string>(StringComparer.Ordinal);
-        WorkspacePhysicalReadView? previousFacts = null;
-        WorkspacePhysicalReadView? currentFacts = null;
-        foreach (var operation in request.Operations.OfType<ReplaceWorkspaceNode>())
-        {
-            var entry = before.Find(operation.Target);
-            if (entry?.Node is not CommandSyntax { Stream: null } command ||
-                operation.Node is not CommandSyntax { Stream: { PropertyCandidate: null } route } replacement)
-            {
-                continue;
-            }
-            var retained = command.StreamCandidates.Where(candidate => candidate.PropertyCandidate is not null).ToArray();
-            if (retained.Length == 0) continue;
-            var candidates = retained.Where(candidate => candidate.EventSource == route.EventSource && candidate.Stream == route.Stream &&
-                RetainedRouteSpan(before.Workspace, entry, candidate)).Take(2).ToArray();
-            if (candidates is not [var selected] || entry.Address is null)
-            {
-                throw UnprovenRouteSelection(before, entry, retained[0]);
-            }
-            var intended = command with
-            {
-                Stream = selected with { PropertyCandidate = null, StreamId = route.StreamId, StreamIdParts = route.StreamIdParts },
-                StreamCandidates = [.. command.StreamCandidates.Where(candidate => !ReferenceEquals(candidate, selected))]
-            };
-            if (!SyntaxJson.StructurallyEqual(intended, replacement)) throw UnprovenRouteSelection(before, entry, selected);
-            var owners = after.Entries.Where(value => value.Handle.Document == entry.Handle.Document && entry.Address.Equals(value.Address) && value.Node is CommandSyntax).Take(2).ToArray();
-            if (owners is not [var owner] || owner.Node is not CommandSyntax { Stream: { } current } ||
-                !SyntaxJson.StructurallyEqual(current, route))
-            {
-                throw UnprovenRouteSelection(before, entry, selected);
-            }
-            previousFacts ??= WorkspacePhysicalReadView.Create(before.Workspace);
-            currentFacts ??= WorkspacePhysicalReadView.Create(after.Workspace);
-            if (!previousFacts.IsComplete || !currentFacts.IsComplete || !SamePhysicalRoute(previousFacts, currentFacts, route))
-            {
-                var occurrence = before.Entries.FirstOrDefault(value => ReferenceEquals(value.Node, selected.PropertyCandidate!.Type)) ?? entry;
-                throw Refusal(
-                    "Cannot prove explicit stream candidate selection: the source and stream must have unchanged, unique physical declarations in resolved, complete source.",
-                    (new WorkspaceReferenceMember(occurrence, "name", null, selected.PropertyCandidate!.Type.Name, WorkspaceReferenceDomain.Type), before, "disappeared"));
-            }
-            var candidateTypes = before.Entries.Where(value => ReferenceEquals(value.Node, selected.PropertyCandidate!.Type)).Take(2).ToArray();
-            var routeEntries = after.Entries.Where(value => ReferenceEquals(value.Node, current)).Take(2).ToArray();
-            if (candidateTypes is not [var candidateType] || routeEntries is not [var routeEntry]) throw UnprovenRouteSelection(before, entry, selected);
-            removed.Add(new WorkspaceReferenceMember(candidateType, "name", null, selected.PropertyCandidate!.Type.Name, WorkspaceReferenceDomain.Type).Key);
-            introduced.Add(new WorkspaceReferenceMember(routeEntry, "eventSource", null, route.EventSource, WorkspaceReferenceDomain.EventSource).Key);
-            introduced.Add(new WorkspaceReferenceMember(routeEntry, "stream", null, route.Stream, WorkspaceReferenceDomain.EventStream, route.EventSource).Key);
-        }
-
-        return (removed, introduced);
-    }
-
-    static InvalidWorkspaceAuthoring UnprovenRouteSelection(WorkspaceSyntaxIndex before, WorkspaceSyntaxEntry command, CommandStreamSyntax candidate)
-    {
-        var type = candidate.PropertyCandidate!.Type;
-        var occurrence = before.Entries.FirstOrDefault(entry => ReferenceEquals(entry.Node, type)) ?? command;
-
-        return Refusal(
-            "Cannot prove explicit stream candidate selection: select exactly one retained candidate without changing other command structure or its owner.",
-            (new WorkspaceReferenceMember(occurrence, "name", null, type.Name, WorkspaceReferenceDomain.Type), before, "disappeared"));
-    }
-
-    static bool RetainedRouteSpan(ScreenplayWorkspace workspace, WorkspaceSyntaxEntry command, CommandStreamSyntax candidate)
-    {
-        var name = $"{candidate.EventSource}.{candidate.Stream}";
-        var type = candidate.PropertyCandidate!.Type;
-        if (type.Name != name || candidate.ReferenceLocation != type.Location || candidate.ReferenceLength != name.Length || candidate.ReferenceLocation is not { } location) return false;
-        var document = workspace.Documents.Single(document => document.Id == command.Handle.Document);
-        var lines = SourceLineSplitter.Split(document.Text, path: document.Path.Value);
-        var line = lines.SingleOrDefault(line => line.Number == location.Line);
-
-        return line is not null && location.Column - line.Indent - 1 is var offset && offset >= 0 &&
-            offset + name.Length <= line.Content.Length && line.Content.AsSpan(offset, name.Length).SequenceEqual(name);
-    }
-
-    static bool SamePhysicalRoute(WorkspacePhysicalReadView before, WorkspacePhysicalReadView after, CommandStreamSyntax route)
-    {
-        static WorkspaceSyntaxEntry[] Owners(WorkspacePhysicalReadView facts, string source) =>
-            [.. facts.Entries.Where(entry => entry.Node is EventSourceSyntax declaration && declaration.Name == source).Take(2)];
-        var previous = Owners(before, route.EventSource);
-        var current = Owners(after, route.EventSource);
-        if (previous is not [var original] || current is not [var retained] ||
-            original.Handle.Document != retained.Handle.Document || original.Handle.Path != retained.Handle.Path ||
-            !SyntaxJson.StructurallyEqual(original.Node, retained.Node))
-        {
-            return false;
-        }
-        var streams = before.Entries.Where(entry => entry.Parent == original.Handle && entry.Node is EventStreamSyntax stream && stream.Name == route.Stream).Take(2).ToArray();
-
-        return streams.Length == 1;
     }
 
     static InvalidWorkspaceAuthoring Refusal(string message, params (WorkspaceReferenceMember Reference, WorkspaceSyntaxIndex Index, string Change)[] occurrences)
@@ -325,9 +203,7 @@ static class WorkspaceAuthoringReferences
         // steps correspond by kind and text, which lets a storyline be reordered, renamed or removed without rebinding.
         if (reference.Entry.Node is StorylineStepSyntax step)
         {
-            var ordinal = index.Entries.TakeWhile(entry => !ReferenceEquals(entry, reference.Entry))
-                .Count(entry => entry.Node is StorylineStepSyntax other && other.ElementKind == step.ElementKind && other.Target == step.Target);
-            return new(null, default, $"storyline-step/{step.ElementKind}/{step.Target}/{ordinal}");
+            return StorylineOccurrence(reference.Entry, index, step);
         }
 
         var owner = reference.Entry;
@@ -346,6 +222,17 @@ static class WorkspaceAuthoringReferences
         return new(migrations.GetValueOrDefault(owner.Address) ?? owner.Address, default, reference.Path[owner.Handle.Path.Length..]);
     }
 
-    sealed record ReferenceMigrations(Dictionary<SemanticAddress, SemanticAddress> Owners, Dictionary<SemanticAddress, SemanticAddress> Targets);
+    static ReferenceOccurrence StorylineOccurrence(WorkspaceSyntaxEntry occurrence, WorkspaceSyntaxIndex index, StorylineStepSyntax step)
+    {
+        var ordinal = index.Entries.TakeWhile(entry => !ReferenceEquals(entry, occurrence))
+            .Count(entry => entry.Node is StorylineStepSyntax other && other.ElementKind == step.ElementKind && other.Target == step.Target);
+        return new(null, default, $"storyline-step/{step.ElementKind}/{step.Target}/{ordinal}");
+    }
+
+    sealed record ReferenceComparison(
+        WorkspaceSyntaxIndex Before,
+        WorkspaceSyntaxIndex After,
+        Dictionary<SemanticAddress, SemanticAddress> Owners,
+        Dictionary<SemanticAddress, SemanticAddress> Targets);
     sealed record ReferenceOccurrence(SemanticAddress? Owner, DocumentId Document, string Member);
 }

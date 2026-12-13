@@ -76,8 +76,16 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries)
         return changes;
     }
 
-    static bool EqualExcept(JsonObject before, JsonObject after, string member) =>
-        before.Count == after.Count && before.All(pair => after.ContainsKey(pair.Key) && (pair.Key == member || JsonNode.DeepEquals(pair.Value, after[pair.Key])));
+    static bool HaveSameMembers(JsonObject before, JsonObject after) =>
+        before.Count == after.Count && before.All(pair => after.ContainsKey(pair.Key));
+
+    static bool EqualExcept(JsonObject before, JsonObject after, Func<string, bool> ignored) =>
+        before.Count == after.Count && before.All(pair => after.ContainsKey(pair.Key) && (ignored(pair.Key) || JsonNode.DeepEquals(pair.Value, after[pair.Key])));
+
+    static WorkspaceTriviaChange? IdentifierChange(JsonValue before, JsonValue after, string path) =>
+        before.TryGetValue<string>(out var oldText) && after.TryGetValue<string>(out var newText)
+            ? new(path, WorkspaceTriviaChangeKind.Identifier, oldText, newText)
+            : null;
 
     void Differences(JsonNode? before, JsonNode? after, string path, List<WorkspaceTriviaChange> changes)
     {
@@ -92,56 +100,66 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries)
             return;
         }
 
-        if (before is JsonObject oldObject && after is JsonObject newObject && oldObject.Count == newObject.Count && oldObject.All(pair => newObject.ContainsKey(pair.Key)))
+        switch (before, after)
         {
-            foreach (var pair in oldObject)
-            {
-                Differences(pair.Value, newObject[pair.Key], $"{path}/{pair.Key}", changes);
-            }
-
-            return;
+            case (JsonObject oldObject, JsonObject newObject) when HaveSameMembers(oldObject, newObject):
+                ObjectDifferences(oldObject, newObject, path, changes);
+                return;
+            case (JsonArray oldArray, JsonArray newArray) when oldArray.Count == newArray.Count:
+                ArrayDifferences(oldArray, newArray, path, changes);
+                return;
+            case (JsonValue oldValue, JsonValue newValue) when IdentifierChange(oldValue, newValue, path) is { } identifier:
+                changes.Add(identifier);
+                return;
+            default:
+                throw new InvalidWorkspaceAuthoring($"PreserveTrivia supports bounded identifier, literal value and property mapping changes, not structural change at '{path}'. Choose explicit CanonicalizeTouchedDocuments.");
         }
-
-        if (before is JsonArray oldArray && after is JsonArray newArray && oldArray.Count == newArray.Count)
-        {
-            for (var index = 0; index < oldArray.Count; index++)
-            {
-                Differences(oldArray[index], newArray[index], $"{path}/{index}", changes);
-            }
-
-            return;
-        }
-
-        if (before is JsonValue oldValue && after is JsonValue newValue && oldValue.TryGetValue<string>(out var oldText) && newValue.TryGetValue<string>(out var newText))
-        {
-            changes.Add(new(path, WorkspaceTriviaChangeKind.Identifier, oldText, newText));
-            return;
-        }
-
-        throw new InvalidWorkspaceAuthoring($"PreserveTrivia supports bounded identifier, literal value and property mapping changes, not structural change at '{path}'. Choose explicit CanonicalizeTouchedDocuments.");
     }
 
-    WorkspaceTriviaChange? Atomic(JsonNode? before, JsonNode? after, string path)
+    void ObjectDifferences(JsonObject before, JsonObject after, string path, List<WorkspaceTriviaChange> changes)
+    {
+        foreach (var pair in before)
+        {
+            Differences(pair.Value, after[pair.Key], $"{path}/{pair.Key}", changes);
+        }
+    }
+
+    void ArrayDifferences(JsonArray before, JsonArray after, string path, List<WorkspaceTriviaChange> changes)
+    {
+        for (var index = 0; index < before.Count; index++)
+        {
+            Differences(before[index], after[index], $"{path}/{index}", changes);
+        }
+    }
+
+    WorkspaceTriviaChange? Atomic(JsonNode? before, JsonNode? after, string path) => AtomicMember(path) ?? AtomicMapping(before, after, path);
+
+    WorkspaceTriviaChange? AtomicMember(string path)
     {
         var separator = path.LastIndexOf('/');
-        if (separator >= 0 && path[(separator + 1)..] == "text" && _spanned.GetValueOrDefault(path[..separator]) is ImplementationHintSyntax)
+        if (separator < 0)
         {
-            return new(path[..separator], WorkspaceTriviaChangeKind.ImplementationHint);
+            return null;
         }
 
-        if (separator >= 0 && path[(separator + 1)..] == "id" && _spanned.GetValueOrDefault(path[..separator]) is EventSyntax)
+        var parent = path[..separator];
+        return (path[(separator + 1)..], _spanned.GetValueOrDefault(parent)) switch
         {
-            return new(path[..separator], WorkspaceTriviaChangeKind.EventPin);
+            ("text", ImplementationHintSyntax) => new(parent, WorkspaceTriviaChangeKind.ImplementationHint),
+            ("id", EventSyntax) => new(parent, WorkspaceTriviaChangeKind.EventPin),
+            ("value", LiteralExpressionSyntax) => new(parent, WorkspaceTriviaChangeKind.LiteralValue),
+            _ => null
+        };
+    }
+
+    WorkspaceTriviaChange? AtomicMapping(JsonNode? before, JsonNode? after, string path)
+    {
+        if (_spanned.GetValueOrDefault(path) is not PropertyMappingSyntax || before is not JsonObject oldMapping || after is not JsonObject newMapping)
+        {
+            return null;
         }
 
-        if (separator >= 0 && path[(separator + 1)..] == "value" && _spanned.GetValueOrDefault(path[..separator]) is LiteralExpressionSyntax)
-        {
-            return new(path[..separator], WorkspaceTriviaChangeKind.LiteralValue);
-        }
-
-        if (_spanned.GetValueOrDefault(path) is not PropertyMappingSyntax || before is not JsonObject oldMapping || after is not JsonObject newMapping ||
-            oldMapping.Count != newMapping.Count ||
-            !oldMapping.All(pair => newMapping.ContainsKey(pair.Key) && (string.Equals(pair.Key, "property", StringComparison.Ordinal) || string.Equals(pair.Key, "source", StringComparison.Ordinal) || JsonNode.DeepEquals(pair.Value, newMapping[pair.Key]))))
+        if (!EqualExcept(oldMapping, newMapping, static member => member == "property" || member == "source"))
         {
             return null;
         }
@@ -152,8 +170,12 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries)
         }
 
         // Only the source differs: a literal whose value alone changes keeps its own narrower value patch.
-        var literalValueOnly = _spanned.ContainsKey($"{path}/source") && oldMapping["source"] is JsonObject oldSource &&
-            newMapping["source"] is JsonObject newSource && EqualExcept(oldSource, newSource, "value");
-        return literalValueOnly ? null : new(path, WorkspaceTriviaChangeKind.MappingSource);
+        return IsLiteralValueOnly(path, oldMapping["source"], newMapping["source"])
+            ? null
+            : new(path, WorkspaceTriviaChangeKind.MappingSource);
     }
+
+    bool IsLiteralValueOnly(string path, JsonNode? before, JsonNode? after) =>
+        _spanned.ContainsKey($"{path}/source") && before is JsonObject oldSource && after is JsonObject newSource &&
+        EqualExcept(oldSource, newSource, static member => member == "value");
 }

@@ -22,7 +22,7 @@ public class when_running_the_lifecycle_specifications : Specification
         _results = SemanticLifecycleRunner.RunAll(_model);
     }
 
-    [Fact] void should_select_v36() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V36);
+    [Fact] void should_select_v76() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V76);
     [Fact] void should_bind_the_state_machine() => _model.Application.StateMachines.Single().Transitions.Length.ShouldEqual(4);
     [Fact] void should_bind_the_workflow() => _model.Application.Workflows.Single().Nodes.Length.ShouldEqual(18);
     [Fact] void should_run_every_specification() => _results.Length.ShouldEqual(7);

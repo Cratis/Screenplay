@@ -16,7 +16,7 @@ internal static partial class SemanticModelRead
         WorkflowReadState.Fields.Read(ref reader, state);
 
         Required(state.Name is not null && state.Subject.IsSet && !state.Nodes.IsDefault && !state.Edges.IsDefault, "workflow");
-        return new(state.Name!, state.Subject, state.Nodes, state.Edges) { Specifications = state.Specifications };
+        return new(state.Name!, state.Subject, state.Nodes, state.Edges) { Id = state.Id, Specifications = state.Specifications };
     }
 
     static SemanticWorkflowEdge WorkflowEdge(ref Utf8JsonReader reader)
@@ -29,14 +29,32 @@ internal static partial class SemanticModelRead
         return new(state.From!, state.Outlet!, state.To!);
     }
 
+    static ImmutableArray<SemanticWorkflow> WithWorkflowIdentities(string applicationName, ImmutableArray<SemanticWorkflow> workflows)
+    {
+        if (workflows.IsDefaultOrEmpty) return workflows;
+
+        // Historical ESM holds the application name but not its catalog application identity.
+        var application = ApplicationIdentity.Create(applicationName);
+        return [.. workflows.Select(workflow => workflow with
+        {
+            Id = workflow.Id.IsSet ? workflow.Id : SemanticId.Create(SemanticAddress.ForWorkflow(application, workflow.Name)),
+            Nodes = [.. workflow.Nodes.Select(node => node.Id.IsSet
+                ? node
+                : node with { Id = SemanticId.Create(SemanticAddress.ForWorkflowNode(application, workflow.Name, node.Name)) })]
+        })];
+    }
+
     sealed class WorkflowReadState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<WorkflowReadState> Fields = new FieldTable<WorkflowReadState>("workflow")
+            .Add("id", SemanticVersion.V76.Major, (ref Utf8JsonReader reader, WorkflowReadState state, string property) => state.Id = Identifier(ref reader, property))
             .Add("name", (ref Utf8JsonReader reader, WorkflowReadState state, string property) => state.Name = String(ref reader, property))
             .Add("subject", (ref Utf8JsonReader reader, WorkflowReadState state, string property) => state.Subject = Identifier(ref reader, property))
             .Add("nodes", (ref Utf8JsonReader reader, WorkflowReadState state, string property) => state.Nodes = Array(ref reader, (ref Utf8JsonReader item) => WorkflowNode(ref item, state.SchemaVersion), property))
             .Add("edges", (ref Utf8JsonReader reader, WorkflowReadState state, string property) => state.Edges = Array(ref reader, WorkflowEdge, property))
             .Add("specifications", (ref Utf8JsonReader reader, WorkflowReadState state, string property) => state.Specifications = Array(ref reader, (ref Utf8JsonReader item) => LifecycleSpecification(ref item, state.SchemaVersion), property));
+
+        public SemanticId Id { get; set; }
 
         public string? Name { get; set; }
 

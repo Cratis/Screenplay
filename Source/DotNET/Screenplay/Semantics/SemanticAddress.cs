@@ -119,7 +119,17 @@ public enum SemanticKind
     /// <summary>
     /// An application system.
     /// </summary>
-    System = 20
+    System = 20,
+
+    /// <summary>
+    /// An application workflow.
+    /// </summary>
+    Workflow = 21,
+
+    /// <summary>
+    /// A node in an application workflow.
+    /// </summary>
+    WorkflowNode = 22
 }
 
 /// <summary>
@@ -424,6 +434,25 @@ public sealed class SemanticAddress : IEquatable<SemanticAddress>
         BuildApplicationDeclaration(SemanticKind.System, application, name);
 
     /// <summary>
+    /// Creates an application workflow address.
+    /// </summary>
+    /// <param name="application">The application identity.</param>
+    /// <param name="name">The workflow name.</param>
+    /// <returns>The workflow address.</returns>
+    public static SemanticAddress ForWorkflow(ApplicationIdentity application, string name) =>
+        BuildApplicationDeclaration(SemanticKind.Workflow, application, name);
+
+    /// <summary>
+    /// Creates a node address in an application workflow.
+    /// </summary>
+    /// <param name="application">The application identity.</param>
+    /// <param name="workflow">The owning workflow name.</param>
+    /// <param name="node">The node name.</param>
+    /// <returns>The workflow node address.</returns>
+    public static SemanticAddress ForWorkflowNode(ApplicationIdentity application, string workflow, string node) =>
+        Build(SemanticKind.WorkflowNode, [ApplicationPart(application), Part(SemanticAddressPartKind.Declaration, workflow), Part(SemanticAddressPartKind.Member, node)]);
+
+    /// <summary>
     /// Creates a reaction address in a slice.
     /// </summary>
     /// <param name="slice">The owning slice address.</param>
@@ -574,14 +603,14 @@ public sealed class SemanticAddress : IEquatable<SemanticAddress>
             SemanticKind.Module => Matches(parts, SemanticAddressPartKind.Application, SemanticAddressPartKind.Module),
             SemanticKind.Feature => IsFeature(parts),
             SemanticKind.Slice => IsSlice(parts),
-            SemanticKind.Concept or SemanticKind.CompositeType or SemanticKind.Trigger or SemanticKind.EventSource or SemanticKind.System => Matches(parts, SemanticAddressPartKind.Application, SemanticAddressPartKind.Declaration),
+            SemanticKind.Concept or SemanticKind.CompositeType or SemanticKind.Trigger or SemanticKind.EventSource or SemanticKind.System or SemanticKind.Workflow =>
+                Matches(parts, SemanticAddressPartKind.Application, SemanticAddressPartKind.Declaration),
             SemanticKind.Command or SemanticKind.EventContract or SemanticKind.ReadModel or SemanticKind.Projection or SemanticKind.Query or SemanticKind.Specification or
                 SemanticKind.Reaction or SemanticKind.Capture => IsSliceDeclaration(parts),
             SemanticKind.Screen => IsSliceDeclaration(parts) || Matches(parts, SemanticAddressPartKind.Application, SemanticAddressPartKind.Declaration),
             SemanticKind.Property => IsProperty(parts),
             SemanticKind.QueryArgument => IsQueryArgument(parts),
-            SemanticKind.EventStream => Matches(parts, SemanticAddressPartKind.Application, SemanticAddressPartKind.Declaration, SemanticAddressPartKind.OwnerKind, SemanticAddressPartKind.Member) &&
-                TryParseOwnerKind(parts[^2], out var ownerKind) && ownerKind == SemanticKind.EventSource,
+            SemanticKind.EventStream or SemanticKind.WorkflowNode => IsApplicationDeclarationMember(kind, parts),
             _ => false
         };
         if (!legal)
@@ -589,6 +618,11 @@ public sealed class SemanticAddress : IEquatable<SemanticAddress>
             throw new InvalidSemanticContract($"Semantic kind '{kind}' cannot use the supplied address-part shape.");
         }
     }
+
+    static bool IsApplicationDeclarationMember(SemanticKind kind, ImmutableArray<SemanticAddressPart> parts) => kind == SemanticKind.WorkflowNode
+        ? Matches(parts, SemanticAddressPartKind.Application, SemanticAddressPartKind.Declaration, SemanticAddressPartKind.Member)
+        : Matches(parts, SemanticAddressPartKind.Application, SemanticAddressPartKind.Declaration, SemanticAddressPartKind.OwnerKind, SemanticAddressPartKind.Member) &&
+            TryParseOwnerKind(parts[^2], out var ownerKind) && ownerKind == SemanticKind.EventSource;
 
     static bool IsFeature(ImmutableArray<SemanticAddressPart> parts) =>
         parts.Length >= 3 && parts[1].Kind == SemanticAddressPartKind.Module && parts[2..].All(_ => _.Kind == SemanticAddressPartKind.Feature);

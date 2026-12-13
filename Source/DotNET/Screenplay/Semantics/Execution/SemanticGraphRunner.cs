@@ -58,14 +58,11 @@ public static class SemanticGraphRunner
         foreach (var step in specification.GivenGraphs) Seed(state, step);
         foreach (var @event in specification.Given.Concat(specification.WhenAppended is null ? [] : [specification.WhenAppended]))
         {
-            foreach (var projection in application.GraphProjections) Apply(state, graphs[projection.Graph], projection, @event, specification.Clock ?? DefaultClock);
+            ApplyEvent(state, graphs, application.GraphProjections, new(@event, specification.Clock ?? DefaultClock));
         }
 
         var failures = ImmutableArray.CreateBuilder<string>();
-        foreach (var step in specification.ThenGraphs)
-        {
-            foreach (var element in step.Elements) Assert(state, step.Graph, element, failures);
-        }
+        foreach (var step in specification.ThenGraphs) AssertGraph(state, step, failures);
 
         var readModels = application.Modules.SelectMany(SemanticGraphQueryRunner.SlicesOf).SelectMany(slice => slice.ReadModels).ToDictionary(readModel => readModel.Id);
         foreach (var expectation in specification.ThenQueries)
@@ -80,61 +77,64 @@ public static class SemanticGraphRunner
     {
         foreach (var element in step.Elements)
         {
-            if (element.IsNode)
-            {
-                var node = state.UpsertNode(step.Graph, element.Name, Canon(element.Key));
-                foreach (var value in element.Values) node[value.Property] = value.Value;
-            }
-            else
-            {
-                var edge = state.UpsertEdge(step.Graph, element.Name, Canon(element.Key), Canon(element.Target), element.Identity is null ? null : Canon(element.Identity));
-                foreach (var value in element.Values) edge[value.Property] = value.Value;
-            }
+            var properties = element.IsNode
+                ? state.UpsertNode(step.Graph, element.Name, Canon(element.Key))
+                : state.UpsertEdge(step.Graph, element.Name, Canon(element.Key), Canon(element.Target), element.Identity is null ? null : Canon(element.Identity));
+            foreach (var value in element.Values) properties[value.Property] = value.Value;
         }
     }
 
-    static void Apply(GraphState state, SemanticGraph graph, SemanticGraphProjection projection, SemanticSpecificationEvent appended, string clock)
+    static void ApplyEvent(GraphState state, Dictionary<string, SemanticGraph> graphs, ImmutableArray<SemanticGraphProjection> projections, ProjectionEvent appended)
     {
-        foreach (var node in projection.Nodes)
+        foreach (var projection in projections)
         {
-            var declared = graph.Nodes.First(candidate => candidate.Label == node.Name);
-            foreach (var handler in node.Handlers.Where(handler => handler.Event == appended.EventContract))
-            {
-                foreach (var @event in Occurrences(handler, appended))
-                {
-                    if (Canon(Evaluate(handler.Key, @event, clock)) is not { } key) continue;
-                    if (handler.Removes)
-                    {
-                        state.DeleteNode(graph.Name, node.Name, key, handler.Detach);
-                        continue;
-                    }
-
-                    var properties = state.UpsertNode(graph.Name, node.Name, key);
-                    properties[declared.Properties.First(property => property.IsKey).Name] = Evaluate(handler.Key, @event, clock)!;
-                    ApplyMappings(properties, handler, @event, clock);
-                }
-            }
-        }
-
-        foreach (var edge in projection.Edges)
-        {
-            foreach (var handler in edge.Handlers.Where(handler => handler.Event == appended.EventContract))
-            {
-                foreach (var @event in Occurrences(handler, appended))
-                {
-                    if (Canon(Evaluate(handler.Source, @event, clock)) is not { } source || Canon(Evaluate(handler.Target, @event, clock)) is not { } target) continue;
-                    var identity = Canon(Evaluate(handler.Identity, @event, clock));
-                    if (handler.Removes)
-                    {
-                        state.DeleteEdge(graph.Name, edge.Name, source, target, identity);
-                        continue;
-                    }
-
-                    ApplyMappings(state.UpsertEdge(graph.Name, edge.Name, source, target, identity), handler, @event, clock);
-                }
-            }
+            ApplyProjection(state, graphs[projection.Graph], projection, appended);
         }
     }
+
+    static void ApplyProjection(GraphState state, SemanticGraph graph, SemanticGraphProjection projection, ProjectionEvent appended)
+    {
+        foreach (var node in projection.Nodes) ApplyNode(state, graph, node, appended);
+        foreach (var edge in projection.Edges) ApplyEdge(state, graph.Name, edge, appended);
+    }
+
+    static void ApplyNode(GraphState state, SemanticGraph graph, SemanticGraphElementHandlers node, ProjectionEvent appended)
+    {
+        var declared = graph.Nodes.First(candidate => candidate.Label == node.Name);
+        foreach (var (handler, @event) in MatchingOccurrences(node, appended.Event))
+        {
+            if (Canon(Evaluate(handler.Key, @event, appended.Clock)) is not { } key) continue;
+            if (handler.Removes)
+            {
+                state.DeleteNode(graph.Name, node.Name, key, handler.Detach);
+                continue;
+            }
+
+            var properties = state.UpsertNode(graph.Name, node.Name, key);
+            properties[declared.Properties.First(property => property.IsKey).Name] = Evaluate(handler.Key, @event, appended.Clock)!;
+            ApplyMappings(properties, handler, @event, appended.Clock);
+        }
+    }
+
+    static void ApplyEdge(GraphState state, string graph, SemanticGraphElementHandlers edge, ProjectionEvent appended)
+    {
+        foreach (var (handler, @event) in MatchingOccurrences(edge, appended.Event))
+        {
+            if (Canon(Evaluate(handler.Source, @event, appended.Clock)) is not { } source || Canon(Evaluate(handler.Target, @event, appended.Clock)) is not { } target) continue;
+            var identity = Canon(Evaluate(handler.Identity, @event, appended.Clock));
+            if (handler.Removes)
+            {
+                state.DeleteEdge(graph, edge.Name, source, target, identity);
+                continue;
+            }
+
+            ApplyMappings(state.UpsertEdge(graph, edge.Name, source, target, identity), handler, @event, appended.Clock);
+        }
+    }
+
+    static IEnumerable<(SemanticGraphHandler Handler, SemanticSpecificationEvent Event)> MatchingOccurrences(SemanticGraphElementHandlers element, SemanticSpecificationEvent appended) =>
+        element.Handlers.Where(handler => handler.Event == appended.EventContract)
+            .SelectMany(handler => Occurrences(handler, appended), (handler, @event) => (handler, @event));
 
     // A handler that iterates a collection runs once per item, on the event with the collection replaced by that item - so an
     // expression written as slots.series resolves to the item's series, exactly as it does in the kernel. An absent or empty collection yields nothing.
@@ -206,6 +206,11 @@ public static class SemanticGraphRunner
         return current;
     }
 
+    static void AssertGraph(GraphState state, SemanticGraphStep step, ImmutableArray<string>.Builder failures)
+    {
+        foreach (var element in step.Elements) Assert(state, step.Graph, element, failures);
+    }
+
     static void Assert(GraphState state, string graph, SemanticGraphElementStep element, ImmutableArray<string>.Builder failures)
     {
         var description = element.IsNode
@@ -243,13 +248,17 @@ public static class SemanticGraphRunner
     static string? Canon(SemanticValue? value) => value switch
     {
         null => null,
-        SemanticTextValue text => Guid.TryParse(text.Value, out var guid) ? guid.ToString("D", CultureInfo.InvariantCulture) : text.Value,
+        SemanticTextValue text => CanonicalText(text.Value),
         SemanticNumberValue number => number.Value.ToString("G29", CultureInfo.InvariantCulture),
         SemanticBooleanValue boolean => boolean.Value ? "true" : "false",
         SemanticNullValue => "null",
         SemanticArrayValue array => $"[{string.Join(", ", array.Values.Select(Canon))}]",
         _ => value.ToString()
     };
+
+    static string CanonicalText(string text) => Guid.TryParse(text, out var guid) ? guid.ToString("D", CultureInfo.InvariantCulture) : text;
+
+    readonly record struct ProjectionEvent(SemanticSpecificationEvent Event, string Clock);
 
     internal sealed class GraphSnapshot(Dictionary<(string Graph, string Label, string Key), Dictionary<string, SemanticValue>> nodes, Dictionary<(string Graph, string Type, string Source, string Target, string? Identity), Dictionary<string, SemanticValue>> edges)
     {

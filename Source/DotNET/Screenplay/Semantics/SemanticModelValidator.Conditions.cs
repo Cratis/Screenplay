@@ -11,13 +11,27 @@ internal static partial class SemanticModelValidator
     {
         static bool IsNumber(SemanticPrimitiveType primitive) => primitive is SemanticPrimitiveType.WholeNumber or SemanticPrimitiveType.DecimalNumber;
 
-        static bool IsScalarPair(SemanticTypeReference left, SemanticTypeReference right, SemanticPrimitiveType leftPrimitive, SemanticPrimitiveType rightPrimitive) =>
-            !left.IsCollection && !right.IsCollection && !left.IsOptional && !right.IsOptional &&
+        static bool AreRequiredScalars(SemanticTypeReference left, SemanticTypeReference right) =>
+            !left.IsCollection && !right.IsCollection && !left.IsOptional && !right.IsOptional;
+
+        static bool AreCompatibleScalars(SemanticTypeReference left, SemanticTypeReference right, SemanticPrimitiveType leftPrimitive, SemanticPrimitiveType rightPrimitive) =>
+            AreRequiredScalars(left, right) &&
             (leftPrimitive == rightPrimitive || (IsNumber(leftPrimitive) && IsNumber(rightPrimitive)));
+
+        static bool HasReadOperand(SemanticComparison comparison) => comparison.Left.Read is not null || comparison.Right.Read is not null;
+
+        static bool IsEqualityOperator(SemanticComparisonOperator comparisonOperator) =>
+            comparisonOperator is SemanticComparisonOperator.Equal or SemanticComparisonOperator.NotEqual;
 
         static bool SupportsOperator(SemanticComparisonOperator comparisonOperator, SemanticPrimitiveType primitive) =>
             IsNumber(primitive) ||
-            (primitive is SemanticPrimitiveType.Text or SemanticPrimitiveType.Boolean && comparisonOperator is SemanticComparisonOperator.Equal or SemanticComparisonOperator.NotEqual);
+            (primitive is SemanticPrimitiveType.Text or SemanticPrimitiveType.Boolean && IsEqualityOperator(comparisonOperator));
+
+        static void ValidateUuidConstant(SemanticValue value)
+        {
+            if (value is not SemanticTextValue text || !SemanticValueRules.ValidateText(text.Value, SemanticPrimitiveType.Uuid))
+                throw new InvalidSemanticContract("A Uuid condition constant must be a canonical lowercase hyphenated Uuid.");
+        }
 
         void ValidateCondition(SemanticCondition condition, Dictionary<SemanticId, SemanticProperty> properties, int depth = 0, bool allowCommandComparisons = false, bool allowArithmeticReads = false)
         {
@@ -48,6 +62,11 @@ internal static partial class SemanticModelValidator
                 ValidateClockCondition(comparison, properties, allowCommandComparisons);
                 return;
             }
+            ValidateScalarComparison(comparison, properties, allowCommandComparisons);
+        }
+
+        void ValidateScalarComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties, bool allowCommandComparisons)
+        {
             if (!Enum.IsDefined(comparison.Operator)) throw new InvalidSemanticContract("Unknown comparison operator.");
             var left = ConditionOperandType(comparison.Left, properties);
             var right = ConditionOperandType(comparison.Right, properties);
@@ -62,7 +81,7 @@ internal static partial class SemanticModelValidator
                 ValidateUuidCondition(comparison, left, right, allowCommandComparisons);
                 return;
             }
-            if (!IsScalarPair(left, right, leftPrimitive, UnderlyingPrimitive(right)) || !SupportsOperator(comparison.Operator, leftPrimitive))
+            if (!AreCompatibleScalars(left, right, leftPrimitive, UnderlyingPrimitive(right)) || !SupportsOperator(comparison.Operator, leftPrimitive))
             {
                 throw new InvalidSemanticContract("Condition operands must have compatible scalar types; ordering requires numbers and equality requires text, enum, number or boolean.");
             }
@@ -70,8 +89,7 @@ internal static partial class SemanticModelValidator
 
         void ValidateDateCondition(SemanticComparison comparison, SemanticTypeReference left, SemanticTypeReference right, SemanticPrimitiveType primitive, bool allowed)
         {
-            if (!allowed || !comparison.Left.Property.IsSet || comparison.Left.Read is not null || comparison.Right.Read is not null ||
-                left.IsCollection || left.IsOptional || right.IsCollection || right.IsOptional)
+            if (!allowed || !comparison.Left.Property.IsSet || HasReadOperand(comparison) || !AreRequiredScalars(left, right))
             {
                 throw new InvalidSemanticContract("Date conditions require required scalar command properties in require or produces when.");
             }
@@ -82,15 +100,13 @@ internal static partial class SemanticModelValidator
 
         void ValidateUuidCondition(SemanticComparison comparison, SemanticTypeReference left, SemanticTypeReference right, bool allowed)
         {
-            if (!allowed || !comparison.Left.Property.IsSet || comparison.Operator is not (SemanticComparisonOperator.Equal or SemanticComparisonOperator.NotEqual) ||
-                left.IsCollection || left.IsOptional || right.IsCollection || right.IsOptional)
+            if (!allowed || !comparison.Left.Property.IsSet || !IsEqualityOperator(comparison.Operator) || !AreRequiredScalars(left, right))
             {
                 throw new InvalidSemanticContract("Uuid conditions require == or != between required scalar operands in require or produces when.");
             }
             if (comparison.Right.Value is { } value)
             {
-                if (value is not SemanticTextValue text || !SemanticValueRules.ValidateText(text.Value, SemanticPrimitiveType.Uuid))
-                    throw new InvalidSemanticContract("A Uuid condition constant must be a canonical lowercase hyphenated Uuid.");
+                ValidateUuidConstant(value);
                 return;
             }
             if (UnderlyingPrimitive(right) != SemanticPrimitiveType.Uuid)
@@ -104,19 +120,24 @@ internal static partial class SemanticModelValidator
             if (operand?.Member is not null) throw new InvalidSemanticContract("Only a query membership filter can select a collection member.");
             if (operand is null || operand.Property.IsSet == (operand.Value is not null))
                 throw new InvalidSemanticContract("A condition operand must set exactly one property or constant.");
-            if (operand.Read is { } read)
-            {
-                if (!operand.Property.IsSet) throw new InvalidSemanticContract("A read condition operand must reference a view property.");
-                return ResolveDecisionReadProperty(read, operand.Property);
-            }
-            if (operand.Property.IsSet)
-            {
-                if (!properties.TryGetValue(operand.Property, out var property)) throw new InvalidSemanticContract("Condition property is not a command property.");
-                return property.Type;
-            }
+            if (operand.Read is { } read) return ConditionReadType(read, operand.Property);
+            if (!operand.Property.IsSet) return ConditionConstantType(operand.Value!);
+            if (!properties.TryGetValue(operand.Property, out var property)) throw new InvalidSemanticContract("Condition property is not a command property.");
 
-            ValidateValueVariant(operand.Value!);
-            return operand.Value switch
+            return property.Type;
+        }
+
+        SemanticTypeReference ConditionReadType(string read, SemanticId property)
+        {
+            if (!property.IsSet) throw new InvalidSemanticContract("A read condition operand must reference a view property.");
+
+            return ResolveDecisionReadProperty(read, property);
+        }
+
+        SemanticTypeReference ConditionConstantType(SemanticValue value)
+        {
+            ValidateValueVariant(value);
+            return value switch
             {
                 SemanticTextValue => SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text),
                 SemanticBooleanValue => SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Boolean),

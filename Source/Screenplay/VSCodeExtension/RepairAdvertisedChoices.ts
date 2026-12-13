@@ -1,7 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { RepairFailure, object, text, array } from './RepairClient';
+import { randomUUID } from 'node:crypto';
+import { RepairFailure, extractInlineEvent, object, text, array } from './RepairClient';
+import { RepairChoice } from './RepairChoice';
+import { RepairLocation } from './RepairLocation';
 
 const maximumRetiredAddresses = 64;
 const individuallyReviewed = ['PLAY0478', 'PLAY0469'];
@@ -42,4 +45,20 @@ export function retiredAddressesOf(code: string, item: Record<string, unknown>):
         throw new RepairFailure('MalformedContract', 'The repair must list between 1 and 64 retired semantic addresses.');
     }
     return { retiredAddresses: addresses.map(describe) };
+}
+
+/** The AST's inlineEvent member is owned by a ProducesSyntax, not the slice's events list. */
+export function inlineEventChoices(events: unknown[], revision: string, documents: ReadonlyMap<string, string>, locate: (value: unknown) => RepairLocation): RepairChoice[] {
+    const choices: RepairChoice[] = [];
+    for (const value of events) {
+        const item = object(value);
+        if (item.kind !== 'EventSyntax' || item.member !== 'inlineEvent' || !item.parent) continue;
+        const handle = object(item.handle), parent = object(item.parent);
+        const source = locate(item.location);
+        const subject = { revision: text(handle.revision), documentId: text(handle.documentId), path: text(handle.path) };
+        if (subject.revision !== revision || parent.revision !== revision || parent.documentId !== subject.documentId ||
+            subject.path !== `${text(parent.path)}/inlineEvent` || !source.path || documents.get(subject.documentId) !== source.path) continue;
+        choices.push({ token: randomUUID(), code: extractInlineEvent, title: 'Extract inline event', location: source, subject });
+    }
+    return choices;
 }

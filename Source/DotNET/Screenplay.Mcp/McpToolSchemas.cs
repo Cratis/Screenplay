@@ -119,7 +119,7 @@ static class McpToolSchemas
         parts["maxItems"] = 128;
         var address = new JsonObject
         {
-            ["kind"] = McpAstSchemas.Choice([.. Enum.GetNames<SemanticKind>().Where(name => name != nameof(SemanticKind.Unknown))]),
+            ["kind"] = McpAstSchemas.Choice([.. Enum.GetNames<SemanticKind>().Where(name => name is not (nameof(SemanticKind.Unknown) or nameof(SemanticKind.Workflow) or nameof(SemanticKind.WorkflowNode)))]),
             ["parts"] = parts
         };
         return McpAstSchemas.Object(address, "kind", "parts");

@@ -16,18 +16,10 @@ static class ObservationSnapshotValidation
         RequireUnique(consumers.Select(value => (value.Identifier, value.SequenceId)));
         foreach (var consumer in consumers)
         {
-            RequireUnique(consumer.EventTypes);
-            if (consumer.NextSequenceNumber < 0 || consumer.LastHandledSequenceNumber < 0 || !Enum.IsDefined(consumer.Kind) || !Enum.IsDefined(consumer.Owner))
-            {
-                throw new InvalidObservationSnapshot("Consumer positions and kinds must be valid.");
-            }
+            ValidateConsumer(consumer);
         }
 
-        if (appends.Any(value => value.Count < 0) || edges.Any(value => value.Events < 0 || !Enum.IsDefined(value.Producer.Kind)) || unattributed.Any(value => value.Count < 0))
-        {
-            throw new InvalidObservationSnapshot("Event counts must be non-negative and producer kinds must be valid.");
-        }
-
+        ValidateEventEntries(appends, edges, unattributed);
         ValidateRange(coverage);
         ValidateCounts(coverage, appends, edges, unattributed);
     }
@@ -39,6 +31,30 @@ static class ObservationSnapshotValidation
             throw new InvalidObservationSnapshot("Observation entries must have unique keys.");
         }
     }
+
+    static void ValidateConsumer(ObservedConsumer consumer)
+    {
+        RequireUnique(consumer.EventTypes);
+        if (HasNegativePosition(consumer) || !HasKnownKinds(consumer))
+        {
+            throw new InvalidObservationSnapshot("Consumer positions and kinds must be valid.");
+        }
+    }
+
+    static bool HasNegativePosition(ObservedConsumer consumer) =>
+        consumer.NextSequenceNumber < 0 || consumer.LastHandledSequenceNumber < 0;
+
+    static bool HasKnownKinds(ObservedConsumer consumer) => Enum.IsDefined(consumer.Kind) && Enum.IsDefined(consumer.Owner);
+
+    static void ValidateEventEntries(ImmutableArray<ObservedAppend> appends, ImmutableArray<ObservedEdge> edges, ImmutableArray<UnattributedAppend> unattributed)
+    {
+        if (appends.Any(value => value.Count < 0) || edges.Any(IsInvalidEdge) || unattributed.Any(value => value.Count < 0))
+        {
+            throw new InvalidObservationSnapshot("Event counts must be non-negative and producer kinds must be valid.");
+        }
+    }
+
+    static bool IsInvalidEdge(ObservedEdge edge) => edge.Events < 0 || !Enum.IsDefined(edge.Producer.Kind);
 
     static void ValidateCounts(ObservedSequenceCoverage coverage, ImmutableArray<ObservedAppend> appends, ImmutableArray<ObservedEdge> edges, ImmutableArray<UnattributedAppend> unattributed)
     {
@@ -61,19 +77,30 @@ static class ObservationSnapshotValidation
 
     static void ValidateRange(ObservedSequenceCoverage coverage)
     {
-        var first = coverage.FirstExamined;
-        var last = coverage.LastExamined;
-        var tail = coverage.CapturedTail;
-        if (first < 0 || last < 0 || tail < 0 || (first is null) != (last is null) || first > last || last > tail ||
-            (tail is null && (first is not null || !coverage.Unexamined.IsEmpty)))
+        if (HasNegativeBounds(coverage) || HasInconsistentBounds(coverage) || HasCoverageWithoutTail(coverage))
         {
             throw new InvalidObservationSnapshot("Examined bounds must be paired, ordered, non-negative and no later than the captured tail.");
         }
 
+        ValidateGaps(coverage);
+    }
+
+    static bool HasNegativeBounds(ObservedSequenceCoverage coverage) =>
+        coverage is { FirstExamined: < 0 } or { LastExamined: < 0 } or { CapturedTail: < 0 };
+
+    static bool HasInconsistentBounds(ObservedSequenceCoverage coverage) =>
+        (coverage.FirstExamined is null) != (coverage.LastExamined is null) ||
+        coverage.FirstExamined > coverage.LastExamined || coverage.LastExamined > coverage.CapturedTail;
+
+    static bool HasCoverageWithoutTail(ObservedSequenceCoverage coverage) =>
+        coverage.CapturedTail is null && (coverage.FirstExamined is not null || !coverage.Unexamined.IsEmpty);
+
+    static void ValidateGaps(ObservedSequenceCoverage coverage)
+    {
         long? previousEnd = null;
         foreach (var range in coverage.Unexamined)
         {
-            if (first is null || range.From < first || range.To > last || range.From > range.To || range.From <= previousEnd)
+            if (IsOutsideExaminedBounds(range, coverage) || IsOutOfOrder(range, previousEnd))
             {
                 throw new InvalidObservationSnapshot("Unexamined ranges must be disjoint ordered gaps inside the examined bounds.");
             }
@@ -81,4 +108,9 @@ static class ObservationSnapshotValidation
             previousEnd = range.To;
         }
     }
+
+    static bool IsOutsideExaminedBounds(ObservedRange range, ObservedSequenceCoverage coverage) =>
+        coverage.FirstExamined is null || range.From < coverage.FirstExamined || range.To > coverage.LastExamined;
+
+    static bool IsOutOfOrder(ObservedRange range, long? previousEnd) => range.From > range.To || range.From <= previousEnd;
 }
