@@ -113,6 +113,7 @@ export interface DocumentSymbols {
     audiences: NamedLineSymbol[];
     availabilities: NamedLineSymbol[];
     rehearsals: NamedLineSymbol[];
+    roles: NamedLineSymbol[];
     events: EventSymbol[];
     commands: CommandSymbol[];
     queries: QuerySymbol[];
@@ -218,6 +219,7 @@ export function scanDocument(lines: string[]): DocumentSymbols {
         audiences: [],
         availabilities: [],
         rehearsals: [],
+        roles: [],
         events: [],
         commands: [],
         queries: [],
@@ -304,6 +306,12 @@ export function scanDocument(lines: string[]): DocumentSymbols {
         const rehearsalMatch = trimmed.match(/^rehearsal\s+([A-Za-z][A-Za-z0-9-]*)\s*$/);
         if (rehearsalMatch && indent === 0) {
             symbols.rehearsals.push({ name: rehearsalMatch[1], line: index });
+            continue;
+        }
+
+        const roleMatch = trimmed.match(/^role\s+([A-Za-z_][A-Za-z0-9_.:-]*)\s*$/);
+        if (roleMatch && indent === 0) {
+            symbols.roles.push({ name: roleMatch[1], line: index });
             continue;
         }
 
@@ -454,6 +462,7 @@ export function mergeSymbols(...documents: DocumentSymbols[]): DocumentSymbols {
         audiences: documents.flatMap((document) => document.audiences),
         availabilities: documents.flatMap((document) => document.availabilities),
         rehearsals: documents.flatMap((document) => document.rehearsals),
+        roles: documents.flatMap((document) => document.roles),
         events: documents.flatMap((document) => document.events),
         commands: documents.flatMap((document) => document.commands),
         queries: documents.flatMap((document) => document.queries),

@@ -107,6 +107,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "navigation-screen-targets",
         "rehearsals",
         "protected-stream-reads",
+        "roles",
     ];
 
     [Fact]
@@ -584,12 +585,13 @@ public partial class when_freezing_legacy_source_syntax_bytes
         Systems = application.Systems.Where(system => system.Name != "Mailer")
     };
 
-    // Audiences, availabilities, rehearsals, available gates and provided values have their own parser, printer, binder and conformance specs; the frozen bytes predate them.
+    // Audiences, availabilities, rehearsals, roles, available gates and provided values have their own parser, printer, binder and conformance specs; the frozen bytes predate them.
     static ApplicationSyntax WithoutSampleAvailability(ApplicationSyntax application) => application with
     {
         Audiences = [],
         Availabilities = [],
         Rehearsals = [],
+        Roles = [],
         Provides = [],
         Personas = application.Personas.Select(persona => persona with { Audiences = [] }),
         Modules = application.Modules.Select(module => module with

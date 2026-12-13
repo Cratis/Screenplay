@@ -844,4 +844,8 @@ export const DiagnosticCodes = {
     UnknownRehearsalPolicy: 'PLAY1221',
     RehearsalPolicyRequiresArtifact: 'PLAY1222',
     RehearsalNotSelectable: 'PLAY1223',
+    InvalidRoleDeclaration: 'PLAY1224',
+    DuplicateRole: 'PLAY1225',
+    RoleCarriesItself: 'PLAY1226',
+    UndeclaredRole: 'PLAY1227',
 } as const;

@@ -26,7 +26,7 @@ const header = new RegExp(
         'screen\\s+template', 'dialog\\s+template', 'slice\\s+\\w+', 'ui\\s+profile', 'sample\\s+data', 'toolbar',
         'concept', 'type', 'policy', 'purpose', 'persona', 'user', 'storyline', 'shape', 'module', 'layout', 'theme', 'feature', 'event', 'system', 'eventsource',
         'operation', 'command', 'query', 'projection', 'reaction', 'reducer', 'readmodel', 'trigger', 'screen', 'dialog', 'form',
-        'constraint', 'specification', 'behavior', 'exposure', 'instance', 'audience', 'availability', 'rehearsal',
+        'constraint', 'specification', 'behavior', 'exposure', 'instance', 'audience', 'availability', 'rehearsal', 'role',
     ].join('|') + ')\\s+)([A-Za-z_][\\w.]*)');
 
 /**
@@ -45,8 +45,13 @@ export function declarationHeaders(lines: readonly string[]): DeclarationHeader[
         const keyword = match[1].trim().replace(/^public\s+/, '').replace(/\s+/g, ' ');
         // An indented 'audience' names an audience a persona belongs to; only the top-level one declares it.
         if (keyword === 'audience' && /^\s/.test(text)) return;
+        // Only a top-level 'role' declares a role; an indented one is a role a caller holds in a specification.
+        if (keyword === 'role' && /^\s/.test(text)) return;
         // A rehearsal name may hold hyphens (`rehearsal Load-Test`).
-        const name = keyword === 'rehearsal' ? /^[A-Za-z][A-Za-z0-9-]*/.exec(text.slice(match[1].length))?.[0] ?? match[2] : match[2];
+        // A role name may hold colons, dots and hyphens (`role billing:Approver`).
+        const name = keyword === 'rehearsal' ? /^[A-Za-z][A-Za-z0-9-]*/.exec(text.slice(match[1].length))?.[0] ?? match[2]
+            : keyword === 'role' ? /^[A-Za-z_][A-Za-z0-9_.:-]*/.exec(text.slice(match[1].length))?.[0] ?? match[2]
+            : match[2];
         headers.push({ keyword, name, line, column: match[1].length });
     });
 

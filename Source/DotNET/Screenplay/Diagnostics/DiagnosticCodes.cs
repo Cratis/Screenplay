@@ -4909,4 +4909,16 @@ public static class DiagnosticCodes
 
     /// <summary>A rehearsal declares neither <c>available</c> nor <c>authorize</c>, so nobody may select it outside Development.</summary>
     public const string RehearsalNotSelectable = "PLAY1223";
+
+    /// <summary>A <c>role</c> declaration is malformed: a header without one role name, a line other than <c>description</c>, <c>carries &lt;Role&gt;</c> or <c>operator only</c>, or a repeated <c>operator only</c>.</summary>
+    public const string InvalidRoleDeclaration = "PLAY1224";
+
+    /// <summary>The same role is declared more than once; role names compare case-sensitively.</summary>
+    public const string DuplicateRole = "PLAY1225";
+
+    /// <summary>A role carries itself, directly or through other declared roles.</summary>
+    public const string RoleCarriesItself = "PLAY1226";
+
+    /// <summary>A policy requires, or a role carries, a role that is not declared while the application declares roles, and the role is not owned by another system (<c>prefix:name</c>).</summary>
+    public const string UndeclaredRole = "PLAY1227";
 }

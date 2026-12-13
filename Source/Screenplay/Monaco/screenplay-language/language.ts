@@ -107,6 +107,7 @@ export const designKeywords = [
 export const typeModifierKeywords = ['optional'];
 
 export const clauseKeywords = [
+    'carries',
     'grants',
     'suspends',
     'narrow',

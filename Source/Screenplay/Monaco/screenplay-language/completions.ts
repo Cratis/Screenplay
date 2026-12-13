@@ -128,6 +128,12 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
                             symbolItem(rehearsal.name, kinds.Reference, 'rehearsal'),
                         ),
                     };
+                case 'roles':
+                    return {
+                        suggestions: symbols.roles.map((role) =>
+                            symbolItem(role.name, kinds.Reference, 'role'),
+                        ),
+                    };
                 case 'events':
                     return { suggestions: eventNames() };
                 case 'triggers':

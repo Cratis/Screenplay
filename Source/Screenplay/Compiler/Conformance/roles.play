@@ -1,0 +1,20 @@
+// Roles: the roles the application owns, what each means, the roles it carries and who may assign it. Bound into
+// ESM v78 as metadata hosts realize as role declarations; a policy still requires a role by name.
+role Maintainer
+  description "Runs the organization's workspace"
+  carries Member
+  carries cratis-identity:access-administrator
+
+role Member
+  description "Works in the organization's workspace"
+
+role Operator
+  description "Keeps the service running for every organization"
+  carries Maintainer
+  operator only
+
+policy Maintainers
+  require role "Maintainer"
+
+policy AccessReaders
+  require role "cratis-identity:access-reader"

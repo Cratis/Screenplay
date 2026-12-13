@@ -41,6 +41,24 @@ public static partial class SemanticModelCanonicalJson
 
         WriteProvides(writer, application.Provides, version);
         WriteRehearsals(writer, application, version);
+        WriteRoles(writer, application, version);
+    }
+
+    static void WriteRoles(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version)
+    {
+        if (application.Roles.IsDefaultOrEmpty) return;
+        if (!version.IsAtLeast(SemanticVersion.V78)) throw new InvalidSemanticContract("Role declarations require ESM v78 or later.");
+        WriteArray(writer, "roles", application.Roles.OrderBy(_ => _.Name, StringComparer.Ordinal), WriteRole);
+    }
+
+    static void WriteRole(Utf8JsonWriter writer, SemanticRole role)
+    {
+        writer.WriteStartObject();
+        CanonicalJson.WriteString(writer, "name", role.Name);
+        if (role.Description is not null) CanonicalJson.WriteString(writer, "description", role.Description);
+        WriteArray(writer, "carries", role.Carries, CanonicalJson.WriteStringValue);
+        writer.WriteBoolean("operatorOnly", role.OperatorOnly);
+        writer.WriteEndObject();
     }
 
     static void WriteRehearsals(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version)

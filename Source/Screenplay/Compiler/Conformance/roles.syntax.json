@@ -1,0 +1,47 @@
+{
+  "kind": "ApplicationSyntax",
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [],
+  "personas": [],
+  "roles": [
+    {
+      "kind": "RoleSyntax",
+      "carries": [
+        {
+          "kind": "RoleCarriesSyntax",
+          "role": "Member"
+        },
+        {
+          "kind": "RoleCarriesSyntax",
+          "role": "cratis-identity:access-administrator"
+        }
+      ],
+      "description": "Runs the organization's workspace",
+      "name": "Maintainer"
+    },
+    {
+      "kind": "RoleSyntax",
+      "carries": [],
+      "description": "Works in the organization's workspace",
+      "name": "Member"
+    },
+    {
+      "kind": "RoleSyntax",
+      "carries": [
+        {
+          "kind": "RoleCarriesSyntax",
+          "role": "Maintainer"
+        }
+      ],
+      "description": "Keeps the service running for every organization",
+      "name": "Operator",
+      "operatorOnly": true
+    }
+  ],
+  "systems": [],
+  "types": []
+}
