@@ -68,6 +68,7 @@ internal static partial class WorkspaceIdentifierSpans
 
     static bool? SupportsLineShape((SyntaxNode Node, string Member) reference, string keyword, string line) => reference switch
     {
+        (PropertyChoiceSyntax, "property" or "query" or "show") => keyword == "choose",
         (CaseValueExpressionSyntax, "parameter") => line.Contains("case.", StringComparison.Ordinal),
         (PropertyMappingSyntax, "property") => line.Contains('='),
         (SpecificationCallerPersonaSyntax, "name") => line.StartsWith("given caller as ", StringComparison.Ordinal),
@@ -187,6 +188,7 @@ internal static partial class WorkspaceIdentifierSpans
         var header = (node, search.Member) switch
         {
             (EventSyntax, "name") => EventHeaderRegex(),
+            (PropertyChoiceSyntax, "property" or "query" or "show") => PropertyChoiceRegex(),
             (SpecificationRedeliverySyntax, "eventType" or "reaction") => RedeliveryRegex(),
             (ObserverFilterSyntax, "eventSource" or "stream") => ObserverFilterRegex(),
             (CommandStreamSyntax or SpecificationStreamSyntax, "eventSource" or "stream") => StreamRouteRegex(),
@@ -256,6 +258,9 @@ internal static partial class WorkspaceIdentifierSpans
         var group = rule.Groups[name];
         return group.Success ? Find(group.Value, search.Expected).Select(span => (group.Index + span.Offset, span.Length)) : [];
     }
+
+    [GeneratedRegex(@"^choose\s+(?<property>[A-Za-z_]\w*)\s+from\s+query\s+(?<query>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+show\s+(?<show>[A-Za-z_]\w*)", RegexOptions.NonBacktracking)]
+    private static partial Regex PropertyChoiceRegex();
 
     [GeneratedRegex(@"^search\s+sets\s+(?<query>[A-Za-z_]\w*(?:\.\w+)*)\.(?<parameter>[a-z_]\w*)", RegexOptions.NonBacktracking)]
     private static partial Regex TableSearchReferenceRegex();

@@ -14,6 +14,8 @@ public partial class when_freezing_legacy_source_syntax_bytes
     static readonly HashSet<string> _featureVectors =
     [
         "design-system",
+        "property-choices",
+
         "command-reads",
         "condition-arithmetic",
         "query-row-filters",

@@ -63,6 +63,7 @@ static class ReferenceKinds
         OutletSyntax { Kind: null } value => [(value.Name, ["ContributionPoint"], "changesOutlet")],
         ToolbarButtonSyntax { Slice: { } slice } => [(slice, ["Slice"], "hook")],
         FormFieldChoicesSyntax value => [(value.Query, ["Query"], "pickerQuery")],
+        PropertyChoiceSyntax value => [(value.Query, ["Query"], "pickerQuery")],
         ScreenTemplateReferenceSyntax { Blueprint: null } value => [(value.Name, ["ScreenTemplate", "DialogTemplate"], "template")],
         FormSyntax value => [(value.For, ["Command"], "formCommand")],
         FormPopulateViaQuerySyntax value => [(value.Query, ["Query"], "populate")],

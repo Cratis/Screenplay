@@ -166,6 +166,11 @@ public sealed record UiSceneButton(string Id, string Title)
     /// Gets the confirmation question asked before the button acts, when there is one.
     /// </summary>
     public string? Confirm { get; init; }
+
+    /// <summary>
+    /// Gets the authored choices that supply command inputs on this button, when present.
+    /// </summary>
+    public IReadOnlyList<UiPropertyChoice>? Choices { get; init; }
 }
 
 /// <summary>

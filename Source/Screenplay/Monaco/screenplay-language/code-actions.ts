@@ -51,7 +51,7 @@ export function createCodeActionProvider(placement?: readonly string[], applicat
                 actions: supported.map(fix => ({
                     title: fix.title,
                     kind: fix.scope === 'document' ? migrationKind(fix.diagnosticCode) : 'quickfix',
-                    isPreferred: fix.scope === 'occurrence',
+                    isPreferred: fix.scope === 'occurrence' && fix.diagnosticCode !== DiagnosticCodes.ConflictingInputChoice,
                     edit: { edits: fix.edits.map(edit => {
                         const document = edit.path === undefined ? model : models!.get(edit.path)!;
                         const start = document.getPositionAt(edit.start);
@@ -60,8 +60,8 @@ export function createCodeActionProvider(placement?: readonly string[], applicat
                             range: { startLineNumber: start.lineNumber, startColumn: start.column, endLineNumber: end.lineNumber, endColumn: end.column },
                             text: edit.text,
                         } };
-                    }).concat((fix.diagnosticCode !== DiagnosticCodes.EventFromLaterSlice && fix.diagnosticCode !== DiagnosticCodes.DeprecatedAppearanceMember) || models === undefined ? [] : [...models].filter(([path]) => !fix.edits.some(edit => edit.path === path)).map(([, document]) => ({
-                        // A sibling change can invalidate the ordering or design system proof. Empty edits pin every
+                    }).concat(models === undefined || ![DiagnosticCodes.EventFromLaterSlice, DiagnosticCodes.DeprecatedAppearanceMember, DiagnosticCodes.ConflictingInputChoice].some(code => code === fix.diagnosticCode) ? [] : [...models].filter(([path, document]) => !fix.edits.some(edit => edit.path === path || (edit.path === undefined && document === model))).map(([, document]) => ({
+                        // A sibling change can invalidate an application-wide proof. Empty edits pin every
                         // analyzed model, including those whose source is not changed by the repair.
                         resource: document.uri, versionId: versions.get(document)!, textEdit: { range: { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 }, text: '' },
                     }))) },

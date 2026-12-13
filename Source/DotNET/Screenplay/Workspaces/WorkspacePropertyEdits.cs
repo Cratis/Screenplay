@@ -56,6 +56,12 @@ sealed class WorkspacePropertyEdits(
     static bool Writer(string role) => role switch { "mapping-target" or "fixture" or "assertion" => true, _ => false };
     static bool Reader(string role) => role switch { "mapping-source" or "key" or "condition" or "membership-root" or "response" => true, _ => false };
     static bool Fixture(string role) => role switch { "fixture" or "assertion" => true, _ => false };
+    static string? ChoiceMember(string role) => role switch
+    {
+        "choice-input" => "property",
+        "choice-display" => "show",
+        _ => null
+    };
 
     void MoveInitialProperties()
     {
@@ -149,6 +155,11 @@ sealed class WorkspacePropertyEdits(
         if (Writer(link.Reference.Role))
         {
             Set(new(occurrence.Handle, "property", request.NewName!));
+            return;
+        }
+        if (ChoiceMember(link.Reference.Role) is { } choiceMember)
+        {
+            Set(new(occurrence.Handle, choiceMember, request.NewName!));
             return;
         }
         if (Reader(link.Reference.Role))

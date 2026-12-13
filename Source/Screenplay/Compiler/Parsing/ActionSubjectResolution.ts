@@ -33,9 +33,10 @@ export function resolveActionSubjectApplication(application: ApplicationSyntax, 
     const toolbar = (item: ToolbarItemSyntax, visible: ActionSubjectContext): ToolbarItemSyntax => {
         if (item.syntaxKind !== 'Action') return item;
         const context = itemContext(item.subject, visible);
-        const subject = resolver.subject(item.subject, item.target, item.parameters.map(parameter => parameter.name), context);
+        const chosen = item.choices?.map(choice => choice.property) ?? [];
+        const subject = resolver.subject(item.subject, item.target, [...item.parameters.map(parameter => parameter.name), ...chosen], context);
         const authored = item.parameters.map(parameter => ({ kind: 'InteractionArgumentSyntax' as const, name: parameter.name, binding: parameter.binding.path, location: parameter.location }));
-        const additions = subject === 'Item' && hasSubject(context, false) ? resolver.inputs(item.target, authored, context).slice(authored.length) : [];
+        const additions = subject === 'Item' && hasSubject(context, false) ? resolver.inputs(item.target, authored, context, chosen).slice(authored.length) : [];
         const parameters = [...item.parameters, ...additions.map(input => ({ kind: 'ScreenNavigationParameterSyntax' as const, name: input.name, binding: { kind: 'UiBindingSyntax' as const, bindingKind: 'DataContext' as const, path: input.binding, query: null, componentId: null, componentPropertyPath: null, mode: null, nullBehavior: null, expectedValueType: null, literal: null, rawText: null, location: input.location }, location: input.location }))];
         const effective = subject == null && additions.length === 0 ? item : { ...item, subject, parameters };
         observe?.({ authored: item, effective, command: item.target, context });

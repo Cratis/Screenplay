@@ -422,6 +422,11 @@ public record ScreenToolbarSyntax(string Name, IEnumerable<ToolbarItemSyntax> It
 public record ToolbarButtonSyntax(string Id, string Title, SourceLocation Location) : OutletItemSyntax(Id, Title, Location)
 {
     /// <summary>
+    /// Gets the choices for command inputs, in authored order.
+    /// </summary>
+    public IEnumerable<PropertyChoiceSyntax> Choices { get; init; } = [];
+
+    /// <summary>
     /// Gets the dotted slice reference - <c>Module.Feature.Slice</c>, or any unambiguous suffix of it - or <c>null</c> when none is chosen yet.
     /// </summary>
     public string? Slice { get; init; }
@@ -482,6 +487,11 @@ public record ToolbarButtonSyntax(string Id, string Title, SourceLocation Locati
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
 public record ToolbarItemSyntax(string Name, ToolbarItemKind Kind, string Target, SourceLocation Location) : SyntaxNode(Location)
 {
+    /// <summary>
+    /// Gets the choices for command inputs, in authored order.
+    /// </summary>
+    public IEnumerable<PropertyChoiceSyntax> Choices { get; init; } = [];
+
     /// <summary>
     /// Gets the explicitly authored command subject.
     /// </summary>

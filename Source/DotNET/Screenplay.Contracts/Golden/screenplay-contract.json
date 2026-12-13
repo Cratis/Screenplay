@@ -117104,6 +117104,28 @@
       "title": "A policy requires, or a role carries, a role that is not declared while the application declares roles, and the role is not owned by another system (prefix:name).",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1228",
+      "name": "UnknownChosenInput",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A host choice names an unknown or generated command input.",
+      "reserved": false,
+      "retired": false
+    },
+    {
+      "code": "PLAY1229",
+      "name": "ConflictingInputChoice",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "An action item both chooses and explicitly binds a command input.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [

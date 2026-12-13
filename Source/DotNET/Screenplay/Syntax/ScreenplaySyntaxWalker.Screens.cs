@@ -345,6 +345,7 @@ public abstract partial class ScreenplaySyntaxWalker
                 VisitUiBinding(parameter.Binding);
             }
             foreach (var presentation in item.Presentation) VisitNode(presentation);
+            foreach (var choice in item.Choices) VisitNode(choice);
             if (item.EnabledWhen is not null) VisitCondition(item.EnabledWhen);
         }
 
@@ -362,6 +363,7 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         VisitNode(syntax);
         VisitOutletPosition(syntax);
+        foreach (var choice in syntax.Choices) VisitNode(choice);
         if (syntax.Authorize is not null)
         {
             VisitAuthorize(syntax.Authorize);

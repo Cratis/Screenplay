@@ -27,6 +27,10 @@ canonical model bytes are unchanged. Resolution, language, body location and has
 remain sidecar metadata; reference execution still reports `ImplementationBody`.
 See [commands](commands.md#implementation-intent-handlers-only).
 
+## Toolbar property choices
+
+`ToolbarButtonSyntax` and `ToolbarItemSyntax` gain an additive, init-only `Choices` member (optional `choices` in TypeScript). Each ordered `PropertyChoiceSyntax` carries the command `property`, `query` and `show` field. Both compilers omit empty `choices` in raw and effective syntax JSON, preserving the syntax bytes of sources without a choice. Form-field choice nodes and executable model bytes are unchanged.
+
 ## Action subject additions
 
 Decision 0110 adds nullable init-only `Subject` properties to `ScreenActionSyntax`,

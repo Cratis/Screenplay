@@ -46,6 +46,7 @@ internal sealed partial class WorkspacePropertyLinks
             IndexTypedReader(entry);
             IndexBinding(entry);
             IndexPicker(entry);
+            IndexInvokedChoice(entry);
             IndexOpaque(entry);
         }
     }
@@ -99,6 +100,31 @@ internal sealed partial class WorkspacePropertyLinks
         if (entry.Node is not FormFieldChoicesSyntax choices || string.IsNullOrEmpty(choices.Show)) return;
         var view = QueryView(choices.Query, entry);
         Add(entry, "screen-binding", new(choices.Show, Members(view, choices.Show), Incomplete: view.Length != 1 || choices.Show.Contains('.')));
+    }
+
+    void IndexInvokedChoice(WorkspaceSyntaxEntry entry)
+    {
+        if (entry.Node is not PropertyChoiceSyntax choice) return;
+        var view = QueryView(choice.Query, entry);
+        Add(entry, "choice-display", new(choice.Show, Members(view, choice.Show), Incomplete: view.Length != 1 || choice.Show.Contains('.')));
+
+        var commands = Parents(entry).FirstOrDefault()?.Node switch
+        {
+            ToolbarItemSyntax { Kind: ToolbarItemKind.Action } item => Resolve(item.Target, ["Command"], entry),
+            ToolbarButtonSyntax { Slice: { } target } => ButtonCommands(target),
+            _ => []
+        };
+        Add(entry, "choice-input", new(choice.Property, Members(commands, choice.Property), Incomplete: commands.Length != 1));
+    }
+
+    AuthoredDeclaration[] ButtonCommands(string target)
+    {
+        var suffix = target.Split('.');
+        var slices = _index.Declarations.Where(declaration => declaration.Syntax is SliceSyntax &&
+            declaration.Scope.Append(declaration.Name).TakeLast(suffix.Length).SequenceEqual(suffix, StringComparer.Ordinal)).ToArray();
+        return slices is [{ Syntax: SliceSyntax { Type: SliceType.StateChange } } slice]
+            ? [.. _index.Declarations.Where(declaration => declaration.Syntax is CommandSyntax && declaration.Scope.SequenceEqual(slice.Scope.Append(slice.Name)))]
+            : [];
     }
 
     AuthoredDeclaration[] BindingSources(WorkspaceSyntaxEntry entry, FormSyntax? form, string? from) =>

@@ -75,6 +75,8 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [new RegExp(`^(\\s*)(example)(\\s+)([A-Z][${bmpWordCharacters}]*)(\\s*)(:)(\\s*)([A-Z][${bmpWordCharacters}.]*)(?=\\s*(?://.*)?$)`),
                 ['white', 'keyword', 'white', 'type.identifier', 'white', 'operator', 'white', 'type.identifier']],
             ...clockRules,
+            [/^(\s*)(choose)(\s+)([a-z_]\w*)(\s+)(from)(\s+)(query)(\s+)([\w.]+)(\s+)(show)(\s+)([a-z_]\w*)\b/,
+                ['white', 'keyword', 'white', 'identifier', 'white', 'keyword', 'white', 'keyword', 'white', 'type.identifier', 'white', 'keyword', 'white', 'identifier']],
             [/^(\s*)(search)(?=\s+sets\s+)/, ['white', 'keyword']],
             [/^(\s*)(tone)(?=\s+[a-z_]\w*\s*(?:\/\/.*)?$)/, ['white', 'keyword']],
             [/^(\s*(?:otherwise\s+)?)(success|warning|danger)(?=\s+")/, ['keyword', 'keyword']],

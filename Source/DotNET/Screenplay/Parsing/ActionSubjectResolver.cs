@@ -74,7 +74,8 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
         if (item.Kind != ToolbarItemKind.Action) return item;
         var subjects = visible.ItemSubjects(item.Subject);
         var context = new ActionSubjectContext(subjects, scope, item.Location);
-        var subject = Subject(item.Subject, item.Target, item.Parameters.Select(parameter => parameter.Name), context);
+        var chosen = item.Choices.Select(choice => choice.Property).ToArray();
+        var subject = Subject(item.Subject, item.Target, item.Parameters.Select(parameter => parameter.Name).Concat(chosen), context);
         if (subject != ScreenActionSubjectKind.Item || !HasSubject(subjects, item.Location, false))
         {
             var effective = item with { Subject = subject };
@@ -82,7 +83,7 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
             return effective;
         }
         var authored = item.Parameters.ToArray();
-        var inputs = Inputs(item.Target, authored.Select(parameter => new InteractionArgumentSyntax(parameter.Name, string.Empty, parameter.Location)), context);
+        var inputs = Inputs(item.Target, authored.Select(parameter => new InteractionArgumentSyntax(parameter.Name, string.Empty, parameter.Location)), context, chosen);
         var inferred = inputs.Skip(authored.Length).Select(input => new ScreenNavigationParameterSyntax(input.Name, new(UiBindingKind.DataContext, input.Binding, input.Location), input.Location));
         var resolved = item with { Subject = subject, Parameters = [.. authored.Concat(inferred)] };
         Remember(item, resolved, subjects, scope);

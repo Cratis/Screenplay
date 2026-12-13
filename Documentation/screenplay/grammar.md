@@ -2125,7 +2125,7 @@ ToolbarItem    = "item", Ident, "action", QualifiedName, [ ActionSubject ], [ "l
                  [ INDENT, { "parameter", Ident, "from", (* UI binding *) NL
                            | "label", LocalizableString, NL
                            | "icon", ( Ident | String ), NL
-                           | ToolbarConfirm }, DEDENT ]
+                           | PropertyChoice | ToolbarConfirm }, DEDENT ]
                | "item", Ident, "dialog", QualifiedName, NL,
                  [ INDENT, { "label", LocalizableString, NL
                            | "icon", ( Ident | String ), NL
@@ -2136,7 +2136,11 @@ ToolbarButton  = "button", ( Ident | String ), "title", LocalizableString,
                  [ "slice", QualifiedName ],
                  [ "emphasis", ( "primary" | "secondary" | "quiet" ) ],
                  [ "icon", ( Ident | String ) ], [ "runs", ( "close" | "submit" | "refresh" ) ], NL,
-                 [ INDENT, { AuthorizeDecl | ToolbarConfirm | OutletPosition }, DEDENT ] ;
+                 [ INDENT, { AuthorizeDecl | ToolbarConfirm | OutletPosition | PropertyChoice }, DEDENT ] ;
+
+(* Only a button that opens a slice's command screen or an action item can choose a command input.
+   Only one choice per non-generated input. *)
+PropertyChoice = "choose", Ident, "from", "query", QualifiedName, "show", Ident, NL ;
 
 ToolbarConfirm = "confirm", LocalizableString, NL ;   (* asked before the command runs or the dialog opens *)
 

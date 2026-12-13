@@ -39,7 +39,7 @@ internal sealed partial class UiScreenReader
         if (guarded.Navigate is { } navigate) _navigation.Add(UiScreenText.Navigation(navigate, "action"));
     }
 
-    UiAction Command(string name, string label, ScreenActionSubjectKind? subject, IEnumerable<InteractionArgumentSyntax> arguments, string? when)
+    UiAction Command(string name, string label, ScreenActionSubjectKind? subject, IEnumerable<InteractionArgumentSyntax> arguments, string? when, IReadOnlyList<UiPropertyChoice>? choices = null)
     {
         var bindings = arguments.ToDictionary(argument => argument.Name, argument => argument.Binding, StringComparer.Ordinal);
         var found = declaredAt is null ? index.Command(slice, name) : index.Command(declaredAt, name, true);
@@ -51,6 +51,7 @@ internal sealed partial class UiScreenReader
         var action = new UiAction(name, label, UiScreenText.Subject(subject), [.. inputs])
         {
             When = when,
+            Choices = choices,
             CommandId = operation?.Id.ToString(),
             Route = operation?.Route
         };
@@ -88,8 +89,14 @@ internal sealed partial class UiScreenReader
         _scene.Toolbar(toolbar, Button);
         foreach (var item in toolbar.Items)
         {
-            if (item.Kind == ToolbarItemKind.Action) Command(item.Target, item.Label ?? item.Target, item.Subject, [], null);
-            else _navigation.Add(new(item.Target, "toolbar") { Opens = item.Kind == ToolbarItemKind.Dialog ? "dialog" : null });
+            if (item.Kind == ToolbarItemKind.Action)
+            {
+                Command(item.Target, item.Label ?? item.Target, item.Subject, [], null, UiPropertyChoice.Read(item.Choices));
+            }
+            else
+            {
+                _navigation.Add(new(item.Target, "toolbar") { Opens = item.Kind == ToolbarItemKind.Dialog ? "dialog" : null });
+            }
         }
     }
 
