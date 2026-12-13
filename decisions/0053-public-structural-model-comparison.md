@@ -102,3 +102,10 @@ transport compatibility rather than quietly changing consumer meaning.
 
 Policy and Constraint declarations are name-identified, so they never raise
 `AddressKeysOnly`, and a rename of either is a removal plus an addition (#1410).
+
+Workflows are name-identified for comparison until their identities are
+materialised in the catalog ([0196](0196-workflow-node-identity-esm-v76.md)).
+A workflow rename is a removal plus an addition, and a workflow alone does not
+produce an `AddressKeysOnly` gap. Workflow nodes are not separate authoring
+entries. Remove the temporary workflow exception when comparison can use
+catalog-backed workflow identities.
