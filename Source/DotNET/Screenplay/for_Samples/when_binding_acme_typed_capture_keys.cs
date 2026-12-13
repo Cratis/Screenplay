@@ -24,9 +24,8 @@ public class when_binding_acme_typed_capture_keys : Specification
         _model = result.Value!.Model;
     }
 
-    // The automation specifications state what they invoke with `then invokes` (v34); the order lifecycle state machine and the
-    // fulfilment workflow select v36, which builds on it.
-    [Fact] void should_select_v36() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V36);
+    // The fulfilment workflow selects v76 for workflow and node identities.
+    [Fact] void should_select_v76() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V76);
 
     [Theory]
     [InlineData("OrderReceived")]

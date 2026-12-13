@@ -251,6 +251,9 @@ public sealed record SemanticWorkflow(
     ImmutableArray<SemanticWorkflowNode> Nodes,
     ImmutableArray<SemanticWorkflowEdge> Edges)
 {
+    /// <summary>Gets the semantic identity of the workflow.</summary>
+    public SemanticId Id { get; init; }
+
     /// <summary>Gets the specifications that pin a run.</summary>
     public ImmutableArray<SemanticLifecycleSpecification> Specifications { get; init; } = [];
 }
@@ -262,6 +265,9 @@ public sealed record SemanticWorkflow(
 /// <param name="Kind">The kind of node.</param>
 public sealed record SemanticWorkflowNode(string Name, SemanticWorkflowNodeKind Kind)
 {
+    /// <summary>Gets the semantic identity of the node within its workflow.</summary>
+    public SemanticId Id { get; init; }
+
     /// <summary>Gets what starts the run of a trigger node.</summary>
     public SemanticWorkflowTriggerKind? TriggerKind { get; init; }
 

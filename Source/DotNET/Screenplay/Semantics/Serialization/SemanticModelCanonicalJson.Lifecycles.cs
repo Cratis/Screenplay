@@ -22,7 +22,7 @@ public static partial class SemanticModelCanonicalJson
         }
 
         if (hasMachines) WriteArray(writer, "stateMachines", application.StateMachines.OrderBy(_ => _.Name, StringComparer.Ordinal), WriteStateMachine);
-        if (hasWorkflows) WriteArray(writer, "workflows", application.Workflows.OrderBy(_ => _.Name, StringComparer.Ordinal), WriteWorkflow);
+        if (hasWorkflows) WriteArray(writer, "workflows", application.Workflows.OrderBy(_ => _.Name, StringComparer.Ordinal), (output, workflow) => WriteWorkflow(output, workflow, version.IsAtLeast(SemanticVersion.V76)));
     }
 
     static void WriteStateMachine(Utf8JsonWriter writer, SemanticStateMachine machine)
@@ -88,12 +88,13 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteWorkflow(Utf8JsonWriter writer, SemanticWorkflow workflow)
+    static void WriteWorkflow(Utf8JsonWriter writer, SemanticWorkflow workflow, bool writeIds)
     {
         writer.WriteStartObject();
+        WriteWorkflowIdentity(writer, workflow.Id, writeIds);
         CanonicalJson.WriteString(writer, "name", workflow.Name);
         writer.WriteString("subject", workflow.Subject.ToString());
-        WriteArray(writer, "nodes", workflow.Nodes, WriteWorkflowNode);
+        WriteArray(writer, "nodes", workflow.Nodes, (output, node) => WriteWorkflowNode(output, node, writeIds));
         WriteArray(writer, "edges", workflow.Edges, (output, edge) =>
         {
             output.WriteStartObject();
@@ -104,6 +105,13 @@ public static partial class SemanticModelCanonicalJson
         });
         WriteLifecycleSpecifications(writer, workflow.Specifications);
         writer.WriteEndObject();
+    }
+
+    static void WriteWorkflowIdentity(Utf8JsonWriter writer, SemanticId id, bool writeId)
+    {
+        if (!writeId) return;
+        if (!id.IsSet) throw new InvalidSemanticContract("ESM v76 workflows and workflow nodes require a semantic identity.");
+        writer.WriteString("id", id.ToString());
     }
 
     static void WriteLifecycleSpecifications(Utf8JsonWriter writer, ImmutableArray<SemanticLifecycleSpecification> specifications)
@@ -154,9 +162,10 @@ public static partial class SemanticModelCanonicalJson
         });
     }
 
-    static void WriteWorkflowNode(Utf8JsonWriter writer, SemanticWorkflowNode node)
+    static void WriteWorkflowNode(Utf8JsonWriter writer, SemanticWorkflowNode node, bool writeId)
     {
         writer.WriteStartObject();
+        WriteWorkflowIdentity(writer, node.Id, writeId);
         CanonicalJson.WriteString(writer, "name", node.Name);
         writer.WriteString("kind", WorkflowNodeKind(node.Kind));
         if (node.TriggerKind is { } trigger) writer.WriteString("trigger", WorkflowTriggerKind(trigger));

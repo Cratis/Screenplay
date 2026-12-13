@@ -129,12 +129,21 @@ public sealed partial class SemanticModelBinder
             var results = WorkflowNodeResults(workflow);
             foreach (var node in workflow.Nodes)
             {
-                if (BindWorkflowNode(node, subject, commands, workflow, results) is { } bound) nodes.Add(bound);
+                if (BindWorkflowNode(node, subject, commands, workflow, results) is { } bound)
+                {
+                    var id = Resolve(SemanticAddress.ForWorkflowNode(_applicationIdentity, workflow.Name, node.Name), node.Location);
+                    nodes.Add(bound with { Id = id });
+                }
+
                 edges.AddRange(node.Edges.Where(edge => edge.Target.Length > 0).Select(edge => new SemanticWorkflowEdge(node.Name, edge.Outlet, edge.Target)));
             }
 
             var specifications = workflow.Specifications.Select(specification => BindLifecycleSpecification(specification, subject, commands, full, null, workflow)).OfType<SemanticLifecycleSpecification>().ToImmutableArray();
-            return _diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before ? null : new(workflow.Name, subject.Model.Id, [.. nodes], [.. edges]) { Specifications = specifications };
+            return _diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before ? null : new(workflow.Name, subject.Model.Id, [.. nodes], [.. edges])
+            {
+                Id = Resolve(SemanticAddress.ForWorkflow(_applicationIdentity, workflow.Name), workflow.Location),
+                Specifications = specifications
+            };
         }
 
         SemanticWorkflowNode? BindWorkflowNode(

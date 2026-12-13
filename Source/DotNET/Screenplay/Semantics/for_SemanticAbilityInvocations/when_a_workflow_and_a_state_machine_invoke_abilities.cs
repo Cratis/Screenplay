@@ -116,7 +116,7 @@ public class when_a_workflow_and_a_state_machine_invoke_abilities : Specificatio
         _results = SemanticLifecycleRunner.RunAll(_model);
     }
 
-    [Fact] void should_select_v51() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V51);
+    [Fact] void should_select_v76() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V76);
     [Fact] void should_bind_the_ability_action() => _workflow.Nodes.Single(node => node.Name == "Book").Ability.ShouldEqual("BookPickup");
     [Fact] void should_map_the_action_inputs() => _workflow.Nodes.Single(node => node.Name == "Book").Inputs.Select(input => input.Input).ShouldEqual(["parcelId", "address"]);
     [Fact] void should_read_a_node_result() => ((SemanticInvocationValueExpression)_workflow.Nodes.Single(node => node.Name == "Tell").Inputs[1].Source).Member.ShouldEqual("Book.trackingNumber");

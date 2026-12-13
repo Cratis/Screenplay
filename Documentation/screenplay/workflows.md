@@ -153,3 +153,11 @@ See [State machines](statemachines.md) for the lifecycle that can start a workfl
 | `then sends <Command>` | `then invokes <Command>` |
 
 An action that invoked a command and treated a rejection as `failed` can now route `refused` separately.
+
+## Semantic identities
+
+ESM v76 assigns a workflow an ID based on its application and name. Each node,
+including an approval, has an ID based on the workflow and node names. The
+compiler maps those IDs to the declarations in the source. Renaming a workflow
+or node changes its ID; these IDs are not yet persisted in the identity catalog.
+See [decision 0196](https://github.com/Cratis/Screenplay/blob/main/decisions/0196-workflow-node-identity-esm-v76.md).

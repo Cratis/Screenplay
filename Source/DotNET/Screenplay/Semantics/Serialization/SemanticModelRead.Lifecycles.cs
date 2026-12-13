@@ -39,6 +39,7 @@ internal static partial class SemanticModelRead
     {
         Object(ref reader, "workflow");
         var seen = NewSeen();
+        SemanticId id = default;
         string? name = null;
         SemanticId subject = default;
         ImmutableArray<SemanticWorkflowNode> nodes = default;
@@ -48,6 +49,7 @@ internal static partial class SemanticModelRead
         {
             switch (property)
             {
+                case "id" when schemaVersion >= SemanticVersion.V76.Major: id = SemanticId.Parse(String(ref reader, property)); break;
                 case "name": name = String(ref reader, property); break;
                 case "subject": subject = SemanticId.Parse(String(ref reader, property)); break;
                 case "nodes": nodes = Array(ref reader, (ref Utf8JsonReader item) => WorkflowNode(ref item, schemaVersion), property); break;
@@ -58,7 +60,22 @@ internal static partial class SemanticModelRead
         }
 
         Required(name is not null && subject.IsSet && !nodes.IsDefault && !edges.IsDefault, "workflow");
-        return new(name!, subject, nodes, edges) { Specifications = specifications };
+        return new(name!, subject, nodes, edges) { Id = id, Specifications = specifications };
+    }
+
+    static ImmutableArray<SemanticWorkflow> WithWorkflowIdentities(string applicationName, ImmutableArray<SemanticWorkflow> workflows)
+    {
+        if (workflows.IsDefaultOrEmpty) return workflows;
+
+        // Historical ESM holds the application name but not its catalog application identity.
+        var application = ApplicationIdentity.Create(applicationName);
+        return [.. workflows.Select(workflow => workflow with
+        {
+            Id = workflow.Id.IsSet ? workflow.Id : SemanticId.Create(SemanticAddress.ForWorkflow(application, workflow.Name)),
+            Nodes = [.. workflow.Nodes.Select(node => node.Id.IsSet
+                ? node
+                : node with { Id = SemanticId.Create(SemanticAddress.ForWorkflowNode(application, workflow.Name, node.Name)) })]
+        })];
     }
 
     static SemanticState State(ref Utf8JsonReader reader, uint schemaVersion)
@@ -182,6 +199,7 @@ internal static partial class SemanticModelRead
     {
         Object(ref reader, "workflow node");
         var seen = NewSeen();
+        SemanticId id = default;
         string? name = null;
         SemanticWorkflowNodeKind? kind = null;
         SemanticWorkflowTriggerKind? trigger = null;
@@ -216,6 +234,7 @@ internal static partial class SemanticModelRead
         {
             switch (property)
             {
+                case "id" when schemaVersion >= SemanticVersion.V76.Major: id = SemanticId.Parse(String(ref reader, property)); break;
                 case "name": name = String(ref reader, property); break;
                 case "kind": kind = ParseWorkflowNodeKind(String(ref reader, property)); break;
                 case "trigger": trigger = ParseWorkflowTriggerKind(String(ref reader, property)); break;
@@ -253,6 +272,7 @@ internal static partial class SemanticModelRead
         Required(name is not null && kind is not null, "workflow node");
         return new(name!, kind!.Value)
         {
+            Id = id,
             TriggerKind = trigger,
             Event = @event,
             StateMachine = stateMachine,
