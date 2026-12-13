@@ -30,7 +30,10 @@ static class CompositionDefaults
 
     static readonly Dictionary<Type, Dictionary<string, Default>> _omittable = new()
     {
-        [typeof(ApplicationSyntax)] = new(StringComparer.Ordinal) { ["exposures"] = Default.Empty, ["instanceContributions"] = Default.Empty, ["stickyNotes"] = Default.Empty, ["users"] = Default.Empty, ["storylines"] = Default.Empty, ["shapes"] = Default.Empty, ["screens"] = Default.Empty, ["sinks"] = Default.Empty, ["secrets"] = Default.Empty, ["stateMachines"] = Default.Empty, ["workflows"] = Default.Empty, ["designSystems"] = Default.Empty },
+        [typeof(ApplicationSyntax)] = new(StringComparer.Ordinal) { ["exposures"] = Default.Empty, ["instanceContributions"] = Default.Empty, ["stickyNotes"] = Default.Empty, ["users"] = Default.Empty, ["storylines"] = Default.Empty, ["shapes"] = Default.Empty, ["screens"] = Default.Empty, ["sinks"] = Default.Empty, ["secrets"] = Default.Empty, ["stateMachines"] = Default.Empty, ["workflows"] = Default.Empty, ["designSystems"] = Default.Empty, ["roles"] = Default.Empty },
+
+        // An application without roles, a role without a description and a role anyone may assign write no member, so every syntax that predates role declarations keeps its bytes.
+        [typeof(RoleSyntax)] = new(StringComparer.Ordinal) { ["description"] = Default.Null, ["operatorOnly"] = Default.False },
         [typeof(ThemeSyntax)] = new(StringComparer.Ordinal) { ["implements"] = Default.Null, ["palette"] = Default.Empty, ["values"] = Default.Empty, ["modeValues"] = Default.Empty },
         [typeof(SystemSyntax)] = new(StringComparer.Ordinal) { ["extension"] = Default.Null, ["settings"] = Default.Empty, ["activation"] = Default.Null },
         [typeof(ReadModelSyntax)] = new(StringComparer.Ordinal) { ["sink"] = Default.Null, ["stream"] = Default.Null, ["streamCandidates"] = Default.Empty },
@@ -107,8 +110,9 @@ static class CompositionDefaults
     /// <param name="property">The member's property.</param>
     /// <returns><see langword="true"/> when an absent member reads as its default.</returns>
     internal static bool IsOptional(PropertyInfo property) =>
-        _optionalBooleans.Contains(property.Name) &&
-        (property.DeclaringType == typeof(LayoutSyntax) || property.DeclaringType == typeof(ScreenTemplateSyntax) || property.DeclaringType == typeof(DialogTemplateSyntax) || property.DeclaringType == typeof(Captures.CaptureSyntax) || property.DeclaringType == typeof(SlotSyntax) || property.DeclaringType == typeof(OutletItemSyntax));
+        (property.DeclaringType == typeof(RoleSyntax) && property.Name == nameof(RoleSyntax.OperatorOnly)) ||
+        (_optionalBooleans.Contains(property.Name) &&
+        (property.DeclaringType == typeof(LayoutSyntax) || property.DeclaringType == typeof(ScreenTemplateSyntax) || property.DeclaringType == typeof(DialogTemplateSyntax) || property.DeclaringType == typeof(Captures.CaptureSyntax) || property.DeclaringType == typeof(SlotSyntax) || property.DeclaringType == typeof(OutletItemSyntax)));
 
     static bool IsEmpty(object? value) => value is null || (value is IEnumerable items && !items.Cast<object>().Any());
 }

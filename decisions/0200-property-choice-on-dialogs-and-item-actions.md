@@ -1,5 +1,5 @@
 ---
-id: 0199
+id: 0200
 title: A toolbar button's dialog and an action item choose a command input from a query
 status: accepted
 stage: none
@@ -89,7 +89,7 @@ On Cratis/Stage#882 (2026-10-29), woksin directed explicit property bindings wit
    4. One nominal key.
    5. A command form field, including that field's own `choose`.
 
-   An item that both binds and chooses the same input is an error (PLAY1225). A chosen input is not filled from the selected row. Where the host has no line, a form's choice still applies. The compiler never infers a host choice: the form-field inference described under [Pickers](../Documentation/screenplay/forms.md#pickers) is not extended to buttons or items. The shipped form behaviour is unchanged.
+   An item that both binds and chooses the same input is an error (PLAY1229). A chosen input is not filled from the selected row. Where the host has no line, a form's choice still applies. The compiler never infers a host choice: the form-field inference described under [Pickers](../Documentation/screenplay/forms.md#pickers) is not extended to buttons or items. The shipped form behaviour is unchanged.
 3. **Syntax tree.** A new node and syntax kind: `PropertyChoiceSyntax(string Property, string Query, string Show, SourceLocation Location) : SyntaxNode`.
    - `ToolbarButtonSyntax.Choices` and `ToolbarItemSyntax.Choices` are init-only `IEnumerable<PropertyChoiceSyntax>`. They default to empty and keep authored order.
    - `FormFieldChoicesSyntax` is unchanged and not reused. Its parent field already names the input, so adding `Property` would give form choices a member they must leave empty, and would change their syntaxJSON shape.
@@ -103,10 +103,10 @@ On Cratis/Stage#882 (2026-10-29), woksin directed explicit property bindings wit
    - PLAY0913 (`InvalidFormFieldChoices`): the query returns one result; the rows have no field `<field>`; the rows have no key, or more than one, of the input's concept; or a query parameter is required. The documentation title becomes "Invalid choice"; the constant keeps its name. The key and parameter checks apply to host choices only, so form fields compile as before.
 
    New codes:
-   - **PLAY1224** `UnknownChosenInput`, an error: `choose <input>` names nothing the command takes, or names a generated input. The message lists the inputs that can be chosen. There is no repair.
-   - **PLAY1225** `ConflictingInputChoice`, an error: an item both binds the input with `parameter` and chooses it. It has two repairs: remove the `choose` line, or remove the `parameter` line.
+   - **PLAY1228** `UnknownChosenInput`, an error: `choose <input>` names nothing the command takes, or names a generated input. The message lists the inputs that can be chosen. There is no repair.
+   - **PLAY1229** `ConflictingInputChoice`, an error: an item both binds the input with `parameter` and chooses it. It has two repairs: remove the `choose` line, or remove the `parameter` line.
 
-   Both compilers report PLAY0760, PLAY0103, PLAY1224 and PLAY1225; the TypeScript compiler already resolves command inputs for action subjects. For a host choice, PLAY0196 and PLAY0913 are C#-only, as they are for form choices (`DiagnosticCodes.ts:622-623`), and the diagnostics page says so.
+   Both compilers report PLAY0760, PLAY0103, PLAY1228 and PLAY1229; the TypeScript compiler already resolves command inputs for action subjects. For a host choice, PLAY0196 and PLAY0913 are C#-only, as they are for form choices (`DiagnosticCodes.ts:622-623`), and the diagnostics page says so.
 5. **No ESM change.** Toolbar buttons and items are authoring syntax that the binder does not read:
    - Outlets are deferred (`SemanticModelBinder.Structure.cs:52-54`).
    - `Semantics/` never references `ToolbarButtonSyntax` or `ToolbarItemSyntax`.
@@ -133,7 +133,7 @@ In scope after acceptance, in one pull request under `.cratis/ai/rules/project/l
 
 - The line on buttons and action items, and the node.
 - Both compilers, the printer and syntaxJSON.
-- PLAY1224 and PLAY1225 with their repairs, and the reused codes' messages.
+- PLAY1228 and PLAY1229 with their repairs, and the reused codes' messages.
 - References and rename (`Indexing/ReferenceKinds.cs`, `Workspaces/WorkspaceRefactoring*.cs`), and the other readers of buttons and items (`Ui/UiScreenReader.Actions.cs`, `Completeness/InputSurfaceCompleteness.cs`).
 - Completions, Monaco and the VS Code grammar.
 - MCP language guidance and schemas.

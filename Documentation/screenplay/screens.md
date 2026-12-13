@@ -263,7 +263,7 @@ toolbar invoiceActions
 
 Use one line per non-generated command input. The query must return a list, and all its parameters must be optional or supplied by the query's context. The picker shows the named row field but stores the row's one key of the input's declared concept. An input of type `X[]` lets the user pick multiple keys. A `runs` button, a navigation item and a dialog item cannot use `choose`.
 
-An action item cannot both `parameter`-bind and choose the same input (`PLAY1225`). A choice also takes precedence over the [selected row and any command form](action-subjects.md#inference-and-inputs). It does not change where the command opens or enter the executable model.
+An action item cannot both `parameter`-bind and choose the same input (`PLAY1229`). A choice also takes precedence over the [selected row and any command form](action-subjects.md#inference-and-inputs). It does not change where the command opens or enter the executable model.
 
 ## Feature and module toolbars
 

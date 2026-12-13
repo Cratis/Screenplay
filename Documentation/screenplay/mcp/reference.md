@@ -356,6 +356,11 @@ fragments are for authoring discovery, not standalone validators. The .NET
 [`SyntaxSchema.For(kind)` API](../ast-authoring.md#typed-syntax-json) still returns
 all definitions for validation.
 
+For an application-root [`context` block](../context.md#application-declared-context-members),
+inspect `ApplicationSyntax.context`, `ApplicationContextSyntax`, and `ContextMemberSyntax`.
+These nodes declare named time-zone inputs, not values; a specification supplies the zone
+for `calendar from $context.<member>` with `given time zone`.
+
 A typed AST can describe source the executable semantic model (ESM) does not
 admit. Use `read-workspace` with `view: "executable-diagnostics"` to inspect
 binding refusals such as `PLAY0268`; see the [versioned ESM schemas](../executable-model-schema.md)

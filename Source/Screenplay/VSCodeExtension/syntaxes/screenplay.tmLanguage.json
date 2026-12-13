@@ -773,6 +773,21 @@
                     "captures": { "1": { "name": "keyword.control.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
                 },
                 {
+                    "comment": "A role the application declares: role <Name>. A name may hold colons, dots and hyphens.",
+                    "match": "^(role)\\s+([A-Za-z_][A-Za-z0-9_.:-]*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.control.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                {
+                    "comment": "A role it carries, declared or owned by another system (prefix:name).",
+                    "match": "^\\s+(carries)\\s+([A-Za-z_][A-Za-z0-9_.:-]*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                {
+                    "comment": "Only the operator may assign the role.",
+                    "match": "^\\s+(operator)\\s+(only)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "keyword.other.screenplay" } }
+                },
+                {
                     "comment": "The availability preset of a rehearsal: the audiences it grants and the parts it suspends.",
                     "match": "^\\s+(grants)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
                     "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }

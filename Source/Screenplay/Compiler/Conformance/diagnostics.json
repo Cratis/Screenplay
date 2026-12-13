@@ -6634,6 +6634,12 @@
       ]
     },
         { "name": "Host-language operator in a capture append mapping", "source": ["module M","  feature F","    slice Translate Import","      capture C","        append Added","          total = Price && Qty"], "diagnostics": ["PLAY1220@6"], "messages": ["Host-language '&&' is not Screenplay - use 'and'"] },
-        { "name": "Host-language call in a capture append mapping", "source": ["module M","  feature F","    slice Translate Import","      capture C","        append Added","          total = Math.Round(Price)"], "diagnostics": ["PLAY1220@6"], "messages": ["Host-language call 'Math.Round(' is not Screenplay - move it into an inline code block or a 'rule'"] }
+        { "name": "Host-language call in a capture append mapping", "source": ["module M","  feature F","    slice Translate Import","      capture C","        append Added","          total = Math.Round(Price)"], "diagnostics": ["PLAY1220@6"], "messages": ["Host-language call 'Math.Round(' is not Screenplay - move it into an inline code block or a 'rule'"] },
+        { "name": "A role header without a name", "source": ["role"], "diagnostics": ["PLAY1224@1"] },
+        { "name": "An unexpected line and a repeated operator only in a role", "source": ["role Maintainer", "  grants Everything", "  carries", "  operator only", "  operator only"], "diagnostics": ["PLAY1224@2", "PLAY1224@3", "PLAY1224@5"] },
+        { "name": "A role declared twice", "validate": true, "source": ["role Maintainer", "role maintainer", "role Maintainer"], "diagnostics": ["PLAY1225@3"] },
+        { "name": "Roles that carry themselves", "validate": true, "source": ["role Owner", "  carries Owner", "role Maintainer", "  carries Member", "role Member", "  carries Maintainer"], "diagnostics": ["PLAY1226@1", "PLAY1226@3", "PLAY1226@5"], "messages": ["Role 'Owner' carries itself (Owner -> Owner) - a role cannot carry itself, directly or through the roles it carries", "Role 'Maintainer' carries itself (Maintainer -> Member -> Maintainer) - a role cannot carry itself, directly or through the roles it carries", "Role 'Member' carries itself (Member -> Maintainer -> Member) - a role cannot carry itself, directly or through the roles it carries"] },
+        { "name": "Undeclared roles a role carries and a policy requires", "validate": true, "source": ["role Maintainer", "  carries Steward", "  carries cratis-identity:access-administrator", "policy Maintainers", "  require role \"Maintainer\" or not role \"Auditor\""], "diagnostics": ["PLAY1227@2", "PLAY1227@5"] },
+        { "name": "Roles a policy requires are not checked while no role is declared", "validate": true, "source": ["policy Maintainers", "  require role \"Maintainer\""], "diagnostics": [] }
     ]
 }

@@ -242,6 +242,7 @@ public sealed partial class ScreenplayPrinter :
             writer.Blank();
             WriteProvides(writer, application.Provides);
         }
+        WriteSection(writer, application.Roles, WriteRole);
         WriteSection(writer, application.Policies, WritePolicy);
         WriteSection(writer, application.Audiences, WriteAudience);
         WriteSection(writer, application.Availabilities, WriteAvailability);

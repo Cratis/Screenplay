@@ -14,14 +14,14 @@ const fixture = readFileSync(new URL('../../Conformance/property-choices.play', 
 describe('when resolving a conflicting input choice', () => {
     it.each(['\n', '\r\n'])('should remove exactly one side of the conflict', ending => {
         const source = fixture.replace(choice, `${choice}\n            ${parameter}`).replaceAll('\n', ending);
-        const diagnostic = parseForAuthoring(source).diagnostics.find(diagnostic => diagnostic.code === 'PLAY1225')!;
+        const diagnostic = parseForAuthoring(source).diagnostics.find(diagnostic => diagnostic.code === 'PLAY1229')!;
         const fixes = findQuickFixes(source, { line: diagnostic.location.line, diagnosticCode: diagnostic.code });
         const candidates = fixes.map(fix => applyQuickFixEdits(source, fix.edits)!);
         expect(candidates).toEqual([
             source.replace(`            ${choice}${ending}`, ''),
             source.replace(`            ${parameter}${ending}`, ''),
         ]);
-        expect(candidates.every(candidate => candidate.includes(sibling) && !parseForAuthoring(candidate).diagnostics.some(diagnostic => diagnostic.code === 'PLAY1225'))).toBe(true);
+        expect(candidates.every(candidate => candidate.includes(sibling) && !parseForAuthoring(candidate).diagnostics.some(diagnostic => diagnostic.code === 'PLAY1229'))).toBe(true);
     });
 
     it('should verify alternatives against imported commands', () => {
@@ -31,12 +31,12 @@ describe('when resolving a conflicting input choice', () => {
         const command = source.slice(commandStart, screenStart).replace(/^    /gm, '');
         const screen = source.slice(0, commandStart) + '    import "./retry.play"\n' + source.slice(screenStart);
         const documents = new Map([['screen.play', screen], ['retry.play', command]]);
-        expect(findQuickFixes(screen, { path: 'screen.play', documents, diagnosticCode: 'PLAY1225' })).toHaveLength(2);
+        expect(findQuickFixes(screen, { path: 'screen.play', documents, diagnosticCode: 'PLAY1229' })).toHaveLength(2);
     });
 
     it('should not delete a comment attached to the removed line', () => {
         const source = fixture.replace(choice, `${choice} // user chooses a retry target\n            ${parameter}`);
-        const fixes = findQuickFixes(source, { diagnosticCode: 'PLAY1225' });
+        const fixes = findQuickFixes(source, { diagnosticCode: 'PLAY1229' });
         expect(fixes.map(fix => applyQuickFixEdits(source, fix.edits))).toEqual([source.replace(`            ${parameter}\n`, '')]);
     });
 });

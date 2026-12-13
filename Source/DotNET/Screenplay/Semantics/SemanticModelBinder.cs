@@ -460,6 +460,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 Audiences = SemanticAvailabilityBinder.Audiences(syntax.Audiences),
                 Availabilities = SemanticAvailabilityBinder.Availabilities(syntax.Availabilities),
                 Rehearsals = SemanticAvailabilityBinder.Rehearsals(syntax.Rehearsals),
+                Roles = [.. syntax.Roles.Select(role => new SemanticRole(role.Name, [.. role.Carries.Select(carried => carried.Role)], role.OperatorOnly) { Description = role.Description })],
                 Provides = BindProvides(SemanticAddress.ForApplication(_applicationIdentity), syntax.Provides),
                 Triggers = triggers,
                 Systems = systems,

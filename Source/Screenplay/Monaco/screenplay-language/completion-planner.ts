@@ -17,7 +17,7 @@ import * as items from './completion-items';
 import * as scope from './scope-items';
 import { CompletionEntry } from './completion-items';
 import { purposeItems } from './purpose-items';
-import { rehearsalItems, rehearsalOverridesItems } from './availability-items';
+import { rehearsalItems, rehearsalOverridesItems, roleItems } from './availability-items';
 import { readModelKeyCompletions } from './read-model-key-completions';
 import { commandReadCompletions } from './command-read-completions';
 import { designCompletions } from './design-completions';
@@ -40,6 +40,7 @@ export type CompletionPlan =
     | { kind: 'audiences' }
     | { kind: 'availabilities' }
     | { kind: 'rehearsals' }
+    | { kind: 'roles' }
     | { kind: 'events' }
     | { kind: 'triggers' }
     | { kind: 'commands' }
@@ -167,6 +168,8 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             return items.systemItems;
         case 'rehearsal':
             return rehearsalItems;
+        case 'role':
+            return roleItems;
         case 'overrides':
             return chain[1] === 'rehearsal' ? rehearsalOverridesItems : [];
         case 'ability':
@@ -422,6 +425,10 @@ export function planCompletions(
     // Who may override availability in a rehearsal is written with the 'available for' grammar.
     if (/^\s+overrides\s+(?:narrow|widen)\s+for\b[\w\s()]*$/.test(textBefore) && chain[0] === 'rehearsal') {
         return { kind: 'audiences' };
+    }
+    // A role carries a declared role, or one another system owns.
+    if (/^\s+carries\s+[\w.:-]*$/.test(textBefore) && chain[0] === 'role') {
+        return { kind: 'roles' };
     }
     if (/^\s+setting\s+\w+\s+in\s+[\w-]*$/.test(textBefore) && chain[0] === 'system') {
         return { kind: 'rehearsals' };

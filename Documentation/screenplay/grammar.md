@@ -24,7 +24,7 @@ Declarations and body directives can appear in any order unless a rule below sta
 (* Screenplay DSL — Full EBNF                                    *)
 (* ============================================================ *)
 
-Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
+Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | RoleDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
                | PersonaDecl | UserDecl | StorylineDecl | ShapeDecl | ScreenDecl | SinkDecl | StickyNoteDecl | AuthenticationDecl | OnboardingDecl | IdentityDecl | ContextDecl | TriggerDecl | DesignSystemDecl | ThemeDecl
                | LayoutDecl | UiProfileDecl | BehaviorDecl | ExposureDecl | InstanceDecl
                | SystemDecl | SecretDecl | StateMachineDecl | WorkflowDecl | EventSourceDecl | ExampleDecl | Module | SeedDecl } ;
@@ -406,6 +406,15 @@ PolicyDecl     = "policy", Ident, NL,
 PolicyBody     = PolicyExpr
                | InlineBlock
                | FileDirective ;
+
+RoleDecl       = "role", RoleName, NL,
+                 [ INDENT, { DescriptionDecl | "carries", RoleName, NL | "operator", "only", NL }, DEDENT ] ;
+RoleName       = ( Letter | "_" ), { Letter | Digit | "_" | "." | ":" | "-" } ;
+(* Top level; unique and case-sensitive (PLAY1225). A RoleName written prefix:name
+   belongs to another system and is never declared. A role cannot carry itself
+   (PLAY1226). Once any role is declared, a policy 'role' condition or a
+   'carries' line naming an undeclared role that is not prefix:name warns
+   (PLAY1227). See Documentation/screenplay/roles.md.                         *)
 
 (* An InlineBlock or FileDirective policy body implements the same bool answer
    against PolicyContext as the PolicyExpr it stands in for -

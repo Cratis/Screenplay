@@ -18,6 +18,18 @@ public partial class ScreenplayPrinter
         foreach (var gate in gates) writer.Line($"available {ScreenplaySyntaxText.AvailabilityRequirement(gate.Requirement)}", gate);
     }
 
+    void WriteRole(ScreenplayWriter writer, RoleSyntax role)
+    {
+        using var anchor = writer.Anchor(role);
+        writer.Line($"role {role.Name}");
+        using (writer.Indent())
+        {
+            WriteDescription(writer, role.Description, role);
+            foreach (var carried in role.Carries) writer.Line($"carries {carried.Role}", carried);
+            if (role.OperatorOnly) writer.Line("operator only");
+        }
+    }
+
     void WriteAudience(ScreenplayWriter writer, AudienceSyntax audience)
     {
         using var anchor = writer.Anchor(audience);

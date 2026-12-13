@@ -16,7 +16,7 @@ policy <Name>
   require <condition>
 ```
 
-Write one `require` line. Its `<condition>` can be `authenticated`, `anonymous`, `role "<role>"`, `claim "<claim>" matches <subject|"value"|expression>`, `not <condition>`, or a combination such as `role "<role>" or (role "<role>" and claim "<claim>" matches "<value>")`. Continue a condition at deeper indentation rather than starting another `require` line; a second line reports `PLAY0441`.
+Write one `require` line. Its `<condition>` can be `authenticated`, `anonymous`, `role "<role>"` (a role the application can [declare](roles.md)), `claim "<claim>" matches <subject|"value"|expression>`, `not <condition>`, or a combination such as `role "<role>" or (role "<role>" and claim "<claim>" matches "<value>")`. Continue a condition at deeper indentation rather than starting another `require` line; a second line reports `PLAY0441`.
 
 Alternatively, implement the policy in an inline block:
 
@@ -215,7 +215,7 @@ The source compiler resolves policy names at all four positions and warns about 
 | `authenticated` | The caller must be authenticated. |
 | `anonymous` | Every caller passes, with or without an identity. Stands alone; see [Public commands and queries](#public-commands-and-queries). |
 | `not <condition>` | The operand must be false; parentheses can group its operand. |
-| `role "<role>"` | The caller must have the role. |
+| `role "<role>"` | The caller must have the role. Once the application [declares roles](roles.md), a role that is not declared and is not written `prefix:name` reports `PLAY1227`. |
 | `claim "<claim>" matches subject` | The claim must match the command's identifier or a keyed query's argument. |
 | `claim "<claim>" matches "<value>"` | The claim must equal that literal value. |
 | `claim "<claim>" matches <expression>` | The claim must equal the value the expression resolves to. |

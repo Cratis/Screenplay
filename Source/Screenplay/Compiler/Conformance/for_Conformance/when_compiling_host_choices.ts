@@ -45,9 +45,9 @@ describe('when compiling host choices', () => {
         ['slice RetryItem opens drawer', 'runs close', 'PLAY0760'],
         ['action Retry for item', 'navigate to Items', 'PLAY0103'],
         ['action Retry for item', 'dialog RetryDialog', 'PLAY0103'],
-        [button, 'choose missing from query PickerRows show name', 'PLAY1224'],
-        [item, 'choose generatedId from query PickerRows show name', 'PLAY1224'],
-        [item, `${item}\n            parameter itemId from item.rowId`, 'PLAY1225'],
+        [button, 'choose missing from query PickerRows show name', 'PLAY1228'],
+        [item, 'choose generatedId from query PickerRows show name', 'PLAY1228'],
+        [item, `${item}\n            parameter itemId from item.rowId`, 'PLAY1229'],
     ])('should report invalid host choice after replacing %s with %s', (original, replacement, code) => {
         parse(source.replaceAll(original, replacement)).diagnostics.some(diagnostic => diagnostic.code === code && diagnostic.severity === 'error').should.equal(true);
     });

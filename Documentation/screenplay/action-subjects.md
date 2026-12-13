@@ -50,7 +50,7 @@ Once the subject is known, inputs are supplied in this order:
 4. A required, non-generated, non-collection identifier can use one key field with the same declared nominal concept.
 5. Remaining inputs can use an existing command form field, including that field's own `choose`, or renderer input.
 
-An item cannot both bind and choose the same input (`PLAY1225`). A host choice overrides a selected row's nominal-key fill without a warning. The document-wide `choose <Concept>` default from [decision 0111](../../decisions/0111-explicit-reference-choice-for-identifier-inputs.md) is not implemented; the host's precedence over a picker is currently verified against the form-level choice only.
+An item cannot both bind and choose the same input (`PLAY1229`). A host choice overrides a selected row's nominal-key fill without a warning. The document-wide `choose <Concept>` default from [decision 0111](../../decisions/0111-explicit-reference-choice-for-identifier-inputs.md) is not implemented; the host's precedence over a picker is currently verified against the form-level choice only.
 
 A nominal concept is a declared type that gives an identifier its meaning, not just its underlying value type. Matching primitives, similar names, optional identifiers and unmarked foreign keys do not prove that an input identifies the subject. If several declared keys match, the compiler warns and you must write the binding. It never chooses the first row or first key.
 

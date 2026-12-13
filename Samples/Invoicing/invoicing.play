@@ -302,6 +302,31 @@ system Mailer
 // Authorization - policies say what, personas say who
 // ------------------------------------------------------------
 
+// The roles the application owns. Once one role is declared, every role a policy requires is
+// declared too, or written prefix:name when another system owns it. A role that carries another
+// gives whoever holds it that role as well.
+role InvoiceManager
+  description "Drafts, issues and follows up the tenant's invoices"
+  carries cratis-identity:access-reader
+
+role Accountant
+  description "Keeps the books: reconciles payments and settles invoices"
+
+role FinanceController
+  description "Owns the finance department and decides write-offs"
+  carries Accountant
+  carries cratis-identity:access-administrator
+
+role Auditor
+  description "Reviews what happened, never changes it"
+
+role Customer
+  description "Pays the invoices the tenant sends"
+
+role Service
+  description "A machine caller acting for the tenant"
+  operator only
+
 policy IsAuthenticated
   description "Only signed-in callers may enter the invoicing workflow"
   require authenticated

@@ -51,8 +51,8 @@ describe('when editing toolbar choices', () => {
     });
 
     it.each([
-        ['choose trackingId from query Available show title', 'PLAY1224'],
-        ['choose bookId from query Available show title\n            parameter bookId from item.id', 'PLAY1225'],
+        ['choose trackingId from query Available show title', 'PLAY1228'],
+        ['choose bookId from query Available show title\n            parameter bookId from item.id', 'PLAY1229'],
         ['choose bookId from query Available', 'PLAY0103'],
     ])('should mark the compiler error in %s', (choice, code) => {
         const document = lines(hosts[1], choice).join('\n').split('\n');

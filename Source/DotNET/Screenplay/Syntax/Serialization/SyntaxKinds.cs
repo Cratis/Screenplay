@@ -231,6 +231,8 @@ internal static class SyntaxKinds
         typeof(RehearsalGrantSyntax),
         typeof(RehearsalSuspensionSyntax),
         typeof(RehearsalOverridesSyntax),
+        typeof(RoleSyntax),
+        typeof(RoleCarriesSyntax),
         typeof(AvailableSyntax),
         typeof(AudienceAvailabilityRequirementSyntax),
         typeof(AvailabilityReferenceSyntax),
