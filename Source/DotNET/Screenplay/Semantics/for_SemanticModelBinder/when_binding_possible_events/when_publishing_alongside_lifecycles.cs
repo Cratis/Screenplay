@@ -19,9 +19,9 @@ public class when_publishing_alongside_lifecycles : given.a_possible_events_bind
         _bytes = SemanticModelCanonicalJson.Serialize(_model);
     }
 
-    [Fact] void should_select_language_v36() => _model.LanguageVersion.ShouldEqual(LanguageVersion.V36);
-    [Fact] void should_select_semantic_v36() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V36);
-    [Fact] void should_round_trip_the_public_factory() => ExecutableSemanticModel.Create(LanguageVersion.V36, SemanticVersion.V36, _model.Application).Revision.ShouldEqual(_model.Revision);
+    [Fact] void should_select_language_v76() => _model.LanguageVersion.ShouldEqual(LanguageVersion.V76);
+    [Fact] void should_select_semantic_v76() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V76);
+    [Fact] void should_round_trip_the_public_factory() => ExecutableSemanticModel.Create(LanguageVersion.V76, SemanticVersion.V76, _model.Application).Revision.ShouldEqual(_model.Revision);
     [Fact] void should_strict_read_both_features() => SemanticModelSerializer.Deserialize(_bytes).Revision.ShouldEqual(_model.Revision);
     [Fact] void should_keep_canonical_bytes() => SemanticModelSerializer.Serialize(SemanticModelSerializer.Deserialize(_bytes)).ShouldEqual(_bytes);
 }

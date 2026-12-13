@@ -16,6 +16,7 @@ internal static partial class EventSourceValidator
 
         internal void Validate()
         {
+            ValidateDecisionRoutes();
             foreach (var (slice, _) in declarations.Slices)
             {
                 foreach (var command in slice.Commands) ValidateCommandRoutes(slice, command);
@@ -27,6 +28,18 @@ internal static partial class EventSourceValidator
 
         static bool IsDestinationCovered(ProducesSyntax production, ProducesSyntax? routeOverride) =>
             routeOverride is null ? production.Stream is null : ReferenceEquals(production, routeOverride);
+
+        void ValidateDecisionRoutes()
+        {
+            var routes = declarations.Slices.SelectMany(entry => (entry.Slice.ReadModels ?? []).Select(model => model.Stream)
+                .Concat(entry.Slice.Commands.SelectMany(command => command.Reads ?? []).Select(read => read.Stream)));
+            foreach (var route in routes.OfType<CommandStreamSyntax>())
+            {
+                var resolution = _catalog.Resolve(route.EventSource, route.Stream);
+                if (resolution.Kind != EventSourceResolutionKind.Unique)
+                    context.Error(DiagnosticCodes.InvalidCommandStream, $"Stream '{route.EventSource}.{route.Stream}' is {resolution.Kind}; routing requires one physical source and stream.", route.Location);
+            }
+        }
 
         void ValidateCommandRoutes(SliceSyntax slice, CommandSyntax command)
         {

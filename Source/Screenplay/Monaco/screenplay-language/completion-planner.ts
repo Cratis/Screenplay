@@ -84,6 +84,7 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
     const subLanguage = getSubLanguage(construct);
     if (subLanguage) return subLanguage.completions ?? [];
     const header = where.headers[0];
+    const protectedReads = where.document.some(line => /^\s*command\s+reads\s+protected\s*(?:\/\/.*)?$/.test(line));
     switch (construct) {
         case 'purpose':
             return purposeItems;
@@ -103,7 +104,7 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
         case 'event':
             return items.eventItems;
         case 'readmodel':
-            return scope.readModelItems;
+            return protectedReads ? [...scope.readModelItems, { label: 'stream', insertText: 'stream ${1:Source.Stream}', documentation: 'Fold a passive read model from one stream kind. Only a matching protected read can look it up. ESM v75.' }] : scope.readModelItems;
         case 'reducer':
             return scope.reducerItems;
         case 'form':
@@ -179,7 +180,20 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
         case 'implementation':
             return chain[1] === 'handler' ? items.implementationItems : ['execute', 'compensate'].includes(chain[1]) ? items.operationImplementationItems : [];
         case 'reads':
-            return [{ label: 'by parts', insertText: 'by\n  ${1:part} = ${2:source}\n  ${3:part} = ${4:source}', documentation: 'Supply every composite read-model key part by name.' }];
+            return [
+                { label: 'by parts', insertText: 'by\n  ${1:part} = ${2:source}\n  ${3:part} = ${4:source}', documentation: 'Supply every composite read-model key part by name.' },
+                ...(protectedReads && chain.includes('command') ? [
+                    { label: 'stream', insertText: 'stream ${1:Source.Stream}', documentation: 'Read just one stream. Add a scalar or named streamId mapping if the stream declares one. ESM v75.' },
+                ] : []),
+            ];
+        case 'stream':
+            if (chain[1] === 'reads' && chain.includes('command')) return [
+                { label: 'streamId', insertText: 'streamId = ${1:property}', documentation: 'Map the scalar stream id from a command property or literal.' },
+                { label: 'streamId parts', insertText: 'streamId\n  ${1:part} = ${2:property}\n  ${3:part} = ${4:property}', documentation: 'Map every declared part of a composite stream id.' },
+            ];
+            if (chain.includes('produces')) return chain.includes('command') ? [...items.producesItems, productionRouteItem] : items.producesItems;
+            if (isTemplate(where.headers.find(candidate => isTemplate(candidate)))) return scope.templateItems;
+            return chain.includes('screen') ? items.screenItems : [];
         case 'query':
             return items.queryItems;
         case 'tone':
@@ -465,7 +479,7 @@ export function planCompletions(
 
     const headers = enclosingHeaders(lines, fences, lineIndex, effectiveIndent);
     if (chain[0] === 'for' && chain.includes('seed')) return { kind: 'events' };
-    const entries = completionEntriesFor(chain, { headers, document: lines });
+    const entries = completionEntriesFor(chain, { headers, document: [...lines, ...(symbols?.authoringSources ?? []).flatMap(source => source.split('\n'))] });
     const expansion = chain[0] === 'command' ? structureCompletion(lines, lineIndex, ' '.repeat(effectiveIndent), '', symbols) : null;
     return { kind: 'entries', entries: expansion ? [expansionEntry(expansion.text, effectiveIndent), ...entries] : entries };
 }

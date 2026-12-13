@@ -52,5 +52,8 @@
         <!-- WithCulture=false keeps <base>.<locale>.strings samples in the main assembly instead of a satellite. -->
         <EmbeddedResource Include="$(SpecifiedProjectDirectory)**/*.strings" Exclude="@(_InlineSpecExcludes)" Link="%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
         <EmbeddedResource Include="$(SpecifiedProjectDirectory)Semantics/Serialization/Golden/*.json" Link="Semantics/Serialization/Golden/%(Filename)%(Extension)" WithCulture="false" />
+        <EmbeddedResource Include="../Screenplay.CanonicalCorpus/Corpus/ProtectedCommandReads/v75/source/application.play"
+                          LogicalName="Cratis.Screenplay.Semantics.Serialization.Golden.protected-reads-v75.play" />
+        <EmbeddedResource Include="../../../Documentation/screenplay/diagnostics.md" LogicalName="Cratis.Screenplay.Diagnostics.PublishedDiagnostics.md" />
     </ItemGroup>
 </Project>

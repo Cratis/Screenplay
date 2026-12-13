@@ -141,20 +141,7 @@ public sealed class SemanticCompilation
             }
         }
 
-        var validatedSourceMap = SemanticSourceMap.Create(sourceMap.Entries, documents.Documents);
-        foreach (var entry in validatedSourceMap.Entries)
-        {
-            if (!index.Ids.Contains(entry.SemanticId))
-            {
-                throw new InvalidSemanticContract($"Source map identity '{entry.SemanticId}' does not exist in the executable semantic model.");
-            }
-
-            if (entry.Origin != index.ResolveOrigin(entry.SemanticId, documents.IdentityCatalog))
-            {
-                throw new InvalidSemanticContract($"Source map identity '{entry.SemanticId}' disagrees with its effective catalog assignment origin.");
-            }
-        }
-
+        var validatedSourceMap = ValidateSourceMap(model.Application, documents, sourceMap, index);
         SemanticModelProvenance.Record(model, documents.IdentityCatalog.Application, index.Declarations);
         return new(model, documents, validatedSourceMap) { RefusedSpecifications = refusals };
     }
@@ -187,6 +174,36 @@ public sealed class SemanticCompilation
         var copy = Copy(other.SpecificationOrigins, other.Environment, other.PassiveReadModels, other.Sinks, other.ReadModelSinks, other.GraphSinks, other.SystemConfigurations, other.Secrets);
         copy.RefusedSpecifications = other.RefusedSpecifications;
         return copy;
+    }
+
+    static SemanticSourceMap ValidateSourceMap(
+        SemanticApplication application,
+        SemanticDocumentSet documents,
+        SemanticSourceMap sourceMap,
+        SemanticCompilationIndex index)
+    {
+        // Workflow identities are executable and locatable, but are not catalog declarations yet.
+        var workflowIds = application.Workflows
+            .SelectMany(workflow => workflow.Nodes.Select(node => node.Id).Prepend(workflow.Id))
+            .Where(id => id.IsSet)
+            .ToHashSet();
+        var validated = SemanticSourceMap.Create(sourceMap.Entries, documents.Documents);
+        foreach (var entry in validated.Entries)
+        {
+            var indexed = index.Ids.Contains(entry.SemanticId);
+            if (!indexed && !workflowIds.Contains(entry.SemanticId))
+            {
+                throw new InvalidSemanticContract($"Source map identity '{entry.SemanticId}' does not exist in the executable semantic model.");
+            }
+
+            var origin = indexed ? index.ResolveOrigin(entry.SemanticId, documents.IdentityCatalog) : SemanticIdentityOrigin.LegacyBootstrap;
+            if (entry.Origin != origin)
+            {
+                throw new InvalidSemanticContract($"Source map identity '{entry.SemanticId}' disagrees with its effective catalog assignment origin.");
+            }
+        }
+
+        return validated;
     }
 
     SemanticCompilation Copy(

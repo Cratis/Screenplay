@@ -65,6 +65,8 @@
   href: event-sources.md
 - name: Commands
   href: commands.md
+- name: Clocks and calendars
+  href: clocks-and-calendars.md
 - name: Extensions overview
   href: extensions.md
 - name: Using an extension

@@ -33,7 +33,7 @@ internal static class PassiveReadModelValidator
 
     static Dictionary<Declaration, ReadModelSyntax> PassiveModels(ConsistencyDeclarations declarations) =>
         declarations.Slices.SelectMany(entry => (entry.Slice.ReadModels ?? [])
-            .Where(model => model.IsPassive)
+            .Where(model => model.IsPassive || model.Stream is not null)
             .Select(model => (Declaration: new Declaration(model.Name, entry.Scope), Model: model)))
             .GroupBy(entry => entry.Declaration)
             .ToDictionary(group => group.Key, group => group.First().Model);

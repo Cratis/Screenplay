@@ -13,6 +13,7 @@
         { "name": "projection-templates", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/ProjectionTemplates/v68/source/module.play" },
         { "name": "java-inline", "path": "Source/Screenplay/Compiler/Conformance/java-inline.play" },
         { "name": "command-reads", "path": "Source/Screenplay/Compiler/Conformance/command-reads.play" },
+        { "name": "protected-stream-reads", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/ProtectedCommandReads/v75/source/application.play" },
         { "name": "read-message", "path": "Source/Screenplay/Compiler/Conformance/read-message.play" },
         { "name": "state-policies", "path": "Source/Screenplay/Compiler/Conformance/state-policies.play" },
         { "name": "policy-inputs", "path": "Source/Screenplay/Compiler/Conformance/policy-inputs.play" },

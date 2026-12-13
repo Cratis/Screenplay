@@ -189,6 +189,8 @@ public abstract partial class ScreenplaySyntaxWalker
     public virtual void VisitReadModel(ReadModelSyntax syntax)
     {
         VisitNode(syntax);
+        if (syntax.Stream is not null) VisitCommandStream(syntax.Stream);
+        foreach (var candidate in syntax.StreamCandidates) VisitCommandStream(candidate);
 
         if (syntax.File is not null)
         {

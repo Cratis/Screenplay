@@ -15,6 +15,10 @@ internal static partial class StructuralComparison
 {
     sealed class Snapshot
     {
+        // The executable model names and references these declarations by name rather than semantic ID.
+        // Workflow and node IDs are not catalog-backed yet.
+        static readonly HashSet<string> _nameIdentifiedKinds = ["Policy", "Constraint", "Workflow", "WorkflowNode"];
+
         readonly AuthoringSnapshot _source;
         readonly WorkspaceSyntaxIndex _syntax;
         readonly bool _sourceComplete;
@@ -198,7 +202,7 @@ internal static partial class StructuralComparison
 
         IEnumerable<StructuralGap> AddressReasons(string section)
         {
-            if ((IsDeclarationSection(section) || section == "identities") && Unassigned.Count > 0)
+            if ((IsDeclarationSection(section) || section == "identities") && Unassigned.Values.Any(group => !_nameIdentifiedKinds.Contains(group[0].Kind)))
             {
                 yield return new(StructuralGapKind.AddressKeysOnly, "Unassigned authoring declarations use exact kind/address keys only; semantic rename/identity continuity cannot be established.");
             }

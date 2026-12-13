@@ -47,6 +47,25 @@ describe('when authoring protected command reads', () => {
         if (plan.kind === 'entries') plan.entries.map(entry => entry.label).should.contain('current.value');
     });
 
+    it.each(['readmodel', 'reads'])('should offer stream scope only for protected %s', parent => {
+        const body = parent === 'readmodel' ? model.slice(1, 5) : model.slice(1, -1);
+        const before = parent === 'readmodel' ? '        ' : '          ';
+        for (const preamble of [[], model.slice(0, 1)]) {
+            const lines = [...preamble, ...body, before];
+            const plan = planCompletions(lines, lines.length - 1, before);
+            if (plan.kind !== 'entries') throw new Error('Expected stream completions');
+            plan.entries.some(entry => entry.label === 'stream').should.equal(preamble.length > 0);
+        }
+    });
+
+    it('should offer scalar and named stream id mappings within a read route', () => {
+        const before = '            ';
+        const lines = [...model.slice(0, -1), '          stream Ledger.Balances', before];
+        const plan = planCompletions(lines, lines.length - 1, before);
+        if (plan.kind !== 'entries') throw new Error('Expected stream id completions');
+        plan.entries.map(entry => entry.label).should.deep.equal(['streamId', 'streamId parts']);
+    });
+
     it('should insert only the property after a typed read prefix', () => {
         const lines = [...model, '          require current.v'];
         const plan = planCompletions(lines, lines.length - 1, lines.at(-1)!);

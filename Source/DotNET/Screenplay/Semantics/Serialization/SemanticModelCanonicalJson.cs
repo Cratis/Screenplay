@@ -263,7 +263,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteString("kind", SliceKind(slice.Kind));
         WriteArray(writer, "events", slice.Events.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, @event) => WriteEvent(output, @event, version));
         WriteArray(writer, "commands", slice.Commands.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, command) => WriteCommand(output, command, version));
-        WriteArray(writer, "readModels", slice.ReadModels.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), WriteReadModel);
+        WriteArray(writer, "readModels", slice.ReadModels.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, model) => WriteReadModel(output, model, version));
         WriteArray(writer, "projections", slice.Projections.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, projection) => WriteProjection(output, projection, version));
         if (!slice.Reducers.IsEmpty) WriteArray(writer, "reducers", slice.Reducers.OrderBy(_ => _.Name, StringComparer.Ordinal), WriteReducer);
         WriteArray(writer, "queries", slice.Queries.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, query) => WriteQuery(output, query, version));
@@ -411,7 +411,7 @@ public static partial class SemanticModelCanonicalJson
             writer.WritePropertyName("handler");
             WriteCommandHandler(writer, handler, version);
         }
-        if (!command.Reads.IsDefaultOrEmpty) WriteArray(writer, "reads", command.Reads, WriteDecisionRead);
+        if (!command.Reads.IsDefaultOrEmpty) WriteArray(writer, "reads", command.Reads, (output, read) => WriteDecisionRead(output, read, version));
         WriteCommandCalendar(writer, command.Calendar);
         writer.WriteEndObject();
     }
@@ -446,7 +446,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteDecisionRead(Utf8JsonWriter writer, SemanticDecisionRead read)
+    static void WriteDecisionRead(Utf8JsonWriter writer, SemanticDecisionRead read, SemanticVersion version)
     {
         writer.WriteStartObject();
         CanonicalJson.WriteString(writer, "name", read.Name);
@@ -454,6 +454,11 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteString("key", read.Key.ToString());
         writer.WriteString("presence", "required");
         if (read.Message is not null) CanonicalJson.WriteString(writer, "message", read.Message);
+        if (version.IsAtLeast(SemanticVersion.V75))
+        {
+            if (read.Stream is not null) WriteCommandRoute(writer, read.Stream, "stream");
+            if (read.Reducer is not null) CanonicalJson.WriteString(writer, "reducer", read.Reducer);
+        }
         writer.WriteEndObject();
     }
 
@@ -520,7 +525,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteReadModel(Utf8JsonWriter writer, SemanticReadModel readModel)
+    static void WriteReadModel(Utf8JsonWriter writer, SemanticReadModel readModel, SemanticVersion version)
     {
         writer.WriteStartObject();
         WriteId(writer, readModel.Id);
@@ -532,6 +537,7 @@ public static partial class SemanticModelCanonicalJson
             foreach (var id in readModel.PropertyOrder) writer.WriteStringValue(id.ToString());
             writer.WriteEndArray();
         }
+        if (version.IsAtLeast(SemanticVersion.V75) && readModel.Stream is not null) WriteObserverFilter(writer, readModel.Stream, "stream");
         writer.WriteEndObject();
     }
 

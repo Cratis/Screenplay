@@ -18,6 +18,7 @@ internal static partial class SemanticModelRead
         Required(state.Name is not null && state.Kind is not null, "workflow node");
         return new(state.Name!, state.Kind!.Value)
         {
+            Id = state.Id,
             TriggerKind = state.Trigger,
             Event = state.Event,
             StateMachine = state.StateMachine,
@@ -89,6 +90,7 @@ internal static partial class SemanticModelRead
     sealed class WorkflowNodeReadState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<WorkflowNodeReadState> Fields = new FieldTable<WorkflowNodeReadState>("workflow node")
+            .Add("id", SemanticVersion.V76.Major, (ref Utf8JsonReader reader, WorkflowNodeReadState state, string property) => state.Id = Identifier(ref reader, property))
             .Add("name", (ref Utf8JsonReader reader, WorkflowNodeReadState state, string property) => state.Name = String(ref reader, property))
             .Add("kind", (ref Utf8JsonReader reader, WorkflowNodeReadState state, string property) => state.Kind = ParseWorkflowNodeKind(String(ref reader, property)))
             .Add("trigger", (ref Utf8JsonReader reader, WorkflowNodeReadState state, string property) => state.Trigger = ParseWorkflowTriggerKind(String(ref reader, property)))
@@ -119,6 +121,8 @@ internal static partial class SemanticModelRead
             .Add("inputs", 51, (ref Utf8JsonReader reader, WorkflowNodeReadState state, string property) => state.Inputs = Array(ref reader, (ref Utf8JsonReader item) => AbilityInput(ref item, state.SchemaVersion), property))
             .Add("returns", 51, (ref Utf8JsonReader reader, WorkflowNodeReadState state, string property) => state.Returns = Array(ref reader, AbilityField, property))
             .Add("requirement", 51, (ref Utf8JsonReader reader, WorkflowNodeReadState state, string property) => state.Requirement = String(ref reader, property));
+
+        public SemanticId Id { get; set; }
 
         public string? Name { get; set; }
 

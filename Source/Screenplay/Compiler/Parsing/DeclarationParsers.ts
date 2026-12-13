@@ -4,6 +4,7 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { EventSyntax, PropertySyntax, ReadModelSyntax, TagSyntax, TypeSyntax } from '../Syntax/Declarations';
 import { pattern } from '../Text/patterns';
+import type { CommandStreamSyntax } from '../Syntax/EventSources';
 import { EventVisibility } from '../Syntax/EventVisibility';
 import { isBlankPublicEventOrigin } from '../Syntax/PublicEventInvariants';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
@@ -11,6 +12,7 @@ import { eventBodyReservedWords } from '../Text/ReservedWords';
 import { parseDescription } from './DescriptionParser';
 import { parseDocumentation } from './DocumentationParser';
 import { EventMetadataParser } from './EventMetadataParser';
+import { parseCommandStream, qualifiedRouteProperty } from './EventSourceParser';
 import { parseMappingSource } from './ExpressionParser';
 import { isFileDirectiveAmongProperties } from './FileReferences';
 import { firstWord } from './LineText';
@@ -142,6 +144,7 @@ export function parseTag(context: ParserContext, line: SourceLine, eventDeclarat
 export function parseReadModel(context: ParserContext, header: SourceLine): ReadModelSyntax {
     let bodyIndent: number | undefined;
     let passive = false;
+    const streams: CommandStreamSyntax[] = [];
     const name = readModelHeader.exec(header.content)?.[1] ?? '';
     if (name === '') {
         context.error(DiagnosticCodes.InvalidReadModelDeclaration, `Invalid read model declaration '${header.content}' - expected 'readmodel <Name>'`, locationOf(header));
@@ -166,6 +169,12 @@ export function parseReadModel(context: ParserContext, header: SourceLine): Read
         } else if (isFileDirectiveAmongProperties(line)) {
             continue;
         } else {
+            const route = parseReadModelStream(context, line);
+            if (route !== undefined) {
+                if (streams.length > 0) context.error(DiagnosticCodes.InvalidCommandStream, 'A read model declares at most one stream.', locationOf(line));
+                streams.push(route);
+                continue;
+            }
             const property = parseProperty(context, line);
             if (property === undefined) {
                 context.error(DiagnosticCodes.InvalidPropertyDeclaration, `Invalid property '${line.content}' - expected '<name> <Type>'`, locationOf(line));
@@ -178,6 +187,22 @@ export function parseReadModel(context: ParserContext, header: SourceLine): Read
                 `Property '${property.name}' of read model '${name}' cannot be marked identifier - only a command property can be`));
         }
     }
-    const model: ReadModelSyntax = { kind: 'ReadModelSyntax', name, properties, description, documentation, location: locationOf(header) };
-    return passive ? { ...model, isPassive: true } : model;
+    const stream = streams.find(route => route.propertyCandidate === null);
+    const candidates = streams.filter(route => route !== stream);
+    return { kind: 'ReadModelSyntax', name, properties, description, documentation, location: locationOf(header),
+        ...(passive ? { isPassive: true } : {}), ...(stream === undefined ? {} : { stream }),
+        ...(candidates.length === 0 ? {} : { streamCandidates: candidates }) };
+}
+
+function parseReadModelStream(context: ParserContext, line: SourceLine): CommandStreamSyntax | undefined {
+    const candidates = context.streamCandidates;
+    const property = qualifiedRouteProperty(line);
+    if (candidates === undefined || property === undefined) return undefined;
+    const [source, stream] = property.type.name.split('.');
+    if (!candidates.hasSource(source)) return undefined;
+    const ambiguous = candidates.hasUniqueStream(source, stream) && candidates.hasPropertyType(property.type.name);
+    const route = parseCommandStream(context, line, property, ambiguous);
+    if (route.streamId !== null || route.streamIdParts.length > 0)
+        context.error(DiagnosticCodes.InvalidCommandStream, 'A read model declares a stream kind, not a stream id.', locationOf(line));
+    return route;
 }

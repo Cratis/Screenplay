@@ -1086,6 +1086,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -1537,6 +1549,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -1976,6 +2000,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -2429,6 +2465,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -2868,6 +2916,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -3326,6 +3386,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         }
@@ -3765,6 +3837,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0270",
           "issue": null
@@ -4218,6 +4302,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -4657,6 +4753,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -5110,6 +5218,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -5549,6 +5669,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -6011,6 +6143,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -6450,6 +6594,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -6900,6 +7056,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -7354,6 +7522,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/481"
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/481"
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/481"
             }
           ]
         }
@@ -7994,6 +8174,24 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0268",
           "issue": null,
@@ -8450,6 +8648,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -8896,6 +9106,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -9339,6 +9561,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -9793,6 +10027,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
             }
           ]
         },
@@ -10241,6 +10487,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -10695,6 +10953,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -11143,6 +11413,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "refused",
+              "diagnostic": "PLAY0696",
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0696",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "refused",
               "diagnostic": "PLAY0696",
               "issue": null
@@ -11597,6 +11879,18 @@
               "status": "refused",
               "diagnostic": "PLAY0697",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0697",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0697",
+              "issue": null
             }
           ]
         },
@@ -12040,6 +12334,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -12489,6 +12795,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -12935,6 +13253,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -13378,6 +13708,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -13840,6 +14182,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
             }
           ]
         },
@@ -14283,6 +14637,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -14737,6 +15103,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
             }
           ]
         },
@@ -15180,6 +15558,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -15634,6 +16024,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
             }
           ]
         },
@@ -16080,6 +16482,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -16523,6 +16937,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -16978,6 +17404,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -18258,6 +18696,34 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            3,
+            6,
+            7,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            3,
+            6,
+            7,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0268",
           "issue": null,
@@ -18719,6 +19185,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -19162,6 +19640,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -19611,6 +20101,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -20054,6 +20556,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -20503,6 +21017,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -20946,6 +21472,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -21395,6 +21933,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -21841,6 +22391,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -22284,6 +22846,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -22738,6 +23312,18 @@
               "status": "refused",
               "diagnostic": "PLAY0682",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0682",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0682",
+              "issue": null
             }
           ]
         },
@@ -23184,6 +23770,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -23627,6 +24225,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -24081,6 +24691,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         },
@@ -24532,6 +25154,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         },
@@ -24975,6 +25609,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -25424,6 +26070,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -25867,6 +26525,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -26318,6 +26988,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -27319,6 +28001,28 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0682",
+          "issue": null,
+          "condition": [
+            9,
+            12,
+            13
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0682",
+          "issue": null,
+          "condition": [
+            9,
+            12,
+            13
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0682",
           "issue": null,
@@ -27777,6 +28481,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -28225,6 +28941,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
@@ -28883,6 +29611,24 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0270",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0270",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0270",
           "issue": null,
@@ -29339,6 +30085,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -29778,6 +30536,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -30248,6 +31018,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -30687,6 +31469,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -31140,6 +31934,18 @@
               "status": "refused",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -31579,6 +32385,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": null,
           "issue": null
@@ -32041,6 +32859,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -32480,6 +33310,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -32942,6 +33784,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -33381,6 +34235,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -33834,6 +34700,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -34273,6 +35151,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -34731,6 +35621,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         }
@@ -35170,6 +36072,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0270",
           "issue": null
@@ -35623,6 +36537,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -36069,6 +36995,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -36512,6 +37450,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -36966,6 +37916,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -37419,6 +38381,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -37858,6 +38832,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -38311,6 +39297,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -38750,6 +39748,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -39208,6 +40218,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -39647,6 +40669,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -40100,6 +41134,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -40539,6 +41585,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -40997,6 +42055,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         },
@@ -41448,6 +42518,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -41887,6 +42969,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -42340,6 +43434,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -42783,6 +43889,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -43291,6 +44409,18 @@
           "status": "admitted",
           "diagnostic": null,
           "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
         }
       ]
     },
@@ -43738,6 +44868,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "refused",
               "diagnostic": null,
               "issue": null
@@ -44192,6 +45334,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/600"
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/600"
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/600"
             }
           ]
         }
@@ -44631,6 +45785,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": null,
           "issue": null
@@ -45081,6 +46247,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -45535,6 +46713,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
             }
           ]
         }
@@ -46190,6 +47380,24 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0268",
           "issue": null,
@@ -46651,6 +47859,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -47090,6 +48310,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -47552,6 +48784,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -47991,6 +49235,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -48444,6 +49700,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -48883,6 +50151,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -49353,6 +50633,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -49792,6 +51084,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -50250,6 +51554,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/285"
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/285"
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/285"
             }
           ]
         }
@@ -50689,6 +52005,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/285"
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/285"
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0268",
           "issue": "https://github.com/Cratis/Screenplay/issues/285"
@@ -51147,6 +52475,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         }
@@ -51586,6 +52926,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0270",
           "issue": null
@@ -52052,6 +53404,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
             }
           ]
         }
@@ -52491,6 +53855,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/301"
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/301"
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0268",
           "issue": "https://github.com/Cratis/Screenplay/issues/301"
@@ -52957,6 +54333,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -53396,6 +54784,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -53854,6 +55254,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         }
@@ -54293,6 +55705,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0270",
           "issue": null
@@ -54743,6 +56167,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -55197,6 +56633,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         },
@@ -55640,6 +57088,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -56089,6 +57549,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -56532,6 +58004,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -57228,6 +58712,24 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0270",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0270",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0270",
           "issue": null,
@@ -57684,6 +59186,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -58135,6 +59649,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         },
@@ -58581,6 +60107,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -59024,6 +60562,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -59774,6 +61324,24 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0270",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0270",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0270",
           "issue": null,
@@ -60230,6 +61798,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -60676,6 +62256,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -61115,6 +62707,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -61568,6 +63172,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -62007,6 +63623,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -62469,6 +64097,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         }
@@ -62908,6 +64548,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0270",
           "issue": null
@@ -63361,6 +65013,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -63804,6 +65468,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -64258,6 +65934,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
             }
           ]
         },
@@ -64701,6 +66389,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -65398,6 +67098,24 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            2
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            2
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0268",
           "issue": null,
@@ -65854,6 +67572,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -66297,6 +68027,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -66746,6 +68488,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -67189,6 +68943,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -67699,6 +69465,18 @@
           "status": "admitted",
           "diagnostic": null,
           "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
         }
       ]
     },
@@ -68146,6 +69924,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -68600,6 +70390,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
             }
           ]
         },
@@ -69043,6 +70845,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -69733,6 +71547,24 @@
           "condition": [
             1
           ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 76,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
         }
       ]
     },
@@ -70180,6 +72012,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -70638,6 +72482,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": null
             }
           ]
         }
@@ -71287,6 +73143,24 @@
         },
         {
           "esmVersion": 74,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 75,
+          "status": "conditional",
+          "diagnostic": "PLAY0268",
+          "issue": null,
+          "condition": [
+            1
+          ]
+        },
+        {
+          "esmVersion": 76,
           "status": "conditional",
           "diagnostic": "PLAY0268",
           "issue": null,
@@ -71743,6 +73617,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -72182,6 +74068,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -72635,6 +74533,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -73074,6 +74984,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -73536,6 +75458,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -73975,6 +75909,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -74433,6 +76379,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         },
@@ -74884,6 +76842,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -75323,6 +77293,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -75781,6 +77763,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
             }
           ]
         }
@@ -76220,6 +78214,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/301"
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/301"
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0268",
           "issue": "https://github.com/Cratis/Screenplay/issues/301"
@@ -76678,6 +78684,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         }
@@ -77117,6 +79135,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0270",
           "issue": null
@@ -77570,6 +79600,18 @@
               "status": "refused",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -78009,6 +80051,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": null,
           "issue": null
@@ -78462,6 +80516,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -78901,6 +80967,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -79363,6 +81441,18 @@
               "status": "refused",
               "diagnostic": "PLAY0270",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0270",
+              "issue": null
             }
           ]
         }
@@ -79802,6 +81892,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0270",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0270",
           "issue": null
@@ -80255,6 +82357,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -80698,6 +82812,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -81147,6 +83273,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -81590,6 +83728,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -82052,6 +84202,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -82505,6 +84667,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -82948,6 +85122,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -83397,6 +85583,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -83840,6 +86038,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -84289,6 +86499,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -84735,6 +86957,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -85178,6 +87412,18 @@
             },
             {
               "esmVersion": 74,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -85720,6 +87966,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -86178,6 +88436,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -86617,6 +88887,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -87070,6 +89352,18 @@
               "status": "refused",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -87509,6 +89803,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": null,
           "issue": null
@@ -87962,6 +90268,18 @@
               "status": "refused",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -88401,6 +90719,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": null,
           "issue": null
@@ -88859,6 +91189,18 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/301"
             }
           ]
         }
@@ -89298,6 +91640,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/301"
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/301"
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0268",
           "issue": "https://github.com/Cratis/Screenplay/issues/301"
@@ -89751,6 +92105,18 @@
               "status": "refused",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -90190,6 +92556,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": null,
           "issue": null
@@ -90648,6 +93026,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -91087,6 +93477,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -91540,6 +93942,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         },
@@ -91986,6 +94400,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -92425,6 +94851,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -92883,6 +95321,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -93322,6 +95772,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -93775,6 +96237,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -94214,6 +96688,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -94667,6 +97153,18 @@
               "status": "admitted",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "admitted",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -95106,6 +97604,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "admitted",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -95576,6 +98086,18 @@
               "status": "refused",
               "diagnostic": "PLAY0269",
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": "PLAY0269",
+              "issue": null
             }
           ]
         }
@@ -96015,6 +98537,18 @@
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": "PLAY0269",
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "refused",
           "diagnostic": "PLAY0269",
           "issue": null
@@ -96468,6 +99002,18 @@
               "status": "refused",
               "diagnostic": null,
               "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
             }
           ]
         }
@@ -96910,6 +99456,18 @@
           "status": "refused",
           "diagnostic": null,
           "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
         }
       ]
     },
@@ -96919,7 +99477,7 @@
       "probes": [
         {
           "source": "module M\n  feature F\n    slice StateChange S\n      command Place\n        orderId String identifier\n        produces Placed\n          for orderId\n          orderId = orderId\n      event Placed\n        orderId String\n      command Pay\n        orderId String identifier\n        produces Paid\n          for orderId\n      event Paid\n    slice StateView V\n      readmodel Order\n        orderId String key\n        status String\n      projection Build =\u003E Order\n        no automap\n        from Placed\n          status = \u0022placed\u0022\n        from Paid\n          status = \u0022paid\u0022\nstatemachine Lifecycle\n  follows Order\n  state Placed initial\n    on Paid -\u003E Done\n  state Done final\nworkflow Process\n  for Order\n  trigger on Placed\n    -\u003E Charge\n  action Charge sends Pay",
-          "minimumSemanticVersion": "36.0",
+          "minimumSemanticVersion": "76.0",
           "diagnostic": null,
           "diagnostics": [
             {
@@ -97144,228 +99702,240 @@
             },
             {
               "esmVersion": 36,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 37,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 38,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 40,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 41,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 42,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 43,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 44,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 45,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 46,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 47,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 48,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 49,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 50,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 51,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 52,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 53,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 54,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 55,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 56,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 57,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 58,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 59,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 60,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 61,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 62,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 63,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 64,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 65,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 66,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 67,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 68,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 69,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 70,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 71,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 72,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 73,
-              "status": "admitted",
+              "status": "refused",
               "diagnostic": null,
               "issue": null
             },
             {
               "esmVersion": 74,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 75,
+              "status": "refused",
+              "diagnostic": null,
+              "issue": null
+            },
+            {
+              "esmVersion": 76,
               "status": "admitted",
               "diagnostic": null,
               "issue": null
@@ -97586,228 +100156,240 @@
         },
         {
           "esmVersion": 36,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 37,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 38,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 40,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 41,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 42,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 43,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 44,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 45,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 46,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 47,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 48,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 49,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 50,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 51,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 52,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 53,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 54,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 55,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 56,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 57,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 58,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 59,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 60,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 61,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 62,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 63,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 64,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 65,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 66,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 67,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 68,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 69,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 70,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 71,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 72,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 73,
-          "status": "admitted",
+          "status": "refused",
           "diagnostic": null,
           "issue": null
         },
         {
           "esmVersion": 74,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 75,
+          "status": "refused",
+          "diagnostic": null,
+          "issue": null
+        },
+        {
+          "esmVersion": 76,
           "status": "admitted",
           "diagnostic": null,
           "issue": null
@@ -105675,7 +108257,14 @@
             "key-type",
             "generated-key",
             "optional-key",
-            "collection-key"
+            "collection-key",
+            "stream-scope-required",
+            "all-streams",
+            "stream-id-required",
+            "stream-scope-mismatch",
+            "reducer-dependencies",
+            "reducer-filters",
+            "stream-reducer"
           ]
         }
       ]
@@ -127849,6 +130438,620 @@
         {
           "languageVersion": "74.0",
           "semanticVersion": "74.0"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 75,
+      "supportedPairs": [
+        {
+          "languageVersion": "1.0",
+          "semanticVersion": "1.0"
+        },
+        {
+          "languageVersion": "2.0",
+          "semanticVersion": "2.0"
+        },
+        {
+          "languageVersion": "3.0",
+          "semanticVersion": "3.0"
+        },
+        {
+          "languageVersion": "4.0",
+          "semanticVersion": "4.0"
+        },
+        {
+          "languageVersion": "5.0",
+          "semanticVersion": "5.0"
+        },
+        {
+          "languageVersion": "6.0",
+          "semanticVersion": "6.0"
+        },
+        {
+          "languageVersion": "7.0",
+          "semanticVersion": "7.0"
+        },
+        {
+          "languageVersion": "8.0",
+          "semanticVersion": "8.0"
+        },
+        {
+          "languageVersion": "9.0",
+          "semanticVersion": "9.0"
+        },
+        {
+          "languageVersion": "10.0",
+          "semanticVersion": "10.0"
+        },
+        {
+          "languageVersion": "11.0",
+          "semanticVersion": "11.0"
+        },
+        {
+          "languageVersion": "12.0",
+          "semanticVersion": "12.0"
+        },
+        {
+          "languageVersion": "13.0",
+          "semanticVersion": "13.0"
+        },
+        {
+          "languageVersion": "14.0",
+          "semanticVersion": "14.0"
+        },
+        {
+          "languageVersion": "15.0",
+          "semanticVersion": "15.0"
+        },
+        {
+          "languageVersion": "16.0",
+          "semanticVersion": "16.0"
+        },
+        {
+          "languageVersion": "17.0",
+          "semanticVersion": "17.0"
+        },
+        {
+          "languageVersion": "18.0",
+          "semanticVersion": "18.0"
+        },
+        {
+          "languageVersion": "19.0",
+          "semanticVersion": "19.0"
+        },
+        {
+          "languageVersion": "20.0",
+          "semanticVersion": "20.0"
+        },
+        {
+          "languageVersion": "21.0",
+          "semanticVersion": "21.0"
+        },
+        {
+          "languageVersion": "22.0",
+          "semanticVersion": "22.0"
+        },
+        {
+          "languageVersion": "23.0",
+          "semanticVersion": "23.0"
+        },
+        {
+          "languageVersion": "24.0",
+          "semanticVersion": "24.0"
+        },
+        {
+          "languageVersion": "25.0",
+          "semanticVersion": "25.0"
+        },
+        {
+          "languageVersion": "26.0",
+          "semanticVersion": "26.0"
+        },
+        {
+          "languageVersion": "27.0",
+          "semanticVersion": "27.0"
+        },
+        {
+          "languageVersion": "28.0",
+          "semanticVersion": "28.0"
+        },
+        {
+          "languageVersion": "29.0",
+          "semanticVersion": "29.0"
+        },
+        {
+          "languageVersion": "30.0",
+          "semanticVersion": "30.0"
+        },
+        {
+          "languageVersion": "31.0",
+          "semanticVersion": "31.0"
+        },
+        {
+          "languageVersion": "32.0",
+          "semanticVersion": "32.0"
+        },
+        {
+          "languageVersion": "33.0",
+          "semanticVersion": "33.0"
+        },
+        {
+          "languageVersion": "34.0",
+          "semanticVersion": "34.0"
+        },
+        {
+          "languageVersion": "35.0",
+          "semanticVersion": "35.0"
+        },
+        {
+          "languageVersion": "36.0",
+          "semanticVersion": "36.0"
+        },
+        {
+          "languageVersion": "37.0",
+          "semanticVersion": "37.0"
+        },
+        {
+          "languageVersion": "37.1",
+          "semanticVersion": "37.1"
+        },
+        {
+          "languageVersion": "38.0",
+          "semanticVersion": "38.0"
+        },
+        {
+          "languageVersion": "40.0",
+          "semanticVersion": "40.0"
+        },
+        {
+          "languageVersion": "41.0",
+          "semanticVersion": "41.0"
+        },
+        {
+          "languageVersion": "42.0",
+          "semanticVersion": "42.0"
+        },
+        {
+          "languageVersion": "43.0",
+          "semanticVersion": "43.0"
+        },
+        {
+          "languageVersion": "44.0",
+          "semanticVersion": "44.0"
+        },
+        {
+          "languageVersion": "45.0",
+          "semanticVersion": "45.0"
+        },
+        {
+          "languageVersion": "46.0",
+          "semanticVersion": "46.0"
+        },
+        {
+          "languageVersion": "47.0",
+          "semanticVersion": "47.0"
+        },
+        {
+          "languageVersion": "48.0",
+          "semanticVersion": "48.0"
+        },
+        {
+          "languageVersion": "49.0",
+          "semanticVersion": "49.0"
+        },
+        {
+          "languageVersion": "50.0",
+          "semanticVersion": "50.0"
+        },
+        {
+          "languageVersion": "51.0",
+          "semanticVersion": "51.0"
+        },
+        {
+          "languageVersion": "52.0",
+          "semanticVersion": "52.0"
+        },
+        {
+          "languageVersion": "53.0",
+          "semanticVersion": "53.0"
+        },
+        {
+          "languageVersion": "54.0",
+          "semanticVersion": "54.0"
+        },
+        {
+          "languageVersion": "55.0",
+          "semanticVersion": "55.0"
+        },
+        {
+          "languageVersion": "56.0",
+          "semanticVersion": "56.0"
+        },
+        {
+          "languageVersion": "57.0",
+          "semanticVersion": "57.0"
+        },
+        {
+          "languageVersion": "58.0",
+          "semanticVersion": "58.0"
+        },
+        {
+          "languageVersion": "59.0",
+          "semanticVersion": "59.0"
+        },
+        {
+          "languageVersion": "60.0",
+          "semanticVersion": "60.0"
+        },
+        {
+          "languageVersion": "61.0",
+          "semanticVersion": "61.0"
+        },
+        {
+          "languageVersion": "62.0",
+          "semanticVersion": "62.0"
+        },
+        {
+          "languageVersion": "63.0",
+          "semanticVersion": "63.0"
+        },
+        {
+          "languageVersion": "64.0",
+          "semanticVersion": "64.0"
+        },
+        {
+          "languageVersion": "65.0",
+          "semanticVersion": "65.0"
+        },
+        {
+          "languageVersion": "66.0",
+          "semanticVersion": "66.0"
+        },
+        {
+          "languageVersion": "67.0",
+          "semanticVersion": "67.0"
+        },
+        {
+          "languageVersion": "68.0",
+          "semanticVersion": "68.0"
+        },
+        {
+          "languageVersion": "69.0",
+          "semanticVersion": "69.0"
+        },
+        {
+          "languageVersion": "70.0",
+          "semanticVersion": "70.0"
+        },
+        {
+          "languageVersion": "71.0",
+          "semanticVersion": "71.0"
+        },
+        {
+          "languageVersion": "72.0",
+          "semanticVersion": "72.0"
+        },
+        {
+          "languageVersion": "73.0",
+          "semanticVersion": "73.0"
+        },
+        {
+          "languageVersion": "74.0",
+          "semanticVersion": "74.0"
+        },
+        {
+          "languageVersion": "75.0",
+          "semanticVersion": "75.0"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 76,
+      "supportedPairs": [
+        {
+          "languageVersion": "1.0",
+          "semanticVersion": "1.0"
+        },
+        {
+          "languageVersion": "2.0",
+          "semanticVersion": "2.0"
+        },
+        {
+          "languageVersion": "3.0",
+          "semanticVersion": "3.0"
+        },
+        {
+          "languageVersion": "4.0",
+          "semanticVersion": "4.0"
+        },
+        {
+          "languageVersion": "5.0",
+          "semanticVersion": "5.0"
+        },
+        {
+          "languageVersion": "6.0",
+          "semanticVersion": "6.0"
+        },
+        {
+          "languageVersion": "7.0",
+          "semanticVersion": "7.0"
+        },
+        {
+          "languageVersion": "8.0",
+          "semanticVersion": "8.0"
+        },
+        {
+          "languageVersion": "9.0",
+          "semanticVersion": "9.0"
+        },
+        {
+          "languageVersion": "10.0",
+          "semanticVersion": "10.0"
+        },
+        {
+          "languageVersion": "11.0",
+          "semanticVersion": "11.0"
+        },
+        {
+          "languageVersion": "12.0",
+          "semanticVersion": "12.0"
+        },
+        {
+          "languageVersion": "13.0",
+          "semanticVersion": "13.0"
+        },
+        {
+          "languageVersion": "14.0",
+          "semanticVersion": "14.0"
+        },
+        {
+          "languageVersion": "15.0",
+          "semanticVersion": "15.0"
+        },
+        {
+          "languageVersion": "16.0",
+          "semanticVersion": "16.0"
+        },
+        {
+          "languageVersion": "17.0",
+          "semanticVersion": "17.0"
+        },
+        {
+          "languageVersion": "18.0",
+          "semanticVersion": "18.0"
+        },
+        {
+          "languageVersion": "19.0",
+          "semanticVersion": "19.0"
+        },
+        {
+          "languageVersion": "20.0",
+          "semanticVersion": "20.0"
+        },
+        {
+          "languageVersion": "21.0",
+          "semanticVersion": "21.0"
+        },
+        {
+          "languageVersion": "22.0",
+          "semanticVersion": "22.0"
+        },
+        {
+          "languageVersion": "23.0",
+          "semanticVersion": "23.0"
+        },
+        {
+          "languageVersion": "24.0",
+          "semanticVersion": "24.0"
+        },
+        {
+          "languageVersion": "25.0",
+          "semanticVersion": "25.0"
+        },
+        {
+          "languageVersion": "26.0",
+          "semanticVersion": "26.0"
+        },
+        {
+          "languageVersion": "27.0",
+          "semanticVersion": "27.0"
+        },
+        {
+          "languageVersion": "28.0",
+          "semanticVersion": "28.0"
+        },
+        {
+          "languageVersion": "29.0",
+          "semanticVersion": "29.0"
+        },
+        {
+          "languageVersion": "30.0",
+          "semanticVersion": "30.0"
+        },
+        {
+          "languageVersion": "31.0",
+          "semanticVersion": "31.0"
+        },
+        {
+          "languageVersion": "32.0",
+          "semanticVersion": "32.0"
+        },
+        {
+          "languageVersion": "33.0",
+          "semanticVersion": "33.0"
+        },
+        {
+          "languageVersion": "34.0",
+          "semanticVersion": "34.0"
+        },
+        {
+          "languageVersion": "35.0",
+          "semanticVersion": "35.0"
+        },
+        {
+          "languageVersion": "36.0",
+          "semanticVersion": "36.0"
+        },
+        {
+          "languageVersion": "37.0",
+          "semanticVersion": "37.0"
+        },
+        {
+          "languageVersion": "37.1",
+          "semanticVersion": "37.1"
+        },
+        {
+          "languageVersion": "38.0",
+          "semanticVersion": "38.0"
+        },
+        {
+          "languageVersion": "40.0",
+          "semanticVersion": "40.0"
+        },
+        {
+          "languageVersion": "41.0",
+          "semanticVersion": "41.0"
+        },
+        {
+          "languageVersion": "42.0",
+          "semanticVersion": "42.0"
+        },
+        {
+          "languageVersion": "43.0",
+          "semanticVersion": "43.0"
+        },
+        {
+          "languageVersion": "44.0",
+          "semanticVersion": "44.0"
+        },
+        {
+          "languageVersion": "45.0",
+          "semanticVersion": "45.0"
+        },
+        {
+          "languageVersion": "46.0",
+          "semanticVersion": "46.0"
+        },
+        {
+          "languageVersion": "47.0",
+          "semanticVersion": "47.0"
+        },
+        {
+          "languageVersion": "48.0",
+          "semanticVersion": "48.0"
+        },
+        {
+          "languageVersion": "49.0",
+          "semanticVersion": "49.0"
+        },
+        {
+          "languageVersion": "50.0",
+          "semanticVersion": "50.0"
+        },
+        {
+          "languageVersion": "51.0",
+          "semanticVersion": "51.0"
+        },
+        {
+          "languageVersion": "52.0",
+          "semanticVersion": "52.0"
+        },
+        {
+          "languageVersion": "53.0",
+          "semanticVersion": "53.0"
+        },
+        {
+          "languageVersion": "54.0",
+          "semanticVersion": "54.0"
+        },
+        {
+          "languageVersion": "55.0",
+          "semanticVersion": "55.0"
+        },
+        {
+          "languageVersion": "56.0",
+          "semanticVersion": "56.0"
+        },
+        {
+          "languageVersion": "57.0",
+          "semanticVersion": "57.0"
+        },
+        {
+          "languageVersion": "58.0",
+          "semanticVersion": "58.0"
+        },
+        {
+          "languageVersion": "59.0",
+          "semanticVersion": "59.0"
+        },
+        {
+          "languageVersion": "60.0",
+          "semanticVersion": "60.0"
+        },
+        {
+          "languageVersion": "61.0",
+          "semanticVersion": "61.0"
+        },
+        {
+          "languageVersion": "62.0",
+          "semanticVersion": "62.0"
+        },
+        {
+          "languageVersion": "63.0",
+          "semanticVersion": "63.0"
+        },
+        {
+          "languageVersion": "64.0",
+          "semanticVersion": "64.0"
+        },
+        {
+          "languageVersion": "65.0",
+          "semanticVersion": "65.0"
+        },
+        {
+          "languageVersion": "66.0",
+          "semanticVersion": "66.0"
+        },
+        {
+          "languageVersion": "67.0",
+          "semanticVersion": "67.0"
+        },
+        {
+          "languageVersion": "68.0",
+          "semanticVersion": "68.0"
+        },
+        {
+          "languageVersion": "69.0",
+          "semanticVersion": "69.0"
+        },
+        {
+          "languageVersion": "70.0",
+          "semanticVersion": "70.0"
+        },
+        {
+          "languageVersion": "71.0",
+          "semanticVersion": "71.0"
+        },
+        {
+          "languageVersion": "72.0",
+          "semanticVersion": "72.0"
+        },
+        {
+          "languageVersion": "73.0",
+          "semanticVersion": "73.0"
+        },
+        {
+          "languageVersion": "74.0",
+          "semanticVersion": "74.0"
+        },
+        {
+          "languageVersion": "75.0",
+          "semanticVersion": "75.0"
+        },
+        {
+          "languageVersion": "76.0",
+          "semanticVersion": "76.0"
         }
       ]
     }

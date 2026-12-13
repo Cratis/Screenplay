@@ -24,6 +24,6 @@ public class when_constraint_message_changes : given.a_semantic_comparison
 
     [Fact] void should_report_the_constraint_message_change() => Items("members").Single(item => item.GetProperty("kind").GetString() == "Constraint").GetProperty("member").GetString().ShouldEqual("message");
     [Fact] void should_not_fabricate_a_constraint_identity() => Items("members").Single(item => item.GetProperty("kind").GetString() == "Constraint").GetProperty("semanticId").ValueKind.ShouldEqual(JsonValueKind.Null);
-    [Fact] void should_report_identity_comparison_as_incomplete() => Section("members").GetProperty("complete").GetBoolean().ShouldBeFalse();
+    [Fact] void should_report_the_name_identified_members_as_complete() => Section("members").GetProperty("complete").GetBoolean().ShouldBeTrue();
     [Fact] void should_report_the_known_change_despite_incomplete_identity_coverage() => Diff.GetProperty("hasSemanticChange").GetBoolean().ShouldBeTrue();
 }
