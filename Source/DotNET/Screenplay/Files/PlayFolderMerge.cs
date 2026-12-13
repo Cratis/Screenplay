@@ -103,6 +103,9 @@ internal static partial class PlayFolderMerge
             // Rehearsal names are compared ignoring case across the whole application, so the validator reports duplicates.
             Rehearsals = [.. applications.SelectMany(application => application.Rehearsals)],
 
+            // Role names are compared across the whole application, so the validator reports duplicates.
+            Roles = [.. applications.SelectMany(application => application.Roles)],
+
             // Preserve physical parents; a duplicate source makes every child scope ambiguous.
             EventSources = [.. applications.SelectMany(application => application.EventSources)],
             Behaviors = DeclaredInOneFile(applications.SelectMany(application => application.Behaviors), behavior => behavior.Name ?? string.Empty, behavior => behavior.Location, "behavior", context),

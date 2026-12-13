@@ -279,6 +279,7 @@ static class ContractAdmission
         new("rehearsal", "audience Plus\nrehearsal Staging\n  grants Plus\n", ["audience Plus\npolicy Allowed\n  require authenticated\nrehearsal Staging\n  available for Plus\n  authorize Allowed\n  overrides narrow for Plus\n    authorize Allowed\n"], Baseline: "audience Plus\n", VariantBaselines: ["audience Plus\npolicy Allowed\n  require authenticated\n"]),
         new("negated audience", "audience Plus\naudience Incident\nmodule M\n  available for Plus and not Incident\n", Baseline: "audience Plus\naudience Incident\nmodule M\n  available for Plus\n"),
         new("element gate", "audience Plus\n" + Slice + Event + Command + "      screen Input\n        action Record\n          available for Plus\n", Baseline: "audience Plus\n" + Slice + Event + Command + "      screen Input\n        action Record\n"),
+        new("role", "role Maintainer\n  carries Member\nrole Member\n", ["role Operator\n  description \"Keeps the service running\"\n  carries cratis-identity:access-administrator\n  operator only\n"], Baseline: string.Empty, VariantBaselines: [string.Empty]),
         new("persona", "persona Person\n"),
         new("user", "persona Person\nuser ada \"Ada\" as Person\n", Baseline: "persona Person\n"),
         new("storyline", "module M\nstoryline Journey \"A journey\"\n  module M \"Start here\"\n", Baseline: "module M\n"),

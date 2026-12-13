@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { validateRehearsals } from './Parsing/RehearsalParser';
+import { validateRoles } from './Parsing/RoleParser';
 import { validateOutletPresentation } from './Parsing/OutletPresentationValidator';
 import { validateTableSearches } from './Parsing/TableSearchValidator';
 import { validateScreenDataFilters } from './Parsing/ScreenDataFilters';
@@ -126,6 +127,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateProvides(value, context);
     validateAvailability(value, context);
     validateRehearsals(value, context);
+    validateRoles(value, context);
     validateAvailabilityInvocations(value, context);
     validateDesignSystem(value, context);
     validatePurposes(value, context);

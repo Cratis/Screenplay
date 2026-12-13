@@ -33,6 +33,13 @@ export const rehearsalOverridesItems: CompletionEntry[] = [
     { label: 'authorize', insertText: 'authorize ${1:Policy}', documentation: 'The declared policy a caller has to satisfy, as well as holding the audiences, to override availability in the rehearsal.' },
 ];
 
+/** What a role's body holds: its description, the roles it carries and who may assign it. */
+export const roleItems: CompletionEntry[] = [
+    { label: 'description', insertText: 'description "${1:what holding this role means}"', documentation: 'Shown to the people who assign the role.' },
+    { label: 'carries', insertText: 'carries ${1:Role}', documentation: 'Whoever holds the role holds the carried role too: a declared role, or a role another system owns written `prefix:name`, such as `cratis-identity:access-administrator`. A role cannot carry itself.' },
+    { label: 'operator only', insertText: 'operator only', documentation: 'Only the operator of the application may assign the role; an access administrator in a tenant cannot.' },
+];
+
 /** What a persona lists inside its body. */
 export const personaAudienceItems: CompletionEntry[] = [
     { label: 'audience', insertText: 'audience ${1:Name}', documentation: 'An audience this persona belongs to. Authoring only: it decides which gated screens and slices the persona sees.' },

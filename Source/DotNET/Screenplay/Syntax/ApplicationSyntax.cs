@@ -201,6 +201,11 @@ public record ApplicationSyntax(
     /// </summary>
     public IEnumerable<RehearsalSyntax> Rehearsals { get; init; } = [];
 
+    /// <summary>
+    /// Gets the <c>role</c> declarations - the roles the application owns, what each means and the roles it carries.
+    /// </summary>
+    public IEnumerable<RoleSyntax> Roles { get; init; } = [];
+
     /// <summary>Gets every physical application-owned event source declaration.</summary>
     public IEnumerable<EventSourceSyntax> EventSources { get; init; } = [];
 

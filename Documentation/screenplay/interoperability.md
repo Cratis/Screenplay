@@ -341,6 +341,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 72.0 | A query calendar overrides the zone for clock-based tones and fixed row filters ([schema](esm/esm-v72.schema.json)). | 72 | [0187](../../decisions/0187-query-calendars.md) | `full-esm-v72.json` |
 | 73.0 | Interval overlap constraints ([schema](esm/esm-v73.schema.json)). | 73 | [0189](../../decisions/0189-interval-overlap-constraints.md) | `full-esm-v73.json` |
 | 77.0 | Who may select a rehearsal and override availability in it ([schema](esm/esm-v77.schema.json)). | 77 | [0198](../../decisions/0198-rehearsal-access.md) | `full-esm-v77.json` |
+| 78.0 | The roles an application declares, with what each carries ([schema](esm/esm-v78.schema.json)). | 78 | [0199](../../decisions/0199-role-declarations.md) | `full-esm-v78.json` |
 
 A model that declares a `set once` projection mapping or a children `insert first` or `sort by` selects language/semantic `43.0` and `schemaVersion: 43`, also when its screens are admitted; the version number is provisional until it is admitted by consumers; see [decision 0150](https://github.com/Cratis/Screenplay/blob/main/decisions/0150-projection-parity-esm-v43.md). `insert last` is what a children block does without an ordering and keeps the model's version.
 

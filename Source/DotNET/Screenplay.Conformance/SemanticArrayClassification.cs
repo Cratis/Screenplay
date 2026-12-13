@@ -33,7 +33,7 @@ internal static class SemanticArrayClassification
 
     static readonly string[] _nameSets =
     [
-        "application/audiences", "application/availabilities", "application/rehearsals", "application/policies", "application/contextMembers", "application/stateMachines", "application/workflows", "stateMachines/states", "workflows/nodes",
+        "application/audiences", "application/availabilities", "application/rehearsals", "application/roles", "application/policies", "application/contextMembers", "application/stateMachines", "application/workflows", "stateMachines/states", "workflows/nodes",
         "stateMachines/specifications", "workflows/specifications", "slices/reducers", "slices/constraints", "record/fields", "records/fields", "thenReturns/fields",
     ];
 
@@ -50,6 +50,7 @@ internal static class SemanticArrayClassification
         "modules/available", "features/available", "slices/available", "commands/available", "queries/available", "screens/available", "actions/available", "data/available",
         "availabilities/requirements", "source/by",
         "rehearsals/grants", "rehearsals/suspends", "rehearsals/available", "overrides/available",
+        "roles/carries",
         "left/arithmetic",
         "appends/mappings", "appends/tags", "thenEvents/expectedTags",
         "captures/appends", "captures/children", "captures/map", "captures/nested", "captures/sourceEvents",

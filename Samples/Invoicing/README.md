@@ -165,6 +165,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `type` with `description`, `file`, optional and collection properties | Composite value types |
 | Component properties holding a list of objects and an empty list as indented [structured values](../../Documentation/screenplay/structured-values.md) | InvoiceList (`invoiceGrid` `columns`, `rowActions none`) |
 | `policy` with `require` (`authenticated`, `anonymous`, `role`, `claim … matches` a literal, `subject` or `$context` path, `not`/`and`/`or`/parentheses, continuation lines), inline ```` ```csharp ```` and `file` bodies | Authorization |
+| A [`role`](../../Documentation/screenplay/roles.md) declaration for every role the policies require, with a `description`, roles it `carries` (declared, and Cratis Identity's `cratis-identity:access-reader` and `cratis-identity:access-administrator`) and `operator only` | `FinanceController`, `Service` |
 | Typed specification `parameter`, named `case` and `case.<parameter>` values | StartingDraftsForCustomers |
 | `persona` with single-line and fenced descriptions; `given caller as` with a deterministic authenticated witness | Authorization; StartingAnInvoiceDraft |
 | `authentication` with named providers | Authorization |

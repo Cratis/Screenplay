@@ -25089,6 +25089,59 @@
       ]
     }
   ],
+  "roles": [
+    {
+      "kind": "RoleSyntax",
+      "carries": [
+        {
+          "kind": "RoleCarriesSyntax",
+          "role": "cratis-identity:access-reader"
+        }
+      ],
+      "description": "Drafts, issues and follows up the tenant's invoices",
+      "name": "InvoiceManager"
+    },
+    {
+      "kind": "RoleSyntax",
+      "carries": [],
+      "description": "Keeps the books: reconciles payments and settles invoices",
+      "name": "Accountant"
+    },
+    {
+      "kind": "RoleSyntax",
+      "carries": [
+        {
+          "kind": "RoleCarriesSyntax",
+          "role": "Accountant"
+        },
+        {
+          "kind": "RoleCarriesSyntax",
+          "role": "cratis-identity:access-administrator"
+        }
+      ],
+      "description": "Owns the finance department and decides write-offs",
+      "name": "FinanceController"
+    },
+    {
+      "kind": "RoleSyntax",
+      "carries": [],
+      "description": "Reviews what happened, never changes it",
+      "name": "Auditor"
+    },
+    {
+      "kind": "RoleSyntax",
+      "carries": [],
+      "description": "Pays the invoices the tenant sends",
+      "name": "Customer"
+    },
+    {
+      "kind": "RoleSyntax",
+      "carries": [],
+      "description": "A machine caller acting for the tenant",
+      "name": "Service",
+      "operatorOnly": true
+    }
+  ],
   "screens": [
     {
       "kind": "ScreenSyntax",

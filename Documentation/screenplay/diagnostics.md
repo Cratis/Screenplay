@@ -2249,6 +2249,17 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | `PLAY1222` | Error | A rehearsal's `authorize` names a policy with inputs or `reads`. Selecting a rehearsal has no command or query to supply them, so name a policy that decides from the caller alone. |
 | `PLAY1223` | Information | A rehearsal declares neither `available` nor `authorize`, so nobody may select it outside Development. Add `available for <Audience>`, `authorize <Policy>` or both. |
 
+## Roles
+
+The roles an application declares, see [Roles](roles.md).
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1224` | Error | A `role` declaration is malformed: a header without one role name, a line other than `description`, `carries <Role>` or `operator only`, a `carries` or `operator only` line with something indented under it, or `operator only` written more than once. A role name starts with a letter or underscore followed by letters, digits, `_`, `.`, `:` or `-`. |
+| `PLAY1225` | Error | The same role is declared more than once. Role names compare case-sensitively, the way a policy compares the caller's roles. |
+| `PLAY1226` | Error | A role carries itself, directly or through the roles it carries. The message names the cycle. |
+| `PLAY1227` | Warning | The application declares roles, and a policy's `require role "<Name>"` or a role's `carries <Name>` names a role that is not declared. A role written `prefix:name`, such as `cratis-identity:access-administrator`, belongs to another system and is never reported. Declare the role with `role <Name>`. An application that declares no role is not checked. |
+
 ## Raw expressions
 
 | Code | Severity | Meaning |
