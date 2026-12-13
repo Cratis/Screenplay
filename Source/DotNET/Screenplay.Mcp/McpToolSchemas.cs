@@ -157,7 +157,8 @@ static class McpToolSchemas
     static JsonObject StandardArgument(string tool, string property) => property switch
     {
         "before" or "after" when tool == "semantic-diff" => RevisionSource(),
-        "includeAgentExposure" or "includeTestOnly" or "includeContent" or "eventNeverPersisted" or "newGeneration" or "pinRepairEvidence" or "screens" or "verbose" => new() { ["type"] = "boolean", ["default"] = false },
+        "includeAgentExposure" or "includeTestOnly" or "includeContent" or "includeExecution" or "eventNeverPersisted" or "newGeneration" or "pinRepairEvidence" or "screens" or "verbose" => new() { ["type"] = "boolean", ["default"] = false },
+        "admission" when tool == "slice-readiness" => McpSliceAdmission.Schema(),
         "descendants" => new() { ["type"] = "boolean", ["default"] = tool != "dependencies" },
         "destinationIntent" when tool == "propose-repair" => McpDestinationIntent.Schema(),
         "line" when tool == "propose-repair" => new() { ["type"] = "integer", ["minimum"] = 1 },

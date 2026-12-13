@@ -187,6 +187,7 @@ sealed class McpTools
             "find-modeling-smells" => McpModelingSmells.Read(snapshot, arguments),
             "trace-lineage" => McpLineage.Read(snapshot, arguments),
             "find-specification-obligations" => McpSpecificationObligations.Read(snapshot, arguments),
+            "slice-readiness" => _workspaces.SliceReadiness(root, documents, snapshot, arguments),
             "find-assertion-gaps" => McpFixtureQueries.AssertionGaps(
                 snapshot,
                 McpJson.Integer(arguments, "offset", 0, 0, int.MaxValue),

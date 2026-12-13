@@ -23,7 +23,10 @@ sealed record McpSpecificationResult(string Address, string SemanticId, string O
 }
 sealed record McpSpecificationReport(string SourceRevision, string Outcome, int Discovered, int Selected, int Executed, int Passed, int Failed, int Unsupported, Diagnostic[] Diagnostics, SemanticPlanIssue[] PlanIssues, McpSpecificationResult[] Results);
 
-sealed record McpSpecificationSelection(string? Specification = null, string? Scope = null, IReadOnlySet<DocumentId>? Documents = null);
+sealed record McpSpecificationSelection(string? Specification = null, string? Scope = null, IReadOnlySet<DocumentId>? Documents = null)
+{
+    internal string? SliceName { get; init; }
+}
 sealed record McpRuleExecution(ISemanticBodyExecutionProviderFactory? Factory, CancellationToken CancellationToken);
 sealed record McpSpecificationRun(SemanticCompilation Compilation, SemanticExecutionPlanCompilation Admitted, SemanticSpecificationRunner Runner, bool Verbose);
 
@@ -50,19 +53,25 @@ internal static partial class McpSpecificationExecution
         var selected = declarations.Where(assignment =>
             (specification is null || assignment.Address == specification || assignment.Id.ToString() == specification || TableAddress(compilation, assignment.Id, assignment.Address) == specification) &&
             (scope is null || assignment.Address == scope || assignment.Address.StartsWith($"{scope}.", StringComparison.Ordinal) || TableAddress(compilation, assignment.Id, assignment.Address) == scope)).ToArray();
-        using var bodyRun = new SemanticBodyExecutionRun(execution.Factory, compilation.Model.Application, execution.Factory is null ? [] : McpRuleBodies.Resolve(workspace), execution.CancellationToken);
-        var allLifecycle = SemanticLifecycleRunner.RunAll(compilation.Model, bodyRun.Evaluator, execution.CancellationToken).Concat(SemanticGraphRunner.RunAll(compilation.Model).Select(result => new SemanticLifecycleSpecificationResult(result.Owner, result.Name, result.Failures))).ToArray();
-        var lifecycle = allLifecycle
-            .Where(result => documents is null && (specification is null || $"{result.Owner}.{result.Name}" == specification) && (scope is null || result.Owner == scope || $"{result.Owner}.{result.Name}".StartsWith($"{scope}.", StringComparison.Ordinal)))
-            .ToArray();
-        if ((specification is not null || scope is not null) && selected.Length == 0 && lifecycle.Length == 0)
+        var sliceName = selection.SliceName;
+        var cancellation = execution.CancellationToken;
+        if (sliceName is not null) cancellation.ThrowIfCancellationRequested();
+        using var bodyRun = new SemanticBodyExecutionRun(execution.Factory, compilation.Model.Application, execution.Factory is null ? [] : McpRuleBodies.Resolve(workspace), cancellation);
+        var (lifecycle, lifecycleCount) = sliceName is null
+            ? Lifecycle(compilation.Model, bodyRun.Evaluator, selection, cancellation)
+            : SliceGraph(compilation.Model, sliceName, cancellation);
+        if (sliceName is null && (specification is not null || scope is not null) && selected.Length == 0 && lifecycle.Length == 0)
         {
             throw new McpFailure("UnknownSpecificationSelection: no specification matches the exact address, semantic id or scope.", -32602);
         }
 
         var admitted = SemanticExecutionPlan.CompileForSpecifications(compilation.Model);
         var context = new McpSpecificationRun(compilation, admitted, new SemanticSpecificationRunner(bodyRun.Evaluator).WithCancellation(execution.CancellationToken), verbose);
-        var results = selected.Select(assignment => Evaluate(context, assignment))
+        var results = selected.Select(assignment =>
+            {
+                if (sliceName is not null) cancellation.ThrowIfCancellationRequested();
+                return Evaluate(context, assignment);
+            })
             .Concat(lifecycle.Select(result => new McpSpecificationResult($"{result.Owner}.{result.Name}", string.Empty, result.Passed ? "passed" : "failed", result.Passed ? "accepted" : "rejected")
             {
                 Failures = [.. result.Failures.Distinct(StringComparer.Ordinal)],
@@ -74,8 +83,22 @@ internal static partial class McpSpecificationExecution
         var unsupportedCount = results.Count(result => result.Outcome == "unsupported");
         var outcome = Outcome(failed == 0, unsupportedCount > 0 || admitted.Plan is null);
 
-        return new(revision, outcome, declarations.Length + allLifecycle.Length, results.Length, passed + failed, passed, failed, unsupportedCount, [.. workspace.Compilation.Diagnostics], [.. admitted.Issues, .. admitted.UnselectedIssues], results);
+        return new(revision, outcome, declarations.Length + lifecycleCount, results.Length, passed + failed, passed, failed, unsupportedCount, [.. workspace.Compilation.Diagnostics], [.. admitted.Issues, .. admitted.UnselectedIssues], results);
     }
+
+    static (SemanticLifecycleSpecificationResult[] Results, int Total) Lifecycle(ExecutableSemanticModel model, ISemanticEvaluator evaluator, McpSpecificationSelection selection, CancellationToken cancellation)
+    {
+        var (specification, scope, documents) = selection;
+        var all = SemanticLifecycleRunner.RunAll(model, evaluator, cancellation).Concat(GraphResults(SemanticGraphRunner.RunAll(model))).ToArray();
+        return ([.. all.Where(result => documents is null && (specification is null || $"{result.Owner}.{result.Name}" == specification) &&
+            (scope is null || result.Owner == scope || $"{result.Owner}.{result.Name}".StartsWith($"{scope}.", StringComparison.Ordinal)))], all.Length);
+    }
+
+    static (SemanticLifecycleSpecificationResult[] Results, int Total) SliceGraph(ExecutableSemanticModel model, string sliceName, CancellationToken cancellation) =>
+        ([.. GraphResults(SemanticGraphRunner.RunSlice(model, sliceName, cancellation))], model.Application.GraphSpecifications.Length);
+
+    static IEnumerable<SemanticLifecycleSpecificationResult> GraphResults(IEnumerable<SemanticGraphSpecificationResult> results) =>
+        results.Select(result => new SemanticLifecycleSpecificationResult(result.Owner, result.Name, result.Failures));
 
     static string? TableAddress(SemanticCompilation compilation, SemanticId id, string address) =>
         compilation.SpecificationOrigins.TryGetValue(id, out var origin) && origin.Case is not null

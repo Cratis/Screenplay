@@ -1,8 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Semantics.Execution;
 using Cratis.Screenplay.Workspaces;
 
@@ -34,6 +36,18 @@ internal sealed partial class McpWorkspaces
         RefusePendingWorkspace();
 
         return response;
+    }
+
+    internal object SliceReadiness(McpRoot root, ImmutableArray<WorkspaceDocument> documents, McpSnapshot snapshot, JsonElement arguments)
+    {
+        ScreenplayWorkspace BindSnapshot()
+        {
+            var name = root.ApplicationName;
+            var identity = ApplicationIdentity.Create(name);
+            var loaded = McpAttachmentContents.Load(root, documents);
+            return ScreenplayWorkspace.Create(identity, name, documents, SemanticIdentityCatalog.Empty(identity), loaded.Contents, loaded.Diagnostics);
+        }
+        return McpSliceReadiness.Read(snapshot, arguments, new(BindSnapshot), new(_bodyProvider, _cancellationToken));
     }
 
     static void CheckSpecificationRevision(ScreenplayWorkspace workspace, JsonElement arguments)
