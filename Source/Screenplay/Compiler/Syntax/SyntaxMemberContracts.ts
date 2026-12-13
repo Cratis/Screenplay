@@ -7,11 +7,25 @@ import { SyntaxNode } from './SyntaxNode';
 
 type Member = readonly [name: number, rule: number, required: boolean];
 type Rule = readonly [type: string, ...arguments: unknown[]];
-const rules: readonly Rule[] = syntaxCollections.rules;
+const rules = syntaxCollections.rules.map(unpackRule);
 const patterns = new Map<number, RegExp>(rules.flatMap(([type, expression], index) => type === 'string' && typeof expression === 'string' ? [[index, new RegExp(expression, 'u')] as const] : []));
 const contracts = new Map<string, readonly Member[]>(syntaxCollections.kinds.map((kind, index) => [kind, rules[syntaxCollections.contracts[index]][1] as readonly Member[]]));
 const names = new Map<string, ReadonlySet<string>>([...contracts].map(([kind, members]) => [kind, new Set(['kind', ...members.map(([name]) => syntaxCollections.names[name])])]));
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function unpackRule([tag, ...args]: readonly [number, ...unknown[]]): Rule {
+    const type = syntaxCollections.types[tag];
+    if (type !== 'object') return [type, ...args];
+
+    const pairs = args[0] as readonly number[];
+    const members: Member[] = [];
+    for (let index = 0; index < pairs.length; index += 2) {
+        const name = pairs[index];
+        // The generator complements the name index to mark a required member.
+        members.push([name < 0 ? ~name : name, pairs[index + 1], name < 0]);
+    }
+    return [type, members];
+}
 
 // One indexed native-owned contract is shared by restoration and Exact typed writing. Defaults may
 // be omitted, but present values cannot change their primitive width, enum, or node base kind.
