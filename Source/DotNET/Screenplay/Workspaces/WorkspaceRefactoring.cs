@@ -323,8 +323,8 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         entry.Node.GetType() == target.Node.GetType() && entry.Address?.Equals(target.Address) == false &&
         WorkspaceReferenceBindings.Name(entry.Node) == newName;
 
-    static bool IsCompositeProperty(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry? target) =>
-        target?.Node is PropertySyntax && target.Parent is { } parent && index.Find(parent)?.Node is TypeSyntax;
+    static TypeSyntax? CompositePropertyOwner(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry? target) =>
+        target?.Node is PropertySyntax && target.Parent is { } parent ? index.Find(parent)?.Node as TypeSyntax : null;
 
     static bool HasRenameAddress(WorkspaceSyntaxEntry target) => target.Address is not null ||
         target.Node is SpecificationExampleSyntax or EventSourceSyntax or EventStreamSyntax or EventStreamIdPartSyntax or PersonaSyntax or AudienceSyntax or AvailabilitySyntax or
@@ -528,6 +528,62 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
     }
 
+    static WorkspaceSyntaxEntry RequireRenameTarget(WorkspaceSyntaxEntry? target, TypeSyntax? propertyOwner)
+    {
+        if (target is null || !HasRenameAddress(target) || (propertyOwner is null && !SupportsRename(target.Node)))
+        {
+            throw new InvalidWorkspaceAuthoring("The target must be a current concept, type, composite-type property (not a read-model property or key part), command, event, read model, query, module, feature, slice, example, specification, reaction, event source, stream, stream id part, audience, availability, rehearsal, sink, secret or provide declaration handle.");
+        }
+
+        return target;
+    }
+
+    static IEnumerable<WorkspaceSyntaxEntry> Siblings(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target) =>
+        index.Entries.Where(entry => entry.Handle != target.Handle && entry.Parent == target.Parent);
+
+    static void RejectQueryParameterCollision(WorkspaceSyntaxIndex index, DeclarationRename rename)
+    {
+        var (target, request) = rename;
+        if (target.Node is not QueryParameterSyntax) return;
+        if (Siblings(index, target).Any(entry => entry.Node is QueryParameterSyntax argument && argument.Name == request.NewName))
+        {
+            throw new InvalidWorkspaceAuthoring($"The query already declares argument '{request.NewName}'.");
+        }
+    }
+
+    static void RejectScopedRenameCollisions(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
+    {
+        var (target, request) = rename;
+        if (propertyOwner?.Properties.Any(property => property.Name == request.NewName && property.Name != request.ExpectedName) == true)
+        {
+            throw new InvalidWorkspaceAuthoring($"Composite type '{propertyOwner.Name}' already declares property '{request.NewName}'.");
+        }
+
+        if (target.Node is ReactionSyntax && Siblings(index, target).Any(entry => entry.Node is ReactionSyntax && WorkspaceReferenceBindings.Name(entry.Node) == request.NewName))
+        {
+            throw new InvalidWorkspaceAuthoring($"The owning slice already declares {target.Kind} '{request.NewName}'.");
+        }
+
+        if (target.Node is SpecificationParameterSyntax or SpecificationCaseSyntax && HasNamedSibling(index, target, request.NewName))
+        {
+            throw new InvalidWorkspaceAuthoring($"The table already declares {target.Kind} '{request.NewName}'.");
+        }
+    }
+
+    static bool HasNamedSibling(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, string newName) =>
+        Siblings(index, target).Any(entry => entry.Node.GetType() == target.Node.GetType() && WorkspaceReferenceBindings.Name(entry.Node) == newName);
+
+    static Dictionary<EventSyntax, string?> PlanEventIds(EventSyntax[] generations, WorkspaceRenameRequest request, WorkspaceEventMutability? mutability)
+    {
+        var plannedEventIds = generations.ToDictionary(declaration => declaration, declaration => PlannedEventId(declaration, request, mutability?.Basis == "notInBaseline"));
+        if (plannedEventIds.Values.Select(id => id ?? request.NewName).Distinct(StringComparer.Ordinal).Skip(1).Any())
+        {
+            throw new InvalidWorkspaceAuthoring("Rename would give event generations contradictory effective identity pins. Resolve them before renaming.");
+        }
+
+        return plannedEventIds;
+    }
+
     void RefuseAbilityRename(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target)
     {
         var name = target.Node switch
@@ -548,30 +604,25 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     WorkspaceAuthoringResult RenameCore(WorkspaceRenameRequest request)
     {
         var index = WorkspaceSyntaxIndex.Create(workspace);
-        var target = request.Target is null ? null : index.Find(request.Target);
-        if (target?.Node is QueryToneSyntax) return WorkspaceQueryToneRename.Propose(workspace, index, target, request);
-        if (target?.Node is SystemSyntax or AbilitySyntax) RefuseAbilityRename(index, target);
-        RejectSelectedScreenRename(index, target);
-        var compositeProperty = IsCompositeProperty(index, target);
-        RejectConstraintRename(target);
+        var selected = request.Target is null ? null : index.Find(request.Target);
+        if (selected?.Node is QueryToneSyntax) return WorkspaceQueryToneRename.Propose(workspace, index, selected, request);
+        if (selected?.Node is SystemSyntax or AbilitySyntax) RefuseAbilityRename(index, selected);
+        RejectSelectedScreenRename(index, selected);
+        var propertyOwner = CompositePropertyOwner(index, selected);
+        RejectConstraintRename(selected);
 
-        if (target is null || !HasRenameAddress(target) || (!compositeProperty && !SupportsRename(target.Node)))
-        {
-            throw new InvalidWorkspaceAuthoring("The target must be a current concept, type, composite-type property (not a read-model property or key part), command, event, read model, query, module, feature, slice, example, specification, reaction, event source, stream, stream id part, audience, availability, rehearsal, sink, secret or provide declaration handle.");
-        }
-
+        var target = RequireRenameTarget(selected, propertyOwner);
         RequireRenameNames(target, request);
+        var rename = new DeclarationRename(target, request);
+        RejectQueryParameterCollision(index, rename);
+        return target.Node is ProvideSyntax
+            ? WorkspaceProvideRefactorings.Rename(workspace, index, target, request)
+            : RenameDeclaration(index, rename, propertyOwner);
+    }
 
-        if (target.Node is QueryParameterSyntax && index.Entries.Any(entry => entry.Handle != target.Handle && entry.Parent == target.Parent &&
-            entry.Node is QueryParameterSyntax argument && argument.Name == request.NewName))
-        {
-            throw new InvalidWorkspaceAuthoring($"The query already declares argument '{request.NewName}'.");
-        }
-
-        if (target.Node is ProvideSyntax)
-        {
-            return WorkspaceProvideRefactorings.Rename(workspace, index, target, request);
-        }
+    void RequireDeclarationRename(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
+    {
+        var (target, request) = rename;
 
         // A known hierarchy collision is already a conclusive refusal, even with incomplete source elsewhere.
         RejectHierarchyCollision(index, target, request.NewName);
@@ -580,46 +631,28 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
             throw new InvalidWorkspaceAuthoring("Every document must parse before references can be proven safe.");
         }
 
-        if (compositeProperty && target.Parent is { } typeParent && index.Find(typeParent)?.Node is TypeSyntax owner &&
-            owner.Properties.Any(property => property.Name == request.NewName && property.Name != request.ExpectedName))
-        {
-            throw new InvalidWorkspaceAuthoring($"Composite type '{owner.Name}' already declares property '{request.NewName}'.");
-        }
-
-        if (target.Node is ReactionSyntax && index.Entries.Any(entry =>
-            entry.Handle != target.Handle && entry.Parent == target.Parent &&
-            entry.Node is ReactionSyntax && WorkspaceReferenceBindings.Name(entry.Node) == request.NewName))
-        {
-            throw new InvalidWorkspaceAuthoring($"The owning slice already declares {target.Kind} '{request.NewName}'.");
-        }
-
-        if (target.Node is SpecificationParameterSyntax or SpecificationCaseSyntax && index.Entries.Any(entry => entry.Handle != target.Handle && entry.Parent == target.Parent && entry.Node.GetType() == target.Node.GetType() && WorkspaceReferenceBindings.Name(entry.Node) == request.NewName))
-        {
-            throw new InvalidWorkspaceAuthoring($"The table already declares {target.Kind} '{request.NewName}'.");
-        }
-
+        RejectScopedRenameCollisions(index, rename, propertyOwner);
         var eventSource = RequireUniqueEventSource(index, target);
         RejectSinkOrSecretCollision(index, target, request);
         RejectRehearsalName(index, target, request.NewName);
         RejectEventRouteCollision(index, target, request, eventSource);
-
         RequireStreamPartTarget(index, target, request.NewName);
+    }
 
-        var rename = new DeclarationRename(target, request);
-        bool IsTarget(WorkspaceSyntaxEntry entry) => IsRenameTarget(target, entry);
-
+    RenameBindings BindRename(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
+    {
+        var (target, request) = rename;
         var bindings = new WorkspaceReferenceBindings(index, includeStreamIdParts: true);
-        var membershipUses = compositeProperty && target.Parent is { } memberParent && index.Find(memberParent)?.Node is TypeSyntax declaringType
-            ? WorkspaceQueryMembershipReferences.Uses(index, bindings, declaringType.Name, request.ExpectedName).ToArray()
+        var membershipUses = propertyOwner is not null
+            ? WorkspaceQueryMembershipReferences.Uses(index, bindings, propertyOwner.Name, request.ExpectedName).ToArray()
             : [];
         if (target.Node is not (SpecificationParameterSyntax or SpecificationCaseSyntax))
-            RejectOpaque(workspace.Documents, index, rename, membershipUses.Select(use => use.Handle).ToHashSet());
-        bindings.RequireNoCollisions(IsTarget, request.NewName);
-        if (target.Node is EventStreamIdPartSyntax && bindings.Bindings.FirstOrDefault(binding => binding.Reference.Domain == WorkspaceReferenceDomain.EventStreamIdPart && binding.Target is null) is { } unprovenPart)
         {
-            throw new InvalidWorkspaceAuthoring($"Cannot prove a stream id part rename while mapping '{unprovenPart.Reference.Text}' at '{Position(workspace.Documents, unprovenPart.Reference.Entry)}' is {unprovenPart.Outcome}. Repair the route with a typed edit first.");
+            RejectOpaque(workspace.Documents, index, rename, membershipUses.Select(use => use.Handle).ToHashSet());
         }
 
+        bindings.RequireNoCollisions(entry => IsRenameTarget(target, entry), request.NewName);
+        RequireStreamPartBindings(target, bindings);
         RequireContainerDependencySafety(index, target, bindings, request);
 
         var absence = new WorkspaceAbsenceKeyBindings(index, bindings);
@@ -628,47 +661,46 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
             throw new InvalidWorkspaceAuthoring($"Cannot prove a rename while absence key '{debt.Text}' at '{Position(workspace.Documents, debt.Occurrence)}' is unresolved ({debt.Reason}). Repair the absence key with a typed edit first.");
         }
 
-        var generations = ConsistentGenerations(index.Entries.Where(IsTarget).Select(entry => entry.Node).OfType<EventSyntax>());
+        return new(bindings, membershipUses, absence);
+    }
 
+    void RequireStreamPartBindings(WorkspaceSyntaxEntry target, WorkspaceReferenceBindings bindings)
+    {
+        if (target.Node is not EventStreamIdPartSyntax) return;
+        if (bindings.Bindings.FirstOrDefault(binding => binding.Reference.Domain == WorkspaceReferenceDomain.EventStreamIdPart && binding.Target is null) is { } unprovenPart)
+        {
+            throw new InvalidWorkspaceAuthoring($"Cannot prove a stream id part rename while mapping '{unprovenPart.Reference.Text}' at '{Position(workspace.Documents, unprovenPart.Reference.Entry)}' is {unprovenPart.Outcome}. Repair the route with a typed edit first.");
+        }
+    }
+
+    WorkspaceAuthoringResult RenameDeclaration(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
+    {
+        RequireDeclarationRename(index, rename, propertyOwner);
+        var bindings = BindRename(index, rename, propertyOwner);
+        var (target, request) = rename;
+        var declarations = index.Entries.Where(entry => IsRenameTarget(target, entry)).ToArray();
+        var generations = ConsistentGenerations(declarations.Select(entry => entry.Node).OfType<EventSyntax>());
         var (mutability, refusal) = EventRenameMutability(request, target, generations);
-        if (refusal is not null)
-        {
-            return refusal;
-        }
+        if (refusal is not null) return refusal;
 
-        var plannedEventIds = generations.ToDictionary(declaration => declaration, declaration => PlannedEventId(declaration, request, mutability?.Basis == "notInBaseline"));
-        if (plannedEventIds.Values.Select(id => id ?? request.NewName).Distinct(StringComparer.Ordinal).Skip(1).Any())
-        {
-            throw new InvalidWorkspaceAuthoring("Rename would give event generations contradictory effective identity pins. Resolve them before renaming.");
-        }
-
+        var plannedEventIds = PlanEventIds(generations, request, mutability);
         var edits = CreateRenameEdits(index);
-        var insertsEventPin = RewriteDeclarations(edits, index.Entries.Where(IsTarget).ToArray(), request, plannedEventIds);
-        RewriteReferences(edits, index, bindings, rename);
-        RewriteMembershipUses(edits, membershipUses, request.NewName);
-        RewriteAbsenceMembers(edits, absence, target, request.NewName);
+        var insertsEventPin = RewriteDeclarations(edits, declarations, request, plannedEventIds);
+        RewriteReferences(edits, index, bindings.References, rename);
+        RewriteMembershipUses(edits, bindings.MembershipUses, request.NewName);
+        RewriteAbsenceMembers(edits, bindings.Absence, target, request.NewName);
 
         var (result, referenceRenames) = ProposeRenameChanges(index, request, edits);
-        if (!result.Accepted)
-        {
-            return result;
-        }
-
-        if (insertsEventPin)
-        {
-            result = WorkspaceRepairVerification.RequireComments(result);
-            if (!result.Accepted)
-            {
-                return result;
-            }
-        }
+        if (!result.Accepted) return result;
+        if (insertsEventPin) result = WorkspaceRepairVerification.RequireComments(result);
+        if (!result.Accepted) return result;
 
         var candidateIndex = WorkspaceSyntaxIndex.Create(result.Workspace!);
         var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true);
-        var targetKeys = index.Entries.Where(IsTarget).Select(WorkspaceReferenceBindings.Key).ToHashSet(StringComparer.Ordinal);
+        var targetKeys = declarations.Select(WorkspaceReferenceBindings.Key).ToHashSet(StringComparer.Ordinal);
         candidateBindings.RequireNoCollisions(entry => targetKeys.Contains(WorkspaceReferenceBindings.Key(entry)));
-        WorkspaceReferenceSafety.RequireRenameContinuity(bindings, candidateBindings);
-        RequireAbsenceContinuity(absence, new WorkspaceAbsenceKeyBindings(candidateIndex, candidateBindings), referenceRenames, target.Address, request.NewName);
+        WorkspaceReferenceSafety.RequireRenameContinuity(bindings.References, candidateBindings);
+        RequireAbsenceContinuity(bindings.Absence, new WorkspaceAbsenceKeyBindings(candidateIndex, candidateBindings), referenceRenames, target.Address, request.NewName);
 
         return result with { EventRenameReport = EventRenameReport(mutability, insertsEventPin) };
     }
@@ -702,6 +734,8 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     }
 
     readonly record struct DeclarationRename(WorkspaceSyntaxEntry Target, WorkspaceRenameRequest Request);
+
+    sealed record RenameBindings(WorkspaceReferenceBindings References, WorkspaceSyntaxEntry[] MembershipUses, WorkspaceAbsenceKeyBindings Absence);
 
     sealed record RenameEdits(Dictionary<DocumentId, JsonNode> Roots, HashSet<DocumentId> Touched);
 
