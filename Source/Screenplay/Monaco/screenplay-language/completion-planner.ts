@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { propertyChoiceCompletions } from './property-choice-completions';
+import { propertyChoiceCompletions } from './property-choice-authoring';
 import { enclosingChain, enclosingHeaders, fenceMap, indentOf, nearestEnclosingLine, withoutComment } from './document-context';
 import { refusalContext } from './refusal-context';
 import { generationCompletions } from './generation-completions';

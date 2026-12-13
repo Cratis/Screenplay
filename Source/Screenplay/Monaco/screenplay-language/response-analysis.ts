@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AuthoringProductionKind, AuthoringProductionResolver, CommandSyntax, dependencySourcesOf, Diagnostic, EventSourceReadConfidence, FeatureSyntax, OperationSyntax, parseForAuthoring, parsePlacedDocuments, PlacedDocumentCache, PlacedDocumentReuse, PlacedPlayDocument, responseCommandResolver, SpecificationSyntax } from '@cratis/screenplay-compiler';
+import { AuthoringProductionKind, AuthoringProductionResolver, CommandSyntax, dependencySourcesOf, Diagnostic, EventSourceReadConfidence, FeatureSyntax, OperationSyntax, parseForAuthoring, parsePlacedDocuments, PlacedDocumentCache, PlacedDocumentReuse, PlacedPlayDocument, responseCommandResolver, SpecificationSyntax, toolbarChoiceCommand } from '@cratis/screenplay-compiler';
 import { fenceMap, indentOf, withoutComment } from './document-context';
 import { ResponseAnalysis } from './ResponseAnalysis';
 import { ContinuationResponseField } from './ContinuationResponseField';
@@ -34,8 +34,7 @@ export const responseAvailability = 'Executable as ESM v7. Generated values requ
 // Measured (#1136): the oldest entry goes first, so refreshing more open documents than this misses every time -
 // a refresh with nothing changed took 13 s for 30 open documents over 160 files and 11 ms for 10.
 interface ChoiceCompletionAnalysis {
-    choiceInputs(target: { command: string; scope: readonly string[] } | { slice: string }): readonly string[];
-    choiceQueryModels(name: string, scope: readonly string[]): readonly AuthoredReadModelKeys['model'][];
+    choiceNames(kind: 'command' | 'slice' | 'query', reference: string, scope: readonly string[]): readonly string[];
 }
 
 const revisionLimit = 64;
@@ -342,24 +341,26 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
     const identityDetails = (parsed.value.identity?.details ?? []).map(detail => ({ name: detail.name, type: `${detail.type.name}${detail.type.isCollection ? '[]' : ''}${detail.type.isOptional ? ' optional' : ''}`, line: detail.location.line - 1 }));
     const calendarContext = { members: ['timeZone', ...(parsed.value.context?.members.map(member => member.name) ?? [])], reads: calendarReads };
     const readModels = productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) })));
-    const choiceInputs: ChoiceCompletionAnalysis['choiceInputs'] = target => {
-        if ('command' in target) return (resolveCommand(target.command, target.scope)?.properties ?? []).filter(property => !property.isGenerated).map(property => property.name);
-        const candidates = productions.slices.filter(({ scope }) => scope.join('.') === target.slice || scope.join('.').endsWith(`.${target.slice}`));
-        const slice = candidates.length === 1 ? candidates[0].slice : undefined;
-        return slice?.type === 'StateChange' && slice.commands.length === 1 ? slice.commands[0].properties.filter(property => !property.isGenerated).map(property => property.name) : [];
+    const choiceNames: ChoiceCompletionAnalysis['choiceNames'] = (kind, reference, scope) => {
+        if (kind !== 'query') {
+            const command = kind === 'command' ? resolveCommand(reference, scope) : toolbarChoiceCommand(productions.slices, reference);
+            return command?.properties.filter(property => !property.isGenerated).map(property => property.name) ?? [];
+        }
+        const queries = productions.slices.flatMap(({ slice, scope }) => slice.queries.map(node => ({ scope, node })));
+        const matches = choiceDeclarations(queries, entry => entry.node.name, reference, scope);
+        const query = matches.length === 1 ? matches[0] : undefined;
+        if (!query?.node.returnType.isCollection) return [];
+        const models = choiceDeclarations(readModels, entry => entry.model.name, query.node.returnType.name, query.scope, false);
+        return models.length === 1 ? models[0].model.properties.map(property => property.name) : [];
     };
-    const choiceQueryModels: ChoiceCompletionAnalysis['choiceQueryModels'] = (name, scope) => {
-        const declarations = productions.slices.flatMap(entry => entry.slice.queries.map(query => ({ query, scope: entry.scope })));
-        const matches = declarations.filter(entry => entry.query.name === name || `${entry.scope.join('.')}.${entry.query.name}` === name);
-        const local = matches.filter(entry => entry.scope.join('.') === scope.join('.'));
-        const found = local.length === 1 ? local[0] : matches.length === 1 ? matches[0] : undefined;
-        if (!found?.query.returnType.isCollection) return [];
-        const type = found.query.returnType.name;
-        const models = readModels.filter(entry => entry.model.name === type || `${entry.scope.join('.')}.${entry.model.name}` === type);
-        const localModels = models.filter(entry => entry.scope.join('.') === found.scope.join('.'));
-        return (localModels.length ? localModels : models).map(entry => entry.model);
-    };
-    return { identityDetails, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels, choiceInputs, choiceQueryModels, examples, personas: personaAnalysis(parsed.value, lines), dependencies };
+    return { identityDetails, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels, choiceNames, examples, personas: personaAnalysis(parsed.value, lines), dependencies };
+}
+
+function choiceDeclarations<T extends { scope: readonly string[] }>(declarations: readonly T[], nameOf: (entry: T) => string, name: string, scope: readonly string[], uniqueLocal = true) {
+    const matches = declarations.filter(entry => nameOf(entry) === name || `${entry.scope.join('.')}.${nameOf(entry)}` === name);
+    const owner = scope.join('.');
+    const local = matches.filter(entry => entry.scope.join('.') === owner);
+    return (uniqueLocal ? local.length === 1 : local.length > 0) ? local : matches;
 }
 
 export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {

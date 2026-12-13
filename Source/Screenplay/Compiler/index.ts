@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 export * from './Authoring/QuickFixes';
-export { propertyChoiceDefinition } from './Authoring/PropertyChoiceDefinition';
+export { propertyChoiceDefinition, toolbarChoiceCommand } from './Parsing/PropertyChoiceValidator';
+export { propertyChoiceClause, propertyChoicePattern } from './Parsing/ScreenParser';
 export * from './Completeness/ModelCompleteness';
 export * from './Diagnostics';
 export * from './Dependencies';

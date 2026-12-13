@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { propertyChoiceClause } from '@cratis/screenplay-compiler';
 import { actionSubjectHover } from './action-subject-authoring';
 import { continuationResponseHover } from './continuation-responses';
 import { reactionReferenceAt } from './reaction-authoring';
@@ -52,7 +53,7 @@ export function hoverContent(
     const inAgents = enclosingHeaders(lines, fences, lineIndex, indentOf(line)).includes('agents');
     if (inAgents && ['command', 'query', 'tokens', 'personal', 'scope', 'read', 'write', 'description'].includes(word)) return keywordDocs.agents;
     if (['choose', 'from', 'query', 'show'].includes(word) && /^\s*choose\s+\w+\s+from\s+query\s+/.test(line)) {
-        return '**Toolbar choice** — `choose <input> from query <Query> show <field>` asks for a command input on this button or action item. Displays the named field and supplies the selected row key (keys for a collection input).';
+        return `**Toolbar choice** — \`${propertyChoiceClause}\` asks for a command input on this button or action item. Displays the named field and supplies the selected row key (keys for a collection input).`;
     }
     const actionSubject = actionSubjectHover(line, word, startColumn);
     if (actionSubject) return actionSubject;

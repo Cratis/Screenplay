@@ -41,6 +41,14 @@ describe('when editing toolbar choices', () => {
         expect(labels(host, 'choose bookId from query Available show ')).toEqual(['id', 'title']);
     });
 
+    it.each([
+        ['choose bookId fr', 'from query'],
+        ['choose bookId from qu', 'query'],
+        ['choose bookId from query Available sh', 'show'],
+    ])('should complete the next clause in %s', (choice, label) => {
+        expect(labels(hosts[1], choice)).toEqual([label]);
+    });
+
     it.each(['button borrow title "Borrow" runs Borrow', 'item borrow navigate to Catalog'])('should not offer a picker on %s', host => {
         expect(labels(host, '')).not.toContain('choose');
     });
