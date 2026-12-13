@@ -187,3 +187,4 @@
 | [0194](0194-protected-command-reads-by-default-for-new-models.md) | Protected command reads are the default for new models, with an explicit opt-out | proposed | none | — | direction by woksin on #1007 (Option B); acceptance pending |
 | [0195](0195-admit-stream-scoped-and-reducer-protected-command-reads.md) | Admit stream-scoped projections, source-wide reducers and per-stream models as protected command reads | proposed | none | — | ruling by woksin on #805; acceptance pending |
 | [0197](0197-browser-monaco-repairs-through-a-host-owned-trusted-server-provider.md) | Browser Monaco runs C# repairs through a host-owned provider backed by a trusted server | accepted | none | 2026-12-13 | L0 (release-train coordinator) |
+| [0198](0198-rehearsal-access.md) | Rehearsal access: who may select a rehearsal and override availability in it (ESM v77) | accepted | implemented | 2026-12-13 | Einar Ingebrigtsen (design session after round 2 of Cratis/Architecture#71) |

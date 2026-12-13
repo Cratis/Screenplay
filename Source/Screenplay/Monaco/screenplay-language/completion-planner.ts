@@ -16,7 +16,7 @@ import * as items from './completion-items';
 import * as scope from './scope-items';
 import { CompletionEntry } from './completion-items';
 import { purposeItems } from './purpose-items';
-import { rehearsalItems } from './availability-items';
+import { rehearsalItems, rehearsalOverridesItems } from './availability-items';
 import { readModelKeyCompletions } from './read-model-key-completions';
 import { commandReadCompletions } from './command-read-completions';
 import { designCompletions } from './design-completions';
@@ -166,6 +166,8 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             return items.systemItems;
         case 'rehearsal':
             return rehearsalItems;
+        case 'overrides':
+            return chain[1] === 'rehearsal' ? rehearsalOverridesItems : [];
         case 'ability':
             return items.abilityItems;
         case 'operation':
@@ -412,6 +414,10 @@ export function planCompletions(
     }
     // A rehearsal grants declared audiences; a system setting names a declared rehearsal after `in`.
     if (/^\s+grants\s+\w*$/.test(textBefore) && chain[0] === 'rehearsal') {
+        return { kind: 'audiences' };
+    }
+    // Who may override availability in a rehearsal is written with the 'available for' grammar.
+    if (/^\s+overrides\s+(?:narrow|widen)\s+for\b[\w\s()]*$/.test(textBefore) && chain[0] === 'rehearsal') {
         return { kind: 'audiences' };
     }
     if (/^\s+setting\s+\w+\s+in\s+[\w-]*$/.test(textBefore) && chain[0] === 'system') {

@@ -1316,7 +1316,13 @@ AuthorizeDecl  = "authorize", PolicyRequirement, NL ;
 AudienceDecl   = "audience", Ident, NL,
                  [ INDENT, [ DescriptionDecl ], DEDENT ] ;
 RehearsalDecl  = "rehearsal", RehearsalName, NL,
-                 [ INDENT, { DescriptionDecl | "grants", Ident, NL | "suspends", PartPath, NL }, DEDENT ] ;
+                 [ INDENT, { DescriptionDecl | AvailableDecl | RehearsalAuthorize | RehearsalOverrides
+                           | "grants", Ident, NL | "suspends", PartPath, NL }, DEDENT ] ;
+                 (* at most one 'authorize' and one 'overrides'; with neither 'available' nor 'authorize' nobody may
+                    select the rehearsal outside Development (PLAY1223, information) *)
+RehearsalAuthorize = "authorize", Ident, NL ;           (* one declared policy over the caller alone: no inputs or reads *)
+RehearsalOverrides = "overrides", ( "narrow" | "widen" ), "for", AudienceRequirement, NL,
+                 [ INDENT, RehearsalAuthorize, DEDENT ] ;
 RehearsalName  = Letter, { Letter | Digit | "-" } ;     (* at most 32 characters; not Production or Main; unique ignoring case *)
 PartPath       = Ident, { "/", Ident } ;                (* Module, Module/Feature, Module/Feature/Slice, nested features between *)
 AvailabilityDecl = "availability", Ident, NL,

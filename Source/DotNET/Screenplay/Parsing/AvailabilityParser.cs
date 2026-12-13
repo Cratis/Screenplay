@@ -123,6 +123,18 @@ internal static partial class AvailabilityParser
     }
 
     /// <summary>
+    /// Parses the audiences of a <c>for</c> clause written on another construct's line, with the <c>available for</c> grammar.
+    /// </summary>
+    /// <param name="context">The <see cref="ParserContext"/> to parse in.</param>
+    /// <param name="text">The text after the <c>for</c> keyword.</param>
+    /// <param name="location">The <see cref="SourceLocation"/> of the line holding the clause.</param>
+    /// <returns>The parsed <see cref="AvailableSyntax"/>, or <c>null</c> when the audiences are malformed.</returns>
+    public static AvailableSyntax? ParseAudiences(ParserContext context, string text, SourceLocation location) =>
+        ParseRequirement(context, "for", text, location) is { } requirement
+            ? new AvailableSyntax(requirement, location)
+            : null;
+
+    /// <summary>
     /// Appends a gate to a construct's gates, which all have to hold.
     /// </summary>
     /// <param name="context">The <see cref="ParserContext"/> to report to.</param>

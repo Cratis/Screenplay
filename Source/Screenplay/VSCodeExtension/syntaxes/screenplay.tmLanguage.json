@@ -772,6 +772,11 @@
                     "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
                 },
                 {
+                    "comment": "Who may override availability in a rehearsal: 'overrides narrow|widen for <Audiences>', the audiences written with the 'available for' grammar.",
+                    "match": "^\\s+(overrides)\\s+(narrow|widen)\\s+(for)\\b",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "keyword.other.screenplay" }, "3": { "name": "keyword.other.screenplay" } }
+                },
+                {
                     "match": "^(secret)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
                     "captures": { "1": { "name": "keyword.control.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
                 },

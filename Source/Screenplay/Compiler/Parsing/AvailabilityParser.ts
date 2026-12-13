@@ -87,6 +87,12 @@ export function addAvailabilityGate(context: ParserContext, line: SourceLine, ga
     if (gate !== null) gates.push(gate);
 }
 
+/** Parses the audiences of a 'for' clause written on another construct's line, with the 'available for' grammar. The port of the C# AvailabilityParser.ParseAudiences. */
+export function parseAvailabilityAudiences(context: ParserContext, text: string, location: SourceLocation): AvailableSyntax | null {
+    const requirement = parseRequirement(context, 'for', text, location);
+    return requirement === null ? null : { kind: 'AvailableSyntax', requirement, location };
+}
+
 function parseGate(context: ParserContext, line: SourceLine): AvailableSyntax | null {
     const match = gatePattern.exec(line.content);
     if (match === null) {

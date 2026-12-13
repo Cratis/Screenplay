@@ -17,11 +17,20 @@ export const availabilityDeclarationItems: CompletionEntry[] = [
     { label: 'rehearsal', insertText: 'rehearsal ${1:Staging}\n    description "${2:what this rehearsal is for}"', documentation: 'Declares a rehearsal: a stage inside the production deployment an authorized caller selects per request, with its own data and configuration. It grants audiences and suspends parts on top of production. `Production` and `Main` are reserved.' },
 ];
 
-/** What a rehearsal's body holds: its description and its availability preset. */
+/** What a rehearsal's body holds: its description, who may use it and its availability preset. */
 export const rehearsalItems: CompletionEntry[] = [
     { label: 'description', insertText: 'description "${1:what this rehearsal is for}"', documentation: 'Shown to the people who switch to the rehearsal.' },
+    { label: 'available for', insertText: 'available for ${1:Audience}', documentation: 'Who the rehearsal is there for, with the `available` grammar. Decided against the caller\'s production grants - tenant, user and system - never against the rehearsal\'s own preset. Decided before `authorize`. Without `available` and `authorize` nobody may select the rehearsal outside Development.' },
+    { label: 'authorize', insertText: 'authorize ${1:Policy}', documentation: 'The declared policy a caller has to satisfy to select the rehearsal. One policy over the caller: a policy with inputs or reads is refused. Available alone still requires an authenticated caller.' },
+    { label: 'overrides narrow', insertText: 'overrides narrow for ${1:Audience}', documentation: 'Callers holding the audiences may switch parts and audiences off per request while in the rehearsal. Production always runs as declared, and suspensions are never overridable.' },
+    { label: 'overrides widen', insertText: 'overrides widen for ${1:Audience}', documentation: 'Callers holding the audiences may switch parts and audiences on and off per request while in the rehearsal. Production always runs as declared, and suspensions are never overridable.' },
     { label: 'grants', insertText: 'grants ${1:Audience}', documentation: 'Every caller in the rehearsal holds the audience, so what it gates is there. A rehearsal is a fourth grant level next to tenant, user and system.' },
     { label: 'suspends', insertText: 'suspends ${1:Module}/${2:Feature}', documentation: 'The module, feature or slice is not there in the rehearsal. Write the path from the module down: `Module`, `Module/Feature` or `Module/Feature/Slice`.' },
+];
+
+/** What the overrides of a rehearsal hold beneath them. */
+export const rehearsalOverridesItems: CompletionEntry[] = [
+    { label: 'authorize', insertText: 'authorize ${1:Policy}', documentation: 'The declared policy a caller has to satisfy, as well as holding the audiences, to override availability in the rehearsal.' },
 ];
 
 /** What a persona lists inside its body. */

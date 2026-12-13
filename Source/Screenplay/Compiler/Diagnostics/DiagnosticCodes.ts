@@ -841,4 +841,7 @@ export const DiagnosticCodes = {
     UnknownRehearsalPart: 'PLAY1218',
     UnknownRehearsal: 'PLAY1219',
     HostLanguageExpression: 'PLAY1220',
+    UnknownRehearsalPolicy: 'PLAY1221',
+    RehearsalPolicyRequiresArtifact: 'PLAY1222',
+    RehearsalNotSelectable: 'PLAY1223',
 } as const;

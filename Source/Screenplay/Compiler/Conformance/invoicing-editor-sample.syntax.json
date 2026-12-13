@@ -25037,6 +25037,23 @@
   "rehearsals": [
     {
       "kind": "RehearsalSyntax",
+      "authorize": {
+        "kind": "AuthorizeSyntax",
+        "requirement": {
+          "kind": "PolicyReferenceSyntax",
+          "name": "IsInvoicingStaff"
+        }
+      },
+      "available": [
+        {
+          "kind": "AvailableSyntax",
+          "requirement": {
+            "kind": "AudienceAvailabilityRequirementSyntax",
+            "audience": "Preview",
+            "negated": false
+          }
+        }
+      ],
       "description": "Try invoicing against the mail sandbox before it reaches customers",
       "grants": [
         {
@@ -25045,6 +25062,25 @@
         }
       ],
       "name": "Staging",
+      "overrides": {
+        "kind": "RehearsalOverridesSyntax",
+        "authorize": {
+          "kind": "AuthorizeSyntax",
+          "requirement": {
+            "kind": "PolicyReferenceSyntax",
+            "name": "IsAccountant"
+          }
+        },
+        "available": {
+          "kind": "AvailableSyntax",
+          "requirement": {
+            "kind": "AudienceAvailabilityRequirementSyntax",
+            "audience": "Preview",
+            "negated": false
+          }
+        },
+        "permission": "Narrow"
+      },
       "suspends": [
         {
           "kind": "RehearsalSuspensionSyntax",

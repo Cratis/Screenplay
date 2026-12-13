@@ -15,7 +15,7 @@ import type { IdentitySourceSyntax } from './IdentitySourceSyntax';
 import type { IdentitySyntax } from './IdentitySyntax';
 import type { PurposeReferenceSyntax, PurposeSyntax, PurposeTransferSyntax } from './Purposes';
 import type { QueryIdentitySourceSyntax } from './QueryIdentitySourceSyntax';
-import type { RehearsalGrantSyntax, RehearsalSuspensionSyntax, RehearsalSyntax } from './Rehearsal';
+import type { RehearsalGrantSyntax, RehearsalOverridesSyntax, RehearsalSuspensionSyntax, RehearsalSyntax } from './Rehearsal';
 import { ScreenPresentationSyntaxWalker } from './ScreenPresentationSyntaxWalker';
 import type { SeedSyntax } from './Seeds';
 import type { ScreenProvisionSyntax, ShapeSyntax, UsesScreenSyntax } from './Shapes';
@@ -186,8 +186,17 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
 
     visitRehearsal(syntax: RehearsalSyntax): void {
         this.visitNode(syntax);
+        syntax.available?.forEach(node => this.visitAvailable(node));
+        if (syntax.authorize) this.visitAuthorize(syntax.authorize);
+        if (syntax.overrides) this.visitRehearsalOverrides(syntax.overrides);
         syntax.grants.forEach(node => this.visitRehearsalGrant(node));
         syntax.suspends.forEach(node => this.visitRehearsalSuspension(node));
+    }
+
+    visitRehearsalOverrides(syntax: RehearsalOverridesSyntax): void {
+        this.visitNode(syntax);
+        this.visitAvailable(syntax.available);
+        if (syntax.authorize) this.visitAuthorize(syntax.authorize);
     }
 
     visitRehearsalGrant(syntax: RehearsalGrantSyntax): void { this.visitNode(syntax); }
