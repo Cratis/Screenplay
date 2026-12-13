@@ -8,7 +8,7 @@ import {
     ComponentExposedValueSyntax, ComponentSlotSyntax, ComponentPropertySyntax, PresentationValueSyntax,
     ScreenActionSyntax, ScreenGuardedActionSyntax, ScreenCodeSyntax, ScreenColumnSyntax, ScreenComponentSyntax, ScreenDataFilterSyntax, ScreenDataSyntax, ScreenDirectiveSyntax, ScreenFieldSyntax, ScreenNeedSyntax,
     ScreenNavigateSyntax, ScreenNavigationParameterSyntax, ScreenSectionSyntax, ScreenSlotSyntax, ScreenSummarySyntax, ScreenSyntax, ScreenTableSearchSyntax, ScreenTableSyntax,
-    ScreenTemplateReferenceSyntax, ScreenTitleSyntax, ScreenToolbarSyntax, ScreenFit, ScreenShowSyntax, HookOpening, ScreenActionSubjectKind, ToolbarButtonSyntax, ToolbarEmphasis, ToolbarItemKind, ToolbarItemSyntax,
+    PropertyChoiceSyntax, ScreenTemplateReferenceSyntax, ScreenTitleSyntax, ScreenToolbarSyntax, ScreenFit, ScreenShowSyntax, HookOpening, ScreenActionSubjectKind, ToolbarButtonSyntax, ToolbarEmphasis, ToolbarItemKind, ToolbarItemSyntax,
 } from '../Syntax/Screens';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
@@ -703,6 +703,7 @@ interface ButtonPart<Key extends keyof ButtonParts = keyof ButtonParts> extends 
 interface ButtonState {
     id: string;
     parts: ButtonParts;
+    choices: PropertyChoiceSyntax[];
     authorize: AuthorizeSyntax | null;
     confirm?: string;
     enabledWhen?: ConditionSyntax | null;
@@ -845,6 +846,7 @@ function parseButtonChild(context: ParserContext, child: SourceLine, button: But
         return;
     }
     if (readButtonConfirm(child, button)) return;
+    if (readPropertyChoice(context, child, button.choices, DiagnosticCodes.InvalidToolbarButton)) return;
     context.error(DiagnosticCodes.InvalidToolbarButton, `Unexpected '${child.content}' under toolbar button '${button.id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line and nothing else`, locationOf(child));
     context.skipBlock(child.indent);
 }
@@ -857,14 +859,21 @@ export function parseToolbarButton(context: ParserContext, line: SourceLine, all
         context.skipBlock(line.indent);
         return undefined;
     }
-    const button: ButtonState = { id: operandText(head, 1), parts: {}, authorize: null };
+    const button: ButtonState = { id: operandText(head, 1), parts: {}, choices: [], authorize: null };
     parseButtonParts(context, line, button, head[3] ?? '');
     for (const child of childrenOf(context, line)) {
         if (allowPosition && addButtonPosition(context, child, button)) continue;
         parseButtonChild(context, child, button);
     }
-    const { id, parts } = button;
+    const { id, parts, choices } = button;
+    const opensCommand = parts.slice !== undefined && parts.runs === undefined && parts.opens?.kind !== 'Runs';
+    if (!opensCommand) {
+        for (const choice of choices) {
+            context.error(DiagnosticCodes.InvalidToolbarButton, `Toolbar button '${id}' must open a command slice to choose '${choice.property}'`, choice.location);
+        }
+    }
     return {
+        ...optionalField('choices', opensCommand && choices.length > 0 ? choices : undefined),
         kind: 'ToolbarButtonSyntax', id, title: parts.title ?? '',
         ...optionalField('slice', parts.slice), ...optionalField('emphasis', parts.emphasis), ...optionalField('icon', parts.icon),
         ...optionalField('authorize', button.authorize ?? undefined), ...optionalField('confirm', button.confirm),
@@ -893,13 +902,31 @@ function parseToolbarItem(context: ParserContext, line: SourceLine): ToolbarItem
         context.skipBlock(line.indent);
         return undefined;
     }
+    const choices: PropertyChoiceSyntax[] = [];
     const body: ToolbarItemBody = { label: parsed.label ?? null, icon: null, parameters: [], presentation: [] };
-    for (const child of childrenOf(context, line)) parseToolbarItemChild(context, child, body);
+    for (const child of childrenOf(context, line)) {
+        if (!readPropertyChoice(context, child, choices, DiagnosticCodes.UnknownScreenDirective, match[2] === 'action')) parseToolbarItemChild(context, child, body);
+    }
     return {
         kind: 'ToolbarItemSyntax', name: match[1], syntaxKind: toolbarItemKinds[match[2]], target: match[3], label: body.label, icon: body.icon,
         ...optionalField('subject', parsed.subject), ...optionalField('confirm', body.confirm), parameters: body.parameters, presentation: body.presentation,
-        ...optionalField('enabledWhen', body.enabledWhen ?? undefined), location: locationOf(line),
+        ...optionalField('enabledWhen', body.enabledWhen ?? undefined), ...optionalField('choices', choices.length > 0 ? choices : undefined), location: locationOf(line),
     };
+}
+
+export const propertyChoiceClause = 'choose <input> from query <Query> show <field>';
+export const propertyChoicePattern = /^\s*choose\s+([A-Za-z_]\w*)\s+from\s+query\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+show\s+([A-Za-z_]\w*)\s*$/du;
+
+function readPropertyChoice(context: ParserContext, line: SourceLine, choices: PropertyChoiceSyntax[], code: string, allowed = true): boolean {
+    if (firstWord(line.content) !== 'choose') return false;
+    const choice = propertyChoicePattern.exec(line.content);
+    const location = locationOf(line);
+    if (!allowed) context.error(code, 'Only a command action item can choose an input', location);
+    else if (choice === null) context.error(code, `Invalid choice '${line.content}' - expected '${propertyChoiceClause}'`, location);
+    else if (choices.some(entry => entry.property === choice[1])) context.error(code, `Input '${choice[1]}' is already chosen on this host`, location);
+    else choices.push({ kind: 'PropertyChoiceSyntax', property: choice[1], query: choice[2], show: choice[3], location });
+    context.skipBlock(line.indent);
+    return true;
 }
 
 function parseToolbarItemChild(context: ParserContext, line: SourceLine, body: ToolbarItemBody): void {

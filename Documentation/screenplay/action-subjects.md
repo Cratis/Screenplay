@@ -44,10 +44,13 @@ The narrowing needs exactly one collection data shown by a table in scope; a tab
 
 Once the subject is known, inputs are supplied in this order:
 
-1. Explicit input bindings win.
-2. Remaining non-generated inputs use compatible, case-sensitive same-name fields.
-3. A required, non-generated, non-collection identifier can use one key field with the same declared nominal concept.
-4. Remaining inputs can use an existing command form or renderer input.
+1. An explicit `with` or `parameter` binding comes first.
+2. A [toolbar button or action item's `choose` line](screens.md#pick-a-command-input-on-a-toolbar) supplies the chosen input.
+3. Remaining non-generated inputs use compatible, case-sensitive same-name fields.
+4. A required, non-generated, non-collection identifier can use one key field with the same declared nominal concept.
+5. Remaining inputs can use an existing command form field, including that field's own `choose`, or renderer input.
+
+An item cannot both bind and choose the same input (`PLAY1229`). A host choice overrides a selected row's nominal-key fill without a warning. The document-wide `choose <Concept>` default from [decision 0111](../../decisions/0111-explicit-reference-choice-for-identifier-inputs.md) is not implemented; the host's precedence over a picker is currently verified against the form-level choice only.
 
 A nominal concept is a declared type that gives an identifier its meaning, not just its underlying value type. Matching primitives, similar names, optional identifiers and unmarked foreign keys do not prove that an input identifies the subject. If several declared keys match, the compiler warns and you must write the binding. It never chooses the first row or first key.
 

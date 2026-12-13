@@ -35,6 +35,11 @@ public sealed record UiAction(string Command, string Label, string Subject, IRea
     public string? Route { get; init; }
 
     /// <summary>
+    /// Gets the authored toolbar choices that supply inputs on this invocation, when present.
+    /// </summary>
+    public IReadOnlyList<UiPropertyChoice>? Choices { get; init; }
+
+    /// <summary>
     /// Gets the explicit <c>available</c> gates of the element as authored; they carry into the executable model and are not part of the serialized contract.
     /// </summary>
     internal IReadOnlyList<AvailableSyntax> Available { get; init; } = [];

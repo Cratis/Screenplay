@@ -189,3 +189,4 @@
 | [0197](0197-browser-monaco-repairs-through-a-host-owned-trusted-server-provider.md) | Browser Monaco runs C# repairs through a host-owned provider backed by a trusted server | accepted | none | 2026-12-13 | L0 (release-train coordinator) |
 | [0198](0198-rehearsal-access.md) | Rehearsal access: who may select a rehearsal and override availability in it (ESM v77) | accepted | implemented | 2026-12-13 | Einar Ingebrigtsen (design session after round 2 of Cratis/Architecture#71) |
 | [0199](0199-role-declarations.md) | Role declarations: the roles an application owns, what they carry and who may assign them (ESM v78) | accepted | implemented | 2026-12-13 | Einar Ingebrigtsen (owner decisions for Cratis Identity access control, 2026-12-13) |
+| [0200](0200-property-choice-on-dialogs-and-item-actions.md) | A toolbar button's dialog and an action item choose a command input from a query | accepted | none | 2026-12-13 | woksin (delegated through L0) |

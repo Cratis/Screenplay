@@ -49,10 +49,13 @@ internal static partial class ToolbarButtonParser
 
     private sealed partial class Button
     {
+        readonly List<PropertyChoiceSyntax> _choices = [];
         AuthorizeSyntax? _authorize;
         string? _confirm;
         ConditionSyntax? _enabledWhen;
         OutletPositionSyntax? _placement;
+
+        bool OpensCommand => (_slice, _runs, _opens) is (not null, null, not HookOpening.Runs);
 
         internal void ReadChildren(bool allowPosition)
         {
@@ -60,6 +63,16 @@ internal static partial class ToolbarButtonParser
             {
                 context.Reader.TakeSignificant();
                 ReadChild(child, allowPosition);
+            }
+
+            if (!OpensCommand)
+            {
+                foreach (var choice in _choices)
+                {
+                    context.Error(DiagnosticCodes.InvalidToolbarButton, $"Toolbar button '{id}' must open a command slice to choose '{choice.Property}'", choice.Location);
+                }
+
+                _choices.Clear();
             }
         }
 
@@ -75,6 +88,7 @@ internal static partial class ToolbarButtonParser
 
             if (TryReadEnabledWhen(child)) return;
             if (TryReadConfirmation(child)) return;
+            if (PropertyChoiceParser.Read(context, child, _choices, (DiagnosticCodes.InvalidToolbarButton, true))) return;
 
             context.Error(DiagnosticCodes.InvalidToolbarButton, $"Unexpected '{child.Content}' under toolbar button '{id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line and nothing else", child.Location);
             context.SkipBlock(child.Indent);

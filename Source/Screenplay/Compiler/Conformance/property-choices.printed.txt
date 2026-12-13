@@ -1,0 +1,48 @@
+concept ItemId : Uuid
+
+module Work
+
+  form RetryForm for Retry
+    field itemId
+      choose from query FormRows show name
+
+  feature Items
+
+    slice StateChange RetryItem
+
+      command Retry
+        itemId ItemId identifier
+        related ItemId[]
+        generatedId ItemId generated
+        produces Retried
+          for itemId
+
+      event Retried
+
+      screen RetryDialog
+        title "Retry"
+
+    slice StateView List
+
+      query Rows => Row[]
+
+      query FormRows => Row[]
+
+      query PickerRows => Row[]
+        filter search String optional
+        filter tenant String from $context.tenant
+
+      readmodel Row
+        rowId ItemId key
+        name String
+
+      screen Items
+        data Row[] via query Rows
+        toolbar rowActions
+          item retry action Retry for item
+            label "Retry"
+            choose itemId from query PickerRows show name
+          item useRow action Retry for item
+          button openRetry title "Retry" slice RetryItem opens drawer
+            choose related from query PickerRows show name
+            choose itemId from query PickerRows show rowId

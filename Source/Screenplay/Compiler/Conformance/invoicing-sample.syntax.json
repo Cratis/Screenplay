@@ -8871,6 +8871,14 @@
                         },
                         {
                           "kind": "ToolbarButtonSyntax",
+                          "choices": [
+                            {
+                              "kind": "PropertyChoiceSyntax",
+                              "property": "invoiceId",
+                              "query": "ListInvoices",
+                              "show": "invoiceNumber"
+                            }
+                          ],
                           "emphasis": "Quiet",
                           "id": "cancelInvoice",
                           "slice": "CancelInvoice",

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { propertyChoiceCompletions } from './property-choice-authoring';
 import { enclosingChain, enclosingHeaders, fenceMap, indentOf, nearestEnclosingLine, withoutComment } from './document-context';
 import { refusalContext } from './refusal-context';
 import { generationCompletions } from './generation-completions';
@@ -334,8 +335,10 @@ export function planCompletions(
     const effectiveIndent =
         textBefore.trim().length === 0 ? textBefore.length : indentOf(currentLine);
     const chain = enclosingChain(lines, fences, lineIndex, effectiveIndent);
+    const choiceEntries = propertyChoiceCompletions(lines, lineIndex, textBefore, symbols);
+    if (choiceEntries && textBefore.trim()) return { kind: 'entries', entries: choiceEntries };
     const designEntries = designCompletions(lines, textBefore, chain);
-    if (designEntries !== null) return { kind: 'entries', entries: designEntries };
+    if (designEntries !== null) return { kind: 'entries', entries: [...(choiceEntries ?? []), ...designEntries] };
     if (chain.includes('screen')) {
         const subjectHeader = /^\s*(?:action\s+(?:"(?:[^"\\]|\\.)*"|\$strings\.[\w.]+|[\w.]+)|item\s+\w+\s+action\s+[\w.]+)\s+/;
         if (subjectHeader.test(textBefore)) {
@@ -494,5 +497,5 @@ export function planCompletions(
     if (chain[0] === 'for' && chain.includes('seed')) return { kind: 'events' };
     const entries = completionEntriesFor(chain, { headers, document: [...lines, ...(symbols?.authoringSources ?? []).flatMap(source => source.split('\n'))] });
     const expansion = chain[0] === 'command' ? structureCompletion(lines, lineIndex, ' '.repeat(effectiveIndent), '', symbols) : null;
-    return { kind: 'entries', entries: expansion ? [expansionEntry(expansion.text, effectiveIndent), ...entries] : entries };
+    return { kind: 'entries', entries: expansion ? [expansionEntry(expansion.text, effectiveIndent), ...entries] : [...(choiceEntries ?? []), ...entries] };
 }

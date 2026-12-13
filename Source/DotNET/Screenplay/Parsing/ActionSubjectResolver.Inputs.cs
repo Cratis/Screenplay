@@ -38,14 +38,14 @@ internal sealed partial class ActionSubjectResolver
         }
     }
 
-    InteractionArgumentSyntax[] Inputs(string command, IEnumerable<InteractionArgumentSyntax> authored, ActionSubjectContext context)
+    InteractionArgumentSyntax[] Inputs(string command, IEnumerable<InteractionArgumentSyntax> authored, ActionSubjectContext context, IReadOnlyList<string>? chosen = null)
     {
         var result = authored.ToList();
         if (context.Data.Count != 1) return [.. result];
         var properties = Properties(context.Data, context.Scope);
         foreach (var input in CommandInputs(command, context.Scope).Where(input => !input.IsGenerated))
         {
-            if (result.Exists(argument => argument.Name == input.Name)) continue;
+            if (chosen?.Contains(input.Name) == true || result.Exists(argument => argument.Name == input.Name)) continue;
             if (Binding(input, properties) is { } property)
             {
                 result.Add(new(input.Name, $"item.{property.Name}", context.Location));

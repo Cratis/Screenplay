@@ -147,6 +147,8 @@ public class when_holding_the_typescript_compiler_to_it : Specification
                         "ComparisonConditionSyntax" or "LogicalConditionSyntax" => [.. actual.EnumerateObject().Select(member => member.Name)],
                         "SystemSyntax" or "OperationSyntax" or "OperationPhaseSyntax" or "SpecificationOperationFailureSyntax" or "SpecificationOperationSyntax" or "SpecificationCompensatedSyntax" => [.. actual.EnumerateObject().Select(member => member.Name)],
                         "PropertySyntax" => ["isGenerated"],
+                        "PropertyChoiceSyntax" => ["property", "query", "show"],
+                        "ToolbarItemSyntax" or "ToolbarButtonSyntax" when actual.TryGetProperty("choices", out _) => ["choices"],
                         "CommandSyntax" => ["response", "handler", "stream", "streamCandidates"],
                         "ObserverFilterSyntax" or "EventSourceSyntax" or "EventStreamSyntax" or "EventStreamIdPartSyntax" or "CommandStreamSyntax" or "SpecificationStreamSyntax" or "SpecificationNoStreamSyntax" => [.. actual.EnumerateObject().Select(member => member.Name)],
 

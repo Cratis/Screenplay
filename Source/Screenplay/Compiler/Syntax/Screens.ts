@@ -264,7 +264,15 @@ export interface ScreenComponentSyntax extends SyntaxNode {
 
 export type ToolbarItemKind = 'Unknown' | 'Action' | 'Navigate' | 'Dialog';
 
+export interface PropertyChoiceSyntax extends SyntaxNode {
+    readonly kind: 'PropertyChoiceSyntax';
+    readonly property: string;
+    readonly query: string;
+    readonly show: string;
+}
+
 export interface ToolbarItemSyntax extends SyntaxNode {
+    readonly choices?: readonly PropertyChoiceSyntax[];
     readonly kind: 'ToolbarItemSyntax';
     readonly subject?: ScreenActionSubjectKind | null;
     readonly name: string;
@@ -282,6 +290,7 @@ export type ToolbarEmphasis = 'Primary' | 'Secondary' | 'Quiet';
 
 // A toolbar button that invokes a State Change slice. The slice is a dotted path, or an unambiguous suffix of one.
 export interface ToolbarButtonSyntax extends SyntaxNode {
+    readonly choices?: readonly PropertyChoiceSyntax[];
     readonly kind: 'ToolbarButtonSyntax';
     readonly id: string;
     readonly title: string;

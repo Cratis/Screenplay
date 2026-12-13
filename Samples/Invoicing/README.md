@@ -176,7 +176,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `trigger` with `description`, `file`, typed and untyped values | Triggers |
 | `design system` with `modes`, `default theme`, `tokens`, `components` (`parts`, `variant`, `state`), `words` and a `contrast` rule; two `theme`s that `implements` it with `palette`, `values` and per-mode blocks; a `ui profile` that selects a theme | `InvoicingDesign`, `Nordic`, `NordicDark` |
 | two `layout`s with `arrangement flow`, `when width compact`, `gap`; two `ui profile`s | Look and shell |
-| `toolbar` `button`s with `slice`, `emphasis` and `icon` that invoke State Change slices | `InvoiceList` |
+| `toolbar` `button`s with `slice`, `emphasis` and `icon` that invoke State Change slices; the cancel button asks which invoice to cancel with `choose invoiceId from query ListInvoices show invoiceNumber` | `InvoiceList` |
 | Outlets of every kind - `actions`, `filters`, `tabs`, `stats` and `navigation` - with `default` items, changed below the template with `extends`/`overrides`, `hide`, `before` and `group` | `List` template, `InvoiceManagement` |
 | `sketch`, `mockup` and `image` on a screen; `shows event` and `shows readmodel` in a slice | `InvoiceList` screen; `CancelInvoice` |
 | Placement: `fits dialog, drawer, page` on a slice's screen; hooks that `opens dialog`, `opens drawer` and `opens in slot activity`, act `for item`, `runs` a screenless slice with `enabled when` and `confirm`; `show InvoiceDetails by invoiceId from … .selection` in the routed `detail` pane; a `choose from query` picker | `InvoiceManagement`, `SendInvoiceReminder`, `RegisterInvoiceForm` |

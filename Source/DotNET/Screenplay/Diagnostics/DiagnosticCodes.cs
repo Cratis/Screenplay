@@ -4921,4 +4921,10 @@ public static class DiagnosticCodes
 
     /// <summary>A policy requires, or a role carries, a role that is not declared while the application declares roles, and the role is not owned by another system (<c>prefix:name</c>).</summary>
     public const string UndeclaredRole = "PLAY1227";
+
+    /// <summary>A host choice names an unknown or generated command input.</summary>
+    public const string UnknownChosenInput = "PLAY1228";
+
+    /// <summary>An action item both chooses and explicitly binds a command input.</summary>
+    public const string ConflictingInputChoice = "PLAY1229";
 }

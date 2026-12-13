@@ -123,6 +123,7 @@ export abstract class ScreenPresentationSyntaxWalker extends ReadSideSyntaxWalke
         this.visitNode(syntax);
         switch (syntax.kind) {
             case 'ToolbarButtonSyntax':
+                syntax.choices?.forEach(node => this.visitNode(node));
                 if (syntax.authorize) this.visitAuthorize(syntax.authorize);
                 if (syntax.enabledWhen) this.visitCondition(syntax.enabledWhen);
                 break;
@@ -250,11 +251,13 @@ export abstract class ScreenPresentationSyntaxWalker extends ReadSideSyntaxWalke
             this.visitUiBinding(parameter.binding);
         });
         syntax.presentation.forEach(node => this.visitNode(node));
+        syntax.choices?.forEach(node => this.visitNode(node));
         if (syntax.enabledWhen) this.visitCondition(syntax.enabledWhen);
     }
 
     private visitToolbarButton(syntax: ToolbarButtonSyntax): void {
         this.visitNode(syntax);
+        syntax.choices?.forEach(node => this.visitNode(node));
         if (syntax.enabledWhen) this.visitCondition(syntax.enabledWhen);
     }
 

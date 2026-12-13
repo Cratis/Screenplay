@@ -1853,7 +1853,7 @@ Where a slice's screen fits, how a hook opens its slice and what a screen's elem
 | `PLAY0910` | Error | A hook `opens in slot` a slot the screen it is on already fills. |
 | `PLAY0911` | Error | A hook `opens in slot` a slot whose role (`page`, `pane`, `panel`) the slice's screen does not list in its `fits`. A screen without `fits` fits every role. |
 | `PLAY0912` | Warning | A component on a screen that shows data - a State View slice's screen, or one with a `data` line, a table or a summary - is bound to nothing and given no value, so all it can show is sample text. A form's screen without data and a component a slot shows the selection of are not checked. Bind it with `context` or `property <path> from <binding>`, or give it static text with `property <path> = "..."`. |
-| `PLAY0913` | Error | A form field's `choose from query` line is malformed, chooses from a query that returns one result, or shows a field the query's rows do not have. An unknown query is `PLAY0196`. |
+| `PLAY0913` | Error | Invalid choice: a malformed form-field `choose from query` line, a query that returns one result, or a missing show field. For a toolbar choice it also means the rows have no unique key of the input's concept or the query needs a caller-supplied parameter. An unknown query is `PLAY0196`. The TypeScript compiler checks choice syntax and command inputs but not query compatibility. |
 | `PLAY0914` | Error | A `show <Screen> by <param> from <element>.selection` line is malformed, stands outside a template slot, names a screen the document does not declare or an element the screen does not have, or keys the shown screen by a parameter its data is not keyed by. |
 | `PLAY0915` | Error | A button or toolbar item's `enabled when` reads `item`, but it acts `for screen`, so there is no item to read. |
 
@@ -2070,6 +2070,8 @@ The `button` lines of a screen `toolbar` and of an actions outlet. See [Screens]
 | `PLAY0763` | Warning | A toolbar button names no `slice` and runs no built-in, so it invokes nothing. A layout's or template's `default` button is a placeholder and is exempt. Mirrors Scene `toolbarButtonSliceEmpty`. |
 | `PLAY0764` | Error | A toolbar button's `slice` matches slices in more than one feature; qualify it with the feature or module. |
 | `PLAY0765` | Error | Two buttons, or a button and an item, of one toolbar share an id. |
+| `PLAY1228` | Error | A toolbar button or action item's `choose` line names an unknown or generated command input. Use one of the choosable inputs listed in the diagnostic. |
+| `PLAY1229` | Error | A toolbar action item both chooses an input and binds it with `parameter`. Two verified quick fixes are available: remove the `choose` line to keep the binding, or remove the `parameter` line to keep the picker. Choose one; neither is a fix-all action. |
 | `PLAY0809` | Error | A capture declares `is event source` on its key but is not a `source events` capture with a single property key. |
 
 ## Default locale

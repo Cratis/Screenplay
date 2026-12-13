@@ -3,6 +3,8 @@
 
 import { Diagnostic } from '../Diagnostics/Diagnostic';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { compileApplication } from '../Files/PlayApplicationAssembly';
+import { PropertyChoiceWalker } from '../Parsing/PropertyChoiceValidator';
 import { PlayPlacement } from '../Files/PlayPlacement';
 import { checkPortableMatchPattern } from '../Parsing/checkPortableMatchPattern';
 import { ValidationRuleSyntax } from '../Syntax/Commands';
@@ -64,6 +66,7 @@ const quickFixDiagnosticCodes: ReadonlySet<unknown> = new Set([
     DiagnosticCodes.ImplicitAuthorizationConjunction,
     DiagnosticCodes.InlineJsonValue,
     DiagnosticCodes.DeprecatedAppearanceMember,
+    DiagnosticCodes.ConflictingInputChoice,
 ]);
 
 export function isQuickFixDiagnostic(code: unknown): code is string {
@@ -87,6 +90,7 @@ export function prepareQuickFixes(source: string, options: Pick<QuickFixOptions,
     const local = prepareLocalQuickFixes(source, options);
     let timeline: ReturnType<typeof prepareTimelineQuickFixes> | undefined;
     let subjects: ReturnType<typeof prepareActionSubjectQuickFixes> | undefined;
+    let choices: ReturnType<typeof preparePropertyChoiceQuickFixes> | undefined;
     let appearance: ReturnType<typeof prepareAppearanceQuickFixes> | undefined;
     const appearanceFixes = (line?: number, code?: string) => (appearance ??= prepareAppearanceQuickFixes(source, options))(line, code);
     const subjectFixes = (line?: number, code?: string) => (subjects ??= prepareActionSubjectQuickFixes(source, options))(line, code);
@@ -101,7 +105,11 @@ export function prepareQuickFixes(source: string, options: Pick<QuickFixOptions,
         const appearanceRequests = requests.filter(request => request.diagnosticCode === undefined || request.diagnosticCode === DiagnosticCodes.DeprecatedAppearanceMember);
         const appearanceAll = requests.length === 0 ? appearanceFixes(undefined, diagnosticCode) : appearanceRequests.flatMap(request => appearanceFixes(request.line, request.diagnosticCode));
         const appearanceActions = appearanceAll.filter((fix, index) => appearanceAll.findIndex(other => JSON.stringify(other.edits) === JSON.stringify(fix.edits)) === index);
-        return [...localFixes, ...fixes, ...actions, ...appearanceActions];
+        const choiceLines = requests.length === 0
+            ? (isChoiceRequest(diagnosticCode) ? [undefined] : [])
+            : new Set(requests.filter(request => isChoiceRequest(request.diagnosticCode)).map(request => request.line));
+        const choiceActions = [...choiceLines].flatMap(line => (choices ??= preparePropertyChoiceQuickFixes(source, options))(line));
+        return [...localFixes, ...fixes, ...actions, ...appearanceActions, ...choiceActions];
     };
 }
 
@@ -441,4 +449,56 @@ export function applyQuickFixEdits(source: string, edits: readonly QuickFixEdit[
     }
     parts.push(source.slice(end));
     return parts.join('');
+}
+
+function isChoiceRequest(code?: string) {
+    return code === undefined || code === DiagnosticCodes.ConflictingInputChoice;
+}
+
+function preparePropertyChoiceQuickFixes(source: string, options: Pick<QuickFixOptions, 'placement' | 'path' | 'documents'>): (line?: number) => QuickFix[] {
+    const code = DiagnosticCodes.ConflictingInputChoice;
+    if (!/^\s*choose\s+\S+\s+from\s+query\b/mu.test(source)) return () => [];
+    const path = options.path ?? 'current.play';
+    const documents = options.documents;
+    if (documents !== undefined && documents.get(path) !== source) return () => [];
+    const analyze = (text: string) => documents === undefined
+        ? parseForAuthoring(text, path, options.placement)
+        : compileApplication(new Map(documents).set(path, text));
+    const original = analyze(source);
+    const conflicts = new Set(original.diagnostics.filter(diagnostic => diagnostic.code === code && diagnostic.location.path === path).map(diagnostic => diagnostic.location.line));
+    if (conflicts.size === 0) return () => [];
+
+    const lines = splitLines(source);
+    // Until requested, store each conflict's binding line rather than reparsing its two candidates.
+    const offers = new Map<number, number | QuickFix[]>();
+    new PropertyChoiceWalker(host => {
+        if (host.kind !== 'ToolbarItemSyntax') return;
+        for (const { location, property } of host.choices!) {
+            if (location.path !== path || !conflicts.has(location.line)) continue;
+            const bindings = host.parameters.filter(parameter => parameter.name === property);
+            if (bindings.length === 1) offers.set(location.line, bindings[0].location.line);
+        }
+    }).visitApplication(original.value);
+
+    function removeLine(diagnosticLine: number, number: number, title: string): QuickFix | undefined {
+        const line = lines[number - 1];
+        if (line === undefined || commentStart(line.raw) >= 0) return undefined;
+        const start = line.startOffset;
+        const end = lines[number]?.startOffset ?? source.length;
+        // These offsets come from the same split buffer, so the candidate is exactly this one deletion.
+        if (!analyze(source.slice(0, start) + source.slice(end)).success) return undefined;
+        return { line: diagnosticLine, diagnosticCode: code, title, scope: 'occurrence', edits: [{ start, length: end - start, text: '' }] };
+    }
+
+    function fixesAt(line: number): QuickFix[] {
+        const binding = offers.get(line);
+        if (typeof binding !== 'number') return binding ?? [];
+        const fixes = [
+            removeLine(line, line, 'Remove the choice and keep the parameter binding'),
+            removeLine(line, binding, 'Remove the parameter binding and keep the choice'),
+        ].filter(fix => fix !== undefined);
+        offers.set(line, fixes);
+        return fixes;
+    }
+    return line => line === undefined ? [...offers.keys()].flatMap(fixesAt) : fixesAt(line);
 }

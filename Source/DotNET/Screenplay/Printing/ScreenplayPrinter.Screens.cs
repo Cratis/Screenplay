@@ -12,6 +12,14 @@ namespace Cratis.Screenplay.Printing;
 /// </summary>
 public partial class ScreenplayPrinter
 {
+    static void WritePropertyChoices(ScreenplayWriter writer, IEnumerable<PropertyChoiceSyntax> choices)
+    {
+        foreach (var choice in choices)
+        {
+            writer.Line($"choose {choice.Property} from query {choice.Query} show {choice.Show}", choice);
+        }
+    }
+
     void WriteScreen(ScreenplayWriter writer, ScreenSyntax screen)
     {
         using var anchor = writer.Anchor(screen);
@@ -411,32 +419,30 @@ public partial class ScreenplayPrinter
             _ => string.Empty
         };
         writer.Line(ItemHead(button, line), button);
-        if (button.Authorize is not null || button.Confirm is not null || button.Position is not null || button.Opens == HookOpening.Runs || button.EnabledWhen is not null)
+        using (writer.Indent())
         {
-            using (writer.Indent())
+            if (button.Opens == HookOpening.Runs)
             {
-                if (button.Opens == HookOpening.Runs)
-                {
-                    writer.Line("runs");
-                }
-
-                if (button.EnabledWhen is not null)
-                {
-                    writer.Line($"enabled when {ScreenplaySyntaxText.Condition(button.EnabledWhen)}");
-                }
-
-                if (button.Confirm is not null)
-                {
-                    writer.Line($"confirm {ScreenplaySyntaxText.LocalizableString(button.Confirm)}");
-                }
-
-                if (button.Authorize is not null)
-                {
-                    WriteAuthorize(writer, button.Authorize);
-                }
-
-                WriteOutletPosition(writer, button);
+                writer.Line("runs");
             }
+
+            if (button.EnabledWhen is not null)
+            {
+                writer.Line($"enabled when {ScreenplaySyntaxText.Condition(button.EnabledWhen)}");
+            }
+
+            if (button.Confirm is not null)
+            {
+                writer.Line($"confirm {ScreenplaySyntaxText.LocalizableString(button.Confirm)}");
+            }
+
+            if (button.Authorize is not null)
+            {
+                WriteAuthorize(writer, button.Authorize);
+            }
+
+            WriteOutletPosition(writer, button);
+            WritePropertyChoices(writer, button.Choices);
         }
     }
 
@@ -481,6 +487,8 @@ public partial class ScreenplayPrinter
             {
                 writer.Line($"presentation {value.Name} {ScreenplaySyntaxText.LocalizableString(value.Value)}", value);
             }
+
+            WritePropertyChoices(writer, item.Choices);
         }
     }
 

@@ -638,12 +638,14 @@ internal static partial class ScreenParser
 
         var parameters = new List<ScreenNavigationParameterSyntax>();
         var presentation = new List<PresentationValueSyntax>();
+        var choices = new List<PropertyChoiceSyntax>();
         var item = new ToolbarItemSyntax(match.Groups[1].Value, ToolbarItemKindOf(match.Groups[2].Value), match.Groups[3].Value, line.Location)
         {
             Subject = subject,
             Label = inlineLabel,
             Parameters = parameters,
-            Presentation = presentation
+            Presentation = presentation,
+            Choices = choices
         };
 
         while (context.TryPeekChild(line.Indent, out var child))
@@ -655,6 +657,7 @@ internal static partial class ScreenParser
                 continue;
             }
 
+            if (PropertyChoiceParser.Read(context, child, choices, (DiagnosticCodes.UnknownScreenDirective, item.Kind == ToolbarItemKind.Action))) continue;
             ReadToolbarItemEntry(context, child, parameters, presentation);
         }
 

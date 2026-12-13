@@ -10,12 +10,14 @@ import { queryResultProperties } from './QueryToneValidator';
 import { validateGuardedActionShadowing } from './GuardedActionShadowing';
 import { GuardedInteractions } from './GuardedInteractions';
 import { ParserContext } from './ParserContext';
+import { validatePropertyChoices } from './PropertyChoiceValidator';
 import { RefusalDeclarations } from './RefusalDeclarations';
 
 // Resolves known subject and input shapes without guessing imported or ambiguous declarations.
 export function validateGuardedActions(application: ApplicationSyntax, context: ParserContext): void {
     for (const diagnostic of resolveActionSubjects(application).diagnostics) context[diagnostic.severity](diagnostic.code, diagnostic.message, diagnostic.location, diagnostic.arguments);
     const declarations = new RefusalDeclarations(application);
+    validatePropertyChoices(application, declarations, context);
     const interactions = new GuardedInteractions(declarations, context);
     interactions.structural(application);
     for (const { slice } of declarations.slices) {

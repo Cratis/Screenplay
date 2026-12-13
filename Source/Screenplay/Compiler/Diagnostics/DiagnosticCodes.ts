@@ -848,4 +848,6 @@ export const DiagnosticCodes = {
     DuplicateRole: 'PLAY1225',
     RoleCarriesItself: 'PLAY1226',
     UndeclaredRole: 'PLAY1227',
+    UnknownChosenInput: 'PLAY1228',
+    ConflictingInputChoice: 'PLAY1229',
 } as const;
