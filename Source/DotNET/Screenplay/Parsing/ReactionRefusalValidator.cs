@@ -9,81 +9,36 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>
 /// Validates refusal selectors and the scope and type of refusal values without executing reactions.
 /// </summary>
-internal static class ReactionRefusalValidator
+internal static partial class ReactionRefusalValidator
 {
     internal static void Validate(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
         new ValueWalker(application, declarations, context).VisitApplication(application);
-        Dictionary<CommandSyntax, bool>? authorizationGates = null;
+        var checks = new InvocationChecks(application, declarations, context);
         foreach (var (slice, scope) in declarations.Slices)
         {
-            foreach (var reaction in slice.Reactions.Where(reaction => reaction.RunsAs is not null && !reaction.Triggers.Any(trigger => (trigger.Invokes ?? []).Any() || trigger.File is not null || trigger.Code is not null)))
+            WarnUnusedIdentities(slice.Reactions, context);
+            foreach (var reaction in slice.Reactions)
             {
-                context.Warning(DiagnosticCodes.UnusedReactionIdentity, $"Reaction '{reaction.Name}' declares an identity but has no invocations or implementation body.", reaction.RunsAs!.Location);
-            }
-
-            foreach (var (reaction, invocation) in slice.Reactions.SelectMany(reaction => reaction.Triggers.SelectMany(trigger => (trigger.Invokes ?? []).Where(invoked => !invoked.IsAbility)).Select(invocation => (reaction, invocation))))
-            {
-                var command = declarations.Resolve(invocation.Command, scope, owner => owner.Commands, node => node.Name);
-                var authorizationGated = command is { } invokedCommand && (authorizationGates ??= CollectAuthorizationGates(application))[invokedCommand.Node];
-                var authorizationBranch = invocation.OnRefused.FirstOrDefault(branch => branch.Selector == "authorization");
-                if (reaction.RunsAs is null && authorizationGated && authorizationBranch is null)
+                foreach (var invocation in CommandInvocations(reaction))
                 {
-                    context.Warning(DiagnosticCodes.GatedInvocationWithoutIdentity, $"Command '{invocation.Command}' is authorization-gated, but reaction '{reaction.Name}' has no declared identity. Declare 'runs as system role \"<Role>\"'.", invocation.Location);
+                    checks.Validate(reaction, invocation, scope);
                 }
-
-                var earlier = new List<InvocationRefusalSyntax>();
-                foreach (var branch in invocation.OnRefused)
-                {
-                    if (earlier.Exists(previous => Covers(previous, branch)))
-                    {
-                        context.Warning(DiagnosticCodes.UnreachableRefusalBranch, "This refusal selector is covered by an earlier branch; the first matching branch wins.", branch.Location);
-                    }
-
-                    earlier.Add(branch);
-                    if (ReferenceEquals(branch, authorizationBranch) && reaction.RunsAs is null && authorizationGated)
-                    {
-                        context.Warning(
-                            DiagnosticCodes.AuthorizationRefusalWithoutIdentity,
-                            $"Command '{invocation.Command}' is authorization-gated, but this invocation has no declared identity. This authorization refusal branch always fires in the reference runner because there is no caller. Declare 'runs as system role \"<Role>\"'; Arc runs commands as the system only for a reactor carrying [ExecuteCommandsAsSystem].",
-                            branch.Location);
-                    }
-
-                    if (branch.Constraint is not { } name) continue;
-                    var constraint = declarations.Resolve(name, scope, owner => owner.Constraints, node => node.Name);
-                    if (constraint is not { } resolved)
-                    {
-                        context.Error(DiagnosticCodes.UnknownRefusalConstraint, $"Unknown or ambiguous refusal constraint '{name}'.", branch.Location);
-                        continue;
-                    }
-
-                    if (command is not { } invoked || invoked.Node.Handler is not null) continue;
-                    var rules = new[] { resolved.Node }.Concat(resolved.Node.AdditionalRules).ToArray();
-                    if (rules.Any(rule => rule is FileConstraintSyntax)) continue;
-                    var targets = rules.Select(rule => rule switch
-                    {
-                        IntervalConstraintSyntax value => declarations.Event(value.Event, resolved.Scope),
-                        UniqueEventConstraintSyntax unique => declarations.Event(unique.Event, resolved.Scope),
-                        UniquePropertyConstraintSyntax unique => declarations.Event(unique.Event, resolved.Scope),
-                        _ => null
-                    }).ToArray();
-                    var productions = invoked.Node.Produces.Select(production => declarations.Event(production.Event, invoked.Scope)).ToArray();
-                    if (targets.All(target => target is not null) && productions.All(production => production is not null) &&
-                        !targets.Intersect(productions).Any())
-                    {
-                        context.Warning(DiagnosticCodes.UnreachableRefusalBranch, $"Constraint '{name}' targets none of the events produced by '{invocation.Command}'.", branch.Location);
-                    }
-                }
-
-                bool Covers(InvocationRefusalSyntax previous, InvocationRefusalSyntax branch) =>
-                    (previous.Selector == "any" && (branch.Selector == "any" || branch.Selector == "validation" || branch.Selector == "constraint")) ||
-                    (previous.Selector == branch.Selector && (previous.Selector != "constraint" || previous.Constraint is null ||
-                        (branch.Constraint is not null && SameConstraint(previous.Constraint, branch.Constraint))));
-
-                bool SameConstraint(string left, string right) => left == right ||
-                    (declarations.Resolve(left, scope, owner => owner.Constraints, node => node.Name) is { } first &&
-                    declarations.Resolve(right, scope, owner => owner.Constraints, node => node.Name) is { } second && ReferenceEquals(first.Node, second.Node));
             }
+        }
+    }
+
+    static IEnumerable<InvokesSyntax> CommandInvocations(ReactionSyntax reaction) =>
+        reaction.Triggers.SelectMany(trigger => (trigger.Invokes ?? []).Where(invoked => !invoked.IsAbility));
+
+    static bool HasInvocationOrBody(ReactionSyntax reaction) =>
+        reaction.Triggers.Any(trigger => (trigger.Invokes ?? []).Any() || trigger.File is not null || trigger.Code is not null);
+
+    static void WarnUnusedIdentities(IEnumerable<ReactionSyntax> reactions, ParserContext context)
+    {
+        foreach (var reaction in reactions.Where(reaction => reaction.RunsAs is not null && !HasInvocationOrBody(reaction)))
+        {
+            context.Warning(DiagnosticCodes.UnusedReactionIdentity, $"Reaction '{reaction.Name}' declares an identity but has no invocations or implementation body.", reaction.RunsAs!.Location);
         }
     }
 
@@ -109,83 +64,108 @@ internal static class ReactionRefusalValidator
         }
     }
 
-    sealed class ValueWalker(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context) : ScreenplaySyntaxWalker
+    sealed class InvocationChecks(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
-        DeclarationScope? _scope;
-        InvocationRefusalSyntax? _branch;
-        IEnumerable<PropertySyntax>? _properties;
-        TypeRefSyntax? _target;
-        bool _mapping;
+        Dictionary<CommandSyntax, bool>? _authorizationGates;
 
-        public override void VisitSlice(SliceSyntax syntax)
+        internal void Validate(ReactionSyntax reaction, InvokesSyntax invocation, DeclarationScope scope)
         {
-            _scope = declarations.Slices.First(entry => ReferenceEquals(entry.Slice, syntax)).Scope;
-            base.VisitSlice(syntax);
-            _scope = null;
-        }
-
-        public override void VisitInvocationRefusal(InvocationRefusalSyntax syntax)
-        {
-            _branch = syntax;
-            base.VisitInvocationRefusal(syntax);
-            _branch = null;
-        }
-
-        public override void VisitProduces(ProducesSyntax syntax)
-        {
-            if (_branch is null || _scope is null)
+            var command = declarations.Resolve(invocation.Command, scope, owner => owner.Commands, node => node.Name);
+            var authorizationGated = IsAuthorizationGated(command?.Node);
+            var authorizationBranch = invocation.OnRefused.FirstOrDefault(branch => branch.Selector == "authorization");
+            var needsIdentity = reaction.RunsAs is null && authorizationGated;
+            if (needsIdentity && authorizationBranch is null)
             {
-                base.VisitProduces(syntax);
+                context.Warning(DiagnosticCodes.GatedInvocationWithoutIdentity, $"Command '{invocation.Command}' is authorization-gated, but reaction '{reaction.Name}' has no declared identity. Declare 'runs as system role \"<Role>\"'.", invocation.Location);
+            }
+
+            var earlier = new List<InvocationRefusalSyntax>();
+            foreach (var branch in invocation.OnRefused)
+            {
+                WarnIfCovered(earlier, branch, scope);
+                earlier.Add(branch);
+                if (needsIdentity) WarnAuthorizationRefusal(invocation, branch, authorizationBranch);
+                ValidateConstraint(branch, invocation, command, scope);
+            }
+        }
+
+        static bool EventsAreDisjoint(EventSyntax?[] targets, EventSyntax?[] productions) =>
+            targets.All(target => target is not null) && productions.All(production => production is not null) && !targets.Intersect(productions).Any();
+
+        bool IsAuthorizationGated(CommandSyntax? command) =>
+            command is not null && (_authorizationGates ??= CollectAuthorizationGates(application))[command];
+
+        void WarnAuthorizationRefusal(InvokesSyntax invocation, InvocationRefusalSyntax branch, InvocationRefusalSyntax? authorizationBranch)
+        {
+            if (ReferenceEquals(branch, authorizationBranch))
+            {
+                context.Warning(
+                    DiagnosticCodes.AuthorizationRefusalWithoutIdentity,
+                    $"Command '{invocation.Command}' is authorization-gated, but this invocation has no declared identity. This authorization refusal branch always fires in the reference runner because there is no caller. Declare 'runs as system role \"<Role>\"'; Arc runs commands as the system only for a reactor carrying [ExecuteCommandsAsSystem].",
+                    branch.Location);
+            }
+        }
+
+        void WarnIfCovered(List<InvocationRefusalSyntax> earlier, InvocationRefusalSyntax branch, DeclarationScope scope)
+        {
+            if (earlier.Exists(previous => Covers(previous, branch, scope)))
+            {
+                context.Warning(DiagnosticCodes.UnreachableRefusalBranch, "This refusal selector is covered by an earlier branch; the first matching branch wins.", branch.Location);
+            }
+        }
+
+        bool Covers(InvocationRefusalSyntax previous, InvocationRefusalSyntax branch, DeclarationScope scope)
+        {
+            if (previous.Selector == "any")
+            {
+                return branch.Selector == "any" || branch.Selector == "validation" || branch.Selector == "constraint";
+            }
+
+            if (previous.Selector != branch.Selector) return false;
+            if (previous.Selector != "constraint" || previous.Constraint is null) return true;
+            return branch.Constraint is not null && SameConstraint(previous.Constraint, branch.Constraint, scope);
+        }
+
+        bool SameConstraint(string left, string right, DeclarationScope scope)
+        {
+            if (left == right) return true;
+            if (ResolveConstraint(left, scope) is not { } first) return false;
+            return ResolveConstraint(right, scope) is { } second && ReferenceEquals(first.Node, second.Node);
+        }
+
+        (ConstraintSyntax Node, DeclarationScope Scope)? ResolveConstraint(string name, DeclarationScope scope) =>
+            declarations.Resolve(name, scope, owner => owner.Constraints, node => node.Name);
+
+        void ValidateConstraint(
+            InvocationRefusalSyntax branch,
+            InvokesSyntax invocation,
+            (CommandSyntax Node, DeclarationScope Scope)? command,
+            DeclarationScope scope)
+        {
+            if (branch.Constraint is not { } name) return;
+            if (ResolveConstraint(name, scope) is not { } resolved)
+            {
+                context.Error(DiagnosticCodes.UnknownRefusalConstraint, $"Unknown or ambiguous refusal constraint '{name}'.", branch.Location);
                 return;
             }
 
-            VisitNode(syntax);
-            if (syntax.For is not null) VisitExpression(syntax.For);
-            if (syntax.When is not null) VisitCondition(syntax.When);
-            foreach (var tag in syntax.Tags ?? []) VisitTag(tag);
-            _properties = declarations.Event(syntax.Event, _scope)?.Properties;
-            foreach (var mapping in syntax.Mappings) VisitPropertyMapping(mapping);
-            _properties = null;
-        }
-
-        public override void VisitPropertyMapping(PropertyMappingSyntax syntax)
-        {
-            _mapping = _branch is not null;
-            _target = declarations.Property(_properties, syntax.Property, out _)?.Type;
-            base.VisitPropertyMapping(syntax);
-            _target = null;
-            _mapping = false;
-        }
-
-        public override void VisitObjectMember(ObjectMemberSyntax syntax)
-        {
-            var parent = _target;
-            _target = declarations.Property(parent is null ? null : declarations.TypeProperties(parent.Name), syntax.Name, out _)?.Type;
-            base.VisitObjectMember(syntax);
-            _target = parent;
-        }
-
-        public override void VisitListExpression(ListExpressionSyntax syntax)
-        {
-            var parent = _target;
-            _target = parent is null ? null : parent with { IsCollection = false };
-            base.VisitListExpression(syntax);
-            _target = parent;
-        }
-
-        public override void VisitRefusalExpression(RefusalExpressionSyntax syntax)
-        {
-            if (!_mapping || _branch is null || syntax.Member is not ("reason" or "constraint" or "message") ||
-                (syntax.Member == "constraint" && _branch.Selector != "constraint"))
+            if (command is not { } invoked || invoked.Node.Handler is not null) return;
+            var rules = new[] { resolved.Node }.Concat(resolved.Node.AdditionalRules).ToArray();
+            if (rules.Any(rule => rule is FileConstraintSyntax)) return;
+            var targets = rules.Select(rule => ConstraintEvent(rule, resolved.Scope)).ToArray();
+            var productions = invoked.Node.Produces.Select(production => declarations.Event(production.Event, invoked.Scope)).ToArray();
+            if (EventsAreDisjoint(targets, productions))
             {
-                context.Error(DiagnosticCodes.InvalidRefusalValue, $"'$refusal.{syntax.Member}' is only available in a refusal branch's event mapping; constraint requires 'by constraint'.", syntax.Location);
+                context.Warning(DiagnosticCodes.UnreachableRefusalBranch, $"Constraint '{name}' targets none of the events produced by '{invocation.Command}'.", branch.Location);
             }
-            else if (_target is { } target && (target.IsCollection || (declarations.Compatible(new TypeRefSyntax("String", false, false, target.Location), target) == false && !application.Concepts.Any(concept => concept.Name == target.Name && concept.Type == "String"))))
-            {
-                context.Error(DiagnosticCodes.InvalidRefusalValue, $"'$refusal.{syntax.Member}' is a String value, incompatible with '{target.Name}'.", syntax.Location);
-            }
-
-            base.VisitRefusalExpression(syntax);
         }
+
+        EventSyntax? ConstraintEvent(ConstraintSyntax rule, DeclarationScope scope) => rule switch
+        {
+            IntervalConstraintSyntax value => declarations.Event(value.Event, scope),
+            UniqueEventConstraintSyntax unique => declarations.Event(unique.Event, scope),
+            UniquePropertyConstraintSyntax unique => declarations.Event(unique.Event, scope),
+            _ => null
+        };
     }
 }
