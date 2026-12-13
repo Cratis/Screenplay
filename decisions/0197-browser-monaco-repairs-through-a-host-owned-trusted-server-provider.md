@@ -1,10 +1,12 @@
 ---
 id: 0197
 title: Browser Monaco runs C# repairs through a host-owned provider backed by a trusted server
-status: proposed
+status: accepted
 stage: none
 class: contract
 reversibility: costly
+decided: 2026-12-13
+decider: L0 (release-train coordinator)
 applies-to:
   - Source/Screenplay/Monaco/**
   - Source/Screenplay/VSCodeExtension/**
@@ -15,8 +17,6 @@ applies-to:
 
 <!-- Copyright (c) Cratis. All rights reserved. -->
 <!-- Licensed under the MIT license. See LICENSE file in the project root for full license information. -->
-
-> DRAFT for review. 0196 is taken by the workflow-node-identity record in train e, so this takes 0197; re-check the id when folded.
 
 ## Context
 
@@ -34,7 +34,7 @@ If nobody decides, browser hosts either gain no C# repairs or each invents its o
 
 1. **One contract, two transports.** The repair tool set above stays the only contract. VS Code keeps stdio to a user-installed executable. Browser Monaco gets an *optional provider interface* that the **host application** implements; `screenplay-language` ships the interface and the client logic (capability gate, preview model, stale/uncertain-outcome handling) but **no transport and no default server**.
 2. **Provider interface.** The host supplies `{ call(tool, arguments, signal) }` over its own authenticated channel to a trusted server that runs the Screenplay MCP server against a workspace it owns. The library validates `repair-capabilities` exactly as the extension does (same schema, same required tools); a provider that is absent, unreachable, unauthenticated or version-mismatched means repair actions are not offered and the editor behaves as standalone Monaco does today. No error dialog on mere absence.
-3. **Streamable HTTP is the reference wire transport, not a library dependency.** The Screenplay MCP server may expose its existing tools over MCP streamable HTTP bound to loopback by default; anything beyond loopback requires the host's own authentication and TLS. The library does not embed credentials, discover servers or open sockets itself.
+3. **Streamable HTTP is the reference wire transport, not a library dependency.** The Screenplay MCP server may expose its existing tools over MCP streamable HTTP bound to loopback only. It checks the Origin header and requires a per-session token; anything beyond loopback is the host's own server with its own authentication and TLS. The library does not embed credentials, discover servers or open sockets itself.
 4. **Workspace truth lives on the server.** The browser buffer is never the source of a repair. Repairs apply to the server workspace's files; the editor reloads from the host afterwards. Because the server cannot see unsaved browser text, the host must tell the provider whether the buffer is dirty relative to the server copy, and the library refuses propose/apply while it is (same rule as VS Code: explain, never autosave, never overwrite).
 5. **Packaging.** No self-contained worker is bundled into the VS Code extension or the npm packages in this decision. VS Code continues with a user-configured compatible CLI. The server for browser hosts ships as the existing Screenplay tool/MCP distribution that the host operator deploys. Silent .NET or Docker installation stays out of scope everywhere. A self-contained worker is a separate decision, to be taken only with signing, per-platform size and update-channel answers.
 6. **Safety is unchanged.** Discovery writes nothing. A selected proposal uses one fresh transaction with workspace and catalog revision checks, explicit formatting consent where needed, and the same one-click exclusions for persistence-sensitive repairs (event rename pins, extraction, PLAY0469). The provider adds no new apply path and no fix-all.
@@ -64,11 +64,11 @@ Implement decisions 1, 2 and 4 only: the provider interface and the in-library c
 - The MCP repair contract gets a second consumer, so changes to it need the capability version bumped, as already required.
 - Operators of browser hosts own deployment, authentication and workspace isolation.
 
-## Open questions for the decider
+## Resolved questions
 
-1. Is streamable HTTP on loopback by default acceptable as the reference transport, or should the transport stay entirely unspecified?
-2. Should a self-contained worker be tracked as its own issue now, or only when a user asks?
-3. Should the standalone `screenplay-editor` host ship a demo provider against a local server, or stay provider-free?
+1. Streamable HTTP on loopback is accepted as the reference transport on three conditions: it binds to loopback only, checks the Origin header and requires a per-session token. The library still ships no transport or credentials.
+2. A self-contained worker is tracked only if a user asks for it.
+3. The standalone `screenplay-editor` host stays provider-free.
 
 ## Related issues
 
