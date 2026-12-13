@@ -3,9 +3,9 @@
 
 import { randomUUID, createHash } from 'node:crypto';
 import * as path from 'node:path';
-import { RepairClient, RepairFailure, RepairLaunch, pinnedRepairs, object, text, integer, boolean, array, evidence } from './RepairClient';
+import { RepairClient, RepairFailure, RepairLaunch, extractInlineEvent, pinnedRepairs, object, text, integer, boolean, array, evidence } from './RepairClient';
 
-import { repairTitle, requireApprovedMetadata, retiredAddressesOf } from './RepairAdvertisedChoices';
+import { repairTitle, requireApprovedMetadata, retiredAddressesOf, inlineEventChoices } from './RepairAdvertisedChoices';
 import { SavedVersions } from './SavedVersions';
 import { RepairEnvironment } from './RepairEnvironment';
 import { RepairLocation } from './RepairLocation';
@@ -195,6 +195,18 @@ export class RepairSession {
                     !diagnostics.some(issue => issue.code === code && issue.location.path === source.path && issue.location.line === source.line && issue.location.column === source.column)) continue;
                 choices.push({ token: randomUUID(), code, title: repairTitle(code), location: source, subject: handle, ...retiredAddressesOf(code, item) });
             }
+            if (this.#client.advertised.has(extractInlineEvent)) {
+                const events = await this.#items(async offset => {
+                    const result = await this.#client.tool('read-ast', {
+                        expectedRevision: opened.revision, kind: 'EventSyntax', includeContent: false, offset, limit: 100,
+                    }, undefined, () => this.#check(epoch, versions));
+                    this.#check(epoch, versions);
+                    const current = revisions(result.workspace);
+                    if (current.revision !== opened.revision || current.catalog !== opened.catalog) throw new RepairFailure('StaleRevision', 'Discovery snapshot changed.');
+                    return object(result.page);
+                }, opened.revision);
+                choices.push(...inlineEventChoices(events, opened.revision, documents, location));
+            }
             this.#check(epoch, versions);
             this.#snapshot = { epoch, versions, revision: opened.revision, catalog: opened.catalog, evidence: evidence(pinnedEvidence), diagnostics, choices };
             return this.#snapshot;
@@ -202,12 +214,14 @@ export class RepairSession {
     }
 
     // The caller obtains canonical-formatting consent BEFORE invoking this method.
-    async preview(choiceToken: string, signal?: AbortSignal): Promise<RepairPreview> {
+    async preview(choiceToken: string, signal?: AbortSignal, formattingConsented = false): Promise<RepairPreview> {
         if (this.#reconnectRequired) throw new RepairFailure('ReconnectRequired', 'Deliberately reconnect after the Apply outcome before reviewing another repair.');
         const snapshot = this.#snapshot;
         const choice = snapshot?.choices.find(item => item.token === choiceToken);
         if (!snapshot || !choice) throw new RepairFailure('StaleSelection', 'Rediscover this repair before reviewing.');
         this.#check(snapshot.epoch, snapshot.versions);
+        const extracting = choice.code === extractInlineEvent;
+        if (extracting && !formattingConsented) throw new RepairFailure('FormattingConsentRequired', 'Extracting an inline event requires canonical-formatting consent.');
         if (this.#busy || this.#uncertain) throw new RepairFailure('SessionBusy', 'A repair operation is already active.');
         this.discard();
         this.#busy = true;
@@ -215,8 +229,8 @@ export class RepairSession {
         let proposalId: string | undefined;
         const pinned = pinnedRepairs.includes(choice.code);
         try {
-            const proposal = await this.#client.tool('propose-repair', {
-                diagnosticCode: choice.code, subject: choice.subject, formatting: 'CanonicalizeTouchedDocuments',
+            const proposal = await this.#client.tool(extracting ? extractInlineEvent : 'propose-repair', {
+                ...(!extracting ? { diagnosticCode: choice.code } : {}), subject: choice.subject, formatting: 'CanonicalizeTouchedDocuments',
                 expectedRevision: snapshot.revision, expectedCatalogRevision: snapshot.catalog,
                 ...(pinned ? { pinRepairEvidence: true, expectedRepairEvidenceRevision: snapshot.evidence } : {}),
             }, signal, () => this.#check(snapshot.epoch, snapshot.versions));

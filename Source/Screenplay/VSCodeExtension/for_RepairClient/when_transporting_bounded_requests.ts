@@ -3,7 +3,7 @@
 
 import { afterEach, it, expect } from 'vitest';
 import * as path from 'node:path';
-import { RepairClient, validateCapabilities } from '../RepairClient';
+import { RepairClient, extractInlineEvent, validateCapabilities } from '../RepairClient';
 
 const clients: RepairClient[] = [];
 function client(timeout = 2_000): RepairClient {
@@ -109,6 +109,14 @@ it('validates only consumed capabilities and tolerates additive fields', () => {
 it('accepts separate destination-intent capabilities without treating them as pinned no-input actions', () => {
     expect(() => validateCapabilities({ ...capabilities, intentActions: [{ diagnosticCode: 'PLAY0470', intentVersion: 1, pinRepairEvidence: false, canFixAll: false }] })).not.toThrow();
     expect(() => validateCapabilities({ ...capabilities, actions: [], intentActions: capabilities.actions })).toThrow();
+});
+it.each([
+    [{ requiredFormatting: 'CanonicalizeTouchedDocuments', pinRepairEvidence: false }, true],
+    [{ requiredFormatting: 'PreserveTrivia', pinRepairEvidence: false }, false],
+    [{ requiredFormatting: 'CanonicalizeTouchedDocuments', pinRepairEvidence: true }, false],
+])('offers extraction only with the approved advertisement: %o', (metadata, offered) => {
+    const refactorings = [{ tool: extractInlineEvent, subjectKind: 'inline-event', ...metadata }];
+    expect(validateCapabilities({ ...capabilities, refactorings }).has(extractInlineEvent)).toBe(offered);
 });
 const unpinned = (diagnosticCode: string, extra: Record<string, unknown> = {}) => ({ diagnosticCode, tool: 'propose-repair', pinRepairEvidence: false, requiredFormatting: 'CanonicalizeTouchedDocuments', ...extra });
 const identifierPayload = { canFixAll: false, individualReviewRequired: true, contractChange: true, retiresSemanticAddresses: true };
