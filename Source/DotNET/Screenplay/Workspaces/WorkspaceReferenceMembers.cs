@@ -435,7 +435,7 @@ static class WorkspaceReferenceMembers
     {
         ScreenTableSearchSyntax => [("query", WorkspaceReferenceDomain.Query), ("parameter", WorkspaceReferenceDomain.QueryFilter)],
         ScreenDataFilterSyntax => [("argument", WorkspaceReferenceDomain.QueryFilter)],
-        ScreenDataSyntax or FormPopulateViaQuerySyntax or SpecificationQuerySyntax or SpecificationWhenQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
+        ScreenDataSyntax or FormPopulateViaQuerySyntax or PropertyChoiceSyntax or SpecificationQuerySyntax or SpecificationWhenQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
         _ => null
     };
 

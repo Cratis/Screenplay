@@ -2249,7 +2249,7 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | `PLAY1222` | Error | A rehearsal's `authorize` names a policy with inputs or `reads`. Selecting a rehearsal has no command or query to supply them, so name a policy that decides from the caller alone. |
 | `PLAY1223` | Information | A rehearsal declares neither `available` nor `authorize`, so nobody may select it outside Development. Add `available for <Audience>`, `authorize <Policy>` or both. |
 | `PLAY1224` | Error | A toolbar button or action item's `choose` line names an unknown or generated command input. Use one of the choosable inputs listed in the diagnostic. |
-| `PLAY1225` | Error | A toolbar action item both chooses an input and binds it with `parameter`. Remove the `choose` line to keep the binding, or remove the `parameter` line to keep the picker. |
+| `PLAY1225` | Error | A toolbar action item both chooses an input and binds it with `parameter`. Two verified quick fixes are available: remove the `choose` line to keep the binding, or remove the `parameter` line to keep the picker. Choose one; neither is a fix-all action. |
 
 ## Raw expressions
 

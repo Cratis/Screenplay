@@ -349,7 +349,7 @@ slices, event sources and their streams. Source and stream renames repair bound 
 together. Proven typed references and qualified descendant references are repaired;
 read-model output aliases remain distinct from projection builder identities.
 Event renames also update constraint `released by` references and screen/behavior
-`on event` triggers.
+`on event` triggers. In a toolbar button or action item's `choose <input> from query <Query> show <field>` line, query rename rewrites the query reference. `ProposeProperty` rewrites the chosen command input or shown read-model field when that property is renamed. Dependency reads distinguish the query, input, and display references.
 
 The planner rechecks bindings after the change. Name collisions, ambiguous
 references, capture, affected opaque realizations/imports, unsupported spans and

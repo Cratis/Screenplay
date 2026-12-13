@@ -20,6 +20,7 @@ import { QuickFixCandidate } from './QuickFixCandidate';
 import { prepareTimelineQuickFixes } from './TimelineQuickFixes';
 import { prepareActionSubjectQuickFixes } from './ActionSubjectQuickFixes';
 import { prepareAppearanceQuickFixes } from './AppearanceQuickFixes';
+import { preparePropertyChoiceQuickFixes } from './PropertyChoiceQuickFixes';
 import { rewriteInlineJson } from './StructuredValueQuickFix';
 
 export interface QuickFixEdit {
@@ -64,6 +65,7 @@ const quickFixDiagnosticCodes: ReadonlySet<unknown> = new Set([
     DiagnosticCodes.ImplicitAuthorizationConjunction,
     DiagnosticCodes.InlineJsonValue,
     DiagnosticCodes.DeprecatedAppearanceMember,
+    DiagnosticCodes.ConflictingInputChoice,
 ]);
 
 export function isQuickFixDiagnostic(code: unknown): code is string {
@@ -87,6 +89,7 @@ export function prepareQuickFixes(source: string, options: Pick<QuickFixOptions,
     const local = prepareLocalQuickFixes(source, options);
     let timeline: ReturnType<typeof prepareTimelineQuickFixes> | undefined;
     let subjects: ReturnType<typeof prepareActionSubjectQuickFixes> | undefined;
+    let choices: ReturnType<typeof preparePropertyChoiceQuickFixes> | undefined;
     let appearance: ReturnType<typeof prepareAppearanceQuickFixes> | undefined;
     const appearanceFixes = (line?: number, code?: string) => (appearance ??= prepareAppearanceQuickFixes(source, options))(line, code);
     const subjectFixes = (line?: number, code?: string) => (subjects ??= prepareActionSubjectQuickFixes(source, options))(line, code);
@@ -101,7 +104,11 @@ export function prepareQuickFixes(source: string, options: Pick<QuickFixOptions,
         const appearanceRequests = requests.filter(request => request.diagnosticCode === undefined || request.diagnosticCode === DiagnosticCodes.DeprecatedAppearanceMember);
         const appearanceAll = requests.length === 0 ? appearanceFixes(undefined, diagnosticCode) : appearanceRequests.flatMap(request => appearanceFixes(request.line, request.diagnosticCode));
         const appearanceActions = appearanceAll.filter((fix, index) => appearanceAll.findIndex(other => JSON.stringify(other.edits) === JSON.stringify(fix.edits)) === index);
-        return [...localFixes, ...fixes, ...actions, ...appearanceActions];
+        const choiceLines = new Set(requests.filter(request => request.diagnosticCode === undefined || request.diagnosticCode === DiagnosticCodes.ConflictingInputChoice).map(request => request.line));
+        const allChoices = requests.length === 0 && (diagnosticCode === undefined || diagnosticCode === DiagnosticCodes.ConflictingInputChoice);
+        const choiceFixes = (number?: number) => (choices ??= preparePropertyChoiceQuickFixes(source, options))(number);
+        const choiceActions = allChoices ? choiceFixes() : [...choiceLines].flatMap(choiceFixes);
+        return [...localFixes, ...fixes, ...actions, ...appearanceActions, ...choiceActions];
     };
 }
 

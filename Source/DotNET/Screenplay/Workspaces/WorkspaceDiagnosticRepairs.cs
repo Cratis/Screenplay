@@ -288,6 +288,11 @@ public static class WorkspaceDiagnosticRepairs
             return WorkspaceEventRepairs.Find(index, revision, diagnostic, verifyRepair);
         }
 
+        if (diagnostic.Code == DiagnosticCodes.ConflictingInputChoice)
+        {
+            return WorkspacePropertyChoiceRepairs.Find(index, revision, diagnostic, verifyRepair);
+        }
+
         if (diagnostic.Code == DiagnosticCodes.LegacyInteractionWhere || diagnostic.Code == DiagnosticCodes.InlineInteractionAlternative)
         {
             return WorkspaceInteractionRepairs.Find(index, revision, diagnostic, verifyRepair);
@@ -350,7 +355,7 @@ public static class WorkspaceDiagnosticRepairs
         // Filter before building or verifying recipes. In particular, PLAY0478 can occur on
         // every plain production in a workspace, but only the selected occurrence is relevant.
         return index.RepairableDiagnostics.Where(diagnostic => diagnostic.Code == code && (diagnostic.Location == entry.Location ||
-            WorkspaceTypeNameRepairs.Owns(entry, diagnostic) ||
+            WorkspaceTypeNameRepairs.Owns(entry, diagnostic) || WorkspacePropertyChoiceRepairs.OwnsBinding(entry, diagnostic) ||
             (code == DiagnosticCodes.CaptureEventsRecordFixture && WorkspaceCaptureEventRepairs.Matches(entry, diagnostic)) ||
             (code == DiagnosticCodes.RedundantEventId && entry.Node.DirectiveLocations.GetValueOrDefault("id") == diagnostic.Location) ||
             (code == DiagnosticCodes.LegacyComplianceMarker && entry.Node.DirectiveLocations.Values.Contains(diagnostic.Location)) ||
