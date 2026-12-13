@@ -4877,7 +4877,7 @@ public static class DiagnosticCodes
     /// <summary>An interval constraint scopes claims by their event source.</summary>
     public const string IntervalScopeIsEventSource = "PLAY1212";
 
-    /// <summary>A <c>rehearsal</c> declaration is malformed: an unexpected line, a <c>grants</c> or <c>suspends</c> line without a name, or more than one description.</summary>
+    /// <summary>A <c>rehearsal</c> declaration is malformed: an unexpected line, a <c>grants</c> or <c>suspends</c> line without a name, more than one description, <c>authorize</c> or <c>overrides</c>, an <c>authorize</c> naming more than one policy, or a malformed <c>overrides</c> line.</summary>
     public const string InvalidRehearsalDeclaration = "PLAY1213";
 
     /// <summary>A rehearsal name does not start with a letter followed by up to 31 letters, digits or hyphens.</summary>
@@ -4900,4 +4900,13 @@ public static class DiagnosticCodes
 
     /// <summary>A raw expression or condition carries a host-language operator or call outside an admitted context.</summary>
     public const string HostLanguageExpression = "PLAY1220";
+
+    /// <summary>A rehearsal's <c>authorize</c>, or the <c>authorize</c> of its <c>overrides</c>, names a policy that is not declared.</summary>
+    public const string UnknownRehearsalPolicy = "PLAY1221";
+
+    /// <summary>A rehearsal's <c>authorize</c> names a policy with inputs or reads, which only a command or query can supply.</summary>
+    public const string RehearsalPolicyRequiresArtifact = "PLAY1222";
+
+    /// <summary>A rehearsal declares neither <c>available</c> nor <c>authorize</c>, so nobody may select it outside Development.</summary>
+    public const string RehearsalNotSelectable = "PLAY1223";
 }

@@ -2238,13 +2238,16 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1213` | Error | A `rehearsal` declaration is malformed: a header without one name, a line other than `description`, `grants <Audience>` or `suspends <Module>[/<Feature>[/<Slice>]]`, or a `grants` or `suspends` line with something indented under it. |
+| `PLAY1213` | Error | A `rehearsal` declaration is malformed: a header without one name, a line other than `description`, `available ...`, `authorize <Policy>`, `overrides narrow\|widen for <Audiences>`, `grants <Audience>` or `suspends <Module>[/<Feature>[/<Slice>]]`, a `grants` or `suspends` line with something indented under it, more than one `authorize` or `overrides`, an `authorize` that names anything but one policy, an `overrides` line without `narrow` or `widen` and `for`, or a line other than `authorize` under `overrides`. |
 | `PLAY1214` | Error | A rehearsal name does not start with a letter followed by up to 31 letters, digits or hyphens. The name travels in the `x-cratis-rehearsal` header and in physical database names, so it is held to that shape. |
 | `PLAY1215` | Error | A rehearsal is named `Production` or `Main`, in any casing. Production is where no rehearsal is selected, so neither name can be declared. |
 | `PLAY1216` | Error | The same rehearsal is declared more than once. Rehearsal names compare ignoring case. |
 | `PLAY1217` | Error | A rehearsal `grants` an audience that is not declared. Declare it with `audience <Name>`. |
 | `PLAY1218` | Error | A rehearsal `suspends` a path that names no module, feature or slice. Write the path from the module down, separated by `/`. Renaming a module, feature or slice does not rewrite the paths that name it, so this is reported after such a rename. |
 | `PLAY1219` | Error | A system `setting <name> in <Rehearsal>` names a rehearsal that is not declared. Rehearsal names compare ignoring case. |
+| `PLAY1221` | Error | A rehearsal's `authorize`, or the `authorize` under its `overrides`, names a policy that is not declared. Declare it with `policy <Name>`. |
+| `PLAY1222` | Error | A rehearsal's `authorize` names a policy with inputs or `reads`. Selecting a rehearsal has no command or query to supply them, so name a policy that decides from the caller alone. |
+| `PLAY1223` | Information | A rehearsal declares neither `available` nor `authorize`, so nobody may select it outside Development. Add `available for <Audience>`, `authorize <Policy>` or both. |
 
 ## Raw expressions
 

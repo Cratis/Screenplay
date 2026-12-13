@@ -84,7 +84,7 @@ internal static partial class SemanticModelRead
             .Add("audiences", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Audiences = Array(ref reader, Audience, property))
             .Add("availabilities", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Availabilities = Array(ref reader, Availability, property))
             .Add("provides", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Provides = Array(ref reader, ProvidedValue, property))
-            .Add("rehearsals", LanguageVersion.V74.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Rehearsals = Array(ref reader, Rehearsal, property));
+            .Add("rehearsals", LanguageVersion.V74.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Rehearsals = Array(ref reader, (ref Utf8JsonReader item) => Rehearsal(ref item, state.SchemaVersion), property));
 
         public ImmutableArray<SemanticConcept> Concepts { get; set; }
 

@@ -194,5 +194,6 @@ internal enum EsmBaselineShape
     ProvideSource,
     GraphCollect,
     GraphCollectMember,
-    Rehearsal
+    Rehearsal,
+    RehearsalOverrides
 }

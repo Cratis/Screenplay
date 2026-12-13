@@ -16,6 +16,13 @@ internal static partial class SemanticModelValidator
     // ESM v74 construct: a rehearsal with its availability preset.
     internal static bool UsesRehearsals(SemanticApplication application) => !application.Rehearsals.IsDefaultOrEmpty;
 
+    // ESM v77 construct: who may select a rehearsal and override availability in it.
+    internal static bool UsesRehearsalAccess(SemanticApplication application) =>
+        !application.Rehearsals.IsDefaultOrEmpty && application.Rehearsals.Any(UsesRehearsalAccess);
+
+    internal static bool UsesRehearsalAccess(SemanticRehearsal rehearsal) =>
+        !rehearsal.Availability.IsDefaultOrEmpty || rehearsal.Policy is not null || rehearsal.Overrides is not null;
+
     internal static bool UsesAvailability(SemanticApplication application) =>
         !application.Audiences.IsDefaultOrEmpty ||
         !application.Availabilities.IsDefaultOrEmpty ||
@@ -96,6 +103,12 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V74,
             "An ESM v74 model must declare a rehearsal.",
             "Rehearsals require ESM v74.");
+        ValidateFeatureVersion(
+            UsesRehearsalAccess(application),
+            version,
+            SemanticVersion.V77,
+            "An ESM v77 model must declare who may select a rehearsal or override availability in it.",
+            "Rehearsal access requires ESM v77.");
         if (UsesRehearsals(application)) ValidateRehearsals(application);
         ValidateFeatureVersion(
             UsesElementGates(application),
@@ -166,7 +179,30 @@ internal static partial class SemanticModelValidator
                 throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' grants audience '{audience}', which is not declared.");
             foreach (var path in rehearsal.Suspends.Where(path => !SemanticRehearsals.IsPartPath(path)))
                 throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' suspends '{path}', which is not a Module[/Feature...][/Slice] path.");
+            ValidateRehearsalAccess(application, rehearsal);
         }
+    }
+
+    static void ValidateRehearsalAccess(SemanticApplication application, SemanticRehearsal rehearsal)
+    {
+        var availabilities = (application.Availabilities.IsDefault ? [] : application.Availabilities).ToDictionary(availability => availability.Name, StringComparer.Ordinal);
+        if (rehearsal.Availability.IsDefault) throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' must carry its availability.");
+        ValidateGates(rehearsal.Availability, availabilities);
+        ValidateRehearsalPolicy(application, rehearsal.Name, rehearsal.Policy);
+        if (rehearsal.Overrides is not { } overrides) return;
+        if (!Enum.IsDefined(overrides.Permission)) throw new InvalidSemanticContract($"The overrides of rehearsal '{rehearsal.Name}' must narrow or widen.");
+        if (overrides.Availability.IsDefaultOrEmpty) throw new InvalidSemanticContract($"The overrides of rehearsal '{rehearsal.Name}' must name who may override.");
+        ValidateGates(overrides.Availability, availabilities);
+        ValidateRehearsalPolicy(application, rehearsal.Name, overrides.Policy);
+    }
+
+    static void ValidateRehearsalPolicy(SemanticApplication application, string rehearsal, string? policy)
+    {
+        if (policy is null) return;
+        var declared = (application.Policies.IsDefault ? [] : application.Policies).FirstOrDefault(candidate => candidate.Name == policy)
+            ?? throw new InvalidSemanticContract($"Rehearsal '{rehearsal}' authorizes with policy '{policy}', which is not declared.");
+        if (!declared.Inputs.IsDefaultOrEmpty || !declared.Reads.IsDefaultOrEmpty)
+            throw new InvalidSemanticContract($"Rehearsal '{rehearsal}' authorizes with policy '{policy}', which declares inputs or reads only a command or query can supply.");
     }
 
     static void ValidateFeatureAvailability(SemanticFeature feature, Dictionary<string, SemanticAvailability> availabilities, HashSet<SemanticId> queries)

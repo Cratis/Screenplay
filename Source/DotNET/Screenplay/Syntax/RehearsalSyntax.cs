@@ -28,6 +28,46 @@ public record RehearsalSyntax(
     /// Gets the description of the rehearsal, shown to the people who switch to it.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    /// Gets the <c>available for | when | with</c> gates deciding who the rehearsal is there for, all of which have to hold.
+    /// </summary>
+    /// <remarks>
+    /// The gates are decided against the caller's production grants - tenant, user and system - never against the
+    /// rehearsal's own preset, so a rehearsal cannot make itself available.
+    /// </remarks>
+    public IEnumerable<AvailableSyntax> Available { get; init; } = [];
+
+    /// <summary>
+    /// Gets the <c>authorize &lt;Policy&gt;</c> line naming the declared policy a caller has to satisfy to select the rehearsal,
+    /// or <see langword="null"/> when none is declared.
+    /// </summary>
+    public AuthorizeSyntax? Authorize { get; init; }
+
+    /// <summary>
+    /// Gets the <see cref="RehearsalOverridesSyntax">availability overrides</see> the rehearsal allows, or <see langword="null"/>
+    /// when nobody may override availability in it outside Development.
+    /// </summary>
+    public RehearsalOverridesSyntax? Overrides { get; init; }
+}
+
+/// <summary>
+/// Represents an <c>overrides narrow | widen for &lt;Audiences&gt;</c> line of a rehearsal, with an optional nested
+/// <c>authorize &lt;Policy&gt;</c>: who may override availability per request while in the rehearsal.
+/// </summary>
+/// <remarks>
+/// Narrow may switch parts and audiences off only; widen may switch them on and off. Suspensions are never overridable.
+/// </remarks>
+/// <param name="Permission">The <see cref="RehearsalOverridePermission">permission</see> granted.</param>
+/// <param name="Available">The <c>for</c> gate naming the audiences a caller has to hold, written with the <c>available for</c> grammar.</param>
+/// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
+public record RehearsalOverridesSyntax(RehearsalOverridePermission Permission, AvailableSyntax Available, SourceLocation Location) : SyntaxNode(Location)
+{
+    /// <summary>
+    /// Gets the nested <c>authorize &lt;Policy&gt;</c> naming the declared policy a caller has to satisfy as well,
+    /// or <see langword="null"/> when none is declared.
+    /// </summary>
+    public AuthorizeSyntax? Authorize { get; init; }
 }
 
 /// <summary>

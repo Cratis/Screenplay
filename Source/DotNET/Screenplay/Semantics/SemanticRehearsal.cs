@@ -24,4 +24,30 @@ public sealed record SemanticRehearsal(string Name, ImmutableArray<string> Grant
     /// Gets the description shown to the people who switch to the rehearsal, or <see langword="null"/> when none is declared.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    /// Gets the availability gates deciding who the rehearsal is there for, all of which have to hold. ESM v77.
+    /// </summary>
+    /// <remarks>
+    /// The gates are decided against the caller's production grants - tenant, user and system, including named
+    /// systems - never against the rehearsal's own preset or rehearsal-level grants, so a rehearsal cannot make itself
+    /// available. Empty when the rehearsal declares no <c>available</c> gate.
+    /// </remarks>
+    public ImmutableArray<SemanticAvailabilityRequirement> Availability { get; init; } = [];
+
+    /// <summary>
+    /// Gets the name of the declared policy a caller has to satisfy to select the rehearsal, or <see langword="null"/>
+    /// when none is declared. ESM v77.
+    /// </summary>
+    /// <remarks>
+    /// With neither <see cref="Availability"/> nor a policy, nobody may select the rehearsal outside Development. With
+    /// only one of them, that one decides, and an availability alone still requires an authenticated caller.
+    /// </remarks>
+    public string? Policy { get; init; }
+
+    /// <summary>
+    /// Gets who may override availability per request while in the rehearsal, or <see langword="null"/> when nobody may
+    /// outside Development. ESM v77.
+    /// </summary>
+    public SemanticRehearsalOverrides? Overrides { get; init; }
 }

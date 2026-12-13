@@ -230,6 +230,7 @@ internal static class SyntaxKinds
         typeof(RehearsalSyntax),
         typeof(RehearsalGrantSyntax),
         typeof(RehearsalSuspensionSyntax),
+        typeof(RehearsalOverridesSyntax),
         typeof(AvailableSyntax),
         typeof(AudienceAvailabilityRequirementSyntax),
         typeof(AvailabilityReferenceSyntax),
