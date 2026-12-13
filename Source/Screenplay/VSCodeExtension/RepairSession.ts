@@ -5,7 +5,8 @@ import { randomUUID, createHash } from 'node:crypto';
 import * as path from 'node:path';
 import { RepairClient, RepairFailure, RepairLaunch, extractInlineEvent, proposeRename, pinnedRepairs, object, text, integer, boolean, array, evidence } from './RepairClient';
 
-import { repairTitle, requireApprovedMetadata, retiredAddressesOf, inlineEventChoices, renameChoices, requireRenameName, renameNameError } from './RepairAdvertisedChoices';
+import { repairTitle, requireApprovedMetadata, retiredAddressesOf, inlineEventChoices, renameChoices, renameProposalTarget, renameNameError } from './RepairAdvertisedChoices';
+import { readEventRenameReport } from './EventRenameReport';
 import { SavedVersions } from './SavedVersions';
 import { RepairEnvironment } from './RepairEnvironment';
 import { RepairLocation } from './RepairLocation';
@@ -45,6 +46,14 @@ export function diagnostic(value: unknown): ServerDiagnostic {
 function revisions(value: unknown): { revision: string; catalog: string; executableReady: boolean } {
     const workspace = object(value);
     return { revision: text(workspace.revision), catalog: text(workspace.catalogRevision), executableReady: boolean(workspace.executableReady) };
+}
+function acceptedProposal(proposal: Record<string, unknown>, isEventRename?: boolean) {
+    if (proposal.success !== true || proposal.validation !== 'Authoring') throw new RepairFailure('MalformedContract', 'Expected an accepted authoring proposal.');
+    return {
+        before: revisions(proposal.before),
+        after: revisions(proposal.after),
+        review: isEventRename ? { eventRename: readEventRenameReport(proposal.eventRename) } : {},
+    };
 }
 function sameVersions(before: SavedVersions, after: SavedVersions): boolean {
     // Newly opened saved buffers are harmless; changed, closed or replaced original buffers are not.
@@ -247,7 +256,7 @@ export class RepairSession {
         const choice = snapshot?.renames?.find(item => item.token === choiceToken);
         if (!snapshot || !choice) throw new RepairFailure('StaleSelection', 'Rediscover declarations before renaming.');
         this.#check(snapshot.epoch, snapshot.versions);
-        return { snapshot, choice, expectedName: requireRenameName(choice) };
+        return { snapshot, choice, expectedName: choice.name };
     }
 
     renameName(choiceToken: string): string { return this.#renameSelection(choiceToken).expectedName; }
@@ -258,7 +267,7 @@ export class RepairSession {
         const error = renameNameError(expectedName, newName);
         if (error) throw new RepairFailure('InvalidRenameName', error);
         return this.#preview(snapshot, choice, {
-            tool: proposeRename, args: { target: choice.subject, expectedName, newName, eventNeverPersisted: false, formatting: 'PreserveTrivia' },
+            tool: proposeRename, args: { ...renameProposalTarget(choice), newName }, eventRename: choice.kind === 'EventSyntax',
         }, signal);
     }
 
@@ -281,7 +290,7 @@ export class RepairSession {
         }, signal);
     }
 
-    async #preview(snapshot: RepairSnapshot, choice: RepairChoice, request: { tool: string; args: Record<string, unknown> }, signal?: AbortSignal): Promise<RepairPreview> {
+    async #preview(snapshot: RepairSnapshot, choice: RepairChoice, request: { tool: string; args: Record<string, unknown>; eventRename?: boolean }, signal?: AbortSignal): Promise<RepairPreview> {
         if (this.#busy || this.#uncertain) throw new RepairFailure('SessionBusy', 'A repair operation is already active.');
         this.discard();
         this.#busy = true;
@@ -295,8 +304,7 @@ export class RepairSession {
             }, signal, () => this.#check(snapshot.epoch, snapshot.versions));
             proposalId = text(proposal.proposalId);
             this.#proposal = proposalId; this.trace('preview:proposal');
-            if (proposal.success !== true || proposal.validation !== 'Authoring') throw new RepairFailure('MalformedContract', 'Expected an accepted authoring proposal.');
-            const before = revisions(proposal.before), after = revisions(proposal.after);
+            const { before, after, review } = acceptedProposal(proposal, request.eventRename);
             const pins = pinned ? object(proposal.repairEvidence) : undefined;
             const beforeEvidence = pins ? evidence(pins.beforeRevision) : '', candidateEvidence = pins ? evidence(pins.candidateRevision) : '';
             if (before.revision !== snapshot.revision || before.catalog !== snapshot.catalog || (pinned && beforeEvidence !== snapshot.evidence)) throw new RepairFailure('StaleRevision', 'Proposal did not bind the discovered evidence.');
@@ -350,7 +358,7 @@ export class RepairSession {
             const droppedComments = await read('dropped-comments');
             if (authoring.length !== integer(proposal.authoringDiagnosticCount) || droppedComments.length !== integer(proposal.droppedCommentCount)) throw new RepairFailure('MalformedContract', 'Incomplete diagnostic/comment review.');
             this.#check(snapshot.epoch, snapshot.versions);
-            const preview: RepairPreview = { token: randomUUID(), binding: { root: this.launch.root, proposalId, beforeRevision: before.revision, afterRevision: after.revision, beforeEvidence, candidateEvidence }, title: choice.title, code: choice.code, files, authoring, executable, executableReady: after.executableReady, droppedComments, ...(choice.retiredAddresses ? { retiredAddresses: choice.retiredAddresses } : {}) };
+            const preview: RepairPreview = { token: randomUUID(), binding: { root: this.launch.root, proposalId, beforeRevision: before.revision, afterRevision: after.revision, beforeEvidence, candidateEvidence }, title: choice.title, code: choice.code, files, authoring, executable, executableReady: after.executableReady, droppedComments, ...review, ...(choice.retiredAddresses ? { retiredAddresses: choice.retiredAddresses } : {}) };
             // Only a FULLY collected source AND state review obtains an apply token.
             this.#retained = { preview, snapshot, sources, proposalId, beforeEvidence, candidateEvidence, afterRevision: after.revision, afterCatalog: after.catalog, changeCount: changes.length, dispatched: false };
             this.#phase = 'review'; this.trace('preview:retained');

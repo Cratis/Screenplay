@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import { ApplicationIndex } from './ApplicationIndex';
 import { RepairFailure, RepairLaunch, extractInlineEvent } from './RepairClient';
 import { renameNameError } from './RepairAdvertisedChoices';
+import { describeEventRename } from './EventRenameReport';
 import { RepairSession, RepairPreview, SavedVersions, ServerDiagnostic } from './RepairSession';
 import { RepairPreviewProvider } from './RepairPreviewProvider';
 import { classifyRootDocument, contains } from './RepairDocuments';
@@ -395,7 +396,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                 if (!choices.length) { await vscode.window.showInformationMessage('No named declarations were found in this file.'); return; }
                 const selected = await vscode.window.showQuickPick(choices.map(choice => ({
                     label: choice.name, description: `${choice.kind.replace(/Syntax$/, '')} · line ${choice.location.line}`, token: choice.token,
-                })), { placeHolder: 'Select a non-event declaration to rename' });
+                })), { placeHolder: 'Select a declaration to rename' });
                 if (!selected) return;
                 authorize(owner);
                 const expectedName = owner.session.renameName(selected.token);
@@ -423,7 +424,9 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                 authorize(owner);
                 if (owner.applyPending) throw new RepairFailure('SessionBusy', 'The reviewed Apply already has an outstanding confirmation or outcome.');
                 owner.applyPending = true; acquired = true;
-                if (await vscode.window.showWarningMessage('Install exactly the reviewed source and identity bytes now?', { modal: true }, 'Apply') !== 'Apply') return;
+                const eventRename = previews.eventRename;
+                const options = { modal: true, ...(eventRename ? { detail: describeEventRename(eventRename) } : {}) };
+                if (await vscode.window.showWarningMessage('Install exactly the reviewed source and identity bytes now?', options, 'Apply') !== 'Apply') return;
                 authorize(owner);
                 const preview = previews.review(token);
                 await owner.session.apply(token);

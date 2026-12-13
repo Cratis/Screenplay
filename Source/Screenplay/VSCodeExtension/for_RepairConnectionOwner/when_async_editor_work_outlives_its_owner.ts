@@ -11,13 +11,14 @@ import type { RepairLaunch } from '../RepairLaunch';
 import type { RepairEnvironment } from '../RepairEnvironment';
 import type { ApplicationIndex } from '../ApplicationIndex';
 import type { ServerDiagnostic } from '../ServerDiagnostic';
+import type { EventRenameReport } from '../EventRenameReport';
 
 type Discovery = { choices: object[]; diagnostics: ServerDiagnostic[] };
 interface SessionMock {
     launch: RepairLaunch; epoch: number; changed: () => void; applyDispatched: boolean; applyInFlight: boolean; recoveryRequired: boolean; renameAdvertised: boolean;
     dispose: ReturnType<typeof vi.fn<() => void>>; discard: ReturnType<typeof vi.fn<() => void>>;
     discover: ReturnType<typeof vi.fn<() => Promise<Discovery>>>;
-    preview: ReturnType<typeof vi.fn<() => Promise<{ token: string; files: object[] }>>>;
+    preview: ReturnType<typeof vi.fn<() => Promise<{ token: string; files: object[]; eventRename?: EventRenameReport }>>>;
     apply: ReturnType<typeof vi.fn<() => Promise<void>>>;
     inspectState: ReturnType<typeof vi.fn<() => Promise<Record<string, unknown>>>>;
     trace: ReturnType<typeof vi.fn>;
@@ -66,8 +67,9 @@ vi.mock('vscode', () => ({
 }));
 vi.mock('../RepairPreviewProvider', () => ({ RepairPreviewProvider: class {
     static scheme = 'screenplay-repair'; get token() { return host.token; }
-    clear() { host.token = undefined; } closed() { return false; } dispose() {}
-    async show(preview: { token: string }, authorize: () => void) { await host.show(); authorize(); host.token = preview.token; }
+    eventRename: EventRenameReport | undefined;
+    clear() { host.token = undefined; this.eventRename = undefined; } closed() { return false; } dispose() {}
+    async show(preview: { token: string; eventRename?: EventRenameReport }, authorize: () => void) { await host.show(); authorize(); host.token = preview.token; this.eventRename = preview.eventRename; }
     review() { if (!host.token) throw new RepairFailure('PreviewExpired', 'expired'); return { files: host.files }; }
     async showInspection(state: unknown, relevant: () => boolean) { host.inspected.push(JSON.stringify(state)); return host.inspectionShown && relevant(); }
 } }));
@@ -158,6 +160,20 @@ it('late preview/UI completion cannot discard or replace new review authority', 
     gate.resolve(); await pending;
     expect(host.token).toBe('private-review'); expect(host.sessions[1].discard).not.toHaveBeenCalled();
     expect(old.apply).not.toHaveBeenCalled();
+});
+it.each([
+    [{ basis: 'baselined', pinAdded: true }, /admitted to the release baseline/i, /pin will preserve the old stored event name/i],
+    [{ basis: 'notInBaseline', pinAdded: false }, /never admitted/i, /stored event name will change with the declaration name/i],
+] as const)('repeats the event rename basis and pin outcome in final consent: %o', async (eventRename, basis, consequence) => {
+    await invoke('refresh');
+    const session = host.sessions[0];
+    session.preview.mockResolvedValueOnce({ token: 'event-review', files: [], eventRename });
+    host.warnings.mockResolvedValueOnce('Propose and preview'); await invoke('preview', 'choice');
+    await invoke('apply');
+    const confirmation = host.warnings.mock.lastCall?.[1].detail;
+    expect(confirmation).toMatch(basis);
+    expect(confirmation).toMatch(consequence);
+    expect(session.apply).not.toHaveBeenCalled();
 });
 it('root switching during final consent never dispatches old or replacement Apply', async () => {
     await invoke('refresh'); host.warnings.mockResolvedValue('Propose and preview'); await invoke('preview', 'choice');

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { EventRenameReport } from './EventRenameReport';
 import { PreviewFile } from './PreviewFile';
 import { ServerDiagnostic } from './ServerDiagnostic';
 
@@ -15,4 +16,5 @@ export interface RepairPreview {
     executableReady: boolean;
     droppedComments: unknown[];
     retiredAddresses?: string[];
+    eventRename?: EventRenameReport;
 }

@@ -92,9 +92,8 @@ export function renameChoices(nodes: unknown[], document: { revision: string; do
     return choices;
 }
 
-export function requireRenameName(choice: RenameChoice): string {
-    if (choice.kind === 'EventSyntax') throw new RepairFailure('EventRenameUnsupported', 'Event declarations cannot be renamed in the editor. Select a non-event declaration.');
-    return choice.name;
+export function renameProposalTarget(choice: RenameChoice) {
+    return { target: choice.subject, expectedName: choice.name, eventNeverPersisted: false, formatting: 'PreserveTrivia' };
 }
 
 export function renameNameError(expectedName: string, newName: string): string | undefined {
