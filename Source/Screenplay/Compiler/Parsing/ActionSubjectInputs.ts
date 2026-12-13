@@ -86,12 +86,12 @@ export class ActionSubjectInputs {
         return matches > 0 || this.keys(input, properties).length === 0;
     }
 
-    inputs(command: string, authored: readonly InteractionArgumentSyntax[], context: ActionSubjectContext): readonly InteractionArgumentSyntax[] {
+    inputs(command: string, authored: readonly InteractionArgumentSyntax[], context: ActionSubjectContext, chosen: readonly string[] = []): readonly InteractionArgumentSyntax[] {
         const result = [...authored];
         if (context.data.length !== 1) return result;
         const properties = this.properties(context);
         for (const input of this.command(command, context).filter(input => !input.isGenerated)) {
-            if (result.some(argument => argument.name === input.name)) continue;
+            if (chosen.includes(input.name) || result.some(argument => argument.name === input.name)) continue;
             const property = this.binding(input, properties);
             if (property !== null) result.push({ kind: 'InteractionArgumentSyntax', name: input.name, binding: `item.${property.name}`, location: context.location });
             else if (this.keys(input, properties).length > 1) this.diagnostics.push({ severity: 'warning', code: DiagnosticCodes.AmbiguousActionInputBinding, message: `Input '${input.name}' of action '${command}' matches several declared key fields - write an explicit binding`, location: context.location });

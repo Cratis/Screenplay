@@ -258,6 +258,7 @@ internal static partial class ScreenplayValidator
         ScreenDataFilters.Validate(scopedScreens, declarations, application.Concepts, context);
         ScreenAdoptionValidator.Validate(application, declarations, scopedScreens, context);
         GuardedActionValidator.Validate(application, declarations, context);
+        PropertyChoiceValidator.Validate(application, declarations, context);
 
         // The dialog templates and triggers are only collected once the checks above have run.
         references = references with

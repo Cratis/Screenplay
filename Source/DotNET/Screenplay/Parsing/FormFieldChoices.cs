@@ -70,33 +70,38 @@ public static class FormFieldChoices
             {
                 if (field.Choices is { } choices)
                 {
-                    Check(slices, field, choices, context);
+                    var name = choices.Query.Split('.')[^1];
+                    var query = slices.SelectMany(slice => slice.Queries).FirstOrDefault(candidate => candidate.Name == name);
+                    var model = query is null ? null : slices.SelectMany(slice => slice.ReadModels ?? []).FirstOrDefault(candidate => candidate.Name == query.ReturnType.Name);
+                    Check(context, $"Field '{field.Property}'", (choices.Query, choices.Show, choices.Location), (query, model));
                 }
             }
         }
     }
 
-    static void Check(List<SliceSyntax> slices, FormFieldSyntax field, FormFieldChoicesSyntax choices, ParserContext context)
+    internal static bool Check(ParserContext context, string subject, (string Query, string Show, SourceLocation Location) source, (QuerySyntax? Query, ReadModelSyntax? Model) declarations)
     {
-        var name = choices.Query.Split('.')[^1];
-        var query = slices.SelectMany(slice => slice.Queries).FirstOrDefault(candidate => candidate.Name == name);
+        var (queryName, show, location) = source;
+        var (query, model) = declarations;
         if (query is null)
         {
-            context.Error(DiagnosticCodes.UnknownQuery, $"Field '{field.Property}' chooses from query '{choices.Query}', which the document does not declare", choices.Location);
-            return;
+            context.Error(DiagnosticCodes.UnknownQuery, $"{subject} chooses from query '{queryName}', which the document does not declare", location);
+            return false;
         }
 
         if (!query.ReturnType.IsCollection)
         {
-            context.Error(DiagnosticCodes.InvalidFormFieldChoices, $"Field '{field.Property}' chooses from query '{choices.Query}', which returns one result - a picker chooses from a list query", choices.Location);
-            return;
+            context.Error(DiagnosticCodes.InvalidFormFieldChoices, $"{subject} chooses from query '{queryName}', which returns one result - a picker chooses from a list query", location);
+            return false;
         }
 
-        var model = slices.SelectMany(slice => slice.ReadModels ?? []).FirstOrDefault(candidate => candidate.Name == query.ReturnType.Name);
-        if (model?.Properties.Any(property => property.Name == choices.Show) == false)
+        if (model?.Properties.Any(property => property.Name == show) == false)
         {
-            context.Error(DiagnosticCodes.InvalidFormFieldChoices, $"Field '{field.Property}' shows '{choices.Show}', but the rows of query '{choices.Query}' ({model.Name}) have no field '{choices.Show}'", choices.Location);
+            context.Error(DiagnosticCodes.InvalidFormFieldChoices, $"{subject} shows '{show}', but the rows of query '{queryName}' ({model.Name}) have no field '{show}'", location);
+            return false;
         }
+
+        return true;
     }
 
     static PropertySyntax? Property(List<SliceSyntax> slices, FormSyntax form, FormFieldSyntax field)

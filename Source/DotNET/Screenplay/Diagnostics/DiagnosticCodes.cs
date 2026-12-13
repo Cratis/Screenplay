@@ -4909,4 +4909,10 @@ public static class DiagnosticCodes
 
     /// <summary>A rehearsal declares neither <c>available</c> nor <c>authorize</c>, so nobody may select it outside Development.</summary>
     public const string RehearsalNotSelectable = "PLAY1223";
+
+    /// <summary>A host choice names an unknown or generated command input.</summary>
+    public const string UnknownChosenInput = "PLAY1224";
+
+    /// <summary>An action item both chooses and explicitly binds a command input.</summary>
+    public const string ConflictingInputChoice = "PLAY1225";
 }

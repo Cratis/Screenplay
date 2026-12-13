@@ -247,6 +247,7 @@ internal static class SyntaxKinds
         typeof(ProjectionVariantSyntax),
         typeof(PresentationValueSyntax),
         typeof(PropertyMappingSyntax),
+        typeof(PropertyChoiceSyntax),
         typeof(PropertySyntax),
         typeof(PropertyResponseSourceSyntax),
         typeof(ResponseFieldSyntax),

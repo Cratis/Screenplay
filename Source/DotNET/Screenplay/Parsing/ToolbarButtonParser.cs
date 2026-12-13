@@ -63,7 +63,8 @@ internal static partial class ToolbarButtonParser
             Subject = _subject,
             Opens = _opens,
             OpensSlot = _opensSlot,
-            EnabledWhen = _enabledWhen
+            EnabledWhen = _enabledWhen,
+            Choices = _choices
         };
     }
 }
