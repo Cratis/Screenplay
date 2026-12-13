@@ -118800,6 +118800,93 @@
       }
     },
     {
+      "name": "slice-readiness",
+      "requiredParameters": [],
+      "optionalParameters": [
+        "admission",
+        "document",
+        "expectedSourceRevision",
+        "expectedTargetVersion",
+        "expectedToolVersion",
+        "includeExecution",
+        "limit",
+        "offset",
+        "scope"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "expectedSourceRevision": {
+            "type": "string"
+          },
+          "includeExecution": {
+            "type": "boolean",
+            "default": false
+          },
+          "admission": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sliceAddress": {
+                  "type": "string"
+                },
+                "sourceRevision": {
+                  "type": "string"
+                },
+                "toolVersion": {
+                  "type": "string"
+                },
+                "targetVersion": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "skipped"
+                  ]
+                }
+              },
+              "required": [
+                "sliceAddress",
+                "sourceRevision",
+                "toolVersion",
+                "targetVersion",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 256
+          },
+          "expectedToolVersion": {
+            "type": "string"
+          },
+          "expectedTargetVersion": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "syntax-schema",
       "requiredParameters": [],
       "optionalParameters": [

@@ -35,6 +35,14 @@ public static partial class ScopedDiagnostics
         return result;
     }
 
+    internal static Func<McpDeclaration, SourceLocation, bool> SliceLocations(McpSnapshot snapshot, McpDeclaration[] slices)
+    {
+        var lines = snapshot.Sources.ToDictionary(source => source.Key, source => SourceLineSplitter.Split(source.Value, path: source.Key), StringComparer.Ordinal);
+        var ranges = slices.ToDictionary(slice => slice, slice => slice.Locations.Select(location => Range(slice, location, lines, snapshot.Languages)).OfType<DeclarationRange>().ToArray());
+        return (slice, location) => ranges[slice].Any(range => range.Contains(location)) ||
+            snapshot.Placements.Any(document => document.Path == location.Path && document.IsPlacementResolved && Within(document.Placement.Scope, slice.Address));
+    }
+
     static ScopedDiagnosticResult? SelectScope(McpSnapshot snapshot, string scope, IEnumerable<Diagnostic> additional, out ScopeSelectionError? scopeError)
     {
         var declarations = snapshot.Index.Declarations.ToArray();
