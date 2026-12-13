@@ -99,3 +99,6 @@ consumers can compare generated sources without pretending renames preserve
 identity, but must retain incomplete identity coverage in their verdicts.
 Future comparison changes must preserve the public gap vocabulary and MCP
 transport compatibility rather than quietly changing consumer meaning.
+
+Policy and Constraint declarations are name-identified, so they never raise
+`AddressKeysOnly`, and a rename of either is a removal plus an addition (#1410).
