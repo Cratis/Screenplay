@@ -74,16 +74,11 @@ static class WorkspaceReferenceMembers
     internal static string? StreamPartOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
     {
         var route = entry.Parent is { } parent ? index.Find(parent)?.Node : null;
-        var names = route switch
-        {
-            CommandStreamSyntax command => (command.EventSource, command.Stream),
-            SpecificationStreamSyntax specification => (specification.EventSource, specification.Stream),
-            _ => (string.Empty, string.Empty)
-        };
-        var sources = index.Entries.Where(candidate => candidate.Node is EventSourceSyntax source && source.Name == names.Item1).ToArray();
-        if (sources.Length != 1) return null;
-        var streams = index.Entries.Where(candidate => candidate.Parent == sources[0].Handle && candidate.Node is EventStreamSyntax stream && stream.Name == names.Item2).ToArray();
-        return streams.Length == 1 ? WorkspaceReferenceBindings.Key(streams[0]) : null;
+        var (sourceName, streamName) = RouteNames(route);
+        var sources = index.Entries.Where(candidate => candidate.Node is EventSourceSyntax source && source.Name == sourceName).ToArray();
+        if (sources is not [var matchingSource]) return null;
+        var streams = index.Entries.Where(candidate => candidate.Parent == matchingSource.Handle && candidate.Node is EventStreamSyntax stream && stream.Name == streamName).ToArray();
+        return streams is [var matchingStream] ? WorkspaceReferenceBindings.Key(matchingStream) : null;
     }
 
     internal static string? TableOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
@@ -153,6 +148,13 @@ static class WorkspaceReferenceMembers
         return EventMembers(entry.Node).Concat(OtherMembers(entry, index));
     }
 
+    static (string EventSource, string Stream) RouteNames(SyntaxNode? route) => route switch
+    {
+        CommandStreamSyntax command => (command.EventSource, command.Stream),
+        SpecificationStreamSyntax specification => (specification.EventSource, specification.Stream),
+        _ => (string.Empty, string.Empty)
+    };
+
     static IEnumerable<WorkspaceReferenceMember> ReadMember(
         WorkspaceSyntaxEntry entry,
         WorkspaceSyntaxIndex index,
@@ -176,13 +178,13 @@ static class WorkspaceReferenceMembers
     {
         if (IsBehaviorParameter(entry, index, text)) return null;
         var owner = ScalarOwner(entry, index, member.Domain);
-        if ((member.Domain != WorkspaceReferenceDomain.Property && entry.Node is not ScreenDataFilterSyntax) || owner is not null)
-        {
-            return new(entry, member.Member, null, text, member.Domain, owner);
-        }
-
-        return null;
+        return owner is null && RequiresOwner(entry.Node, member.Domain)
+            ? null
+            : new(entry, member.Member, null, text, member.Domain, owner);
     }
+
+    static bool RequiresOwner(SyntaxNode node, WorkspaceReferenceDomain domain) =>
+        domain == WorkspaceReferenceDomain.Property || node is ScreenDataFilterSyntax;
 
     static string? ScalarOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index, WorkspaceReferenceDomain domain) => domain switch
     {
@@ -190,9 +192,15 @@ static class WorkspaceReferenceMembers
         WorkspaceReferenceDomain.QueryFilter => QueryFilterOwner(entry, index),
         WorkspaceReferenceDomain.Property => WorkspaceStructuredReferences.Owner(entry, index),
         WorkspaceReferenceDomain.SpecificationParameter => TableOwner(entry, index),
-        WorkspaceReferenceDomain.EventStream when entry.Node is CommandStreamSyntax route => route.EventSource,
-        WorkspaceReferenceDomain.EventStream when entry.Node is SpecificationStreamSyntax route => route.EventSource,
-        WorkspaceReferenceDomain.EventStream when entry.Node is ObserverFilterSyntax filter => filter.EventSource,
+        WorkspaceReferenceDomain.EventStream => StreamOwner(entry.Node),
+        _ => null
+    };
+
+    static string? StreamOwner(SyntaxNode node) => node switch
+    {
+        CommandStreamSyntax command => command.EventSource,
+        SpecificationStreamSyntax specification => specification.EventSource,
+        ObserverFilterSyntax filter => filter.EventSource,
         _ => null
     };
 
@@ -265,27 +273,28 @@ static class WorkspaceReferenceMembers
         if (entry.Node is ScreenTableSearchSyntax search)
             return WorkspaceReferenceBindings.ResolveQuery(search.Query, entry, index) is { } target ? WorkspaceReferenceBindings.Key(target) : null;
 
-        if (entry.Node is ScreenDataFilterSyntax filter && entry.Parent is { } parent && index.Find(parent) is { Node: ScreenDataSyntax data } source)
-        {
-            return ScreenDataFilterOwner(filter, data, source, index);
-        }
+        if (entry.Node is ScreenDataFilterSyntax filter)
+            return ScreenDataFilterOwner(entry, filter, index);
 
         return MatchingArgumentQuery(entry, index) is { } owner ? WorkspaceReferenceBindings.Key(owner) : null;
     }
 
-    static string? ScreenDataFilterOwner(ScreenDataFilterSyntax filter, ScreenDataSyntax data, WorkspaceSyntaxEntry source, WorkspaceSyntaxIndex index)
+    static string? ScreenDataFilterOwner(WorkspaceSyntaxEntry entry, ScreenDataFilterSyntax filter, WorkspaceSyntaxIndex index)
     {
-        var queryOwner = WorkspaceReferenceBindings.ResolveQuery(data.Query, source, index);
-        return queryOwner?.Node is QuerySyntax syntax && syntax.Filters.Any(parameter => parameter.Name == filter.Argument && parameter.Matching is not null)
-            ? WorkspaceReferenceBindings.Key(queryOwner) : null;
+        if (entry.Parent is not { } parent || index.Find(parent) is not { Node: ScreenDataSyntax data } source) return null;
+        var query = WorkspaceReferenceBindings.ResolveQuery(data.Query, source, index);
+        return query is not null && HasMatchingFilter(query, filter.Argument) ? WorkspaceReferenceBindings.Key(query) : null;
     }
 
     static WorkspaceSyntaxEntry? MatchingArgumentQuery(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
     {
         if (entry.Node is not PropertyMappingSyntax mapping || QueryArgumentOwner(entry, index) is not { } name) return null;
         var query = WorkspaceReferenceBindings.ResolveQuery(name, entry, index);
-        return query?.Node is QuerySyntax syntax && syntax.Filters.Any(filter => filter.Name == mapping.Property && filter.Matching is not null) ? query : null;
+        return query is not null && HasMatchingFilter(query, mapping.Property) ? query : null;
     }
+
+    static bool HasMatchingFilter(WorkspaceSyntaxEntry entry, string name) =>
+        entry.Node is QuerySyntax query && query.Filters.Any(filter => filter.Name == name && filter.Matching is not null);
 
     static string? QueryArgumentOwner(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) => entry.Member == "arguments" && entry.Parent is { } parent
         ? index.Find(parent)?.Node switch
@@ -301,14 +310,13 @@ static class WorkspaceReferenceMembers
     // reaction productions, capture appends, specification occurrences and screen/behavior interactions.
     // Policies have no typed event member; their code/files (like imports) go through WorkspaceOpaqueText.
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> EventMembers(SyntaxNode node) =>
-        TimelineEventMembers(node) ?? LifecycleMembers(node);
+        TimelineEventMembers(node) ?? ProjectedEventMembers(node) ?? LifecycleMembers(node);
 
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? TimelineEventMembers(SyntaxNode node) => node switch
     {
         IntervalConstraintSyntax or UniquePropertyConstraintSyntax or UniqueEventConstraintSyntax => [("event", WorkspaceReferenceDomain.Event), ("releasedBy", WorkspaceReferenceDomain.Event)],
         ConstraintSyntax => [("releasedBy", WorkspaceReferenceDomain.Event)],
-        ProducesSyntax or SeedEventSyntax or EventSpecSyntax or JoinEventSyntax or ClearWithSyntax or RemoveWithSyntax or
-            RemoveViaJoinSyntax or ProjectionEntersOnSyntax or CaptureAppendSyntax or ReducerRuleSyntax => [("event", WorkspaceReferenceDomain.Event)],
+        ProducesSyntax or SeedEventSyntax or CaptureAppendSyntax => [("event", WorkspaceReferenceDomain.Event)],
         SpecificationEventSyntax => [("eventType", WorkspaceReferenceDomain.Fixture)],
         SpecificationRedeliverySyntax => [("eventType", WorkspaceReferenceDomain.Event)],
         EventInteractionTriggerSyntax => [("eventName", WorkspaceReferenceDomain.Event)],
@@ -318,16 +326,28 @@ static class WorkspaceReferenceMembers
         _ => null
     };
 
+    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? ProjectedEventMembers(SyntaxNode node) => node switch
+    {
+        EventSpecSyntax or JoinEventSyntax or ClearWithSyntax or RemoveWithSyntax or RemoveViaJoinSyntax or ProjectionEntersOnSyntax or ReducerRuleSyntax
+            => [("event", WorkspaceReferenceDomain.Event)],
+        _ => null
+    };
+
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> LifecycleMembers(SyntaxNode node) => node switch
     {
         StateTransitionSyntax => [("event", WorkspaceReferenceDomain.Event)],
         StateMachineSyntax => [("follows", WorkspaceReferenceDomain.View)],
         WorkflowSyntax => [("subject", WorkspaceReferenceDomain.View)],
-        StateEntrySyntax { EntryKind: StateEntryKind.Send } => [("target", WorkspaceReferenceDomain.Command)],
-        StateEntrySyntax => [("target", WorkspaceReferenceDomain.Workflow)],
-        LifecycleExpectationSyntax { Expectation: LifecycleExpectationKind.Sends } => [("target", WorkspaceReferenceDomain.Command)],
-        LifecycleExpectationSyntax { Expectation: LifecycleExpectationKind.Starts } => [("target", WorkspaceReferenceDomain.Workflow)],
+        StateEntrySyntax entry => [("target", entry.EntryKind == StateEntryKind.Send ? WorkspaceReferenceDomain.Command : WorkspaceReferenceDomain.Workflow)],
+        LifecycleExpectationSyntax expectation => LifecycleExpectationMembers(expectation.Expectation),
         WorkflowNodeSyntax workflowNode => WorkflowMembers(workflowNode),
+        _ => []
+    };
+
+    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> LifecycleExpectationMembers(LifecycleExpectationKind expectation) => expectation switch
+    {
+        LifecycleExpectationKind.Sends => [("target", WorkspaceReferenceDomain.Command)],
+        LifecycleExpectationKind.Starts => [("target", WorkspaceReferenceDomain.Workflow)],
         _ => []
     };
 
@@ -367,9 +387,8 @@ static class WorkspaceReferenceMembers
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? RouteMembers(SyntaxNode node) => node switch
     {
         DependsOnSyntax => [("target", WorkspaceReferenceDomain.Container)],
-        SpecificationStreamSyntax => [("eventSource", WorkspaceReferenceDomain.EventSource), ("stream", WorkspaceReferenceDomain.EventStream)],
-        ObserverFilterSyntax => [("eventSource", WorkspaceReferenceDomain.EventSource), ("stream", WorkspaceReferenceDomain.EventStream)],
-        CommandStreamSyntax { PropertyCandidate: null } => [("eventSource", WorkspaceReferenceDomain.EventSource), ("stream", WorkspaceReferenceDomain.EventStream)],
+        SpecificationStreamSyntax or ObserverFilterSyntax or CommandStreamSyntax { PropertyCandidate: null }
+            => [("eventSource", WorkspaceReferenceDomain.EventSource), ("stream", WorkspaceReferenceDomain.EventStream)],
         OperationSyntax => [("uses", WorkspaceReferenceDomain.System)],
         InvocationRefusalSyntax => [("constraint", WorkspaceReferenceDomain.Constraint)],
         SpecificationRedeliverySyntax => [("reaction", WorkspaceReferenceDomain.Reaction)],
@@ -379,22 +398,28 @@ static class WorkspaceReferenceMembers
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? TypeMembers(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) => entry.Node switch
     {
         ObjectMemberSyntax => [("name", WorkspaceReferenceDomain.Property)],
-        PropertyMappingSyntax when MatchingArgumentQuery(entry, index) is not null
-            => [("property", WorkspaceReferenceDomain.QueryFilter)],
-        PropertyMappingSyntax => [("property", WorkspaceReferenceDomain.Property)],
-        PathExpressionSyntax when Parents(entry, index).Any(ancestor => ancestor.Node is QueryParameterSyntax { Matching: not null }) && entry.Member == "right"
-            => [("path", WorkspaceReferenceDomain.QueryFilter)],
-        TypeRefSyntax when entry.Parent is { } needParent && index.Find(needParent)?.Node is ScreenNeedSyntax => [],
-        TypeRefSyntax => [("name", TypeDomain(entry, index))],
+        PropertyMappingSyntax => [("property", MatchingArgumentQuery(entry, index) is not null ? WorkspaceReferenceDomain.QueryFilter : WorkspaceReferenceDomain.Property)],
+        PathExpressionSyntax when IsMatchingFilterPath(entry, index) => [("path", WorkspaceReferenceDomain.QueryFilter)],
+        TypeRefSyntax => TypeReferenceMembers(entry, index),
         CompositeKeySyntax => [("type", WorkspaceReferenceDomain.Type)],
         SpecificationExampleSyntax => [("type", WorkspaceReferenceDomain.Fixture)],
         SpecificationCommandSyntax => [("commandType", WorkspaceReferenceDomain.Fixture)],
         _ => null
     };
 
-    static WorkspaceReferenceDomain TypeDomain(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) =>
-        entry.Parent is { } parent && index.Find(parent)?.Node is QuerySyntax or ScreenDataSyntax or IdentityDetailSyntax { Source: QueryIdentitySourceSyntax }
-            ? WorkspaceReferenceDomain.View : WorkspaceReferenceDomain.Type;
+    static bool IsMatchingFilterPath(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) =>
+        Parents(entry, index).Any(ancestor => ancestor.Node is QueryParameterSyntax { Matching: not null }) && entry.Member == "right";
+
+    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)> TypeReferenceMembers(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index)
+    {
+        var parent = entry.Parent is { } handle ? index.Find(handle)?.Node : null;
+        return parent switch
+        {
+            ScreenNeedSyntax => [],
+            QuerySyntax or ScreenDataSyntax or IdentityDetailSyntax { Source: QueryIdentitySourceSyntax } => [("name", WorkspaceReferenceDomain.View)],
+            _ => [("name", WorkspaceReferenceDomain.Type)]
+        };
+    }
 
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? ViewMembers(SyntaxNode node) => node switch
     {
@@ -403,7 +428,11 @@ static class WorkspaceReferenceMembers
         SpecificationAbsentReadModelSyntax => [("name", WorkspaceReferenceDomain.View)],
         SlicePlacementSyntax { Kind: SlicePlacementKind.ReadModel } => [("name", WorkspaceReferenceDomain.View)],
         ReadModelSyntax or GraphSyntax => [("sink", WorkspaceReferenceDomain.Sink)],
-        SystemSettingSyntax => [("secret", WorkspaceReferenceDomain.Secret), ("rehearsal", WorkspaceReferenceDomain.Rehearsal)],
+        _ => QueryConsumerMembers(node)
+    };
+
+    static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? QueryConsumerMembers(SyntaxNode node) => node switch
+    {
         ScreenTableSearchSyntax => [("query", WorkspaceReferenceDomain.Query), ("parameter", WorkspaceReferenceDomain.QueryFilter)],
         ScreenDataFilterSyntax => [("argument", WorkspaceReferenceDomain.QueryFilter)],
         ScreenDataSyntax or FormPopulateViaQuerySyntax or SpecificationQuerySyntax or SpecificationWhenQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
@@ -424,6 +453,8 @@ static class WorkspaceReferenceMembers
         InvokesSyntax { IsAbility: true } => [("command", WorkspaceReferenceDomain.Ability)],
         InvokesSyntax or SpecificationInvocationSyntax or ScreenActionSyntax or ScreenActionAlternativeSyntax or ScreenActionOtherwiseSyntax or ExecuteCommandActionSyntax => [("command", WorkspaceReferenceDomain.Command)],
         FormSyntax => [("for", WorkspaceReferenceDomain.Command)],
+        SpecificationOperationSyntax or SpecificationOperationFailureSyntax or SpecificationCompensatedSyntax => [("operation", WorkspaceReferenceDomain.Operation)],
+        StorylineStepSyntax step => [("target", StorylineDomain(step.ElementKind))],
         _ => AuthorizationMembers(node)
     };
 
@@ -441,14 +472,12 @@ static class WorkspaceReferenceMembers
 
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? AuthorizationMembers(SyntaxNode node) => node switch
     {
-        SpecificationOperationSyntax or SpecificationOperationFailureSyntax or SpecificationCompensatedSyntax => [("operation", WorkspaceReferenceDomain.Operation)],
+        SystemSettingSyntax => [("secret", WorkspaceReferenceDomain.Secret), ("rehearsal", WorkspaceReferenceDomain.Rehearsal)],
         PolicyReferenceSyntax => [("name", WorkspaceReferenceDomain.Policy)],
         PersonaSyntax => [("policies", WorkspaceReferenceDomain.Policy), ("audiences", WorkspaceReferenceDomain.Audience)],
-        AudienceAvailabilityRequirementSyntax => [("audience", WorkspaceReferenceDomain.Audience)],
-        RehearsalGrantSyntax => [("audience", WorkspaceReferenceDomain.Audience)],
+        AudienceAvailabilityRequirementSyntax or RehearsalGrantSyntax => [("audience", WorkspaceReferenceDomain.Audience)],
         AvailabilityReferenceSyntax => [("availability", WorkspaceReferenceDomain.Availability)],
         UserSyntax => [("personas", WorkspaceReferenceDomain.Persona)],
-        StorylineStepSyntax step => [("target", StorylineDomain(step.ElementKind))],
         SpecificationCallerPersonaSyntax => [("name", WorkspaceReferenceDomain.Persona)],
         _ => null
     };
