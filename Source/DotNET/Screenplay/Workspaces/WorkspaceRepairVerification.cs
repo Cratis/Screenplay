@@ -29,10 +29,7 @@ internal static class WorkspaceRepairVerification
         var result = VerifyTransaction(index, repair, request);
 
         // Only publish verdicts for the discovery recipe, not auxiliary edits or alternate formatting.
-        if (request.AttachmentLoader is null && request.Formatting == repair.RequiredFormatting &&
-            request.Documents is { IsDefault: false, Length: 0 } && request.SemanticRenames is { IsDefault: false, Length: 0 } &&
-            request.EventRenames is { IsDefault: false, Length: 0 } && request.RetiredSemanticAddresses is { IsDefault: false, Length: 0 } &&
-            request.RetiredEventAddresses is { IsDefault: false, Length: 0 } && Enum.IsDefined(request.Validation) && Enum.IsDefined(request.ReferencePolicy))
+        if (MatchesDiscoveryRecipe(request, repair.RequiredFormatting))
         {
             _verification.GetOrCreateValue(index.Workspace).Subjects.GetOrAdd(
                 (repair.Subject, repair.DiagnosticCode, request.Validation, request.ReferencePolicy),
@@ -108,6 +105,19 @@ internal static class WorkspaceRepairVerification
         return established.Revision == after.IdentityCatalog.Revision;
     }
 
+    static bool MatchesDiscoveryRecipe(WorkspaceAuthoringRequest request, WorkspaceAuthoringFormatting formatting) =>
+        request.AttachmentLoader is null && request.Formatting == formatting && HasNoAuxiliaryEdits(request) &&
+        Enum.IsDefined(request.Validation) && Enum.IsDefined(request.ReferencePolicy);
+
+    static bool HasNoAuxiliaryEdits(WorkspaceAuthoringRequest request) => request is
+    {
+        Documents: { IsDefault: false, Length: 0 },
+        SemanticRenames: { IsDefault: false, Length: 0 },
+        EventRenames: { IsDefault: false, Length: 0 },
+        RetiredSemanticAddresses: { IsDefault: false, Length: 0 },
+        RetiredEventAddresses: { IsDefault: false, Length: 0 }
+    };
+
     static bool SameComments(WorkspaceWritePlan plan)
     {
         static IEnumerable<string> Comments(IEnumerable<WorkspaceDocument> documents) => documents
@@ -126,47 +136,70 @@ internal static class WorkspaceRepairVerification
         }));
         if (repair.DiagnosticCode == DiagnosticCodes.LegacyCommandReadsRepairAvailable)
         {
-            var reasons = result.ExecutableDiagnostics.Where(WorkspaceCommandReadsRepairs.IsReadRefusal)
-                .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}").ToArray();
-            if (reasons.Length > 0)
-                return Refuse(result, WorkspaceConflictKind.InvalidOperation, $"Cannot prove every command read admissible: {string.Join("; ", reasons)}");
-            if (!result.Accepted && result.ExecutableDiagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
-                return Refuse(result, WorkspaceConflictKind.CompilationFailed, WorkspaceCommandReadsRepairs.UnrelatedExecutableBlockers);
+            result = VerifyCommandReads(result);
         }
 
-        if (result.Accepted && repair.DiagnosticCode == DiagnosticCodes.EventSourceIdInPayload &&
-            (WorkspaceEventRepairs.HasConsumers(index, repair) || !result.ExecutableReady ||
-                !WorkspaceProductionRepairs.KeepsDestinations(index, index.Find(index.Find(repair.Subject)!.Parent!)!, result, true, true)))
+        if (!result.Accepted)
         {
-            return Refuse(result, WorkspaceConflictKind.InvalidOperation, "Removing the payload property changes the event contract. Consumer, opaque implementation or routing impact cannot be proven safe. To keep the original generation, remove the property with propose-property and newGeneration, which drafts a new event generation.");
-        }
-        if (result.Accepted && (repair.DiagnosticCode == DiagnosticCodes.LowGenerationEntropy || repair.DiagnosticCode == DiagnosticCodes.LowGeneratedIdentifierEntropy) &&
-            result.Workspace!.Compilation.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.RefutedGeneratedConceptRule &&
-                !index.Workspace.Compilation.Diagnostics.Any(original => original.Code == diagnostic.Code && original.Message == diagnostic.Message)))
-        {
-            return Refuse(result, WorkspaceConflictKind.InvalidOperation, "Raising generation entropy would refute a concept validation rule.");
+            return result;
         }
 
-        if (result.Accepted && repair.DiagnosticCode == DiagnosticCodes.OmittedProductionDestination &&
-            !WorkspaceProductionRepairs.KeepsOtherDestinations(index, index.Find(repair.Subject)!, result))
+        result = repair.DiagnosticCode switch
         {
-            return Refuse(result, WorkspaceConflictKind.InvalidOperation, "The diagnostic repair would change language or semantic version, or another production's destination.");
-        }
-
-        if (result.Accepted && repair.DiagnosticCode == DiagnosticCodes.RedundantEventId &&
-            (!SameModel(index.Workspace, result.Workspace!) || index.Workspace.IdentityCatalog.Revision != result.Workspace!.IdentityCatalog.Revision))
-        {
-            return Refuse(result, WorkspaceConflictKind.InvalidOperation, "Cannot prove that removing the redundant id preserves the executable model and catalog.");
-        }
-
-        if (result.Accepted && repair.DiagnosticCode == DiagnosticCodes.EventFromLaterSlice &&
-            !WorkspaceTimelineRepairs.KeepsTimeline(index, repair, result))
-        {
-            return Refuse(result, WorkspaceConflictKind.InvalidOperation, "Cannot prove that the timeline repair preserves the model, catalog, readiness, placements and simulated ranks without introducing findings or problems.");
-        }
+            DiagnosticCodes.EventSourceIdInPayload => VerifyEventPayload(index, repair, result),
+            DiagnosticCodes.LowGenerationEntropy or DiagnosticCodes.LowGeneratedIdentifierEntropy => VerifyGenerationEntropy(index.Workspace, result),
+            DiagnosticCodes.OmittedProductionDestination => VerifyProductionDestination(index, repair, result),
+            DiagnosticCodes.RedundantEventId => VerifyRedundantEventId(index.Workspace, result),
+            DiagnosticCodes.EventFromLaterSlice => VerifyTimeline(index, repair, result),
+            _ => result
+        };
 
         return VerifyActionSubjectRepair(index, repair, result);
     }
+
+    static WorkspaceAuthoringResult VerifyCommandReads(WorkspaceAuthoringResult result)
+    {
+        var reasons = result.ExecutableDiagnostics.Where(WorkspaceCommandReadsRepairs.IsReadRefusal)
+            .Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}").ToArray();
+        if (reasons.Length > 0)
+        {
+            return Refuse(result, WorkspaceConflictKind.InvalidOperation, $"Cannot prove every command read admissible: {string.Join("; ", reasons)}");
+        }
+
+        return !result.Accepted && result.ExecutableDiagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            ? Refuse(result, WorkspaceConflictKind.CompilationFailed, WorkspaceCommandReadsRepairs.UnrelatedExecutableBlockers)
+            : result;
+    }
+
+    static WorkspaceAuthoringResult VerifyEventPayload(WorkspaceSyntaxIndex index, WorkspaceDiagnosticRepair repair, WorkspaceAuthoringResult result) =>
+        WorkspaceEventRepairs.HasConsumers(index, repair) || !result.ExecutableReady ||
+        !WorkspaceProductionRepairs.KeepsDestinations(index, index.Find(index.Find(repair.Subject)!.Parent!)!, result, true, true)
+            ? Refuse(result, WorkspaceConflictKind.InvalidOperation, "Removing the payload property changes the event contract. Consumer, opaque implementation or routing impact cannot be proven safe. To keep the original generation, remove the property with propose-property and newGeneration, which drafts a new event generation.")
+            : result;
+
+    static WorkspaceAuthoringResult VerifyGenerationEntropy(ScreenplayWorkspace before, WorkspaceAuthoringResult result) =>
+        IntroducesRefutedRule(before, result.Workspace!)
+            ? Refuse(result, WorkspaceConflictKind.InvalidOperation, "Raising generation entropy would refute a concept validation rule.")
+            : result;
+
+    static bool IntroducesRefutedRule(ScreenplayWorkspace before, ScreenplayWorkspace after) =>
+        after.Compilation.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.RefutedGeneratedConceptRule &&
+            !before.Compilation.Diagnostics.Any(original => original.Code == diagnostic.Code && original.Message == diagnostic.Message));
+
+    static WorkspaceAuthoringResult VerifyProductionDestination(WorkspaceSyntaxIndex index, WorkspaceDiagnosticRepair repair, WorkspaceAuthoringResult result) =>
+        WorkspaceProductionRepairs.KeepsOtherDestinations(index, index.Find(repair.Subject)!, result)
+            ? result
+            : Refuse(result, WorkspaceConflictKind.InvalidOperation, "The diagnostic repair would change language or semantic version, or another production's destination.");
+
+    static WorkspaceAuthoringResult VerifyRedundantEventId(ScreenplayWorkspace before, WorkspaceAuthoringResult result) =>
+        SameModel(before, result.Workspace!) && before.IdentityCatalog.Revision == result.Workspace!.IdentityCatalog.Revision
+            ? result
+            : Refuse(result, WorkspaceConflictKind.InvalidOperation, "Cannot prove that removing the redundant id preserves the executable model and catalog.");
+
+    static WorkspaceAuthoringResult VerifyTimeline(WorkspaceSyntaxIndex index, WorkspaceDiagnosticRepair repair, WorkspaceAuthoringResult result) =>
+        WorkspaceTimelineRepairs.KeepsTimeline(index, repair, result)
+            ? result
+            : Refuse(result, WorkspaceConflictKind.InvalidOperation, "Cannot prove that the timeline repair preserves the model, catalog, readiness, placements and simulated ranks without introducing findings or problems.");
 
     static WorkspaceAuthoringResult VerifyActionSubjectRepair(WorkspaceSyntaxIndex index, WorkspaceDiagnosticRepair repair, WorkspaceAuthoringResult result)
     {
