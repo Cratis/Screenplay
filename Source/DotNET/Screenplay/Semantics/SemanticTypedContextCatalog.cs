@@ -55,150 +55,106 @@ internal static class SemanticTypedContextCatalog
             SemanticGenerationLinkage.Validate(application, requirements);
             SemanticHandlerLinkage.Validate(application, requirements);
         }
-        var slices = application.Modules.SelectMany(AllSlices).ToArray();
-        var commands = slices.SelectMany(slice => slice.Commands).ToArray();
-        var queries = slices.SelectMany(slice => slice.Queries).ToArray();
-        var events = slices.SelectMany(slice => slice.Events).ToArray();
-        var readModels = slices.SelectMany(slice => slice.ReadModels).ToArray();
+        var sources = new DescriptorSources(application);
         var result = ImmutableArray.CreateBuilder<SemanticTypedContextDescriptor>();
 
         // A failed bind never publishes bound-role descriptors, even if some declarations were resolved.
         if (!strict) requirements = [.. requirements.Where(value => value.Role == SemanticImplementationRole.CommandHandler)];
         foreach (var requirement in requirements)
         {
-            var matches = new List<SemanticTypedContextDescriptor>();
-            switch (requirement.Role)
-            {
-                case SemanticImplementationRole.CommandHandler:
-                    foreach (var command in commands.Where(value => value.Id == requirement.Source.SemanticId))
-                    {
-                        matches.Add(HandlerDescriptor(application, requirement, command, events, readModels));
-                    }
-                    break;
-                case SemanticImplementationRole.ValueGeneration:
-                    if (requirement.ContextVersion != 1 || requirement.ResultVersion != 1 || requirement.RequiredCapability != "provider-defined")
-                    {
-                        throw new InvalidSemanticContract("ValueGeneration requires context/result version 1 and provider-defined capability.");
-                    }
-                    foreach (var concept in application.Concepts.Where(value => value.Id == requirement.Source.SemanticId && value.Primitive == SemanticPrimitiveType.Text))
-                    {
-                        if (string.IsNullOrEmpty(requirement.Member) || requirement.RequirementId != ImplementationRequirementIdentity.Create(concept.Id, requirement.Role, requirement.Member)) continue;
-                        matches.Add(Descriptor(requirement, concept.Id, Fixed("Now", SemanticContextRuntimeTokens.DateTime), Fixed("Tenant", SemanticContextRuntimeTokens.TenantId)));
-                    }
-                    break;
-                case SemanticImplementationRole.CommandValidation:
-                case SemanticImplementationRole.ConceptValidation:
-                case SemanticImplementationRole.RulePredicate:
-                    foreach (var command in commands.Where(value => value.Id == requirement.Source.SemanticId))
-                    {
-                        var rules = command.Validations.Where(value => value.RequirementId == requirement.RequirementId).ToArray();
-                        var whole = command.CodeValidations.Any(value => value.RequirementId == requirement.RequirementId);
-                        if (whole)
-                        {
-                            matches.Add(Rule(requirement, Shaped("Artifact", command.Id, SemanticContextSourceKinds.Command, command.Properties.Where(property => !property.IsGenerated)), Shaped("Value", command.Id, SemanticContextSourceKinds.Command, command.Properties.Where(property => !property.IsGenerated)), null, string.Empty));
-                        }
-                        foreach (var rule in rules)
-                        {
-                            var property = command.Properties.SingleOrDefault(value => value.Id == rule.Property);
-                            if (property is not null)
-                            {
-                                matches.Add(Rule(requirement, Shaped("Artifact", command.Id, SemanticContextSourceKinds.Command, command.Properties.Where(property => !property.IsGenerated)), Typed("Value", property.Type, property.Id, property.Name), property.Id, property.Name));
-                            }
-                        }
-                    }
-                    foreach (var concept in application.Concepts.Where(value => value.Id == requirement.Source.SemanticId))
-                    {
-                        if (concept.Validations.Any(value => value.RequirementId == requirement.RequirementId))
-                        {
-                            var type = Model(SemanticTypeReference.ForConcept(concept.Id));
-                            matches.Add(Rule(
-                                requirement,
-                                new("Artifact", type, false, false, new(SemanticContextSourceKinds.ConceptValue, concept.Id, "value")),
-                                new("Value", type, false, false, new(SemanticContextSourceKinds.ConceptValue, concept.Id, "value")),
-                                null,
-                                string.Empty));
-                        }
-                    }
-                    break;
-                case SemanticImplementationRole.ReducerTransition:
-                    foreach (var reducer in slices.SelectMany(slice => slice.Reducers))
-                    {
-                        foreach (var transition in reducer.Transitions.Where(value => value.RequirementId == requirement.RequirementId))
-                        {
-                            // A reducer that targets an event folds into the public event's own shape: that event is its state.
-                            var state = reducer.Target == SemanticProjectionTargetKind.Event
-                                ? events.Where(value => value.Id == reducer.ReadModel).Select(value => (value.Id, value.Properties)).Cast<(SemanticId Id, ImmutableArray<SemanticProperty> Properties)?>().SingleOrDefault()
-                                : readModels.Where(value => value.Id == reducer.ReadModel).Select(value => (value.Id, value.Properties)).Cast<(SemanticId Id, ImmutableArray<SemanticProperty> Properties)?>().SingleOrDefault();
-                            var @event = events.SingleOrDefault(value => value.Id == transition.EventContract);
-                            if (state is null || @event is null) continue;
-                            matches.Add(Descriptor(
-                                requirement,
-                                reducer.ReadModel,
-                                Shaped("State", state.Value.Id, SemanticContextSourceKinds.ReadModel, state.Value.Properties, true),
-                                Shaped("Event", @event.Id, SemanticContextSourceKinds.CurrentEvent, @event.Properties) with { Source = new(SemanticContextSourceKinds.CurrentEvent, @event.Id, "Event") { EventRevision = @event.Revision } },
-                                new("Key", Runtime(SemanticContextRuntimeTokens.Text), false, false, new(SemanticContextSourceKinds.EventSourceId, @event.Id, "eventSourceId")),
-                                Fixed("Tenant", SemanticContextRuntimeTokens.TenantId),
-                                Fixed("Occurred", SemanticContextRuntimeTokens.DateTime),
-                                Fixed("SequenceNumber", SemanticContextRuntimeTokens.WholeNumber),
-                                Derived("IsFirst", SemanticContextRuntimeTokens.Boolean, "State")));
-                        }
-                    }
-                    break;
-                case SemanticImplementationRole.StateEntryBody:
-                    matches.AddRange(StateEntryDescriptors(application, requirement, events, readModels));
-                    break;
-                case SemanticImplementationRole.WorkflowCompute:
-                    matches.AddRange(WorkflowComputeDescriptors(application, requirement, events, readModels));
-                    break;
-                case SemanticImplementationRole.PolicyPredicate:
-                    // Policy references in the ESM are name-only; use-site joins necessarily use the declared name.
-                    var policyNames = application.Policies.Where(value => value.Condition is SemanticOpaquePolicyCondition opaque && opaque.RequirementId == requirement.RequirementId)
-                        .Select(value => value.Name).ToHashSet(StringComparer.Ordinal);
-                    foreach (var command in commands.Where(value => References(value.Authorization, policyNames)))
-                    {
-                        var identifier = command.Properties.FirstOrDefault(value => value.IsIdentifier);
-                        var subject = identifier?.IsGenerated != false
-                            ? new SemanticContextSource(SemanticContextSourceKinds.Unavailable, null, string.Empty)
-                            : new SemanticContextSource(SemanticContextSourceKinds.CommandIdentifier, identifier.Id, identifier.Name);
-                        matches.Add(Policy(requirement, command.Id, command.Properties.Where(property => !property.IsGenerated), subject));
-                    }
-                    foreach (var query in queries.Where(value => References(value.Authorization, policyNames)))
-                    {
-                        matches.Add(Policy(
-                            requirement,
-                            query.Id,
-                            SemanticQueryArguments.KeyProperties(query),
-                            query.Argument is null
-                                ? new SemanticContextSource(SemanticContextSourceKinds.Unavailable, null, string.Empty)
-                                : new SemanticContextSource(SemanticContextSourceKinds.QueryKey, query.Argument.Id, query.Argument.Name)));
-                    }
-                    break;
-            }
-
-            if (strict && matches.Count == 0 && requirement.Role is SemanticImplementationRole.CommandHandler or SemanticImplementationRole.CommandValidation or
-                SemanticImplementationRole.ConceptValidation or SemanticImplementationRole.RulePredicate or SemanticImplementationRole.ReducerTransition or SemanticImplementationRole.ValueGeneration)
-            {
-                throw new InvalidSemanticContract($"Typed context source for requirement '{requirement.RequirementId}' is unresolved.");
-            }
-            if (matches.GroupBy(value => value.OperationId).Any(group => group.Count() != 1))
-            {
-                throw new InvalidSemanticContract($"Typed context source for requirement '{requirement.RequirementId}' is ambiguous.");
-            }
+            var matches = sources.Match(requirement).ToArray();
+            RequireUnambiguousMatches(requirement, matches, strict);
             foreach (var descriptor in matches)
             {
-                try
-                {
-                    result.Add(descriptor with { Types = TypeClosure(application, descriptor), HasResolvedTypes = true });
-                }
-                catch (InvalidSemanticContract) when (!strict)
-                {
-                    // No ESM exists to resolve a missing definition; this descriptor is not renderable.
-                    result.Add(descriptor);
-                }
+                result.Add(ResolveTypes(application, descriptor, strict));
             }
         }
+
         return result.ToImmutable();
     }
+
+    static void RequireUnambiguousMatches(SemanticImplementationRequirement requirement, SemanticTypedContextDescriptor[] matches, bool strict)
+    {
+        if (strict && matches.Length == 0 && RequiresSource(requirement.Role))
+        {
+            throw new InvalidSemanticContract($"Typed context source for requirement '{requirement.RequirementId}' is unresolved.");
+        }
+        if (matches.GroupBy(value => value.OperationId).Any(group => group.Count() != 1))
+        {
+            throw new InvalidSemanticContract($"Typed context source for requirement '{requirement.RequirementId}' is ambiguous.");
+        }
+    }
+
+    static bool RequiresSource(SemanticImplementationRole role) => role is
+        SemanticImplementationRole.CommandHandler or SemanticImplementationRole.CommandValidation or SemanticImplementationRole.ConceptValidation or
+        SemanticImplementationRole.RulePredicate or SemanticImplementationRole.ReducerTransition or SemanticImplementationRole.ValueGeneration;
+
+    static SemanticTypedContextDescriptor ResolveTypes(SemanticApplication application, SemanticTypedContextDescriptor descriptor, bool strict)
+    {
+        try
+        {
+            return descriptor with { Types = TypeClosure(application, descriptor), HasResolvedTypes = true };
+        }
+        catch (InvalidSemanticContract) when (!strict)
+        {
+            // No ESM exists to resolve a missing definition; this descriptor is not renderable.
+            return descriptor;
+        }
+    }
+
+    static bool SupportsVersionOne(SemanticImplementationRequirement requirement, string capability) =>
+        requirement.ContextVersion == 1 && requirement.ResultVersion == 1 && string.Equals(requirement.RequiredCapability, capability, StringComparison.Ordinal);
+
+    static IEnumerable<SemanticTypedContextDescriptor> CommandValidationDescriptors(SemanticImplementationRequirement requirement, SemanticCommand command)
+    {
+        var rules = command.Validations.Where(value => value.RequirementId == requirement.RequirementId).ToArray();
+        if (command.CodeValidations.Any(value => value.RequirementId == requirement.RequirementId))
+        {
+            yield return Rule(
+                requirement,
+                Shaped("Artifact", command.Id, SemanticContextSourceKinds.Command, CommandInputs(command)),
+                Shaped("Value", command.Id, SemanticContextSourceKinds.Command, CommandInputs(command)),
+                null,
+                string.Empty);
+        }
+
+        foreach (var rule in rules)
+        {
+            var property = command.Properties.SingleOrDefault(value => value.Id == rule.Property);
+            if (property is null) continue;
+            yield return Rule(
+                requirement,
+                Shaped("Artifact", command.Id, SemanticContextSourceKinds.Command, CommandInputs(command)),
+                Typed("Value", property.Type, property.Id, property.Name),
+                property.Id,
+                property.Name);
+        }
+    }
+
+    static IEnumerable<SemanticProperty> CommandInputs(SemanticCommand command) => command.Properties.Where(property => !property.IsGenerated);
+
+    static SemanticTypedContextDescriptor ConceptValidationDescriptor(SemanticImplementationRequirement requirement, SemanticConcept concept)
+    {
+        var type = Model(SemanticTypeReference.ForConcept(concept.Id));
+        return Rule(
+            requirement,
+            new("Artifact", type, false, false, new(SemanticContextSourceKinds.ConceptValue, concept.Id, "value")),
+            new("Value", type, false, false, new(SemanticContextSourceKinds.ConceptValue, concept.Id, "value")),
+            null,
+            string.Empty);
+    }
+
+    static SemanticContextSource CommandSubject(SemanticCommand command)
+    {
+        var identifier = command.Properties.FirstOrDefault(value => value.IsIdentifier);
+        return identifier?.IsGenerated != false
+            ? new(SemanticContextSourceKinds.Unavailable, null, string.Empty)
+            : new(SemanticContextSourceKinds.CommandIdentifier, identifier.Id, identifier.Name);
+    }
+
+    static SemanticContextSource QuerySubject(SemanticKeyedQuery query) => query.Argument is null
+        ? new(SemanticContextSourceKinds.Unavailable, null, string.Empty)
+        : new(SemanticContextSourceKinds.QueryKey, query.Argument.Id, query.Argument.Name);
 
     static IEnumerable<SemanticTypedContextDescriptor> StateEntryDescriptors(
         SemanticApplication application,
@@ -206,7 +162,7 @@ internal static class SemanticTypedContextCatalog
         SemanticEventContract[] events,
         SemanticReadModel[] readModels)
     {
-        if (requirement.ContextVersion != 1 || requirement.ResultVersion != 1 || requirement.RequiredCapability != "pure")
+        if (!SupportsVersionOne(requirement, "pure"))
         {
             throw new InvalidSemanticContract("StateEntryBody requires context/result version 1 and pure capability.");
         }
@@ -254,7 +210,7 @@ internal static class SemanticTypedContextCatalog
         SemanticEventContract[] events,
         SemanticReadModel[] readModels)
     {
-        if (requirement.ContextVersion != 1 || requirement.ResultVersion != 1 || requirement.RequiredCapability != "pure")
+        if (!SupportsVersionOne(requirement, "pure"))
         {
             throw new InvalidSemanticContract("WorkflowCompute requires context/result version 1 and pure capability.");
         }
@@ -492,4 +448,114 @@ internal static class SemanticTypedContextCatalog
             Fixed("CausedBy", SemanticContextRuntimeTokens.CausedBy),
             Fixed("Occurred", SemanticContextRuntimeTokens.DateTime),
             Derived("IsWholeArtifact", SemanticContextRuntimeTokens.Boolean, "Property"));
+
+    sealed class DescriptorSources
+    {
+        readonly SemanticApplication _application;
+        readonly SemanticSlice[] _slices;
+        readonly SemanticCommand[] _commands;
+        readonly SemanticKeyedQuery[] _queries;
+        readonly SemanticEventContract[] _events;
+        readonly SemanticReadModel[] _readModels;
+
+        public DescriptorSources(SemanticApplication application)
+        {
+            _application = application;
+            _slices = application.Modules.SelectMany(AllSlices).ToArray();
+            _commands = _slices.SelectMany(slice => slice.Commands).ToArray();
+            _queries = _slices.SelectMany(slice => slice.Queries).ToArray();
+            _events = _slices.SelectMany(slice => slice.Events).ToArray();
+            _readModels = _slices.SelectMany(slice => slice.ReadModels).ToArray();
+        }
+
+        public IEnumerable<SemanticTypedContextDescriptor> Match(SemanticImplementationRequirement requirement) => requirement.Role switch
+        {
+            SemanticImplementationRole.CommandHandler => CommandsFor(requirement).Select(command => HandlerDescriptor(_application, requirement, command, _events, _readModels)),
+            SemanticImplementationRole.ValueGeneration => GenerationDescriptors(requirement),
+            SemanticImplementationRole.CommandValidation or SemanticImplementationRole.ConceptValidation or SemanticImplementationRole.RulePredicate => ValidationDescriptors(requirement),
+            SemanticImplementationRole.ReducerTransition => ReducerDescriptors(requirement),
+            SemanticImplementationRole.StateEntryBody => StateEntryDescriptors(_application, requirement, _events, _readModels),
+            SemanticImplementationRole.WorkflowCompute => WorkflowComputeDescriptors(_application, requirement, _events, _readModels),
+            SemanticImplementationRole.PolicyPredicate => PolicyDescriptors(requirement),
+            _ => []
+        };
+
+        static bool MatchesGenerationRequirement(SemanticConcept concept, SemanticImplementationRequirement requirement) =>
+            concept.Primitive == SemanticPrimitiveType.Text && !string.IsNullOrEmpty(requirement.Member) &&
+            requirement.RequirementId == ImplementationRequirementIdentity.Create(concept.Id, requirement.Role, requirement.Member);
+
+        IEnumerable<SemanticCommand> CommandsFor(SemanticImplementationRequirement requirement) => _commands.Where(value => value.Id == requirement.Source.SemanticId);
+
+        IEnumerable<SemanticConcept> ConceptsFor(SemanticImplementationRequirement requirement) => _application.Concepts.Where(value => value.Id == requirement.Source.SemanticId);
+
+        IEnumerable<SemanticTypedContextDescriptor> GenerationDescriptors(SemanticImplementationRequirement requirement)
+        {
+            if (!SupportsVersionOne(requirement, "provider-defined"))
+            {
+                throw new InvalidSemanticContract("ValueGeneration requires context/result version 1 and provider-defined capability.");
+            }
+
+            return ConceptsFor(requirement)
+                .Where(concept => MatchesGenerationRequirement(concept, requirement))
+                .Select(concept => Descriptor(requirement, concept.Id, Fixed("Now", SemanticContextRuntimeTokens.DateTime), Fixed("Tenant", SemanticContextRuntimeTokens.TenantId)));
+        }
+
+        IEnumerable<SemanticTypedContextDescriptor> ValidationDescriptors(SemanticImplementationRequirement requirement)
+        {
+            foreach (var descriptor in CommandsFor(requirement).SelectMany(command => CommandValidationDescriptors(requirement, command)))
+            {
+                yield return descriptor;
+            }
+            foreach (var concept in ConceptsFor(requirement).Where(concept => concept.Validations.Any(value => value.RequirementId == requirement.RequirementId)))
+            {
+                yield return ConceptValidationDescriptor(requirement, concept);
+            }
+        }
+
+        IEnumerable<SemanticTypedContextDescriptor> ReducerDescriptors(SemanticImplementationRequirement requirement)
+        {
+            var transitions = from slice in _slices
+                              from reducer in slice.Reducers
+                              from transition in reducer.Transitions
+                              where transition.RequirementId == requirement.RequirementId
+                              select (Reducer: reducer, Transition: transition);
+            foreach (var (reducer, transition) in transitions)
+            {
+                var state = ReducerState(reducer);
+                var @event = _events.SingleOrDefault(value => value.Id == transition.EventContract);
+                if (state is null || @event is null) continue;
+                yield return Descriptor(
+                    requirement,
+                    reducer.ReadModel,
+                    Shaped("State", state.Value.Id, SemanticContextSourceKinds.ReadModel, state.Value.Properties, true),
+                    Shaped("Event", @event.Id, SemanticContextSourceKinds.CurrentEvent, @event.Properties) with { Source = new(SemanticContextSourceKinds.CurrentEvent, @event.Id, "Event") { EventRevision = @event.Revision } },
+                    new("Key", Runtime(SemanticContextRuntimeTokens.Text), false, false, new(SemanticContextSourceKinds.EventSourceId, @event.Id, "eventSourceId")),
+                    Fixed("Tenant", SemanticContextRuntimeTokens.TenantId),
+                    Fixed("Occurred", SemanticContextRuntimeTokens.DateTime),
+                    Fixed("SequenceNumber", SemanticContextRuntimeTokens.WholeNumber),
+                    Derived("IsFirst", SemanticContextRuntimeTokens.Boolean, "State"));
+            }
+        }
+
+        // A reducer that targets an event folds into the public event's own shape: that event is its state.
+        (SemanticId Id, ImmutableArray<SemanticProperty> Properties)? ReducerState(SemanticReducer reducer) => reducer.Target == SemanticProjectionTargetKind.Event
+            ? _events.Where(value => value.Id == reducer.ReadModel).Select(value => (value.Id, value.Properties)).Cast<(SemanticId Id, ImmutableArray<SemanticProperty> Properties)?>().SingleOrDefault()
+            : _readModels.Where(value => value.Id == reducer.ReadModel).Select(value => (value.Id, value.Properties)).Cast<(SemanticId Id, ImmutableArray<SemanticProperty> Properties)?>().SingleOrDefault();
+
+        IEnumerable<SemanticTypedContextDescriptor> PolicyDescriptors(SemanticImplementationRequirement requirement)
+        {
+            // Policy references in the ESM are name-only; use-site joins necessarily use the declared name.
+            var policyNames = _application.Policies.Where(value => value.Condition is SemanticOpaquePolicyCondition opaque && opaque.RequirementId == requirement.RequirementId)
+                .Select(value => value.Name).ToHashSet(StringComparer.Ordinal);
+            foreach (var command in _commands.Where(value => References(value.Authorization, policyNames)))
+            {
+                var subject = CommandSubject(command);
+                yield return Policy(requirement, command.Id, CommandInputs(command), subject);
+            }
+            foreach (var query in _queries.Where(value => References(value.Authorization, policyNames)))
+            {
+                yield return Policy(requirement, query.Id, SemanticQueryArguments.KeyProperties(query), QuerySubject(query));
+            }
+        }
+    }
 }
