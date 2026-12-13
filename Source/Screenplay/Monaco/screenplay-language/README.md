@@ -115,3 +115,34 @@ compiler import cleanup rather than dropping parser validators from the editor.
 
 `yarn test:pack` also runs size-check specifications with a planted oversized
 module. The guard must reject it and name its published path.
+
+## Optional server-backed repairs
+
+A browser host can opt in by creating `new RepairClient(provider, isDirty)` from
+`@cratis/screenplay-language`. The provider implements
+`call(tool: string, args: object, signal?: AbortSignal): Promise<unknown>` against
+one trusted, host-owned MCP workspace session. Return the MCP `tools/list`
+result (`{ tools: [{ name }, ...] }`, including all pages) for `tools/list`, and
+return the MCP tool result (`structuredContent` and `isError`) for each named
+repair tool. Do not return a JSON-RPC envelope or parse human-readable text. The
+host owns authentication, transport, workspace isolation, and request ordering;
+this library supplies none of them. Keep inspection ordered after any previously
+dispatched Apply, including after cancellation or reconnection.
+
+`discover(signal)` returns no actions if the provider is absent, unreachable,
+or incompatible. Otherwise, present the returned choices to the user. Pass the
+original selected choice to `propose(choice, true, signal)` **after** obtaining
+consent to canonicalize touched documents. Present the complete preview,
+including identity-state changes and any retired semantic addresses, and call
+`apply(preview, signal)` with the original preview only on explicit approval.
+There is no fix-all. `isDirty()` must synchronously report whether any relevant
+buffer differs from its server copy. Propose and Apply refuse dirty buffers;
+the client never saves or updates a buffer. On `{ reloadRequired: true }`, reload
+from the host without overwriting edits made while Apply was in flight.
+
+An aborted read does not authorize Apply. Once Apply is dispatched, an abort,
+provider failure, or unverified response can leave its outcome unknown. Do not
+retry the preview. Inspect with `inspectState()` before discovering again after
+an unknown outcome; if recovery is pending, resolve it separately. If the server
+reports staleness, discover and review a fresh proposal before applying. Hosts
+that supply no provider (including the standalone editor) keep local tooling.
