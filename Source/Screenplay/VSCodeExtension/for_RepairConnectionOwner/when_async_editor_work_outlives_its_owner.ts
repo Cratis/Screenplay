@@ -14,7 +14,7 @@ import type { ServerDiagnostic } from '../ServerDiagnostic';
 
 type Discovery = { choices: object[]; diagnostics: ServerDiagnostic[] };
 interface SessionMock {
-    launch: RepairLaunch; epoch: number; changed: () => void; applyDispatched: boolean; applyInFlight: boolean; recoveryRequired: boolean;
+    launch: RepairLaunch; epoch: number; changed: () => void; applyDispatched: boolean; applyInFlight: boolean; recoveryRequired: boolean; renameAdvertised: boolean;
     dispose: ReturnType<typeof vi.fn<() => void>>; discard: ReturnType<typeof vi.fn<() => void>>;
     discover: ReturnType<typeof vi.fn<() => Promise<Discovery>>>;
     preview: ReturnType<typeof vi.fn<() => Promise<{ token: string; files: object[] }>>>;
@@ -60,7 +60,7 @@ vi.mock('vscode', () => ({
     },
     languages: { createDiagnosticCollection: (name: string) => name === 'screenplay-csharp-verdicts' ? { clear() {}, delete() {}, set() {}, dispose() {} } : ({ clear: () => { if (host.diagnosticsDisposed) throw new Error('diagnostics already disposed'); host.clear(); }, dispose() { host.diagnosticsDisposed = true; } }), registerCodeActionsProvider: (_selector: unknown, provider: vscode.CodeActionProvider) => { host.provider = provider; return { dispose() {} }; } },
     commands: { executeCommand: vi.fn(), registerCommand: (name: string, callback: (...args: unknown[]) => unknown) => { host.commands.set(name, callback); return { dispose() {} }; } },
-    CodeActionKind: { QuickFix: {} },
+    CodeActionKind: { QuickFix: {}, Refactor: { append: () => ({}) } },
     Range: class {},
     CodeAction: class { constructor(readonly title: string, readonly kind: unknown) {} },
 }));
@@ -77,7 +77,7 @@ vi.mock('../RepairRootWatch', () => ({
     dispose = vi.fn(); check = vi.fn(); get identity() { return { dev: 1n, ino: 1n, physical: this.root }; } constructor(readonly root: string, readonly changed: () => void, readonly failed: (failure: RepairFailure) => void) { host.watches.push(this); }
 } }));
 vi.mock('../RepairSession', () => ({ RepairSession: class {
-    available = true; epoch = 0; applyDispatched = false; applyInFlight = false; recoveryRequired = false;
+    available = true; epoch = 0; applyDispatched = false; applyInFlight = false; recoveryRequired = false; renameAdvertised = false;
     dispose = vi.fn(() => { this.available = false; }); discard = vi.fn();
     initialize = vi.fn(async () => { if (host.initializeFailure) throw host.initializeFailure; }); discover = vi.fn<() => Promise<Discovery>>(async () => ({ choices: [{}], diagnostics: [] }));
     preview = vi.fn(async () => ({ token: 'private-review', files: host.files }));
@@ -210,6 +210,17 @@ it.each([
     } as unknown as vscode.CancellationToken) as vscode.CodeAction[];
     expect(actions.map(action => action.command?.arguments)).toEqual(expected ? [['same-file']] : []);
     expect(host.warnings).not.toHaveBeenCalled();
+});
+it.each([false, true])('offers the rename picker only when advertised (advertised: %s)', async advertised => {
+    await invoke('refresh');
+    host.sessions[0].renameAdvertised = advertised;
+    host.sessions[0].discover.mockResolvedValue({ choices: [], diagnostics: [] });
+    const actions = await host.provider!.provideCodeActions({
+        uri: { fsPath: path.join(host.root, 'application.play') },
+    } as vscode.TextDocument, {} as vscode.Range, {} as vscode.CodeActionContext, {
+        onCancellationRequested: () => ({ dispose() {} }),
+    } as unknown as vscode.CancellationToken);
+    expect(actions).toEqual(advertised ? [expect.objectContaining({ command: expect.objectContaining({ command: 'screenplay.repair.rename', arguments: ['application.play', expect.any(Number)] }) })] : []);
 });
 it('reports failure of the deliberately selected reconnect generation', async () => {
     await invoke('refresh');

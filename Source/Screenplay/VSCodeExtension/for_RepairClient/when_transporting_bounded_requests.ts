@@ -3,7 +3,7 @@
 
 import { afterEach, it, expect } from 'vitest';
 import * as path from 'node:path';
-import { RepairClient, extractInlineEvent, validateCapabilities } from '../RepairClient';
+import { RepairClient, extractInlineEvent, proposeRename, validateCapabilities } from '../RepairClient';
 
 const clients: RepairClient[] = [];
 function client(timeout = 2_000): RepairClient {
@@ -104,7 +104,7 @@ const capabilities = {
     actions: ['PLAY0166', 'PLAY0478'].map(diagnosticCode => ({ diagnosticCode, tool: 'propose-repair', pinRepairEvidence: true, requiredFormatting: 'CanonicalizeTouchedDocuments' })),
 };
 it('validates only consumed capabilities and tolerates additive fields', () => {
-    expect(() => validateCapabilities({ ...capabilities, additive: { newField: true } })).not.toThrow();
+    expect(validateCapabilities({ ...capabilities, additive: { newField: true } }).has(proposeRename)).toBe(false);
 });
 it('accepts separate destination-intent capabilities without treating them as pinned no-input actions', () => {
     expect(() => validateCapabilities({ ...capabilities, intentActions: [{ diagnosticCode: 'PLAY0470', intentVersion: 1, pinRepairEvidence: false, canFixAll: false }] })).not.toThrow();
@@ -117,6 +117,15 @@ it.each([
 ])('offers extraction only with the approved advertisement: %o', (metadata, offered) => {
     const refactorings = [{ tool: extractInlineEvent, subjectKind: 'inline-event', ...metadata }];
     expect(validateCapabilities({ ...capabilities, refactorings }).has(extractInlineEvent)).toBe(offered);
+});
+it.each([
+    [{}, true],
+    [{ subjectKind: 'event' }, false],
+    [{ requiredFormatting: 'CanonicalizeTouchedDocuments' }, false],
+    [{ pinRepairEvidence: true }, false],
+])('offers rename only with the approved advertisement: %o', (metadata, offered) => {
+    const refactorings = [{ tool: proposeRename, subjectKind: 'non-event-declaration', requiredFormatting: 'PreserveTrivia', pinRepairEvidence: false, ...metadata }];
+    expect(validateCapabilities({ ...capabilities, refactorings }).has(proposeRename)).toBe(offered);
 });
 const unpinned = (diagnosticCode: string, extra: Record<string, unknown> = {}) => ({ diagnosticCode, tool: 'propose-repair', pinRepairEvidence: false, requiredFormatting: 'CanonicalizeTouchedDocuments', ...extra });
 const identifierPayload = { canFixAll: false, individualReviewRequired: true, contractChange: true, retiresSemanticAddresses: true };

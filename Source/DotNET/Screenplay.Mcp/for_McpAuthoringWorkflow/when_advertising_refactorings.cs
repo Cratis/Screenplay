@@ -21,4 +21,12 @@ public class when_advertising_refactorings : given.an_authoring_connection
         (extraction.GetProperty("subjectKind").GetString(), extraction.GetProperty("requiredFormatting").GetString(), extraction.GetProperty("pinRepairEvidence").GetBoolean())
             .ShouldEqual(("inline-event", "CanonicalizeTouchedDocuments", false));
     }
+
+    [Fact]
+    void should_advertise_unpinned_non_event_rename_with_trivia_preservation()
+    {
+        var rename = _capabilities.GetProperty("refactorings").EnumerateArray().Single(item => item.GetProperty("tool").GetString() == "propose-rename");
+        (rename.GetProperty("subjectKind").GetString(), rename.GetProperty("requiredFormatting").GetString(), rename.GetProperty("pinRepairEvidence").GetBoolean())
+            .ShouldEqual(("non-event-declaration", "PreserveTrivia", false));
+    }
 }
