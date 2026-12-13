@@ -2388,6 +2388,7 @@ module Invoicing
           // Buttons invoke State Change slices; the slice names the command and the dialog it opens over the page.
           button newInvoice title $strings.invoices.actions.newInvoice slice Invoicing.InvoiceManagement.RegisterInvoice emphasis primary icon add
           button cancelInvoice title $strings.invoices.actions.cancel slice CancelInvoice emphasis quiet
+            choose invoiceId from query ListInvoices show invoiceNumber
         component Cratis.Components.DataGrid invoiceGrid
           context from query ListInvoices
           property title = "Invoices"

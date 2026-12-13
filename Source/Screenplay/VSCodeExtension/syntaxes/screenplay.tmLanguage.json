@@ -39,6 +39,7 @@
         { "include": "#stream-id-parts" },
         { "include": "#declared-dependency" },
         { "include": "#action-subjects" },
+        { "include": "#property-choice" },
         { "include": "#screen-title-binding" },
         { "include": "#screen-data-filter" },
         { "include": "#design-blocks" },
@@ -76,6 +77,15 @@
         "screen-data-filter": {
             "match": "^\\s+(filter)\\s+([a-z_]\\w*)\\s*(=)(?=\\s*\\S)",
             "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.parameter.screenplay" }, "3": { "name": "keyword.operator.assignment.screenplay" } }
+        },
+        "property-choice": {
+            "match": "^\\s+(choose)\\s+([a-z_]\\w*)\\s+(from)\\s+(query)\\s+([\\w.]+)\\s+(show)\\s+([a-z_]\\w*)\\b",
+            "captures": {
+                "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.parameter.screenplay" },
+                "3": { "name": "keyword.other.screenplay" }, "4": { "name": "keyword.other.screenplay" },
+                "5": { "name": "entity.name.type.screenplay" }, "6": { "name": "keyword.other.screenplay" },
+                "7": { "name": "variable.other.screenplay" }
+            }
         },
         "action-subjects": {
             "patterns": [

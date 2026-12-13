@@ -228,7 +228,8 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, DiagnosticCodes.LiteralTemplateInterpolationOpener,
     ]);
     const interactionCodes = new Set<string>([DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, individuallyForwardedCodes];
+    const choiceCodes = new Set<string>([DiagnosticCodes.UnknownChosenInput, DiagnosticCodes.ConflictingInputChoice]);
+    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, choiceCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {
@@ -238,6 +239,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         const memberType = isMemberTypeDiagnostic(diagnostic);
         if (memberType) memberTypeLines.add(line);
         const forwarded = memberType
+            || (/^\s*choose\b/.test(lines[line]) && [DiagnosticCodes.InvalidToolbarButton, DiagnosticCodes.UnknownScreenDirective, DiagnosticCodes.UnknownQuery].some(code => code === diagnostic.code))
             || isForwardedByContent(diagnostic, identityDetails)
             || forwardedCodeSets.some(codes => codes.has(diagnostic.code))
             || forwardedCodePattern.test(diagnostic.code);

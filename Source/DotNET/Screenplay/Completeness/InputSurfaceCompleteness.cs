@@ -11,20 +11,24 @@ static class InputSurfaceCompleteness
 {
     internal static IEnumerable<Diagnostic> Check(ApplicationSyntax application, ConsistencyDeclarations declarations)
     {
-        var (_, _, actions) = Surfaces(application, declarations);
+        var (_, screens, actions) = Surfaces(application, declarations);
         var forms = application.Modules.SelectMany(module => (module.Forms ?? []).Select(form =>
             Command(form.For, new([module.Name]), declarations))).OfType<CommandSyntax>().ToHashSet();
-        foreach (var entry in actions.Where(entry => entry.Command is not null))
+        var pickerActions = PickerActions(screens, declarations).Select(entry => (Name: entry.Item.Target, entry.Scope,
+            entry.Command, entry.Item.Location, Supplied: entry.Item.Choices.Select(choice => choice.Property).Concat(entry.Item.Parameters.Select(parameter => parameter.Name))));
+        var inputSurfaces = actions.Select(entry => (Name: entry.Action.Command, entry.Scope,
+            entry.Command, entry.Action.Location, Supplied: entry.Action.Inputs.Select(input => input.Name))).Concat(pickerActions);
+        foreach (var entry in inputSurfaces.Where(entry => entry.Command is not null))
         {
             var command = entry.Command!;
             var ownSlice = declarations.Slices.First(owner => owner.Slice.Commands.Contains(command));
             var ownScreen = ownSlice.Scope.Segments.SequenceEqual(entry.Scope.Segments, StringComparer.Ordinal);
-            if (!ownScreen && !forms.Contains(command) && !HasAllInputs(entry.Action, command))
+            if (!ownScreen && !forms.Contains(command) && !HasAllInputs(entry.Supplied, command))
             {
                 yield return Diagnostic.Warning(
                     DiagnosticCodes.ActionWithoutInputSurface,
-                    $"Action '{entry.Action.Command}' has no input surface - provide a command-bound form or issue the command on its input screen",
-                    entry.Action.Location);
+                    $"Action '{entry.Name}' has no input surface - provide a command-bound form or issue the command on its input screen",
+                    entry.Location);
             }
         }
     }
@@ -50,6 +54,7 @@ static class InputSurfaceCompleteness
             .SelectMany(action => action.Alternatives.Select(alternative => alternative.Command)
                 .Concat(action.Otherwise?.Command is { } fallback ? [fallback] : []))
             .Select(name => Command(name, entry.Scope, declarations))).OfType<CommandSyntax>());
+        issued.UnionWith(PickerActions(screens, declarations).Select(entry => entry.Command).OfType<CommandSyntax>());
         issued.UnionWith(executed);
         issued.UnionWith(Hooked(application));
         foreach (var command in declarations.Slices.Where(entry => entry.Slice.Type == SliceType.StateChange).SelectMany(entry => entry.Slice.Commands)
@@ -91,9 +96,18 @@ static class InputSurfaceCompleteness
         return (used, screens, actions);
     }
 
+    static IEnumerable<(ToolbarItemSyntax Item, DeclarationScope Scope, CommandSyntax? Command)> PickerActions(
+        IEnumerable<(ScreenSyntax Screen, DeclarationScope Scope)> screens,
+        ConsistencyDeclarations declarations) => screens.SelectMany(entry => ScreenContainers.All(entry.Screen.Directives).OfType<ScreenToolbarSyntax>()
+            .SelectMany(toolbar => toolbar.Items.Where(item => item.Kind == ToolbarItemKind.Action && item.Choices.Any()))
+            .Select(item => (item, entry.Scope, Command(item.Target, entry.Scope, declarations))));
+
     // Context expressions in produces mappings do not make a caller-supplied property generated or bound.
-    static bool HasAllInputs(ScreenActionSyntax action, CommandSyntax command) =>
-        command.Properties.All(property => property.IsGenerated || action.Inputs.Any(input => input.Name == property.Name));
+    static bool HasAllInputs(IEnumerable<string> supplied, CommandSyntax command)
+    {
+        var names = supplied.ToHashSet(StringComparer.Ordinal);
+        return command.Properties.All(property => property.IsGenerated || names.Contains(property.Name));
+    }
 
     static CommandSyntax? Command(string name, DeclarationScope scope, ConsistencyDeclarations declarations) =>
         declarations.Resolve(name, scope, slice => slice.Commands, command => command.Name)?.Node;

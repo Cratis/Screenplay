@@ -33,6 +33,11 @@ export const responseAvailability = 'Executable as ESM v7. Generated values requ
 // once, not by reparsing the document for each command or response field.
 // Measured (#1136): the oldest entry goes first, so refreshing more open documents than this misses every time -
 // a refresh with nothing changed took 13 s for 30 open documents over 160 files and 11 ms for 10.
+interface ChoiceCompletionAnalysis {
+    choiceInputs(target: { command: string; scope: readonly string[] } | { slice: string }): readonly string[];
+    choiceQueryModels(name: string, scope: readonly string[]): readonly AuthoredReadModelKeys['model'][];
+}
+
 const revisionLimit = 64;
 const revisions = new Map<string, ReturnType<typeof analyze>>();
 const documentCache = new PlacedDocumentCache();
@@ -58,7 +63,7 @@ function authoringSource(lines: string[], headers: readonly string[]) {
     return { source, locations };
 }
 
-function analyze(lines: string[], otherSources: readonly (string | AuthoringDocument)[], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
+function analyze(lines: string[], otherSources: readonly (string | AuthoringDocument)[], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
     const others = otherSources.map((document, index) => typeof document === 'string' ? { path: `other-${index}.play`, source: document } : document).filter(document => document.path !== path);
     const documents: AuthoringDocument[] = [{ path, source: lines.join('\n'), placement, isPlacementResolved }, ...others];
     // Modules/features merge, but slices are real declarations: equal slice names discard later
@@ -336,10 +341,28 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
     }
     const identityDetails = (parsed.value.identity?.details ?? []).map(detail => ({ name: detail.name, type: `${detail.type.name}${detail.type.isCollection ? '[]' : ''}${detail.type.isOptional ? ' optional' : ''}`, line: detail.location.line - 1 }));
     const calendarContext = { members: ['timeZone', ...(parsed.value.context?.members.map(member => member.name) ?? [])], reads: calendarReads };
-    return { identityDetails, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels: productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) }))), examples, personas: personaAnalysis(parsed.value, lines), dependencies };
+    const readModels = productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) })));
+    const choiceInputs: ChoiceCompletionAnalysis['choiceInputs'] = target => {
+        if ('command' in target) return (resolveCommand(target.command, target.scope)?.properties ?? []).filter(property => !property.isGenerated).map(property => property.name);
+        const candidates = productions.slices.filter(({ scope }) => scope.join('.') === target.slice || scope.join('.').endsWith(`.${target.slice}`));
+        const slice = candidates.length === 1 ? candidates[0].slice : undefined;
+        return slice?.type === 'StateChange' && slice.commands.length === 1 ? slice.commands[0].properties.filter(property => !property.isGenerated).map(property => property.name) : [];
+    };
+    const choiceQueryModels: ChoiceCompletionAnalysis['choiceQueryModels'] = (name, scope) => {
+        const declarations = productions.slices.flatMap(entry => entry.slice.queries.map(query => ({ query, scope: entry.scope })));
+        const matches = declarations.filter(entry => entry.query.name === name || `${entry.scope.join('.')}.${entry.query.name}` === name);
+        const local = matches.filter(entry => entry.scope.join('.') === scope.join('.'));
+        const found = local.length === 1 ? local[0] : matches.length === 1 ? matches[0] : undefined;
+        if (!found?.query.returnType.isCollection) return [];
+        const type = found.query.returnType.name;
+        const models = readModels.filter(entry => entry.model.name === type || `${entry.scope.join('.')}.${entry.model.name}` === type);
+        const localModels = models.filter(entry => entry.scope.join('.') === found.scope.join('.'));
+        return (localModels.length ? localModels : models).map(entry => entry.model);
+    };
+    return { identityDetails, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels, choiceInputs, choiceQueryModels, examples, personas: personaAnalysis(parsed.value, lines), dependencies };
 }
 
-export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
+export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
     const key = JSON.stringify([lines, otherSources, placement, path, isPlacementResolved]);
     let analysis = revisions.get(key);
     if (analysis === undefined) {

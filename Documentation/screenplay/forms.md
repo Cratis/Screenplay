@@ -130,7 +130,7 @@ module Catalog
       query AllCategories => CategoryRow[]
 ```
 
-`choose from query <Query> show <field>` makes the field a picker over the query's rows, showing `<field>` of each. The query must return a list, and its rows must have the field (`PLAY0913`); an unknown query is `PLAY0196`.
+`choose from query <Query> show <field>` makes the field a picker over the query's rows, showing `<field>` of each. The query must return a list, and its rows must have the field (`PLAY0913`); an unknown query is `PLAY0196`. To give just one invoker its own picker, put a [choice on the toolbar button or action item](screens.md#pick-a-command-input-on-a-toolbar) instead.
 
 A field is a picker without the line when its command property's concept is the key of a read model exactly one list query returns: `category CategoryId` above would be inferred to choose from `AllCategories`, showing the read model's `name` or `title` field, or else its first field that is not the key. Write the line when two list queries return the read model, or to show another field.
 

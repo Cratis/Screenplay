@@ -104,7 +104,8 @@ sealed class UiSceneReader
     {
         Icon = button.Icon,
         Emphasis = button.Emphasis?.ToString().ToLowerInvariant(),
-        Confirm = button.Confirm
+        Confirm = button.Confirm,
+        Choices = UiPropertyChoice.Read(button.Choices)
     };
 
     static JsonNode? Value(ComponentPropertySyntax property)

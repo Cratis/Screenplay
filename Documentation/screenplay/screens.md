@@ -251,6 +251,20 @@ module Shop
 
 Buttons sit beside `item` entries; the printer writes the items first, then the buttons, each in authored order. The C# compiler checks buttons (`PLAY0761`-`PLAY0765`); the TypeScript compiler reads them into the same syntax tree and reports a malformed line with `PLAY0760`. Renaming or moving a slice that a button names is refused with an explicit message - rename or move it together with the button's `slice` in coordinated typed edits. Like every screen construct, buttons are authoring syntax: the executable model does not carry them.
 
+## Pick a command input on a toolbar
+
+Put `choose <input> from query <Query> show <field>` under a `button … slice` that opens a command screen, or under an `item … action`. The picker applies only to that button or item. For example, the [Invoicing sample](../../Samples/Invoicing/invoicing.play) asks which invoice to cancel:
+
+```screenplay
+toolbar invoiceActions
+  button cancelInvoice title "Cancel invoice" slice CancelInvoice emphasis quiet
+    choose invoiceId from query ListInvoices show invoiceNumber
+```
+
+Use one line per non-generated command input. The query must return a list, and all its parameters must be optional or supplied by the query's context. The picker shows the named row field but stores the row's one key of the input's declared concept. An input of type `X[]` lets the user pick multiple keys. A `runs` button, a navigation item and a dialog item cannot use `choose`.
+
+An action item cannot both `parameter`-bind and choose the same input (`PLAY1225`). A choice also takes precedence over the [selected row and any command form](action-subjects.md#inference-and-inputs). It does not change where the command opens or enter the executable model.
+
 ## Feature and module toolbars
 
 A feature or a module adds buttons to the toolbar of every screen beneath it once, instead of repeating them on each screen. Since Screenplay 6 that is an [outlet](outlets.md): the template declares `outlet toolbar of actions`, and the feature extends it.

@@ -1853,7 +1853,7 @@ Where a slice's screen fits, how a hook opens its slice and what a screen's elem
 | `PLAY0910` | Error | A hook `opens in slot` a slot the screen it is on already fills. |
 | `PLAY0911` | Error | A hook `opens in slot` a slot whose role (`page`, `pane`, `panel`) the slice's screen does not list in its `fits`. A screen without `fits` fits every role. |
 | `PLAY0912` | Warning | A component on a screen that shows data - a State View slice's screen, or one with a `data` line, a table or a summary - is bound to nothing and given no value, so all it can show is sample text. A form's screen without data and a component a slot shows the selection of are not checked. Bind it with `context` or `property <path> from <binding>`, or give it static text with `property <path> = "..."`. |
-| `PLAY0913` | Error | A form field's `choose from query` line is malformed, chooses from a query that returns one result, or shows a field the query's rows do not have. An unknown query is `PLAY0196`. |
+| `PLAY0913` | Error | Invalid choice: a malformed form-field `choose from query` line, a query that returns one result, or a missing show field. For a toolbar choice it also means the rows have no unique key of the input's concept or the query needs a caller-supplied parameter. An unknown query is `PLAY0196`. The TypeScript compiler checks choice syntax and command inputs but not query compatibility. |
 | `PLAY0914` | Error | A `show <Screen> by <param> from <element>.selection` line is malformed, stands outside a template slot, names a screen the document does not declare or an element the screen does not have, or keys the shown screen by a parameter its data is not keyed by. |
 | `PLAY0915` | Error | A button or toolbar item's `enabled when` reads `item`, but it acts `for screen`, so there is no item to read. |
 
@@ -2248,8 +2248,8 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | `PLAY1221` | Error | A rehearsal's `authorize`, or the `authorize` under its `overrides`, names a policy that is not declared. Declare it with `policy <Name>`. |
 | `PLAY1222` | Error | A rehearsal's `authorize` names a policy with inputs or `reads`. Selecting a rehearsal has no command or query to supply them, so name a policy that decides from the caller alone. |
 | `PLAY1223` | Information | A rehearsal declares neither `available` nor `authorize`, so nobody may select it outside Development. Add `available for <Audience>`, `authorize <Policy>` or both. |
-| `PLAY1224` | Error | A toolbar host's `choose` line names an unknown or generated command input. |
-| `PLAY1225` | Error | A toolbar action item both chooses an input and binds it with `parameter`. Remove one line. |
+| `PLAY1224` | Error | A toolbar button or action item's `choose` line names an unknown or generated command input. Use one of the choosable inputs listed in the diagnostic. |
+| `PLAY1225` | Error | A toolbar action item both chooses an input and binds it with `parameter`. Remove the `choose` line to keep the binding, or remove the `parameter` line to keep the picker. |
 
 ## Raw expressions
 

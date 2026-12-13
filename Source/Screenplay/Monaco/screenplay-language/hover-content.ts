@@ -51,6 +51,9 @@ export function hoverContent(
     if (inString || inTemplate) return null;
     const inAgents = enclosingHeaders(lines, fences, lineIndex, indentOf(line)).includes('agents');
     if (inAgents && ['command', 'query', 'tokens', 'personal', 'scope', 'read', 'write', 'description'].includes(word)) return keywordDocs.agents;
+    if (['choose', 'from', 'query', 'show'].includes(word) && /^\s*choose\s+\w+\s+from\s+query\s+/.test(line)) {
+        return '**Toolbar choice** — `choose <input> from query <Query> show <field>` asks for a command input on this button or action item. Displays the named field and supplies the selected row key (keys for a collection input).';
+    }
     const actionSubject = actionSubjectHover(line, word, startColumn);
     if (actionSubject) return actionSubject;
     const returned = continuationResponseHover(lines, lineIndex, word, startColumn, endColumn, application);
