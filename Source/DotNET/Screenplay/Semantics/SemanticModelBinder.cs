@@ -646,7 +646,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 {
                     var bound = BindReadModel(sliceAddress, slice, readModel);
                     _readModelDeclarations.Add(readModel, bound);
-                    if (readModel.IsPassive) _passiveReadModels.Add(bound.Model.Id);
+                    if (readModel.IsPassive || readModel.Stream is not null) _passiveReadModels.Add(bound.Model.Id);
                     if (readModel.Sink is { } sink) _readModelSinks.TryAdd(bound.Model.Id, sink);
                     _readModelPaths.TryAdd(readModel.Name, [.. sliceAddress.Parts.Where(part => part.Kind is SemanticAddressPartKind.Module or SemanticAddressPartKind.Feature or SemanticAddressPartKind.Slice).Select(part => part.Key), readModel.Name]);
                     if (!_readModels.TryAdd(readModel.Name, bound))

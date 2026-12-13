@@ -1111,7 +1111,13 @@ SliceBody      = TranslationDirectionDecl
                | ConstraintDecl ;
 
 ReadModelDecl  = "readmodel", Ident, NL,
-                 INDENT, { DescriptionDecl | DocumentationDecl | FileDirective | PassiveDirective | SinkDirective | PropertyLine }, DEDENT ;
+                 INDENT, { DescriptionDecl | DocumentationDecl | FileDirective | PassiveDirective | ReadModelStream | SinkDirective | PropertyLine }, DEDENT ;
+
+ReadModelStream = "stream", Ident, ".", Ident, NL ;
+(* A readmodel body directive under command reads protected, for a passive model
+   folded from one stream kind. It takes no stream id. A viable property reading
+   and a viable stream reading are ambiguous (PLAY0505); if the source is known
+   but its stream is missing, PLAY0504. Otherwise it remains a property. *)
 
 GraphDecl      = "graph", Ident, NL,
                  INDENT, { DescriptionDecl | DocumentationDecl | FileDirective | SinkDirective | GraphNodeDecl | GraphEdgeDecl }, DEDENT ;
@@ -1237,7 +1243,8 @@ CommandDecl    = "command", Ident, NL,
    block; repeated authorize lines combine with and in authored order. *)
 
 CommandCalendarDecl = "calendar", ( StringLiteral | "from", "$context.", QualifiedName ), NL ;
-(* At most once per command (ESM v37). "from" names $context.timeZone or a declared member. *)
+(* At most once per command (ESM v37). "from" names $context.timeZone or a declared member.
+   See clocks-and-calendars.md for precedence between zone sources. *)
 
 CommandStreamDecl = "stream", Ident, ".", Ident, NL,
                     [ INDENT, ( "streamId", "=", MappingSource, NL | CommandStreamIdParts ), DEDENT ] ;
@@ -1270,7 +1277,13 @@ ResponseField  = [ "@" ], LowerIdent, [ TypeRef ], "=", [ "@" ], LowerIdent, NL 
    a response. Types are inferred or must exactly match the direct source. *)
 
 ReadsDecl      = "reads", Ident, [ "as", LowerIdent ],
-                 ( [ "by", LowerIdent ], NL | NL, INDENT, ReadsByParts, DEDENT ) ;
+                 [ "by", LowerIdent ], NL,
+                 [ INDENT, ( ReadsByParts, [ ReadStream ] | ReadStream, [ ReadsByParts ] ), DEDENT ] ;
+ReadStream     = "stream", Ident, ".", Ident, NL,
+                 [ INDENT, ( "streamId", "=", MappingSource, NL | CommandStreamIdParts ), DEDENT ] ;
+(* Only protected command reads may select a stream. One stream child is allowed;
+   it supplies scalar or composite stream id mappings as declared by that stream.
+   A source without a stream kind is refused (PLAY0781 all-streams). *)
 ReadsByParts   = "by", NL, INDENT, ReadsKeyPart, ReadsKeyPart, { ReadsKeyPart }, DEDENT ;
 ReadsKeyPart   = LowerIdent, "=", Path, NL ;
 (* Named parts supply every read-model key part exactly once, from required
@@ -1494,7 +1507,8 @@ ClockOperand   = "today", [ ( "+" | "-" ), Integer, ( "day" | "days" ) ]
    Int or Decimal command property as the amount, or a protected read value
    in require only. today takes days only. ClockOperand in a mapping stays
    literal-only. Bare today/now remain paths;
-   property names are not globally reserved by these contextual spellings. *)
+   property names are not globally reserved by these contextual spellings.
+   See clocks-and-calendars.md for the receipt-instant rule and admitted positions. *)
 
 CompOp         = "==" | "!=" | ">" | ">=" | "<" | "<="
                | "contains" | "starts", "with" ;

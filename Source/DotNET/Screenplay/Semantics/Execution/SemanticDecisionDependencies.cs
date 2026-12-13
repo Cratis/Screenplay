@@ -24,7 +24,7 @@ public sealed record SemanticDecisionDependencies
     public static SemanticDecisionDependencies Empty { get; } = new([]);
 
     /// <summary>
-    /// Gets one entry per distinct protected key, merged across every read of that key.
+    /// Gets one entry per distinct protected key and route, merged across reads of that key and route.
     /// </summary>
     public ImmutableArray<Entry> Entries { get; }
 
@@ -43,29 +43,33 @@ public sealed record SemanticDecisionDependencies
     /// Determines whether a later fact changes state this decision depended on.
     /// </summary>
     /// <remarks>
-    /// A fact matches when its event contract is in an entry's set and its destination equals that entry's key. Key comparison is ordinal, matching projection instance keying, including UUID text.
+    /// A fact matches when its event contract is in an entry's set and its destination equals that entry's key.
+    /// A stream-scoped entry also requires the same physical route. Key comparison is ordinal, matching projection instance keying, including UUID text.
     /// </remarks>
     /// <param name="fact">The fact after the decision boundary.</param>
     /// <returns><see langword="true"/> when the fact conflicts with the decision.</returns>
     public bool Matches(SemanticFact fact) => Entries.Any(entry =>
-        entry.EventContracts.Contains(fact.EventContract) && SemanticValueRules.AreEqual(entry.Key, fact.Destination));
+        entry.EventContracts.Contains(fact.EventContract) && SemanticValueRules.AreEqual(entry.Key, fact.Destination) &&
+        (entry.Route is null || entry.Route == fact.Route));
 
     internal static SemanticDecisionDependencies Capture(
         SemanticExecutionPlan plan,
         SemanticCommand command,
-        IReadOnlyDictionary<SemanticId, SemanticValue> values)
+        IReadOnlyDictionary<SemanticId, SemanticValue> values,
+        IReadOnlyDictionary<string, SemanticEventRoute> routes)
     {
         var entries = new List<Entry>();
         foreach (var read in command.Reads)
         {
             var key = values[read.Key];
-            var handled = plan.Projections.Values
-                .Where(projection => projection.Target == SemanticProjectionTargetKind.ReadModel && projection.ReadModel == read.ReadModel && projection.Scope is not null)
-                .SelectMany(projection => projection.Scope!.From.Select(from => from.EventContract)
-                    .Concat(projection.Scope.Removals.Select(removal => removal.EventContract)))
-                .ToImmutableHashSet();
-            var index = entries.FindIndex(entry => SemanticValueRules.AreEqual(entry.Key, key));
-            if (index < 0) entries.Add(new(key, handled));
+            var route = routes.GetValueOrDefault(read.Name);
+            var handled = read.Reducer is null
+                ? SemanticDecisionReadAdmission.HandledEvents(plan.Projections.Values.Where(projection =>
+                    projection.Target == SemanticProjectionTargetKind.ReadModel && projection.ReadModel == read.ReadModel && projection.Scope is not null)).ToImmutableHashSet()
+                : SemanticEvaluator.AllReducers(plan).Where(reducer => reducer.ReadModel == read.ReadModel && reducer.Name == read.Reducer)
+                    .SelectMany(reducer => reducer.Transitions).Select(transition => transition.EventContract).ToImmutableHashSet();
+            var index = entries.FindIndex(entry => entry.Route == route && SemanticValueRules.AreEqual(entry.Key, key));
+            if (index < 0) entries.Add(new(key, handled) { Route = route });
             else entries[index] = entries[index] with { EventContracts = entries[index].EventContracts.Union(handled) };
         }
 
@@ -83,6 +87,9 @@ public sealed record SemanticDecisionDependencies
     [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Entry is only meaningful as an element of its dependencies (decision 0089).")]
     public sealed record Entry(SemanticValue Key, ImmutableHashSet<SemanticId> EventContracts)
     {
+        /// <summary>Gets the exact physical route of a stream-scoped read, or null for a key-only read.</summary>
+        public SemanticEventRoute? Route { get; init; }
+
         /// <summary>
         /// Determines whether another entry has an equal key and the same event contracts.
         /// </summary>
@@ -90,7 +97,7 @@ public sealed record SemanticDecisionDependencies
         /// <returns><see langword="true"/> when the entries are equal.</returns>
         public bool Equals(Entry? other) =>
             other is not null && (ReferenceEquals(this, other) ||
-                (SemanticValueRules.AreEqual(Key, other.Key) && EventContracts.SetEquals(other.EventContracts)));
+                (Route == other.Route && SemanticValueRules.AreEqual(Key, other.Key) && EventContracts.SetEquals(other.EventContracts)));
 
         /// <inheritdoc/>
         public override int GetHashCode() => HashCode.Combine(
@@ -101,6 +108,7 @@ public sealed record SemanticDecisionDependencies
                 SemanticBooleanValue boolean => boolean.Value.GetHashCode(),
                 _ => (int)Key.Kind
             },
-            EventContracts.Aggregate(0, (hash, contract) => hash ^ contract.GetHashCode()));
+            EventContracts.Aggregate(0, (hash, contract) => hash ^ contract.GetHashCode()),
+            Route);
     }
 }

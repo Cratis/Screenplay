@@ -52,18 +52,30 @@ internal sealed partial class WorkspaceRefactoring
         void Visit(JsonNode node, DocumentId document, string path)
         {
             locations.Add(node, (document, path));
-            if (node is JsonObject value)
+            switch (node)
             {
-                foreach (var pair in value.Where(pair => pair.Value is not null)) Visit(pair.Value!, document, path + "/" + pair.Key);
-            }
-            else if (node is JsonArray children)
-            {
-                for (var index = 0; index < children.Count; index++)
-                {
-                    if (children[index] is { } child) Visit(child, document, path + "/" + index.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                }
+                case JsonObject value:
+                    VisitObject(value, document, path);
+                    break;
+                case JsonArray children:
+                    VisitArray(children, document, path);
+                    break;
             }
         }
+
+        void VisitObject(JsonObject value, DocumentId document, string path)
+        {
+            foreach (var pair in value.Where(pair => pair.Value is not null)) Visit(pair.Value!, document, path + "/" + pair.Key);
+        }
+
+        void VisitArray(JsonArray children, DocumentId document, string path)
+        {
+            for (var index = 0; index < children.Count; index++)
+            {
+                if (children[index] is { } child) Visit(child, document, path + "/" + index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
         foreach (var (document, root) in roots) Visit(root, document, string.Empty);
         return locations;
     }
@@ -138,7 +150,8 @@ internal sealed partial class WorkspaceRefactoring
         foreach (var (prefix, replacement, declaration) in rehomes)
         {
             if (declaration is not null && !applies(declaration)) continue;
-            if ((declaration is not null && path == prefix) || path.StartsWith(prefix + ".", StringComparison.Ordinal)) return replacement + path[prefix.Length..];
+            if (declaration is not null && path == prefix) return replacement + path[prefix.Length..];
+            if (path.StartsWith(prefix + ".", StringComparison.Ordinal)) return replacement + path[prefix.Length..];
         }
         return path;
     }
@@ -153,25 +166,7 @@ internal sealed partial class WorkspaceRefactoring
             var ownerEntry = WorkspaceReferenceMembers.Parents(binding.Reference.Entry, index).First(entry => entry.Node is BehaviorSyntax or UsesBehaviorSyntax);
             var owner = ownerEntry.Node;
             if (!targets.TryGetValue(owner, out var values)) targets[owner] = values = [];
-            var target = binding.Target;
-            var path = target is null ? binding.Reference.Text : string.Join('.', target.Scope.Segments.Append(target.Name));
-            if (rehomes is not null && target?.Entry is not null)
-            {
-                var declared = target.Entry.Address;
-                var rehomed = Rehomed(path, rehomes, address => address.Equals(declared));
-                if (!ReferenceEquals(rehomed, path))
-                {
-                    path = rehomed;
-                    var reference = binding.Reference;
-                    if (reference.Text.Contains('.'))
-                    {
-                        if (!attachments.TryGetValue(owner, out var attachment)) attachments[owner] = attachment = WorkspaceSyntaxMutation.Json(owner);
-                        var referenceNode = WorkspaceSyntaxMutation.At(attachment, reference.Entry.Handle.Path[ownerEntry.Handle.Path.Length..]);
-                        if (reference.Index is { } position) referenceNode[reference.Member]![position] = path;
-                        else referenceNode[reference.Member] = path;
-                    }
-                }
-            }
+            var path = RehomeBehaviorBinding(binding, ownerEntry, rehomes, attachments);
             values.Add($"{binding.Reference.Domain}:{binding.Outcome}:{path}");
         }
         var named = index.Entries.Select(entry => entry.Node).OfType<BehaviorSyntax>().Where(behavior => behavior.Name is not null)
@@ -193,15 +188,7 @@ internal sealed partial class WorkspaceRefactoring
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var entry in merged.Where(entry => entry.Node is ScreenSyntax or CommandSyntax or QuerySyntax))
         {
-            var ancestors = new List<SyntaxNode>();
-            var parent = entry.Parent;
-            while (parent is not null)
-            {
-                var ancestor = byHandle[parent];
-                ancestors.Add(ancestor.Node);
-                parent = ancestor.Parent;
-            }
-            ancestors.Reverse();
+            var ancestors = MoveAncestors(entry, byHandle);
             string[] members = entry.Node is ScreenSyntax ? ["Behaviors", "UsedBehaviors"] : ["Authorize"];
             var values = ancestors.SelectMany(node => members.Select(member => node.GetType().GetProperty(member)?.GetValue(node)))
                 .SelectMany(BehaviorNodes)
@@ -210,6 +197,50 @@ internal sealed partial class WorkspaceRefactoring
             result[$"{entry.Kind}:{string.Join('.', scope.Append(WorkspaceReferenceBindings.Name(entry.Node)))}"] = string.Join('|', values);
         }
         return result;
+    }
+
+    static string RehomeBehaviorBinding(
+        WorkspaceReferenceBinding binding,
+        WorkspaceSyntaxEntry owner,
+        IReadOnlyList<MoveRehome>? rehomes,
+        Dictionary<SyntaxNode, JsonNode> attachments)
+    {
+        var reference = binding.Reference;
+        var target = binding.Target;
+        if (target is null) return reference.Text;
+
+        var path = string.Join('.', target.Scope.Segments.Append(target.Name));
+        if (rehomes is null || target.Entry is not { } declaration) return path;
+
+        var rehomed = Rehomed(path, rehomes, address => address.Equals(declaration.Address));
+        if (!ReferenceEquals(rehomed, path) && reference.Text.Contains('.'))
+        {
+            RewriteBehaviorAttachment(owner, reference, attachments, rehomed);
+        }
+
+        return rehomed;
+    }
+
+    static void RewriteBehaviorAttachment(WorkspaceSyntaxEntry owner, WorkspaceReferenceMember reference, Dictionary<SyntaxNode, JsonNode> attachments, string replacement)
+    {
+        if (!attachments.TryGetValue(owner.Node, out var attachment)) attachments[owner.Node] = attachment = WorkspaceSyntaxMutation.Json(owner.Node);
+        var referenceNode = WorkspaceSyntaxMutation.At(attachment, reference.Entry.Handle.Path[owner.Handle.Path.Length..]);
+        SetMoveReference(referenceNode, reference, replacement);
+    }
+
+    static List<SyntaxNode> MoveAncestors(WorkspaceSyntaxEntry entry, Dictionary<WorkspaceNodeHandle, WorkspaceSyntaxEntry> byHandle)
+    {
+        var ancestors = new List<SyntaxNode>();
+        var parent = entry.Parent;
+        while (parent is not null)
+        {
+            var ancestor = byHandle[parent];
+            ancestors.Add(ancestor.Node);
+            parent = ancestor.Parent;
+        }
+
+        ancestors.Reverse();
+        return ancestors;
     }
 
     static IEnumerable<SyntaxNode> BehaviorNodes(object? value) => value switch
@@ -238,44 +269,127 @@ internal sealed partial class WorkspaceRefactoring
     static bool SelectsMovedSlice(NavigationTargetSyntax navigation, NavigationScreenTargets? screens, SemanticAddress target) =>
         screens is not null && target.Kind == SemanticKind.Slice && screens.SelectsSlice(navigation, string.Join('.', target.Parts.Skip(1).Select(part => part.Key)));
 
+    static bool CanMoveContainer(SemanticAddress? target, SemanticAddress? destination) => (target?.Kind, destination?.Kind) is
+        (SemanticKind.Slice, SemanticKind.Feature) or (SemanticKind.Feature, SemanticKind.Module or SemanticKind.Feature);
+
+    static void RequireMoveHandle(WorkspaceSyntaxIndex index, WorkspaceNodeHandle? handle, SemanticAddress address)
+    {
+        if (handle is not null && index.Find(handle)?.Address?.Equals(address) != true)
+        {
+            throw new InvalidWorkspaceAuthoring($"Occurrence handle does not resolve to logical address '{MoveAddress(address)}'.");
+        }
+    }
+
+    static void RepairMovedReferences(MovePlan plan)
+    {
+        var prefix = plan.Request.Target.Parts.Skip(1).Select(part => part.Key).ToArray();
+        foreach (var binding in plan.Bindings.Bindings)
+        {
+            var replacement = ReplacementForMovedReference(binding, plan, prefix);
+            if (replacement is null) continue;
+
+            var reference = binding.Reference;
+            SetMoveReference(plan.Nodes[reference.Entry.Handle], reference, replacement);
+            plan.Repairs.Add(new(reference.Entry.Handle, reference.Member, reference.Text, replacement));
+            plan.Touched.Add(reference.Entry.Handle.Document);
+        }
+    }
+
+    static string? ReplacementForMovedReference(WorkspaceReferenceBinding binding, MovePlan plan, string[] prefix)
+    {
+        if (binding.Target?.Entry is not { } target) return null;
+        var scope = WorkspaceReferenceBindings.Scope(target, plan.Index).Segments;
+        var names = scope.Append(binding.Target.Name).ToArray();
+        if (!names.Take(prefix.Length).SequenceEqual(prefix)) return null;
+        if (!binding.Reference.Text.Contains('.') && binding.Reference.Domain != WorkspaceReferenceDomain.Container) return null;
+
+        var replacement = string.Join('.', plan.Request.NewParent.Parts.Skip(1).Select(part => part.Key).Concat(names.Skip(prefix.Length - 1)));
+        return replacement == binding.Reference.Text ? null : replacement;
+    }
+
+    static void SetMoveReference(JsonNode owner, WorkspaceReferenceMember reference, string replacement)
+    {
+        if (reference.Index is { } position) owner[reference.Member]![position] = replacement;
+        else owner[reference.Member] = replacement;
+    }
+
+    static void RemoveRedundantWrappers(MovePlan plan, WorkspaceSyntaxEntry[] fragments)
+    {
+        // Remove redundant empty physical wrappers, never the last occurrence of an old logical parent.
+        foreach (var ancestor in fragments.SelectMany(fragment => Ancestors(fragment, plan.Index)).Where(entry => entry.Node is ModuleSyntax or FeatureSyntax).DistinctBy(entry => entry.Handle))
+        {
+            var node = plan.Nodes[ancestor.Handle];
+            if (node.Parent is not JsonArray || !EmptyWrapper(node)) continue;
+            if (HasOtherWrapper(plan, ancestor)) Detach(node);
+        }
+    }
+
+    static bool HasOtherWrapper(MovePlan plan, WorkspaceSyntaxEntry ancestor) =>
+        plan.Index.Entries.Count(entry => ancestor.Address!.Equals(entry.Address) && plan.Nodes[entry.Handle].Parent is not null) > 1;
+
+    static void RequireLogicalParents(MovePlan plan, WorkspaceSyntaxIndex candidateIndex)
+    {
+        foreach (var container in plan.Index.Entries.Where(entry => entry.Node is ModuleSyntax or FeatureSyntax).Select(entry => entry.Address!).Distinct())
+        {
+            var expected = plan.Migrations.GetValueOrDefault(container) ?? container;
+            if (!candidateIndex.Entries.Any(entry => expected.Equals(entry.Address))) throw new InvalidWorkspaceAuthoring($"The move lost logical parent '{MoveAddress(container)}'.");
+        }
+    }
+
+    static bool ImportAffectsFragments(MovePlan plan, WorkspaceSyntaxEntry[] fragments, string[] oldParent, WorkspaceDocument[] matched)
+    {
+        var affected = matched.Where(document => plan.Index.Placement(document).Scope.SequenceEqual(oldParent) &&
+            fragments.Any(fragment => fragment.Handle.Document == document.Id)).ToArray();
+        return affected.Length > 0;
+    }
+
+    static void RequireExclusiveLiteralImport(MovePlan plan, WorkspaceDocument importer, FileImportSyntax import, WorkspaceDocument[] matched)
+    {
+        if (PlayGlob.HasWildcard(import.Pattern)) throw new InvalidWorkspaceAuthoring($"Import '{import.Pattern}' at '{importer.Path}' is a glob placing moved fragments; literal-path imports are required. Matched addresses: {string.Join(", ", matched.Select(document => document.Path.Value))}.");
+        if (matched.Length != 1 || ImportPlacesOtherDeclarations(plan, matched[0].Id))
+        {
+            throw new InvalidWorkspaceAuthoring($"Import '{import.Pattern}' also places declarations outside '{MoveAddress(plan.Request.Target)}'.");
+        }
+    }
+
+    static bool ImportPlacesContainer(WorkspaceSyntaxEntry entry, MovePlan plan, string[] oldParent) =>
+        !Ancestors(entry, plan.Index).Any(ancestor => plan.Request.Target.Equals(ancestor.Address)) &&
+        WorkspaceReferenceBindings.Scope(entry, plan.Index).Segments.SequenceEqual(oldParent);
+
+    static bool ImportPlacesOtherDeclarations(MovePlan plan, DocumentId document) => plan.Index.Entries.Any(candidate =>
+        candidate.Handle.Document == document && IsAuthoredDeclaration(candidate) && !Within(candidate.Address!, plan.Request.Target));
+
+    static bool IsAuthoredDeclaration(WorkspaceSyntaxEntry entry) => entry.Address is not null &&
+        entry.Node is not (ApplicationSyntax or ModuleSyntax { IsPlacement: true } or FeatureSyntax { IsPlacement: true });
+
+    static bool PreservesReference(
+        WorkspaceReferenceBinding original,
+        WorkspaceReferenceBinding? candidate,
+        MovePlan plan,
+        Func<WorkspaceSyntaxEntry, WorkspaceSyntaxEntry?> counterpart)
+    {
+        if (candidate is null || candidate.Outcome != original.Outcome) return false;
+        if (original.Target is null && original.Reference.Text != candidate.Reference.Text) return false;
+
+        var originalTarget = original.Target?.Entry;
+        if (originalTarget?.Address is { } address)
+        {
+            var expected = plan.Migrations.GetValueOrDefault(address) ?? address;
+            return expected.Equals(candidate.Target?.Entry?.Address);
+        }
+
+        return originalTarget is not null
+            ? counterpart(originalTarget)?.Handle == candidate.Target?.Entry?.Handle
+            : original.Target?.Key == candidate.Target?.Key;
+    }
+
     WorkspaceAuthoringResult MoveCore(WorkspaceMoveRequest request)
     {
         var index = WorkspaceSyntaxIndex.Create(workspace);
         if (index.Entries.Count(entry => entry.Parent is null) != workspace.Documents.Length) throw new InvalidWorkspaceAuthoring("Every document must parse and have resolved placement before moving.");
         if (request.Target is not null && _movableDeclarations.Contains(request.Target.Kind)) return MoveDeclaration(request, index);
-        if (request.Target is null || request.NewParent is null || request.Target.Kind is not (SemanticKind.Slice or SemanticKind.Feature) ||
-            (request.Target.Kind == SemanticKind.Slice ? request.NewParent.Kind != SemanticKind.Feature : request.NewParent.Kind is not (SemanticKind.Module or SemanticKind.Feature)))
-        {
-            throw new InvalidWorkspaceAuthoring("A slice destination must be a feature; a feature destination must be a module or feature; a command, event, read model, projection, query, reaction or capture destination must be a slice.");
-        }
-        var fragments = index.Entries.Where(entry => request.Target.Equals(entry.Address)).ToArray();
-        var destinations = index.Entries.Where(entry => request.NewParent.Equals(entry.Address)).ToArray();
-        if (fragments.Length == 0 || destinations.Length == 0) throw new InvalidWorkspaceAuthoring("Both logical addresses must exist in the current workspace.");
-        foreach (var (handle, address) in new[] { (request.TargetHandle, request.Target), (request.NewParentHandle, request.NewParent) })
-        {
-            if (handle is not null && index.Find(handle)?.Address?.Equals(address) != true) throw new InvalidWorkspaceAuthoring($"Occurrence handle does not resolve to logical address '{MoveAddress(address)}'.");
-        }
-        if (Within(request.NewParent, request.Target)) throw new InvalidWorkspaceAuthoring("A subtree cannot move into itself or a descendant.");
-        var currentAddress = MovedAddress(request.Target, request);
-        if (currentAddress.Equals(request.Target)) throw new InvalidWorkspaceAuthoring("The requested parent is already the target's parent (no-op).");
-        var collision = index.Entries.FirstOrDefault(entry => currentAddress.Equals(entry.Address));
-        if (collision is not null) throw new InvalidWorkspaceAuthoring($"Destination collision with '{MoveAddress(collision.Address)}' at '{Position(workspace.Documents, collision)}'.");
-
-        var movedNames = request.Target.Parts.Skip(1).Select(part => part.Key).ToArray();
-        var navigationScreens = NavigationScreens(index);
-        var navigationTarget = index.Entries.FirstOrDefault(entry => entry.Node is NavigationTargetSyntax navigation &&
-            (NavigationNames(navigation).Take(movedNames.Length).SequenceEqual(movedNames) || SelectsMovedSlice(navigation, navigationScreens, request.Target)));
-        if (navigationTarget is not null)
-        {
-            throw new InvalidWorkspaceAuthoring($"'{MoveAddress(request.Target)}' is the target of a navigation item at '{Position(workspace.Documents, navigationTarget)}'. Move it and the navigation 'target' with explicit coordinated typed edits; moving does not rewrite navigation targets.");
-        }
-
-        var movedName = request.Target.Parts[^1].Key;
-        var buttonSlice = index.Entries.FirstOrDefault(entry => entry.Node is ToolbarButtonSyntax { Slice: { } slice } && slice.Split('.').Contains(movedName));
-        if (buttonSlice is not null)
-        {
-            throw new InvalidWorkspaceAuthoring($"'{MoveAddress(request.Target)}' is named by the slice of a toolbar button at '{Position(workspace.Documents, buttonSlice)}'. Move it and the button's 'slice' with explicit coordinated typed edits; moving does not rewrite toolbar button slices.");
-        }
+        var (fragments, destinations, currentAddress) = ResolveContainerMove(request, index);
+        RequireNoUnrewrittenMoveReferences(request.Target!, index);
 
         var bindings = new WorkspaceReferenceBindings(index, includeInteractions: true);
         bindings.RequireNoCollisions();
@@ -286,49 +400,82 @@ internal sealed partial class WorkspaceRefactoring
         var migrations = index.Entries.Where(entry => entry.Address is not null).Select(entry => entry.Address!)
             .Concat(workspace.IdentityCatalog.Semantics.Select(assignment => assignment.Address))
             .Concat(workspace.IdentityCatalog.EventContracts.Select(assignment => assignment.Address))
-            .Where(address => Within(address, request.Target)).Distinct()
+            .Where(address => Within(address, request.Target!)).Distinct()
             .ToDictionary(address => address, address => MovedAddress(address, request));
-        foreach (var binding in bindings.Bindings.Where(binding => binding.Target?.Entry is not null))
+        var plan = new MovePlan(
+            request,
+            index,
+            bindings,
+            roots,
+            nodes,
+            touched,
+            repairs,
+            migrations,
+            [.. fragments.Select(fragment => fragment.Handle)],
+            [Rehome(request.Target!, currentAddress)],
+            DeclarationMove: false);
+        RepairMovedReferences(plan);
+        RelocateFragments(plan, fragments, destinations);
+        RemoveRedundantWrappers(plan, fragments);
+        return CompleteMove(plan);
+    }
+
+    (WorkspaceSyntaxEntry[] Fragments, WorkspaceSyntaxEntry[] Destinations, SemanticAddress CurrentAddress) ResolveContainerMove(
+        WorkspaceMoveRequest request,
+        WorkspaceSyntaxIndex index)
+    {
+        if (!CanMoveContainer(request.Target, request.NewParent))
         {
-            var target = binding.Target!.Entry!;
-            var scope = WorkspaceReferenceBindings.Scope(target, index).Segments;
-            var names = scope.Append(binding.Target.Name).ToArray();
-            var prefix = request.Target.Parts.Skip(1).Select(part => part.Key).ToArray();
-            if (!names.Take(prefix.Length).SequenceEqual(prefix)) continue;
-            if (!binding.Reference.Text.Contains('.') && binding.Reference.Domain != WorkspaceReferenceDomain.Container) continue;
-            var replacement = string.Join('.', request.NewParent.Parts.Skip(1).Select(part => part.Key).Concat(names.Skip(prefix.Length - 1)));
-            if (replacement == binding.Reference.Text) continue;
-            var reference = binding.Reference;
-            var owner = nodes[reference.Entry.Handle];
-            if (reference.Index is { } position) owner[reference.Member]![position] = replacement;
-            else owner[reference.Member] = replacement;
-            repairs.Add(new(reference.Entry.Handle, reference.Member, reference.Text, replacement));
-            touched.Add(reference.Entry.Handle.Document);
+            throw new InvalidWorkspaceAuthoring("A slice destination must be a feature; a feature destination must be a module or feature; a command, event, read model, projection, query, reaction or capture destination must be a slice.");
+        }
+        var fragments = index.Entries.Where(entry => request.Target.Equals(entry.Address)).ToArray();
+        var destinations = index.Entries.Where(entry => request.NewParent.Equals(entry.Address)).ToArray();
+        if (fragments.Length == 0 || destinations.Length == 0) throw new InvalidWorkspaceAuthoring("Both logical addresses must exist in the current workspace.");
+        RequireMoveHandle(index, request.TargetHandle, request.Target);
+        RequireMoveHandle(index, request.NewParentHandle, request.NewParent);
+        if (Within(request.NewParent, request.Target)) throw new InvalidWorkspaceAuthoring("A subtree cannot move into itself or a descendant.");
+        var currentAddress = MovedAddress(request.Target, request);
+        if (currentAddress.Equals(request.Target)) throw new InvalidWorkspaceAuthoring("The requested parent is already the target's parent (no-op).");
+        var collision = index.Entries.FirstOrDefault(entry => currentAddress.Equals(entry.Address));
+        if (collision is not null) throw new InvalidWorkspaceAuthoring($"Destination collision with '{MoveAddress(collision.Address)}' at '{Position(workspace.Documents, collision)}'.");
+        return (fragments, destinations, currentAddress);
+    }
+
+    void RequireNoUnrewrittenMoveReferences(SemanticAddress target, WorkspaceSyntaxIndex index)
+    {
+        var movedNames = target.Parts.Skip(1).Select(part => part.Key).ToArray();
+        var navigationScreens = NavigationScreens(index);
+        var navigationTarget = index.Entries.FirstOrDefault(entry => entry.Node is NavigationTargetSyntax navigation &&
+            (NavigationNames(navigation).Take(movedNames.Length).SequenceEqual(movedNames) || SelectsMovedSlice(navigation, navigationScreens, target)));
+        if (navigationTarget is not null)
+        {
+            throw new InvalidWorkspaceAuthoring($"'{MoveAddress(target)}' is the target of a navigation item at '{Position(workspace.Documents, navigationTarget)}'. Move it and the navigation 'target' with explicit coordinated typed edits; moving does not rewrite navigation targets.");
         }
 
-        var placements = ReparentImports(index, request, fragments, destinations, roots, nodes, touched);
+        var movedName = target.Parts[^1].Key;
+        var buttonSlice = index.Entries.FirstOrDefault(entry => entry.Node is ToolbarButtonSyntax { Slice: { } slice } && slice.Split('.').Contains(movedName));
+        if (buttonSlice is not null)
+        {
+            throw new InvalidWorkspaceAuthoring($"'{MoveAddress(target)}' is named by the slice of a toolbar button at '{Position(workspace.Documents, buttonSlice)}'. Move it and the button's 'slice' with explicit coordinated typed edits; moving does not rewrite toolbar button slices.");
+        }
+    }
+
+    void RelocateFragments(MovePlan plan, WorkspaceSyntaxEntry[] fragments, WorkspaceSyntaxEntry[] destinations)
+    {
+        var placements = ReparentImports(plan, fragments, destinations);
         foreach (var fragment in fragments)
         {
-            var node = nodes[fragment.Handle];
+            var node = plan.Nodes[fragment.Handle];
             var document = workspace.Documents.Single(document => document.Id == fragment.Handle.Document);
-            var placement = placements.GetValueOrDefault(document.Id) ?? index.Placement(document).Scope;
-            if (!request.NewParent.Parts.Skip(1).Select(part => part.Key).Take(placement.Count).SequenceEqual(placement))
-                throw new InvalidWorkspaceAuthoring($"Document '{document.Path}' remains placed at '{string.Join('.', placement)}', outside destination '{MoveAddress(request.NewParent)}'.");
+            var placement = placements.GetValueOrDefault(document.Id) ?? plan.Index.Placement(document).Scope;
+            if (!plan.Request.NewParent.Parts.Skip(1).Select(part => part.Key).Take(placement.Count).SequenceEqual(placement))
+                throw new InvalidWorkspaceAuthoring($"Document '{document.Path}' remains placed at '{string.Join('.', placement)}', outside destination '{MoveAddress(plan.Request.NewParent)}'.");
             Detach(node);
             var parentFragment = destinations.FirstOrDefault(destination => destination.Handle.Document == fragment.Handle.Document);
-            var destination = parentFragment is null ? Destination(roots[fragment.Handle.Document], request.NewParent, placement) : nodes[parentFragment.Handle];
-            ((JsonArray)destination[request.Target.Kind == SemanticKind.Slice ? "slices" : "features"]!).Add(node);
-            touched.Add(fragment.Handle.Document);
+            var destination = parentFragment is null ? Destination(plan.Roots[fragment.Handle.Document], plan.Request.NewParent, placement) : plan.Nodes[parentFragment.Handle];
+            ((JsonArray)destination[plan.Request.Target.Kind == SemanticKind.Slice ? "slices" : "features"]!).Add(node);
+            plan.Touched.Add(fragment.Handle.Document);
         }
-
-        // Remove redundant empty physical wrappers, never the last occurrence of an old logical parent.
-        foreach (var ancestor in fragments.SelectMany(fragment => Ancestors(fragment, index)).Where(entry => entry.Node is ModuleSyntax or FeatureSyntax).DistinctBy(entry => entry.Handle))
-        {
-            var node = nodes[ancestor.Handle];
-            if (node.Parent is JsonArray && EmptyWrapper(node) && index.Entries.Count(entry => ancestor.Address!.Equals(entry.Address) && nodes[entry.Handle].Parent is not null) > 1) Detach(node);
-        }
-
-        return CompleteMove(new(request, index, bindings, roots, nodes, touched, repairs, migrations, [.. fragments.Select(fragment => fragment.Handle)], [Rehome(request.Target, currentAddress)], DeclarationMove: false));
     }
 
     WorkspaceAuthoringResult CompleteMove(MovePlan plan)
@@ -356,24 +503,12 @@ internal sealed partial class WorkspaceRefactoring
         var candidateIndex = WorkspaceSyntaxIndex.Create(result.Workspace!);
         var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeInteractions: true);
         candidateBindings.RequireNoCollisions();
-        RequireMoveReferences(candidateIndex, plan.Bindings, candidateBindings, locations, plan.Nodes, plan.Migrations, plan.DeclarationMove);
-        foreach (var container in plan.Index.Entries.Where(entry => entry.Node is ModuleSyntax or FeatureSyntax).Select(entry => entry.Address!).Distinct())
-        {
-            var expected = plan.Migrations.GetValueOrDefault(container) ?? container;
-            if (!candidateIndex.Entries.Any(entry => expected.Equals(entry.Address))) throw new InvalidWorkspaceAuthoring($"The move lost logical parent '{MoveAddress(container)}'.");
-        }
+        RequireMoveReferences(candidateIndex, candidateBindings, locations, plan);
+        RequireLogicalParents(plan, candidateIndex);
         RequireInheritedBehavior(plan.Index, candidateIndex, plan.Rehomes);
         RequireExecutableMoveContinuity(workspace, result.Workspace!, plan.DeclarationMove);
-        if (plan.DeclarationMove)
-        {
-            var refusal = WorkspaceDeclarationMove.Obligations(WorkspaceAuthoringAnalysis.For(workspace).Source, WorkspaceAuthoringAnalysis.For(result.Workspace!).Source, plan.Migrations);
-            if (refusal is not null) throw new InvalidWorkspaceAuthoring(refusal);
-        }
-        if (workspace.IdentityCatalog.Semantics.Any(old => !result.Workspace!.IdentityCatalog.Semantics.Any(current => current.Id == old.Id)) ||
-            workspace.IdentityCatalog.EventContracts.Any(old => !result.Workspace!.IdentityCatalog.EventContracts.Any(current => current.Id == old.Id)))
-        {
-            throw new InvalidWorkspaceAuthoring("A move cannot retire any assigned semantic or event-contract identity.");
-        }
+        if (plan.DeclarationMove) RequireDeclarationObligations(plan, result.Workspace!);
+        RequireNoRetiredMoveIdentities(result.Workspace!);
         return result with
         {
             MoveReport = new(
@@ -388,88 +523,96 @@ internal sealed partial class WorkspaceRefactoring
         };
     }
 
-    Dictionary<DocumentId, IReadOnlyList<string>> ReparentImports(
-        WorkspaceSyntaxIndex index,
-        WorkspaceMoveRequest request,
-        WorkspaceSyntaxEntry[] fragments,
-        WorkspaceSyntaxEntry[] destinations,
-        Dictionary<DocumentId, JsonNode> roots,
-        Dictionary<WorkspaceNodeHandle, JsonNode> nodes,
-        HashSet<DocumentId> touched)
+    void RequireDeclarationObligations(MovePlan plan, ScreenplayWorkspace candidate)
+    {
+        var refusal = WorkspaceDeclarationMove.Obligations(WorkspaceAuthoringAnalysis.For(workspace).Source, WorkspaceAuthoringAnalysis.For(candidate).Source, plan.Migrations);
+        if (refusal is not null) throw new InvalidWorkspaceAuthoring(refusal);
+    }
+
+    void RequireNoRetiredMoveIdentities(ScreenplayWorkspace candidate)
+    {
+        if (workspace.IdentityCatalog.Semantics.Any(old => !candidate.IdentityCatalog.Semantics.Any(current => current.Id == old.Id)) ||
+            workspace.IdentityCatalog.EventContracts.Any(old => !candidate.IdentityCatalog.EventContracts.Any(current => current.Id == old.Id)))
+        {
+            throw new InvalidWorkspaceAuthoring("A move cannot retire any assigned semantic or event-contract identity.");
+        }
+    }
+
+    Dictionary<DocumentId, IReadOnlyList<string>> ReparentImports(MovePlan plan, WorkspaceSyntaxEntry[] fragments, WorkspaceSyntaxEntry[] destinations)
     {
         var placements = new Dictionary<DocumentId, IReadOnlyList<string>>();
-        foreach (var entry in index.Entries.Where(entry => entry.Node is FileImportSyntax))
+        var oldParent = plan.Request.Target.Parts.Skip(1).SkipLast(1).Select(part => part.Key).ToArray();
+        foreach (var entry in plan.Index.Entries.Where(entry => entry.Node is FileImportSyntax))
         {
-            if (Ancestors(entry, index).Any(ancestor => request.Target.Equals(ancestor.Address))) continue;
-            var scope = WorkspaceReferenceBindings.Scope(entry, index).Segments.ToArray();
-            var oldParent = request.Target.Parts.Skip(1).SkipLast(1).Select(part => part.Key).ToArray();
-            if (!scope.SequenceEqual(oldParent)) continue;
+            if (!ImportPlacesContainer(entry, plan, oldParent)) continue;
             var importer = workspace.Documents.Single(document => document.Id == entry.Handle.Document);
             var import = (FileImportSyntax)entry.Node;
             var pattern = PlayGlob.Resolve(importer.Path.Value, import.Pattern);
             var matched = workspace.Documents.Where(document => document.Id != importer.Id && PlayGlob.IsMatch(pattern, document.Path.Value)).ToArray();
-            var affected = matched.Where(document => index.Placement(document).Scope.SequenceEqual(oldParent) &&
-                fragments.Any(fragment => fragment.Handle.Document == document.Id)).ToArray();
-            if (affected.Length == 0) continue;
-            if (PlayGlob.HasWildcard(import.Pattern)) throw new InvalidWorkspaceAuthoring($"Import '{import.Pattern}' at '{importer.Path}' is a glob placing moved fragments; literal-path imports are required. Matched addresses: {string.Join(", ", matched.Select(document => document.Path.Value))}.");
-            if (matched.Length != 1 || index.Entries.Any(candidate => candidate.Handle.Document == matched[0].Id && candidate.Address is not null &&
-                candidate.Node is not (ApplicationSyntax or ModuleSyntax { IsPlacement: true } or FeatureSyntax { IsPlacement: true }) && !Within(candidate.Address, request.Target)))
-            {
-                throw new InvalidWorkspaceAuthoring($"Import '{import.Pattern}' also places declarations outside '{MoveAddress(request.Target)}'.");
-            }
-            var authored = destinations.Where(destination => destination.Node is not (ModuleSyntax { IsPlacement: true } or FeatureSyntax { IsPlacement: true })).ToArray();
-            var ownNamed = authored.Where(destination => Path.GetFileNameWithoutExtension(workspace.Documents.Single(document => document.Id == destination.Handle.Document).Path.Value) == request.NewParent.Name).ToArray();
-            var receiver = authored.Length == 1 ? authored : ownNamed;
-            var destination = (receiver.Length == 1 ? receiver[0] : null)
-                ?? throw new InvalidWorkspaceAuthoring($"Split destination '{MoveAddress(request.NewParent)}' has no single own-named file for import '{import.Pattern}'.");
-            var destinationDocument = workspace.Documents.Single(document => document.Id == destination.Handle.Document);
-            var node = nodes[entry.Handle];
-            Detach(node);
-            node["pattern"] = Path.GetRelativePath(Path.GetDirectoryName(destinationDocument.Path.Value) is { Length: > 0 } directory ? directory : ".", matched[0].Path.Value).Replace('\\', '/');
-            ((JsonArray)nodes[destination.Handle]["fileImports"]!).Add(node);
-            touched.Add(entry.Handle.Document);
-            touched.Add(destination.Handle.Document);
-            placements[matched[0].Id] = [.. request.NewParent.Parts.Skip(1).Select(part => part.Key)];
+            if (!ImportAffectsFragments(plan, fragments, oldParent, matched)) continue;
+
+            RequireExclusiveLiteralImport(plan, importer, import, matched);
+            var destination = ImportReceiver(plan.Request.NewParent, destinations, import);
+            RelocateImport(plan, entry, destination, matched[0]);
+            placements[matched[0].Id] = [.. plan.Request.NewParent.Parts.Skip(1).Select(part => part.Key)];
         }
+
         return placements;
+    }
+
+    WorkspaceSyntaxEntry ImportReceiver(SemanticAddress parent, WorkspaceSyntaxEntry[] destinations, FileImportSyntax import)
+    {
+        var authored = destinations.Where(destination => destination.Node is not (ModuleSyntax { IsPlacement: true } or FeatureSyntax { IsPlacement: true })).ToArray();
+        var ownNamed = authored.Where(destination => Path.GetFileNameWithoutExtension(workspace.Documents.Single(document => document.Id == destination.Handle.Document).Path.Value) == parent.Name).ToArray();
+        var receiver = authored.Length == 1 ? authored : ownNamed;
+        return (receiver.Length == 1 ? receiver[0] : null)
+            ?? throw new InvalidWorkspaceAuthoring($"Split destination '{MoveAddress(parent)}' has no single own-named file for import '{import.Pattern}'.");
+    }
+
+    void RelocateImport(MovePlan plan, WorkspaceSyntaxEntry entry, WorkspaceSyntaxEntry destination, WorkspaceDocument matched)
+    {
+        var destinationDocument = workspace.Documents.Single(document => document.Id == destination.Handle.Document);
+        var node = plan.Nodes[entry.Handle];
+        Detach(node);
+        node["pattern"] = Path.GetRelativePath(Path.GetDirectoryName(destinationDocument.Path.Value) is { Length: > 0 } directory ? directory : ".", matched.Path.Value).Replace('\\', '/');
+        ((JsonArray)plan.Nodes[destination.Handle]["fileImports"]!).Add(node);
+        plan.Touched.Add(entry.Handle.Document);
+        plan.Touched.Add(destination.Handle.Document);
     }
 
     void RequireMoveReferences(
         WorkspaceSyntaxIndex after,
-        WorkspaceReferenceBindings previous,
         WorkspaceReferenceBindings current,
         Dictionary<JsonNode, (DocumentId Document, string Path)> locations,
-        Dictionary<WorkspaceNodeHandle, JsonNode> nodes,
-        Dictionary<SemanticAddress, SemanticAddress> migrations,
-        bool declarationMove = false)
+        MovePlan plan)
     {
         var entries = after.Entries.ToDictionary(entry => (entry.Handle.Document, entry.Handle.Path));
         WorkspaceSyntaxEntry? Counterpart(WorkspaceSyntaxEntry original)
         {
-            return locations.TryGetValue(nodes[original.Handle], out var location) ? entries.GetValueOrDefault(location) : null;
+            return locations.TryGetValue(plan.Nodes[original.Handle], out var location) ? entries.GetValueOrDefault(location) : null;
         }
         var currentByOccurrence = current.Bindings.ToDictionary(binding => (binding.Reference.Entry.Handle, binding.Reference.Member, binding.Reference.Index));
         var remaining = current.Bindings.Select(binding => binding.Reference.Key).ToHashSet(StringComparer.Ordinal);
-        foreach (var binding in previous.Bindings)
+        foreach (var binding in plan.Bindings.Bindings)
         {
             var occurrence = Counterpart(binding.Reference.Entry);
             var candidate = occurrence is null ? null : currentByOccurrence.GetValueOrDefault((occurrence.Handle, binding.Reference.Member, binding.Reference.Index));
             if (candidate is not null) remaining.Remove(candidate.Reference.Key);
-            var originalTarget = binding.Target?.Entry;
-            var expected = originalTarget?.Address is { } address ? migrations.GetValueOrDefault(address) ?? address : null;
-            var sameTarget = binding.Target?.Key == candidate?.Target?.Key;
-            if (expected is not null) sameTarget = expected.Equals(candidate?.Target?.Entry?.Address);
-            else if (originalTarget is not null) sameTarget = Counterpart(originalTarget)?.Handle == candidate?.Target?.Entry?.Handle;
-            if (candidate is null || candidate.Outcome != binding.Outcome || !sameTarget || (binding.Target is null && binding.Reference.Text != candidate.Reference.Text))
+            if (!PreservesReference(binding, candidate, plan, Counterpart))
             {
-                if (declarationMove && originalTarget?.Address is { } moved && migrations.ContainsKey(moved) && !binding.Reference.Text.Contains('.'))
-                {
-                    throw new InvalidWorkspaceAuthoring($"The move would change what '{binding.Reference.Text}' at '{Position(workspace.Documents, binding.Reference.Entry)}' refers to; qualify the reference to '{binding.Reference.Text}' as '{string.Join('.', moved.Parts.Skip(1).Select(part => part.Key))}' first.");
-                }
-
+                RequireQualifiedMoveReference(plan, binding);
                 throw new InvalidWorkspaceAuthoring($"Reference capture, ambiguity or loss at '{binding.Reference.Key}': '{binding.Reference.Text}' ({binding.Outcome}, {MoveAddress(binding.Target?.Entry?.Address)}) -> '{candidate?.Reference.Text}' ({candidate?.Outcome}, {MoveAddress(candidate?.Target?.Entry?.Address)}). Candidates: {string.Join(", ", after.Entries.Where(entry => WorkspaceReferenceBindings.Name(entry.Node) == binding.Reference.Text.Split('.')[^1]).Select(entry => entry.Address is null ? entry.Handle.Path : MoveAddress(entry.Address)))}.");
             }
         }
         if (remaining.Count > 0) throw new InvalidWorkspaceAuthoring("Move introduced unexpected reference occurrences: " + string.Join(", ", remaining));
+    }
+
+    void RequireQualifiedMoveReference(MovePlan plan, WorkspaceReferenceBinding binding)
+    {
+        if (!plan.DeclarationMove || binding.Reference.Text.Contains('.')) return;
+        if (binding.Target?.Entry?.Address is { } moved && plan.Migrations.ContainsKey(moved))
+        {
+            throw new InvalidWorkspaceAuthoring($"The move would change what '{binding.Reference.Text}' at '{Position(workspace.Documents, binding.Reference.Entry)}' refers to; qualify the reference to '{binding.Reference.Text}' as '{string.Join('.', moved.Parts.Skip(1).Select(part => part.Key))}' first.");
+        }
     }
 }

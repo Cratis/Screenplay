@@ -106,6 +106,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "extension-components",
         "navigation-screen-targets",
         "rehearsals",
+        "protected-stream-reads",
     ];
 
     [Fact]
@@ -171,7 +172,12 @@ public partial class when_freezing_legacy_source_syntax_bytes
             if (name == "invoicing" || name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleDependencies(legacy, name == "invoicing");
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleAvailability(WithoutSampleGraphs(legacy));
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleSystemConfiguration(legacy);
-            if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleReadMessages(RestoreLegacyPaymentRequirement(legacy));
+            if (name == "invoicing-sample" || name == "invoicing-editor-sample")
+            {
+                legacy = WithoutSampleReadMessages(RestoreLegacyPaymentRequirement(legacy));
+                legacy = WithoutSampleProtectedPaymentRead(legacy);
+            }
+
             if (name is "invoicing-sample" or "invoicing-editor-sample") legacy = WithoutSampleFixedRowFilters(legacy with { Context = null });
             if (name is "invoicing-sample" or "invoicing-editor-sample") legacy = WithoutSampleIntervals(legacy);
             if (name == "invoicing-sample" || name == "invoicing-editor-sample") legacy = WithoutSampleMembershipFilters(WithoutSampleScreenDataAdditions(legacy));
@@ -449,6 +455,36 @@ public partial class when_freezing_legacy_source_syntax_bytes
             Commands = slice.Commands.Select(command => command with { Reads = command.Reads?.Select(read => read with { Message = null }) })
         }),
         Features = feature.Features.Select(WithoutReadMessages)
+    };
+
+    // Reverse payment (#805) is covered by the current sample vectors; the frozen bytes predate it.
+    static ApplicationSyntax WithoutSampleProtectedPaymentRead(ApplicationSyntax application) => application with
+    {
+        Modules = application.Modules.Select(module => module.Name == "Invoicing" ? module with
+        {
+            Features = module.Features.Select(feature => feature.Name == "Payments" ? feature with
+            {
+                Slices = feature.Slices.Select(slice => slice.Name == "RecordPayment" ? WithoutProtectedPaymentRead(slice) : slice)
+            } : feature)
+        } : module)
+    };
+
+    static SliceSyntax WithoutProtectedPaymentRead(SliceSyntax slice) => slice with
+    {
+        Commands = slice.Commands.Where(command => command.Name != "ReversePayment"),
+        ReadModels = slice.ReadModels?.Where(model => model.Name != "RecordedPayment"),
+        Projections = slice.Projections.Where(projection => projection.Name != "RecordedPayments"),
+        Specifications = slice.Specifications.Where(specification => specification.Name != "ReversingARecordedPayment"),
+        Screens = slice.Screens.Select(screen => screen.Name == "RecordPaymentScreen" ? screen with
+        {
+            Directives = screen.Directives.Select(directive => directive is ScreenTemplateReferenceSyntax template && template.Name == "CommandDialog" ? template with
+            {
+                Slots = template.Slots.Select(slot => slot.Name == "actions" ? slot with
+                {
+                    Directives = slot.Directives.Where(action => action is not ScreenActionSyntax commandAction || commandAction.Command != "ReversePayment")
+                } : slot)
+            } : directive)
+        } : screen)
     };
 
     // These slices were added in v73; the ledger retains the sample before interval rules.

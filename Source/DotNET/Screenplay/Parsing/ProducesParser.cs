@@ -113,17 +113,27 @@ internal static partial class ProducesParser
             context.SkipBlock(line.Indent);
             return previous;
         }
+        return ParseQualifiedRoute(context, line);
+    }
+
+    internal static CommandStreamSyntax? ParseQualifiedRoute(ParserContext context, SourceLine line)
+    {
+        if (QualifiedRouteProperty(line) is { } candidate) return EventSourceParser.ParseRoute(context, line, candidate, false);
+
+        context.Error(DiagnosticCodes.InvalidCommandStream, "Expected 'stream <Source>.<Stream>'.", line.Location);
+        context.SkipBlock(line.Indent);
+        return null;
+    }
+
+    internal static PropertySyntax? QualifiedRouteProperty(SourceLine line)
+    {
         var match = ProductionRouteRegex().Match(line.Content);
         if (!match.Success)
         {
-            context.Error(DiagnosticCodes.InvalidCommandStream, "Expected 'stream <Source>.<Stream>'.", line.Location);
-            context.SkipBlock(line.Indent);
             return null;
         }
         var location = line.LocationAt(match.Groups[1].Index);
-        var candidate = new PropertySyntax("stream", new(match.Groups[1].Value, false, false, location), line.Location);
-
-        return EventSourceParser.ParseRoute(context, line, candidate, false);
+        return new PropertySyntax("stream", new(match.Groups[1].Value, false, false, location), line.Location);
     }
 
     /// <summary>

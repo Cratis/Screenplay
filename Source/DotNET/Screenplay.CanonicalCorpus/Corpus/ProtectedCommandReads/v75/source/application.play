@@ -1,0 +1,71 @@
+command reads protected
+
+eventsource Ledger
+  id "stored-ledger"
+  identifier String
+  stream Balances
+    id "stored-balances"
+    streamId String
+  stream Archive
+    streamId String
+
+module Accounting
+  feature Ledger
+    slice StateChange RecordBalance
+      command Record
+        account String identifier
+        period String
+        value String
+        stream Ledger.Balances
+          streamId = period
+        produces Recorded
+          for account
+          value = value
+      command Remove
+        account String identifier
+        period String
+        stream Ledger.Balances
+          streamId = period
+        produces Removed
+          for account
+      event Recorded
+        value String
+      event Removed
+      event Restated
+        value String
+    slice StateView Balances
+      readmodel Balance
+        stream Ledger.Balances
+        account String key
+        value String
+      projection CaptureBalance => Balance
+        from Recorded
+          account = $eventSourceId
+          value = value
+        remove with Removed
+      readmodel Restatement
+        account String key
+        value String
+      reducer FoldRestatement => Restatement
+        on Restated
+          ```csharp
+          return context.State;
+          ```
+    slice StateChange ApproveBalance
+      command Approve
+        account String identifier
+        period String
+        reads Balance
+          stream Ledger.Balances
+            streamId = period
+        produces Approved
+          for account
+          value = Balance.value
+      command ApproveRestatement
+        account String identifier
+        reads Restatement
+        produces Approved
+          for account
+          value = Restatement.value
+      event Approved
+        value String

@@ -76,5 +76,26 @@ public enum SemanticDecisionReadRefusal
     /// <summary>
     /// The lookup key is a collection.
     /// </summary>
-    CollectionKey
+    CollectionKey,
+
+    /// <summary>A per-stream model must be read with a stream route.</summary>
+    StreamScopeRequired,
+
+    /// <summary>A read cannot cover every stream type of a source.</summary>
+    AllStreams,
+
+    /// <summary>A stream id mapping is required.</summary>
+    StreamIdRequired,
+
+    /// <summary>The stream does not match the model or a producer of its events.</summary>
+    StreamScopeMismatch,
+
+    /// <summary>A reducer has non-infrastructure dependencies; not expressible in Screenplay.</summary>
+    ReducerDependencies,
+
+    /// <summary>A reducer filters its events.</summary>
+    ReducerFilters,
+
+    /// <summary>A reducer or its read declares a stream scope.</summary>
+    StreamReducer
 }
