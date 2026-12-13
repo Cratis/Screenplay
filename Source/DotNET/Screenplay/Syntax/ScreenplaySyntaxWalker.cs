@@ -60,153 +60,15 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         VisitNode(syntax);
 
-        if (syntax.Domain is not null)
-        {
-            VisitDomain(syntax.Domain);
-        }
-
-        foreach (var import in syntax.Imports)
-        {
-            VisitImport(import);
-        }
-
-        foreach (var import in syntax.FileImports)
-        {
-            VisitFileImport(import);
-        }
-
-        if (syntax.TimeZone is not null) VisitTimeZone(syntax.TimeZone);
-        if (syntax.DefaultLocale is not null) VisitDefaultLocale(syntax.DefaultLocale);
-        if (syntax.Context is not null) VisitApplicationContext(syntax.Context);
-        foreach (var system in syntax.Systems) VisitSystem(system);
-        foreach (var machine in syntax.StateMachines) VisitStateMachine(machine);
-        foreach (var workflow in syntax.Workflows) VisitWorkflow(workflow);
-        foreach (var source in syntax.EventSources) VisitEventSource(source);
-
-        foreach (var concept in syntax.Concepts)
-        {
-            VisitConcept(concept);
-        }
-
-        foreach (var type in syntax.Types ?? [])
-        {
-            VisitType(type);
-        }
-
-        foreach (var purpose in syntax.Purposes) VisitPurpose(purpose);
-        foreach (var provide in syntax.Provides) VisitProvide(provide);
-        foreach (var audience in syntax.Audiences) VisitAudience(audience);
-        foreach (var availability in syntax.Availabilities) VisitAvailability(availability);
-        foreach (var rehearsal in syntax.Rehearsals) VisitRehearsal(rehearsal);
-
-        foreach (var policy in syntax.Policies)
-        {
-            VisitPolicy(policy);
-        }
-
-        foreach (var persona in syntax.Personas ?? [])
-        {
-            VisitPersona(persona);
-        }
-
-        foreach (var user in syntax.Users)
-        {
-            VisitUser(user);
-        }
-
-        foreach (var shape in syntax.Shapes) VisitShape(shape);
-        foreach (var screen in syntax.Screens) VisitScreen(screen);
-
-        foreach (var storyline in syntax.Storylines)
-        {
-            VisitStoryline(storyline);
-        }
-
-        foreach (var sink in syntax.Sinks)
-        {
-            VisitSink(sink);
-        }
-
-        foreach (var secret in syntax.Secrets)
-        {
-            VisitSecret(secret);
-        }
-
-        if (syntax.Identity is not null) VisitIdentity(syntax.Identity);
-
-        if (syntax.Authentication is not null)
-        {
-            VisitAuthentication(syntax.Authentication);
-        }
-
-        if (syntax.Onboarding is not null)
-        {
-            VisitOnboarding(syntax.Onboarding);
-        }
-
-        VisitAgentDeclarations(syntax);
-
-        foreach (var designSystem in syntax.DesignSystems)
-        {
-            VisitDesignSystem(designSystem);
-        }
-
-        foreach (var theme in syntax.Themes ?? [])
-        {
-            VisitTheme(theme);
-        }
-
-        foreach (var behavior in syntax.Behaviors)
-        {
-            VisitBehavior(behavior);
-        }
-
-        foreach (var note in syntax.StickyNotes)
-        {
-            VisitStickyNote(note);
-        }
-
-        foreach (var exposure in syntax.Exposures)
-        {
-            VisitExposure(exposure);
-        }
-
-        foreach (var instance in syntax.InstanceContributions)
-        {
-            VisitInstanceContributions(instance);
-        }
-
-        foreach (var trigger in syntax.Triggers ?? [])
-        {
-            VisitTrigger(trigger);
-        }
-
-        foreach (var uiProfile in syntax.UiProfiles ?? [])
-        {
-            VisitUiProfile(uiProfile);
-        }
-
-        foreach (var layout in syntax.Layouts ?? [])
-        {
-            VisitLayout(layout);
-        }
-
-        foreach (var module in syntax.Modules)
-        {
-            VisitModule(module);
-        }
-
-        foreach (var example in syntax.Examples) VisitSpecificationExample(example);
-
-        foreach (var seed in syntax.Seeds ?? [])
-        {
-            VisitSeed(seed);
-        }
-
-        foreach (var pack in syntax.SampleDataPacks)
-        {
-            VisitSampleDataPack(pack);
-        }
+        VisitApplicationHeader(syntax);
+        VisitApplicationRuntime(syntax);
+        VisitApplicationTypes(syntax);
+        VisitApplicationIntent(syntax);
+        VisitApplicationActorsAndScreens(syntax);
+        VisitApplicationServicesAndIdentity(syntax);
+        VisitApplicationDesignAndComposition(syntax);
+        VisitApplicationStructure(syntax);
+        VisitApplicationExampleData(syntax);
     }
 
     /// <summary>
@@ -269,48 +131,10 @@ public abstract partial class ScreenplaySyntaxWalker
     public virtual void VisitModule(ModuleSyntax syntax)
     {
         VisitNode(syntax);
-        foreach (var purpose in syntax.Purposes) VisitPurposeReference(purpose);
-        foreach (var provide in syntax.Provides) VisitProvide(provide);
-        foreach (var gate in syntax.Available) VisitAvailable(gate);
-        foreach (var example in syntax.Examples) VisitSpecificationExample(example);
-        foreach (var dependency in syntax.DependsOn) VisitDependsOn(dependency);
+        VisitScopeIntent(syntax.Purposes, syntax.Provides, syntax.Available, syntax.Examples);
+        VisitScopeRequirements(syntax.DependsOn, syntax.FileImports, syntax.Authorize);
 
-        foreach (var import in syntax.FileImports)
-        {
-            VisitFileImport(import);
-        }
-
-        if (syntax.Authorize is not null)
-        {
-            VisitAuthorize(syntax.Authorize);
-        }
-
-        foreach (var screenTemplate in syntax.ScreenTemplates)
-        {
-            VisitScreenTemplate(screenTemplate);
-        }
-
-        foreach (var dialogTemplate in syntax.DialogTemplates ?? [])
-        {
-            VisitDialogTemplate(dialogTemplate);
-        }
-
-        foreach (var form in syntax.Forms ?? [])
-        {
-            VisitForm(form);
-        }
-
-        foreach (var contribution in syntax.Contributions ?? [])
-        {
-            VisitContribution(contribution);
-        }
-
-        foreach (var outlet in syntax.Outlets)
-        {
-            VisitOutlet(outlet);
-        }
-
-        foreach (var screen in syntax.Screens) VisitScreen(screen);
+        VisitModuleScreens(syntax);
 
         foreach (var feature in syntax.Features)
         {
@@ -328,15 +152,7 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         VisitNode(syntax);
 
-        foreach (var slot in syntax.Slots)
-        {
-            VisitSlot(slot);
-        }
-
-        if (syntax.Arrangement is not null)
-        {
-            VisitArrangement(syntax.Arrangement);
-        }
+        VisitSlotArrangement(syntax.Slots, syntax.Arrangement);
 
         VisitAttachments(syntax.Behaviors, syntax.UsedBehaviors);
 
@@ -354,27 +170,11 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         VisitNode(syntax);
 
-        foreach (var slot in syntax.Slots)
-        {
-            VisitSlot(slot);
-        }
-
-        if (syntax.Arrangement is not null)
-        {
-            VisitArrangement(syntax.Arrangement);
-        }
+        VisitSlotArrangement(syntax.Slots, syntax.Arrangement);
 
         VisitAttachments(syntax.Behaviors, syntax.UsedBehaviors);
 
-        foreach (var content in syntax.Content)
-        {
-            VisitTemplateSlotContent(content);
-        }
-
-        foreach (var outlet in syntax.Outlets)
-        {
-            VisitOutlet(outlet);
-        }
+        VisitTemplateContent(syntax.Content, syntax.Outlets);
     }
 
     /// <summary>
@@ -385,27 +185,11 @@ public abstract partial class ScreenplaySyntaxWalker
     {
         VisitNode(syntax);
 
-        foreach (var slot in syntax.Slots)
-        {
-            VisitSlot(slot);
-        }
-
-        if (syntax.Arrangement is not null)
-        {
-            VisitArrangement(syntax.Arrangement);
-        }
+        VisitSlotArrangement(syntax.Slots, syntax.Arrangement);
 
         VisitAttachments(syntax.Behaviors, syntax.UsedBehaviors);
 
-        foreach (var content in syntax.Content)
-        {
-            VisitTemplateSlotContent(content);
-        }
-
-        foreach (var outlet in syntax.Outlets)
-        {
-            VisitOutlet(outlet);
-        }
+        VisitTemplateContent(syntax.Content, syntax.Outlets);
     }
 
     /// <summary>
@@ -449,17 +233,7 @@ public abstract partial class ScreenplaySyntaxWalker
         VisitNode(syntax);
         foreach (var contribution in syntax.Contributions)
         {
-            VisitNode(contribution);
-            if (contribution.Value is not null) VisitExpression(contribution.Value);
-            foreach (var item in contribution.Items ?? [])
-            {
-                VisitNode(item);
-                foreach (var value in item.Values)
-                {
-                    VisitNode(value);
-                    VisitExpression(value.Value);
-                }
-            }
+            VisitInstanceContribution(contribution);
         }
     }
 
@@ -685,21 +459,8 @@ public abstract partial class ScreenplaySyntaxWalker
     public virtual void VisitFeature(FeatureSyntax syntax)
     {
         VisitNode(syntax);
-        foreach (var purpose in syntax.Purposes) VisitPurposeReference(purpose);
-        foreach (var provide in syntax.Provides) VisitProvide(provide);
-        foreach (var gate in syntax.Available) VisitAvailable(gate);
-        foreach (var example in syntax.Examples) VisitSpecificationExample(example);
-        foreach (var dependency in syntax.DependsOn) VisitDependsOn(dependency);
-
-        foreach (var import in syntax.FileImports)
-        {
-            VisitFileImport(import);
-        }
-
-        if (syntax.Authorize is not null)
-        {
-            VisitAuthorize(syntax.Authorize);
-        }
+        VisitScopeIntent(syntax.Purposes, syntax.Provides, syntax.Available, syntax.Examples);
+        VisitScopeRequirements(syntax.DependsOn, syntax.FileImports, syntax.Authorize);
 
         foreach (var feature in syntax.Features)
         {
@@ -733,90 +494,10 @@ public abstract partial class ScreenplaySyntaxWalker
     public virtual void VisitSlice(SliceSyntax syntax)
     {
         VisitNode(syntax);
-        foreach (var purpose in syntax.Purposes) VisitPurposeReference(purpose);
-        foreach (var provide in syntax.Provides) VisitProvide(provide);
-        foreach (var gate in syntax.Available) VisitAvailable(gate);
-        foreach (var placement in syntax.Placements) VisitNode(placement);
-        foreach (var example in syntax.Examples) VisitSpecificationExample(example);
-
-        if (syntax.File is not null)
-        {
-            VisitFileReference(syntax.File);
-        }
-
-        foreach (var used in syntax.UsedScreens) VisitUsesScreen(used);
-
-        foreach (var command in syntax.Commands)
-        {
-            VisitCommand(command);
-        }
-
-        foreach (var operation in syntax.Operations) VisitOperation(operation);
-
-        foreach (var @event in syntax.Events)
-        {
-            VisitEvent(@event);
-        }
-
-        foreach (var constraint in syntax.Constraints)
-        {
-            VisitConstraint(constraint);
-        }
-
-        foreach (var query in syntax.Queries)
-        {
-            VisitQuery(query);
-        }
-
-        foreach (var projection in syntax.Projections)
-        {
-            VisitProjection(projection);
-        }
-
-        foreach (var readModel in syntax.ReadModels ?? [])
-        {
-            VisitReadModel(readModel);
-        }
-
-        foreach (var graph in syntax.Graphs)
-        {
-            VisitGraph(graph);
-        }
-
-        foreach (var graphProjection in syntax.GraphProjections)
-        {
-            VisitGraphProjection(graphProjection);
-        }
-
-        foreach (var graphQuery in syntax.GraphQueries)
-        {
-            VisitGraphQuery(graphQuery);
-        }
-
-        foreach (var reducer in syntax.Reducers ?? [])
-        {
-            VisitReducer(reducer);
-        }
-
-        foreach (var capture in syntax.Captures)
-        {
-            VisitCapture(capture);
-        }
-
-        foreach (var reaction in syntax.Reactions)
-        {
-            VisitReaction(reaction);
-        }
-
-        foreach (var screen in syntax.Screens)
-        {
-            VisitScreen(screen);
-        }
-
-        foreach (var specification in syntax.Specifications)
-        {
-            VisitSpecification(specification);
-        }
+        VisitSliceIntent(syntax);
+        VisitSliceCommandsAndEvents(syntax);
+        VisitSliceState(syntax);
+        VisitSliceAutomationAndPresentation(syntax);
     }
 
     /// <summary>
