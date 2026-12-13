@@ -1,7 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Text.RegularExpressions;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Specifications;
@@ -16,61 +15,12 @@ internal static partial class SpecificationResponseValidator
     internal static void Validate(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
         var index = new CommandIndex(application, declarations);
-        var values = new ResponseValueTypes(application);
+        var checks = new SpecificationChecks(index, new ResponseValueTypes(application), context);
         foreach (var (slice, scope) in declarations.Slices)
         {
             foreach (var specification in slice.Specifications)
             {
-                var command = specification.When is { } when ? index.Resolve(when.CommandType, scope) : null;
-                if (specification.When is { } action && command is not null)
-                {
-                    RejectInputs(action.Values.Select(value => (value.Property, value.Location)), index.Generated(command), context);
-                    var identifiers = index.Properties(command).Values.Where(property => property.IsIdentifier).ToArray();
-                    if (action.For is { } identifierValue && identifiers is [{ IsGenerated: true } identifier] && !values.CompatibleGeneratedIdentifier(identifierValue, identifier.Type))
-                    {
-                        context.Error(DiagnosticCodes.InvalidGeneratedFixture, "A generated identifier fixture must supply one compatible concrete UUID value through 'for'.", identifierValue.Location);
-                    }
-
-                    var names = new HashSet<string>(StringComparer.Ordinal);
-                    foreach (var fixture in action.GeneratedValues)
-                    {
-                        if (!names.Add(fixture.Property) || !index.Properties(command).TryGetValue(fixture.Property, out var property) || !property.IsGenerated || property.IsIdentifier || !values.Compatible(fixture.Source, property.Type))
-                        {
-                            context.Error(DiagnosticCodes.InvalidGeneratedFixture, "A generated fixture must uniquely supply a compatible value for a nonidentifier generated command property.", fixture.Location);
-                        }
-                    }
-                }
-
-                if (specification.ThenReturns is not { } expectation) continue;
-                if (specification.When is null || specification.ThenErrors.Any() || specification.ThenDenied is not null)
-                {
-                    context.Error(DiagnosticCodes.InvalidReturnExpectation, "A return expectation requires a command action and cannot accompany an error or denial.", expectation.Location);
-                }
-
-                if (command is null) continue; // Unknown/imported shapes are handled by existing reference checks.
-                var properties = index.Properties(command);
-                if (expectation is ScalarSpecificationReturnSyntax scalar && command.Response is ScalarCommandResponseSyntax response && properties.TryGetValue(response.Source.Property, out var source))
-                {
-                    if (!values.Compatible(scalar.Value, source.Type)) context.Error(DiagnosticCodes.InvalidReturnExpectation, "The expected return value must match the response source's type.", scalar.Location);
-                }
-                else if (expectation is RecordSpecificationReturnSyntax record && command.Response is RecordCommandResponseSyntax)
-                {
-                    var fields = index.ResponseFields(command);
-                    var asserted = new HashSet<string>(StringComparer.Ordinal);
-                    var assertions = record.Fields.ToArray();
-                    if (assertions.Length == 0) context.Error(DiagnosticCodes.InvalidReturnExpectation, "A record return expectation requires at least one field.", record.Location);
-                    foreach (var field in assertions)
-                    {
-                        if (!asserted.Add(field.Property) || !fields.TryGetValue(field.Property, out var declared) || !properties.TryGetValue(declared.Source.Property, out var property) || !values.Compatible(field.Source, property.Type))
-                        {
-                            context.Error(DiagnosticCodes.InvalidReturnExpectation, "A return assertion must uniquely name a response field and supply a compatible concrete value.", field.Location);
-                        }
-                    }
-                }
-                else
-                {
-                    context.Error(DiagnosticCodes.InvalidReturnExpectation, "The return expectation must match the command's scalar or record response shape.", expectation.Location);
-                }
+                checks.Validate(specification, scope);
             }
         }
 
@@ -84,9 +34,6 @@ internal static partial class SpecificationResponseValidator
             if (generated.Contains(input.Name.Split('.')[0])) context.Error(DiagnosticCodes.GeneratedPropertySuppliedAsInput, $"Generated property '{input.Name}' cannot be supplied as request or form input.", input.Location);
         }
     }
-
-    [GeneratedRegex(@"^[A-Za-z_]\w*$", RegexOptions.NonBacktracking)]
-    private static partial Regex BareNameRegex();
 
     sealed class CommandIndex
     {
@@ -130,131 +77,105 @@ internal static partial class SpecificationResponseValidator
         }
     }
 
-    sealed class InputWalker(CommandIndex index, ParserContext context) : ScreenplaySyntaxWalker
+    sealed class SpecificationChecks(CommandIndex index, ResponseValueTypes values, ParserContext context)
     {
-        readonly List<CommandSyntax> _success = [];
-        readonly List<CommandSyntax> _failure = [];
-        DeclarationScope _scope = new([]);
-        HashSet<string> _parameters = [];
-        HashSet<string> _fields = [];
-        CommandSyntax? _formCommand;
-
-        public override void VisitModule(ModuleSyntax syntax)
+        internal void Validate(SpecificationSyntax specification, DeclarationScope scope)
         {
-            var previous = _scope;
-            _scope = new([syntax.Name]);
-            base.VisitModule(syntax);
-            _scope = previous;
-        }
-
-        public override void VisitFeature(FeatureSyntax syntax)
-        {
-            var previous = _scope;
-            _scope = new([.. previous.Segments, syntax.Name]);
-            base.VisitFeature(syntax);
-            _scope = previous;
-        }
-
-        public override void VisitSlice(SliceSyntax syntax)
-        {
-            var previous = _scope;
-            _scope = new([.. previous.Segments, syntax.Name]);
-            base.VisitSlice(syntax);
-            _scope = previous;
-        }
-
-        public override void VisitBehavior(BehaviorSyntax syntax)
-        {
-            var previous = _parameters;
-            _parameters = syntax.Parameters.Select(parameter => parameter.Name).ToHashSet(StringComparer.Ordinal);
-            base.VisitBehavior(syntax);
-            _parameters = previous;
-        }
-
-        public override void VisitForm(FormSyntax syntax)
-        {
-            var previousCommand = _formCommand;
-            var previousFields = _fields;
-            _formCommand = index.Resolve(syntax.For, _scope);
-            _fields = syntax.Fields.Select(field => field.Property).ToHashSet(StringComparer.Ordinal);
-            if (_formCommand is { } command)
+            var action = specification.When;
+            var command = action is null ? null : index.Resolve(action.CommandType, scope);
+            if (action is not null && command is not null)
             {
-                RejectInputs(syntax.Fields.Select(field => (field.Property, field.Location)), index.Generated(command), context);
-                if (syntax.OnSubmit?.By is { } by) InContinuation(command, true, () => ValidateValue(by, syntax.OnSubmit.Location));
+                ValidateFixtures(action, command);
             }
 
-            base.VisitForm(syntax);
-            _formCommand = previousCommand;
-            _fields = previousFields;
+            if (specification.ThenReturns is not { } expectation) return;
+            if (CannotExpectReturn(specification))
+            {
+                context.Error(DiagnosticCodes.InvalidReturnExpectation, "A return expectation requires a command action and cannot accompany an error or denial.", expectation.Location);
+            }
+
+            // Unknown/imported shapes are handled by existing reference checks.
+            if (command is not null) ValidateReturn(expectation, command);
         }
 
-        public override void VisitInteractionBinding(InteractionBindingSyntax syntax)
+        static bool CannotExpectReturn(SpecificationSyntax specification) =>
+            specification.When is null || specification.ThenErrors.Any() || specification.ThenDenied is not null;
+
+        static PropertySyntax? ScalarResponseSource(CommandSyntax command, Dictionary<string, PropertySyntax> properties) =>
+            command.Response is ScalarCommandResponseSyntax response ? properties.GetValueOrDefault(response.Source.Property) : null;
+
+        void ValidateFixtures(SpecificationCommandSyntax action, CommandSyntax command)
         {
-            if (_formCommand is { } command && syntax.Trigger is BuiltInInteractionTriggerSyntax { Kind: InteractionTriggerKind.Submit })
+            RejectInputs(action.Values.Select(value => (value.Property, value.Location)), index.Generated(command), context);
+            var properties = index.Properties(command);
+            ValidateIdentifierFixture(action, properties);
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var fixture in action.GeneratedValues)
             {
-                InContinuation(command, true, () => base.VisitInteractionBinding(syntax));
+                if (!names.Add(fixture.Property) || !IsCompatibleFixture(fixture, properties))
+                {
+                    context.Error(DiagnosticCodes.InvalidGeneratedFixture, "A generated fixture must uniquely supply a compatible value for a nonidentifier generated command property.", fixture.Location);
+                }
+            }
+        }
+
+        void ValidateIdentifierFixture(SpecificationCommandSyntax action, Dictionary<string, PropertySyntax> properties)
+        {
+            var identifiers = properties.Values.Where(property => property.IsIdentifier).ToArray();
+            if (action.For is not { } identifierValue || identifiers is not [{ IsGenerated: true } identifier]) return;
+            if (!values.CompatibleGeneratedIdentifier(identifierValue, identifier.Type))
+            {
+                context.Error(DiagnosticCodes.InvalidGeneratedFixture, "A generated identifier fixture must supply one compatible concrete UUID value through 'for'.", identifierValue.Location);
+            }
+        }
+
+        bool IsCompatibleFixture(PropertyMappingSyntax fixture, Dictionary<string, PropertySyntax> properties) =>
+            properties.TryGetValue(fixture.Property, out var property) && property is { IsGenerated: true, IsIdentifier: false } && values.Compatible(fixture.Source, property.Type);
+
+        void ValidateReturn(SpecificationReturnSyntax expectation, CommandSyntax command)
+        {
+            var properties = index.Properties(command);
+            if (expectation is ScalarSpecificationReturnSyntax scalar && ScalarResponseSource(command, properties) is { } source)
+            {
+                ValidateScalarReturn(scalar, source);
+            }
+            else if (expectation is RecordSpecificationReturnSyntax record && command.Response is RecordCommandResponseSyntax)
+            {
+                ValidateRecordReturn(record, index.ResponseFields(command), properties);
             }
             else
             {
-                base.VisitInteractionBinding(syntax);
+                context.Error(DiagnosticCodes.InvalidReturnExpectation, "The return expectation must match the command's scalar or record response shape.", expectation.Location);
             }
         }
 
-        public override void VisitInteractionAction(InteractionActionSyntax syntax)
+        void ValidateScalarReturn(ScalarSpecificationReturnSyntax scalar, PropertySyntax source)
         {
-            // Target validation is independent of where an argument's value resolves.
-            if (syntax is ExecuteCommandActionSyntax execute) VisitExecuteCommandAction(execute);
-            foreach (var argument in syntax.Arguments) ValidateValue(argument.Binding, argument.Location);
-            var value = syntax switch
+            if (!values.Compatible(scalar.Value, source.Type))
             {
-                SetStateActionSyntax set => set.Value,
-                NotifyActionSyntax { MessageIsLiteral: false } notify => notify.Message,
-                ConfirmActionSyntax { MessageIsLiteral: false } confirm => confirm.Message,
-                _ => null
-            };
-            if (value is not null) ValidateValue(value, syntax.Location);
-
-            var command = syntax is ExecuteCommandActionSyntax executed && !_parameters.Contains(executed.Command) ? index.Resolve(executed.Command, _scope) : null;
-            InContinuation(command, true, () => VisitActions(syntax.OnSuccess));
-            InContinuation(command, false, () => VisitActions(syntax.OnFailure));
-            VisitActions(syntax.OnResult);
-        }
-
-        public override void VisitInvokes(InvokesSyntax syntax)
-        {
-            if (index.Resolve(syntax.Command, _scope) is { } command) RejectInputs(syntax.Mappings.Select(mapping => (mapping.Property, mapping.Location)), index.Generated(command), context);
-            base.VisitInvokes(syntax);
-        }
-
-        public override void VisitExecuteCommandAction(ExecuteCommandActionSyntax syntax)
-        {
-            if (!_parameters.Contains(syntax.Command) && index.Resolve(syntax.Command, _scope) is { } command) RejectInputs(syntax.Arguments.Select(argument => (argument.Name, argument.Location)), index.Generated(command), context);
-            base.VisitExecuteCommandAction(syntax);
-        }
-
-        void VisitActions(IEnumerable<InteractionActionSyntax> actions)
-        {
-            foreach (var action in actions) VisitInteractionAction(action);
-        }
-
-        void InContinuation(CommandSyntax? command, bool success, Action visit)
-        {
-            var scopes = success ? _success : _failure;
-            if (command is not null) scopes.Add(command);
-            visit();
-            if (command is not null) scopes.RemoveAt(scopes.Count - 1);
-        }
-
-        void ValidateValue(string value, SourceLocation location)
-        {
-            // Opaque paths, expressions, literals and existing local bindings keep their meaning.
-            if (!BareNameRegex().IsMatch(value) || _parameters.Contains(value) || _fields.Contains(value) || _success.Exists(command => Returns(command, value))) return;
-            if (_failure.LastOrDefault(command => Returns(command, value)) is { } failed)
-            {
-                context.Error(DiagnosticCodes.ResponseNameUsedOnFailure, $"'{value}' is returned by '{failed.Name}' only on success", location);
+                context.Error(DiagnosticCodes.InvalidReturnExpectation, "The expected return value must match the response source's type.", scalar.Location);
             }
         }
 
-        bool Returns(CommandSyntax command, string name) => command.Response is ScalarCommandResponseSyntax scalar ? scalar.Source.Property == name : index.ResponseFields(command).ContainsKey(name);
+        void ValidateRecordReturn(RecordSpecificationReturnSyntax record, Dictionary<string, ResponseFieldSyntax> fields, Dictionary<string, PropertySyntax> properties)
+        {
+            var asserted = new HashSet<string>(StringComparer.Ordinal);
+            var assertions = record.Fields.ToArray();
+            if (assertions.Length == 0)
+            {
+                context.Error(DiagnosticCodes.InvalidReturnExpectation, "A record return expectation requires at least one field.", record.Location);
+            }
+
+            foreach (var field in assertions)
+            {
+                if (!asserted.Add(field.Property) || !IsCompatibleReturnField(field, fields, properties))
+                {
+                    context.Error(DiagnosticCodes.InvalidReturnExpectation, "A return assertion must uniquely name a response field and supply a compatible concrete value.", field.Location);
+                }
+            }
+        }
+
+        bool IsCompatibleReturnField(PropertyMappingSyntax field, Dictionary<string, ResponseFieldSyntax> fields, Dictionary<string, PropertySyntax> properties) =>
+            fields.TryGetValue(field.Property, out var declared) && properties.TryGetValue(declared.Source.Property, out var property) && values.Compatible(field.Source, property.Type);
     }
 }
