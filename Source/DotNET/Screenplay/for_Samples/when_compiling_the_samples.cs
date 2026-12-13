@@ -44,6 +44,8 @@ public partial class when_compiling_the_samples : given.the_samples
             if (compilation.Result.Value is { } application)
             {
                 CheckSlices(name, application);
+                _diagnostics.AddRange(LogoAssetFiles.Check(sample, LogoAssetFiles.In(application))
+                    .Select(diagnostic => $"{name}/{diagnostic.Location.Path}({diagnostic.Location.Line},{diagnostic.Location.Column}): {diagnostic.Code} {diagnostic.Message}"));
             }
 
             CheckStrings(name, sample, compilation.Sources.Select(source => source.Source));

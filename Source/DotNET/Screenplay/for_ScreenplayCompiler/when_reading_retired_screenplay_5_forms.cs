@@ -14,7 +14,7 @@ public class when_reading_retired_screenplay_5_forms : given.a_compiler
           navigation contributes Navigation
           content
           navigation topbar
-            logo image "/logo.svg" title "Shop"
+            logo image "/assets/logo.svg" title "Shop"
             item orders title "Orders" target Sales
             button add title "Add" slice Sales.Orders.Add
           arrangement flow

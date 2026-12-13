@@ -22,7 +22,7 @@ public class when_compiling_application_toolbar_buttons : Specification
           content
 
           outlet topbar of navigation in topbar
-            logo image "/acme.svg" title "Acme"
+            logo image "/assets/acme.svg" title "Acme"
             default shop title "Shop" target Shop
           outlet appActions of actions in topbar
             default newProduct title "New product" slice Shop.Orders.PlaceOrder emphasis primary icon plus

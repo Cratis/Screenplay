@@ -21,7 +21,7 @@ layout Shell
   outlet stats of stats
     default total title "Total" value from Summary.count
   outlet sidebar of navigation in navigation
-    logo image "/logo.svg" title "Workshop"
+    logo image "/assets/logo.svg" title "Workshop"
     default work title "Work" target Work.Tasks
       item tasks title "Tasks" target Work.Tasks
 

@@ -375,7 +375,7 @@ stale revision, apply, reopen.
 | An outlet of a layout, template, module, feature or screen | `OutletSyntax` | `replace` to change `mode`, `items` or `hides`; `add` to `outlets` on a `LayoutSyntax`, `ScreenTemplateSyntax`, `DialogTemplateSyntax`, `ModuleSyntax`, `FeatureSyntax` or `ScreenSyntax` |
 | An outlet item | `ToolbarButtonSyntax`, `OutletGroupSyntax`, `OutletFilterSyntax`, `OutletTabSyntax`, `OutletStatSyntax` | `add` to an outlet's `items` or a contribution's `items`; `replace` its title, binding or `position`; `remove`; `move` |
 | A navigation item (and its sub-items) | `NavigationItemSyntax` | `replace` to retitle, retarget or reslot; `add` to an outlet's `items` or an item's `children`; `remove`; `move` |
-| The application logo | `NavigationLogoSyntax` | `replace`; it lives on the layout's navigation outlet only (`PLAY0744`) |
+| The application logo | `NavigationLogoSyntax` | `replace`; it lives on the layout's navigation outlet only (`PLAY0744`). The server reports `PLAY1231` if a [model asset](../navigation.md) is unavailable. |
 | A toolbar button | `ToolbarButtonSyntax` | `add` to a `ScreenToolbarSyntax`'s `buttons` or an outlet's `items`; `replace` the `slice`, `emphasis`, `icon`, `runs` or title; `remove` |
 | A template assignment or reference | `TemplateAssignmentSyntax`, `ScreenTemplateReferenceSyntax` | `replace` the `blueprint`, `name` or `version` |
 | The profile's root template | `RootTemplateSyntax` | `replace` the `name`, `blueprint` or `version`; see [The profile's shell](#the-profiles-shell) |

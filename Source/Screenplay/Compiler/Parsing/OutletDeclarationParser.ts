@@ -7,6 +7,7 @@ import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { pattern } from '../Text/patterns';
 import { childrenOf } from './ArrangementParser';
 import { firstWord } from './LineText';
+import { navigationLogoImageWarning } from './NavigationLogoImage';
 import { parseOutletItem } from './OutletParser';
 import { ParserContext } from './ParserContext';
 import { locationOf, SourceLine } from './SourceLine';
@@ -67,5 +68,8 @@ function parseLogo(context: ParserContext, line: SourceLine): NavigationLogoSynt
         context.error(DiagnosticCodes.InvalidNavigationLogo, `Invalid logo '${line.content}' - expected 'logo image "<path>" title "<text>"'`, locationOf(line));
         return null;
     }
-    return { kind: 'NavigationLogoSyntax', image: unescapeString(match[1]), title: match[3] ?? unescapeString(match[2]), location: locationOf(line) };
+    const image = unescapeString(match[1]);
+    const warning = navigationLogoImageWarning(image);
+    if (warning !== undefined) context.warning(DiagnosticCodes.UnsupportedNavigationLogoImage, warning, locationOf(line));
+    return { kind: 'NavigationLogoSyntax', image, title: match[3] ?? unescapeString(match[2]), location: locationOf(line) };
 }

@@ -85,6 +85,8 @@ Use `identity` for the application's displayed name and logo. The block is optio
 | `logo image "<data URI>"` | PNG, JPG, SVG or WebP, as a base64 data URI of at most 400 KB. |
 | `show name true\|false` | Whether to show the name beside the logo; shown by default. |
 
+The profile identity image supports only inline data URIs. `/assets/` paths apply to [navigation logos](navigation.md), not profile identities.
+
 ### Appearance and theme
 
 Use `appearance` for the shell-independent choice of color scheme. It is optional, with one block and one line (`PLAY0789` for duplicates).

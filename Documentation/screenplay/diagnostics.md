@@ -1803,6 +1803,7 @@ The items of a navigation outlet - `outlet <name> of navigation` on a layout or 
 | --- | --- | --- |
 | `PLAY0741` | Error | A navigation item is not a well formed `item <id> title "…" [icon X] [target Module[.Feature] [screen Screen]] [slot name]`: no or an unquoted title, an unknown or repeated part, or text under an item that is not a sub-item. |
 | `PLAY0743` | Error | A `logo` line is not `logo image "…" title "…"`. |
+| `PLAY1230` | Warning | A navigation logo uses an unserved URL form, an unsafe `/assets/` path or an unsupported image extension. Use a [model asset path](navigation.md) or a `data:` URI. Both compilers report this warning. |
 | `PLAY0744` | Error | A `logo` is declared below the layout - in a template, module, feature or screen outlet - or a layout declares a second logo. The logo belongs to the application. |
 | `PLAY0748` | Error | An item has neither a target nor sub-items, or targets a module or feature the document does not declare. Mirrors Scene `navTargetMissing`. |
 | `PLAY0749` | Error | An item's `slot` is declared by no layout. An item without a slot renders into the layout's primary content slot. Mirrors Scene `navSlotUnknown`. |
@@ -2017,6 +2018,7 @@ Sketches, HTML mockups and images a screen carries, see [Screens](screens.md#ske
 | `PLAY0950` | Error | A screen's `sketch`, `mockup` or `image` line names no file. Write the path after the keyword, relative to the model root. |
 | `PLAY0951` | Warning | A screen's `image` is not a PNG, JPG, GIF, SVG or WebP file, or its `mockup` is not an HTML page ending in `.html` or `.htm`. |
 | `PLAY0952` | Warning | A screen's sketch, mockup or image file is not beside the model: it does not exist, or its path leaves the model root. |
+| `PLAY1231` | Warning | A [navigation logo asset](navigation.md) is missing, has a case mismatch, crosses a link, is not a regular file, exceeds 5 MiB, or cannot be inspected. The C# host reports this warning when it opens the model root; syntax-only checks do not see the asset files. |
 | `PLAY0953` | Error | A slice's `shows` line is not `shows event <Name>` or `shows readmodel <Name>`. |
 | `PLAY0954` | Warning | A slice shows an event or read model the application does not declare. |
 | `PLAY0955` | Warning | A slice shows an element it already declares itself, or shows the same element twice. Remove the extra line. |

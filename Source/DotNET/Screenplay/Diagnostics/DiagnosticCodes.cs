@@ -4927,4 +4927,10 @@ public static class DiagnosticCodes
 
     /// <summary>An action item both chooses and explicitly binds a command input.</summary>
     public const string ConflictingInputChoice = "PLAY1229";
+
+    /// <summary>A navigation logo image is neither a supported URL nor a safe model asset path.</summary>
+    public const string UnsupportedNavigationLogoImage = "PLAY1230";
+
+    /// <summary>A navigation logo asset is missing or cannot be served from the model root.</summary>
+    public const string NavigationLogoAssetUnavailable = "PLAY1231";
 }
