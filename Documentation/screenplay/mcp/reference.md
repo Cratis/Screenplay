@@ -286,6 +286,7 @@ Ambiguous route/property syntax remains blocking; readiness never selects a rout
 | `find-assertion-gaps` | Optional scope/document | Slices without specifications declaring a `then` assertion, including `then denied` |
 | `run-specifications` | Optional proposalId, exact specification address or semantic id, scope, offset, limit, expectedSourceRevision | Deterministic reference execution with passed, failed and unsupported results |
 | `find-specification-obligations` | Optional module/feature/slice scope, document | Per-declaration specification obligations with met/unmet status and matching specification owners |
+| `slice-readiness` | Optional scope, document, paging, includeExecution, admission, expectedToolVersion, expectedTargetVersion | Six independent evidence steps per slice, pinned to one source revision |
 | `find-modeling-smells` | Optional scope/document, eventFanOutThreshold/propertyFanInThreshold | Information-level modeling questions; no compiler diagnostics |
 | `trace-lineage` | Required property or screen field `address`; optional `direction` (`upstream`, `downstream`, `both`), offset, limit, expectedSourceRevision | Paged hop tree from the subject to where its value goes and where it comes from, with closed roles and break statuses |
 | `diagnostics` | Optional `checks` (comma-separated names, codes, or `all`), `scope`, document | Paged diagnostics, severity counts, scoped declaration counts and affected scopes. [PLAY1220](../diagnostics.md#raw-expressions) is an ordinary warning, not an opt-in check or an automatic repair |
@@ -380,6 +381,23 @@ The syntax schema describes `QueryParameterSyntax.matching` and `ScreenTableSear
 Examples are expanded before matching. Ambiguous references do not meet obligations. Rejection rules without an explicit message remain `info`/`unmet`: a bare `then error` cannot distinguish individual rules. Opaque validation blocks report one information-level obligation rather than invented code rules. Syntax-only owners retain authored presence status but carry `info` and the executable-readiness reason. Competing claims use literal fixtures and direct command-to-event property mappings; unknown expressions do not prove an equal claim. A constraint's explicit message must match; without one, any rejection suffices alongside the competing-claim evidence. This is a deterministic presence heuristic, not simulation or proof of causation.
 
 Optional `scope` must name exactly one module, feature or slice; unknown/ambiguous scopes reject. Scoped results include referenced concept validations and value constraints on selected events, even when declared at application level. Concept rejection evidence is matched across all commands accepting the concept, independent of the selected scope. `document` filters obligation owners by contributing source path. Use `offset`, `limit` (default 50, maximum 200) and `expectedSourceRevision`; continuation requires the first page's `sourceRevision`, and stale source is refused. The report preserves the compilation verdict and never adds compiler diagnostics.
+
+### Slice readiness
+
+`slice-readiness` is read-only. It reports slices in address order from one source snapshot. `scope` selects a unique module, feature or slice address; `document` limits the slice list to a contributing root-relative `.play` path, not the evidence considered for each slice. Page with `offset` and `limit` (default 50, maximum 200); continuation requires the first page's `sourceRevision` as `expectedSourceRevision`.
+
+Each `page.items` entry has `sliceAddress`, `sourceRevision` and the six `steps` in the order below. Each step has `step`, `status` (`pass`, `fail` or `unknown`), `evidence` and `reason`. The steps are separate verdicts, not a deployment decision:
+
+| Step | What counts |
+| --- | --- |
+| `authoring` | Authoring errors located in the slice. The response also summarizes application-wide diagnostics. |
+| `binds` | Semantic binding of the workspace. A binding error attributed to the slice fails this step; binding blocked elsewhere is unknown. |
+| `obligations` | Authored matches from the specification obligation rules; this is not execution or full coverage. |
+| `specs` | Only with `includeExecution: true`: run the selected slice's specifications in memory using the reference runner and the host's existing execution limits. Disabled, unbound, unsupported, absent, cancelled or timed-out execution is unknown. |
+| `stageAdmission` | Only matching caller-supplied evidence for this slice. Screenplay does not run `cratis render --check` or infer admission from an application-level result. |
+| `implementations` | Always unknown until Screenplay #307 defines the implementation lock contract. |
+
+Supply `admission` as an array of up to 256 records, each with a unique `sliceAddress`, `sourceRevision`, `toolVersion`, `targetVersion` and `status` (`pass`, `fail` or `skipped`). An entry counts only when its revision exactly matches the snapshot and its versions exactly match the request's `expectedToolVersion` and `expectedTargetVersion`. Omitted expected versions, revision or version mismatches, missing slice entries and skipped results are unknown. A matching verdict is labeled `caller-supplied`, not independently verified.
 
 ### Advisory modeling smells
 

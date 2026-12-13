@@ -5,7 +5,7 @@ import { beforeEach, it, expect, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { RepairPreviewProvider } from '../RepairPreviewProvider';
 import { RepairPreview } from '../RepairPreview';
-import { object, array } from '../RepairClient';
+import { object, array, proposeRename } from '../RepairClient';
 
 const host = vi.hoisted(() => ({ documents: [] as { uri: { toString(): string }; isDirty: boolean; getText(): string }[], read: undefined as ((uri: vscode.Uri) => Uint8Array) | undefined, opened: [] as string[] }));
 vi.mock('vscode', () => {
@@ -37,6 +37,16 @@ it('opens every source/state diff plus readiness/routing summary without grantin
     expect(() => provider.writeFile()).toThrow('read-only');
     const summary = host.documents[4].getText();
     expect(summary).toContain('Routing change'); expect(summary).toContain('not ready'); expect(summary).toContain('not normal editor Undo');
+});
+it.each([
+    [{ basis: 'noBaseline', pinAdded: true }, /no release baseline/i, /pin will preserve the old stored event name/i],
+    [{ basis: 'notInBaseline', pinAdded: false }, /never admitted/i, /stored event name will change with the declaration name/i],
+    [{ basis: 'baselined', pinAdded: false }, /admitted to the release baseline/i, /no new pin/i],
+] as const)('shows the reviewed event rename basis and pin outcome: %o', async (eventRename, basis, consequence) => {
+    await provider.show({ ...preview, code: proposeRename, title: 'Rename Recorded', eventRename });
+    const summary = host.documents.at(-1)!.getText();
+    expect(summary).toMatch(basis);
+    expect(summary).toMatch(consequence);
 });
 it('invalidates authority if another extension programmatically changes a virtual buffer', async () => {
     await provider.show(preview);

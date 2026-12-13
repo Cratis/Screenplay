@@ -3,13 +3,15 @@
 
 import { randomUUID, createHash } from 'node:crypto';
 import * as path from 'node:path';
-import { RepairClient, RepairFailure, RepairLaunch, extractInlineEvent, pinnedRepairs, object, text, integer, boolean, array, evidence } from './RepairClient';
+import { RepairClient, RepairFailure, RepairLaunch, extractInlineEvent, proposeRename, pinnedRepairs, object, text, integer, boolean, array, evidence } from './RepairClient';
 
-import { repairTitle, requireApprovedMetadata, retiredAddressesOf, inlineEventChoices } from './RepairAdvertisedChoices';
+import { repairTitle, requireApprovedMetadata, retiredAddressesOf, inlineEventChoices, renameChoices, renameProposalTarget, renameNameError } from './RepairAdvertisedChoices';
+import { readEventRenameReport } from './EventRenameReport';
 import { SavedVersions } from './SavedVersions';
 import { RepairEnvironment } from './RepairEnvironment';
 import { RepairLocation } from './RepairLocation';
 import { ServerDiagnostic } from './ServerDiagnostic';
+import { RenameChoice } from './RenameChoice';
 import { RepairChoice } from './RepairChoice';
 import { RepairSnapshot } from './RepairSnapshot';
 import { PreviewFile } from './PreviewFile';
@@ -45,6 +47,14 @@ function revisions(value: unknown): { revision: string; catalog: string; executa
     const workspace = object(value);
     return { revision: text(workspace.revision), catalog: text(workspace.catalogRevision), executableReady: boolean(workspace.executableReady) };
 }
+function acceptedProposal(proposal: Record<string, unknown>, isEventRename?: boolean) {
+    if (proposal.success !== true || proposal.validation !== 'Authoring') throw new RepairFailure('MalformedContract', 'Expected an accepted authoring proposal.');
+    return {
+        before: revisions(proposal.before),
+        after: revisions(proposal.after),
+        review: isEventRename ? { eventRename: readEventRenameReport(proposal.eventRename) } : {},
+    };
+}
 function sameVersions(before: SavedVersions, after: SavedVersions): boolean {
     // Newly opened saved buffers are harmless; changed, closed or replaced original buffers are not.
     return Object.entries(before).every(([uri, version]) => after[uri] === version);
@@ -70,6 +80,7 @@ export class RepairSession {
     /** A dispatched Apply request whose response has not settled; completed uncertain outcomes are not in flight. */
     get applyInFlight(): boolean { return this.#applying; }
     get applyDispatched(): boolean { return this.#retained?.dispatched === true; }
+    get renameAdvertised(): boolean { return this.#client.advertised.has(proposeRename); }
 
     #phase = 'idle';
     #proposal?: string;
@@ -208,36 +219,92 @@ export class RepairSession {
                 choices.push(...inlineEventChoices(events, opened.revision, documents, location));
             }
             this.#check(epoch, versions);
-            this.#snapshot = { epoch, versions, revision: opened.revision, catalog: opened.catalog, evidence: evidence(pinnedEvidence), diagnostics, choices };
+            this.#snapshot = { epoch, versions, revision: opened.revision, catalog: opened.catalog, evidence: evidence(pinnedEvidence), diagnostics, choices, documents };
             return this.#snapshot;
         } finally { this.#busy = false; this.#phase = 'idle'; this.trace('discovery:end'); }
     }
 
+    async discoverRenames(file: string, signal?: AbortSignal): Promise<Pick<RenameChoice, 'token' | 'name' | 'kind' | 'location'>[]> {
+        if (!this.renameAdvertised) return [];
+        const discovered = await this.discover(signal);
+        const snapshot = this.#snapshot;
+        if (!snapshot || discovered !== snapshot) throw new RepairFailure('StaleSelection', 'Rediscover declarations before renaming.');
+        this.#check(snapshot.epoch, snapshot.versions);
+        if (this.#busy || this.#retained) throw new RepairFailure('SessionBusy', 'Finish the current operation before choosing a rename.');
+        const selectedPath = path.join(this.launch.root, relativeFile(file));
+        const document = [...snapshot.documents].find(([, source]) => path.relative(path.join(this.launch.root, source), selectedPath) === '');
+        if (!document) return [];
+        const [documentId, source] = document;
+        this.#busy = true;
+        try {
+            const nodes = await this.#items(async offset => {
+                const result = await this.#client.tool('read-ast', {
+                    expectedRevision: snapshot.revision, documentId, includeContent: false, offset, limit: 100,
+                }, signal, () => this.#check(snapshot.epoch, snapshot.versions));
+                const current = revisions(result.workspace);
+                if (current.revision !== snapshot.revision || current.catalog !== snapshot.catalog) throw new RepairFailure('StaleRevision', 'Discovery snapshot changed.');
+                return object(result.page);
+            }, snapshot.revision);
+            this.#check(snapshot.epoch, snapshot.versions);
+            snapshot.renames = renameChoices(nodes, { revision: snapshot.revision, documentId, path: source }, location);
+            return snapshot.renames.map(({ token, name, kind, location }) => ({ token, name, kind, location: { ...location } }));
+        } finally { this.#busy = false; }
+    }
+
+    #renameSelection(choiceToken: string) {
+        const snapshot = this.#snapshot;
+        const choice = snapshot?.renames?.find(item => item.token === choiceToken);
+        if (!snapshot || !choice) throw new RepairFailure('StaleSelection', 'Rediscover declarations before renaming.');
+        this.#check(snapshot.epoch, snapshot.versions);
+        return { snapshot, choice, expectedName: choice.name };
+    }
+
+    renameName(choiceToken: string): string { return this.#renameSelection(choiceToken).expectedName; }
+
+    async previewRename(choiceToken: string, newName: string, signal?: AbortSignal): Promise<RepairPreview> {
+        this.#checkCanReview();
+        const { snapshot, choice, expectedName } = this.#renameSelection(choiceToken);
+        const error = renameNameError(expectedName, newName);
+        if (error) throw new RepairFailure('InvalidRenameName', error);
+        return this.#preview(snapshot, choice, {
+            tool: proposeRename, args: { ...renameProposalTarget(choice), newName }, eventRename: choice.kind === 'EventSyntax',
+        }, signal);
+    }
+
+    #checkCanReview(): void {
+        if (this.#reconnectRequired) throw new RepairFailure('ReconnectRequired', 'Deliberately reconnect after the Apply outcome before reviewing another repair.');
+    }
+
     // The caller obtains canonical-formatting consent BEFORE invoking this method.
     async preview(choiceToken: string, signal?: AbortSignal, formattingConsented = false): Promise<RepairPreview> {
-        if (this.#reconnectRequired) throw new RepairFailure('ReconnectRequired', 'Deliberately reconnect after the Apply outcome before reviewing another repair.');
+        this.#checkCanReview();
         const snapshot = this.#snapshot;
         const choice = snapshot?.choices.find(item => item.token === choiceToken);
         if (!snapshot || !choice) throw new RepairFailure('StaleSelection', 'Rediscover this repair before reviewing.');
         this.#check(snapshot.epoch, snapshot.versions);
         const extracting = choice.code === extractInlineEvent;
         if (extracting && !formattingConsented) throw new RepairFailure('FormattingConsentRequired', 'Extracting an inline event requires canonical-formatting consent.');
+        return this.#preview(snapshot, choice, {
+            tool: extracting ? extractInlineEvent : 'propose-repair',
+            args: { ...(!extracting ? { diagnosticCode: choice.code } : {}), subject: choice.subject, formatting: 'CanonicalizeTouchedDocuments' },
+        }, signal);
+    }
+
+    async #preview(snapshot: RepairSnapshot, choice: RepairChoice, request: { tool: string; args: Record<string, unknown>; eventRename?: boolean }, signal?: AbortSignal): Promise<RepairPreview> {
         if (this.#busy || this.#uncertain) throw new RepairFailure('SessionBusy', 'A repair operation is already active.');
         this.discard();
         this.#busy = true;
-        this.#phase = 'preview-collection'; this.trace('preview:begin', { tokenHash: repairObservationEnabled(this.launch.root) ? observationHash(choiceToken) : undefined });
+        this.#phase = 'preview-collection'; this.trace('preview:begin', { tokenHash: repairObservationEnabled(this.launch.root) ? observationHash(choice.token) : undefined });
         let proposalId: string | undefined;
         const pinned = pinnedRepairs.includes(choice.code);
         try {
-            const proposal = await this.#client.tool(extracting ? extractInlineEvent : 'propose-repair', {
-                ...(!extracting ? { diagnosticCode: choice.code } : {}), subject: choice.subject, formatting: 'CanonicalizeTouchedDocuments',
-                expectedRevision: snapshot.revision, expectedCatalogRevision: snapshot.catalog,
+            const proposal = await this.#client.tool(request.tool, {
+                ...request.args, expectedRevision: snapshot.revision, expectedCatalogRevision: snapshot.catalog,
                 ...(pinned ? { pinRepairEvidence: true, expectedRepairEvidenceRevision: snapshot.evidence } : {}),
             }, signal, () => this.#check(snapshot.epoch, snapshot.versions));
             proposalId = text(proposal.proposalId);
             this.#proposal = proposalId; this.trace('preview:proposal');
-            if (proposal.success !== true || proposal.validation !== 'Authoring') throw new RepairFailure('MalformedContract', 'Expected an accepted authoring proposal.');
-            const before = revisions(proposal.before), after = revisions(proposal.after);
+            const { before, after, review } = acceptedProposal(proposal, request.eventRename);
             const pins = pinned ? object(proposal.repairEvidence) : undefined;
             const beforeEvidence = pins ? evidence(pins.beforeRevision) : '', candidateEvidence = pins ? evidence(pins.candidateRevision) : '';
             if (before.revision !== snapshot.revision || before.catalog !== snapshot.catalog || (pinned && beforeEvidence !== snapshot.evidence)) throw new RepairFailure('StaleRevision', 'Proposal did not bind the discovered evidence.');
@@ -291,7 +358,7 @@ export class RepairSession {
             const droppedComments = await read('dropped-comments');
             if (authoring.length !== integer(proposal.authoringDiagnosticCount) || droppedComments.length !== integer(proposal.droppedCommentCount)) throw new RepairFailure('MalformedContract', 'Incomplete diagnostic/comment review.');
             this.#check(snapshot.epoch, snapshot.versions);
-            const preview: RepairPreview = { token: randomUUID(), binding: { root: this.launch.root, proposalId, beforeRevision: before.revision, afterRevision: after.revision, beforeEvidence, candidateEvidence }, title: choice.title, code: choice.code, files, authoring, executable, executableReady: after.executableReady, droppedComments, ...(choice.retiredAddresses ? { retiredAddresses: choice.retiredAddresses } : {}) };
+            const preview: RepairPreview = { token: randomUUID(), binding: { root: this.launch.root, proposalId, beforeRevision: before.revision, afterRevision: after.revision, beforeEvidence, candidateEvidence }, title: choice.title, code: choice.code, files, authoring, executable, executableReady: after.executableReady, droppedComments, ...review, ...(choice.retiredAddresses ? { retiredAddresses: choice.retiredAddresses } : {}) };
             // Only a FULLY collected source AND state review obtains an apply token.
             this.#retained = { preview, snapshot, sources, proposalId, beforeEvidence, candidateEvidence, afterRevision: after.revision, afterCatalog: after.catalog, changeCount: changes.length, dispatched: false };
             this.#phase = 'review'; this.trace('preview:retained');

@@ -4,7 +4,6 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import tsParser from '@typescript-eslint/parser';
-import reactlint from 'eslint-plugin-react';
 import header from '@tony.ganchev/eslint-plugin-header';
 import globals from 'globals';
 
@@ -23,6 +22,7 @@ export default [
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
     {
+        // React-specific lint rules are not enabled.
         files: ['**/*.ts', '**/*.tsx'],
         languageOptions: {
             parser: tsParser,
@@ -38,18 +38,10 @@ export default [
             },
         },
         plugins: {
-            react: reactlint,
             header: header,
-        },
-        settings: {
-            react: {
-                version: 'detect',
-            },
         },
         rules: {
             semi: [2, 'always'],
-            'react/react-in-jsx-scope': 0,
-            'react/prop-types': 0,
             '@typescript-eslint/no-unused-vars': [
                 'error',
                 {

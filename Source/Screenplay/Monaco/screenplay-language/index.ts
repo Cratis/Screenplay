@@ -190,3 +190,9 @@ export { typeReferenceSymbol, typeReferenceText } from './TypeReferenceSymbol';
 export type { TypeReferenceSymbol } from './TypeReferenceSymbol';
 export { diagnosticCodes } from './diagnostic-codes';
 export type { DiagnosticCode } from './diagnostic-codes';
+
+export { RepairClient } from './repairs/RepairClient';
+export { RepairFailure } from './repairs/RepairFailure';
+export type { RepairChoice } from './repairs/RepairChoice';
+export type { RepairPreview } from './repairs/RepairPreview';
+export type { RepairProvider } from './repairs/RepairProvider';

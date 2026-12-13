@@ -46,6 +46,17 @@ public static class SemanticGraphRunner
         return [.. application.GraphSpecifications.Select(specification => new SemanticGraphSpecificationResult(specification.Owner, specification.Name, Run(application, specification)))];
     }
 
+    internal static IEnumerable<SemanticGraphSpecificationResult> RunSlice(ExecutableSemanticModel model, string sliceName, CancellationToken cancellationToken)
+    {
+        var application = model.Application;
+        if (application.GraphSpecifications.IsDefaultOrEmpty) yield break;
+        foreach (var specification in application.GraphSpecifications.Where(specification => specification.Owner == sliceName))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return new(specification.Owner, specification.Name, Run(application, specification));
+        }
+    }
+
     /// <summary>Gets the comparable text of a value, as the runner compares values.</summary>
     /// <param name="value">The value.</param>
     /// <returns>Its canonical text, or null for no value.</returns>

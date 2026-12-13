@@ -29,10 +29,17 @@ public class when_proposing_an_event_rename_pin : given.an_authoring_connection
             newName = "Again",
             eventNeverPersisted = neverPersisted
         });
+        var report = proposal.GetProperty("eventRename");
+        var mutability = report.GetProperty("mutability");
+        mutability.GetProperty("basis").GetString().ShouldEqual("noBaseline");
+        mutability.GetProperty("releaseBaselineRevision").GetString().ShouldBeNull();
+        mutability.GetProperty("admittedIn").GetString().ShouldBeNull();
+        report.GetProperty("pinAdded").GetBoolean().ShouldEqual(existingPin is null && !neverPersisted);
         var warnings = proposal.GetProperty("eventPinWarnings");
         warnings.GetArrayLength().ShouldEqual(0);
         var reviewed = Result("read-proposal", new { proposalId = proposal.GetProperty("proposalId").GetString() });
         reviewed.GetProperty("eventPinWarnings").GetRawText().ShouldEqual(warnings.GetRawText());
+        System.Text.Json.JsonElement.DeepEquals(reviewed.GetProperty("eventRename"), report).ShouldBeTrue();
         File.ReadAllText(Path.Combine(RootPath, "application.play")).ShouldEqual(source);
     }
 }

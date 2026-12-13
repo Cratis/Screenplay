@@ -11,13 +11,14 @@ import type { RepairLaunch } from '../RepairLaunch';
 import type { RepairEnvironment } from '../RepairEnvironment';
 import type { ApplicationIndex } from '../ApplicationIndex';
 import type { ServerDiagnostic } from '../ServerDiagnostic';
+import type { EventRenameReport } from '../EventRenameReport';
 
 type Discovery = { choices: object[]; diagnostics: ServerDiagnostic[] };
 interface SessionMock {
-    launch: RepairLaunch; epoch: number; changed: () => void; applyDispatched: boolean; applyInFlight: boolean; recoveryRequired: boolean;
+    launch: RepairLaunch; epoch: number; changed: () => void; applyDispatched: boolean; applyInFlight: boolean; recoveryRequired: boolean; renameAdvertised: boolean;
     dispose: ReturnType<typeof vi.fn<() => void>>; discard: ReturnType<typeof vi.fn<() => void>>;
     discover: ReturnType<typeof vi.fn<() => Promise<Discovery>>>;
-    preview: ReturnType<typeof vi.fn<() => Promise<{ token: string; files: object[] }>>>;
+    preview: ReturnType<typeof vi.fn<() => Promise<{ token: string; files: object[]; eventRename?: EventRenameReport }>>>;
     apply: ReturnType<typeof vi.fn<() => Promise<void>>>;
     inspectState: ReturnType<typeof vi.fn<() => Promise<Record<string, unknown>>>>;
     trace: ReturnType<typeof vi.fn>;
@@ -60,14 +61,15 @@ vi.mock('vscode', () => ({
     },
     languages: { createDiagnosticCollection: (name: string) => name === 'screenplay-csharp-verdicts' ? { clear() {}, delete() {}, set() {}, dispose() {} } : ({ clear: () => { if (host.diagnosticsDisposed) throw new Error('diagnostics already disposed'); host.clear(); }, dispose() { host.diagnosticsDisposed = true; } }), registerCodeActionsProvider: (_selector: unknown, provider: vscode.CodeActionProvider) => { host.provider = provider; return { dispose() {} }; } },
     commands: { executeCommand: vi.fn(), registerCommand: (name: string, callback: (...args: unknown[]) => unknown) => { host.commands.set(name, callback); return { dispose() {} }; } },
-    CodeActionKind: { QuickFix: {} },
+    CodeActionKind: { QuickFix: {}, Refactor: { append: () => ({}) } },
     Range: class {},
     CodeAction: class { constructor(readonly title: string, readonly kind: unknown) {} },
 }));
 vi.mock('../RepairPreviewProvider', () => ({ RepairPreviewProvider: class {
     static scheme = 'screenplay-repair'; get token() { return host.token; }
-    clear() { host.token = undefined; } closed() { return false; } dispose() {}
-    async show(preview: { token: string }, authorize: () => void) { await host.show(); authorize(); host.token = preview.token; }
+    eventRename: EventRenameReport | undefined;
+    clear() { host.token = undefined; this.eventRename = undefined; } closed() { return false; } dispose() {}
+    async show(preview: { token: string; eventRename?: EventRenameReport }, authorize: () => void) { await host.show(); authorize(); host.token = preview.token; this.eventRename = preview.eventRename; }
     review() { if (!host.token) throw new RepairFailure('PreviewExpired', 'expired'); return { files: host.files }; }
     async showInspection(state: unknown, relevant: () => boolean) { host.inspected.push(JSON.stringify(state)); return host.inspectionShown && relevant(); }
 } }));
@@ -77,7 +79,7 @@ vi.mock('../RepairRootWatch', () => ({
     dispose = vi.fn(); check = vi.fn(); get identity() { return { dev: 1n, ino: 1n, physical: this.root }; } constructor(readonly root: string, readonly changed: () => void, readonly failed: (failure: RepairFailure) => void) { host.watches.push(this); }
 } }));
 vi.mock('../RepairSession', () => ({ RepairSession: class {
-    available = true; epoch = 0; applyDispatched = false; applyInFlight = false; recoveryRequired = false;
+    available = true; epoch = 0; applyDispatched = false; applyInFlight = false; recoveryRequired = false; renameAdvertised = false;
     dispose = vi.fn(() => { this.available = false; }); discard = vi.fn();
     initialize = vi.fn(async () => { if (host.initializeFailure) throw host.initializeFailure; }); discover = vi.fn<() => Promise<Discovery>>(async () => ({ choices: [{}], diagnostics: [] }));
     preview = vi.fn(async () => ({ token: 'private-review', files: host.files }));
@@ -159,6 +161,20 @@ it('late preview/UI completion cannot discard or replace new review authority', 
     expect(host.token).toBe('private-review'); expect(host.sessions[1].discard).not.toHaveBeenCalled();
     expect(old.apply).not.toHaveBeenCalled();
 });
+it.each([
+    [{ basis: 'baselined', pinAdded: true }, /admitted to the release baseline/i, /pin will preserve the old stored event name/i],
+    [{ basis: 'notInBaseline', pinAdded: false }, /never admitted/i, /stored event name will change with the declaration name/i],
+] as const)('repeats the event rename basis and pin outcome in final consent: %o', async (eventRename, basis, consequence) => {
+    await invoke('refresh');
+    const session = host.sessions[0];
+    session.preview.mockResolvedValueOnce({ token: 'event-review', files: [], eventRename });
+    host.warnings.mockResolvedValueOnce('Propose and preview'); await invoke('preview', 'choice');
+    await invoke('apply');
+    const confirmation = host.warnings.mock.lastCall?.[1].detail;
+    expect(confirmation).toMatch(basis);
+    expect(confirmation).toMatch(consequence);
+    expect(session.apply).not.toHaveBeenCalled();
+});
 it('root switching during final consent never dispatches old or replacement Apply', async () => {
     await invoke('refresh'); host.warnings.mockResolvedValue('Propose and preview'); await invoke('preview', 'choice');
     const old = host.sessions[0], gate = deferred<string>(); host.warnings.mockReturnValueOnce(gate.promise);
@@ -210,6 +226,17 @@ it.each([
     } as unknown as vscode.CancellationToken) as vscode.CodeAction[];
     expect(actions.map(action => action.command?.arguments)).toEqual(expected ? [['same-file']] : []);
     expect(host.warnings).not.toHaveBeenCalled();
+});
+it.each([false, true])('offers the rename picker only when advertised (advertised: %s)', async advertised => {
+    await invoke('refresh');
+    host.sessions[0].renameAdvertised = advertised;
+    host.sessions[0].discover.mockResolvedValue({ choices: [], diagnostics: [] });
+    const actions = await host.provider!.provideCodeActions({
+        uri: { fsPath: path.join(host.root, 'application.play') },
+    } as vscode.TextDocument, {} as vscode.Range, {} as vscode.CodeActionContext, {
+        onCancellationRequested: () => ({ dispose() {} }),
+    } as unknown as vscode.CancellationToken);
+    expect(actions).toEqual(advertised ? [expect.objectContaining({ command: expect.objectContaining({ command: 'screenplay.repair.rename', arguments: ['application.play', expect.any(Number)] }) })] : []);
 });
 it('reports failure of the deliberately selected reconnect generation', async () => {
     await invoke('refresh');

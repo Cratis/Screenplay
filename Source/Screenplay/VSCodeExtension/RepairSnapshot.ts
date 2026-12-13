@@ -3,6 +3,7 @@
 
 import { SavedVersions } from './SavedVersions';
 import { ServerDiagnostic } from './ServerDiagnostic';
+import { RenameChoice } from './RenameChoice';
 import { RepairChoice } from './RepairChoice';
 
 export interface RepairSnapshot {
@@ -13,4 +14,6 @@ export interface RepairSnapshot {
     evidence: string;
     diagnostics: ServerDiagnostic[];
     choices: RepairChoice[];
+    documents: ReadonlyMap<string, string>;
+    renames?: RenameChoice[];
 }

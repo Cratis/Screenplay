@@ -29,7 +29,8 @@ static class McpRepairCapabilities
         },
         refactorings = new[]
         {
-            new { tool = "propose-extract-inline-event", subjectKind = "inline-event", requiredFormatting = "CanonicalizeTouchedDocuments", pinRepairEvidence = false }
+            new { tool = "propose-extract-inline-event", subjectKind = "inline-event", requiredFormatting = "CanonicalizeTouchedDocuments", pinRepairEvidence = false },
+            new { tool = "propose-rename", subjectKind = "non-event-declaration", requiredFormatting = "PreserveTrivia", pinRepairEvidence = false }
         },
         evidence = new { version = 1, optional = true, revisionPrefix = "re1:", candidateResolutionChanges = "Refused", plannedWriteOverlap = "Refused", plannedWriteOverlapFailureKind = "RepairEvidenceWriteConflict" },
         structuredFailures = new { version = 1, discriminator = "failureKind", unknownApplyOutcome = "ApplyOutcomeUnknown" },

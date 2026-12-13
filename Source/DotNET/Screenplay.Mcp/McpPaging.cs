@@ -20,16 +20,19 @@ static class McpPaging
     }
 
     // Leave space for workspace metadata and the MCP text/structured copies, including JSON escaping.
-    internal static McpPage<object> BoundedSourcePage(IEnumerable<object> values, JsonElement arguments, string revision)
+    internal static McpPage<object> BoundedSourcePage(IEnumerable<object> values, JsonElement arguments, string revision) =>
+        BoundedSourcePage(values.ToArray(), item => item, arguments, revision);
+
+    internal static McpPage<object> BoundedSourcePage<T>(T[] items, Func<T, object> project, JsonElement arguments, string revision)
     {
         const int budget = 192 * 1024;
-        var items = values.ToArray();
         var offset = McpJson.Integer(arguments, "offset", 0, 0, items.Length);
         var limit = McpJson.Integer(arguments, "limit", 50, 1, 200);
         var page = new List<object>();
         var bytes = 0;
-        foreach (var item in items.Skip(offset).Take(limit))
+        foreach (var value in items.Skip(offset).Take(limit))
         {
+            var item = project(value);
             var size = JsonSerializer.SerializeToUtf8Bytes(item, McpJson.Options).Length + 1;
             if (size > budget && page.Count == 0)
                 throw new McpFailure("ResponseTooLarge: a single source inventory item exceeds its byte budget. Smaller count pages cannot reduce it. Read the original path with read-document byte pages or select narrower read-ast children; no identity or value was truncated.") { FailureKind = "LimitExceeded" };

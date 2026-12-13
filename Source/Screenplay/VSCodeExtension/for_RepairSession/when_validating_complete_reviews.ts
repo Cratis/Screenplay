@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import { should } from 'chai';
 import { removeSpecFixtureDirectory, specFixtureDirectory } from '../tests/specFixtureDirectory';
 import { createHash } from 'node:crypto';
-import { RepairClient, RepairFailure, extractInlineEvent } from '../RepairClient';
+import { RepairClient, RepairFailure, extractInlineEvent, proposeRename } from '../RepairClient';
 import { RepairSession } from '../RepairSession';
 
 should();
@@ -15,6 +15,8 @@ let root: string;
 const base = { revision: 'base', catalogRevision: 'catalog', executableReady: false };
 const candidate = { ...base, revision: 'candidate' };
 const pin = 're1:' + 'a'.repeat(64), nextPin = 're1:' + 'b'.repeat(64);
+const noBaseline = { basis: 'noBaseline', releaseBaselineRevision: null, admittedIn: null };
+const baselineRevision = 'brev1:' + 'c'.repeat(64);
 const before = Buffer.from('\uFEFF// 😀\r\ncommand Before\r\n'), after = Buffer.from('\uFEFF// 😀\r\ncommand After\r\n');
 const identity = Buffer.from('{"stable":"😀"}');
 const identityRevision = createHash('sha256').update(identity).digest('hex');
@@ -23,6 +25,7 @@ const issue = { code: 'PLAY0478', message: 'Routing advice', severity: 'Informat
 const descriptor = { diagnosticCode: 'PLAY0478', requiredFormatting: 'CanonicalizeTouchedDocuments', canFixAll: false, location: sourceLocation, subject: { revision: 'base', documentId: 'document', path: 'commands/0/produces/0' } };
 const inlineOwner = { revision: base.revision, documentId: 'document', path: '/commands/0/produces/0' };
 const inlineEvent = { kind: 'EventSyntax', name: 'Recorded', member: 'inlineEvent', parent: inlineOwner, handle: { ...inlineOwner, path: `${inlineOwner.path}/inlineEvent` }, location: sourceLocation };
+const command = { kind: 'CommandSyntax', name: 'Before', address: { kind: 'Command', parts: [{ key: 'Before' }] }, handle: { ...inlineOwner, path: '/commands/0' }, location: sourceLocation };
 let advertised: Set<string>;
 let session: RepairSession;
 let malformed: string;
@@ -32,6 +35,7 @@ let applied: boolean;
 let calls: string[];
 let sources: string[];
 let dispatchedArgs: Record<string, unknown> | undefined;
+let eventRenameFields: { eventRename?: unknown };
 
 function page(items: unknown[], args: Record<string, unknown>, revision: string) {
     return { revision, totalCount: items.length, offset: args.offset, items, nextOffset: null };
@@ -46,6 +50,7 @@ beforeEach(async () => {
     fs.writeFileSync(path.join(root, 'application.play'), before);
     malformed = ''; version = 1; dirty = false; applied = false; calls = []; sources = ['application.play']; dispatchedArgs = undefined;
     advertised = new Set(['PLAY0166', 'PLAY0478', 'PLAY0516', 'PLAY0661', 'PLAY0664']);
+    eventRenameFields = {};
     vi.spyOn(RepairClient.prototype, 'initialize').mockImplementation(async function (this: RepairClient) {
         this.advertised = advertised;
     });
@@ -61,10 +66,11 @@ beforeEach(async () => {
         }
         if (name === 'read-ast') {
             const standalone = { ...inlineEvent, name: 'Archived', member: 'events', handle: { ...inlineEvent.handle, path: '/slice/events/0' } };
-            return { workspace: base, page: page([inlineEvent, standalone], args, base.revision) };
+            const items = args.kind === 'EventSyntax' ? [inlineEvent, standalone] : [command, inlineEvent, standalone];
+            return { workspace: base, page: page(items, args, base.revision) };
         }
         if (name === extractInlineEvent && malformed === 'extractStale') throw new RepairFailure('StaleRevision', 'Reopen the workspace.');
-        if (name === 'propose-repair' || name === extractInlineEvent) return { ...binding, success: true, validation: 'Authoring', proposalId: 'retained', changeCount: sources.length, authoringDiagnosticCount: 0, droppedCommentCount: 0, stateChange: { path: '.screenplay/identities.json', beforeExists: false, beforeBytes: 0, afterBytes: identity.length, beforeRevision: 'absent', afterRevision: identityRevision } };
+        if (name === 'propose-repair' || name === extractInlineEvent || name === proposeRename) return { ...binding, success: true, validation: 'Authoring', proposalId: 'retained', ...eventRenameFields, changeCount: sources.length, authoringDiagnosticCount: 0, droppedCommentCount: 0, stateChange: { path: '.screenplay/identities.json', beforeExists: false, beforeBytes: 0, afterBytes: identity.length, beforeRevision: 'absent', afterRevision: identityRevision } };
         if (name === 'read-proposal') {
             let result: unknown;
             if (args.view === 'before' || args.view === 'after') {
@@ -419,6 +425,66 @@ it('previews and applies the unpinned extraction against the revision that suppl
     expect(requests.find(([name]) => name === 'read-ast')?.[1]).toMatchObject({ expectedRevision: base.revision, kind: 'EventSyntax', includeContent: false });
     expect(requests.find(([name]) => name === extractInlineEvent)?.[1]).toEqual({
         expectedRevision: base.revision, expectedCatalogRevision: base.catalogRevision, subject: inlineEvent.handle, formatting: 'CanonicalizeTouchedDocuments',
+    });
+    expect(preview.files[0]).toMatchObject({ before, after });
+    expect(calls).not.toContain('apply');
+    await session.apply(preview.token);
+    expect(dispatchedArgs).toMatchObject({ proposalId: 'retained', expectedRevision: base.revision, expectedCatalogRevision: base.catalogRevision });
+    expect(dispatchedArgs).not.toHaveProperty('expectedRepairEvidenceRevision');
+});
+
+it.each([
+    ['Recorded', noBaseline, true, inlineEvent.handle.path],
+    ['Archived', { basis: 'notInBaseline', releaseBaselineRevision: baselineRevision, admittedIn: null }, false, '/slice/events/0'],
+    ['Archived', { basis: 'baselined', releaseBaselineRevision: baselineRevision, admittedIn: 'v1' }, true, '/slice/events/0'],
+] as const)('previews the server pin decision for event %s with mutability %o', async (name, mutability, pinAdded, targetPath) => {
+    advertised.add(proposeRename);
+    eventRenameFields = { eventRename: { mutability, pinAdded } };
+    const choice = (await session.discoverRenames('application.play')).find(item => item.name === name)!;
+    expect(session.renameName(choice.token)).toBe(name);
+    const preview = await session.previewRename(choice.token, 'Renamed');
+    expect(RepairClient.prototype.tool).toHaveBeenCalledWith(proposeRename, {
+        expectedRevision: base.revision, expectedCatalogRevision: base.catalogRevision,
+        target: { ...inlineEvent.handle, path: targetPath }, expectedName: name, newName: 'Renamed',
+        eventNeverPersisted: false, formatting: 'PreserveTrivia',
+    }, undefined, expect.any(Function));
+    expect(preview.eventRename).toEqual({ basis: mutability.basis, pinAdded });
+    expect(calls).not.toContain('apply');
+});
+
+it.each([
+    undefined, null, { pinAdded: true }, { mutability: noBaseline }, { mutability: noBaseline, pinAdded: 'false' },
+    { mutability: { ...noBaseline, basis: 'unknown' }, pinAdded: false },
+    { mutability: { basis: 'noBaseline', admittedIn: null }, pinAdded: true },
+    { mutability: { ...noBaseline, basis: 'baselined', releaseBaselineRevision: baselineRevision }, pinAdded: true },
+])('refuses any Apply authority for an incomplete or malformed event rename report: %o', async report => {
+    advertised.add(proposeRename);
+    eventRenameFields = report === undefined ? {} : { eventRename: report };
+    const choice = (await session.discoverRenames('application.play')).find(item => item.name === inlineEvent.name)!;
+    await expect(session.previewRename(choice.token, 'Renamed')).rejects.toMatchObject({ kind: 'MalformedContract' });
+    await expect(session.apply(choice.token)).rejects.toMatchObject({ kind: 'UnauthorizedApply' });
+    expect(calls).toContain('discard-proposal');
+    expect(calls).not.toContain('apply');
+});
+
+it.each(['', '  ', '1After', 'Two words', 'Before'])('refuses invalid or unchanged rename input %j before sending a proposal', async newName => {
+    advertised.add(proposeRename);
+    const choice = (await session.discoverRenames('application.play')).find(item => item.name === command.name)!;
+    await expect(session.previewRename(choice.token, newName)).rejects.toMatchObject({ kind: 'InvalidRenameName' });
+    expect(calls).not.toContain(proposeRename);
+});
+
+it('previews and applies a non-event rename against the snapshot that supplied its handle', async () => {
+    advertised.add(proposeRename);
+    const choice = (await session.discoverRenames('application.play')).find(item => item.name === command.name)!;
+    expect(session.renameName(choice.token)).toBe(command.name);
+    const preview = await session.previewRename(choice.token, 'After');
+    expect(preview.eventRename).toBeUndefined();
+    const requests = vi.mocked(RepairClient.prototype.tool).mock.calls;
+    expect(requests.find(([name]) => name === 'read-ast')?.[1]).toMatchObject({ expectedRevision: base.revision, documentId: command.handle.documentId, includeContent: false });
+    expect(requests.find(([name]) => name === proposeRename)?.[1]).toEqual({
+        expectedRevision: base.revision, expectedCatalogRevision: base.catalogRevision, target: command.handle,
+        expectedName: command.name, newName: 'After', eventNeverPersisted: false, formatting: 'PreserveTrivia',
     });
     expect(preview.files[0]).toMatchObject({ before, after });
     expect(calls).not.toContain('apply');

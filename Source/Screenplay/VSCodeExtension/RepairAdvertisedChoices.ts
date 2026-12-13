@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { randomUUID } from 'node:crypto';
-import { RepairFailure, extractInlineEvent, object, text, array } from './RepairClient';
+import { RepairFailure, extractInlineEvent, proposeRename, object, text, array } from './RepairClient';
+import { RenameChoice } from './RenameChoice';
 import { RepairChoice } from './RepairChoice';
 import { RepairLocation } from './RepairLocation';
 
@@ -61,4 +62,42 @@ export function inlineEventChoices(events: unknown[], revision: string, document
         choices.push({ token: randomUUID(), code: extractInlineEvent, title: 'Extract inline event', location: source, subject });
     }
     return choices;
+}
+
+// Include syntax declarations that can lack a semantic address. This identifies picker
+// entries, not rename eligibility; only the server can accept the proposed edit.
+const unaddressedDeclarations = new Set([
+    'EventSyntax', 'PersonaSyntax', 'AudienceSyntax', 'AvailabilitySyntax', 'RehearsalSyntax', 'SinkSyntax', 'SecretSyntax',
+    'SpecificationSyntax', 'SpecificationExampleSyntax', 'SpecificationParameterSyntax', 'SpecificationCaseSyntax',
+    'EventSourceSyntax', 'EventStreamSyntax', 'EventStreamIdPartSyntax', 'ProvideSyntax',
+]);
+
+function isNamedDeclaration(item: Record<string, unknown>): item is Record<string, unknown> & { name: string; kind: string } {
+    return typeof item.name === 'string' && item.name.length > 0 && typeof item.kind === 'string' &&
+        (item.address != null || unaddressedDeclarations.has(item.kind));
+}
+
+/** Resolves declaration choices against the document and revision that supplied their handles. */
+export function renameChoices(nodes: unknown[], document: { revision: string; documentId: string; path: string }, locate: (value: unknown) => RepairLocation): RenameChoice[] {
+    const choices: RenameChoice[] = [];
+    for (const value of nodes) {
+        const item = object(value);
+        if (!isNamedDeclaration(item)) continue;
+        const { name, kind } = item;
+        const handle = object(item.handle), source = locate(item.location);
+        if (handle.revision !== document.revision || handle.documentId !== document.documentId || source.path !== document.path) continue;
+        const subject = { revision: document.revision, documentId: document.documentId, path: text(handle.path) };
+        choices.push({ token: randomUUID(), code: proposeRename, title: `Rename ${name}`, location: source, subject, name, kind });
+    }
+    return choices;
+}
+
+export function renameProposalTarget(choice: RenameChoice) {
+    return { target: choice.subject, expectedName: choice.name, eventNeverPersisted: false, formatting: 'PreserveTrivia' };
+}
+
+export function renameNameError(expectedName: string, newName: string): string | undefined {
+    if (!/^[\p{L}_][\p{L}\p{Nd}_]*$/u.test(newName)) return 'Enter a non-empty identifier using letters, digits and underscores, starting with a letter or underscore.';
+    if (newName === expectedName) return 'The new name must differ from the current name.';
+    return undefined;
 }

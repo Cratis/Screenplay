@@ -4,6 +4,7 @@
 import * as vscode from 'vscode';
 import { createHash, randomUUID } from 'node:crypto';
 import { RepairFailure, extractInlineEvent, suggestedTypeRepairs } from './RepairClient';
+import { describeEventRename, EventRenameReport } from './EventRenameReport';
 import { RepairPreview } from './RepairSession';
 
 export class RepairPreviewProvider implements vscode.FileSystemProvider, vscode.Disposable {
@@ -29,6 +30,7 @@ export class RepairPreviewProvider implements vscode.FileSystemProvider, vscode.
     #disposed = false;
     constructor(readonly scheme = RepairPreviewProvider.scheme) {}
     get token(): string | undefined { return this.#token; }
+    get eventRename(): EventRenameReport | undefined { return this.#preview?.eventRename; }
     review(token: string): RepairPreview {
         if (this.#token !== token || !this.#preview) throw new RepairFailure('PreviewExpired', 'Review expired.');
         // VS Code can accept a programmatic WorkspaceEdit even on a read-only model.
@@ -102,9 +104,9 @@ export class RepairPreviewProvider implements vscode.FileSystemProvider, vscode.
         }
         const summary = [
             `# ${preview.title}`, '',
-            preview.code === extractInlineEvent ? 'Move the inline event declaration into its slice. Executable bytes and identities are unchanged.' : suggestedTypeRepairs.includes(preview.code) ? 'Replace the unknown type with the verified suggestion.' : preview.code === 'PLAY0478' ? '**Routing change:** events will explicitly target the command identifier. This is not a cleanup.' : preview.code === 'PLAY0661' ? 'Supply missing key parts for command reads only. Queries and trigger reads are not repaired.' : preview.code === 'PLAY0664' ? 'Remove the redundant production route. Other routing remains unchanged.' : preview.code === 'PLAY0469' ? '**Event contract change:** the inline identifier payload is removed. This is not a cleanup and it is never applied in bulk. Review the retired semantic addresses below.' : 'Declare the produced event only where the C# compiler has proved the repair eligible.', '',
+            preview.eventRename ? describeEventRename(preview.eventRename) : preview.code === extractInlineEvent ? 'Move the inline event declaration into its slice. Executable bytes and identities are unchanged.' : suggestedTypeRepairs.includes(preview.code) ? 'Replace the unknown type with the verified suggestion.' : preview.code === 'PLAY0478' ? '**Routing change:** events will explicitly target the command identifier. This is not a cleanup.' : preview.code === 'PLAY0661' ? 'Supply missing key parts for command reads only. Queries and trigger reads are not repaired.' : preview.code === 'PLAY0664' ? 'Remove the redundant production route. Other routing remains unchanged.' : preview.code === 'PLAY0469' ? '**Event contract change:** the inline identifier payload is removed. This is not a cleanup and it is never applied in bulk. Review the retired semantic addresses below.' : 'Declare the produced event only where the C# compiler has proved the repair eligible.', '',
             ...(preview.retiredAddresses ? ['## Retired semantic addresses', ...preview.retiredAddresses.map(address => `- ${address}`), ''] : []),
-            '**Whole-document formatting:** all touched sources are canonically reprinted. Inspect every source diff and the identity-state diff.',
+            preview.eventRename ? '**Preserve trivia:** inspect every source diff and the identity-state diff.' : '**Whole-document formatting:** all touched sources are canonically reprinted. Inspect every source diff and the identity-state diff.',
             '**Apply writes outside the editor.** It is not normal editor Undo. Use an exclusive writer; journaled rollback does not provide crash-atomic visibility across files.',
             'No AI, build, implementation execution or runtime confirmation is performed.', '',
             `Executable readiness (compiler subset only): **${preview.executableReady ? 'ready' : 'not ready'}**. Authoring acceptance does not mean runtime confirmation.`, '',
