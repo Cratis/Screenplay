@@ -33,7 +33,7 @@ const RULE_LINE_PATTERN = /(?:^|\s)rule\s+[A-Za-z_]\w*(?:\s+severity\s+(?:inform
 
 export type CompletionPlan =
     | { kind: 'none' }
-    | { kind: 'entries'; entries: CompletionEntry[] }
+    | { kind: 'entries'; entries: CompletionEntry[]; replaceLength?: number }
     | { kind: 'contextVariables'; replaceLength: number }
     | { kind: 'playFiles'; replaceLength: number }
     | { kind: 'policies' }
@@ -203,7 +203,9 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             if (isTemplate(where.headers.find(candidate => isTemplate(candidate)))) return scope.templateItems;
             return chain.includes('screen') ? items.screenItems : [];
         case 'query':
-            return items.queryItems;
+            return /\bgraph\s+/.test(header ?? '') ? items.queryItems : [...items.queryItems, items.callerSourcedQueryKey];
+        case 'given':
+            return /^given caller$/.test(header ?? '') ? [{ label: 'userName', insertText: 'userName "${1:alice}"', documentation: 'Set the authenticated caller’s user name for this specification (ESM v83).' }] : [];
         case 'tone':
             return chain[1] === 'query' ? items.queryToneItems : [];
         case 'performer':
@@ -255,6 +257,25 @@ function clockMappingEntries(chain: readonly string[], text: string): Completion
 
 // Decides what to complete at a position, without any editor dependency — the
 // Monaco service and the VSCode extension both materialize the plan into items.
+function callerKeyCompletion(lines: string[], fences: boolean[], lineIndex: number, before: string): CompletionPlan | undefined {
+    const [parent, grandparent] = enclosingHeaders(lines, fences, lineIndex, indentOf(before));
+    const query = parent === 'by' ? grandparent : /^\s*by\s+/.test(before) ? parent : undefined;
+    if (!query || !/^query\s+/.test(query) || /\bgraph\s+/.test(query)) return undefined;
+
+    if (/^\s*(?:by\s+)?[a-z_]\w*\s+[\w.]+\s+(?:f|fr|fro)?$/.test(before)) {
+        return { kind: 'entries', entries: [{ label: 'from caller', insertText: 'from \\$identity.${1|id,userName|}', documentation: 'Use the authenticated caller for this key part (ESM v83).' }] };
+    }
+    if (!/^\s*(?:by\s+)?[a-z_]\w*\s+[\w.]+\s+from\s+(?:\$[\w.]*)?$/.test(before)) return undefined;
+
+    const prefix = before.match(/\$[\w.]*$/)?.[0] ?? '';
+    return {
+        kind: 'entries', replaceLength: prefix.length,
+        entries: ['$identity.id', '$identity.userName'].filter(source => source.startsWith(prefix)).map(source => ({
+            label: source, insertText: '\\' + source, documentation: 'The authenticated caller supplies this String query key part (ESM v83).'
+        }))
+    };
+}
+
 export function planCompletions(
     lines: string[],
     lineIndex: number,
@@ -291,6 +312,8 @@ export function planCompletions(
     if (responseEntries !== null) return { kind: 'entries', entries: responseEntries };
     const readEntries = commandReadCompletions(lines, lineIndex, textBefore, symbols);
     if (readEntries !== null) return { kind: 'entries', entries: readEntries };
+    const callerKey = callerKeyCompletion(lines, fences, lineIndex, textBefore);
+    if (callerKey) return callerKey;
     const keyEntries = readModelKeyCompletions(lines, lineIndex, textBefore, symbols);
     if (keyEntries !== null) return { kind: 'entries', entries: keyEntries };
     const dependencyEntries = dependencyTargetCompletions(lines, lineIndex, textBefore, symbols);

@@ -571,7 +571,11 @@ public sealed record SemanticKeyedQuery(
 /// <param name="Id">The stable semantic identity.</param>
 /// <param name="Name">The argument name.</param>
 /// <param name="Type">The argument type.</param>
-public sealed record SemanticReadModelQueryArgument(SemanticId Id, string Name, SemanticTypeReference Type);
+public sealed record SemanticReadModelQueryArgument(SemanticId Id, string Name, SemanticTypeReference Type)
+{
+    /// <summary>Gets the authenticated caller value that supplies this part, or null for a request parameter.</summary>
+    public SemanticQueryArgumentSource? Source { get; init; }
+}
 
 /// <summary>
 /// Represents a caller-supplied filter on a collection query.

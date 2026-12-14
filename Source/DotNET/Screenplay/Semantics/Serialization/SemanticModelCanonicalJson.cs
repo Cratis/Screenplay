@@ -607,6 +607,7 @@ public static partial class SemanticModelCanonicalJson
             writer.WritePropertyName("argument");
             writer.WriteStartObject();
             WriteQueryParameter(writer, query.Argument.Id, query.Argument.Name, query.Argument.Type);
+            if (query.Argument.Source is { } source) writer.WriteString("source", SemanticCallerQueryKeys.Token(source));
             writer.WriteEndObject();
             writer.WriteString("keyProperty", keyProperty.ToString());
         }
@@ -643,6 +644,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteStartObject();
         WriteQueryParameter(writer, part.Id, part.Name, part.Type);
         writer.WriteString("keyProperty", part.KeyProperty.ToString());
+        if (part.Source is { } source) writer.WriteString("source", SemanticCallerQueryKeys.Token(source));
         writer.WriteEndObject();
     }
 

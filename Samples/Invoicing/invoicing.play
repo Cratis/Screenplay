@@ -4473,6 +4473,37 @@ module Invoicing
             firstDueDate = "2026-11-01"
         then error "A plan has at least two installments"
 
+    slice StateView CustomerProfile
+      description "The signed-in customer’s billing contact"
+
+      readmodel CustomerProfileReadModel
+        userName EmailAddress key
+        email EmailAddress
+
+      query GetMyBillingProfile => CustomerProfileReadModel optional
+        by userName EmailAddress from $identity.userName
+
+      projection BillingProfiles => CustomerProfileReadModel
+        from BillingContactUpdated key email
+          userName = email
+
+      screen MyBillingProfile
+        data CustomerProfileReadModel via query GetMyBillingProfile
+        summary CustomerProfileReadModel
+          field email label "Billing email"
+
+      specification SeeingMyBillingProfile
+        given caller
+          authenticated
+          role "Customer"
+          userName "alice@example.com"
+        given readmodel CustomerProfileReadModel
+          userName = "alice@example.com"
+          email = "alice@example.com"
+        when query GetMyBillingProfile
+        then result
+          email = "alice@example.com"
+
     // Another view with no events behind it - the credit bureau owns the facts.
     slice StateView CreditStatus
       description "What the credit bureau says the customer may still owe"

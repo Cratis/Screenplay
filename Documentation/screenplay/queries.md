@@ -141,7 +141,7 @@ Declare at most one calendar, with no indented block. Write `tone` and `filter` 
 
 ## What the caller sees
 
-`authorize` says *who may call* a query. In the executable semantic model, declarative gates on optional keyed lookups, unkeyed list queries and keyed list queries run before the lookup. A keyed query compares a supplied caller against the `by` argument; an unkeyed list query has no query-key artifact. A missing caller or failed gate yields `Unauthorized`; module and feature gates also apply by AND. If evaluation reaches an opaque ESM v3 policy predicate, the reference evaluator returns `SemanticUnsupported` instead of guessing a decision. Caller-supplied equality filters on collection queries are admitted by ESM v14. Policies still see only the `by` argument, not filters. A policy that names a query filter reports `PLAY0273`; declare that argument with `by` instead to authorize by it. Explicit scopes and context-sourced filters remain authoring syntax and are not admitted into the reference evaluator. A performer-backed query is an opaque read (see [below](#a-query-a-performer-answers-is-an-opaque-read)). It says nothing about *what they get back* — and in a real application those are different questions. `All` and `Mine` may admit exactly the same callers and return entirely different rows, and that difference is the access model a reader needs.
+`authorize` says *who may call* a query. In the executable semantic model, declarative gates on optional keyed lookups, unkeyed list queries and keyed list queries run before the lookup. A keyed query compares a supplied caller against the effective `by` argument; an unkeyed list query has no query-key artifact. A missing caller or failed gate yields `Unauthorized`; module and feature gates also apply by AND. If evaluation reaches an opaque ESM v3 policy predicate, the reference evaluator returns `SemanticUnsupported` instead of guessing a decision. Caller-supplied equality filters on collection queries are admitted by ESM v14. Policies still see only the `by` argument, not filters. A policy that names a query filter reports `PLAY0273`; declare that argument with `by` instead to authorize by it. Explicit scopes and context-sourced filters remain authoring syntax and are not admitted into the reference evaluator. A performer-backed query is an opaque read (see [below](#a-query-a-performer-answers-is-an-opaque-read)). It says nothing about *what they get back* — and in a real application those are different questions. `All` and `Mine` may admit exactly the same callers and return entirely different rows, and that difference is the access model a reader needs.
 
 `scoped to` states it:
 
@@ -185,9 +185,9 @@ From ESM v18, use one actionless query and `then error` to [specify a Validation
 
 When a read model's identity has several parts, supply those parts together rather than joining them into an untyped string.
 
-A bare `by` header declares at least two `name Type [from source]` children. It cannot combine with the single `by name Type` form. Names are read-model key property names. From ESM v27, an optional single-instance query supplies every flat key part with its required compatible nominal type and caller-supplied value. Collection queries use equality filters or one scalar `by name Type` line, not a `by` block. See the complete example in [Read-model keys](readmodels.md#keys).
+A bare `by` header declares at least two `name Type [from source]` children. It cannot combine with the single `by name Type` form. Names are read-model key property names. From ESM v27, an optional single-instance query supplies every flat key part with its required compatible nominal type and value. Collection queries use equality filters or one scalar `by name Type` line, not a `by` block. See the complete example in [Read-model keys](readmodels.md#keys).
 
-Collection `by` blocks, context-sourced parts and non-optional single-instance returns remain refused with `PLAY0268`. Missing parts use `PLAY0661`; invalid shapes and parts use `PLAY0662`. Queries have no key-completion repair.
+Collection `by` blocks and non-optional single-instance returns remain refused with `PLAY0268`. From ESM v83, a block may include [caller-sourced parts](#take-the-key-from-the-authenticated-caller). Missing parts use `PLAY0661`; invalid shapes and parts use `PLAY0662`. Queries have no key-completion repair.
 
 ## Reads relative to the caller
 
@@ -259,7 +259,20 @@ module Blog
 
 `claim "userName" matches reader` compares the caller's claim with the `reader` the query was given, so a caller who asks about someone else is refused with `Unauthorized`. The same policy guards the command, so nobody can favorite on another reader's behalf. Both specifications run in the reference evaluator. Following an author has the same shape: a `Following` read model keyed by `follower` and `author`, read by a query whose `by` block names both.
 
-The query cannot fill `reader` from the caller by itself. `by reader Username from $identity.userName`, a `filter` with `from`, and `scoped to identity` parse and print, but the executable model refuses them with `PLAY0268`. A `narrow` policy cannot test whether a collection contains the caller either: `contains` takes a text constant on its right.
+### Take the key from the authenticated caller
+
+Use `from $identity.userName` when the reader is always the signed-in user and does not choose a key. For example, [Invoicing](../../Samples/Invoicing/invoicing.play) declares:
+
+```screenplay
+query GetMyBillingProfile => CustomerProfileReadModel optional
+  by userName EmailAddress from $identity.userName
+```
+
+The reference evaluator fills the key before authorization and selection. It ignores a value sent for the same part and returns `Unauthorized` if the caller is not authenticated or the value is missing. A policy can still compare against the filled key. To test the query, provide `given caller` with `authenticated` and `userName "alice"`, and omit `userName` from the query's arguments.
+
+ESM v83 accepts `$identity.id` and `$identity.userName` (also spelled `$context.identity.id` and `$context.identity.userName`) on `String` parts and concepts based on `String`. Use them in a single `by` line or in a composite `by` block for a single-instance lookup. Other sources and graph query parts with `from` are refused (`PLAY1240`); non-text parts, including Uuid identifiers, are refused (`PLAY1241`). `filter … from` and `scoped to identity` remain unadmitted (`PLAY0268`), and a performer cannot take an identity-sourced argument (`PLAY0810`).
+
+The policy-held pattern above is still useful when the request supplies the key. A `narrow` policy cannot test whether a collection contains the caller: `contains` takes a text constant on its right.
 
 A feed of articles by the authors a reader follows crosses two relationships, so read it from a [graph](#queries-that-read-a-graph) with a two-hop path:
 
@@ -336,7 +349,7 @@ module Blog
 
 A [graph projection](projections/graphs.md) builds the `FOLLOWS` and `WROTE` edges from follow and publish events. When the CLI or MCP runs specifications from `.play` source, `then denied` checks that the policy denies the query, not that the query returns no rows. Hosts pass the same query arguments to `SemanticGraphQueryAuthorization.Refusal` before running the graph query, so the policy can compare the caller's claim with `reader`.
 
-Graph specification runs from exported ESM alone do not evaluate `given caller` or `then denied`. The ESM does not carry those steps for graph specifications; run them from `.play` source to check authorization.
+Starting with ESM v83, an exported graph specification carries `given caller` and `then denied`. The reference runner checks graph query authorization the same way from ESM and from `.play` source. Graph queries still take request parameters; they do not accept caller-sourced `by` parts.
 
 ## Parameters
 
@@ -438,7 +451,7 @@ query ListInvoices => InvoiceListReadModel[]
   authorize IsAuthenticated
 ```
 
-The executable semantic model admits unfiltered lists, lists narrowed by one caller-supplied `by` key, and caller-supplied equality filters on collections, including their `observable` forms. A model with filters selects ESM v14; models without filters keep their existing bytes, version and revision. `scoped to`, `by ... from <source>` and `filter ... from <source>` remain unadmitted (`PLAY0268`), each with its own message. A `performer` query is an opaque read, but context-sourced `by` and `filter` arguments on it are refused with `PLAY0810`. The reference evaluator answers a live query with a snapshot; live change sets, paging and ordering are not part of v14.
+The executable semantic model admits unfiltered lists, lists narrowed by one caller-supplied `by` key, and caller-supplied equality filters on collections, including their `observable` forms. A model with filters selects ESM v14; models without filters keep their existing bytes, version and revision. `scoped to` and `filter ... from <source>` remain unadmitted (`PLAY0268`). A declarative read-model query may use a [caller-sourced `by` key](#take-the-key-from-the-authenticated-caller) from ESM v83. A `performer` query is an opaque read, but context-sourced `by` and `filter` arguments on it are refused with `PLAY0810`. The reference evaluator answers a live query with a snapshot; live change sets, paging and ordering are not part of v14.
 
 ## Executable query shape
 

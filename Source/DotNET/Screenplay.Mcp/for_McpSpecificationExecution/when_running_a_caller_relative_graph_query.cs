@@ -1,6 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Screenplay.Semantics.Execution;
+using Cratis.Screenplay.Semantics.Serialization;
+
 namespace Cratis.Screenplay.Mcp.for_McpSpecificationExecution;
 
 public class when_running_a_caller_relative_graph_query : for_McpConnection.given.a_connection
@@ -87,5 +90,31 @@ public class when_running_a_caller_relative_graph_query : for_McpConnection.give
 
         result.GetProperty("executed").GetInt32().ShouldEqual(1);
         result.GetProperty("passed").GetInt32().ShouldEqual(passes ? 1 : 0);
+    }
+
+    [Fact]
+    void should_assert_denial_when_running_the_exported_executable_model()
+    {
+        const string scenario = """
+
+                  specification ReadingAsAnotherUser
+                    given caller
+                      authenticated
+                      claim "userName" = "bob"
+                    given graph Social
+                      has node User "alice"
+                    then query MyFeed
+                      arguments
+                        reader = "alice"
+                    then denied
+            """;
+        File.WriteAllText(Path.Combine(RootPath, "application.play"), Feed + scenario);
+        Initialize();
+        var opened = Call("open-workspace", new { applicationName = "Blog" }).GetProperty("result").GetProperty("structuredContent");
+        var exported = Call("read-workspace", new { view = "executable-model", expectedRevision = opened.GetProperty("revision").GetString() });
+        var page = exported.GetProperty("result").GetProperty("structuredContent").GetProperty("page");
+        var model = SemanticModelSerializer.Deserialize(page.GetProperty("bytesBase64").GetBytesFromBase64());
+
+        SemanticGraphRunner.RunAll(model).Single().Passed.ShouldBeTrue();
     }
 }

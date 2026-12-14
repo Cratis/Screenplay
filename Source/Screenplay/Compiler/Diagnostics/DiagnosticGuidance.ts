@@ -17,6 +17,8 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1237: {"hint": "Use a token claim instead of an identity detail to decide access."},
     PLAY1238: {"hint": "Use one event and put its payload key in the from header; remove any key or parent child."},
     PLAY1239: {"hint": "Move the update-only from handler directly into the projection body."},
+    PLAY1240: {"hint": "Use $identity.id or $identity.userName on a declarative read-model query, or remove the source."},
+    PLAY1241: {"hint": "Use String or a String concept for a caller-sourced query key part."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

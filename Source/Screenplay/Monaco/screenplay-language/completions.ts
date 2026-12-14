@@ -9,7 +9,7 @@ import { responseCompletions } from './response-completions';
 import { exampleCompletions } from './example-authoring';
 import { operationCompletions } from './operation-authoring';
 import { eventSourceCompletions } from './event-source-authoring';
-import { planCompletions } from './completion-planner';
+import { CompletionPlan, planCompletions } from './completion-planner';
 import { contextVariableEntries, producesItems, CompletionEntry } from './completion-items';
 
 // What a host knows beyond the one model the editor holds.
@@ -34,7 +34,7 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
             const application = options.application?.(model);
             const symbols = symbolsForBuffer(lines, application);
             const responseEntries = exampleCompletions(lines, lineIndex, textBefore, symbols) ?? eventSourceCompletions(lines, lineIndex, textBefore, symbols) ?? operationCompletions(lines, lineIndex, textBefore, symbols) ?? responseCompletions(lines, lineIndex, textBefore, symbols);
-            const plan = responseEntries === null ? planCompletions(lines, lineIndex, textBefore, symbols) : { kind: 'entries' as const, entries: responseEntries };
+            const plan: CompletionPlan = responseEntries === null ? planCompletions(lines, lineIndex, textBefore, symbols) : { kind: 'entries' as const, entries: responseEntries };
             if (plan.kind === 'none') return { suggestions: [] };
 
             const word = model.getWordUntilPosition(position);
@@ -47,7 +47,7 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
             const kinds = monaco.languages.CompletionItemKind;
             const asSnippet = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
 
-            const snippet = (entry: CompletionEntry): languages.CompletionItem => ({
+            const snippet = (entry: CompletionEntry, entryRange = range): languages.CompletionItem => ({
                 label: entry.label,
                 kind: entry.insertText.includes('$') ? kinds.Snippet : kinds.Keyword,
                 insertText: entry.insertText,
@@ -55,7 +55,7 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
                 documentation: entry.documentation,
                 sortText: entry.sortText,
                 detail: entry.detail,
-                range,
+                range: entryRange,
             });
             const symbolItem = (
                 name: string,
@@ -149,7 +149,7 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
                         ),
                     };
                 case 'producesTargets':
-                    return { suggestions: [...producesItems.map(snippet), ...eventNames()] };
+                    return { suggestions: [...producesItems.map(entry => snippet(entry)), ...eventNames()] };
                 case 'screens':
                     return {
                         suggestions: symbols.screens.map((screen) =>
@@ -185,7 +185,9 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
                         ],
                     };
                 case 'entries':
-                    return { suggestions: plan.entries.map(snippet) };
+                    return { suggestions: plan.entries.map(entry => snippet(entry, plan.replaceLength === undefined ? range : new monaco.Range(
+                        position.lineNumber, position.column - plan.replaceLength, position.lineNumber, word.endColumn
+                    ))) };
             }
         },
     };

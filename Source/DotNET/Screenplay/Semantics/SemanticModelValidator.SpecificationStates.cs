@@ -101,15 +101,22 @@ internal static partial class SemanticModelValidator
         bool IsInconsistentIdentifier(SemanticValue key, SemanticValue? identifierValue, bool requireIdentifier) =>
             identifierValue is null ? requireIdentifier : !SemanticValueRules.AreEqual(key, identifierValue);
 
-        void ValidateSpecificationQuery(SemanticSpecificationQueryResult result, bool rejectsQuery)
+        void ValidateSpecificationQuery(SemanticSpecificationQueryResult result, bool rejectsQuery, SemanticCaller? caller, bool denied)
         {
             if (!_queries.TryGetValue(result.Query, out var query))
             {
                 throw new InvalidSemanticContract($"Specification query '{result.Query}' is unresolved.");
             }
 
-            if (!query.KeyParts.IsEmpty) ValidateReadModelKeyValue(_readModels[query.ReadModel], result.Key, "specification query key");
-            if (query.Argument is not null) ValidateValue(result.Key, query.Argument.Type, "specification query key");
+            if (!SemanticCallerQueryKeys.HasSource(query) || SemanticCallerQueryKeys.Fill(query, result.Key, caller) is not null)
+            {
+                if (!query.KeyParts.IsEmpty) ValidateReadModelKeyValue(_readModels[query.ReadModel], result.Key, "specification query key");
+                if (query.Argument is not null) ValidateValue(result.Key, query.Argument.Type, "specification query key");
+            }
+            else if (!denied || caller is null)
+            {
+                throw new InvalidSemanticContract("A query specification must provide a caller with the required identity value or assert denial.");
+            }
             SemanticQueryFilterRules.ValidateValues(query, result.Filters, (value, type, description) => ValidateValue(value, type, description));
             RequireObjects(result.Results, nameof(result.Results), "specification query result state");
             if (!rejectsQuery && !IsValidResultCount(query.Cardinality, result.Results.Length))

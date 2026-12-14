@@ -35,16 +35,16 @@ public static class SemanticGraphRunner
     internal const string DefaultClock = "2000-01-01T00:00:00.0000000Z";
 
     /// <summary>
-    /// Runs every graph specification of a model, without caller or denial fixtures (which only exist in source compilations).
+    /// Runs every graph specification of a model, including caller and denial fixtures.
     /// </summary>
     /// <param name="model">The validated executable semantic model.</param>
     /// <returns>One result per specification.</returns>
     public static ImmutableArray<SemanticGraphSpecificationResult> RunAll(ExecutableSemanticModel model) =>
-        [.. RunSpecifications(new(model.Application), null, null)];
+        [.. RunSpecifications(new(model.Application), null)];
 
     internal static IEnumerable<SemanticGraphSpecificationResult> RunCompiled(
-        SemanticCompilation compilation, ISemanticEvaluator evaluator, string? sliceName, CancellationToken cancellationToken) =>
-        RunSpecifications(new(compilation.Model.Application, SemanticPolicyBodyExecution.For(evaluator), cancellationToken), compilation.GraphSpecificationAuthorizations, sliceName);
+        ExecutableSemanticModel model, ISemanticEvaluator evaluator, string? sliceName, CancellationToken cancellationToken) =>
+        RunSpecifications(new(model.Application, SemanticPolicyBodyExecution.For(evaluator), cancellationToken), sliceName);
 
     /// <summary>Gets the comparable text of a value, as the runner compares values.</summary>
     /// <param name="value">The value.</param>
@@ -53,7 +53,6 @@ public static class SemanticGraphRunner
 
     static IEnumerable<SemanticGraphSpecificationResult> RunSpecifications(
         SemanticGraphQueryAuthorization.Evaluator evaluator,
-        ImmutableDictionary<SemanticGraphSpecification, SemanticGraphSpecificationAuthorization>? authorizations,
         string? sliceName)
     {
         var application = evaluator.Application;
@@ -61,15 +60,13 @@ public static class SemanticGraphRunner
         foreach (var specification in application.GraphSpecifications.Where(specification => sliceName is null || specification.Owner == sliceName))
         {
             evaluator.CancellationToken.ThrowIfCancellationRequested();
-            var authorization = authorizations?.GetValueOrDefault(specification);
-            yield return new(specification.Owner, specification.Name, Run(evaluator, specification, authorization));
+            yield return new(specification.Owner, specification.Name, Run(evaluator, specification));
         }
     }
 
     static ImmutableArray<string> Run(
         SemanticGraphQueryAuthorization.Evaluator evaluator,
-        SemanticGraphSpecification specification,
-        SemanticGraphSpecificationAuthorization? authorization)
+        SemanticGraphSpecification specification)
     {
         var application = evaluator.Application;
         var graphs = application.Graphs.ToDictionary(graph => graph.Name, StringComparer.Ordinal);
@@ -86,7 +83,7 @@ public static class SemanticGraphRunner
         var readModels = application.Modules.SelectMany(SemanticGraphQueryRunner.SlicesOf).SelectMany(slice => slice.ReadModels).ToDictionary(readModel => readModel.Id);
         foreach (var expectation in specification.ThenQueries)
         {
-            SemanticGraphQueryRunner.Assert(evaluator, readModels, state.Snapshot(), expectation, failures, authorization);
+            SemanticGraphQueryRunner.Assert(evaluator, readModels, state.Snapshot(), expectation, failures, specification);
         }
 
         return failures.ToImmutable();

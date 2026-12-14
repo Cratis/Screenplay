@@ -13,6 +13,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
 {
     static readonly HashSet<string> _featureVectors =
     [
+        "query-caller-by",
         "projection-update-only",
         "design-system",
         "property-choices",
@@ -130,6 +131,11 @@ public partial class when_freezing_legacy_source_syntax_bytes
             var source = File.ReadAllText(Path.Combine(root, document.GetProperty("path").GetString()));
             if (name is "invoicing-sample" or "invoicing-editor-sample")
             {
+                // The caller-sourced profile has its own conformance vector.
+                var profile = source.IndexOf("    slice StateView CustomerProfile\n", StringComparison.Ordinal);
+                var next = source.IndexOf("    // Another view with no events behind it", profile, StringComparison.Ordinal);
+                source = source.Remove(profile, next - profile);
+
                 // The living balance handler is pinned in the v82 and current conformance vectors.
                 source = source.Replace("from PaymentRecorded key invoiceId update only", "from PaymentRecorded key invoiceId", StringComparison.Ordinal);
 

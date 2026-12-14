@@ -170,6 +170,12 @@ public sealed record SemanticGraphSpecification(string Owner, string Name, Immut
     /// </summary>
     public ImmutableArray<SemanticGraphQueryExpectation> ThenQueries { get; init; } = [];
 
+    /// <summary>Gets the graph query caller fixture (ESM v83).</summary>
+    public SemanticCaller? GivenCaller { get; init; }
+
+    /// <summary>Gets whether the graph queries are expected to be denied (ESM v83).</summary>
+    public bool ThenDenied { get; init; }
+
     /// <summary>
     /// Gets the instant every appended event occurs at, as the <c language="screenplay">given clock</c> line states it (ESM v40).
     /// Without it the reference runner uses a fixed instant.

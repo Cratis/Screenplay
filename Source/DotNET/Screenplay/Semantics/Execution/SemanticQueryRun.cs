@@ -52,7 +52,13 @@ sealed class SemanticQueryRun(
             return reducerRefusal;
         }
 
-        if (Authorize(query, queryRequest.Key) is { } authorizationRefusal)
+        if (SemanticCallerQueryKeys.Fill(query, queryRequest.Key, caller) is not { } key)
+        {
+            return new SemanticRejected(original, SemanticRejectionCategory.Unauthorized, null, "Caller identity is required.");
+        }
+        queryRequest = queryRequest with { Key = key };
+
+        if (Authorize(query, key) is { } authorizationRefusal)
         {
             return authorizationRefusal;
         }

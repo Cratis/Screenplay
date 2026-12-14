@@ -372,6 +372,12 @@ For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder 
 | `PLAY1206` | `subject` | declaration | yes | The projection that contains the template. | — |
 | `PLAY1237` | `detail` | text | no | The declared identity detail. | — |
 | `PLAY1237` | `position` | text | no | The authorization or availability position. | — |
+| `PLAY1240` | `query` | text | no | The query name. | — |
+| `PLAY1240` | `part` | text | no | The query key part. | — |
+| `PLAY1240` | `source` | text | no | The authored value source. | — |
+| `PLAY1241` | `query` | text | no | The query name. | — |
+| `PLAY1241` | `part` | text | no | The query key part. | — |
+| `PLAY1241` | `type` | text | no | The authored part type. | — |
 
 ## The catalogue
 
@@ -2286,6 +2292,8 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1237` | Error | A policy condition, row filter, availability gate or provide source reads a declared detail through `$identity` or `$context.identity`. Use a token claim to decide access. `authorize` itself takes policy names, and its input mappings take property names, not expressions. |
 | `PLAY1238` | Error | An update-only handler does not have exactly one event with an inline payload key, or declares a block key or parent. A composite read-model identifier is not supported. |
 | `PLAY1239` | Error | An update-only handler is outside the root projection body. |
+| `PLAY1240` | Error | A query key uses an unsupported source, or a graph query key declares a source. Use `$identity.id` or `$identity.userName` on a declarative read-model query. |
+| `PLAY1241` | Error | A caller-sourced key part is not `String` or a concept based on `String`. |
 
 [Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
 
