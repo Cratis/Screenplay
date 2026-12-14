@@ -18,10 +18,8 @@ public class when_reading_declared_identity_details : Specification
         _readiness = new(_application);
     }
 
-    [Fact] void should_report_the_model_as_syntax_only() => _readiness.ModelSyntaxOnly.ShouldBeTrue();
-    [Fact] void should_explain_the_pending_admission() => _readiness.ModelExecutionReadiness!.ShouldContain("#600");
-    [Fact] void should_report_the_command_as_not_ready() => _readiness.SyntaxOnly(_application.Modules.Single().Features.Single().Slices.Single().Commands.Single()).ShouldBeTrue();
-    [Fact] void should_report_the_module_as_not_ready() => _readiness.SyntaxOnly(_application.Modules.Single()).ShouldBeTrue();
+    [Fact] void should_admit_the_model_with_a_scalar_event_mapping() => _readiness.ModelSyntaxOnly.ShouldBeFalse();
+    [Fact] void should_admit_the_command() => _readiness.SyntaxOnly(_application.Modules.Single().Features.Single().Slices.Single().Commands.Single()).ShouldBeFalse();
     [Fact] void should_not_confuse_the_block_with_an_executable_read() => _readiness.SyntaxOnly(_application.Identity!).ShouldBeFalse();
 
     [Theory]
@@ -32,8 +30,8 @@ public class when_reading_declared_identity_details : Specification
         var application = new ScreenplayCompiler().Compile(Metadata + source).Value!;
         var readiness = new McpAuthoringReadiness(application);
         readiness.ModelSyntaxOnly.ShouldBeTrue();
-        readiness.ModelExecutionReadiness!.ShouldContain("#600");
+        readiness.ModelExecutionReadiness.ShouldNotBeNull();
         var member = application.Policies.Cast<SyntaxNode>().Concat(application.Modules.SelectMany(module => module.Features).SelectMany(feature => feature.Slices).SelectMany(slice => slice.Queries)).Single();
-        readiness.ExecutionReadiness(member)!.ShouldContain("#600");
+        readiness.SyntaxOnly(member).ShouldBeTrue();
     }
 }
