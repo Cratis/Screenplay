@@ -327,6 +327,9 @@ role Service
   description "A machine caller acting for the tenant"
   operator only
 
+group FinanceTeam
+  description "The people in the finance department who handle invoices and payments"
+
 policy IsAuthenticated
   description "Only signed-in callers may enter the invoicing workflow"
   require authenticated
@@ -351,7 +354,7 @@ policy IsAccountant
   require role "Accountant"
 
 policy IsFinanceDepartment
-  require claim "department" matches "Finance"
+  require group "FinanceTeam" or claim "department" matches "Finance"
 
 policy CanWriteOff
   require ( role "FinanceController" or role "Accountant" and claim "seniority" matches "senior" ) and authenticated
@@ -3058,7 +3061,7 @@ module Invoicing
           given caller
             authenticated
             role "Accountant"
-            claim "department" = "Finance"
+            claim "groups" = "FinanceTeam"
           when ApplyDiscount
             invoiceId      = "9c858901-8a57-4791-81fe-4c455b099bc9"
             percentage     = 5

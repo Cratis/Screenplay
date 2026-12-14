@@ -675,6 +675,13 @@
     }
   ],
   "fileImports": [],
+  "groups": [
+    {
+      "kind": "GroupSyntax",
+      "description": "The people in the finance department who handle invoices and payments",
+      "name": "FinanceTeam"
+    }
+  ],
   "identity": {
     "kind": "IdentitySyntax",
     "description": "What billing knows about whoever is calling",
@@ -1516,8 +1523,8 @@
                         "claims": [
                           {
                             "kind": "SpecificationCallerClaimSyntax",
-                            "type": "department",
-                            "value": "Finance"
+                            "type": "groups",
+                            "value": "FinanceTeam"
                           }
                         ],
                         "roles": [

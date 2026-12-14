@@ -191,3 +191,4 @@
 | [0199](0199-role-declarations.md) | Role declarations: the roles an application owns, what they carry and who may assign them (ESM v78) | accepted | implemented | 2026-12-13 | Einar Ingebrigtsen (owner decisions for Cratis Identity access control, 2026-12-13) |
 | [0200](0200-property-choice-on-dialogs-and-item-actions.md) | A toolbar button's dialog and an action item choose a command input from a query | accepted | none | 2026-12-13 | woksin (delegated through L0) |
 | [0201](0201-navigation-logos-use-model-root-assets.md) | Navigation logos use /assets/ URLs for model-root assets | proposed | none | — | — |
+| [0203](0203-group-declarations.md) | Group declarations and membership policies (ESM v80) | accepted | implemented | 2026-12-14 | Einar Ingebrigtsen (owner decisions for Cratis Identity access control) |

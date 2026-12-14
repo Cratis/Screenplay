@@ -24,7 +24,7 @@ Declarations and body directives can appear in any order unless a rule below sta
 (* Screenplay DSL — Full EBNF                                    *)
 (* ============================================================ *)
 
-Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | RoleDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
+Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | RoleDecl | GroupDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
                | PersonaDecl | UserDecl | StorylineDecl | ShapeDecl | ScreenDecl | SinkDecl | StickyNoteDecl | AuthenticationDecl | OnboardingDecl | IdentityDecl | ContextDecl | TriggerDecl | DesignSystemDecl | ThemeDecl
                | LayoutDecl | UiProfileDecl | BehaviorDecl | ExposureDecl | InstanceDecl
                | SystemDecl | SecretDecl | StateMachineDecl | WorkflowDecl | EventSourceDecl | ExampleDecl | Module | SeedDecl } ;
@@ -410,6 +410,10 @@ PolicyBody     = PolicyExpr
 RoleDecl       = "role", RoleName, NL,
                  [ INDENT, { DescriptionDecl | "carries", RoleName, NL | "operator", "only", NL }, DEDENT ] ;
 RoleName       = ( Letter | "_" ), { Letter | Digit | "_" | "." | ":" | "-" } ;
+GroupDecl      = "group", GroupName, NL, [ INDENT, { DescriptionDecl }, DEDENT ] ;
+GroupName      = RoleName ;
+(* A group takes at most one single-line description (PLAY1234); group names are unique (PLAY1235).
+   A group atom takes a quoted name (PLAY1233) and names a declared or external prefix:name group (PLAY1236). *)
 (* Top level; unique and case-sensitive (PLAY1225). A RoleName written prefix:name
    belongs to another system and is never declared. A role cannot carry itself
    (PLAY1226). Once any role is declared, a policy 'role' condition or a
@@ -434,6 +438,7 @@ PolicyUnary    = "not", PolicyUnary | PolicyOperand ;
 PolicyOperand  = "authenticated"
                | "anonymous"     (* the whole condition only: PLAY0804, PLAY0805 *)
                | "role", StringLiteral
+               | "group", StringLiteral
                | "claim", StringLiteral, "matches", ClaimTarget
                | "(", PolicyCondition, ")" ;
 

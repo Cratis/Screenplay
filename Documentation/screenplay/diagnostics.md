@@ -2271,6 +2271,17 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1220` | Warning | A mapping source, non-strict condition or capture `when` property clause contains host-language `&&`, `\|\|` or a call outside inline code and capture backtick guards. Ships as a warning; becomes an error in the release that introduces the next language version ([decision 0190](../../decisions/0190-host-language-fragments-warn-then-error.md)). |
 | `PLAY1232` | Error | A graph query has the same name as an ordinary query in its slice. Queries in a slice share one name space and each is an operation with one identity; rename one. |
 
+## Groups
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1233` | Error | A policy's `group` atom is missing its quoted name. Write `group "<Name>"`. |
+| `PLAY1234` | Error | A group declaration has a malformed header or body. Write `group <Name>` with at most one `description "<text>"` line. |
+| `PLAY1235` | Error | A group is declared more than once. Names compare case-sensitively. |
+| `PLAY1236` | Error | A policy names an undeclared local group. Declare it or use `prefix:name` if another system owns it. |
+
+[Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
+
 ## Retired codes
 
 A retired code stays out of use forever.

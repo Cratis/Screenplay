@@ -31,6 +31,8 @@
   href: policies.md
 - name: Roles
   href: roles.md
+- name: Groups
+  href: groups.md
 - name: Audiences and availability
   href: availability.md
 - name: Rehearsals
