@@ -164,6 +164,16 @@ internal static partial class PolicyParser
 
                 return new RoleConditionSyntax(Unquote(tokens[position++]), location);
 
+            case "group":
+                position++;
+                if (position >= tokens.Count || !IsString(tokens[position]))
+                {
+                    context.Error(DiagnosticCodes.ExpectedGroupName, "Expected a quoted group name after 'group'", location);
+                    return null;
+                }
+
+                return new GroupConditionSyntax(Unquote(tokens[position++]), location);
+
             case "claim":
                 position++;
                 if (position >= tokens.Count || !IsString(tokens[position]))

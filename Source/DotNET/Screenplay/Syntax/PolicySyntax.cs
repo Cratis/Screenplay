@@ -88,6 +88,11 @@ public record AnonymousConditionSyntax(SourceLocation Location) : PolicyConditio
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
 public record RoleConditionSyntax(string Role, SourceLocation Location) : PolicyConditionSyntax(Location);
 
+/// <summary>Requires membership of a group.</summary>
+/// <param name="Group">The name of the required group.</param>
+/// <param name="Location">The location of the condition.</param>
+public record GroupConditionSyntax(string Group, SourceLocation Location) : PolicyConditionSyntax(Location);
+
 /// <summary>
 /// Represents a <c>claim "&lt;name&gt;" matches &lt;target&gt;</c> policy condition.
 /// </summary>

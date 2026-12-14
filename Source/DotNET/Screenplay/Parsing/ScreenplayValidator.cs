@@ -201,6 +201,7 @@ internal static partial class ScreenplayValidator
         AvailabilityValidator.Validate(application, context);
         RehearsalValidator.Validate(application, context);
         RoleValidator.Validate(application, context);
+        GroupValidator.Validate(application, context);
         AvailabilityInvocationValidator.Validate(application, context);
 
         ValidatePersonaPolicies(application, names.Policies, allowUnresolvedPersonaPolicies, context);

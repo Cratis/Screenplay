@@ -110,6 +110,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "rehearsals",
         "protected-stream-reads",
         "roles",
+        "groups",
     ];
 
     [Fact]
@@ -594,6 +595,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         Availabilities = [],
         Rehearsals = [],
         Roles = [],
+        Groups = [],
         Provides = [],
         Personas = application.Personas.Select(persona => persona with { Audiences = [] }),
         Modules = application.Modules.Select(module => module with

@@ -115,6 +115,7 @@ internal static partial class ScreenplaySyntaxText
         AuthenticatedConditionSyntax => "authenticated",
         AnonymousConditionSyntax => "anonymous",
         RoleConditionSyntax role => $"role {StringLiteral.Quote(role.Role)}",
+        GroupConditionSyntax group => $"group {StringLiteral.Quote(group.Group)}",
         NotPolicyConditionSyntax not => not.Operand is LogicalPolicyConditionSyntax
             ? $"not ({PolicyCondition(not.Operand)})"
             : $"not {PolicyCondition(not.Operand)}",

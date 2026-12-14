@@ -4939,4 +4939,16 @@ public static class DiagnosticCodes
 
     /// <summary>A graph query has the same name as an ordinary query in its slice; both are operations in one name space.</summary>
     public const string GraphQueryNameClash = "PLAY1232";
+
+    /// <summary>A policy group condition is missing its quoted name.</summary>
+    public const string ExpectedGroupName = "PLAY1233";
+
+    /// <summary>A group declaration has an invalid header or body.</summary>
+    public const string InvalidGroupDeclaration = "PLAY1234";
+
+    /// <summary>An application declares the same group more than once.</summary>
+    public const string DuplicateGroup = "PLAY1235";
+
+    /// <summary>A policy requires a group the application does not declare and no other system owns.</summary>
+    public const string UndeclaredGroup = "PLAY1236";
 }

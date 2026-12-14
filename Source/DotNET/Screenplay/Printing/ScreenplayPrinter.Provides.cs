@@ -30,6 +30,17 @@ public partial class ScreenplayPrinter
         }
     }
 
+    void WriteGroup(ScreenplayWriter writer, GroupSyntax group)
+    {
+        using var anchor = writer.Anchor(group);
+        writer.Line($"group {group.Name}");
+        if (group.Description is null) return;
+        using (writer.Indent())
+        {
+            writer.Line($"description {StringLiteral.Quote(group.Description)}");
+        }
+    }
+
     void WriteAudience(ScreenplayWriter writer, AudienceSyntax audience)
     {
         using var anchor = writer.Anchor(audience);
