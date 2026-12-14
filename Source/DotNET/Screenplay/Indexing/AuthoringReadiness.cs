@@ -19,7 +19,7 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
     readonly Dictionary<SyntaxNode, bool> _operations = new(ReferenceEqualityComparer.Instance);
     readonly HashSet<string> _identityDetails = (application.Identity?.Details ?? []).Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
     readonly HashSet<string> _scalarIdentityDetails = (application.Identity?.Details ?? [])
-        .Where(detail => !detail.Type.IsCollection && detail.Source is not QueryIdentitySourceSyntax && !application.Types.Any(type => type.Name == detail.Type.Name))
+        .Where(detail => !detail.Type.IsCollection && detail.Source is not QueryIdentitySourceSyntax && application.Types?.Any(type => type.Name == detail.Type.Name) != true)
         .Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
     readonly Dictionary<SyntaxNode, bool> _identityReads = new(ReferenceEqualityComparer.Instance);
     readonly ImmutableArray<Diagnostic> _complianceRefusals = SemanticModelBinder.ComplianceAdmissionDiagnostics(application);
@@ -327,9 +327,9 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
 
     sealed class IdentityReadinessWalker(IReadOnlySet<string> details, IReadOnlySet<string> scalars) : ScreenplaySyntaxWalker
     {
-        internal bool Unadmitted { get; private set; }
-
         readonly HashSet<ExpressionSyntax> _recordedScalars = new(ReferenceEqualityComparer.Instance);
+
+        internal bool Unadmitted { get; private set; }
 
         public override void VisitIdentity(IdentitySyntax syntax)
         {

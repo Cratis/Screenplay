@@ -76,7 +76,10 @@ internal static partial class SemanticModelValidator
             var detail = _eventRoutesApplication.Identity?.Details.FirstOrDefault(detail => detail.Name == expression.Detail);
             if (!_semanticVersion.IsAtLeast(SemanticVersion.V81) || detail is null || detail.Type != expression.Type ||
                 detail.Type.IsCollection || detail.Type.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept))
+            {
                 throw new InvalidSemanticContract("An identity mapping requires a declared scalar identity detail and ESM v81.");
+            }
+
             RequireCompatible(detail.Type, target, "identity detail mapping");
         }
 
