@@ -185,6 +185,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         var sourceMap = SemanticSourceMap.Create(context.SourceMapEntries, compiledDocuments.Documents);
         return SemanticCompilation.Create(model, compiledDocuments, sourceMap, context.RefusedSpecifications)
             .WithSpecificationOrigins(context.SpecificationOrigins)
+            .WithGraphSpecificationAuthorizations(context.GraphSpecificationAuthorizations)
             .WithEnvironment(EnvironmentRequirements.For(syntax))
             .WithPassiveReadModels(context.PassiveReadModels)
             .WithSinks(context.Sinks, context.ReadModelSinks, context.GraphSinks)

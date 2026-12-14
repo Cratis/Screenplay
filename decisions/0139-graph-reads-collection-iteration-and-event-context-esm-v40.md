@@ -78,6 +78,7 @@ The reference graph runner gains `then query` over a graph: it evaluates the pat
 
 ## Consequences
 
+- ESM-only graph specification runs do not evaluate caller or denial steps; serializing them in the next ESM version is tracked in [Cratis/Screenplay#1512](https://github.com/Cratis/Screenplay/issues/1512).
 - Every surface changes together, as for 0138: both compilers, printer and syntax JSON, binder, validator, serializer, reference evaluator, editors, MCP, documentation and the corpus skills.
 - Stage and Chronicle follow in their repositories: Stage lowers a graph query to the engine through the graph session Arc provides (`Cratis.Arc.Neo4j`), and a rendered application exposes it as an ordinary query.
 - Fork inheritance by reference (Bilbo) becomes a one-hop `optional match` on `FORKED_FROM`; chains of forks need variable-length paths and wait for a later version.

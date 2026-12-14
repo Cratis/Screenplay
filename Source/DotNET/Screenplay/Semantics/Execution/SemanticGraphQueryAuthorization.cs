@@ -15,15 +15,43 @@ public static class SemanticGraphQueryAuthorization
     /// <param name="query">The graph query.</param>
     /// <param name="plan">The execution plan of the model, which carries the declared policies.</param>
     /// <param name="caller">The caller.</param>
-    /// <returns><c>null</c> when the caller may run it; otherwise why not. A policy whose predicate only a target provider can evaluate refuses with its reason.</returns>
-    public static string? Refusal(SemanticGraphQuery query, SemanticExecutionPlan plan, SemanticCaller caller)
+    /// <returns><c>null</c> when the caller may run it; otherwise why not. Use the argument-taking overload when the policy depends on a <c>by</c> argument.</returns>
+    public static string? Refusal(SemanticGraphQuery query, SemanticExecutionPlan plan, SemanticCaller caller) =>
+        Refusal(query, plan, caller, new Dictionary<string, SemanticValue>(StringComparer.Ordinal));
+
+    /// <summary>
+    /// Decides whether the caller may run the query with the supplied arguments.
+    /// </summary>
+    /// <param name="query">The graph query.</param>
+    /// <param name="plan">The execution plan of the model, which carries the declared policies.</param>
+    /// <param name="caller">The caller.</param>
+    /// <param name="arguments">The same named argument values that will be used to run the query.</param>
+    /// <returns><c>null</c> when the caller may run it; otherwise why not.</returns>
+    public static string? Refusal(SemanticGraphQuery query, SemanticExecutionPlan plan, SemanticCaller caller, IReadOnlyDictionary<string, SemanticValue> arguments)
     {
-        var decision = SemanticPolicyEvaluation.Evaluate(query.Authorization, plan, caller, new Dictionary<string, SemanticValue>(StringComparer.Ordinal), null, []);
+        var decision = new Evaluator(plan.Model.Application).Evaluate(query, caller, arguments);
         return decision.Outcome switch
         {
             SemanticPolicyOutcome.Allow => null,
-            SemanticPolicyOutcome.Unsupported => decision.Details ?? $"Policy '{decision.Policy}' has an opaque predicate and requires a target provider.",
+            SemanticPolicyOutcome.Unsupported => UnsupportedReason(decision),
             _ => "Caller is not authorized."
         };
+    }
+
+    internal static string UnsupportedReason(SemanticPolicyDecision decision) =>
+        decision.Details ?? $"Policy '{decision.Policy}' has an opaque predicate and requires a target provider.";
+
+    internal sealed record Evaluator(
+        SemanticApplication Application,
+        SemanticPolicyBodyExecution? Policies = null,
+        CancellationToken CancellationToken = default)
+    {
+        internal SemanticPolicyDecision Evaluate(SemanticGraphQuery query, SemanticCaller? caller, IReadOnlyDictionary<string, SemanticValue> arguments)
+        {
+            var properties = query.Arguments.Where(argument => argument.IsKey)
+                .Select(argument => new SemanticProperty(default, argument.Name, argument.Type, false)).ToArray();
+            var artifact = arguments.Where(argument => properties.Any(property => property.Name == argument.Key)).ToDictionary(StringComparer.Ordinal);
+            return SemanticPolicyEvaluation.Evaluate(query.Authorization, Application, caller, artifact, null, properties, bodies: Policies, cancellationToken: CancellationToken);
+        }
     }
 }

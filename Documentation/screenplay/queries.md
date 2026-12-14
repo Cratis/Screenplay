@@ -297,9 +297,46 @@ module Blog
           slug   = article.slug
           title  = article.title
           author = author.userName
+
+      specification SeeingMyOwnFeed
+        given caller
+          authenticated
+          claim "userName" = "alice"
+        given graph Social
+          has node User "alice"
+          has node User "bob"
+          has node Article "intro"
+            title = "Intro"
+          has edge FOLLOWS from "alice" to "bob"
+          has edge WROTE from "bob" to "intro"
+        then query MyFeed
+          arguments
+            reader = "alice"
+          result
+            slug   = "intro"
+            title  = "Intro"
+            author = "bob"
+
+      specification NotSeeingSomeoneElsesFeed
+        given caller
+          authenticated
+          claim "userName" = "mallory"
+        given graph Social
+          has node User "alice"
+          has node User "bob"
+          has node Article "intro"
+            title = "Intro"
+          has edge FOLLOWS from "alice" to "bob"
+          has edge WROTE from "bob" to "intro"
+        then query MyFeed
+          arguments
+            reader = "alice"
+        then denied
 ```
 
-A [graph projection](projections/graphs.md) builds the `FOLLOWS` and `WROTE` edges from the follow and publish events. The reference evaluator returns the right rows for `then query MyFeed`, but it does not evaluate `authorize` on a graph query. A specification therefore cannot yet show that a caller is refused another reader's feed.
+A [graph projection](projections/graphs.md) builds the `FOLLOWS` and `WROTE` edges from follow and publish events. When the CLI or MCP runs specifications from `.play` source, `then denied` checks that the policy denies the query, not that the query returns no rows. Hosts pass the same query arguments to `SemanticGraphQueryAuthorization.Refusal` before running the graph query, so the policy can compare the caller's claim with `reader`.
+
+Graph specification runs from exported ESM alone do not evaluate `given caller` or `then denied`. The ESM does not carry those steps for graph specifications; run them from `.play` source to check authorization.
 
 ## Parameters
 
