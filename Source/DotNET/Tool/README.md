@@ -38,7 +38,8 @@ ordinary tools but not `visualize-model`.
 
 ## See the model before changing it
 
-- Call `visualize-model` with `{}` to see the application on disk.
+- Call `visualize-model` with `{}` to see the application on disk. When polling,
+  pass the returned `revision` as `knownRevision` to skip resending an unchanged model.
 - Pass `proposalId` to compare an outstanding proposal with the disk model.
 - Pass whole documents in `sketch` to see a what-if without retaining or writing it.
 

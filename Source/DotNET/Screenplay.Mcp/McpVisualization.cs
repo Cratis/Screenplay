@@ -2,9 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Indexing;
 using Cratis.Screenplay.Workspaces;
 
 namespace Cratis.Screenplay.Mcp;
@@ -12,7 +14,9 @@ namespace Cratis.Screenplay.Mcp;
 /// <summary>
 /// What the event model board view is given: the application's documents, and what a change would make of them.
 /// </summary>
-static class McpVisualization
+/// <param name="application">The application's name.</param>
+/// <param name="current">The documents as they are.</param>
+sealed class McpVisualization(string application, ImmutableArray<WorkspaceDocument> current)
 {
     /// <summary>The name of the tool that shows the board.</summary>
     internal const string ToolName = "visualize-model";
@@ -34,16 +38,43 @@ static class McpVisualization
     }
 
     /// <summary>
+    /// The declarations a board draws that a change adds and removes.
+    /// </summary>
+    /// <param name="before">The workspace before the change.</param>
+    /// <param name="after">The workspace after the change.</param>
+    /// <returns>The added and removed declarations, each as kind and address, in ordinal order.</returns>
+    internal static (string[] Added, string[] Removed) DrawnChanges(ScreenplayWorkspace before, ScreenplayWorkspace after)
+    {
+        var drawnBefore = Drawn(before);
+        var drawnAfter = Drawn(after);
+        return (
+            [.. drawnAfter.Except(drawnBefore).Order(StringComparer.Ordinal)],
+            [.. drawnBefore.Except(drawnAfter).Order(StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
     /// Builds the tool result. The documents go only to the view, as structured content; the model is
     /// told what the board shows and, for a change, which declarations it adds and removes.
     /// </summary>
-    /// <param name="application">The application's name.</param>
-    /// <param name="current">The documents as they are.</param>
     /// <param name="proposed">The documents as the change would leave them, if any.</param>
     /// <param name="proposalId">The proposal the change comes from, if any.</param>
+    /// <param name="knownRevision">The board's last base revision, when watching disk.</param>
     /// <returns>The tools/call result.</returns>
-    internal static object Result(string application, ImmutableArray<WorkspaceDocument> current, ImmutableArray<WorkspaceDocument>? proposed, string? proposalId)
+    internal object Result(ImmutableArray<WorkspaceDocument>? proposed = null, string? proposalId = null, string? knownRevision = null)
     {
+        var revision = Revision(application, current);
+
+        // A proposal or sketch uses the revision of its base for disk watching, but always returns the overlay.
+        if (proposed is null && revision == knownRevision)
+        {
+            return new
+            {
+                content = new[] { new { type = "text", text = "The model on disk is unchanged." } },
+                structuredContent = new { unchanged = true, revision },
+                isError = false
+            };
+        }
+
         var before = Describe(current);
         var after = proposed is { } documents ? Describe(documents) : null;
         var added = after is null ? [] : after.Declarations.Except(before.Declarations).Order(StringComparer.Ordinal).ToArray();
@@ -51,6 +82,7 @@ static class McpVisualization
         var structured = new
         {
             application,
+            revision,
             documents = current.Select(document => new { path = document.Path.Value, source = document.Text }),
             changes = proposed is { } changed ? Changes(current, changed) : null,
             proposalId,
@@ -67,20 +99,8 @@ static class McpVisualization
         };
     }
 
-    /// <summary>
-    /// The declarations a board draws that a change adds and removes.
-    /// </summary>
-    /// <param name="before">The workspace before the change.</param>
-    /// <param name="after">The workspace after the change.</param>
-    /// <returns>The added and removed declarations, each as kind and address, in ordinal order.</returns>
-    internal static (string[] Added, string[] Removed) DrawnChanges(ScreenplayWorkspace before, ScreenplayWorkspace after)
-    {
-        var drawnBefore = Drawn(before);
-        var drawnAfter = Drawn(after);
-        return (
-            [.. drawnAfter.Except(drawnBefore).Order(StringComparer.Ordinal)],
-            [.. drawnBefore.Except(drawnAfter).Order(StringComparer.Ordinal)]);
-    }
+    static string Revision(string application, ImmutableArray<WorkspaceDocument> documents) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"Screenplay/Board/v1\n{application}\n{AuthoringSourceRevision.For(documents)}")));
 
     static object[] Changes(ImmutableArray<WorkspaceDocument> current, ImmutableArray<WorkspaceDocument> proposed)
     {

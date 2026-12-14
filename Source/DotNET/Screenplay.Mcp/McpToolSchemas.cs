@@ -14,6 +14,7 @@ static class McpToolSchemas
         [(McpMigration.ToolName, "from")] = "The Screenplay version the documents are written in, as a major such as \"5\".",
         [(McpMigration.ToolName, "to")] = "The Screenplay version to end at; defaults to the compiler's version.",
         [(McpMigration.ToolName, "document")] = "A root-relative .play path to migrate alone. Other documents are compiled as they are and their diagnostics, if any, are returned outside files. With document, the result carries the migrated source.",
+        [(McpVisualization.ToolName, "knownRevision")] = "The revision returned with the board's base documents. Ignored with proposalId or sketch.",
         [("run-specifications", "expectedSourceRevision")] = "Echo sourceRevision from the first execution response on continuation. With proposalId, pins the candidate source rather than the current model."
     };
 

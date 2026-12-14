@@ -129067,6 +129067,7 @@
       "name": "visualize-model",
       "requiredParameters": [],
       "optionalParameters": [
+        "knownRevision",
         "proposalId",
         "sketch"
       ],
@@ -129096,6 +129097,10 @@
             },
             "maxItems": 512,
             "minItems": 1
+          },
+          "knownRevision": {
+            "type": "string",
+            "description": "The revision returned with the board\u0027s base documents. Ignored with proposalId or sketch."
           }
         },
         "required": [],

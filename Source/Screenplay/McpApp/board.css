@@ -29,16 +29,30 @@ body {
     padding-top: calc(var(--event-model-board-chrome-height, 4.75rem) + 1rem);
 }
 
-/* The errors compiling found, in the lower left so they do not cover the logo or the toolbar. */
-.screenplay-mcp-board__problems {
+/* Notices go in the lower left so they do not cover the logo or the toolbar. */
+.screenplay-mcp-board__notices {
     position: absolute;
     left: 1rem;
     bottom: 1rem;
-    padding: 0.25rem 0.75rem;
-    border-radius: 0.375rem;
-    background: var(--red-900, #7f1d1d);
-    color: #fff;
-    font-size: 0.875rem;
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
     pointer-events: none;
     z-index: 10;
+}
+
+.screenplay-mcp-board__problems,
+.screenplay-mcp-board__stale {
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.375rem;
+    color: #fff;
+    font-size: 0.875rem;
+}
+
+.screenplay-mcp-board__problems {
+    background: var(--red-900, #7f1d1d);
+}
+
+.screenplay-mcp-board__stale {
+    background: #713f12;
 }

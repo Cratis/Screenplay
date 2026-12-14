@@ -580,8 +580,15 @@ Hosts that render MCP Apps views (`io.modelcontextprotocol/ui`) are also offered
 `ui://screenplay/event-model-board.html` resource it is drawn with. With a
 `proposalId` or a `sketch` of whole `.play` documents, the board shows what the
 change would make of the application, and the result lists the drawn declarations
-it adds and removes. Nothing is written. See
-[See a model as an event model board with MCP](view.md).
+it adds and removes. Nothing is written.
+
+A full result includes an opaque `revision` for its base documents. When polling
+the disk model, pass that value as `knownRevision`. If the base still matches,
+the tool returns `structuredContent.unchanged: true` and the revision without
+returning the model. Omit `knownRevision` to always get the full disk model.
+Calls with `proposalId` or `sketch` always return the full result.
+
+See [See a model as an event model board with MCP](view.md).
 
 ## Paging and snapshots
 
