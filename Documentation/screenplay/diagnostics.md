@@ -670,7 +670,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | Code | Severity | Reported when |
 |---|---|---|
 | `PLAY0102` | Error | A `screen` line is not `screen <Name>`. |
-| `PLAY0103` | Error | A line in a screen body opens with a word a screen declares nothing by. |
+| `PLAY0103` | Error | A line in a screen body opens with a word a screen declares nothing by. Under a toolbar action item it also means a malformed or repeated `choose` line, or one on a toolbar item that is not an action. |
 | `PLAY0104` | Error | A `data` line is not `data <ReadModel> via query <Query> [by <param>]`. |
 | `PLAY0105` | Error | An `action` line is not `action <Command>`. |
 | `PLAY0106` | Error | A line in an action body is neither `label` nor `navigate to`. |
@@ -913,7 +913,7 @@ The `PLAY0781` message names the reason keyword and quotes its meaning and fix f
 
 | Code | Severity | Reported when |
 |---|---|---|
-| `PLAY0196` | Warning | A screen binds data to a query nothing in scope declares. |
+| `PLAY0196` | Warning | A screen binds data to a query nothing in scope declares. A form field or toolbar `choose from query` naming an undeclared query is an error. |
 | `PLAY0197` | Warning | A screen navigates to a screen nothing in scope declares. |
 | `PLAY0198` | Warning | A bare name matches more than one declaration at the same depth, or a qualified name matches more than one trailing container path, so which one it means is undecided. See [declared dependency targets](#declared-dependencies). |
 
@@ -1803,6 +1803,7 @@ The items of a navigation outlet - `outlet <name> of navigation` on a layout or 
 | --- | --- | --- |
 | `PLAY0741` | Error | A navigation item is not a well formed `item <id> title "…" [icon X] [target Module[.Feature] [screen Screen]] [slot name]`: no or an unquoted title, an unknown or repeated part, or text under an item that is not a sub-item. |
 | `PLAY0743` | Error | A `logo` line is not `logo image "…" title "…"`. |
+| `PLAY1230` | Warning | A navigation logo uses an unserved URL form, an unsafe `/assets/` path or an unsupported image extension. Use a [model asset path](navigation.md) or a `data:` URI. Both compilers report this warning. |
 | `PLAY0744` | Error | A `logo` is declared below the layout - in a template, module, feature or screen outlet - or a layout declares a second logo. The logo belongs to the application. |
 | `PLAY0748` | Error | An item has neither a target nor sub-items, or targets a module or feature the document does not declare. Mirrors Scene `navTargetMissing`. |
 | `PLAY0749` | Error | An item's `slot` is declared by no layout. An item without a slot renders into the layout's primary content slot. Mirrors Scene `navSlotUnknown`. |
@@ -2017,6 +2018,7 @@ Sketches, HTML mockups and images a screen carries, see [Screens](screens.md#ske
 | `PLAY0950` | Error | A screen's `sketch`, `mockup` or `image` line names no file. Write the path after the keyword, relative to the model root. |
 | `PLAY0951` | Warning | A screen's `image` is not a PNG, JPG, GIF, SVG or WebP file, or its `mockup` is not an HTML page ending in `.html` or `.htm`. |
 | `PLAY0952` | Warning | A screen's sketch, mockup or image file is not beside the model: it does not exist, or its path leaves the model root. |
+| `PLAY1231` | Warning | A [navigation logo asset](navigation.md) is missing, has a case mismatch, crosses a link, is not a regular file, exceeds 5 MiB, or cannot be inspected. The C# host reports this warning when it opens the model root; syntax-only checks do not see the asset files. |
 | `PLAY0953` | Error | A slice's `shows` line is not `shows event <Name>` or `shows readmodel <Name>`. |
 | `PLAY0954` | Warning | A slice shows an event or read model the application does not declare. |
 | `PLAY0955` | Warning | A slice shows an element it already declares itself, or shows the same element twice. Remove the extra line. |
@@ -2064,7 +2066,7 @@ The `button` lines of a screen `toolbar` and of an actions outlet. See [Screens]
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY0760` | Error | A toolbar `button` line is malformed: no or an unquoted title, an unknown or repeated part, an unknown `emphasis`, a `runs` other than `close`, `submit` or `refresh`, or a block under it. |
+| `PLAY0760` | Error | A toolbar `button` line is malformed: no or an unquoted title, an unknown or repeated part, an unknown `emphasis`, a `runs` other than `close`, `submit` or `refresh`, an unknown child line, or a [`choose` line](screens.md#pick-a-command-input-on-a-toolbar) that is malformed, repeats an input, or sits on a button that opens no command slice (one with `runs`). |
 | `PLAY0761` | Error | A toolbar button's `slice` names no slice the document declares. Mirrors Scene `toolbarButtonSliceNotFound`. |
 | `PLAY0762` | Error | A toolbar button's `slice` is a State View, Automation or Translate slice; a button invokes State Change slices only. Mirrors Scene `toolbarButtonSliceNotStateChange`. |
 | `PLAY0763` | Warning | A toolbar button names no `slice` and runs no built-in, so it invokes nothing. A layout's or template's `default` button is a placeholder and is exempt. Mirrors Scene `toolbarButtonSliceEmpty`. |

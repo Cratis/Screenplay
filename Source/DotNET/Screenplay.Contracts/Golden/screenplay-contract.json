@@ -118443,6 +118443,28 @@
       "retired": false
     },
     {
+      "code": "PLAY1230",
+      "name": "UnsupportedNavigationLogoImage",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A navigation logo image is neither a supported URL nor a safe model asset path.",
+      "reserved": false,
+      "retired": false
+    },
+    {
+      "code": "PLAY1231",
+      "name": "NavigationLogoAssetUnavailable",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A navigation logo asset is missing or cannot be served from the model root.",
+      "reserved": false,
+      "retired": false
+    },
+    {
       "code": "PLAY1232",
       "name": "GraphQueryNameClash",
       "severity": "error",

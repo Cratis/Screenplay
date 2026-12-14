@@ -11,6 +11,9 @@ import { ValidationIssue, validateLines } from '../../validation';
 // One document holding every condition the editor and the compiler both check, so a condition added
 // later without a code fails here rather than reaching a user as a codeless squiggle.
 const document = [
+    'layout Shell',
+    '  outlet brand of navigation',
+    '    logo image "/logo.svg" title "Brand"',
     'rehearsal Production',
     'rehearsal Load_Test',
     'rehearsal Staging',

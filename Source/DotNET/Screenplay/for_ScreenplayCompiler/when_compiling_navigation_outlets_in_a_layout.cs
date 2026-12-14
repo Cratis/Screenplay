@@ -11,7 +11,7 @@ public class when_compiling_navigation_outlets_in_a_layout : given.a_navigation_
     const string Shell =
         """
           outlet topbar of navigation
-            logo image "/acme.svg" title "Acme"
+            logo image "/assets/acme.svg" title "Acme"
             default sales title "Sales" icon receipt target Sales
             default support title "Support" target Support.Tickets slot content
           outlet sidebar of navigation
@@ -35,7 +35,7 @@ public class when_compiling_navigation_outlets_in_a_layout : given.a_navigation_
     [Fact] void should_read_the_navigation_kind() => Layout.Outlets.All(outlet => outlet.Kind == OutletKind.Navigation).ShouldBeTrue();
     [Fact] void should_leave_the_declarations_without_a_mode() => Layout.Outlets.All(outlet => outlet.Mode == OutletMode.Unspecified).ShouldBeTrue();
     [Fact] void should_read_the_items_as_defaults() => Topbar.Items.All(item => item.IsDefault).ShouldBeTrue();
-    [Fact] void should_read_the_logo() => (Topbar.Logo!.Image, Topbar.Logo.Title).ShouldEqual(("/acme.svg", "Acme"));
+    [Fact] void should_read_the_logo() => (Topbar.Logo!.Image, Topbar.Logo.Title).ShouldEqual(("/assets/acme.svg", "Acme"));
     [Fact] void should_read_the_item_title_icon_and_module_target() => (Item(Topbar, 0).Title, Item(Topbar, 0).Icon, Item(Topbar, 0).Target!.Module, Item(Topbar, 0).Target!.Feature).ShouldEqual(("Sales", "receipt", "Sales", null));
     [Fact] void should_read_the_feature_target_and_slot() => (Item(Topbar, 1).Target!.Feature, Item(Topbar, 1).Slot).ShouldEqual(("Tickets", "content"));
     [Fact] void should_read_sub_items_under_an_item() => Item(Sidebar, 0).Children.Select(child => child.Id).ShouldContainOnly("orders", "returns");

@@ -31,11 +31,17 @@ static class McpAttachmentContents
     {
         var loaded = AttachmentFiles.LoadReferences(root.DirectoryPath, request?.References(source) ?? Discover(source, ScreenplayLanguageRegistry.Default));
         var visuals = ScreenVisualFiles.Check(root.DirectoryPath, request?.Visuals(source) ?? DiscoverVisuals(source, ScreenplayLanguageRegistry.Default));
-        return visuals.IsEmpty ? loaded : loaded with { Diagnostics = [.. loaded.Diagnostics, .. visuals] };
+        var logos = LogoAssetFiles.Check(root.DirectoryPath, request?.Logos(source) ?? DiscoverLogos(source, ScreenplayLanguageRegistry.Default));
+        return visuals.IsEmpty && logos.IsEmpty ? loaded : loaded with { Diagnostics = [.. loaded.Diagnostics, .. visuals, .. logos] };
     }
 
     static ImmutableArray<ScreenVisualSyntax> DiscoverVisuals(ImmutableArray<WorkspaceDocument> source, IScreenplayLanguageRegistry languages) =>
         ScreenVisualFiles.In(
+            [.. source.Select(document => SemanticSourceDocument.Create(document.Id, document.StableKey, document.Path.Value, document.Text))],
+            languages);
+
+    static ImmutableArray<NavigationLogoSyntax> DiscoverLogos(ImmutableArray<WorkspaceDocument> source, IScreenplayLanguageRegistry languages) =>
+        LogoAssetFiles.In(
             [.. source.Select(document => SemanticSourceDocument.Create(document.Id, document.StableKey, document.Path.Value, document.Text))],
             languages);
 
@@ -57,6 +63,8 @@ static class McpAttachmentContents
 
         internal ImmutableArray<ScreenVisualSyntax> Visuals(ImmutableArray<WorkspaceDocument> source) => SnapshotOf(source).Visuals;
 
+        internal ImmutableArray<NavigationLogoSyntax> Logos(ImmutableArray<WorkspaceDocument> source) => SnapshotOf(source).Logos;
+
         Snapshot SnapshotOf(ImmutableArray<WorkspaceDocument> source)
         {
             lock (_lock)
@@ -65,7 +73,7 @@ static class McpAttachmentContents
                 var existing = _snapshots.Find(snapshot => snapshot.Configuration == configuration && snapshot.Documents.SequenceEqual(source));
                 if (existing is not null) return existing;
 
-                var snapshot = new Snapshot(source, configuration, Discover(source, _languages), DiscoverVisuals(source, _languages));
+                var snapshot = new Snapshot(source, configuration, Discover(source, _languages), DiscoverVisuals(source, _languages), DiscoverLogos(source, _languages));
                 if (_snapshots.Count == MaximumSnapshots) _snapshots.RemoveAt(0);
                 _snapshots.Add(snapshot);
                 return snapshot;
@@ -80,6 +88,11 @@ static class McpAttachmentContents
 
         // WorkspaceDocument is sealed and immutable: identity equality conservatively covers exact
         // bytes, text, paths and import placement across the complete ordered document set.
-        sealed record Snapshot(ImmutableArray<WorkspaceDocument> Documents, string Configuration, ImmutableArray<FileReferenceSyntax> References, ImmutableArray<ScreenVisualSyntax> Visuals);
+        sealed record Snapshot(
+            ImmutableArray<WorkspaceDocument> Documents,
+            string Configuration,
+            ImmutableArray<FileReferenceSyntax> References,
+            ImmutableArray<ScreenVisualSyntax> Visuals,
+            ImmutableArray<NavigationLogoSyntax> Logos);
     }
 }

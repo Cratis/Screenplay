@@ -415,6 +415,7 @@ export const diagnosticCodes = {
     sinkNameCaseMismatch: 'PLAY0939',
     invalidScreenVisual: 'PLAY0950',
     unexpectedScreenVisualFile: 'PLAY0951',
+    unsupportedNavigationLogoImage: 'PLAY1230',
     invalidSlicePlacement: 'PLAY0953',
     unknownPlacedElement: 'PLAY0954',
     redundantSlicePlacement: 'PLAY0955',

@@ -37,10 +37,11 @@ module Sales
 module Support
 ```
 
-The `logo image` is a URL the browser loads, and the compiler does not check it. Two forms work:
+Use `/assets/<path>` for a logo file that ships with the model. In the example, put `acme.svg` in `<model root>/assets/`, even if the layout is declared in a subfolder. [Stage](https://github.com/Cratis/Stage) serves these files read-only in its sandbox from 5.2.0. **Studio shows only `data:` logos today** ([Cratis/StudioIssues#1646](https://github.com/Cratis/StudioIssues/issues/1646)). For a Studio preview, embed the image as a `data:` URI as in [the Acme walkthrough](acme-commerce-walkthrough.md#navigation-and-the-logo).
 
-- A path under `/assets/`, as above, with the file in an `assets` folder beside the `.play` files (`assets/acme.svg`). [Stage](https://github.com/Cratis/Stage) serves that folder read-only in the sandbox from 5.2.0. A host that does not serve it shows a broken image, and the compiler cannot tell you.
-- An inline `data:image/svg+xml;base64,...` URI, which needs no file and works in every host. [The Acme walkthrough](acme-commerce-walkthrough.md#navigation-and-the-logo) uses it.
+Use a regular PNG, JPG, JPEG, GIF, SVG or WebP file, at most 5 MiB. Match the case of each directory and file name, and don't use links. The path cannot contain empty or dot-prefixed segments, backslashes, colons, percent escapes or control characters. A query or fragment is kept in the browser URL but ignored for the file check.
+
+Both compilers warn about unserved image forms such as `logo.svg` or `/logo.svg`, unsafe `/assets/` paths and unsupported extensions (`PLAY1230`). `data:`, `http://`, `https://` and an empty image do not produce this warning. An HTTP(S) image still depends on the host and browser; the compiler does not fetch it. When the CLI, MCP server or persisted workspace opens the model root, it also warns if a referenced local asset is unavailable (`PLAY1231`).
 
 A navigation item is `<id> title "…" [icon <name>] [target <Module>[.<Feature>] [screen <Screen>]] [slot <name>]` - after `default` on a layout, after `item` below it:
 

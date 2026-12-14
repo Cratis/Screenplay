@@ -115,6 +115,8 @@ static class PersistedWorkspaceOpener
     {
         ImmutableArray<SemanticSourceDocument> sources = [.. documents.Select(document => SemanticSourceDocument.Create(document.Id, document.StableKey, document.Path.Value, document.Text))];
         var loaded = AttachmentFiles.Load(root.DirectoryPath, sources);
-        return loaded with { Diagnostics = [.. loaded.Diagnostics, .. ScreenVisualFiles.Check(root.DirectoryPath, sources)] };
+        var visuals = ScreenVisualFiles.Check(root.DirectoryPath, sources);
+        var logos = LogoAssetFiles.Check(root.DirectoryPath, LogoAssetFiles.In(sources));
+        return loaded with { Diagnostics = [.. loaded.Diagnostics, .. visuals, .. logos] };
     }
 }

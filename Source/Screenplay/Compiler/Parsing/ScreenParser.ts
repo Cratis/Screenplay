@@ -847,7 +847,7 @@ function parseButtonChild(context: ParserContext, child: SourceLine, button: But
     }
     if (readButtonConfirm(child, button)) return;
     if (readPropertyChoice(context, child, button.choices, DiagnosticCodes.InvalidToolbarButton)) return;
-    context.error(DiagnosticCodes.InvalidToolbarButton, `Unexpected '${child.content}' under toolbar button '${button.id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line and nothing else`, locationOf(child));
+    context.error(DiagnosticCodes.InvalidToolbarButton, `Unexpected '${child.content}' under toolbar button '${button.id}' - a button takes one 'runs', 'enabled when', 'confirm' and 'authorize' line, an outlet position and 'choose' lines, and nothing else`, locationOf(child));
     context.skipBlock(child.indent);
 }
 

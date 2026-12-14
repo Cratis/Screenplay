@@ -209,7 +209,7 @@
           ],
           "logo": {
             "kind": "NavigationLogoSyntax",
-            "image": "/logo.svg",
+            "image": "/assets/logo.svg",
             "title": "Workshop"
           },
           "mode": "Unspecified",

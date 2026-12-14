@@ -850,5 +850,7 @@ export const DiagnosticCodes = {
     UndeclaredRole: 'PLAY1227',
     UnknownChosenInput: 'PLAY1228',
     ConflictingInputChoice: 'PLAY1229',
+    UnsupportedNavigationLogoImage: 'PLAY1230',
+    NavigationLogoAssetUnavailable: 'PLAY1231', // C# only - assets are checked where a model root is opened
     GraphQueryNameClash: 'PLAY1232',
 } as const;

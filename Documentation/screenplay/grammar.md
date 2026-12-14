@@ -914,6 +914,7 @@ OutletItem     = ToolbarButton
 
 OutletPosition = ( "before" | "after" ), Ident, NL ;
 
+(* A model asset URL /assets/<path> refers to assets/<path> under the model root. *)
 NavigationLogoDecl = "logo", "image", String, "title", LocalizableString, NL ;
 
 NavigationItemDecl = "item", ( Ident | String ), "title", LocalizableString,

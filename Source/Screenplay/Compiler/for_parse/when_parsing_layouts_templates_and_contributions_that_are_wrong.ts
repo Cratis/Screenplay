@@ -57,8 +57,8 @@ const cases: [string, string[], string][] = [
     ['a contribution with a dialog destination', ['module M', '  contribute to a', '    destination dialog Edit'], ''],
     ['an outlet declaring a malformed default', ['layout L', '  outlet a of actions', '    default'], DiagnosticCodes.InvalidOutletItem],
     ['an outlet declaring something other than defaults', ['layout L', '  outlet a of actions', '    button x title "X"'], DiagnosticCodes.InvalidOutletItem],
-    ['a navigation outlet declaring two logos', ['layout L', '  outlet n of navigation', '    logo image "/a.svg" title "A"', '    logo image "/b.svg" title "B"'], DiagnosticCodes.NavigationLogoNotAllowed],
-    ['a navigation outlet declaring a malformed logo', ['layout L', '  outlet n of navigation', '    logo "/a.svg"'], DiagnosticCodes.InvalidNavigationLogo],
+    ['a navigation outlet declaring two logos', ['layout L', '  outlet n of navigation', '    logo image "/assets/a.svg" title "A"', '    logo image "/assets/b.svg" title "B"'], DiagnosticCodes.NavigationLogoNotAllowed],
+    ['a navigation outlet declaring a malformed logo', ['layout L', '  outlet n of navigation', '    logo "/assets/a.svg"'], DiagnosticCodes.InvalidNavigationLogo],
     ['an outlet declaration that inherits', ['layout L', '  outlet a inherits'], DiagnosticCodes.InvalidOutletDeclaration]
 ];
 

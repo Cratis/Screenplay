@@ -221,7 +221,7 @@ export const sampleRowItems: CompletionEntry[] = [
 export const layoutItems: CompletionEntry[] = [
     completionEntry('slot', 'A named slot of the shell.', '${1:slot}'),
     completionEntry('outlet', 'An item list the structure offers, which modules, features and screens inherit, extend or override.', 'outlet ${1:toolbar} of ${2|actions,filters,tabs,stats,navigation|} in ${3:slot}'),
-    completionEntry('outlet of navigation', 'The application\'s navigation outlet: a logo and default items that target a module or feature.', 'outlet ${1|topbar,sidebar|} of navigation\n    logo image "${2:/logo.svg}" title "${3:Application}"\n    default ${4:id} title "${5:Title}" target ${6:Module}'),
+    completionEntry('outlet of navigation', 'The application\'s navigation outlet: a logo and default items that target a module or feature.', 'outlet ${1|topbar,sidebar|} of navigation\n    logo image "${2:/assets/logo.svg}" title "${3:Application}"\n    default ${4:id} title "${5:Title}" target ${6:Module}'),
     completionEntry('arrangement', 'How the slots are placed.', 'arrangement flow\n    column\n        ${1:slot}'),
 ];
 
@@ -238,7 +238,7 @@ const navigationScreenItem: CompletionEntry = completionEntry('item (with screen
 
 export const navigationItems: CompletionEntry[] = [
     navigationScreenItem,
-    completionEntry('logo', 'The application logo. Declared once, in a layout.', 'logo image "${1:/logo.svg}" title "${2:Application}"'),
+    completionEntry('logo', 'The application logo. Declared once, in a layout.', 'logo image "${1:/assets/logo.svg}" title "${2:Application}"'),
     completionEntry('item', 'A navigation item with a title, an optional `icon`, a `target` module or feature and an optional rendering `slot`. Sidebar items may nest `item` lines.', 'item ${1:id} title "${2:Title}" target ${3:Module.Feature}'),
     completionEntry('item (with slot)', 'A navigation item that renders its target into a named layout slot.', 'item ${1:id} title "${2:Title}" icon ${3:icon} target ${4:Module.Feature} slot ${5:content}'),
 ];
@@ -251,7 +251,7 @@ export const outletDeclarationItems: CompletionEntry[] = [
     completionEntry('default filter', 'A default filter bound to a query parameter.', 'default ${1:id} title "${2:Title}" sets ${3:Query}.${4:param}'),
     completionEntry('default tab', 'A default tab showing a screen.', 'default ${1:id} title "${2:Title}" shows ${3:Screen}'),
     completionEntry('default stat', 'A default figure read from a single-result query.', 'default ${1:id} title "${2:Title}" value from ${3:Query}.${4:field}'),
-    completionEntry('logo', 'The application logo. Declared once, in a layout\'s navigation outlet.', 'logo image "${1:/logo.svg}" title "${2:Application}"'),
+    completionEntry('logo', 'The application logo. Declared once, in a layout\'s navigation outlet.', 'logo image "${1:/assets/logo.svg}" title "${2:Application}"'),
 ];
 
 // Under 'outlet <name> inherits|extends|overrides' on a module, feature or screen.

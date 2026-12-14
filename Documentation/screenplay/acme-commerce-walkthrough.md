@@ -458,8 +458,8 @@ sample-data shapes with `--sample-data`; that does not seed production data. The
 ### Navigation and the logo
 
 Open `<Domain>/shell/navigation.play` for the [navigation outlets](navigation.md). It declares the topbar and a sidebar grouped
-by module and feature. The logo is an inline SVG data URI, `logo image "data:image/svg+xml;base64,..."`, so the model does not
-need to load a separate logo file. `tools/embed-logos.py` derives those values from `assets/logos`.
+by module and feature. The logo is an inline SVG data URI, `logo image "data:image/svg+xml;base64,..."`, so it also appears in
+Studio. `tools/embed-logos.py` derives those values from `assets/logos`. Stage can also serve [navigation logos from model assets](navigation.md).
 
 A module can inherit or replace the application's navigation:
 
