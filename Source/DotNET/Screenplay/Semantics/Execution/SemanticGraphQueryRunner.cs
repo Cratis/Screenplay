@@ -18,7 +18,7 @@ internal static class SemanticGraphQueryRunner
         SemanticGraphRunner.GraphSnapshot snapshot,
         SemanticGraphQueryExpectation expectation,
         ImmutableArray<string>.Builder failures,
-        SemanticGraphSpecification specification)
+        SemanticGraphSpecification? specification)
     {
         var application = evaluator.Application;
         var query = application.GraphQueries.FirstOrDefault(candidate => candidate.Name == expectation.Query);
@@ -28,7 +28,7 @@ internal static class SemanticGraphQueryRunner
             return;
         }
 
-        if (!AssertAuthorization(evaluator, query, expectation, specification, failures)) return;
+        if (specification is not null && !AssertAuthorization(evaluator, query, expectation, specification, failures)) return;
 
         var readModel = readModels[query.ReadModel];
         var arguments = expectation.Arguments.ToDictionary(argument => argument.Property, argument => SemanticGraphRunner.Canonical(argument.Value), StringComparer.Ordinal);

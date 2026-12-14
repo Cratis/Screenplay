@@ -35,16 +35,16 @@ public static class SemanticGraphRunner
     internal const string DefaultClock = "2000-01-01T00:00:00.0000000Z";
 
     /// <summary>
-    /// Runs every graph specification of a model, including caller and denial fixtures.
+    /// Runs every graph specification of a model, including caller and denial fixtures from ESM v83 onward.
     /// </summary>
     /// <param name="model">The validated executable semantic model.</param>
     /// <returns>One result per specification.</returns>
     public static ImmutableArray<SemanticGraphSpecificationResult> RunAll(ExecutableSemanticModel model) =>
-        [.. RunSpecifications(new(model.Application), null)];
+        [.. RunSpecifications(new(model.Application), null, assertAuthorization: model.SemanticVersion.IsAtLeast(SemanticVersion.V83))];
 
     internal static IEnumerable<SemanticGraphSpecificationResult> RunCompiled(
         ExecutableSemanticModel model, ISemanticEvaluator evaluator, string? sliceName, CancellationToken cancellationToken) =>
-        RunSpecifications(new(model.Application, SemanticPolicyBodyExecution.For(evaluator), cancellationToken), sliceName);
+        RunSpecifications(new(model.Application, SemanticPolicyBodyExecution.For(evaluator), cancellationToken), sliceName, assertAuthorization: true);
 
     /// <summary>Gets the comparable text of a value, as the runner compares values.</summary>
     /// <param name="value">The value.</param>
@@ -53,20 +53,22 @@ public static class SemanticGraphRunner
 
     static IEnumerable<SemanticGraphSpecificationResult> RunSpecifications(
         SemanticGraphQueryAuthorization.Evaluator evaluator,
-        string? sliceName)
+        string? sliceName,
+        bool assertAuthorization)
     {
         var application = evaluator.Application;
         if (application.GraphSpecifications.IsDefaultOrEmpty) yield break;
         foreach (var specification in application.GraphSpecifications.Where(specification => sliceName is null || specification.Owner == sliceName))
         {
             evaluator.CancellationToken.ThrowIfCancellationRequested();
-            yield return new(specification.Owner, specification.Name, Run(evaluator, specification));
+            yield return new(specification.Owner, specification.Name, Run(evaluator, specification, assertAuthorization));
         }
     }
 
     static ImmutableArray<string> Run(
         SemanticGraphQueryAuthorization.Evaluator evaluator,
-        SemanticGraphSpecification specification)
+        SemanticGraphSpecification specification,
+        bool assertAuthorization)
     {
         var application = evaluator.Application;
         var graphs = application.Graphs.ToDictionary(graph => graph.Name, StringComparer.Ordinal);
@@ -83,7 +85,7 @@ public static class SemanticGraphRunner
         var readModels = application.Modules.SelectMany(SemanticGraphQueryRunner.SlicesOf).SelectMany(slice => slice.ReadModels).ToDictionary(readModel => readModel.Id);
         foreach (var expectation in specification.ThenQueries)
         {
-            SemanticGraphQueryRunner.Assert(evaluator, readModels, state.Snapshot(), expectation, failures, specification);
+            SemanticGraphQueryRunner.Assert(evaluator, readModels, state.Snapshot(), expectation, failures, assertAuthorization ? specification : null);
         }
 
         return failures.ToImmutable();
