@@ -1,5 +1,5 @@
-// Ability invocations from reactions, workflows, state machines and approvals, with compute nodes and entering bodies (#1252).
-// Reaction invocations bind (ESM v51); the workflow, state machine, compute and approval call sites parse, print and validate but no supported ESM version carries them yet, so binding refuses them with PLAY0268.
+// Ability invocations from reactions, workflows, state machines and approvals, with compute nodes and entering bodies.
+// Reactions, workflow actions, compute nodes and state entries bind in ESM v51. Approval via, $trigger values and decide over a node result cause this fixture to refuse binding with PLAY0268 (#1507).
 domain Acme.Ship
 
 concept ParcelId : Uuid

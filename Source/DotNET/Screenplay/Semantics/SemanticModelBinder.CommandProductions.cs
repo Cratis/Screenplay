@@ -101,9 +101,9 @@ public sealed partial class SemanticModelBinder
             {
                 Diagnostics.Add(Diagnostic.Error(
                     DiagnosticCodes.UnsupportedSemanticSyntax,
-                    "Ability invocations from operations, approvals that answer through an ability (via) and $trigger values are not admitted by any supported executable model (ESM) version yet (#1252).",
+                    "Ability invocations from operations, approvals that answer through an ability (via) and $trigger values are not admitted by any supported executable model (ESM) version yet (#1507).",
                     node.Location,
-                    DiagnosticArguments.ForIssue("Cratis/Screenplay#1252")));
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#1507")));
             }
         }
 

@@ -1,6 +1,6 @@
-// Shipping: asking systems outside the model for something. Two systems, a REST carrier and a chat
-// service, are invoked from reactions. The parcel's lifecycle and the Pickup workflow never call them: they send commands, and the
-// reactions answer. (A workflow or state machine that invokes an ability directly parses but does not bind yet - #1252.)
+// Shipping: asking systems outside the model for something. This sample keeps calls to the REST carrier
+// and chat service in reactions. The parcel's state machine follows its progress and starts the Pickup
+// workflow; the workflow sends commands that lead to reaction calls.
 domain Acme.Shipping
 
 command reads protected

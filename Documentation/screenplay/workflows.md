@@ -78,7 +78,7 @@ action BookPickup invokes Carrier.BookPickup attempts 3
   failed -> Done
 ```
 
-A `compute <Name>` node runs a pure body over the subject, the trigger values and earlier node results, declares its `returns` fields and either one `next` outlet or two or more author-named outlets that the body chooses between. Its ESM requirement is the `WorkflowCompute` role at context and result version 1 with the `pure` capability. An approval answered through an ability (`approval <Name> by <Policy> via <System>.<Ability> expires after 2 days`) parses and validates but is not admitted yet; binding reports `PLAY0268` naming #1252. A node may only read the result of a node that always ran before it (`PLAY1009`).
+A `compute <Name>` node runs a pure body over the subject, the trigger values and earlier node results, declares its `returns` fields and either one `next` outlet or two or more author-named outlets that the body chooses between. Its ESM requirement is the `WorkflowCompute` role at context and result version 1 with the `pure` capability. An approval answered through an ability (`approval <Name> by <Policy> via <System>.<Ability> expires after 2 days`) parses and validates but is not admitted yet; binding reports `PLAY0268` naming #1507. A node may only read the result of a node that always ran before it (`PLAY1009`).
 
 ### The compute body contract
 
