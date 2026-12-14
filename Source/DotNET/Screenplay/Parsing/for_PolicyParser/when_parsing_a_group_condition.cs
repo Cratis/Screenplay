@@ -24,6 +24,7 @@ public class when_parsing_a_group_condition : Specification
     void Because() => _result = new ScreenplayCompiler().Parse(Source);
 
     [Fact] void should_report_the_unquoted_group_name() => _result.Diagnostics.Single(_ => _.Code == "PLAY1233").Location.Line.ShouldEqual(8);
-    [Fact] void should_parse_group_atoms_with_other_policy_conditions() => _result.Value!.Policies.Take(3).Select(_ => _.Condition!.GetType().Name)
+    [Fact]
+    void should_parse_group_atoms_with_other_policy_conditions() => _result.Value!.Policies.Take(3).Select(_ => _.Condition!.GetType().Name)
         .ShouldEqual(["GroupConditionSyntax", "LogicalPolicyConditionSyntax", "NotPolicyConditionSyntax"]);
 }

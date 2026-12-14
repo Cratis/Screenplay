@@ -17,9 +17,11 @@ public class when_reading_toolbar_choices : Specification
         _screen = UiContractJson.Read(UiContractJson.Write(contract)).Screens.Single(screen => screen.Name == "Items");
     }
 
-    [Fact] void should_supply_the_button_inputs_in_authored_order() => Assert.Equal<UiPropertyChoice>([
-        new("related", "PickerRows", "name"), new("itemId", "PickerRows", "rowId")], _screen.Scene!.Toolbars.Single().Buttons.Single().Choices!);
-    [Fact] void should_supply_the_action_item_input_on_that_invocation_only() => Assert.Equal<UiPropertyChoice?>([
+    [Fact]
+    void should_supply_the_button_inputs_in_authored_order() => Assert.Equal<UiPropertyChoice>([
+        new("related", "PickerRows", "name"), new("itemId", "PickerRows", "rowId")], _screen.Scene!.Toolbars.Single().Buttons.Single().Choices);
+    [Fact]
+    void should_supply_the_action_item_input_on_that_invocation_only() => Assert.Equal([
         new("itemId", "PickerRows", "name"), null], _screen.Actions.Select(action => action.Choices?.Single()));
     [Fact] void should_keep_the_button_opening_its_command_screen() => _screen.Navigation.ShouldContainOnly([new UiNavigation("RetryDialog", "button") { Opens = "drawer" }]);
 

@@ -18,25 +18,25 @@ public sealed partial class SemanticModelBinder
 
         static readonly FrozenDictionary<SemanticValidationRuleKind, (Func<ValidationSubject, bool> Allows, string Reason)> _validationSubjects =
             new Dictionary<SemanticValidationRuleKind, (Func<ValidationSubject, bool> Allows, string Reason)>
-        {
-            [SemanticValidationRuleKind.Maximum] = (AllowsBound, BoundSubject),
-            [SemanticValidationRuleKind.Minimum] = (AllowsBound, BoundSubject),
-            [SemanticValidationRuleKind.Equal] = (AllowsEquality, EqualitySubject),
-            [SemanticValidationRuleKind.NotEqual] = (AllowsEquality, EqualitySubject),
-            [SemanticValidationRuleKind.GreaterThan] = (AllowsOrdering, OrderingSubject),
-            [SemanticValidationRuleKind.GreaterThanOrEqual] = (AllowsOrdering, OrderingSubject),
-            [SemanticValidationRuleKind.LessThan] = (AllowsOrdering, OrderingSubject),
-            [SemanticValidationRuleKind.LessThanOrEqual] = (AllowsOrdering, OrderingSubject),
-            [SemanticValidationRuleKind.Length] = (AllowsTextRule, "a length measures one text value that is not an enumeration"),
-            [SemanticValidationRuleKind.Contains] = (AllowsTextRule, TextComparisonSubject),
-            [SemanticValidationRuleKind.NotContains] = (AllowsTextRule, TextComparisonSubject),
-            [SemanticValidationRuleKind.StartsWith] = (AllowsTextRule, TextComparisonSubject),
-            [SemanticValidationRuleKind.EndsWith] = (AllowsTextRule, TextComparisonSubject),
-            [SemanticValidationRuleKind.DecimalPlaces] = (AllowsDecimalPlaces, "decimal places constrain one decimal number"),
-            [SemanticValidationRuleKind.Matches] = (AllowsTextRule, "matches requires one text value that is not an enumeration"),
-            [SemanticValidationRuleKind.AllGreaterThan] = (AllowsQuantifier, QuantifiedSubject),
-            [SemanticValidationRuleKind.AllGreaterThanOrEqual] = (AllowsQuantifier, QuantifiedSubject),
-        }.ToFrozenDictionary();
+            {
+                [SemanticValidationRuleKind.Maximum] = (AllowsBound, BoundSubject),
+                [SemanticValidationRuleKind.Minimum] = (AllowsBound, BoundSubject),
+                [SemanticValidationRuleKind.Equal] = (AllowsEquality, EqualitySubject),
+                [SemanticValidationRuleKind.NotEqual] = (AllowsEquality, EqualitySubject),
+                [SemanticValidationRuleKind.GreaterThan] = (AllowsOrdering, OrderingSubject),
+                [SemanticValidationRuleKind.GreaterThanOrEqual] = (AllowsOrdering, OrderingSubject),
+                [SemanticValidationRuleKind.LessThan] = (AllowsOrdering, OrderingSubject),
+                [SemanticValidationRuleKind.LessThanOrEqual] = (AllowsOrdering, OrderingSubject),
+                [SemanticValidationRuleKind.Length] = (AllowsTextRule, "a length measures one text value that is not an enumeration"),
+                [SemanticValidationRuleKind.Contains] = (AllowsTextRule, TextComparisonSubject),
+                [SemanticValidationRuleKind.NotContains] = (AllowsTextRule, TextComparisonSubject),
+                [SemanticValidationRuleKind.StartsWith] = (AllowsTextRule, TextComparisonSubject),
+                [SemanticValidationRuleKind.EndsWith] = (AllowsTextRule, TextComparisonSubject),
+                [SemanticValidationRuleKind.DecimalPlaces] = (AllowsDecimalPlaces, "decimal places constrain one decimal number"),
+                [SemanticValidationRuleKind.Matches] = (AllowsTextRule, "matches requires one text value that is not an enumeration"),
+                [SemanticValidationRuleKind.AllGreaterThan] = (AllowsQuantifier, QuantifiedSubject),
+                [SemanticValidationRuleKind.AllGreaterThanOrEqual] = (AllowsQuantifier, QuantifiedSubject),
+            }.ToFrozenDictionary();
 
         static string? Inadmissible(SemanticValidationRuleKind kind, ValidationSubject subject) => kind switch
         {

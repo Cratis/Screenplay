@@ -20,7 +20,8 @@ public class when_exposing_a_performed_query : given.an_exposed_operation_identi
 
     [Fact] void should_compile_without_errors() => Assert.True(_result.Success, string.Join('\n', _result.Diagnostics.Select(diagnostic => diagnostic.Message)));
     [Fact] void should_select_esm_v79() => _result.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V79);
-    [Fact] void should_list_the_query_operation_with_its_slice_path()
+    [Fact]
+    void should_list_the_query_operation_with_its_slice_path()
     {
         var operation = _emission.Manifest!.Operations.Single(operation => operation.Kind == "query");
         operation.Operation.ShouldEqual("Sales.Invoices.Listing.All");
