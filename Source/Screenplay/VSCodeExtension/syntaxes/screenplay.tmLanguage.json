@@ -79,7 +79,7 @@
             "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.parameter.screenplay" }, "3": { "name": "keyword.operator.assignment.screenplay" } }
         },
         "property-choice": {
-            "match": "^\\s+(choose)\\s+([a-z_]\\w*)\\s+(from)\\s+(query)\\s+([\\w.]+)\\s+(show)\\s+([a-z_]\\w*)\\b",
+            "match": "^\\s+(choose)\\s+([A-Za-z_]\\w*)\\s+(from)\\s+(query)\\s+([\\w.]+)\\s+(show)\\s+([A-Za-z_]\\w*)\\b",
             "captures": {
                 "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.parameter.screenplay" },
                 "3": { "name": "keyword.other.screenplay" }, "4": { "name": "keyword.other.screenplay" },

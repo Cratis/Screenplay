@@ -47,7 +47,18 @@ internal static class SemanticPolicyEvaluation
     }
 
     internal static bool AllowsCaller(SemanticPolicyCondition condition, SemanticCaller caller) =>
-        EvaluateCondition(condition, null, new(caller, false), new Dictionary<string, SemanticValue>(), null, []).IsTrue;
+        AllowsCondition(condition, null, new(caller, false), new Dictionary<string, SemanticValue>(), null, []);
+
+    // Like a missing state read, a missing identifier makes the policy unavailable before Boolean composition.
+    static bool AllowsCondition(
+        SemanticPolicyCondition condition,
+        SemanticExecutionPlan? plan,
+        Principal caller,
+        IReadOnlyDictionary<string, SemanticValue> artifact,
+        SemanticValue? subject,
+        IEnumerable<SemanticProperty> properties) =>
+        (!string.IsNullOrEmpty(caller.Caller.Id) || !SemanticModelValidator.UsesCallerIdentity(condition)) &&
+        EvaluateCondition(condition, plan, caller, artifact, subject, properties).IsTrue;
 
     static bool IsAnonymous(SemanticAuthorization authorization, SemanticExecutionPlan plan) =>
         authorization is SemanticPolicyReference reference &&
@@ -80,7 +91,7 @@ internal static class SemanticPolicyEvaluation
                 if (state is null) return new(SemanticPolicyOutcome.Deny, policy.Name, "No recorded state exists for the policy.");
             }
 
-            return new(EvaluateCondition(policy.Condition, plan, caller with { State = state }, artifact, subject, properties).IsTrue
+            return new(AllowsCondition(policy.Condition, plan, caller with { State = state }, artifact, subject, properties)
                 ? SemanticPolicyOutcome.Allow : SemanticPolicyOutcome.Deny);
         }
 

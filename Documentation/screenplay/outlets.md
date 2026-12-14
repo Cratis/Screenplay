@@ -61,7 +61,7 @@ An item of the wrong kind for its outlet is `PLAY0900`. The checks follow what e
 
 A navigation item's optional `screen` selects a page-capable executable screen in the exact target feature; it requires a feature-qualified `target`. Omit it to keep the consumer's existing fallback. This is an item-local destination, not a global startup or logo policy, and needs updated Scene/Stage support. See [the landing-screen rules](navigation.md#choose-a-features-landing-screen).
 
-A navigation outlet on a layout also carries the application's one `logo image "…" title "…"`.
+A navigation outlet on a layout also carries the application's one `logo image "…" title "…"`. See [Navigation](navigation.md) for model asset paths and Studio's `data:` requirement.
 
 ### Dialog and drawer buttons
 

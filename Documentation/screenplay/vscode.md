@@ -421,6 +421,9 @@ it does not download a server, install .NET, invoke Docker or run an AI agent.
 2. Run **Screenplay: Discover Saved-File C# Repairs**. This explicit command also
    explains trust, executable, dirty-buffer and contract refusals. Saved-source
    C# diagnostics use a separate collection; dirty-buffer local diagnostics remain.
+   For example, the local compiler can flag an unsupported navigation logo URL
+   (`PLAY1230`); the bridge can also report an unavailable [model asset](navigation.md)
+   (`PLAY1231`) from the saved workspace.
 3. Select the C# lightbulb action at the server-attributed occurrence. Consent to
    canonical formatting for every touched document, then wait for the complete
    read-only source **and identity-state** previews. Discovery and proposals write

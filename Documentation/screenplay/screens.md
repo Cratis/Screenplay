@@ -261,7 +261,7 @@ toolbar invoiceActions
     choose invoiceId from query ListInvoices show invoiceNumber
 ```
 
-Use one line per non-generated command input. The query must return a list, and all its parameters must be optional or supplied by the query's context. The picker shows the named row field but stores the row's one key of the input's declared concept. An input of type `X[]` lets the user pick multiple keys. A `runs` button, a navigation item and a dialog item cannot use `choose`.
+Use at most one line per non-generated command input; a second line for the same input is `PLAY0760` on a button and `PLAY0103` on an item, and an input the command does not take, or a generated one, is `PLAY1228`. The query must return a list, and all its parameters must be optional or supplied by the query's context. The picker shows the named row field but stores the row's one key of the input's declared concept. An input of type `X[]` lets the user pick multiple keys. A `runs` button, a navigation item and a dialog item cannot use `choose`.
 
 An action item cannot both `parameter`-bind and choose the same input (`PLAY1229`). A choice also takes precedence over the [selected row and any command form](action-subjects.md#inference-and-inputs). It does not change where the command opens or enter the executable model.
 

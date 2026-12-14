@@ -67,9 +67,9 @@ const cases: [string, string[], string][] = [
     ['an item repeating the id of an inherited item', ['layout Shell', '  main page', '  outlet actions of actions', '    default save title "Save"', 'module Work', '  outlet actions extends', '    button save title "S"'], DiagnosticCodes.DuplicateOutletItem],
     ['two templates of a module offering the same outlet', ['layout Shell', '  main page', 'module M', '  screen template A', '    outlet shared of actions', '  screen template B', '    outlet shared of actions', '  contribute to shared', '    button b title "B"'], DiagnosticCodes.AmbiguousReference],
     ['two modules offering the same outlet', ['layout Shell', '  main page', 'module A', '  screen template T', '    outlet shared of actions', 'module B', '  screen template T', '    outlet shared of actions', 'module C', '  contribute to shared', '    button b title "B"'], DiagnosticCodes.AmbiguousReference],
-    ['a declared outlet offering a logo from a module', model('  screen template T', '    outlet extra of navigation', '      logo image "/a.svg" title "A"'), DiagnosticCodes.NavigationLogoNotAllowed],
+    ['a declared outlet offering a logo from a module', model('  screen template T', '    outlet extra of navigation', '      logo image "/assets/a.svg" title "A"'), DiagnosticCodes.NavigationLogoNotAllowed],
     ['an offered outlet repeating an item id', model('  screen template T', '    outlet extra of actions', '      default a title "A"', '      default a title "B"'), DiagnosticCodes.DuplicateOutletItem],
-    ['two layouts declaring a logo in separate outlets', [...layout, '  outlet nav2 of navigation', '    logo image "/a.svg" title "A"', '  outlet nav3 of navigation', '    logo image "/b.svg" title "B"'], DiagnosticCodes.NavigationLogoNotAllowed]
+    ['two layouts declaring a logo in separate outlets', [...layout, '  outlet nav2 of navigation', '    logo image "/assets/a.svg" title "A"', '  outlet nav3 of navigation', '    logo image "/assets/b.svg" title "B"'], DiagnosticCodes.NavigationLogoNotAllowed]
 ];
 
 describe('when validating outlets, hooks and contributions that are wrong', () => {

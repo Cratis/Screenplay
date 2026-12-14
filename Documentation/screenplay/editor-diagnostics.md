@@ -25,6 +25,7 @@ The diagnostic catalogues share the C# names and codes. A catalogue entry does n
 | PLAY1142 | A projection or reducer copies a `secret` concept into a read-model property. Both compilers report it; both editors forward the TypeScript check. |
 | PLAY1148 | A `tag` or `no tags` expectation is misplaced, repeated, mixed or not a literal. Both compilers report it. |
 | PLAY1220 | Both compilers warn about host-language operators or calls outside inline code and capture backtick guards. Monaco and VS Code show the shared warning. There is no automatic repair: the intended rule or inline implementation must be authored explicitly. |
+| PLAY1228 | Both compilers report a toolbar `choose` line that names an unknown or generated command input, and the editors show it. There is no repair. |
 | PLAY1229 | Monaco and VS Code offer two quick fixes for an input both chosen and bound on the same toolbar action item: remove the `choose` line or remove the matching `parameter` line. Neither alternative is preferred. |
 | PLAY0518, PLAY0519, PLAY0520, PLAY0526 | Typed-example syntax, duplicate assignments, type resolution and non-event example routes. The TypeScript compiler emits the same declared arguments as C# for these checks. Example kind mismatches and semantic example values remain C# checks. |
 | PLAY0341–PLAY0344 | Guarded-action syntax. Both editors preserve compiler diagnostics. |
