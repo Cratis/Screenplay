@@ -18,7 +18,7 @@ public class when_printing_navigation_outlets : given.a_printer
           side
 
           outlet topbar of navigation
-            logo image "/acme.svg" title "Acme \"Co\""
+            logo image "/assets/acme.svg" title "Acme \"Co\""
             default sales title "Sales" icon receipt target Sales
             default support title $strings.nav.support target Support.Tickets slot side
           outlet sidebar of navigation
@@ -50,7 +50,7 @@ public class when_printing_navigation_outlets : given.a_printer
     [Fact] void should_compile_without_diagnostics() => _roundtrip.Original!.Diagnostics.ShouldBeEmpty();
     [Fact] void should_reparse_without_diagnostics() => _roundtrip.Reparsed.Diagnostics.ShouldBeEmpty();
     [Fact] void should_print_the_same_text_on_a_second_pass() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);
-    [Fact] void should_keep_the_slots_before_the_outlets() => _roundtrip.Printed.ShouldContain("  side\n  outlet Navigation of navigation in navigation\n  outlet topbar of navigation\n    logo image \"/acme.svg\" title \"Acme \\\"Co\\\"\"");
+    [Fact] void should_keep_the_slots_before_the_outlets() => _roundtrip.Printed.ShouldContain("  side\n  outlet Navigation of navigation in navigation\n  outlet topbar of navigation\n    logo image \"/assets/acme.svg\" title \"Acme \\\"Co\\\"\"");
     [Fact] void should_print_an_item_with_every_part() => _roundtrip.Printed.ShouldContain("default support title $strings.nav.support target Support.Tickets slot side");
     [Fact] void should_print_sub_items_under_their_item() => _roundtrip.Printed.ShouldContain("    default sales title \"Sales\" target Sales\n      item orders title \"Orders\" target Sales.Orders\n      item returns title \"Returns\" icon lucide-undo target Sales.Orders.Returns");
     [Fact] void should_quote_an_id_that_is_not_an_identifier() => _roundtrip.Printed.ShouldContain("default \"nav:help\" title \"Help\" target Support");
