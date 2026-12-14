@@ -1,11 +1,18 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { AuthorizeSyntax, PolicyRequirementSyntax } from '../Syntax/Authorization';
+import { AvailabilityRequirementSyntax } from '../Syntax/Availability';
+import { ConditionSyntax } from '../Syntax/Conditions';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { dependencySourcesOf } from '../Syntax/DependencySources';
 import { ExpressionSyntax, IdentityExpressionSyntax } from '../Syntax/Expressions';
+import { PolicySyntax } from '../Syntax/Policies';
+import { ProvideSourceSyntax } from '../Syntax/ProvideSyntax';
+import { QueryRowFilterSyntax } from '../Syntax/Queries';
 import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
 import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
 import { identityProperties } from './ExpressionParser';
@@ -77,7 +84,40 @@ function collectFeatureAuthorizations(features: readonly FeatureSyntax[], segmen
 }
 
 class IdentityPaths extends ScreenplaySyntaxWalker {
+    #position: string | undefined;
+
     constructor(private readonly details: ReadonlySet<string>, private readonly context: ParserContext) { super(); }
+
+    override visitPolicy(syntax: PolicySyntax): void {
+        this.#within('a policy', () => super.visitPolicy(syntax));
+    }
+
+    override visitQueryRowFilter(syntax: QueryRowFilterSyntax): void {
+        this.#within('a row filter', () => super.visitQueryRowFilter(syntax));
+    }
+
+    override visitAvailabilityRequirement(syntax: AvailabilityRequirementSyntax): void {
+        this.#within('an availability gate', () => super.visitAvailabilityRequirement(syntax));
+    }
+
+    override visitProvideSource(syntax: ProvideSourceSyntax): void {
+        this.#within('a provided value', () => super.visitProvideSource(syntax));
+    }
+
+    override visitCondition(syntax: ConditionSyntax): void {
+        // Ordinary comparisons store their left operand as text; don't change the syntax wire shape.
+        if (this.#position !== undefined && syntax.kind === 'ComparisonConditionSyntax' && syntax.leftExpression == null && syntax.left.startsWith('$identity.')) {
+            this.#rejectDetail(syntax.left.split('.')[1], syntax.location);
+        }
+        super.visitCondition(syntax);
+    }
+
+    #within(position: string, visit: () => void): void {
+        const previous = this.#position;
+        this.#position = position;
+        visit();
+        this.#position = previous;
+    }
     override visitExpression(syntax: ExpressionSyntax): void {
         if (syntax.kind === 'ContextExpressionSyntax' && syntax.path.startsWith('identity.')) {
             const property = syntax.path.split('.')[1];
@@ -89,7 +129,20 @@ class IdentityPaths extends ScreenplaySyntaxWalker {
     }
     override visitIdentityExpression(syntax: IdentityExpressionSyntax): void {
         const property = syntax.path.split('.')[0];
-        if (!this.details.has(property) && !identityProperties.includes(property)) this.context.warning(DiagnosticCodes.UnknownContextIdentityProperty, `Unknown $identity property '${property}' - expected ${[...identityProperties, ...this.details].join(', ')}`, syntax.location);
+        if (identityProperties.includes(property)) return;
+        if (!this.details.has(property)) {
+            this.context.warning(DiagnosticCodes.UnknownContextIdentityProperty, `Unknown $identity property '${property}' - expected ${[...identityProperties, ...this.details].join(', ')}`, syntax.location);
+        } else {
+            this.#rejectDetail(property, syntax.location);
+        }
+    }
+
+    #rejectDetail(property: string, location: SourceLocation): void {
+        const position = this.#position;
+        if (position === undefined || identityProperties.includes(property) || !this.details.has(property)) return;
+        this.context.error(DiagnosticCodes.IdentityDetailInAuthorization, `Identity detail '${property}' cannot decide ${position}; authorization uses claims (decision 0204).`, location, {
+            ...diagnosticText('detail', property), ...diagnosticText('position', position),
+        });
     }
 }
 

@@ -121,15 +121,56 @@ internal static class IdentityValidator
 /// <param name="context"></param>
 internal sealed class IdentityPathValidator(IReadOnlySet<string> details, ParserContext context) : ScreenplaySyntaxWalker
 {
+    string? _position;
+
+    public override void VisitPolicy(PolicySyntax syntax) => Within("a policy", () => base.VisitPolicy(syntax));
+
+    public override void VisitQueryRowFilter(QueryRowFilterSyntax syntax) => Within("a row filter", () => base.VisitQueryRowFilter(syntax));
+
+    public override void VisitAvailabilityRequirement(AvailabilityRequirementSyntax syntax) => Within("an availability gate", () => base.VisitAvailabilityRequirement(syntax));
+
+    public override void VisitProvideSource(ProvideSourceSyntax syntax) => Within("a provided value", () => base.VisitProvideSource(syntax));
+
+    public override void VisitComparisonCondition(ComparisonConditionSyntax syntax)
+    {
+        // Ordinary comparisons store their left operand as text; don't change the syntax wire shape.
+        const string Identity = "$identity.";
+        if (_position is not null && syntax.LeftExpression is null && syntax.Left.StartsWith(Identity, StringComparison.Ordinal))
+            RejectDetail(syntax.Left[Identity.Length..].Split('.')[0], syntax.Location);
+        base.VisitComparisonCondition(syntax);
+    }
+
     public override void VisitIdentityExpression(IdentityExpressionSyntax syntax)
     {
         var property = syntax.Path.Split('.')[0];
-        if (!details.Contains(property) && !ContextExpressionSyntax.KnownIdentityProperties.Contains(property))
+        if (ContextExpressionSyntax.KnownIdentityProperties.Contains(property)) return;
+        if (details.Contains(property))
         {
-            context.Warning(
-                DiagnosticCodes.UnknownContextIdentityProperty,
-                $"Unknown $identity property '{property}' - expected {string.Join(", ", ContextExpressionSyntax.KnownIdentityProperties.Concat(details))}",
-                syntax.Location);
+            RejectDetail(property, syntax.Location);
+            return;
         }
+
+        context.Warning(
+            DiagnosticCodes.UnknownContextIdentityProperty,
+            $"Unknown $identity property '{property}' - expected {string.Join(", ", ContextExpressionSyntax.KnownIdentityProperties.Concat(details))}",
+            syntax.Location);
+    }
+
+    void Within(string position, Action visit)
+    {
+        var previous = _position;
+        _position = position;
+        visit();
+        _position = previous;
+    }
+
+    void RejectDetail(string property, SourceLocation location)
+    {
+        if (_position is not { } position || ContextExpressionSyntax.KnownIdentityProperties.Contains(property) || !details.Contains(property)) return;
+        context.Add(Diagnostic.Error(
+            DiagnosticCodes.IdentityDetailInAuthorization,
+            $"Identity detail '{property}' cannot decide {position}; authorization uses claims (decision 0204).",
+            location,
+            DiagnosticArguments.Empty.With("detail", DiagnosticArgument.Text(property)).With("position", DiagnosticArgument.Text(position))));
     }
 }

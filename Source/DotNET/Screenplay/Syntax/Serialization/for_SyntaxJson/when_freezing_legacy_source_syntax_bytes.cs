@@ -111,6 +111,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "protected-stream-reads",
         "roles",
         "groups",
+        "identity-authorization",
     ];
 
     [Fact]

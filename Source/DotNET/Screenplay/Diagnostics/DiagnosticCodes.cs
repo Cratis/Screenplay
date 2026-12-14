@@ -4953,5 +4953,7 @@ public static class DiagnosticCodes
     public const string UndeclaredGroup = "PLAY1236";
 
     /// <summary>A declared identity detail is used to decide authorization or availability rather than reading a claim.</summary>
+    [DiagnosticArgumentDefinitions("detail:text;The declared identity detail.", "position:text;The authorization or availability position.")]
+    [DiagnosticHint("Use a token claim instead of an identity detail to decide access.")]
     public const string IdentityDetailInAuthorization = "PLAY1237";
 }

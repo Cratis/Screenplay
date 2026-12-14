@@ -121280,6 +121280,32 @@
       "title": "A policy requires a group the application does not declare and no other system owns.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1237",
+      "name": "IdentityDetailInAuthorization",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A declared identity detail is used to decide authorization or availability rather than reading a claim.",
+      "reserved": false,
+      "retired": false,
+      "arguments": [
+        {
+          "name": "detail",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The declared identity detail."
+        },
+        {
+          "name": "position",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The authorization or availability position."
+        }
+      ],
+      "hint": "Use a token claim instead of an identity detail to decide access."
     }
   ],
   "mcpTools": [

@@ -370,6 +370,8 @@ For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder 
 | `PLAY1204` | `subject` | declaration | yes | The projection that contains the template. | — |
 | `PLAY1205` | `subject` | declaration | yes | The projection that contains the template. | — |
 | `PLAY1206` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1237` | `detail` | text | no | The declared identity detail. | — |
+| `PLAY1237` | `position` | text | no | The authorization or availability position. | — |
 
 ## The catalogue
 
@@ -2279,6 +2281,7 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1234` | Error | A group declaration has a malformed header or body. Write `group <Name>` with at most one `description "<text>"` line. |
 | `PLAY1235` | Error | A group is declared more than once. Names compare case-sensitively. |
 | `PLAY1236` | Error | A policy names an undeclared local group. Declare it or use `prefix:name` if another system owns it. |
+| `PLAY1237` | Error | A policy condition, row filter, availability gate or provide source reads a declared identity detail. Use a token claim to decide access. `authorize` itself takes policy names, and its input mappings take property names, not expressions. |
 
 [Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
 
