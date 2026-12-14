@@ -22,6 +22,7 @@ The diagnostic catalogues share the C# names and codes. A catalogue entry does n
 | PLAY0647–PLAY0649 | Reaction `runs as` syntax, gated invocations without identity and unused identity. Both editors forward the TypeScript checks; declared identity suppresses PLAY0557. PLAY0650–PLAY0651 are C# bound-gate analyses, and PLAY0652 is the opt-in `privilege` completeness finding. Supplied C# findings are preserved. |
 | PLAY0633–PLAY0646 | Identity declaration, source, duplicate-name, built-in-name and keyed-query/type/authorization checks. Both editors forward these checks from the assembled TypeScript model; caller detail paths are completed and validated alongside token built-ins. The C# binder admits scalar command event mappings in v81 and reports PLAY0268 for other executable reads. |
 | PLAY1237 | Both editors report a declared detail used in a policy, row filter, availability gate or provide source. Use a token claim when deciding access. |
+| PLAY1238–PLAY1239 | Update-only projection handlers need a single event with an inline payload key and belong directly under the projection. |
 | PLAY0514, PLAY0515 | Projection target and personal identifier checks. Both editors preserve compiler diagnostics. |
 | PLAY1142 | A projection or reducer copies a `secret` concept into a read-model property. Both compilers report it; both editors forward the TypeScript check. |
 | PLAY1148 | A `tag` or `no tags` expectation is misplaced, repeated, mixed or not a literal. Both compilers report it. |

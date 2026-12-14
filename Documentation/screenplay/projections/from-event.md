@@ -14,6 +14,22 @@ from {EventType}
   {mappings and operations}
 ```
 
+## Update an existing row only
+
+Use `update only` when an event can change a row but must not create it:
+
+```pdl
+projection InvoiceBalance
+  from InvoiceRegistered
+    outstanding = total
+  from PaymentRecorded key invoiceId update only
+    subtract outstanding by amount
+```
+
+A payment addresses the existing invoice by its payload `invoiceId`, not by the payment's event-source id. On a hit, the handler and normal scope mappings run. On a miss nothing is written, and a later create or re-create cannot apply the missed payment. The form takes one event at the projection root, an inline payload key and no block `key` or `parent`. It is executable in ESM v82.
+
+> **Not a join.** A join can backfill historical events. The Cratis renderer must refuse this form until Chronicle provides the no-backfill path.
+
 ## Simple Example
 
 ```pdl

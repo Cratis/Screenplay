@@ -311,7 +311,11 @@ FromEventBlock = "from", EventSpec, { ",", EventSpec },
                  DEDENT ] ;
 
 EventSpec = TypeRef, [ "key", Expr ] ;
+UpdateOnlyFrom = "from", TypeRef, "key", Path, "update", "only", NL,
+                 [ INDENT, { MappingLine }, DEDENT ] ;
 ```
+
+`UpdateOnlyFrom` is an alternative to `FromEventBlock` at the projection root only. `Path` is an event-payload property path, not a context value. The header takes one event, and the body cannot contain a `key` or `parent` directive.
 
 **Note:** AutoMap for from blocks is controlled at the projection or children level, not within individual from blocks.
 

@@ -1742,7 +1742,8 @@ GraphEvery     = "every", NL,
 
 PDLBody        = (* Projection Declaration Language grammar - covers the projection
                     directives (automap, sequence, file, key), the from/every/join/
-                    children/nested blocks, property mapping, expressions and removal
+                    children/nested blocks (including root-only "from", TypeRef, "key", Path,
+                    "update", "only"), property mapping, expressions and removal
                     - see Documentation/screenplay/projections/grammar.md *) ;
 
 (* -------------------------------------------------------------- *)
