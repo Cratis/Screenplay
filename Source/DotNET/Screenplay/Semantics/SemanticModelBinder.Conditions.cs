@@ -78,7 +78,7 @@ public sealed partial class SemanticModelBinder
                 {
                     EnvironmentExpressionSyntax => "$env operands are non-deterministic across realizations",
                     ContextExpressionSyntax => "$context operands require ESM v2 (#226)",
-                    IdentityExpressionSyntax => "$identity operands require ESM v2 (#226)",
+                    IdentityExpressionSyntax => "$identity operands are not admitted in conditions (decision 0204)",
                     PathExpressionSyntax => ProtectedCommandReads
                         ? $"read-model paths are not admitted in {position}; 'today' and undeclared command properties are not portable operands"
                         : "read-model paths require decision-consistent reads (#129); 'today' and undeclared command properties are not portable operands",

@@ -254,7 +254,7 @@ public sealed partial class SemanticModelBinder
                 var source = mapping.Source switch
                 {
                     ContextExpressionSyntax context => BindOccurrence(context, target.Type),
-                    IdentityExpressionSyntax identity => BindOccurrence(identity, target.Type),
+                    IdentityExpressionSyntax identity => BindProducedIdentity(identity, target.Type),
                     ClockOffsetExpressionSyntax or DateOfExpressionSyntax => BindClockMapping(mapping, commandProperties, target),
                     PathExpressionSyntax clockPath when IsBareClock(clockPath, commandProperties) => BindClockMapping(mapping, commandProperties, target),
                     _ => BindExpression(mapping.Source, commandProperties, SemanticExpressionRootKind.Command, "produced event mapping", allowReadPaths: true)
@@ -273,6 +273,26 @@ public sealed partial class SemanticModelBinder
             }
 
             return bound;
+        }
+
+        SemanticExpression? BindProducedIdentity(IdentityExpressionSyntax identity, SemanticTypeReference target)
+        {
+            if (_boundIdentity?.Details.FirstOrDefault(detail => detail.Name == identity.Path) is not { } detail)
+                return BindOccurrence(identity, target);
+
+            if (detail.Type.IsCollection || detail.Type.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept))
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Identity detail '{detail.Name}' is not admitted in an event mapping unless its type is scalar (decision 0204).", identity.Location);
+                return null;
+            }
+
+            if (!SemanticTypeCompatibility.IsCompatibleSource(detail.Type, target))
+            {
+                Error(DiagnosticCodes.InvalidSemanticBinding, $"Identity detail '{detail.Name}' of type '{DescribeType(detail.Type)}' cannot map to event property type '{DescribeType(target)}'.", identity.Location);
+                return null;
+            }
+
+            return new SemanticIdentityDetailExpression(detail.Name, detail.Type);
         }
 
         SemanticEventContextExpression? BindOccurrence(ContextExpressionSyntax context, SemanticTypeReference target) =>

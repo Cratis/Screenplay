@@ -14,6 +14,15 @@ public sealed partial class SemanticModelBinder
     {
         SemanticIdentity? _boundIdentity;
 
+        static SemanticCodeIdentitySource? IdentityCode(SemanticImplementationRequirement? requirement) =>
+            requirement is null ? null : new(requirement.RequirementId);
+
+        static SemanticContextOperand? IdentityKey(ExpressionSyntax expression) => expression switch
+        {
+            IdentityExpressionSyntax identity => new($"identity.{identity.Path}", null),
+            _ => SemanticAvailabilityBinder.Operand(expression)
+        };
+
         SemanticIdentity? BindIdentity()
         {
             if (syntax.Identity is not { } identity) return null;
@@ -65,14 +74,5 @@ public sealed partial class SemanticModelBinder
 
             return new(detail.Name, new(SemanticTypeReferenceKind.IdentityReadModel, SemanticPrimitiveType.Unknown, query.ReadModel, false, true), new SemanticQueryIdentitySource(query.Id, by));
         }
-
-        static SemanticCodeIdentitySource? IdentityCode(SemanticImplementationRequirement? requirement) =>
-            requirement is null ? null : new(requirement.RequirementId);
-
-        static SemanticContextOperand? IdentityKey(ExpressionSyntax expression) => expression switch
-        {
-            IdentityExpressionSyntax identity => new($"identity.{identity.Path}", null),
-            _ => SemanticAvailabilityBinder.Operand(expression)
-        };
     }
 }
