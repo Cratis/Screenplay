@@ -4956,4 +4956,12 @@ public static class DiagnosticCodes
     [DiagnosticArgumentDefinitions("detail:text;The declared identity detail.", "position:text;The authorization or availability position.")]
     [DiagnosticHint("Use a token claim instead of an identity detail to decide access.")]
     public const string IdentityDetailInAuthorization = "PLAY1237";
+
+    /// <summary>An update-only projection handler does not declare exactly one event with an inline payload key and no key or parent child.</summary>
+    [DiagnosticHint("Use one event and put its payload key in the from header; remove any key or parent child.")]
+    public const string InvalidUpdateOnlyHandler = "PLAY1238";
+
+    /// <summary>An update-only handler is declared outside the root projection scope.</summary>
+    [DiagnosticHint("Move the update-only from handler directly into the projection body.")]
+    public const string UpdateOnlyOutsideProjectionRoot = "PLAY1239";
 }

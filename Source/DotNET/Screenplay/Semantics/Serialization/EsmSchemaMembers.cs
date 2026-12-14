@@ -51,7 +51,7 @@ internal static class EsmSchemaMembers
         ["Transition"] = "eventContract:s affectedInstance:1 mappings:[]",
         ["AffectedInstance"] = "cardinality:s key:1",
         ["Scope"] = "from:[] join:[] children:[] nested:[] every:1? removedWith:[] removedWithJoin:[]",
-        ["From"] = "eventContract:s key:1 parentKey:1? mappings:[]",
+        ["From"] = "eventContract:s key:1 parentKey:1? mappings:[] updateOnly:true",
         ["Join"] = "eventContract:s on:s mappings:[] key:1",
         ["Children"] = "property:s identifiedBy:s ordering:1 scope:1",
         ["ChildrenOrdering"] = "placement:s sortBy:s[] direction:s",

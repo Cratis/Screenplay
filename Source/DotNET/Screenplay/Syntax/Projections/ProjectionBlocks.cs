@@ -24,7 +24,13 @@ public record FromSyntax(
     KeySyntax? Key,
     ExpressionSyntax? ParentKey,
     IEnumerable<MappingSyntax> Mappings,
-    SourceLocation Location) : ProjectionBlockSyntax(Location);
+    SourceLocation Location) : ProjectionBlockSyntax(Location)
+{
+    /// <summary>
+    /// Gets a value indicating whether the handler only updates an existing row and discards misses.
+    /// </summary>
+    public bool UpdateOnly { get; init; }
+}
 
 /// <summary>
 /// Represents a single event within a <c>from</c> block, with its optional inline key.

@@ -11,7 +11,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 /// </summary>
 internal static partial class SemanticModelRead
 {
-    internal static SemanticProjectionScope ProjectionScope(ref Utf8JsonReader reader)
+    internal static SemanticProjectionScope ProjectionScope(ref Utf8JsonReader reader, uint schemaVersion)
     {
         var seen = NewSeen();
         ImmutableArray<SemanticProjectionFrom> from = default;
@@ -26,10 +26,10 @@ internal static partial class SemanticModelRead
         {
             switch (property)
             {
-                case "from": from = Array(ref reader, ProjectionFrom, property); break;
+                case "from": from = Array(ref reader, (ref item) => ProjectionFrom(ref item, schemaVersion), property); break;
                 case "join": joins = Array(ref reader, ProjectionJoin, property); break;
-                case "children": children = Array(ref reader, ProjectionChildren, property); break;
-                case "nested": nested = Array(ref reader, ProjectionNested, property); break;
+                case "children": children = Array(ref reader, (ref item) => ProjectionChildren(ref item, schemaVersion), property); break;
+                case "nested": nested = Array(ref reader, (ref item) => ProjectionNested(ref item, schemaVersion), property); break;
                 case "every": everyRead = true; every = NullableObject(ref reader, property, ProjectionEvery); break;
                 case "removedWith": removals = Array(ref reader, ProjectionRemoval, property); break;
                 case "removedWithJoin": joinRemovals = Array(ref reader, ProjectionJoinRemoval, property); break;
@@ -41,7 +41,7 @@ internal static partial class SemanticModelRead
         return new(from, joins, children, nested, every, removals, joinRemovals);
     }
 
-    static SemanticProjectionFrom ProjectionFrom(ref Utf8JsonReader reader)
+    static SemanticProjectionFrom ProjectionFrom(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "projection transition");
         var seen = NewSeen();
@@ -49,6 +49,7 @@ internal static partial class SemanticModelRead
         SemanticProjectionKey? key = null;
         SemanticProjectionKey? parentKey = null;
         var parentKeyRead = false;
+        var updateOnly = false;
         ImmutableArray<SemanticProjectionMapping> mappings = default;
         while (NextProperty(ref reader, seen, "projection transition") is { } property)
         {
@@ -58,12 +59,16 @@ internal static partial class SemanticModelRead
                 case "key": RequiredToken(ref reader, JsonTokenType.StartObject, property); key = ProjectionKey(ref reader); break;
                 case "parentKey": parentKeyRead = true; parentKey = NullableObject(ref reader, property, ProjectionKeyObject); break;
                 case "mappings": mappings = Array(ref reader, ProjectionMapping, property); break;
+                case "updateOnly" when schemaVersion >= LanguageVersion.V82.Major:
+                    RequiredToken(ref reader, JsonTokenType.True, property);
+                    updateOnly = true;
+                    break;
                 default: throw Unknown(property, "projection transition");
             }
         }
 
         Required(eventContract.IsSet && key is not null && parentKeyRead && !mappings.IsDefault, "projection transition");
-        return new(eventContract, key!, parentKey, mappings);
+        return new(eventContract, key!, parentKey, mappings) { UpdateOnly = updateOnly };
     }
 
     static SemanticProjectionJoin ProjectionJoin(ref Utf8JsonReader reader)
@@ -90,7 +95,7 @@ internal static partial class SemanticModelRead
         return new(eventContract, on, mappings) { Key = key };
     }
 
-    static SemanticProjectionChildren ProjectionChildren(ref Utf8JsonReader reader)
+    static SemanticProjectionChildren ProjectionChildren(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "projection children");
         var seen = NewSeen();
@@ -109,7 +114,7 @@ internal static partial class SemanticModelRead
                     identifiedBy = NullableString(ref reader, member) is { } value ? SemanticId.Parse(value) : default;
                     break;
                 case "ordering": RequiredToken(ref reader, JsonTokenType.StartObject, member); ordering = ChildrenOrdering(ref reader); break;
-                case "scope": RequiredToken(ref reader, JsonTokenType.StartObject, member); scope = ProjectionScope(ref reader); break;
+                case "scope": RequiredToken(ref reader, JsonTokenType.StartObject, member); scope = ProjectionScope(ref reader, schemaVersion); break;
                 default: throw Unknown(member, "projection children");
             }
         }
@@ -153,7 +158,7 @@ internal static partial class SemanticModelRead
         return new(placement, sortBy, direction);
     }
 
-    static SemanticProjectionNested ProjectionNested(ref Utf8JsonReader reader)
+    static SemanticProjectionNested ProjectionNested(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "projection nested object");
         var seen = NewSeen();
@@ -164,7 +169,7 @@ internal static partial class SemanticModelRead
             switch (member)
             {
                 case "property": property = SemanticId.Parse(String(ref reader, member)); break;
-                case "scope": RequiredToken(ref reader, JsonTokenType.StartObject, member); scope = ProjectionScope(ref reader); break;
+                case "scope": RequiredToken(ref reader, JsonTokenType.StartObject, member); scope = ProjectionScope(ref reader, schemaVersion); break;
                 default: throw Unknown(member, "projection nested object");
             }
         }

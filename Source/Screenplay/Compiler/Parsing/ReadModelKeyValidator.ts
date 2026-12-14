@@ -7,10 +7,12 @@ import { PropertySyntax } from '../Syntax/Declarations';
 import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
+import { projectionShapes } from './ProjectionShapes';
 
-// Only key-owner and property-shape checks are shared. Lookup resolution remains C# only.
+// Composite routing is checked by the native compiler; both compilers refuse update-only composite keys.
 export function validateReadModelKeys(application: ApplicationSyntax, context: ParserContext): void {
-    const models = new AuthoringProductionResolver(application).slices.flatMap(({ slice }) => slice.readModels);
+    const { slices } = new AuthoringProductionResolver(application);
+    const models = slices.flatMap(({ slice }) => slice.readModels);
     const allowed = new Set(models.flatMap(model => model.properties));
     class KeyOwners extends ScreenplaySyntaxWalker {
         // A graph node's key is checked by the graph validator, not by the read-model rules.
@@ -25,6 +27,7 @@ export function validateReadModelKeys(application: ApplicationSyntax, context: P
         }
     }
     new KeyOwners().visitApplication(application);
+    validateUpdateOnlyProjectionKeys(application, slices, context);
     for (const model of models) {
         const keys = model.properties.filter(property => property.isKey);
         const names = new Set<string>();
@@ -35,6 +38,21 @@ export function validateReadModelKeys(application: ApplicationSyntax, context: P
         for (const property of keys) {
             if (keys.length > 1 && application.types.filter(type => type.name === property.type.name).length === 1) {
                 context.error(DiagnosticCodes.InvalidReadModelKey, 'A read-model key part must be required and noncollection, cannot combine modifiers, and a multipart key must have scalar parts.', property.location);
+            }
+        }
+    }
+}
+
+function validateUpdateOnlyProjectionKeys(application: ApplicationSyntax, slices: AuthoringProductionResolver['slices'], context: ParserContext): void {
+    const { viewProperties } = projectionShapes(application, slices);
+    for (const { slice, scope } of slices) {
+        for (const projection of slice.projections) {
+            const updates = projection.blocks.filter(block => block.kind === 'FromSyntax' && block.updateOnly);
+            if (updates.length === 0) continue;
+            const keyCount = viewProperties(projection.readModel ?? projection.name, scope)?.filter(property => property.isKey).length ?? 0;
+            if (keyCount < 2) continue;
+            for (const update of updates) {
+                context.error(DiagnosticCodes.InvalidUpdateOnlyHandler, 'An update-only handler requires a single read-model identifier, not a composite identifier', update.location);
             }
         }
     }

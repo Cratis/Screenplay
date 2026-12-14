@@ -858,4 +858,6 @@ export const DiagnosticCodes = {
     DuplicateGroup: 'PLAY1235',
     UndeclaredGroup: 'PLAY1236',
     IdentityDetailInAuthorization: 'PLAY1237',
+    InvalidUpdateOnlyHandler: 'PLAY1238',
+    UpdateOnlyOutsideProjectionRoot: 'PLAY1239',
 } as const;

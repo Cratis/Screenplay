@@ -44,6 +44,13 @@ describe('when mapping the samples', () => {
     it('should find the samples', () => documents.size.should.be.greaterThan(3));
     it('should map every sample into a document the board can read', () => problems.should.deep.equal([]));
 
+    it('should show the payment consumed by the update-only invoice-balance projection', () => {
+        const slices = slicesOf(documents.get('Invoicing')!);
+        const payment = slices.flatMap(slice => slice.events).find(event => event.name === 'PaymentRecorded' && !event.sourceEventId)!;
+        const consumed = slices.find(slice => slice.name === 'InvoiceBalances')!.events.find(event => event.name === 'PaymentRecorded')!;
+        consumed.sourceEventId!.should.equal(payment.id);
+    });
+
     it('should retain every authored module and feature description', () => {
         const descriptionOf = (node: { description?: string | null }) => node.description?.trim() ? node.description : undefined;
         const checkFeatures = (features: readonly FeatureSyntax[], mapped: FeatureDocument[], path: string[]): void => {

@@ -52,7 +52,13 @@ public sealed record SemanticProjectionFrom(
     SemanticId EventContract,
     SemanticProjectionKey Key,
     SemanticProjectionKey? ParentKey,
-    ImmutableArray<SemanticProjectionMapping> Mappings);
+    ImmutableArray<SemanticProjectionMapping> Mappings)
+{
+    /// <summary>
+    /// Gets a value indicating whether this handler updates only an existing row and never backfills a miss.
+    /// </summary>
+    public bool UpdateOnly { get; init; }
+}
 
 /// <summary>
 /// Represents an update-only join onto every existing instance whose joined property equals the event source identity of the joined event.

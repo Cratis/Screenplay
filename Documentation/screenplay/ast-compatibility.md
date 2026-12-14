@@ -155,6 +155,8 @@ A pending `HandlerSyntax.Implementation` may coexist with unconditional `Command
 
 `RemoveWithSyntax.PartsKey` is a nullable init-only `CompositeKeySyntax`, beside the existing scalar `Key`. It holds the untyped `key` child block, defaults to null and is omitted from syntax JSON when absent. The walker visits its parts and expressions. Preserve it during source recovery; an earlier transport reader rejects the new member. A removal with both scalar and parts keys is invalid.
 
+`FromSyntax.UpdateOnly` is an additive init-only Boolean that is omitted from syntax JSON when false. A true value preserves the `update only` suffix through source recovery. It belongs to a root `from` with one event and an inline payload key. It does not add a walker child.
+
 ## Set once, dictionary entries and children ordering
 
 `SetOnceMappingSyntax(Property, Source, Location)` and `RemoveKeyMappingSyntax(Property, Location)` are additive `MappingSyntax` kinds for `set once <target> = <value>` and `remove <target>`. A dictionary-entry target, such as `slots.$eventContent.slot`, adds no node: the dynamic key stays in the existing `Property` text of any mapping kind, and the part before `.$` is the property it writes into. The walker gains `VisitSetOnceMapping` and `VisitRemoveKeyMapping`.

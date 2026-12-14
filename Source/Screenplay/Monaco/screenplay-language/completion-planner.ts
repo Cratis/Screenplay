@@ -267,6 +267,9 @@ export function planCompletions(
         return { kind: 'entries', entries: ['pii', 'secret'].filter(marker => !new RegExp(`\\b${marker}\\b`).test(textBefore)).map(marker => ({ label: marker, insertText: marker, documentation: marker === 'pii' ? 'personal data (GDPR Art. 4(1)); renders Chronicle [PII]' : 'Operational secret; renders [Encrypted] + [NotAudited].' })) };
     }
     const generationChain = enclosingChain(lines, fences, lineIndex, indentOf(textBefore));
+    if (generationChain[0] === 'projection' && /^\s*from\s+@?\w+(?:\.@?\w+)*\s+key\s+@?\w+(?:\.@?\w+)*\s+(?:u\w*)?$/.test(textBefore)) {
+        return { kind: 'entries', entries: items.updateOnlyFromItems };
+    }
     const inConcept = generationChain[0] === 'concept';
     if (generationChain[0] === 'generate' && generationChain[1] === 'concept' && /^generate\s+rule\s+/.test((nearestEnclosingLine(lines, fences, lineIndex, indentOf(textBefore)) ?? '').trim())) {
         return { kind: 'entries', entries: [
