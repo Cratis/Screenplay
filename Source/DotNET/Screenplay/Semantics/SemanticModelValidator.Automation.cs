@@ -73,8 +73,8 @@ internal static partial class SemanticModelValidator
             };
         }
 
-        static bool HasValidScheduleDay(SemanticReactionTrigger trigger) => (trigger.OnDayOfWeek, trigger.OnDayOfMonth) is
-            (null, null or (>= 1 and <= 31)) or ((>= 0 and <= 6), null);
+        static bool HasValidScheduleDay(SemanticReactionTrigger trigger) => trigger is
+        { OnDayOfWeek: null, OnDayOfMonth: null or (>= 1 and <= 31) } or { OnDayOfWeek: >= 0 and <= 6, OnDayOfMonth: null };
 
         static void RequireEventMappings(SemanticEventContract eventContract, HashSet<SemanticId> mapped)
         {
