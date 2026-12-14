@@ -88,8 +88,11 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         ReadModelMemberTypeValidator.Validate(syntax, memberTypes, rejectUnknownTypes: true);
         admission.AddRange(memberTypes.Diagnostics);
 
-        if (syntax.Identity?.Details.Any() == true)
+        if (syntax.Identity is { } identity && identity.Details.Any())
         {
+            var identityPaths = ParserContext.ForDiagnostics();
+            new IdentityPathValidator(identity.Details.Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal), identityPaths).VisitApplication(syntax);
+            admission.AddRange(identityPaths.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.IdentityDetailInAuthorization));
             var identityAdmission = new IdentityAdmission(syntax);
             identityAdmission.VisitApplication(syntax);
             admission.AddRange(identityAdmission.Diagnostics);
@@ -153,6 +156,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             return FailedBinding(context, [.. prepared.Descriptors.Where(descriptor => descriptor.Role != SemanticImplementationRole.StateEntryBody)]);
         }
 
+        SemanticModelValidator.ValidateIdentityAttachments(prepared.Application, documents.IdentityCatalog.Application, context.ImplementationRequirements);
         var model = ExecutableSemanticModel.CreateValidated(languageVersion, semanticVersion, prepared.Application);
         var compilation = AssembleCompilation(context, syntax, documents, model);
         return context.CompleteCompilation(compilation, prepared.Descriptors, failureDescriptors);

@@ -17,7 +17,10 @@ internal static partial class QueryRowFilterParser
         temporary.SourceOptions = context.SourceOptions;
         temporary.DeferIdentityValidation = true;
         var condition = ConditionParser.ParseQueryRowFilter(temporary, text, line.Location);
-        if (condition is not null && temporary.Diagnostics.Count == 0) return new(condition, line.Location);
+
+        // A caller detail is resolved after composition; keep the condition for identity validation.
+        if (condition is not null && temporary.Diagnostics.All(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownContextIdentityProperty))
+            return new(condition, line.Location);
 
         var arithmetic = temporary.Diagnostics.Any(diagnostic => diagnostic.Message.StartsWith("Only the left side of a comparison may add or subtract", StringComparison.Ordinal));
         context.Error(

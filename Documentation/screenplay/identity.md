@@ -56,10 +56,13 @@ declaration, decides when to refresh or cache a value.
 ## Query resolution rules
 
 A query source requires `by <expression>` to identify the result. In the example, `MyOrganization`
-receives the caller's token identity through `$identity.id`. The key may use a literal or read token
-built-ins through `$identity` or `$context.identity`, including opaque claim names. It cannot read another
-detail, command input, a read-model path or an environment value. The query's authorization policies,
-including inherited module and feature gates, cannot depend on additional identity details either.
+receives the caller's token identity through `$identity.id`. The key can be a scalar literal or read a
+scalar token built-in through `$identity` or `$context.identity`. A named claim (whose name may contain
+dots) can supply a text-encoded `String`, `Uuid`, `Date` or `DateTime` key; the host validates the actual
+value. The key must match the query argument's scalar type. It cannot read another detail, a collection
+such as `roles`, an arbitrary token member, command input, a read-model path or an environment value.
+The query's authorization policies, including inherited module and feature gates, cannot depend on
+additional identity details either.
 
 The detail declares the query's read-model type and is optional. The host runs the query under its own
 authorization against pre-command state. Denial or no row leaves the detail absent. In v81, a query
@@ -81,9 +84,9 @@ or the command is rejected if required. The reference evaluator reads a claim fr
 reports unsupported only when a mapping reads a code or file detail it cannot execute.
 
 Authorization still uses token values. `PLAY1237` rejects a declared detail in a policy condition,
-a fixed row filter, an availability gate or a provide source. A policy referenced through `authorize`
-follows the same rule. The `authorize` grammar only takes policy names and logical combinations;
-its input mappings take property names, not expressions. Reads in other executable positions, such
+a fixed row filter, an availability gate or a provide source, whether the path starts with `$identity`
+or `$context.identity`. Named policies and inherited gates follow the same rule. The `authorize` grammar
+only takes policy names and logical combinations; its input mappings take property names, not expressions. Reads in other executable positions, such
 as conditions, tags, query parameters or reactions, report `PLAY0268`.
 
 ## Caller paths and names

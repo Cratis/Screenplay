@@ -349,7 +349,10 @@
         "identity": {
           "$ref": "#/$defs/Identity"
         }
-      }
+      },
+      "required": [
+        "identity"
+      ]
     },
     "ApplicationTimeZone": {
       "type": "object",
@@ -2066,7 +2069,10 @@
             "$ref": "#/$defs/IdentityDetail"
           }
         }
-      }
+      },
+      "required": [
+        "details"
+      ]
     },
     "IdentityDetail": {
       "type": "object",
@@ -2081,28 +2087,68 @@
         "source": {
           "$ref": "#/$defs/IdentitySource"
         }
-      }
+      },
+      "required": [
+        "name",
+        "type",
+        "source"
+      ]
     },
     "IdentitySource": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "kind": {
-          "type": "string"
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "claim"
+            },
+            "claim": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "claim"
+          ]
         },
-        "claim": {
-          "type": "string"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "query"
+            },
+            "query": {
+              "type": "string"
+            },
+            "by": {
+              "$ref": "#/$defs/ContextOperand"
+            }
+          },
+          "required": [
+            "kind",
+            "query",
+            "by"
+          ]
         },
-        "query": {
-          "type": "string"
-        },
-        "by": {
-          "$ref": "#/$defs/ContextOperand"
-        },
-        "requirementId": {
-          "type": "string"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "code"
+            },
+            "requirementId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "requirementId"
+          ]
         }
-      }
+      ]
     },
     "IntervalLength": {
       "type": "object",

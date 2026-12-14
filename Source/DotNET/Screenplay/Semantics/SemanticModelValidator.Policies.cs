@@ -39,7 +39,7 @@ internal static partial class SemanticModelValidator
         static bool RequiresCaller(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies) =>
             authorization is not null && !IsAnonymous(authorization, policies);
 
-        void ValidatePolicyCondition(SemanticPolicyCondition? condition, bool allowOpaque = true)
+        void ValidatePolicyCondition(SemanticPolicyCondition? condition, HashSet<string> identityDetails, bool allowOpaque = true)
         {
             switch (condition)
             {
@@ -55,16 +55,20 @@ internal static partial class SemanticModelValidator
                     break;
                 case SemanticStatePolicyCondition: throw new InvalidSemanticContract("Policies that decide from recorded state require ESM v44.");
                 case SemanticNotPolicyCondition not when _semanticVersion.IsAtLeast(SemanticVersion.V7):
-                    ValidatePolicyCondition(not.Operand, false);
+                    ValidatePolicyCondition(not.Operand, identityDetails, false);
                     break;
                 case SemanticNotPolicyCondition: throw new InvalidSemanticContract("Policy negation requires ESM v7.");
                 case SemanticRoleCondition { Role: { } }: break;
                 case SemanticGroupCondition { Group: { } }: break;
                 case SemanticClaimCondition { Claim: { }, TargetKind: SemanticClaimTargetKind.Subject, Value: null }: break;
-                case SemanticClaimCondition { Claim: { }, TargetKind: SemanticClaimTargetKind.Literal or SemanticClaimTargetKind.Artifact, Value: { } }: break;
+                case SemanticClaimCondition { Claim: { }, TargetKind: SemanticClaimTargetKind.Literal, Value: { } }: break;
+                case SemanticClaimCondition { Claim: { }, TargetKind: SemanticClaimTargetKind.Artifact, Value: { } path }:
+                    // Bare artifact paths describe fields, not caller context.
+                    if (path.StartsWith('$')) RejectIdentityDetailPath(path, identityDetails, "a policy condition");
+                    break;
                 case SemanticLogicalPolicyCondition logical when logical.Operator is SemanticLogicalOperator.And or SemanticLogicalOperator.Or:
-                    ValidatePolicyCondition(logical.Left, false);
-                    ValidatePolicyCondition(logical.Right, false);
+                    ValidatePolicyCondition(logical.Left, identityDetails, false);
+                    ValidatePolicyCondition(logical.Right, identityDetails, false);
                     break;
                 default: throw new InvalidSemanticContract("Invalid policy condition.");
             }
@@ -142,9 +146,10 @@ internal static partial class SemanticModelValidator
         {
             RequireObjects(application.Policies, nameof(application.Policies), "policy");
             RejectDuplicateNames(application.Policies.Select(policy => policy.Name), "policy");
+            var identityDetails = IdentityDetailNames(application);
             foreach (var policy in application.Policies)
             {
-                ValidatePolicyCondition(policy.Condition);
+                ValidatePolicyCondition(policy.Condition, identityDetails);
                 if (!policy.Reads.IsDefaultOrEmpty)
                 {
                     RejectDuplicateNames(policy.Reads.Select(read => read.Name), $"policy '{policy.Name}' read");

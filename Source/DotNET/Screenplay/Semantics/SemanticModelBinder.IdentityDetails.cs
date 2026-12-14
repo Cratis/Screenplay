@@ -17,12 +17,6 @@ public sealed partial class SemanticModelBinder
         static SemanticCodeIdentitySource? IdentityCode(SemanticImplementationRequirement? requirement) =>
             requirement is null ? null : new(requirement.RequirementId);
 
-        static SemanticContextOperand? IdentityKey(ExpressionSyntax expression) => expression switch
-        {
-            IdentityExpressionSyntax identity => new($"identity.{identity.Path}", null),
-            _ => SemanticAvailabilityBinder.Operand(expression)
-        };
-
         SemanticIdentity? BindIdentity()
         {
             if (syntax.Identity is not { } identity) return null;
@@ -66,7 +60,7 @@ public sealed partial class SemanticModelBinder
 
             if (!_readModels.TryGetValue(ShortName(detail.Type.Name), out var model) || model.Model.Id != query.ReadModel ||
                 detail.Type.IsCollection || !detail.Type.IsOptional ||
-                !IdentityValidator.IsTokenKey(source.By) || IdentityKey(source.By) is not { } by)
+                SemanticIdentityQueryKey.FromSyntax(source.By) is not { } by || !SemanticIdentityQueryKey.IsScalar(by))
             {
                 Error(DiagnosticCodes.InvalidSemanticBinding, $"Identity detail '{detail.Name}' must match query '{source.Query}' and use a claim, built-in identity value or literal as its key (decision 0204).", source.Location);
                 return null;

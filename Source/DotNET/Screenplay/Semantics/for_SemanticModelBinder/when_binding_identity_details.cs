@@ -1,9 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Semantics.Serialization;
+using Xunit;
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder;
 
@@ -43,6 +46,96 @@ public class when_binding_identity_details : given.a_semantic_binder
         var details = identity.GetProperty("details").EnumerateArray().ToArray();
         details.Select(detail => detail.GetProperty("name").GetString()).ShouldEqual(["department", "office", "isPartner"]);
         details.Select(detail => detail.GetProperty("source").GetProperty("kind").GetString()).ShouldEqual(["claim", "query", "code"]);
+    }
+
+    [Theory]
+    [InlineData("$identity.department")]
+    [InlineData("$context.identity.department")]
+    void should_refuse_identity_details_before_binding_provided_values(string path)
+    {
+        var result = Bind($"identity\n  department String from claim \"department\"\nprovide office String from {path}");
+
+        result.Success.ShouldBeFalse();
+        result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.IdentityDetailInAuthorization);
+    }
+
+    [Theory]
+    [InlineData("identity.roles.anything", null)]
+    [InlineData("identity.office", null)]
+    [InlineData(null, true)]
+    void should_refuse_an_invalid_query_key_in_the_strict_reader(string? path, bool? value)
+    {
+        var result = Bind("identity\n  office Office optional from query MyOffice by $identity.id\n" + Queries);
+        var document = SemanticModel(result);
+        document["application"]!["identity"]!["details"]![0]!["source"]!["by"] = path is not null
+            ? new JsonObject { ["path"] = path }
+            : new JsonObject { ["value"] = new JsonObject { ["kind"] = "boolean", ["value"] = value } };
+
+        Refuse(document);
+    }
+
+    [Fact]
+    void should_refuse_a_requirement_id_that_belongs_to_another_detail_in_the_strict_reader()
+    {
+        var document = SemanticModel(Bind("""
+            identity
+              partner Bool
+                ```csharp
+                return false;
+                ```
+              subscriber Bool
+                ```csharp
+                return true;
+                ```
+            """));
+        var details = document["application"]!["identity"]!["details"]!;
+        details[0]!["source"]!["requirementId"] = details[1]!["source"]!["requirementId"]!.DeepClone();
+
+        Refuse(document);
+    }
+
+    [Theory]
+    [InlineData("availability", "identity.department")]
+    [InlineData("provided value", "identity.department")]
+    [InlineData("provided value", "$identity.department")]
+    [InlineData("policy", "$context.identity.department")]
+    [InlineData("policy", "$identity.department")]
+    void should_refuse_detail_paths_in_restricted_positions_in_the_strict_reader(string position, string path)
+    {
+        var document = SemanticModel(Bind("""
+            identity
+              department String from claim "department"
+            provide office String from $context.identity.name
+            policy Allowed
+              require claim "department" matches department
+            module Projects
+              available when $context.identity.name == "Finance"
+            """));
+        var application = document["application"]!;
+        if (position == "availability")
+            application["modules"]![0]!["available"]![0]!["condition"]!["path"] = path;
+        else if (position == "policy")
+            application["policies"]![0]!["condition"]!["value"] = path;
+        else
+            application["provides"]![0]!["source"]!["value"]!["path"] = path;
+
+        Refuse(document);
+    }
+
+    static JsonObject SemanticModel(CompilationResult<SemanticCompilation> result)
+    {
+        result.Success.ShouldBeTrue();
+        return JsonNode.Parse(SemanticModelSerializer.Serialize(result.Value!.Model))!.AsObject();
+    }
+
+    static void Refuse(JsonObject document)
+    {
+        // Give the mutated document its own valid revision so revision checking cannot mask admission.
+        document.Remove("revision");
+        var revision = SemanticRevision.Compute(Encoding.UTF8.GetBytes(document.ToJsonString()));
+        document.Insert(4, "revision", revision.ToString());
+        Catch.Exception(() => SemanticModelSerializer.Deserialize(Encoding.UTF8.GetBytes(document.ToJsonString())))
+            .ShouldBeOfExactType<InvalidSemanticContract>();
     }
 
     [Fact]
