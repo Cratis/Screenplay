@@ -232,7 +232,7 @@ export const keywordDocs: Record<string, string> = {
     appearance: 'In a `ui profile`, the `appearance` block holds `color scheme light|dark|system`. `accent`, `corners` and `font` are deprecated - the theme supplies them (PLAY0929).',
     corners: 'In a `ui profile` `appearance` block, `corners sharp|default|round` is how rounded the application\'s corners are. Deprecated (PLAY0929): the theme supplies it.',
     font: 'In a `ui profile` `appearance` block, `font <font id>` is the application\'s font, an id from Scene\'s font catalog (`inter`, `ibm-plex-sans`, `source-serif-4`, `system-ui`). Deprecated (PLAY0929): the theme supplies it.',
-    logo: 'In a `ui profile` `identity` block, `logo initials "<AB>"`, `logo icon <icon>` or `logo image "<data URI>"` is the mark the application wears.',
+    logo: 'In a layout navigation outlet, `logo image "/assets/logo.svg" title "Application"` refers to `assets/logo.svg` at the model root. Use a `data:` URI for Studio preview. In a `ui profile` `identity` block, `logo initials "<AB>"`, `logo icon <icon>` or `logo image "<data URI>"` is the mark the application wears.',
     accent: 'In a `ui profile` `appearance` block, `accent "<#hex>"` is the accent colour of the application. Deprecated (PLAY0929): the theme supplies it.',
     scheme: 'In a `ui profile` `appearance` block, `color scheme light|dark|system` is the colour scheme of the application.',
     screens: 'In a `ui profile`, `new screens use template [blueprint <Blueprint>] <Name>` is the template a new screen starts from.',

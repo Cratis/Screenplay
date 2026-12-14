@@ -71,7 +71,8 @@ static class ModelCheck
         var compilation = snapshot.Compilation;
         var additional = snapshot.Completeness(options.Checks);
         var visuals = compilation.Value is { } application ? ScreenVisualFiles.Check(Root(options), ScreenVisualFiles.In(application)) : [];
-        var wholeDiagnostics = compilation.Diagnostics.Concat(visuals).Concat(additional).ToArray();
+        var logos = compilation.Value is { } model ? LogoAssetFiles.Check(Root(options), LogoAssetFiles.In(model)) : [];
+        var wholeDiagnostics = compilation.Diagnostics.Concat(visuals).Concat(logos).Concat(additional).ToArray();
         IEnumerable<Diagnostic> diagnostics = wholeDiagnostics;
         if (options.Scope is { } scope)
         {

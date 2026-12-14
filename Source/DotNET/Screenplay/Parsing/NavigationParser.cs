@@ -91,7 +91,10 @@ internal static partial class NavigationParser
             return null;
         }
 
-        return new(StringLiteral.Unescape(match.Groups[1].Value), Text(match, 2), line.Location);
+        var image = StringLiteral.Unescape(match.Groups[1].Value);
+        NavigationLogoImage.AssetPath(image, out var warning);
+        if (warning is not null) context.Warning(DiagnosticCodes.UnsupportedNavigationLogoImage, warning, line.Location);
+        return new(image, Text(match, 2), line.Location);
     }
 
     /// <summary>
