@@ -23,14 +23,14 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WritePolicy(Utf8JsonWriter writer, SemanticPolicy policy)
+    static void WritePolicy(Utf8JsonWriter writer, SemanticPolicy policy, SemanticVersion version)
     {
         writer.WriteStartObject();
         CanonicalJson.WriteString(writer, "name", policy.Name);
         if (!policy.Inputs.IsDefaultOrEmpty) WriteArray(writer, "inputs", policy.Inputs, WritePolicyInput);
         if (!policy.Reads.IsDefaultOrEmpty) WriteArray(writer, "reads", policy.Reads, WritePolicyRead);
         writer.WritePropertyName("condition");
-        WritePolicyCondition(writer, policy.Condition);
+        WritePolicyCondition(writer, policy.Condition, version);
         if (policy.Condition is SemanticOpaquePolicyCondition opaque)
         {
             CanonicalJson.WriteString(writer, "requirementId", opaque.RequirementId);
@@ -64,7 +64,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WritePolicyCondition(Utf8JsonWriter writer, SemanticPolicyCondition condition)
+    static void WritePolicyCondition(Utf8JsonWriter writer, SemanticPolicyCondition condition, SemanticVersion version)
     {
         writer.WriteStartObject();
         switch (condition)
@@ -81,6 +81,11 @@ public static partial class SemanticModelCanonicalJson
             case SemanticRoleCondition role:
                 writer.WriteString("kind", "role");
                 CanonicalJson.WriteString(writer, "role", role.Role);
+                break;
+            case SemanticGroupCondition group:
+                if (!version.IsAtLeast(SemanticVersion.V80)) throw new InvalidSemanticContract("Group policy conditions require ESM v80 or later.");
+                writer.WriteString("kind", "group");
+                CanonicalJson.WriteString(writer, "group", group.Group);
                 break;
             case SemanticClaimCondition claim:
                 writer.WriteString("kind", "claim");
@@ -102,15 +107,15 @@ public static partial class SemanticModelCanonicalJson
             case SemanticNotPolicyCondition not:
                 writer.WriteString("kind", "not");
                 writer.WritePropertyName("operand");
-                WritePolicyCondition(writer, not.Operand);
+                WritePolicyCondition(writer, not.Operand, version);
                 break;
             case SemanticLogicalPolicyCondition logical:
                 writer.WriteString("kind", "logical");
                 writer.WriteString("operator", logical.Operator == SemanticLogicalOperator.And ? "and" : "or");
                 writer.WritePropertyName("left");
-                WritePolicyCondition(writer, logical.Left);
+                WritePolicyCondition(writer, logical.Left, version);
                 writer.WritePropertyName("right");
-                WritePolicyCondition(writer, logical.Right);
+                WritePolicyCondition(writer, logical.Right, version);
                 break;
             default: throw new InvalidSemanticContract("Unknown policy condition.");
         }

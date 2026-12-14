@@ -5,6 +5,8 @@ using Cratis.Screenplay.Dependencies;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Printing;
+using Cratis.Screenplay.Semantics;
+
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Specifications;
 
@@ -144,6 +146,7 @@ static class PersonaCompleteness
         AuthenticatedConditionSyntax => caller.Authenticated,
         AnonymousConditionSyntax => true,
         RoleConditionSyntax role => caller.Roles.Contains(role.Role, StringComparer.Ordinal),
+        GroupConditionSyntax group => caller.Claims.Any(claim => new SemanticGroupCondition(group.Group).Matches(claim.Type, claim.Value)),
         ClaimConditionSyntax claim => Claim(claim, caller),
         _ => null
     };

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import * as vscode from 'vscode';
+import { languageId } from '@cratis/screenplay-language';
 import { EventModelBoardEditor, eventModelBoardViewType, showSource } from './EventModelBoardEditor';
 import { HeldApplications } from './boardSources';
 
@@ -10,12 +11,17 @@ export function registerEventModelBoard(context: vscode.ExtensionContext, held?:
     EventModelBoardEditor.register(context, held);
     context.subscriptions.push(
         vscode.commands.registerCommand('screenplay.showBoard', (uri?: vscode.Uri) => {
-            const target = uri ?? vscode.window.activeTextEditor?.document.uri;
-            return target === undefined ? undefined : vscode.commands.executeCommand('vscode.openWith', target, eventModelBoardViewType);
+            const document = vscode.window.activeTextEditor?.document;
+            const target = uri ?? (document?.languageId === languageId ? document.uri : undefined);
+            return target === undefined
+                ? vscode.window.showInformationMessage('Open a Screenplay file to show its event model board.')
+                : vscode.commands.executeCommand('vscode.openWith', target, eventModelBoardViewType);
         }),
         vscode.commands.registerCommand('screenplay.showSource', (uri?: vscode.Uri) => {
             const target = uri ?? activeBoardUri();
-            return target === undefined ? undefined : showSource(target);
+            return target === undefined
+                ? vscode.window.showInformationMessage('Open an event model board to show its source.')
+                : showSource(target);
         }));
 }
 

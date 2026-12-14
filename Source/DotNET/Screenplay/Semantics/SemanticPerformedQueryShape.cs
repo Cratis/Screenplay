@@ -83,3 +83,36 @@ public sealed record SemanticPerformedQueryShape(
         return hash.ToHashCode();
     }
 }
+
+/// <summary>
+/// Represents a query a performer answers, as the executable model lists it so that it has an operation identity (ESM v79).
+/// </summary>
+/// <remarks>
+/// A performed query is an opaque read: the model never executes it and no specification can drive it. The entry carries what a host
+/// needs to expose it as an operation.
+/// </remarks>
+/// <param name="Id">The operation identity, the Query kind under the declaring slice.</param>
+/// <param name="Name">The authored query name.</param>
+/// <param name="ReadModel">The identity of the returned read model.</param>
+/// <param name="Cardinality">The result cardinality.</param>
+/// <param name="Delivery">Whether the result is observable (live) or a snapshot.</param>
+/// <param name="Arguments">The caller-supplied arguments, with resolved types.</param>
+public sealed record SemanticPerformedQuery(
+    SemanticId Id,
+    string Name,
+    SemanticId ReadModel,
+    SemanticQueryCardinality Cardinality,
+    SemanticQueryDelivery Delivery,
+    ImmutableArray<SemanticPerformedQueryArgument> Arguments)
+{
+    /// <summary>Gets who may call the query; <see langword="null"/> when no policy applies.</summary>
+    public SemanticAuthorization? Authorization { get; init; }
+
+    /// <inheritdoc />
+    public bool Equals(SemanticPerformedQuery? other) => other is not null &&
+        Id == other.Id && Name == other.Name && ReadModel == other.ReadModel && Cardinality == other.Cardinality && Delivery == other.Delivery &&
+        Arguments.SequenceEqual(other.Arguments) && EqualityComparer<SemanticAuthorization?>.Default.Equals(Authorization, other.Authorization);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Id, Name, ReadModel, Cardinality, Delivery, Arguments.Length, Authorization);
+}

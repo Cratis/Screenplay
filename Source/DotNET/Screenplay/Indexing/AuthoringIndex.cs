@@ -160,6 +160,7 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
             case AvailabilitySyntax value: Declare("Availability", value.Name, value, value.Description); break;
             case RehearsalSyntax value: Declare("Rehearsal", value.Name, value, value.Description); break;
             case RoleSyntax value: Declare("Role", value.Name, value, value.Description, new { carries = value.Carries.Select(carried => carried.Role).ToArray(), operatorOnly = value.OperatorOnly }); break;
+            case GroupSyntax value: Declare("Group", value.Name, value, value.Description); break;
             case PersonaSyntax value: Declare("Persona", value.Name, value); break;
             case UserSyntax value: Declare("User", value.Name, value); break;
             case StorylineSyntax value: Declare("Storyline", value.Name, value, value.Description); break;

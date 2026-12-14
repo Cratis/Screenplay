@@ -108,6 +108,11 @@ internal static partial class SemanticModelValidator
                 _queries.Add(query.Id, query);
             }
 
+            foreach (var performed in slice.PerformedQueries.IsDefault ? [] : slice.PerformedQueries)
+            {
+                Register(performed.Id, performed.Name, "performed query");
+            }
+
             foreach (var specification in slice.Specifications)
             {
                 Register(specification.Id, specification.Name, "specification");

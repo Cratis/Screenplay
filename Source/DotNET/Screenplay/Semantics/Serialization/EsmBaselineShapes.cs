@@ -17,7 +17,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 /// </summary>
 internal static class EsmBaselineShapes
 {
-    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78];
+    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80];
 
     static readonly ImmutableHashSet<EsmBaselineShape> _owners =
     [
@@ -25,13 +25,14 @@ internal static class EsmBaselineShapes
         EsmBaselineShape.Module, EsmBaselineShape.Feature, EsmBaselineShape.Slice, EsmBaselineShape.EventContract,
         EsmBaselineShape.Command, EsmBaselineShape.ReadModel, EsmBaselineShape.Projection, EsmBaselineShape.Reaction,
         EsmBaselineShape.Capture, EsmBaselineShape.Screen, EsmBaselineShape.Specification, EsmBaselineShape.Query, EsmBaselineShape.QueryArgument,
-        EsmBaselineShape.QueryKeyPart, EsmBaselineShape.QueryFilter, EsmBaselineShape.Trigger, EsmBaselineShape.EventSourceDeclaration, EsmBaselineShape.EventStream
+        EsmBaselineShape.QueryKeyPart, EsmBaselineShape.QueryFilter, EsmBaselineShape.Trigger, EsmBaselineShape.EventSourceDeclaration, EsmBaselineShape.EventStream,
+        EsmBaselineShape.PerformedQuery, EsmBaselineShape.GraphQuery
     ];
 
     static readonly ImmutableDictionary<EsmBaselineShape, string> _definitions = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Envelope"] = "schema schemaVersion languageVersion semanticVersion revision application:Application",
-        ["Application"] = "id name concepts:Concept types:Type modules:Module policies:Policy triggers@6:Trigger stateMachines@36:StateMachine workflows@36:Workflow graphs@38:Graph graphProjections@38:GraphProjection graphSpecifications@38:GraphSpecification graphQueries@40:GraphQuery eventSources@8:EventSourceDeclaration reactionProductionMode@22 commandReadMode@25 timeZone@37:ApplicationTimeZone contextMembers@37:ContextMember agents@48:Agents systems@50:System audiences@53:Audience availabilities@53:Availability provides@53:Provide screens@56:Screen rehearsals@74:Rehearsal roles@78:Role",
+        ["Application"] = "id name concepts:Concept types:Type modules:Module policies:Policy triggers@6:Trigger stateMachines@36:StateMachine workflows@36:Workflow graphs@38:Graph graphProjections@38:GraphProjection graphSpecifications@38:GraphSpecification graphQueries@40:GraphQuery eventSources@8:EventSourceDeclaration reactionProductionMode@22 commandReadMode@25 timeZone@37:ApplicationTimeZone contextMembers@37:ContextMember agents@48:Agents systems@50:System audiences@53:Audience availabilities@53:Availability provides@53:Provide screens@56:Screen rehearsals@74:Rehearsal roles@78:Role groups@80:Group",
         ["Agents"] = "tokenKind operations:AgentOperation",
         ["System"] = "id name abilities:Ability",
         ["Ability"] = "name effect inputs:AbilityField returns:AbilityField outcomes answersLater realization:AbilityRealization",
@@ -48,7 +49,7 @@ internal static class EsmBaselineShapes
         ["TypeReference"] = "kind primitive target collection optional",
         ["Module"] = "id name features:Feature provides@53:Provide available@53:AvailabilityRequirement",
         ["Feature"] = "id name features:Feature slices:Slice provides@53:Provide available@53:AvailabilityRequirement",
-        ["Slice"] = "id name kind events:EventContract commands:Command readModels:ReadModel projections:Projection reducers:Reducer queries:Query specifications:Specification constraints:Constraint reactions@6:Reaction captures@6:Capture direction@9 screens@42:Screen provides@53:Provide available@53:AvailabilityRequirement adoptions@56:ScreenAdoption",
+        ["Slice"] = "id name kind events:EventContract commands:Command readModels:ReadModel projections:Projection reducers:Reducer queries:Query specifications:Specification constraints:Constraint reactions@6:Reaction captures@6:Capture direction@9 screens@42:Screen provides@53:Provide available@53:AvailabilityRequirement adoptions@56:ScreenAdoption performedQueries@79:PerformedQuery",
         ["EventContract"] = "id contractId contractRevision name storedName@16 properties:Property tags visibility@9 origin@9 predecessor@4 priorRevisions@4:PriorRevision",
         ["PriorRevision"] = "contractRevision predecessor properties:Property tags",
         ["Command"] = "id name properties:Property validations:Validation codeValidations:CodeValidation produces:ProducedEvent requirements:Requirement authorization:Authorization destination:Destination response@7:Response route@8:CommandRoute handler@23:Handler reads@25:DecisionRead calendar@37:CommandCalendar available@53:AvailabilityRequirement",
@@ -124,7 +125,7 @@ internal static class EsmBaselineShapes
         ["PolicyRead"] = "name readModel by",
         ["PolicyInput"] = "name type:TypeReference",
         ["PolicyInputMapping"] = "input property",
-        ["PolicyCondition"] = "kind role claim targetKind value condition@44:Condition operand:PolicyCondition operator left:PolicyCondition right:PolicyCondition",
+        ["PolicyCondition"] = "kind role group@80 claim targetKind value condition@44:Condition operand:PolicyCondition operator left:PolicyCondition right:PolicyCondition",
         ["Authorization"] = "kind name mappings@46:PolicyInputMapping operator left:Authorization right:Authorization",
         ["Caller"] = "authenticated id@49 roles claims:CallerClaim",
         ["CallerClaim"] = "type value",
@@ -151,7 +152,7 @@ internal static class EsmBaselineShapes
         ["GraphStep"] = "graph elements:GraphElementStep",
         ["GraphElementStep"] = "node absent name key:Value target:Value identity:Value values:GraphPropertyValue",
         ["GraphPropertyValue"] = "name value:Value",
-        ["GraphQuery"] = "name graph readModel cardinality delivery arguments:GraphQueryArgument matches:GraphMatch conditions:GraphCondition returns:GraphReturn collects@54:GraphCollect authorization:Authorization",
+        ["GraphQuery"] = "name graph readModel cardinality delivery arguments:GraphQueryArgument matches:GraphMatch conditions:GraphCondition returns:GraphReturn collects@54:GraphCollect authorization:Authorization id@79 declaringSlice@79",
         ["GraphQueryArgument"] = "name type:TypeReference key",
         ["GraphMatch"] = "optional start:GraphPatternNode hops:GraphHop",
         ["GraphPatternNode"] = "alias label",
@@ -208,6 +209,9 @@ internal static class EsmBaselineShapes
         ["Rehearsal"] = "name description available@77:AvailabilityRequirement policy@77 overrides@77:RehearsalOverrides grants suspends",
         ["RehearsalOverrides"] = "permission available:AvailabilityRequirement policy",
         ["Role"] = "name description carries operatorOnly",
+        ["Group"] = "name description",
+        ["PerformedQuery"] = "id name readModel cardinality delivery arguments:PerformedQueryArgument authorization:Authorization",
+        ["PerformedQueryArgument"] = "name kind type:TypeReference optional",
         ["Availability"] = "name requirements:AvailabilityRequirement",
         ["AvailabilityRequirement"] = "kind audience negated@58 availability condition:AvailabilityCondition operator left:AvailabilityRequirement right:AvailabilityRequirement",
         ["AvailabilityCondition"] = "kind path operator operand:ContextOperand left:AvailabilityCondition right:AvailabilityCondition",
@@ -224,7 +228,9 @@ internal static class EsmBaselineShapes
 
     internal static ImmutableDictionary<string, EsmBaselineShape> Fields(uint major, EsmBaselineShape shape) => _baselines[major][shape];
 
-    internal static bool IsOwner(EsmBaselineShape shape) => _owners.Contains(shape);
+    // Operation-query shapes carry an identity only from the major that introduces `id` (v79); earlier majors keep the enclosing owner.
+    internal static bool IsOwner(uint major, EsmBaselineShape shape) =>
+        _owners.Contains(shape) && (shape is not (EsmBaselineShape.PerformedQuery or EsmBaselineShape.GraphQuery) || Fields(major, shape).ContainsKey("id"));
 
     internal static EsmBaselineShape Child(uint major, EsmBaselineShape shape, string field, JsonElement parent)
     {

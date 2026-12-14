@@ -1,0 +1,7 @@
+group Finance
+  description "Works in finance"
+
+group Payroll
+
+policy Invoicing
+  require group "Finance" and not group "Payroll" or role "Auditor"

@@ -10,6 +10,7 @@ import { SyntaxNode } from './SyntaxNode';
 export interface AuthenticatedConditionSyntax extends SyntaxNode { readonly kind: 'AuthenticatedConditionSyntax'; }
 export interface AnonymousConditionSyntax extends SyntaxNode { readonly kind: 'AnonymousConditionSyntax'; }
 export interface RoleConditionSyntax extends SyntaxNode { readonly kind: 'RoleConditionSyntax'; readonly role: string; }
+export interface GroupConditionSyntax extends SyntaxNode { readonly kind: 'GroupConditionSyntax'; readonly group: string; }
 export interface ClaimConditionSyntax extends SyntaxNode {
     readonly kind: 'ClaimConditionSyntax';
     readonly claim: string;
@@ -39,7 +40,7 @@ export interface StateConditionSyntax extends SyntaxNode {
     readonly comparison: ComparisonConditionSyntax;
 }
 
-export type PolicyConditionSyntax = StateConditionSyntax | AuthenticatedConditionSyntax | AnonymousConditionSyntax | RoleConditionSyntax | ClaimConditionSyntax | LogicalPolicyConditionSyntax | NotPolicyConditionSyntax;
+export type PolicyConditionSyntax = StateConditionSyntax | AuthenticatedConditionSyntax | AnonymousConditionSyntax | RoleConditionSyntax | GroupConditionSyntax | ClaimConditionSyntax | LogicalPolicyConditionSyntax | NotPolicyConditionSyntax;
 export interface PolicySyntax extends SyntaxNode {
     readonly description?: string | null;
     readonly kind: 'PolicySyntax';

@@ -110,6 +110,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "rehearsals",
         "protected-stream-reads",
         "roles",
+        "groups",
     ];
 
     [Fact]
@@ -131,7 +132,9 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 const string dueDateMapping = "          dueDate        = dueDate";
                 source = source
                     .Replace(dueDateMapping, dueDateMapping + "\n          total          = lines.sum(l => l.quantity * l.unitPrice)", StringComparison.Ordinal)
-                    .Replace("        total          Money optional", "        total          Money", StringComparison.Ordinal);
+                    .Replace("        total          Money optional", "        total          Money", StringComparison.Ordinal)
+                    .Replace("require group \"FinanceTeam\" or claim \"department\"", "require claim \"department\"", StringComparison.Ordinal)
+                    .Replace("claim \"groups\" = \"FinanceTeam\"", "claim \"department\" = \"Finance\"", StringComparison.Ordinal);
             }
             var parsed = compiler.Parse(source).Value;
 
@@ -587,13 +590,14 @@ public partial class when_freezing_legacy_source_syntax_bytes
         Systems = application.Systems.Where(system => system.Name != "Mailer")
     };
 
-    // Audiences, availabilities, rehearsals, roles, available gates and provided values have their own parser, printer, binder and conformance specs; the frozen bytes predate them.
+    // Audiences, availabilities, rehearsals, roles, groups, available gates and provided values have their own parser, printer, binder and conformance specs; the frozen bytes predate them.
     static ApplicationSyntax WithoutSampleAvailability(ApplicationSyntax application) => application with
     {
         Audiences = [],
         Availabilities = [],
         Rehearsals = [],
         Roles = [],
+        Groups = [],
         Provides = [],
         Personas = application.Personas.Select(persona => persona with { Audiences = [] }),
         Modules = application.Modules.Select(module => module with

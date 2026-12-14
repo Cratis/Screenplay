@@ -133,6 +133,7 @@ public sealed partial class SemanticModelBinder
             var projections = slice.Projections.SelectMany(value => syntax.CommandReadMode is null ? BindProjections(address, value) : _decisionProjections[value]).ToImmutableArray();
             var reducers = BindReducers(address, slice);
             var queries = slice.Queries.Select(value => _queryDeclarations.GetValueOrDefault(value)).OfType<SemanticKeyedQuery>().ToImmutableArray();
+            var performedQueries = slice.Queries.Select(value => _performedQueryEntries.GetValueOrDefault(value)).OfType<SemanticPerformedQuery>().ToImmutableArray();
             var commandsByName = commands.ToDictionary(_ => _.Name, StringComparer.Ordinal);
             var specifications = slice.Specifications
                 .Where(value => !HasGraphStep(value))
@@ -148,6 +149,7 @@ public sealed partial class SemanticModelBinder
                 Provides = BindProvides(address, slice.Provides),
                 Available = SemanticAvailabilityBinder.Gates(slice.Available),
                 Reducers = reducers,
+                PerformedQueries = performedQueries,
                 Direction = slice.Direction switch
                 {
                     TranslationDirection.Inbound => SemanticTranslationDirection.Inbound,

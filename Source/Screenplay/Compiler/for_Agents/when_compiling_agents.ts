@@ -66,12 +66,12 @@ describe('when compiling agents', () => {
         expect(parse(`${model}\n${allowlist.replace('Sales.Invoices.Listing.All', 'All').replace('Sales.Invoices.Drafting.Issue', 'Issue')}`).success).to.be.true;
     });
 
-    it('should refuse a performed query without portable identity', () => {
+    it('should expose a performed query', () => {
         const performed = model.replace('      query All => Invoice[]', '      query All => Invoice[]\n        performer\n          ```csharp\n          return [];\n          ```');
-        assertRefusal(performed, 'performed query');
+        expect(parse(`${performed}\n${allowlist}`).success).to.be.true;
     });
 
-    it('should refuse a graph query without portable identity', () => {
+    it('should expose a graph query', () => {
         const graph = model.replace('      query All => Invoice[]', `      graph Directory
         node InvoiceNode
           id String key
@@ -79,7 +79,7 @@ describe('when compiling agents', () => {
         match invoice:InvoiceNode
         return
           id = invoice.id`);
-        assertRefusal(graph, 'graph query');
+        expect(parse(`${graph}\n${allowlist}`).success).to.be.true;
     });
 
     it('should refuse a global query', () => {
@@ -176,12 +176,3 @@ describe('when compiling agents', () => {
         expect(result.diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.DuplicateAgentsDeclaration)).to.be.true;
     });
 });
-
-function assertRefusal(source: string, kind: string): void {
-    expect(parse(source).success).to.be.true;
-    const result = parse(`${source}\n${allowlist}`);
-    expect(result.success).to.be.false;
-    const diagnostic = result.diagnostics.find(diagnostic => diagnostic.code === DiagnosticCodes.UnsupportedAgentQueryKind)!;
-    expect(diagnostic).to.not.be.undefined;
-    expect(diagnostic.message).to.equal(`Query 'Sales.Invoices.Listing.All' is a ${kind} and cannot be exposed to agents yet`);
-}

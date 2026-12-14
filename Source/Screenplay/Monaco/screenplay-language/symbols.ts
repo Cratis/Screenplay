@@ -114,6 +114,7 @@ export interface DocumentSymbols {
     availabilities: NamedLineSymbol[];
     rehearsals: NamedLineSymbol[];
     roles: NamedLineSymbol[];
+    groups: NamedLineSymbol[];
     events: EventSymbol[];
     commands: CommandSymbol[];
     queries: QuerySymbol[];
@@ -220,6 +221,7 @@ export function scanDocument(lines: string[]): DocumentSymbols {
         availabilities: [],
         rehearsals: [],
         roles: [],
+        groups: [],
         events: [],
         commands: [],
         queries: [],
@@ -312,6 +314,12 @@ export function scanDocument(lines: string[]): DocumentSymbols {
         const roleMatch = trimmed.match(/^role\s+([A-Za-z_][A-Za-z0-9_.:-]*)\s*$/);
         if (roleMatch && indent === 0) {
             symbols.roles.push({ name: roleMatch[1], line: index });
+            continue;
+        }
+
+        const groupMatch = trimmed.match(/^group\s+([A-Za-z_][A-Za-z0-9_.:-]*)\s*$/);
+        if (groupMatch && indent === 0) {
+            symbols.groups.push({ name: groupMatch[1], line: index });
             continue;
         }
 
@@ -463,6 +471,7 @@ export function mergeSymbols(...documents: DocumentSymbols[]): DocumentSymbols {
         availabilities: documents.flatMap((document) => document.availabilities),
         rehearsals: documents.flatMap((document) => document.rehearsals),
         roles: documents.flatMap((document) => document.roles),
+        groups: documents.flatMap((document) => document.groups),
         events: documents.flatMap((document) => document.events),
         commands: documents.flatMap((document) => document.commands),
         queries: documents.flatMap((document) => document.queries),

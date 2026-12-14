@@ -58,6 +58,7 @@ function atom(condition: PolicyConditionSyntax, policy: string, values: PersonaC
         case 'AuthenticatedConditionSyntax': values.push({ kind: 'authenticated', value: 'true', type: null, policy, location: condition.location }); return null;
         case 'AnonymousConditionSyntax': return null;
         case 'RoleConditionSyntax': values.push({ kind: 'role', value: condition.role, type: null, policy, location: condition.location }); return null;
+        case 'GroupConditionSyntax': values.push({ kind: 'claim', value: condition.group, type: 'groups', policy, location: condition.location }); return null;
         case 'ClaimConditionSyntax':
             if (claimTypeKey(condition.claim) === claimTypeKey(roleClaimType)) return { policy, reason: 'roleClaim', location: condition.location };
             if (!condition.matchesSubject && condition.matches?.kind === 'LiteralExpressionSyntax' && typeof condition.matches.value === 'string') {
@@ -76,6 +77,7 @@ function satisfied(condition: PolicyConditionSyntax, values: readonly PersonaCal
         case 'AuthenticatedConditionSyntax': return true;
         case 'AnonymousConditionSyntax': return true;
         case 'RoleConditionSyntax': return values.some(atom => atom.kind === 'role' && atom.value === condition.role);
+        case 'GroupConditionSyntax': return values.some(atom => atom.kind === 'claim' && claimTypeKey(atom.type!) === 'GROUPS' && atom.value === condition.group);
         case 'ClaimConditionSyntax': {
             const target = condition.matches;
             return !condition.matchesSubject && target?.kind === 'LiteralExpressionSyntax' && values.some(atom => atom.kind === 'claim' && claimTypeKey(atom.type!) === claimTypeKey(condition.claim) && atom.value === target.value);

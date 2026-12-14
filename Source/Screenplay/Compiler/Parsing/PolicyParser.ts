@@ -52,7 +52,7 @@ export function parsePolicy(context: ParserContext, header: SourceLine): PolicyS
             }
             const tokens = tokenizePolicyCondition(context, text);
             // Negation is newly admitted syntax, not diagnostic-free enrichment of legacy fields.
-            if (tokens.includes('not')) context = diagnosticContext;
+            if (tokens.includes('not') || tokens.some((token, index) => token === 'group' && (index === 0 || ['and', 'or', '('].includes(tokens[index - 1])))) context = diagnosticContext;
             const budget = new ConditionDepthBudget(diagnosticContext, locationOf(line));
             const parsed = parsePolicyCondition(context, tokens, locationOf(line), diagnosticContext, budget);
             depthExceeded ||= budget.exceeded;
@@ -113,6 +113,14 @@ function parsePolicyCondition(context: ParserContext, tokens: string[], location
         const token = tokens[position++];
         if (token === 'authenticated') return { kind: 'AuthenticatedConditionSyntax', location };
         if (token === 'anonymous') return { kind: 'AnonymousConditionSyntax', location };
+        if (token === 'group') {
+            const name = tokens[position++];
+            if (!quoted(name)) {
+                context.error(DiagnosticCodes.ExpectedGroupName, "Expected a quoted group name after 'group'", location);
+                return null;
+            }
+            return { kind: 'GroupConditionSyntax', group: unquote(name), location };
+        }
         if (token !== 'role' && token !== 'claim') {
             context.error(token === undefined ? DiagnosticCodes.ExpectedPolicyCondition : DiagnosticCodes.UnexpectedTokenInPolicyCondition, token === undefined ? 'Expected a policy condition' : `Unexpected '${token}' in policy condition`, location);
             return null;
@@ -164,7 +172,7 @@ const inputPattern = /^([a-z]\w*)\s+([A-Z]\w*)(?:\s+from\s+(\$[\w.]+))?$/u;
 const comparisonOperators = new Set(['==', '!=', '>', '>=', '<', '<=', 'contains']);
 
 function isStatePath(token: string | undefined): boolean {
-    return token !== undefined && /^[\p{L}_$]/u.test(token) && !['authenticated', 'anonymous', 'role', 'claim', 'not'].includes(token);
+    return token !== undefined && /^[\p{L}_$]/u.test(token) && !['authenticated', 'anonymous', 'role', 'group', 'claim', 'not'].includes(token);
 }
 
 function isComparisonOperator(token: string | undefined, next: string | undefined): boolean {

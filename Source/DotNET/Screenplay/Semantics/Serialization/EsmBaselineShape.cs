@@ -196,5 +196,8 @@ internal enum EsmBaselineShape
     GraphCollectMember,
     Rehearsal,
     RehearsalOverrides,
-    Role
+    Role,
+    PerformedQuery,
+    PerformedQueryArgument,
+    Group
 }

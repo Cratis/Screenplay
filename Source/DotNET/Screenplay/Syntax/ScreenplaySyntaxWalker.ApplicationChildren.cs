@@ -60,6 +60,7 @@ public abstract partial class ScreenplaySyntaxWalker
     void VisitApplicationActorsAndScreens(ApplicationSyntax syntax)
     {
         foreach (var role in syntax.Roles) VisitRole(role);
+        foreach (var group in syntax.Groups) VisitGroup(group);
 
         foreach (var policy in syntax.Policies)
         {

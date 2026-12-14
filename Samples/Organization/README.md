@@ -28,6 +28,9 @@ Organization/
 - **A named sink.** `sink People for graphs` declares a logical place to store graphs, and `sink People` in the
   graph puts the organization there. The deployment maps `People` to a real graph database; see
   [Sinks](../../Documentation/screenplay/sinks.md).
+- **Operation identities.** Each graph query has an operation identity under its slice (ESM v79), so an `agents`
+  allowlist can expose it like any other query; a graph query may not share a name with an ordinary query of its
+  slice (`PLAY1232`).
 - **Reading the graph as views.** The `OrganizationViews` slice reads the graph with four queries that
   `collect` nested rows along an edge from their root: `PeopleWithGroups` (each person with the groups they
   belong to and since when, read from the `MEMBER_OF` edge), `GroupsWithMembers` (an incoming edge),

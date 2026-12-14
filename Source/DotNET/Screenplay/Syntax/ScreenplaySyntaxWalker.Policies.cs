@@ -63,6 +63,9 @@ public abstract partial class ScreenplaySyntaxWalker
             case RoleConditionSyntax role:
                 VisitRoleCondition(role);
                 break;
+            case GroupConditionSyntax group:
+                VisitGroupCondition(group);
+                break;
             case ClaimConditionSyntax claim:
                 VisitClaimCondition(claim);
                 break;
@@ -108,6 +111,10 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The <see cref="RoleConditionSyntax"/> to visit.</param>
     public virtual void VisitRoleCondition(RoleConditionSyntax syntax) => VisitNode(syntax);
+
+    /// <summary>Visits a <see cref="GroupConditionSyntax"/> node.</summary>
+    /// <param name="syntax">The condition to visit.</param>
+    public virtual void VisitGroupCondition(GroupConditionSyntax syntax) => VisitNode(syntax);
 
     /// <summary>
     /// Visits a <see cref="ClaimConditionSyntax"/> node and its children.

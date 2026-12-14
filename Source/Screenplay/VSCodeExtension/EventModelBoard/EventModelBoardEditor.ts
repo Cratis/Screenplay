@@ -1,7 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { logError } from '../Log';
 import { BoardToExtensionMessage, BoardViewOptions, ExtensionToBoardMessage } from '../Webview/BoardMessage';
 import { BoardRefresh } from './BoardRefresh';
 import { HeldApplications } from './boardSources';
@@ -82,10 +84,15 @@ export class EventModelBoardEditor implements vscode.CustomTextEditorProvider {
 
 // Opens the document in the text editor beside the board, at a line when one is given.
 export async function showSource(uri: vscode.Uri, line?: number): Promise<void> {
-    const editor = await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.Beside });
-    if (typeof line === 'number' && Number.isInteger(line) && line > 0) {
-        const position = new vscode.Position(Math.max(0, line - 1), 0);
-        editor.selection = new vscode.Selection(position, position);
-        editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.InCenter);
+    try {
+        const editor = await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.Beside });
+        if (typeof line === 'number' && Number.isInteger(line) && line > 0) {
+            const position = new vscode.Position(Math.max(0, line - 1), 0);
+            editor.selection = new vscode.Selection(position, position);
+            editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.InCenter);
+        }
+    } catch (error) {
+        logError(`Could not open ${uri.fsPath}`, error);
+        void vscode.window.showWarningMessage(`Could not open ${path.basename(uri.fsPath)}.`);
     }
 }

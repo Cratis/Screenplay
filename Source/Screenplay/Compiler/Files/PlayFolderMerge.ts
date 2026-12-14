@@ -3,6 +3,7 @@
 
 import { validateRehearsals } from '../Parsing/RehearsalParser';
 import { validateRoles } from '../Parsing/RoleParser';
+import { validateGroups } from '../Parsing/GroupParser';
 import { StorylineSyntax } from '../Syntax/Storylines';
 import type { ShapeSyntax } from '../Syntax/Shapes';
 import { validateAgents } from '../Parsing/AgentsValidator';
@@ -120,6 +121,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
         ...presentOnly('rehearsals', applications.flatMap(application => application.rehearsals ?? [])),
         // Role names are compared across the whole application, so the validator reports duplicates.
         ...presentOnly('roles', applications.flatMap(application => application.roles ?? [])),
+        ...presentOnly('groups', applications.flatMap(application => application.groups ?? [])),
         eventSources: applications.flatMap(application => application.eventSources ?? []),
         declaredTriggers: applications.flatMap(application => application.declaredTriggers ?? []),
         modules,
@@ -150,6 +152,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
     validateAvailability(value, identityContext);
     validateRehearsals(value, identityContext);
     validateRoles(value, identityContext);
+    validateGroups(value, identityContext);
     validateAvailabilityInvocations(value, identityContext);
     validateDesignSystem(value, identityContext);
     validateAgents(value, identityContext);

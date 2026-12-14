@@ -71,6 +71,8 @@ public static class ExecutableScreens
     // A screen that places an extension component is an ESM v52 screen; every other screen stays at the model's own version, or v42.
     static (LanguageVersion Language, SemanticVersion Semantic) BoundVersions(ExecutableSemanticModel model, IReadOnlyDictionary<SemanticId, ImmutableArray<SemanticScreen>> screens, ImmutableArray<SemanticScreen> free)
     {
+        // A model that already carries operation identities (v79) keeps its version: screens never lower it.
+        if (model.SemanticVersion.IsAtLeast(SemanticVersion.V79)) return (model.LanguageVersion, model.SemanticVersion);
         if (screens.Values.SelectMany(found => found).Concat(free).Any(screen => screen.Data.Any(data => !data.Filters.IsDefaultOrEmpty))) return (LanguageVersion.V66, SemanticVersion.V66);
         if (screens.Values.SelectMany(found => found).Concat(free).Any(screen => screen.TitleFrom is not null)) return (LanguageVersion.V65, SemanticVersion.V65);
         if (screens.Values.SelectMany(found => found).Concat(free).Any(screen => screen.Data.Any(data => !data.Available.IsDefaultOrEmpty) || screen.Actions.Any(action => !action.Available.IsDefaultOrEmpty)) && !model.SemanticVersion.IsAtLeast(SemanticVersion.V59)) return (LanguageVersion.V59, SemanticVersion.V59);

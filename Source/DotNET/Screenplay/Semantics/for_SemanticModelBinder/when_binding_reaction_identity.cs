@@ -31,6 +31,15 @@ public class when_binding_reaction_identity : given.a_semantic_binder
         Bind(Source(condition, role)).Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnusedReactionRole).ShouldEqual(expected);
 
     [Fact]
+    void should_reject_a_system_identity_that_carries_a_role_but_not_the_same_named_group()
+    {
+        var result = Bind("group A\n" + Source("group \"A\"", "A"));
+        result.Success.ShouldBeTrue();
+        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnsatisfiedReactionIdentity);
+        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnusedReactionRole);
+    }
+
+    [Fact]
     void should_remain_silent_about_opaque_gates() =>
         Bind(Source("role \"A\"", "Unused").Replace("require role \"A\"", "file Access.cs", StringComparison.Ordinal))
             .Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnusedReactionRole || diagnostic.Code == DiagnosticCodes.UnsatisfiedReactionIdentity).ShouldBeFalse();

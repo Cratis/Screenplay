@@ -65,14 +65,14 @@ internal static partial class SemanticModelRead
             .Add("concepts", (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Concepts = Array(ref reader, (ref Utf8JsonReader item) => Concept(ref item, state.SchemaVersion), property))
             .Add("types", (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Types = Array(ref reader, CompositeType, property))
             .Add("modules", (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Modules = Array(ref reader, (ref Utf8JsonReader item) => Module(ref item, state.SchemaVersion), property))
-            .Add("policies", (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Policies = Array(ref reader, Policy, property))
+            .Add("policies", (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Policies = Array(ref reader, (ref Utf8JsonReader item) => Policy(ref item, state.SchemaVersion), property))
             .Add("triggers", 6, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Triggers = Array(ref reader, Trigger, property))
             .Add("stateMachines", LanguageVersion.V36.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.StateMachines = Array(ref reader, (ref Utf8JsonReader item) => StateMachine(ref item, state.SchemaVersion), property))
             .Add("workflows", LanguageVersion.V36.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Workflows = Array(ref reader, (ref Utf8JsonReader item) => Workflow(ref item, state.SchemaVersion), property))
             .Add("graphs", LanguageVersion.V38.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Graphs = Array(ref reader, Graph, property))
             .Add("graphProjections", LanguageVersion.V38.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.GraphProjections = Array(ref reader, GraphProjection, property))
             .Add("graphSpecifications", LanguageVersion.V38.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.GraphSpecifications = Array(ref reader, GraphSpecification, property))
-            .Add("graphQueries", LanguageVersion.V40.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.GraphQueries = Array(ref reader, GraphQuery, property))
+            .Add("graphQueries", LanguageVersion.V40.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.GraphQueries = Array(ref reader, (ref Utf8JsonReader item) => GraphQuery(ref item, state.SchemaVersion), property))
             .Add("eventSources", LanguageVersion.V8.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.ReadEventSources(ref reader, property))
             .Add("reactionProductionMode", LanguageVersion.V22.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.ReactionProductionMode = String(ref reader, property) == "atomic" ? SemanticReactionProductionMode.Atomic : throw new InvalidSemanticContract("Unknown reaction production mode."))
             .Add("commandReadMode", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.CommandReadMode = String(ref reader, property) == "protected" ? SemanticCommandReadMode.Protected : throw new InvalidSemanticContract("Unknown command read mode."))
@@ -85,7 +85,8 @@ internal static partial class SemanticModelRead
             .Add("availabilities", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Availabilities = Array(ref reader, Availability, property))
             .Add("provides", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Provides = Array(ref reader, ProvidedValue, property))
             .Add("rehearsals", LanguageVersion.V74.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Rehearsals = Array(ref reader, (ref Utf8JsonReader item) => Rehearsal(ref item, state.SchemaVersion), property))
-            .Add("roles", LanguageVersion.V78.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Roles = Array(ref reader, Role, property));
+            .Add("roles", LanguageVersion.V78.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Roles = Array(ref reader, Role, property))
+            .Add("groups", LanguageVersion.V80.Major, (ref Utf8JsonReader reader, ApplicationState state, string property) => state.Groups = Array(ref reader, Group, property));
 
         public ImmutableArray<SemanticConcept> Concepts { get; set; }
 
@@ -133,6 +134,8 @@ internal static partial class SemanticModelRead
 
         public ImmutableArray<SemanticRole> Roles { get; set; } = [];
 
+        public ImmutableArray<SemanticGroup> Groups { get; set; } = [];
+
         public ImmutableArray<string> ContextMembers { get; set; } = [];
 
         bool HasCollections => !Concepts.IsDefault && !Types.IsDefault && !Modules.IsDefault;
@@ -152,7 +155,7 @@ internal static partial class SemanticModelRead
         public SemanticApplication Build()
         {
             Required(HasIdentity && HasCollections && (SchemaVersion < LanguageVersion.V37.Major || TimeZone is not null), "application");
-            return new(Id, Name!, Concepts, Types, Modules) { Screens = Screens, Audiences = Audiences, Availabilities = Availabilities, Rehearsals = Rehearsals, Roles = Roles, Provides = Provides, Policies = Policies, Triggers = Triggers, StateMachines = StateMachines, Workflows = WithWorkflowIdentities(Name!, Workflows), Graphs = Graphs, GraphProjections = GraphProjections, GraphSpecifications = GraphSpecifications, GraphQueries = GraphQueries, EventSources = EventSources, ReactionProductionMode = ReactionProductionMode, CommandReadMode = CommandReadMode, TimeZone = TimeZone, ContextMembers = ContextMembers, Agents = Agents, Systems = Systems.IsDefault ? [] : Systems };
+            return new(Id, Name!, Concepts, Types, Modules) { Screens = Screens, Audiences = Audiences, Availabilities = Availabilities, Rehearsals = Rehearsals, Roles = Roles, Groups = Groups, Provides = Provides, Policies = Policies, Triggers = Triggers, StateMachines = StateMachines, Workflows = WithWorkflowIdentities(Name!, Workflows), Graphs = Graphs, GraphProjections = GraphProjections, GraphSpecifications = GraphSpecifications, GraphQueries = GraphQueries, EventSources = EventSources, ReactionProductionMode = ReactionProductionMode, CommandReadMode = CommandReadMode, TimeZone = TimeZone, ContextMembers = ContextMembers, Agents = Agents, Systems = Systems.IsDefault ? [] : Systems };
         }
     }
 

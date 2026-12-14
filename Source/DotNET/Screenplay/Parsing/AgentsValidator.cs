@@ -113,11 +113,6 @@ internal static class AgentsValidator
             context.Error(DiagnosticCodes.DuplicateAgentOperation, $"Agent operation '{target.QualifiedName}' is exposed more than once", operation.Location);
         }
 
-        if (target.RefusedQueryKind is { } queryKind)
-        {
-            context.Error(DiagnosticCodes.UnsupportedAgentQueryKind, $"Query '{target.QualifiedName}' is a {queryKind} and cannot be exposed to agents yet", operation.Location);
-        }
-
         if (target.IsGlobal)
         {
             context.Error(DiagnosticCodes.AgentGlobalQueryRefused, $"Global query '{target.QualifiedName}' cannot be exposed to agents", operation.Location);

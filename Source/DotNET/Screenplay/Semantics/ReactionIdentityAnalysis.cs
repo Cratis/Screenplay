@@ -9,10 +9,10 @@ namespace Cratis.Screenplay.Semantics;
 internal static class ReactionIdentityAnalysis
 {
     internal static bool? Allows(SemanticAuthorization? gate, IEnumerable<SemanticPolicy> policies, IReadOnlySet<string> roles) =>
-        Authorization(gate, policies, role => roles.Contains(role), true);
+        Authorization(gate, policies, role => roles.Contains(role), authenticated: true, groupMembership: false);
 
     internal static bool Requires(SemanticAuthorization? gate, IEnumerable<SemanticPolicy> policies, string role) =>
-        Authorization(gate, policies, candidate => candidate == role ? false : null, null) == false;
+        Authorization(gate, policies, candidate => candidate == role ? false : null, authenticated: null, groupMembership: null) == false;
 
     internal static bool Opaque(SemanticAuthorization? gate, IEnumerable<SemanticPolicy> policies) => gate switch
     {
@@ -40,26 +40,28 @@ internal static class ReactionIdentityAnalysis
     static IEnumerable<string> Roles(SemanticPolicyCondition condition) => condition switch
     {
         SemanticRoleCondition role => [role.Role],
+        SemanticGroupCondition => [],
         SemanticNotPolicyCondition not => Roles(not.Operand),
         SemanticLogicalPolicyCondition logical => Roles(logical.Left).Concat(Roles(logical.Right)),
         _ => []
     };
 
-    static bool? Authorization(SemanticAuthorization? gate, IEnumerable<SemanticPolicy> policies, Func<string, bool?> role, bool? authenticated) => gate switch
+    static bool? Authorization(SemanticAuthorization? gate, IEnumerable<SemanticPolicy> policies, Func<string, bool?> role, bool? authenticated, bool? groupMembership) => gate switch
     {
         null => true,
-        SemanticPolicyReference reference => policies.FirstOrDefault(policy => policy.Name == reference.Name) is { } policy ? Condition(policy.Condition, role, authenticated) : null,
-        SemanticLogicalAuthorization logical => Combine(Authorization(logical.Left, policies, role, authenticated), logical.Operator, Authorization(logical.Right, policies, role, authenticated)),
+        SemanticPolicyReference reference => policies.FirstOrDefault(policy => policy.Name == reference.Name) is { } policy ? Condition(policy.Condition, role, authenticated, groupMembership) : null,
+        SemanticLogicalAuthorization logical => Combine(Authorization(logical.Left, policies, role, authenticated, groupMembership), logical.Operator, Authorization(logical.Right, policies, role, authenticated, groupMembership)),
         _ => null
     };
 
-    static bool? Condition(SemanticPolicyCondition condition, Func<string, bool?> role, bool? authenticated) => condition switch
+    static bool? Condition(SemanticPolicyCondition condition, Func<string, bool?> role, bool? authenticated, bool? groupMembership) => condition switch
     {
         SemanticAuthenticatedCondition => authenticated,
         SemanticAnonymousCondition => true,
         SemanticRoleCondition required => role(required.Role),
-        SemanticNotPolicyCondition not => !Condition(not.Operand, role, authenticated),
-        SemanticLogicalPolicyCondition logical => Combine(Condition(logical.Left, role, authenticated), logical.Operator, Condition(logical.Right, role, authenticated)),
+        SemanticGroupCondition => groupMembership,
+        SemanticNotPolicyCondition not => !Condition(not.Operand, role, authenticated, groupMembership),
+        SemanticLogicalPolicyCondition logical => Combine(Condition(logical.Left, role, authenticated, groupMembership), logical.Operator, Condition(logical.Right, role, authenticated, groupMembership)),
         _ => null
     };
 

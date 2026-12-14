@@ -24,7 +24,7 @@ internal static class SemanticArrayClassification
     [
         "application/concepts", "application/types", "application/modules", "application/triggers", "application/eventSources",
         "modules/features", "features/features", "features/slices",
-        "slices/events", "slices/commands", "slices/readModels", "slices/projections", "slices/queries",
+        "slices/performedQueries", "performedQueries/arguments", "slices/events", "slices/commands", "slices/readModels", "slices/projections", "slices/queries",
         "slices/specifications", "slices/reactions", "slices/captures", "slices/screens", "application/screens",
         "types/properties", "events/properties", "commands/properties", "readModels/properties", "triggers/properties",
         "priorRevisions/properties", "eventSources/streams", "queries/keyParts",
@@ -33,7 +33,7 @@ internal static class SemanticArrayClassification
 
     static readonly string[] _nameSets =
     [
-        "application/audiences", "application/availabilities", "application/rehearsals", "application/roles", "application/policies", "application/contextMembers", "application/stateMachines", "application/workflows", "stateMachines/states", "workflows/nodes",
+        "application/audiences", "application/availabilities", "application/rehearsals", "application/roles", "application/groups", "application/policies", "application/contextMembers", "application/stateMachines", "application/workflows", "stateMachines/states", "workflows/nodes",
         "stateMachines/specifications", "workflows/specifications", "slices/reducers", "slices/constraints", "record/fields", "records/fields", "thenReturns/fields",
     ];
 

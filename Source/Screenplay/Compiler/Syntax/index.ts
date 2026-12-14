@@ -58,6 +58,7 @@ export * from './Authorization';
 export * from './Availability';
 export * from './Rehearsal';
 export * from './Role';
+export * from './Group';
 export * from './Sinks';
 export * from './Constraints';
 export * from './Specifications';

@@ -88,6 +88,7 @@ public sealed partial class SemanticModelBinder
             AuthenticatedConditionSyntax => new SemanticAuthenticatedCondition(),
             AnonymousConditionSyntax => new SemanticAnonymousCondition(),
             RoleConditionSyntax role => new SemanticRoleCondition(role.Role),
+            GroupConditionSyntax group => new SemanticGroupCondition(group.Group),
             ClaimConditionSyntax claim => BindClaimCondition(claim),
             _ => UnsupportedPolicyCondition(condition)
         };

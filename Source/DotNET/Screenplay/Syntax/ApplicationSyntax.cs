@@ -206,6 +206,9 @@ public record ApplicationSyntax(
     /// </summary>
     public IEnumerable<RoleSyntax> Roles { get; init; } = [];
 
+    /// <summary>Gets the group declarations owned by the application.</summary>
+    public IEnumerable<GroupSyntax> Groups { get; init; } = [];
+
     /// <summary>Gets every physical application-owned event source declaration.</summary>
     public IEnumerable<EventSourceSyntax> EventSources { get; init; } = [];
 

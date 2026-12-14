@@ -105,6 +105,7 @@ internal static partial class PlayFolderMerge
 
             // Role names are compared across the whole application, so the validator reports duplicates.
             Roles = [.. applications.SelectMany(application => application.Roles)],
+            Groups = [.. applications.SelectMany(application => application.Groups)],
 
             // Preserve physical parents; a duplicate source makes every child scope ambiguous.
             EventSources = [.. applications.SelectMany(application => application.EventSources)],

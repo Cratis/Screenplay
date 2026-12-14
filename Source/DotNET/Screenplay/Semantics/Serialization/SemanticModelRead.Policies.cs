@@ -49,7 +49,7 @@ internal static partial class SemanticModelRead
         return new(type!, value!);
     }
 
-    internal static SemanticPolicy Policy(ref Utf8JsonReader reader)
+    internal static SemanticPolicy Policy(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "policy");
         var seen = NewSeen();
@@ -65,7 +65,7 @@ internal static partial class SemanticModelRead
                 case "name": name = String(ref reader, property); break;
                 case "reads": reads = Array(ref reader, PolicyRead, property); break;
                 case "inputs": inputs = Array(ref reader, PolicyInput, property); break;
-                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); condition = PolicyCondition(ref reader); break;
+                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); condition = PolicyCondition(ref reader, schemaVersion); break;
                 case "requirementId": requirementId = String(ref reader, property); break;
                 default: throw Unknown(property, "policy");
             }
@@ -131,11 +131,11 @@ internal static partial class SemanticModelRead
         return new(name!, readModel, by!);
     }
 
-    internal static SemanticPolicyCondition PolicyCondition(ref Utf8JsonReader reader, bool allowOpaque = true)
+    internal static SemanticPolicyCondition PolicyCondition(ref Utf8JsonReader reader, uint schemaVersion, bool allowOpaque = true)
     {
         Object(ref reader, "policy condition");
         var seen = NewSeen();
-        string? kind = null, role = null, claim = null, targetKind = null, value = null, op = null;
+        string? kind = null, role = null, group = null, claim = null, targetKind = null, value = null, op = null;
         SemanticPolicyCondition? left = null, right = null, operand = null;
         SemanticCondition? state = null;
         while (NextProperty(ref reader, seen, "policy condition") is { } property)
@@ -145,16 +145,24 @@ internal static partial class SemanticModelRead
                 case "kind": kind = String(ref reader, property); break;
                 case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); state = Condition(ref reader, LanguageVersion.V49.Major); break;
                 case "role": role = String(ref reader, property); break;
+                case "group" when schemaVersion >= LanguageVersion.V80.Major: group = String(ref reader, property); break;
                 case "claim": claim = String(ref reader, property); break;
                 case "targetKind": targetKind = String(ref reader, property); break;
                 case "value": value = String(ref reader, property); break;
                 case "operator": op = String(ref reader, property); break;
-                case "left": RequiredToken(ref reader, JsonTokenType.StartObject, property); left = PolicyCondition(ref reader, false); break;
-                case "right": RequiredToken(ref reader, JsonTokenType.StartObject, property); right = PolicyCondition(ref reader, false); break;
-                case "operand": RequiredToken(ref reader, JsonTokenType.StartObject, property); operand = PolicyCondition(ref reader, false); break;
+                case "left": RequiredToken(ref reader, JsonTokenType.StartObject, property); left = PolicyCondition(ref reader, schemaVersion, false); break;
+                case "right": RequiredToken(ref reader, JsonTokenType.StartObject, property); right = PolicyCondition(ref reader, schemaVersion, false); break;
+                case "operand": RequiredToken(ref reader, JsonTokenType.StartObject, property); operand = PolicyCondition(ref reader, schemaVersion, false); break;
                 default: throw Unknown(property, "policy condition");
             }
         }
+        if (kind == "group")
+        {
+            Required(seen.SetEquals(["kind", "group"]) && group is not null, "group policy condition");
+            return new SemanticGroupCondition(group!);
+        }
+        if (group is not null) throw Unknown("group", "policy condition");
+
         if (kind == "not")
         {
             Required(seen.SetEquals(["kind", "operand"]) && operand is not null, "negated policy condition");

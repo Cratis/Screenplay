@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import { ApplicationSyntax, CompilationResult, compileApplication, parse, PlayFileSource } from '@cratis/screenplay-compiler';
 import { fileImports } from '@cratis/screenplay-language';
 import { compileEventModelApplication } from '@cratis/screenplay-event-models';
+import { isExcluded } from '../ApplicationIndex';
 import { applicationFileName, findApplicationRoot } from './ApplicationRoot';
 import { filesOf, narrowTo, scopeOf } from './boardScope';
 import type { WorkspaceApplication } from '../WorkspaceApplication';
@@ -88,7 +89,8 @@ async function compileFolderApplication(document: vscode.TextDocument, root: str
 }
 
 async function sourcesBeneath(folder: vscode.Uri, relativeTo: vscode.Uri): Promise<PlayFileSource[]> {
-    const files = await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*.play'), '**/node_modules/**');
+    const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*.play')))
+        .filter(file => !isExcluded(file, folder.fsPath));
     return Promise.all(files.map(file => read(file, relativeTo)));
 }
 

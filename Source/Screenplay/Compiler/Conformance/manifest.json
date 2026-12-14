@@ -23,6 +23,7 @@
         { "name": "availability", "path": "Source/Screenplay/Compiler/Conformance/availability.play" },
         { "name": "rehearsals", "path": "Source/Screenplay/Compiler/Conformance/rehearsals.play" },
         { "name": "roles", "path": "Source/Screenplay/Compiler/Conformance/roles.play" },
+        { "name": "groups", "path": "Source/Screenplay/Compiler/Conformance/groups.play" },
         { "name": "caller-identity", "path": "Source/Screenplay/Compiler/Conformance/caller-identity.play" },
         { "name": "abilities", "path": "Source/Screenplay/Compiler/Conformance/abilities.play" },
         { "name": "ability-invocations", "path": "Source/Screenplay/Compiler/Conformance/ability-invocations.play" },

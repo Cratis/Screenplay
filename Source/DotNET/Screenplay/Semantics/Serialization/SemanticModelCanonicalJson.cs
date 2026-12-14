@@ -170,7 +170,7 @@ public static partial class SemanticModelCanonicalJson
         var queries = application.Modules.SelectMany(module => module.Features).SelectMany(QueryDeclarations).ToDictionary(query => query.Id);
         WriteArray(writer, "modules", application.Modules.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, module) => WriteModule(output, module, version, queries));
         WriteAudiencesAndAvailabilities(writer, application, version);
-        if (!application.Policies.IsDefaultOrEmpty) WriteArray(writer, "policies", application.Policies.OrderBy(_ => _.Name, StringComparer.Ordinal), WritePolicy);
+        if (!application.Policies.IsDefaultOrEmpty) WriteArray(writer, "policies", application.Policies.OrderBy(_ => _.Name, StringComparer.Ordinal), (output, policy) => WritePolicy(output, policy, version));
         if (!application.Triggers.IsDefaultOrEmpty) WriteArray(writer, "triggers", application.Triggers.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), WriteTrigger);
         WriteLifecycles(writer, application, version);
         WriteGraphs(writer, application, version);
@@ -276,6 +276,34 @@ public static partial class SemanticModelCanonicalJson
         WriteAdoptions(writer, slice);
         WriteProvides(writer, slice.Provides, version);
         WriteAvailable(writer, slice.Available, version);
+        if (!slice.PerformedQueries.IsDefaultOrEmpty) WriteArray(writer, "performedQueries", slice.PerformedQueries.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), WritePerformedQuery);
+        writer.WriteEndObject();
+    }
+
+    static void WritePerformedQuery(Utf8JsonWriter writer, SemanticPerformedQuery query)
+    {
+        writer.WriteStartObject();
+        WriteId(writer, query.Id);
+        CanonicalJson.WriteString(writer, "name", query.Name);
+        writer.WriteString("readModel", query.ReadModel.ToString());
+        writer.WriteString("cardinality", QueryCardinality(query.Cardinality));
+        writer.WriteString("delivery", QueryDelivery(query.Delivery));
+        WriteArray(writer, "arguments", query.Arguments, (output, argument) =>
+        {
+            output.WriteStartObject();
+            CanonicalJson.WriteString(output, "name", argument.Name);
+            output.WriteString("kind", argument.Kind == SemanticPerformedQueryArgumentKind.Key ? "key" : "filter");
+            output.WritePropertyName("type");
+            WriteTypeReference(output, argument.Type!);
+            output.WriteBoolean("optional", argument.IsOptional);
+            output.WriteEndObject();
+        });
+        if (query.Authorization is not null)
+        {
+            writer.WritePropertyName("authorization");
+            WriteAuthorization(writer, query.Authorization);
+        }
+
         writer.WriteEndObject();
     }
 

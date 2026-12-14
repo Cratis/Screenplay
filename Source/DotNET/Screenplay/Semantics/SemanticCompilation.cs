@@ -233,6 +233,7 @@ sealed class SemanticCompilationIndex
 {
     readonly Dictionary<SemanticAddress, SemanticId> _declarations = [];
     readonly Dictionary<SemanticAddress, SemanticEventContract> _events = [];
+    readonly Dictionary<SemanticId, SemanticAddress> _sliceAddresses = [];
     readonly HashSet<SemanticId> _ids = [];
     readonly ApplicationIdentity _application;
 
@@ -297,6 +298,15 @@ sealed class SemanticCompilationIndex
             index.RegisterModule(module);
         }
 
+        // ESM v79: a graph query is an operation of its declaring slice, addressed like any other query.
+        foreach (var query in application.GraphQueries.Where(query => query.Id is not null && query.DeclaringSlice is not null))
+        {
+            if (index._sliceAddresses.TryGetValue(query.DeclaringSlice!.Value, out var slice))
+            {
+                index.Register(SemanticAddress.ForQuery(slice, query.Name), query.Id!.Value);
+            }
+        }
+
         return index;
     }
 
@@ -336,6 +346,12 @@ sealed class SemanticCompilationIndex
     {
         var sliceAddress = SemanticAddress.ForSlice(_application, module, featurePath, slice.Name);
         Register(sliceAddress, slice.Id);
+        _sliceAddresses[slice.Id] = sliceAddress;
+        foreach (var performed in slice.PerformedQueries.IsDefault ? [] : slice.PerformedQueries)
+        {
+            Register(SemanticAddress.ForQuery(sliceAddress, performed.Name), performed.Id);
+        }
+
         foreach (var eventContract in slice.Events)
         {
             var eventAddress = SemanticAddress.ForEventContract(sliceAddress, eventContract.Name);

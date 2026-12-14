@@ -7,7 +7,6 @@ import type { AgentOperationKind, AgentOperationSyntax, AgentsSyntax } from '../
 import type { QuerySyntax } from '../Syntax/Queries';
 import type { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
 import type { ParserContext } from './ParserContext';
-import { isPerformedQuery } from './QueryParser';
 
 const recommendedMaximum = 20;
 
@@ -16,7 +15,6 @@ interface Target {
     readonly name: string;
     readonly authorized: boolean;
     readonly global?: boolean;
-    readonly refusedKind?: string;
 }
 
 export function validateAgents(application: ApplicationSyntax, context: ParserContext, deferImportedReferences = false): void {
@@ -70,12 +68,12 @@ function inSlice(slice: SliceSyntax, parents: readonly string[], authorized: boo
     return [
         ...slice.commands.map(command => ({ kind: 'Command' as const, name: name(command.name), authorized: authorized || command.authorize !== null })),
         ...slice.queries.map(query => queryTarget(query, name(query.name), authorized)),
-        ...(slice.graphQueries ?? []).map(query => ({ kind: 'Query' as const, name: name(query.name), authorized: authorized || query.authorize != null, refusedKind: 'graph query' }))
+        ...(slice.graphQueries ?? []).map(query => ({ kind: 'Query' as const, name: name(query.name), authorized: authorized || query.authorize != null }))
     ];
 }
 
 function queryTarget(query: QuerySyntax, name: string, authorized: boolean): Target {
-    return { kind: 'Query', name, authorized: authorized || query.authorize !== null, global: query.scope === 'global', refusedKind: isPerformedQuery(query) ? 'performed query' : undefined };
+    return { kind: 'Query', name, authorized: authorized || query.authorize !== null, global: query.scope === 'global' };
 }
 
 function targetKey(target: Target): string {
@@ -106,7 +104,6 @@ function validateReference(operation: AgentOperationSyntax, targets: readonly Ta
 }
 
 function validateTarget(operation: AgentOperationSyntax, target: Target, context: ParserContext): void {
-    if (target.refusedKind !== undefined) context.error(DiagnosticCodes.UnsupportedAgentQueryKind, `Query '${target.name}' is a ${target.refusedKind} and cannot be exposed to agents yet`, operation.location);
     if (target.global === true) context.error(DiagnosticCodes.AgentGlobalQueryRefused, `Global query '${target.name}' cannot be exposed to agents`, operation.location);
     if (!target.authorized) context.warning(DiagnosticCodes.UngatedAgentOperation, `Exposed ${operation.syntaxKind.toLowerCase()} '${target.name}' has no authorization - any token holder can call it`, operation.location);
 }

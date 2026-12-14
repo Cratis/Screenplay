@@ -13,6 +13,7 @@ public class when_comparing_event_producers : Specification
     [InlineData("  require role \"Automation\"", "        authorize Access", null)]
     [InlineData("  require role \"Automation\" and role \"Auditor\"", "        authorize Access", null)]
     [InlineData("  require role \"Automation\" or role \"User\"", "        authorize Access", DiagnosticSeverity.Warning)]
+    [InlineData("  require role \"Automation\" or group \"corp:Automation\"", "        authorize Access", DiagnosticSeverity.Warning)]
     [InlineData("  file Access.cs", "        authorize Access", DiagnosticSeverity.Information)]
     void should_report_the_gate_comparison_at_each_producer(string policy, string gate, DiagnosticSeverity? severity)
     {

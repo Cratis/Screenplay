@@ -15,9 +15,6 @@ public static class property_order_binding
                 entryId String key
                 zebra String
                 alpha String
-              query Entries => Entry[]
-                performer
-                  file ./entries.cs
         """;
 
     public const string Lifecycle = "\nstatemachine DirectoryLifecycle\n  follows Entry\n  state Present initial final\n";

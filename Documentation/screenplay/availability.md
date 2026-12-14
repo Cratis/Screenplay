@@ -24,7 +24,7 @@ availability DataQuality
   when $context.vessel.hasReported == true
 ```
 
-An `audience` is a named group with a description. The model declares audiences and never who is in them, so nothing can ship as an accidental entitlement. Membership comes from the runtime: tenants, users and the system caller are granted audiences, and the context carries the merged result.
+An `audience` is a named group with a description. The model declares audiences and never who is in them, so nothing can ship as an accidental entitlement. Cratis Direct forms audience membership from tenants, [roles](roles.md), [groups](groups.md) and people at runtime. The context carries the merged grants for the caller. The model names no tenants: its audiences, roles and groups are tenant-agnostic names. Availability and screens do not reference roles or groups directly; screen authorization can reference a policy that checks them.
 
 An `availability` is a reusable rule. Its `for`, `when` and `with` lines all have to hold, and `with` builds on another availability. Availabilities that build on each other in a cycle are an error (`PLAY1137`).
 

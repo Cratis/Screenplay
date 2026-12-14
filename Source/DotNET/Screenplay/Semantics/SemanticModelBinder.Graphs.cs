@@ -37,10 +37,13 @@ public sealed partial class SemanticModelBinder
                 .SelectMany(slice => slice.Specifications.Where(HasGraphStep).Select(specification => BindGraphSpecification(slice, specification, byName, commands)))
                 .OfType<SemanticGraphSpecification>().ToImmutableArray();
             var queries = scoped
-                .SelectMany(entry => entry.Slice.GraphQueries.Select(query => BindGraphQuery(query, entry.Scope, byName)))
+                .SelectMany(entry => entry.Slice.GraphQueries.Select(query => BindGraphQuery(query, entry.Scope, SliceAddressOf(entry.Scope), byName)))
                 .OfType<SemanticGraphQuery>().ToImmutableArray();
             return (graphs, projections, specifications, queries);
         }
+
+        SemanticAddress SliceAddressOf(DeclarationScope scope) =>
+            SemanticAddress.ForSlice(_applicationIdentity, scope.Segments[0], [.. scope.Segments.Skip(1).Take(scope.Segments.Count - 2)], scope.Segments[^1]);
 
         SemanticGraph? BindGraph(GraphSyntax graph)
         {

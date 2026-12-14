@@ -9,13 +9,13 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 #pragma warning disable IDE0350 // Explicit ref reader parameters keep version-aware parsing delegates clear.
 internal static partial class SemanticModelRead
 {
-    static SemanticGraphQuery GraphQuery(ref Utf8JsonReader reader)
+    static SemanticGraphQuery GraphQuery(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "graph query");
-        var state = new GraphQueryState();
+        var state = new GraphQueryState(schemaVersion);
         GraphQueryState.Fields.Read(ref reader, state);
         Required(state.HasQueryContract && state.HasQueryBody, "graph query");
-        return new(state.Name!, state.Graph!, state.ReadModel!.Value, state.Cardinality!.Value, state.Delivery!.Value, state.Arguments, state.Matches, state.Conditions, state.Returns) { Authorization = state.Authorization, Collects = state.Collects };
+        return new(state.Name!, state.Graph!, state.ReadModel!.Value, state.Cardinality!.Value, state.Delivery!.Value, state.Arguments, state.Matches, state.Conditions, state.Returns) { Authorization = state.Authorization, Collects = state.Collects, Id = state.Id, DeclaringSlice = state.DeclaringSlice };
     }
 
     static SemanticGraphQueryArgument GraphQueryArgument(ref Utf8JsonReader reader)
@@ -72,7 +72,7 @@ internal static partial class SemanticModelRead
         return new(state.Target!.Value, state.Alias!, state.Source!);
     }
 
-    sealed class GraphQueryState() : ReadState(0)
+    sealed class GraphQueryState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<GraphQueryState> Fields = new FieldTable<GraphQueryState>("graph query")
             .Add("name", (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.Name = String(ref reader, property))
@@ -85,7 +85,9 @@ internal static partial class SemanticModelRead
             .Add("conditions", (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.Conditions = Array(ref reader, GraphCondition, property))
             .Add("returns", (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.Returns = Array(ref reader, GraphReturn, property))
             .Add("collects", (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.Collects = Array(ref reader, GraphCollect, property))
-            .Add("authorization", (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.Authorization = Nested(ref reader, SemanticModelRead.Authorization, property));
+            .Add("authorization", (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.Authorization = Nested(ref reader, SemanticModelRead.Authorization, property))
+            .Add("id", LanguageVersion.V79.Major, (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.Id = Identifier(ref reader, property))
+            .Add("declaringSlice", LanguageVersion.V79.Major, (ref Utf8JsonReader reader, GraphQueryState state, string property) => state.DeclaringSlice = Identifier(ref reader, property));
 
         public string? Name { get; set; }
 
@@ -108,6 +110,10 @@ internal static partial class SemanticModelRead
         public ImmutableArray<SemanticGraphCollect> Collects { get; set; } = [];
 
         public SemanticAuthorization? Authorization { get; set; }
+
+        public SemanticId? Id { get; set; }
+
+        public SemanticId? DeclaringSlice { get; set; }
 
         public bool HasQueryContract => Name is not null && Graph is not null && ReadModel is not null && Cardinality is not null && Delivery is not null;
 

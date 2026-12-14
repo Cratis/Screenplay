@@ -67,6 +67,7 @@ public static class ApiAuthorizationText
         SemanticAnonymousCondition => "anonymous",
         SemanticAuthenticatedCondition => "authenticated",
         SemanticRoleCondition role => $"role \"{role.Role}\"",
+        SemanticGroupCondition group => $"group \"{group.Group}\"",
         SemanticClaimCondition claim => Claim(claim),
         SemanticStatePolicyCondition => "recorded state",
         SemanticOpaquePolicyCondition opaque => $"requirement \"{opaque.RequirementId}\"",

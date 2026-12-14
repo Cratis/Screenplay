@@ -38,7 +38,7 @@ public static partial class canonical_serialization_golden_vectors
                 """;
             var result = property_order_binding.AdmitScreens(source);
             if (!result.Success) throw new InvalidSemanticContract(string.Join('\n', result.Refusals));
-            return result.Compilation!.Model;
+            return WithoutOperationIdentities(result.Compilation!.Model, LanguageVersion.V66, SemanticVersion.V66);
         }
         finally
         {

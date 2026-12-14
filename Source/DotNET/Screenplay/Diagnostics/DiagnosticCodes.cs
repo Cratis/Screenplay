@@ -4247,7 +4247,10 @@ public static class DiagnosticCodes
     /// <summary>A global query cannot be exposed to agents.</summary>
     public const string AgentGlobalQueryRefused = "PLAY0981";
 
-    /// <summary>A performed or graph query has no portable operation identity for agent exposure yet.</summary>
+    /// <summary>
+    /// No longer reported: ESM v79 gives performed and graph queries operation identities, so agents may expose them. The number stays reserved.
+    /// </summary>
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string UnsupportedAgentQueryKind = "PLAY0982";
 
     /// <summary>A system declares two abilities whose names are equal ignoring case.</summary>
@@ -4933,4 +4936,19 @@ public static class DiagnosticCodes
 
     /// <summary>A navigation logo asset is missing or cannot be served from the model root.</summary>
     public const string NavigationLogoAssetUnavailable = "PLAY1231";
+
+    /// <summary>A graph query has the same name as an ordinary query in its slice; both are operations in one name space.</summary>
+    public const string GraphQueryNameClash = "PLAY1232";
+
+    /// <summary>A policy group condition is missing its quoted name.</summary>
+    public const string ExpectedGroupName = "PLAY1233";
+
+    /// <summary>A group declaration has an invalid header or body.</summary>
+    public const string InvalidGroupDeclaration = "PLAY1234";
+
+    /// <summary>An application declares the same group more than once.</summary>
+    public const string DuplicateGroup = "PLAY1235";
+
+    /// <summary>A policy requires a group the application does not declare and no other system owns.</summary>
+    public const string UndeclaredGroup = "PLAY1236";
 }

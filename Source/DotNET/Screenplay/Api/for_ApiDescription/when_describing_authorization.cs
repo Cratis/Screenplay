@@ -11,6 +11,7 @@ public class when_describing_authorization : given.a_lending_model
 
     ApiAuthorization Of(string name) => _description.Operations.Single(operation => operation.Name == name).Authorization;
 
+    [Fact] void should_describe_a_group_condition() => ApiAuthorizationText.Condition(new Semantics.SemanticGroupCondition("corp:Finance")).ShouldEqual("group \"corp:Finance\"");
     [Fact] void should_open_an_operation_without_authorization_to_every_caller() => Of("ShelveBook").Anonymous.ShouldBeTrue();
     [Fact] void should_require_the_declared_policy() => Of("AddBook").Requires.ShouldEqual("Librarian");
     [Fact] void should_keep_alternatives_as_written() => Of("RetireBook").Requires.ShouldEqual("Librarian or Member");

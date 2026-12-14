@@ -18,6 +18,8 @@ function describeCondition(node: PolicyConditionSyntax): string {
         case 'AnonymousConditionSyntax': return 'anonymous';
         case 'AuthenticatedConditionSyntax': return 'authenticated';
         case 'RoleConditionSyntax': return `role:${node.role}`;
+        case 'GroupConditionSyntax': return `group:${node.group}`;
+
         case 'ClaimConditionSyntax': return `claim:${node.claim}`;
         case 'StateConditionSyntax': return `state:${node.comparison.left}`;
         case 'NotPolicyConditionSyntax': return `not ${describeCondition(node.operand)}`;

@@ -17,7 +17,7 @@ import * as items from './completion-items';
 import * as scope from './scope-items';
 import { CompletionEntry } from './completion-items';
 import { purposeItems } from './purpose-items';
-import { rehearsalItems, rehearsalOverridesItems, roleItems } from './availability-items';
+import { groupItems, rehearsalItems, rehearsalOverridesItems, roleItems } from './availability-items';
 import { readModelKeyCompletions } from './read-model-key-completions';
 import { commandReadCompletions } from './command-read-completions';
 import { designCompletions } from './design-completions';
@@ -77,7 +77,7 @@ function expansionEntry(text: string, indent: number): CompletionEntry {
 export function completionEntriesFor(chain: string[], where: CompletionScope = { headers: [], document: [] }): CompletionEntry[] {
     const construct = chain[0];
     if (construct === undefined) return topLevelEntries(where.document);
-    if (construct === 'domain') return topLevelEntries(where.document).filter(entry => entry.label !== 'agents');
+    if (construct === 'domain') return topLevelEntries(where.document).filter(entry => entry.label !== 'agents' && entry.label !== 'group');
     if (chain.includes('agents')) return construct === 'agents' ? items.agentItems : items.agentOperationItems(construct === 'command');
     if (chain.includes('sample') && !chain.includes('ui')) {
         if (construct === 'row') return scope.sampleRowItems;
@@ -170,6 +170,8 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             return rehearsalItems;
         case 'role':
             return roleItems;
+        case 'group':
+            return chain.length === 1 ? groupItems : [];
         case 'overrides':
             return chain[1] === 'rehearsal' ? rehearsalOverridesItems : [];
         case 'ability':

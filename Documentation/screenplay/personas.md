@@ -73,7 +73,7 @@ Personas remain authoring metadata, outside the executable semantic model (ESM).
 
 ## Persona callers in specifications
 
-For `given caller as Accountant`, Screenplay builds one concrete caller that satisfies the persona's policies. This deterministic witness first collects the required authentication, roles and literal-string claims across all policies. It then visits policies in declared order, depth first, left to right. An `or` already satisfied by those requirements adds nothing; otherwise it chooses the leftmost buildable alternative.
+For `given caller as Accountant`, Screenplay builds one concrete caller that satisfies the persona's policies. This deterministic witness first collects the required authentication, roles and literal-string claims across all policies. A `group "<Name>"` condition adds a `groups` claim with that name. It then visits policies in declared order, depth first, left to right. An `or` already satisfied by those requirements adds nothing; otherwise it chooses the leftmost buildable alternative.
 
 Operand order therefore matters. The `InvoiceManager` above gets only the `InvoiceManager` role, while `Accountant` already has the required `Accountant` role and needs no extra role. Roles are de-duplicated and sorted ordinally. Claims are de-duplicated by type (ordinal ignoring case) and value (ordinal), then sorted in that order. The specification proves the outcome for this one deterministic minimal witness, not for every caller fitting the persona.
 

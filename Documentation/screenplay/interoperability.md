@@ -342,6 +342,10 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 73.0 | Interval overlap constraints ([schema](esm/esm-v73.schema.json)). | 73 | [0189](../../decisions/0189-interval-overlap-constraints.md) | `full-esm-v73.json` |
 | 77.0 | Who may select a rehearsal and override availability in it ([schema](esm/esm-v77.schema.json)). | 77 | [0198](../../decisions/0198-rehearsal-access.md) | `full-esm-v77.json` |
 | 78.0 | The roles an application declares, with what each carries ([schema](esm/esm-v78.schema.json)). | 78 | [0199](../../decisions/0199-role-declarations.md) | `full-esm-v78.json` |
+| 79.0 | Operation identities for performed queries and graph queries ([schema](esm/esm-v79.schema.json)). | 79 | [0202](../../decisions/0202-operation-identity-for-performed-and-graph-queries.md) | `full-esm-v79.json` |
+| 80.0 | Group declarations and membership policies ([schema](esm/esm-v80.schema.json)). | 80 | [0203](../../decisions/0203-group-declarations.md) | `full-esm-v80.json` |
+
+Group declarations and membership policies select [ESM v80](esm/esm-v80.schema.json). `application.groups` is omitted when empty and otherwise contains `name` and optional `description`, ordered by name. A membership condition is `{"kind":"group","group":"<Name>"}`. Earlier versions do not admit either form; applications without either form keep their earlier versions and bytes.
 
 A model that declares a `set once` projection mapping or a children `insert first` or `sort by` selects language/semantic `43.0` and `schemaVersion: 43`, also when its screens are admitted; the version number is provisional until it is admitted by consumers; see [decision 0150](https://github.com/Cratis/Screenplay/blob/main/decisions/0150-projection-parity-esm-v43.md). `insert last` is what a children block does without an ordering and keeps the model's version.
 

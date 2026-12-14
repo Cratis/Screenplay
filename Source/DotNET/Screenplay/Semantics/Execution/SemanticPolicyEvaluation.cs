@@ -127,6 +127,7 @@ internal static class SemanticPolicyEvaluation
             SemanticAnonymousCondition => new(true),
             SemanticNotPolicyCondition not => EvaluateCondition(not.Operand, plan, caller, artifact, subject, properties).Not(),
             SemanticRoleCondition role => new(caller.Caller.Roles.Contains(role.Role, StringComparer.Ordinal)),
+            SemanticGroupCondition group => new(caller.Caller.Claims.Any(claim => group.Matches(claim.Type, claim.Value))),
             SemanticClaimCondition claim => MatchClaim(claim, plan, caller, artifact, subject, properties),
             SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCallerId(state.Condition, caller.Caller.Id), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
             SemanticLogicalPolicyCondition { Operator: SemanticLogicalOperator.And or SemanticLogicalOperator.Or } logical =>

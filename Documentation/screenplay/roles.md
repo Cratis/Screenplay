@@ -7,7 +7,7 @@ description: "Declare the roles a Screenplay application owns: what each role me
 
 A [policy](policies.md) requires a role by name: `require role "Maintainer"`. Without anything else, the model does not say which roles exist. A misspelled role in a policy is not found until someone is denied, and the people who assign roles have no list to choose from.
 
-A **role declaration** says which roles the application owns, what each one means and what holding it gives. The roles are the application's own: an access administrator assigns them to people, groups and machine callers, but cannot invent new ones. Hosts that realize the model read the declarations and publish them, so a tool such as Cratis Identity can offer exactly the declared roles.
+A [group](groups.md) describes membership rather than a capability. A **role declaration** says which roles the application owns, what each one means and what holding it gives. The roles are the application's own: an access administrator assigns them to people, groups and machine callers, but cannot invent new ones. Hosts that realize the model read the declarations and publish them, so a tool such as Cratis Identity can offer exactly the declared roles.
 
 ## Declare a role
 
