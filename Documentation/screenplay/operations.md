@@ -46,7 +46,7 @@ The [complete source fixture](https://github.com/Cratis/Screenplay/blob/main/Doc
 
 ## Invoke an ability from a phase
 
-A phase of an operation can name the ability it calls with `invokes <System>.<Ability>`, with its inputs. Operation phases do not handle answers, so a branch there is `PLAY1016`. They are authoring intent: binding reports `PLAY0268` naming #1252. Use a reaction, workflow action or state entry to [invoke an ability](systems.md#invoke-an-ability) that runs.
+A phase of an operation can name the ability it calls with `invokes <System>.<Ability>`, with its inputs. Operation phases do not handle answers, so a branch there is `PLAY1016`. They are authoring intent: binding reports `PLAY0268` naming #1507. Use a reaction, workflow action or state entry to [invoke an ability](systems.md#invoke-an-ability) that runs.
 
 ## Declare inline or reference a declaration
 

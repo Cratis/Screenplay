@@ -51,7 +51,7 @@ sealed class McpOperationInventory
         abilityCount = (entry.Node as SystemSyntax)?.Abilities.Count() ?? 0,
         executionAvailable = false,
         executionReadiness = entry.Node is SystemSyntax { Abilities: var abilities } && abilities.Any()
-            ? "A system with abilities is admitted in ESM v50 (#1250); reactions invoke its abilities from ESM v51 (#1252); workflows, state machines and approvals parse and validate but are not executable yet. Authoring intent is not an executable implementation role."
+            ? "A system with abilities is admitted in ESM v50 (#1250); reactions, workflow actions and state entries invoke its abilities from ESM v51 (#1252). Operation-phase invocations, approvals answered through an ability (via), $trigger values and decisions over ability or compute node results are not admitted yet (#1507). Authoring intent is not an executable implementation role."
             : "Not admitted by any supported executable model (ESM) version yet (PLAY0268) (#301). Authoring intent is not an executable implementation role."
     };
 

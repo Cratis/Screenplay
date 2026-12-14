@@ -86,6 +86,6 @@ public class when_a_decision_reads_a_node_result : Specification
         }
     }
 
-    [Fact] void should_refuse_the_node_result_read_naming_the_issue() => (_refusal?.Contains("#1252", StringComparison.Ordinal) == true && _refusal.Contains("Check", StringComparison.Ordinal)).ShouldBeTrue();
+    [Fact] void should_refuse_the_node_result_read_naming_the_issue() => (_refusal?.Contains("#1507", StringComparison.Ordinal) == true && _refusal.Contains("Check", StringComparison.Ordinal)).ShouldBeTrue();
 }
 #endif

@@ -141,9 +141,9 @@ public sealed partial class SemanticModelBinder
             {
                 Error(
                     DiagnosticCodes.UnsupportedSemanticSyntax,
-                    $"Decide '{node.Name}' reads an ability or compute node result, which no supported executable model (ESM) version carries in a condition yet (#1252).",
+                    $"Decide '{node.Name}' reads an ability or compute node result, which no supported executable model (ESM) version carries in a condition yet (#1507).",
                     node.Location,
-                    DiagnosticArguments.ForIssue("Cratis/Screenplay#1252"));
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#1507"));
             }
 
             return reads;
