@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import * as vscode from 'vscode';
+import { logError } from '../Log';
 import { boardFor } from './compileBoard';
 import { compileForBoard, HeldApplications } from './boardSources';
 import { resolveBoardSource } from './BoardSourcePath';
@@ -73,9 +74,8 @@ export class BoardRefresh implements vscode.Disposable {
         try {
             compilation = await compileForBoard(this.document, this.held);
         } catch (error) {
-            // A failure must reach the board, or it would say it is compiling forever.
             if (!this.#disposed && request === this.#latest) {
-                void this.webview.postMessage({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
+                this.#failed(error);
             }
             return;
         }
@@ -87,8 +87,14 @@ export class BoardRefresh implements vscode.Disposable {
         try {
             void this.webview.postMessage(boardFor(compilation.result, compilation.name, compilation.wholeApplication));
         } catch (error) {
-            void this.webview.postMessage({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
+            this.#failed(error);
         }
+    }
+
+    #failed(error: unknown): void {
+        // A failure must reach the board, or it would say it is compiling forever.
+        logError(`Could not compile the board for ${this.document.uri.fsPath}`, error);
+        void this.webview.postMessage({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
     }
 
     #concerns(uri: vscode.Uri): boolean {

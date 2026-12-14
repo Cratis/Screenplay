@@ -21,8 +21,11 @@ vi.mock('vscode', async importOriginal => {
 });
 
 const texts = new Map([
-    ['/work/sub/main.play', 'import "../shared/types.play"'],
+    ['/work/sub/main.play', 'import "../shared/types.play"\nimport "slices/**/*.play"'],
     ['/work/shared/types.play', 'concept Name string'],
+    ['/work/sub/slices/current.play', 'concept Title string'],
+    ['/work/sub/slices/.cache/hidden.play', 'concept Hidden string'],
+    ['/work/sub/slices/node_modules/dependency.play', 'concept Dependency string'],
     ['/work/other.play', 'concept Unrelated string'],
 ]);
 
@@ -39,4 +42,6 @@ describe('when compiling an importing standalone document beside unrelated works
     it('should allow the document itself', () => compilation.files.should.include('main.play'));
     it('should allow an imported file that climbs out of the folder', () => compilation.files.should.include('../shared/types.play'));
     it('should not allow a workspace file that is not imported', () => compilation.files.should.not.include('../other.play'));
+    it('should only include visible, non-dependency files matching the glob', () =>
+        compilation.files.filter(file => file.startsWith('slices/')).should.deep.equal(['slices/current.play']));
 });

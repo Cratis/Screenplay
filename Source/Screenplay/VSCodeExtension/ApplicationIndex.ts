@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { languageId } from '@cratis/screenplay-language';
 import { applicationFileName } from './EventModelBoard/ApplicationRoot';
+import { logError } from './Log';
 import { SymbolStore } from './SymbolStore';
 import { WorkspaceApplication } from './WorkspaceApplication';
 
@@ -26,11 +27,12 @@ export interface ApplicationFile {
 // application per workspace folder. Files under node_modules, hidden folders (.git, .ai-work and the like) and
 // the folders the user excludes with files.exclude are not part of any application.
 export class ApplicationIndex implements vscode.Disposable {
-    readonly #applications = new Map<string, WorkspaceApplication>();
+    #applications = new Map<string, WorkspaceApplication>();
     readonly #changed = new vscode.EventEmitter<void>();
     readonly #subscriptions: vscode.Disposable[] = [];
     #pending: ReturnType<typeof setTimeout> | undefined;
     #loading: Promise<void> = Promise.resolve();
+    #generation = 0;
 
     readonly onDidChange = this.#changed.event;
 
@@ -40,60 +42,61 @@ export class ApplicationIndex implements vscode.Disposable {
         this.#subscriptions.push(
             this.#changed,
             watcher,
-            watcher.onDidCreate(uri => this.#readFromDisk(uri)),
-            watcher.onDidChange(uri => this.#readFromDisk(uri)),
+            watcher.onDidCreate(uri => this.#refreshFile(uri)),
+            watcher.onDidChange(uri => this.#refreshFile(uri)),
             watcher.onDidDelete(uri => this.#remove(uri)),
             vscode.workspace.onDidChangeTextDocument(event => this.#hold(event.document)),
             vscode.workspace.onDidOpenTextDocument(document => this.#hold(document)),
-            vscode.workspace.onDidCloseTextDocument(document => this.#readFromDisk(document.uri)),
-            vscode.workspace.onDidChangeWorkspaceFolders(() => void this.load()),
+            vscode.workspace.onDidCloseTextDocument(document => this.#refreshFile(document.uri)),
+            vscode.workspace.onDidChangeWorkspaceFolders(() => void this.loadInBackground()),
         );
     }
 
     // Reads every .play file of every workspace folder into the application it belongs to.
     load(): Promise<void> {
-        this.#loading = this.#load();
+        this.#loading = this.#load(++this.#generation);
         return this.#loading;
+    }
+
+    async loadInBackground(): Promise<void> {
+        try {
+            await this.load();
+        } catch (error) {
+            logError('Could not load Screenplay applications', error);
+            void vscode.window.showWarningMessage('Could not load Screenplay applications. See the Screenplay output for details.');
+        }
     }
 
     // The application rooted in a folder, once the workspace has been read - undefined when no application is
     // rooted there.
     async applicationAt(root: vscode.Uri): Promise<WorkspaceApplication | undefined> {
-        await this.#loading;
+        let loading: Promise<void>;
+        do {
+            loading = this.#loading;
+            try {
+                await loading;
+            } catch (error) {
+                if (loading === this.#loading) throw error;
+            }
+        } while (loading !== this.#loading);
         return this.#applications.get(root.fsPath);
     }
 
-    async #load(): Promise<void> {
+    async #load(generation: number): Promise<void> {
         const store = await this.symbols?.catch(() => undefined);
-        this.#applications.clear();
+        const applications = new Map<string, WorkspaceApplication>();
         for (const folder of vscode.workspace.workspaceFolders ?? []) {
-            this.#applications.set(folder.uri.fsPath, new WorkspaceApplication());
-            // No exclude argument, so the search applies the user's files.exclude.
-            const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, playFiles)))
-                .filter(file => !isExcluded(file, folder.uri.fsPath));
-            for (const file of files) {
-                if (path.basename(file.fsPath) === applicationFileName) this.#applications.set(path.dirname(file.fsPath), new WorkspaceApplication());
-            }
-            const texts = await Promise.all(files.map(file => textOf(file)));
-            files.forEach((file, index) => {
-                const owner = this.fileOf(file);
-                owner?.application.set(owner.path, texts[index], store?.scan);
-            });
+            await readFolder(folder, applications, store);
         }
+        if (generation !== this.#generation) return;
+        this.#applications = applications;
         this.#changed.fire();
         await store?.save();
     }
 
     // The application a document belongs to and its path in it - undefined outside every workspace folder.
     fileOf(uri: vscode.Uri): ApplicationFile | undefined {
-        const folder = uri.scheme === 'file' ? vscode.workspace.getWorkspaceFolder(uri) : undefined;
-        if (folder === undefined) return undefined;
-        for (let root = path.dirname(uri.fsPath); root !== folder.uri.fsPath && isWithin(root, folder.uri.fsPath); root = path.dirname(root)) {
-            const application = this.#applications.get(root);
-            if (application !== undefined) return { application, root: vscode.Uri.file(root), path: relativePath(root, uri.fsPath) };
-        }
-        const application = this.#applications.get(folder.uri.fsPath);
-        return application === undefined ? undefined : { application, root: folder.uri, path: relativePath(folder.uri.fsPath, uri.fsPath) };
+        return applicationFileOf(uri, this.#applications);
     }
 
     eventDefinitions(uri: vscode.Uri, name: string): vscode.Location[] {
@@ -124,24 +127,29 @@ export class ApplicationIndex implements vscode.Disposable {
         if (file?.application.set(file.path, document.getText())) this.#settle();
     }
 
+    #refreshFile(uri: vscode.Uri): void {
+        void this.#readFromDisk(uri).catch(error => logError(`Could not refresh ${uri.fsPath}`, error));
+    }
+
     async #readFromDisk(uri: vscode.Uri): Promise<void> {
         const file = this.fileOf(uri);
         if (file === undefined || !uri.fsPath.endsWith('.play') || isExcluded(uri, vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath)) return;
         // A new application.play makes its folder an application of its own, so every file is placed again.
         if (path.basename(uri.fsPath) === applicationFileName && !this.#applications.has(path.dirname(uri.fsPath))) {
-            await this.load();
+            await this.loadInBackground();
             return;
         }
         try {
             if (file.application.set(file.path, await textOf(uri))) this.#settle();
-        } catch {
+        } catch (error) {
+            logError(`Could not read ${uri.fsPath}`, error);
             this.#remove(uri);
         }
     }
 
     #remove(uri: vscode.Uri): void {
         if (path.basename(uri.fsPath) === applicationFileName && this.#applications.has(path.dirname(uri.fsPath))) {
-            void this.load();
+            void this.loadInBackground();
             return;
         }
         const file = this.fileOf(uri);
@@ -155,6 +163,32 @@ export class ApplicationIndex implements vscode.Disposable {
             this.#changed.fire();
         }, settleDelay);
     }
+}
+
+async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<string, WorkspaceApplication>, store: SymbolStore | undefined): Promise<void> {
+    applications.set(folder.uri.fsPath, new WorkspaceApplication());
+    // No exclude argument, so the search applies the user's files.exclude.
+    const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, playFiles)))
+        .filter(file => !isExcluded(file, folder.uri.fsPath));
+    for (const file of files) {
+        if (path.basename(file.fsPath) === applicationFileName) applications.set(path.dirname(file.fsPath), new WorkspaceApplication());
+    }
+    const texts = await Promise.all(files.map(file => textOf(file)));
+    files.forEach((file, index) => {
+        const owner = applicationFileOf(file, applications);
+        owner?.application.set(owner.path, texts[index], store?.scan);
+    });
+}
+
+function applicationFileOf(uri: vscode.Uri, applications: ReadonlyMap<string, WorkspaceApplication>): ApplicationFile | undefined {
+    const folder = uri.scheme === 'file' ? vscode.workspace.getWorkspaceFolder(uri) : undefined;
+    if (folder === undefined) return undefined;
+    for (let root = path.dirname(uri.fsPath); root !== folder.uri.fsPath && isWithin(root, folder.uri.fsPath); root = path.dirname(root)) {
+        const application = applications.get(root);
+        if (application !== undefined) return { application, root: vscode.Uri.file(root), path: relativePath(root, uri.fsPath) };
+    }
+    const application = applications.get(folder.uri.fsPath);
+    return application === undefined ? undefined : { application, root: folder.uri, path: relativePath(folder.uri.fsPath, uri.fsPath) };
 }
 
 // What is open is what counts, saved or not.
@@ -175,7 +209,7 @@ function relativePath(folder: string, file: string): string {
 // Left out of every application: dependencies and hidden folders such as .git or an agent's scratch .ai-work,
 // whose copies of a model would otherwise be compiled as part of it. The watcher sees every .play file, so
 // the same rule keeps them out when they change.
-function isExcluded(uri: vscode.Uri, folder: string | undefined): boolean {
+export function isExcluded(uri: vscode.Uri, folder: string | undefined): boolean {
     const segments = (folder === undefined ? uri.fsPath : path.relative(folder, uri.fsPath)).split(/[\\/]/).slice(0, -1);
     return segments.some(segment => segment === 'node_modules' || segment.startsWith('.'));
 }
