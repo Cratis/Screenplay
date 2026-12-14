@@ -13,18 +13,22 @@ internal static class SemanticGraphQueryRunner
     internal static IEnumerable<SemanticSlice> SlicesOf(SemanticModule module) => module.Features.SelectMany(SlicesOf);
 
     internal static void Assert(
-        SemanticApplication application,
+        SemanticGraphQueryAuthorization.Evaluator evaluator,
         Dictionary<SemanticId, SemanticReadModel> readModels,
         SemanticGraphRunner.GraphSnapshot snapshot,
         SemanticGraphQueryExpectation expectation,
-        ImmutableArray<string>.Builder failures)
+        ImmutableArray<string>.Builder failures,
+        SemanticGraphSpecificationAuthorization? authorization)
     {
+        var application = evaluator.Application;
         var query = application.GraphQueries.FirstOrDefault(candidate => candidate.Name == expectation.Query);
         if (query is null)
         {
             failures.Add($"Expected graph query '{expectation.Query}', but the model declares none by that name.");
             return;
         }
+
+        if (authorization is not null && !AssertAuthorization(evaluator, query, expectation, authorization, failures)) return;
 
         var readModel = readModels[query.ReadModel];
         var arguments = expectation.Arguments.ToDictionary(argument => argument.Property, argument => SemanticGraphRunner.Canonical(argument.Value), StringComparer.Ordinal);
@@ -107,6 +111,31 @@ internal static class SemanticGraphQueryRunner
     }
 
     // The nodes reached from a root along a collect's edge, with the edge followed: ordered by the reached node's key, then the edge's identity.
+    static bool AssertAuthorization(
+        SemanticGraphQueryAuthorization.Evaluator evaluator,
+        SemanticGraphQuery query,
+        SemanticGraphQueryExpectation expectation,
+        SemanticGraphSpecificationAuthorization authorization,
+        ImmutableArray<string>.Builder failures)
+    {
+        var arguments = expectation.Arguments.ToDictionary(argument => argument.Property, argument => argument.Value, StringComparer.Ordinal);
+        var decision = evaluator.Evaluate(query, authorization.Caller, arguments);
+        if (decision.Outcome == SemanticPolicyOutcome.Unsupported)
+        {
+            failures.Add($"Graph query '{query.Name}' authorization was not evaluated. {SemanticGraphQueryAuthorization.UnsupportedReason(decision)}");
+        }
+        else if (authorization.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Allow)
+        {
+            failures.Add($"Expected graph query '{query.Name}' to be denied, but the caller is authorized.");
+        }
+        else if (!authorization.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Deny)
+        {
+            failures.Add($"Expected graph query '{query.Name}' to be accepted, but the caller is not authorized.");
+        }
+
+        return !authorization.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Allow;
+    }
+
     static IEnumerable<(Dictionary<string, SemanticValue> Node, Dictionary<string, SemanticValue> Edge)> Reached(SemanticGraphRunner.GraphSnapshot snapshot, SemanticGraph graph, string root, SemanticGraphCollect collect)
     {
         var nodes = snapshot.Nodes(graph.Name, collect.Hop.Node.Label).ToDictionary(node => node.Key, node => node.Properties, StringComparer.Ordinal);
