@@ -47,6 +47,7 @@ internal static class SemanticArrayClassification
     static readonly string[] _ordered =
     [
         "application/provides", "modules/provides", "features/provides", "slices/provides",
+        "identity/details",
         "modules/available", "features/available", "slices/available", "commands/available", "queries/available", "screens/available", "actions/available", "data/available",
         "availabilities/requirements", "source/by",
         "rehearsals/grants", "rehearsals/suspends", "rehearsals/available", "overrides/available",

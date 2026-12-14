@@ -28,7 +28,8 @@ internal static partial class SemanticModelRead
     {
         ["primitive"] = SemanticTypeReferenceKind.Primitive,
         ["concept"] = SemanticTypeReferenceKind.Concept,
-        ["compositeType"] = SemanticTypeReferenceKind.CompositeType
+        ["compositeType"] = SemanticTypeReferenceKind.CompositeType,
+        ["readModel"] = SemanticTypeReferenceKind.IdentityReadModel
     });
 
     static readonly DiscriminatorTable<SemanticValidationRuleKind> _validationKinds = new("validation kind", new()
@@ -62,6 +63,7 @@ internal static partial class SemanticModelRead
         ["resolved"] = SemanticExpressionKind.Resolved,
         ["eventContext"] = SemanticExpressionKind.EventContext,
         ["clock"] = SemanticExpressionKind.Clock,
+        ["identityDetail"] = SemanticExpressionKind.IdentityDetail,
         ["refusal"] = SemanticExpressionKind.Refusal,
         ["readPath"] = SemanticExpressionKind.ReadPath,
         ["oneOf"] = SemanticExpressionKind.OneOf,

@@ -17,6 +17,8 @@ applies-to:
   - Samples/Invoicing/**
 ---
 
+Superseded in part by [0204](0204-identity-block-admission.md) (executable admission).
+
 ## Context
 
 [The ruling on #119](https://github.com/Cratis/Screenplay/issues/119#issuecomment-6090476382)

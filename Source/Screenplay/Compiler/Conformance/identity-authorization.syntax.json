@@ -1,0 +1,167 @@
+{
+  "kind": "ApplicationSyntax",
+  "availabilities": [
+    {
+      "kind": "AvailabilitySyntax",
+      "name": "Finance",
+      "requirements": [
+        {
+          "kind": "ConditionAvailabilityRequirementSyntax",
+          "condition": {
+            "kind": "ComparisonConditionSyntax",
+            "left": "$identity.department",
+            "operator": "Equal",
+            "right": {
+              "kind": "LiteralExpressionSyntax",
+              "value": "Finance"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "identity": {
+    "kind": "IdentitySyntax",
+    "description": null,
+    "details": [
+      {
+        "kind": "IdentityDetailSyntax",
+        "name": "department",
+        "source": {
+          "kind": "ClaimIdentitySourceSyntax",
+          "claim": "department"
+        },
+        "type": {
+          "kind": "TypeRefSyntax",
+          "isCollection": false,
+          "isOptional": false,
+          "name": "String"
+        }
+      }
+    ]
+  },
+  "imports": [],
+  "modules": [
+    {
+      "kind": "ModuleSyntax",
+      "authorize": {
+        "kind": "AuthorizeSyntax",
+        "requirement": {
+          "kind": "PolicyReferenceSyntax",
+          "name": "SameDepartment"
+        }
+      },
+      "description": null,
+      "features": [
+        {
+          "kind": "FeatureSyntax",
+          "authorize": null,
+          "description": null,
+          "features": [],
+          "fileImports": [],
+          "isPlacement": false,
+          "name": "Directory",
+          "slices": [
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [],
+              "constraints": [],
+              "description": null,
+              "events": [],
+              "name": "Browse",
+              "operations": [],
+              "projections": [],
+              "queries": [
+                {
+                  "kind": "QuerySyntax",
+                  "authorize": null,
+                  "by": null,
+                  "description": null,
+                  "filters": [],
+                  "isObservable": false,
+                  "name": "People",
+                  "returnType": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "Person"
+                  },
+                  "rowFilters": [
+                    {
+                      "kind": "QueryRowFilterSyntax",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "department",
+                        "operator": "Equal",
+                        "right": {
+                          "kind": "IdentityExpressionSyntax",
+                          "path": "department"
+                        }
+                      }
+                    }
+                  ],
+                  "scope": null
+                }
+              ],
+              "reactions": [],
+              "readModels": [
+                {
+                  "kind": "ReadModelSyntax",
+                  "description": null,
+                  "name": "Person",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "department",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "screens": [],
+              "specifications": [],
+              "type": "StateView"
+            }
+          ]
+        }
+      ],
+      "fileImports": [],
+      "isPlacement": false,
+      "name": "Staff"
+    }
+  ],
+  "personas": [],
+  "provides": [
+    {
+      "kind": "ProvideSyntax",
+      "name": "office",
+      "source": {
+        "kind": "ValueProvideSourceSyntax",
+        "value": {
+          "kind": "IdentityExpressionSyntax",
+          "path": "department"
+        }
+      },
+      "type": {
+        "kind": "TypeRefSyntax",
+        "isCollection": false,
+        "isOptional": false,
+        "name": "String"
+      }
+    }
+  ],
+  "systems": [],
+  "types": []
+}

@@ -80,7 +80,7 @@ internal sealed partial class SemanticCommandExecution(
     static bool NeedsCallerIdentity(SemanticProducedEvent produced) =>
         produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: not SemanticEventContextValueKind.Occurred });
 
-    static bool IsComputedMapping(SemanticExpression source) => source is SemanticEventContextExpression or SemanticClockExpression;
+    static bool IsComputedMapping(SemanticExpression source) => source is SemanticEventContextExpression or SemanticClockExpression or SemanticIdentityDetailExpression;
 
     static bool NeedsMappingValidation(SemanticProducedEvent produced, ImmutableArray<SemanticPropertyValue>? handlerValues) =>
         handlerValues is null && produced.Mappings.Any(mapping => IsComputedMapping(mapping.Source));
@@ -299,8 +299,11 @@ internal sealed partial class SemanticCommandExecution(
         return null;
     }
 
-    SemanticRejected? MaterializeMappings(SemanticProducedEvent produced, ImmutableArray<SemanticPropertyValue>? handlerValues, out ImmutableArray<SemanticPropertyValue> values)
+    SemanticExecutionResult? MaterializeMappings(SemanticProducedEvent produced, ImmutableArray<SemanticPropertyValue>? handlerValues, out ImmutableArray<SemanticPropertyValue> values)
     {
+        if (handlerValues is null && produced.Mappings.Any(mapping => mapping.Source is SemanticIdentityDetailExpression))
+            return MaterializeIdentityMappings(produced, out values);
+
         values = [];
         try
         {
@@ -342,7 +345,9 @@ internal sealed partial class SemanticCommandExecution(
             }
             catch (InvalidSemanticContract exception)
             {
-                return SemanticExecutionFailure.From(exception).Rejected(world);
+                return mapped.First.Source is SemanticIdentityDetailExpression
+                    ? IdentityMappingFailure((SemanticIdentityDetailExpression)mapped.First.Source, mapped.Second.Value)
+                    : SemanticExecutionFailure.From(exception).Rejected(world);
             }
         }
 

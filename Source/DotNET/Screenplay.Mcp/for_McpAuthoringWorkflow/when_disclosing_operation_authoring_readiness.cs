@@ -69,6 +69,15 @@ public class when_disclosing_operation_authoring_readiness : given.an_authoring_
         details.GetRawText().ShouldContain("\"invokedBy\":[{");
     }
 
+    [Fact]
+    void should_name_the_issue_tracking_unadmitted_ability_invocations()
+    {
+        Start(AbilitySource);
+        var revision = Open().GetProperty("revision").GetString();
+        var items = Result("read-workspace", new { expectedRevision = revision, view = "system-intents" }).GetProperty("page").GetProperty("items");
+        items[0].GetProperty("executionReadiness").GetString().ShouldContain("(#1507)");
+    }
+
     void Start(string source)
     {
         File.WriteAllText(Path.Combine(RootPath, "application.play"), source);

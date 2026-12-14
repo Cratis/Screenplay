@@ -111,6 +111,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "protected-stream-reads",
         "roles",
         "groups",
+        "identity-authorization",
     ];
 
     [Fact]
@@ -134,7 +135,10 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace(dueDateMapping, dueDateMapping + "\n          total          = lines.sum(l => l.quantity * l.unitPrice)", StringComparison.Ordinal)
                     .Replace("        total          Money optional", "        total          Money", StringComparison.Ordinal)
                     .Replace("require group \"FinanceTeam\" or claim \"department\"", "require claim \"department\"", StringComparison.Ordinal)
-                    .Replace("claim \"groups\" = \"FinanceTeam\"", "claim \"department\" = \"Finance\"", StringComparison.Ordinal);
+                    .Replace("claim \"groups\" = \"FinanceTeam\"", "claim \"department\" = \"Finance\"", StringComparison.Ordinal)
+                    .Replace("            appliedByDepartment = $identity.department\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          appliedByDepartment String optional\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("            appliedByDepartment = \"Finance\"\n", string.Empty, StringComparison.Ordinal);
             }
             var parsed = compiler.Parse(source).Value;
 

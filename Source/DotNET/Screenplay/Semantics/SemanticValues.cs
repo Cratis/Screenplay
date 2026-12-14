@@ -74,7 +74,10 @@ public enum SemanticTypeReferenceKind
     /// <summary>
     /// A composite type.
     /// </summary>
-    CompositeType = 2
+    CompositeType = 2,
+
+    /// <summary>A read-model type used by an identity detail (ESM v81).</summary>
+    IdentityReadModel = 3
 }
 
 /// <summary>
@@ -160,7 +163,10 @@ public enum SemanticExpressionKind
     InvocationValue = 6,
 
     /// <summary>A typed reading of the command clock in a produced event mapping (ESM v62).</summary>
-    Clock = 7
+    Clock = 7,
+
+    /// <summary>A declared caller identity detail used in a produced event mapping (ESM v81).</summary>
+    IdentityDetail = 8
 }
 
 /// <summary>
@@ -413,6 +419,11 @@ public sealed record SemanticEventContextExpression(
 /// <param name="Operand">The clock operand to evaluate.</param>
 /// <param name="Type">The statically proven portable type.</param>
 public sealed record SemanticClockExpression(SemanticClockOperand Operand, SemanticTypeReference Type) : SemanticExpression(SemanticExpressionKind.Clock);
+
+/// <summary>Reads a declared scalar identity detail for a produced event.</summary>
+/// <param name="Detail">The identity detail name.</param>
+/// <param name="Type">The declared type of the detail.</param>
+public sealed record SemanticIdentityDetailExpression(string Detail, SemanticTypeReference Type) : SemanticExpression(SemanticExpressionKind.IdentityDetail);
 
 /// <summary>
 /// Represents a resolved reference expression using stable semantic identity.

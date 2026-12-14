@@ -508,17 +508,16 @@ onboarding
     signupDeclined file Emails/signup-declined.html
     images Emails/Images
 
-// Additional caller details describe the application, not token built-ins.
-// These sources are authoring metadata only; no executable clause reads them.
+// ESM v81 describes these additional caller details and their sources.
+// ApplyDiscount records the caller's department; access is decided by token claims.
 identity
   description "What billing knows about whoever is calling"
   department String optional from claim "department"
-  creditStatus CustomerCreditReadModel optional from query GetMyCreditStatus by $identity.claims.customerId
   isPartner Bool
     ```csharp
     return context.Identity.HasRole("Partner");
     ```
-  contactEmail EmailAddress
+  contactEmail EmailAddress optional
     file Identity/BillingContactEmail.cs
 
 // ------------------------------------------------------------
@@ -3030,6 +3029,7 @@ module Invoicing
             percentage = percentage
             reason     = $context.command.reason
             appliedAt  = $context.occurred
+            appliedByDepartment = $identity.department
 
           produces when ( percentage >= 50 ) or requiresReview == true
             DiscountReviewRequested
@@ -3044,6 +3044,7 @@ module Invoicing
           percentage DiscountPercentage
           reason     String
           appliedAt  DateTime
+          appliedByDepartment String optional
 
         event DiscountReviewRequested
           percentage DiscountPercentage
@@ -3086,6 +3087,7 @@ module Invoicing
           then DiscountApplied
             for "9c858901-8a57-4791-81fe-4c455b099bc9"
             percentage = 60
+            appliedByDepartment = "Finance"
           then DiscountReviewRequested
             for "9c858901-8a57-4791-81fe-4c455b099bc9"
             percentage = 60

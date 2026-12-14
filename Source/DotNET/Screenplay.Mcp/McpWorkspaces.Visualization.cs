@@ -23,16 +23,17 @@ internal sealed partial class McpWorkspaces
         if (proposalId is not null)
         {
             var proposal = Proposal(arguments);
-            var proposalView = McpVisualization.Result(Root.ApplicationName, proposal.Before.Documents, proposal.Workspace.Documents, proposalId);
+            var proposalView = new McpVisualization(Root.ApplicationName, proposal.Before.Documents).Result(proposal.Workspace.Documents, proposalId);
             RefusePendingWorkspace();
 
             return proposalView;
         }
 
         var documents = Root.Read(allowEmpty: true);
+        var visualization = new McpVisualization(Root.ApplicationName, documents);
         var view = hasSketch
-            ? McpVisualization.Result(Root.ApplicationName, documents, Sketch(documents, sketch), null)
-            : McpVisualization.Result(Root.ApplicationName, documents, null, null);
+            ? visualization.Result(Sketch(documents, sketch))
+            : visualization.Result(knownRevision: McpJson.OptionalString(arguments, "knownRevision"));
         RefusePendingWorkspace();
 
         return view;

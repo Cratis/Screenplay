@@ -370,6 +370,8 @@ For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder 
 | `PLAY1204` | `subject` | declaration | yes | The projection that contains the template. | — |
 | `PLAY1205` | `subject` | declaration | yes | The projection that contains the template. | — |
 | `PLAY1206` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1237` | `detail` | text | no | The declared identity detail. | — |
+| `PLAY1237` | `position` | text | no | The authorization or availability position. | — |
 
 ## The catalogue
 
@@ -1184,12 +1186,14 @@ These checks run on the assembled model. The source stays in the syntax tree, so
 | `PLAY0641` | Error | Identity query source names an unknown or ambiguous query. |
 | `PLAY0642` | Error | Identity source query is unkeyed or returns a list rather than one result. |
 | `PLAY0643` | Error | Identity query source omits `by <expression>`. |
-| `PLAY0644` | Error | Identity query key reads something other than token built-ins, claims or literals. |
+| `PLAY0644` | Error | Identity query key is not a scalar token built-in, named claim or literal compatible with the query argument. |
 | `PLAY0645` | Error | Source query's authorization depends on additional identity details. |
 | `PLAY0646` | Error | Query result type or optionality does not match the declared detail type. |
 
-Unknown detail types reuse `PLAY0165`; unknown caller properties reuse `PLAY0155`. Executable detail reads
-report `PLAY0268`, naming the detail and its pending admission (#600). See [identity details](identity.md).
+Unknown detail types reuse `PLAY0165`; unknown caller properties reuse `PLAY0155`. ESM v81 admits
+scalar detail reads in command event mappings. Binding reports `PLAY0268` for other executable detail
+reads or a performer-backed detail source, and `PLAY0273` for incompatible mapping types.
+See [identity details](identity.md).
 
 None of these has an automatic repair: each is a composition decision for the author.
 
@@ -2279,6 +2283,7 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1234` | Error | A group declaration has a malformed header or body. Write `group <Name>` with at most one `description "<text>"` line. |
 | `PLAY1235` | Error | A group is declared more than once. Names compare case-sensitively. |
 | `PLAY1236` | Error | A policy names an undeclared local group. Declare it or use `prefix:name` if another system owns it. |
+| `PLAY1237` | Error | A policy condition, row filter, availability gate or provide source reads a declared detail through `$identity` or `$context.identity`. Use a token claim to decide access. `authorize` itself takes policy names, and its input mappings take property names, not expressions. |
 
 [Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
 

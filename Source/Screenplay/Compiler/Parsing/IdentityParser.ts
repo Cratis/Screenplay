@@ -8,7 +8,7 @@ import { IdentitySourceSyntax } from '../Syntax/IdentitySourceSyntax';
 import { pattern } from '../Text/patterns';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { parseDescription } from './DescriptionParser';
-import { parseMappingSource } from './ExpressionParser';
+import { parseIdentityQueryKey } from './ExpressionParser';
 import { isCode, isFile, parseCode, parseFile } from './ImplementationParser';
 import { firstWord, unescapeIdentifier } from './LineText';
 import { ParserContext } from './ParserContext';
@@ -62,7 +62,7 @@ function parseSource(context: ParserContext, line: SourceLine, text: string): Id
             context.error(DiagnosticCodes.IdentityQueryWithoutKey, "An identity query source requires 'by <expression>'", locationOf(line));
             return null;
         }
-        return { kind: 'QueryIdentitySourceSyntax', query: query[1], by: parseMappingSource(query[2], locationOf(line), context), location: locationOf(line) };
+        return { kind: 'QueryIdentitySourceSyntax', query: query[1], by: parseIdentityQueryKey(query[2], locationOf(line), context), location: locationOf(line) };
     }
     const kind = firstWord(text);
     context.error(kind === 'claim' || kind === 'query' ? DiagnosticCodes.InvalidIdentityDetail : DiagnosticCodes.UnknownIdentitySource,

@@ -140,33 +140,35 @@ internal static partial class SemanticModelValidator
 
     static void ValidateAvailabilityStructure(SemanticApplication application)
     {
+        var identityDetails = IdentityDetailNames(application);
         RejectDuplicates(application.Audiences.Select(audience => audience.Name), "audience");
         RejectDuplicates(application.Availabilities.Select(availability => availability.Name), "availability");
         var audiences = application.Audiences.Select(audience => audience.Name).ToHashSet(StringComparer.Ordinal);
         var availabilities = application.Availabilities.ToDictionary(availability => availability.Name, StringComparer.Ordinal);
         var queries = SlicesOf(application).SelectMany(slice => slice.Queries).Select(query => query.Id).ToHashSet();
-        foreach (var screen in application.Screens) ValidateScreenGates(screen, availabilities);
+        foreach (var screen in application.Screens) ValidateScreenGates(screen, availabilities, identityDetails);
 
         foreach (var audience in application.Audiences) RequireName(audience.Name, "audience");
         foreach (var availability in application.Availabilities)
         {
             RequireName(availability.Name, "availability");
             if (availability.Requirements.IsDefault) throw new InvalidSemanticContract($"Availability '{availability.Name}' must carry its requirements.");
-            foreach (var requirement in availability.Requirements) ValidateRequirement(requirement, availabilities);
+            foreach (var requirement in availability.Requirements) ValidateRequirement(requirement, availabilities, identityDetails);
         }
 
         ValidateAvailabilityCycles(availabilities);
-        ValidateProvides(application.Provides, queries, "application");
+        ValidateProvides(application.Provides, queries, "application", identityDetails);
         foreach (var module in application.Modules)
         {
-            ValidateGates(module.Available, availabilities);
-            ValidateProvides(module.Provides, queries, $"module '{module.Name}'");
-            foreach (var feature in module.Features) ValidateFeatureAvailability(feature, availabilities, queries);
+            ValidateGates(module.Available, availabilities, identityDetails);
+            ValidateProvides(module.Provides, queries, $"module '{module.Name}'", identityDetails);
+            foreach (var feature in module.Features) ValidateFeatureAvailability(feature, availabilities, queries, identityDetails);
         }
     }
 
     static void ValidateRehearsals(SemanticApplication application)
     {
+        var identityDetails = IdentityDetailNames(application);
         var audiences = (application.Audiences.IsDefault ? [] : application.Audiences).Select(audience => audience.Name).ToHashSet(StringComparer.Ordinal);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var rehearsal in application.Rehearsals)
@@ -179,20 +181,20 @@ internal static partial class SemanticModelValidator
                 throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' grants audience '{audience}', which is not declared.");
             foreach (var path in rehearsal.Suspends.Where(path => !SemanticRehearsals.IsPartPath(path)))
                 throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' suspends '{path}', which is not a Module[/Feature...][/Slice] path.");
-            ValidateRehearsalAccess(application, rehearsal);
+            ValidateRehearsalAccess(application, rehearsal, identityDetails);
         }
     }
 
-    static void ValidateRehearsalAccess(SemanticApplication application, SemanticRehearsal rehearsal)
+    static void ValidateRehearsalAccess(SemanticApplication application, SemanticRehearsal rehearsal, HashSet<string> identityDetails)
     {
         var availabilities = (application.Availabilities.IsDefault ? [] : application.Availabilities).ToDictionary(availability => availability.Name, StringComparer.Ordinal);
         if (rehearsal.Availability.IsDefault) throw new InvalidSemanticContract($"Rehearsal '{rehearsal.Name}' must carry its availability.");
-        ValidateGates(rehearsal.Availability, availabilities);
+        ValidateGates(rehearsal.Availability, availabilities, identityDetails);
         ValidateRehearsalPolicy(application, rehearsal.Name, rehearsal.Policy);
         if (rehearsal.Overrides is not { } overrides) return;
         if (!Enum.IsDefined(overrides.Permission)) throw new InvalidSemanticContract($"The overrides of rehearsal '{rehearsal.Name}' must narrow or widen.");
         if (overrides.Availability.IsDefaultOrEmpty) throw new InvalidSemanticContract($"The overrides of rehearsal '{rehearsal.Name}' must name who may override.");
-        ValidateGates(overrides.Availability, availabilities);
+        ValidateGates(overrides.Availability, availabilities, identityDetails);
         ValidateRehearsalPolicy(application, rehearsal.Name, overrides.Policy);
     }
 
@@ -205,35 +207,35 @@ internal static partial class SemanticModelValidator
             throw new InvalidSemanticContract($"Rehearsal '{rehearsal}' authorizes with policy '{policy}', which declares inputs or reads only a command or query can supply.");
     }
 
-    static void ValidateFeatureAvailability(SemanticFeature feature, Dictionary<string, SemanticAvailability> availabilities, HashSet<SemanticId> queries)
+    static void ValidateFeatureAvailability(SemanticFeature feature, Dictionary<string, SemanticAvailability> availabilities, HashSet<SemanticId> queries, HashSet<string> identityDetails)
     {
-        ValidateGates(feature.Available, availabilities);
-        ValidateProvides(feature.Provides, queries, $"feature '{feature.Name}'");
-        foreach (var nested in feature.Features) ValidateFeatureAvailability(nested, availabilities, queries);
+        ValidateGates(feature.Available, availabilities, identityDetails);
+        ValidateProvides(feature.Provides, queries, $"feature '{feature.Name}'", identityDetails);
+        foreach (var nested in feature.Features) ValidateFeatureAvailability(nested, availabilities, queries, identityDetails);
         foreach (var slice in feature.Slices)
         {
-            ValidateGates(slice.Available, availabilities);
-            ValidateProvides(slice.Provides, queries, $"slice '{slice.Name}'");
-            foreach (var command in slice.Commands) ValidateGates(command.Available, availabilities);
-            foreach (var query in slice.Queries) ValidateGates(query.Available, availabilities);
-            foreach (var screen in slice.Screens) ValidateScreenGates(screen, availabilities);
+            ValidateGates(slice.Available, availabilities, identityDetails);
+            ValidateProvides(slice.Provides, queries, $"slice '{slice.Name}'", identityDetails);
+            foreach (var command in slice.Commands) ValidateGates(command.Available, availabilities, identityDetails);
+            foreach (var query in slice.Queries) ValidateGates(query.Available, availabilities, identityDetails);
+            foreach (var screen in slice.Screens) ValidateScreenGates(screen, availabilities, identityDetails);
         }
     }
 
-    static void ValidateScreenGates(SemanticScreen screen, Dictionary<string, SemanticAvailability> availabilities)
+    static void ValidateScreenGates(SemanticScreen screen, Dictionary<string, SemanticAvailability> availabilities, HashSet<string> identityDetails)
     {
-        ValidateGates(screen.Available, availabilities);
-        foreach (var data in screen.Data) ValidateGates(data.Available, availabilities);
-        foreach (var action in screen.Actions) ValidateGates(action.Available, availabilities);
+        ValidateGates(screen.Available, availabilities, identityDetails);
+        foreach (var data in screen.Data) ValidateGates(data.Available, availabilities, identityDetails);
+        foreach (var action in screen.Actions) ValidateGates(action.Available, availabilities, identityDetails);
     }
 
-    static void ValidateGates(ImmutableArray<SemanticAvailabilityRequirement> gates, Dictionary<string, SemanticAvailability> availabilities)
+    static void ValidateGates(ImmutableArray<SemanticAvailabilityRequirement> gates, Dictionary<string, SemanticAvailability> availabilities, HashSet<string> identityDetails)
     {
         if (gates.IsDefaultOrEmpty) return;
-        foreach (var gate in gates) ValidateRequirement(gate, availabilities);
+        foreach (var gate in gates) ValidateRequirement(gate, availabilities, identityDetails);
     }
 
-    static void ValidateRequirement(SemanticAvailabilityRequirement requirement, Dictionary<string, SemanticAvailability> availabilities)
+    static void ValidateRequirement(SemanticAvailabilityRequirement requirement, Dictionary<string, SemanticAvailability> availabilities, HashSet<string> identityDetails)
     {
         switch (requirement)
         {
@@ -244,36 +246,39 @@ internal static partial class SemanticModelValidator
                 if (!availabilities.ContainsKey(reference.Availability)) throw new InvalidSemanticContract($"An availability gate names unknown availability '{reference.Availability}'.");
                 break;
             case SemanticConditionRequirement condition:
-                ValidateAvailabilityCondition(condition.Condition);
+                ValidateAvailabilityCondition(condition.Condition, identityDetails);
                 break;
             case SemanticLogicalAvailability logical:
-                ValidateRequirement(logical.Left, availabilities);
-                ValidateRequirement(logical.Right, availabilities);
+                ValidateRequirement(logical.Left, availabilities, identityDetails);
+                ValidateRequirement(logical.Right, availabilities, identityDetails);
                 break;
             default: throw new InvalidSemanticContract("Unknown availability requirement.");
         }
     }
 
-    static void ValidateAvailabilityCondition(SemanticAvailabilityCondition condition)
+    static void ValidateAvailabilityCondition(SemanticAvailabilityCondition condition, HashSet<string> identityDetails)
     {
         switch (condition)
         {
             case SemanticAvailabilityComparison comparison:
                 RequireContextPath(comparison.Path);
-                ValidateContextOperand(comparison.Operand);
+                RejectIdentityDetailPath(comparison.Path, identityDetails, "an availability gate");
+                ValidateContextOperand(comparison.Operand, identityDetails, "an availability gate");
                 break;
             case SemanticLogicalAvailabilityCondition logical:
-                ValidateAvailabilityCondition(logical.Left);
-                ValidateAvailabilityCondition(logical.Right);
+                ValidateAvailabilityCondition(logical.Left, identityDetails);
+                ValidateAvailabilityCondition(logical.Right, identityDetails);
                 break;
             default: throw new InvalidSemanticContract("Unknown availability condition.");
         }
     }
 
-    static void ValidateContextOperand(SemanticContextOperand operand)
+    static void ValidateContextOperand(SemanticContextOperand operand, HashSet<string> identityDetails, string position)
     {
         if ((operand.Path is null) == (operand.Value is null)) throw new InvalidSemanticContract("A context operand is either a context path or a literal.");
-        if (operand.Path is not null) RequireContextPath(operand.Path);
+        if (operand.Path is null) return;
+        RequireContextPath(operand.Path);
+        RejectIdentityDetailPath(operand.Path, identityDetails, position);
     }
 
     static void RequireContextPath(string path)
@@ -284,7 +289,7 @@ internal static partial class SemanticModelValidator
         }
     }
 
-    static void ValidateProvides(ImmutableArray<SemanticProvidedValue> provides, HashSet<SemanticId> queries, string owner)
+    static void ValidateProvides(ImmutableArray<SemanticProvidedValue> provides, HashSet<SemanticId> queries, string owner, HashSet<string> identityDetails)
     {
         if (provides.IsDefaultOrEmpty) return;
         RejectDuplicates(provides.Select(provided => provided.Name), $"provided value of {owner}");
@@ -293,22 +298,22 @@ internal static partial class SemanticModelValidator
             RequireName(provided.Name, "provided value");
             if ((provided.Type is null) == (provided.ReadModel is null)) throw new InvalidSemanticContract($"Provided value '{provided.Name}' needs exactly one of a type or a read model.");
             if (_reservedProvideNames.Contains(provided.Name)) throw new InvalidSemanticContract($"'{provided.Name}' is a built-in context name and cannot be provided.");
-            ValidateProvideSource(provided, queries);
+            ValidateProvideSource(provided, queries, identityDetails);
         }
     }
 
-    static void ValidateProvideSource(SemanticProvidedValue provided, HashSet<SemanticId> queries)
+    static void ValidateProvideSource(SemanticProvidedValue provided, HashSet<SemanticId> queries, HashSet<string> identityDetails)
     {
         switch (provided.Source)
         {
             case SemanticQueryProvideSource query:
                 if (!queries.Contains(query.Query)) throw new InvalidSemanticContract($"Provided value '{provided.Name}' names an unknown query.");
-                foreach (var operand in query.By.IsDefault ? [] : query.By) ValidateContextOperand(operand);
+                foreach (var operand in query.By.IsDefault ? [] : query.By) ValidateContextOperand(operand, identityDetails, "a provided value");
                 break;
             case SemanticHostProvideSource:
                 break;
             case SemanticValueProvideSource value:
-                ValidateContextOperand(value.Value);
+                ValidateContextOperand(value.Value, identityDetails, "a provided value");
                 break;
             case SemanticCodeProvideSource code:
                 RequireName(code.Implementation, $"implementation requirement of provided value '{provided.Name}'");

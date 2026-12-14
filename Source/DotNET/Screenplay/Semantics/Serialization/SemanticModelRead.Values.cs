@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Text;
 using System.Text.Json;
 
 namespace Cratis.Screenplay.Semantics.Serialization;
@@ -18,12 +19,7 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
-    internal static SemanticValue Value(ref Utf8JsonReader reader)
-    {
-        var state = new ValueState();
-        ValueState.Fields.Read(ref reader, state);
-        return state.Build();
-    }
+    internal static SemanticValue Value(ref Utf8JsonReader reader) => ReadValue(ref reader, false);
 
     internal static SemanticValue ValueElement(ref Utf8JsonReader reader)
     {
@@ -43,6 +39,27 @@ internal static partial class SemanticModelRead
         return dot < 0 ? new(member, string.Empty, type) : new(member[..dot], member[(dot + 1)..], type);
     }
 
+    static SemanticValue LosslessScalarValue(ref Utf8JsonReader reader) => ReadValue(ref reader, true);
+
+    static SemanticValue ReadValue(ref Utf8JsonReader reader, bool losslessNumber)
+    {
+        var state = new ValueState(losslessNumber);
+        ValueState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    static decimal LosslessNumber(ref Utf8JsonReader reader, string property)
+    {
+        RequiredRead(ref reader, property);
+        if (reader.TokenType != JsonTokenType.Number ||
+            !Syntax.ExactNumber.TryParse(Encoding.UTF8.GetString(reader.ValueSpan), out var number))
+        {
+            throw Malformed(property, "a losslessly representable decimal number");
+        }
+
+        return number.Value;
+    }
+
     sealed class ExpressionState(uint schemaVersion, bool possibleEventDestination) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<ExpressionState> Fields = new FieldTable<ExpressionState>("expression")
@@ -56,7 +73,8 @@ internal static partial class SemanticModelRead
             .Add("member", (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Member = String(ref reader, property))
             .Add("read", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Read = String(ref reader, property))
             .Add("property", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.ReadProperty = Identifier(ref reader, property))
-            .Add("clock", LanguageVersion.V62.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Clock = Nested(ref reader, (ref Utf8JsonReader item) => ClockOperand(ref item, state.SchemaVersion), property));
+            .Add("clock", LanguageVersion.V62.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Clock = Nested(ref reader, (ref Utf8JsonReader item) => ClockOperand(ref item, state.SchemaVersion), property))
+            .Add("detail", LanguageVersion.V81.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Detail = String(ref reader, property));
 
         public SemanticExpressionKind? Kind { get; set; }
 
@@ -84,6 +102,8 @@ internal static partial class SemanticModelRead
 
         public SemanticClockOperand? Clock { get; set; }
 
+        public string? Detail { get; set; }
+
         bool IsOneOfShape => Clock is null && possibleEventDestination && Read is null && ReadProperty.IsSet && !ContentRead && Root is null && Source is null && !TargetRead && ContextValue is null && Type is null && Member is null;
 
         bool HasNoReadPath => Read is null && !ReadProperty.IsSet;
@@ -99,6 +119,8 @@ internal static partial class SemanticModelRead
         public void ReadKind(string value)
         {
             Kind = ParseExpressionKind(value);
+            if (Kind == SemanticExpressionKind.IdentityDetail && SchemaVersion < LanguageVersion.V81.Major)
+                throw Malformed("expression kind", "identityDetail requires schema v81");
             if (Kind == SemanticExpressionKind.Clock && SchemaVersion < LanguageVersion.V62.Major)
                 throw Malformed("expression kind", "clock requires schema v62");
             if (Kind == SemanticExpressionKind.ReadPath && SchemaVersion < LanguageVersion.V25.Major)
@@ -121,7 +143,18 @@ internal static partial class SemanticModelRead
             Target = Identifier(ref reader, property);
         }
 
-        public SemanticExpression Build() => Kind == SemanticExpressionKind.OneOf ? BuildOneOf() : BuildScalar();
+        public SemanticExpression Build() => Kind switch
+        {
+            SemanticExpressionKind.IdentityDetail => BuildIdentityDetail(),
+            _ when Detail is not null => throw Malformed("expression", "one exact expression variant"),
+            SemanticExpressionKind.OneOf => BuildOneOf(),
+            _ => BuildScalar()
+        };
+
+        SemanticIdentityDetailExpression BuildIdentityDetail() =>
+            Detail is { Length: > 0 } && Clock is null && HasNoReadPath && HasNoResolvedTarget && !ContentRead && ContextValue is null && Type is not null && Member is null
+                ? new(Detail, Type)
+                : throw Malformed("expression", "one exact expression variant");
 
         SemanticOneOfExpression BuildOneOf() => IsOneOfShape ? new SemanticOneOfExpression(ReadProperty) : throw Malformed("expression", "one exact expression variant");
 
@@ -143,7 +176,7 @@ internal static partial class SemanticModelRead
         };
     }
 
-    sealed class ValueState() : ReadState(0)
+    sealed class ValueState(bool losslessNumber) : ReadState(0)
     {
         public static readonly FieldTable<ValueState> Fields = new FieldTable<ValueState>("value")
             .Add("kind", (ref Utf8JsonReader reader, ValueState state, string property) => state.Kind = ParseValueKind(String(ref reader, property)))
@@ -179,7 +212,7 @@ internal static partial class SemanticModelRead
             Scalar = Kind switch
             {
                 SemanticValueKind.Text => new SemanticTextValue(String(ref reader, property)),
-                SemanticValueKind.Number => new SemanticNumberValue(Decimal(ref reader, property)),
+                SemanticValueKind.Number => new SemanticNumberValue(losslessNumber ? LosslessNumber(ref reader, property) : Decimal(ref reader, property)),
                 SemanticValueKind.Boolean => new SemanticBooleanValue(Boolean(ref reader, property)),
                 _ => throw Malformed("value", "a kind discriminator before its typed value")
             };

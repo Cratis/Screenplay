@@ -857,4 +857,5 @@ export const DiagnosticCodes = {
     InvalidGroupDeclaration: 'PLAY1234',
     DuplicateGroup: 'PLAY1235',
     UndeclaredGroup: 'PLAY1236',
+    IdentityDetailInAuthorization: 'PLAY1237',
 } as const;

@@ -27,7 +27,8 @@ export function parseQueryRowFilter(context: ParserContext, line: SourceLine, te
     temporary.sourceOptions = context.sourceOptions;
     temporary.deferIdentityValidation = true;
     const condition = parseCondition(temporary, text, location, { strict: true, arithmetic: true });
-    if (condition !== null && temporary.diagnostics.length === 0) return { kind: 'QueryRowFilterSyntax', condition, location };
+    // A caller detail is resolved after composition; keep the condition for identity validation.
+    if (condition !== null && temporary.diagnostics.every(diagnostic => diagnostic.code === DiagnosticCodes.UnknownContextIdentityProperty)) return { kind: 'QueryRowFilterSyntax', condition, location };
 
     const arithmetic = temporary.diagnostics.some(diagnostic => diagnostic.message.startsWith('Only the left side of a comparison may add or subtract'));
     context.error(arithmetic ? DiagnosticCodes.UnsupportedSemanticSyntax : invalidFilter,

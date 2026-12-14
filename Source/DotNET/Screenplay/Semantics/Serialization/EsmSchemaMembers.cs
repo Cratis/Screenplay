@@ -19,7 +19,7 @@ internal static class EsmSchemaMembers
     static readonly ImmutableDictionary<EsmBaselineShape, ImmutableArray<(string Member, string Kind)>> _members = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Envelope"] = "schema:s schemaVersion:i languageVersion:s semanticVersion:s revision:s application:1",
-        ["Application"] = "id:s name:s concepts:[] types:[] modules:[] policies:[] triggers:[] stateMachines:[] workflows:[] graphs:[] graphProjections:[] graphSpecifications:[] graphQueries:[] eventSources:[] reactionProductionMode:s commandReadMode:s timeZone:1 contextMembers:[] agents:1 systems:[] audiences:[] availabilities:[] provides:[] screens:[] rehearsals:[] roles:[] groups:[]",
+        ["Application"] = "id:s name:s concepts:[] types:[] modules:[] policies:[] triggers:[] stateMachines:[] workflows:[] graphs:[] graphProjections:[] graphSpecifications:[] graphQueries:[] eventSources:[] reactionProductionMode:s commandReadMode:s timeZone:1 contextMembers:[] agents:1 systems:[] audiences:[] availabilities:[] provides:[] screens:[] rehearsals:[] roles:[] groups:[] identity:1",
         ["Agents"] = "tokenKind:s operations:[]",
         ["System"] = "id:s name:s abilities:[]",
         ["Ability"] = "name:s effect:s inputs:[] returns:[] outcomes:s[] answersLater:b realization:1",
@@ -91,7 +91,7 @@ internal static class EsmSchemaMembers
         ["ConstraintInterval"] = "start:s end:s length:1",
         ["ConstraintBuffer"] = "before:1 after:1",
         ["IntervalLength"] = "amount:i property:s unit:s",
-        ["Expression"] = "kind:s value:1 contextValue:s type:1 member:s read:s property:s root:s source:s target:s clock:1",
+        ["Expression"] = "kind:s value:1 contextValue:s type:1 member:s read:s property:s root:s source:s target:s clock:1 detail:s",
         ["Value"] = "kind:s value:scalar properties:[] values:[]",
         ["PropertyValue"] = "targetProperty:s value:1",
         ["Requirement"] = "condition:1 message:s? severity:s",
@@ -200,6 +200,9 @@ internal static class EsmSchemaMembers
         ["RehearsalOverrides"] = "permission:s available:[] policy:s",
         ["Role"] = "name:s description:s? carries:s[] operatorOnly:b",
         ["Group"] = "name:s description:s?",
+        ["Identity"] = "description:s details:[]",
+        ["IdentityDetail"] = "name:s type:1 source:1",
+        ["IdentitySource"] = "kind:s claim:s query:s by:1 requirementId:s",
         ["PerformedQuery"] = "id:s name:s readModel:s cardinality:s delivery:s arguments:[] authorization:1",
         ["PerformedQueryArgument"] = "name:s kind:s type:1 optional:b",
         ["Availability"] = "name:s requirements:[]",

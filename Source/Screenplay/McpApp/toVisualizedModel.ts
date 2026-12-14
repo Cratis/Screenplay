@@ -3,11 +3,14 @@
 
 import type { VisualizedModel } from './VisualizedModel';
 
-// The tool result as the board needs it. A result that is an error, or that does not carry documents, is
-// reported in the words the server used rather than drawn as an empty board.
-export function toVisualizedModel(result: { isError?: boolean; structuredContent?: unknown; content?: unknown }): VisualizedModel | Error {
-    const structured = result.structuredContent as Partial<VisualizedModel> | undefined;
-    if (result.isError || structured === undefined || !Array.isArray(structured.documents) || typeof structured.application !== 'string') {
+// An unchanged answer has nothing to draw. Errors and other answers without documents are reported
+// in the words the server used rather than drawn as an empty board.
+export function toVisualizedModel(result: { isError?: boolean; structuredContent?: unknown; content?: unknown }): VisualizedModel | Error | undefined {
+    const structured = result.structuredContent as (Partial<VisualizedModel> & { unchanged?: boolean }) | undefined;
+    if (!result.isError && structured?.unchanged === true) {
+        return undefined;
+    }
+    if (result.isError || typeof structured?.application !== 'string' || !Array.isArray(structured.documents)) {
         return new Error(textOf(result.content) ?? 'The server sent nothing the board can draw.');
     }
     return structured as VisualizedModel;

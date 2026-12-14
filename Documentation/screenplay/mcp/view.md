@@ -62,11 +62,15 @@ right. *View* sets the detail level, whether properties are shown and whether
 connections are drawn as arrows or lines. Where the host allows it, the toolbar
 also draws the board again from disk and switches to fullscreen.
 
-When the host lets a view call the server, the board checks disk every couple of
-seconds and redraws after a file changes. This includes changes applied by the
-assistant and edits you make by hand. You can keep it fullscreen while prompting.
-A proposal stays visible until the files change; then the board shows the current
-application. The refresh button redraws at once, or reports why it cannot.
+When the host lets a view call the server, the board checks disk every two
+seconds while visible. The server uses the board's last revision to skip sending
+and compiling an unchanged model. Changes applied by the assistant and edits you
+make by hand both redraw the board. A proposal stays visible until the files
+change; then the board shows the current application.
+
+After three failed checks in a row, the board keeps the last drawing and shows a
+stale notice. The notice clears on the next successful check, even if nothing
+has changed. The refresh button redraws at once, or reports why it cannot.
 
 If the host does not allow server calls from a view, the board cannot follow files
 or offer that refresh action. Ask the assistant to show the board again to see the

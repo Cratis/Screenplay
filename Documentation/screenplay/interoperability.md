@@ -344,6 +344,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 78.0 | The roles an application declares, with what each carries ([schema](esm/esm-v78.schema.json)). | 78 | [0199](../../decisions/0199-role-declarations.md) | `full-esm-v78.json` |
 | 79.0 | Operation identities for performed queries and graph queries ([schema](esm/esm-v79.schema.json)). | 79 | [0202](../../decisions/0202-operation-identity-for-performed-and-graph-queries.md) | `full-esm-v79.json` |
 | 80.0 | Group declarations and membership policies ([schema](esm/esm-v80.schema.json)). | 80 | [0203](../../decisions/0203-group-declarations.md) | `full-esm-v80.json` |
+| 81.0 | Identity detail declarations and scalar command event mappings ([schema](esm/esm-v81.schema.json)). | 81 | [0204](../../decisions/0204-identity-block-admission.md) | `full-esm-v81.json` |
 
 Group declarations and membership policies select [ESM v80](esm/esm-v80.schema.json). `application.groups` is omitted when empty and otherwise contains `name` and optional `description`, ordered by name. A membership condition is `{"kind":"group","group":"<Name>"}`. Earlier versions do not admit either form; applications without either form keep their earlier versions and bytes.
 

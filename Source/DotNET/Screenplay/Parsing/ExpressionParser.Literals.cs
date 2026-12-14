@@ -41,6 +41,21 @@ internal static partial class ExpressionParser
         return new RawExpressionSyntax(text, location);
     }
 
+    internal static ExpressionSyntax ParseIdentityQueryKey(ParserContext context, string text, SourceLocation location)
+    {
+        text = text.Trim();
+
+        // Keep the legacy grammar, but never send an identity query key through floating point.
+        if (context.SourceOptions.NumericMode != NumericMode.Legacy || !NumberRegex().IsMatch(text))
+        {
+            return ParseMappingSource(context, text, location);
+        }
+
+        return ExactNumber.TryParse(text, out var number)
+            ? new LiteralExpressionSyntax(number, location)
+            : new RawExpressionSyntax(text, location);
+    }
+
     static bool IsQuotedLiteral(string text) => text.Length >= 2 && (text[0] is '"' or '\'') && text[^1] == text[0];
 
     [GeneratedRegex(@"^-?\d+(\.\d+)?$", RegexOptions.NonBacktracking)]

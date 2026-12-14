@@ -7,6 +7,7 @@ import type { VisualizedDocument } from './VisualizedDocument';
 // proposal or a sketch - the documents the change would replace, add or take away.
 export interface VisualizedModel {
     readonly application: string;
+    readonly revision?: string;
     readonly documents: readonly VisualizedDocument[];
     readonly changes?: readonly VisualizedDocument[] | null;
     readonly proposalId?: string | null;

@@ -501,6 +501,46 @@ The reference runner establishes `given` events, projects them, applies complete
 
 Query arguments name the `by` parameter and caller-supplied equality filters. Both `then query … arguments` and `when query` report unknown, repeated or missing required arguments with `PLAY0468`. An optional filter may be omitted and then does not narrow; supplied `null` is refused. `by` and supplied filters combine with AND. The query, key and supplied filter values identify a call, so two unkeyed calls with different values may be asserted in one specification. Filters select ESM v14; see [Executable equality filters](queries.md#executable-equality-filters).
 
+## Specifying a view built from events
+
+A `StateView` slice turns events that already happened into a read model. Its specification says which events happened and what the view shows afterwards. Write the events as `given` lines, in the order they happened, and the outcome as `then readmodel`, with no `when`:
+
+```screenplay
+specification AReturnedBookIsBackOnTheShelf
+  given BookAdded
+    for "0f8fad5b-d9cb-469f-a165-70867728950e"
+    title = "Introduction to Algorithms"
+  given BookBorrowed
+    for "0f8fad5b-d9cb-469f-a165-70867728950e"
+  given BookReturned
+    for "0f8fad5b-d9cb-469f-a165-70867728950e"
+  then readmodel CatalogEntry
+    bookId    = "0f8fad5b-d9cb-469f-a165-70867728950e"
+    title     = "Introduction to Algorithms"
+    available = true
+```
+
+This is the event modeling form of a view specification: given these events, then this state. The runner appends the `given` events in authored order, projects them, and compares the read model. Any number of events can be given; nothing runs a command.
+
+To state what someone asking the view gets back, keep the same `given` events and add `when query` with `then result` (see [Performing a query](#performing-a-query)):
+
+```screenplay
+specification AskingForAReturnedBook
+  given BookAdded
+    for "0f8fad5b-d9cb-469f-a165-70867728950e"
+    title = "Introduction to Algorithms"
+  given BookBorrowed
+    for "0f8fad5b-d9cb-469f-a165-70867728950e"
+  given BookReturned
+    for "0f8fad5b-d9cb-469f-a165-70867728950e"
+  when query BookById
+    bookId = "0f8fad5b-d9cb-469f-a165-70867728950e"
+  then result
+    available = true
+```
+
+Use `when append` only when the point of the specification is one particular event arriving on top of the history: the `given` events set the scene and the appended event is the one under test, as in the Library sample's `BorrowingTakesABookOffTheShelf`. A specification has at most one `when`, so a sequence of events always belongs in `given`.
+
 ## Performing a query
 
 A view nothing builds from events - one a query's `performer` composes from somewhere else - has no command or event to act on. `when query` makes reading the action, and `then result` the outcome:

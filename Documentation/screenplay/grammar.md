@@ -99,7 +99,8 @@ IdentityDetail = PropertyName, TypeRef,
                  | NL, INDENT, ( InlineBlock | FileDirective ), DEDENT ) ;
 (* Details are unique and cannot redeclare caller built-ins. Query sources must be
    keyed, single-result and type-compatible. Keys and authorization cannot read
-   additional identity details. Executable use of details reports PLAY0268 (#600).
+   additional identity details. ESM v81 admits scalar details in command event
+   mappings; other executable reads report PLAY0268.
    Sourced details have no body: refreshing and caching belong to the runtime. *)
 
 (* -------------------------------------------------------------- *)
@@ -186,8 +187,8 @@ AbilityAnswer  = "given", Ident, ".", Ident, ( "returns", NL, INDENT, { InputMap
    outlet per answer ("next", "failed", or a declared outcome); "compute" Ident with "returns" and a C# body;
    "approval" Ident "by" Ident "via" System.Ability "expires after" Integer Unit. State machine:
    "entering invokes" System.Ability with mapping lines, or a bare "entering" with a C# fence or a file.
-   Compute nodes, approval via, operation-phase invocations and $trigger values parse and validate but bind
-   with PLAY0268 (#1252). *)
+   Approval via, operation-phase invocations, $trigger values and decide conditions reading an ability or
+   compute node result parse and validate but binding reports PLAY0268 (#1507). *)
 
 (* -------------------------------------------------------------- *)
 (* State machines — ESM v36                                         *)

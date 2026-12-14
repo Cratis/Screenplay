@@ -10,14 +10,14 @@ Shipping/
 3. `Pickup` waits four hours, asks for the pickup again (the `RequestPickup` command) and gives the carrier an hour to book it. If the carrier still has not, the workflow escalates (`EscalatePickup`), and `TellDispatchers` posts it to chat.
 4. Once the pickup is booked the dispatchers record what happens next - collected, delivered or returned - and the parcel ends in `Delivered` or `Returned`.
 ## Where the outside systems are called
-The workflow and the state machine never call a system. They send commands, and reactions answer them:
+The state machine follows the parcel and starts the workflow. The workflow sends commands that lead to reaction calls:
 | Construct | Where | What it shows |
 | --- | --- | --- |
 | `system Carrier`, `system Chat` | top level | Typed abilities, an effect class, a returned value and a declared outcome. |
 | `invokes Carrier.BookPickup` with `on returned`, `on NoCapacity`, `on failed` | the `PickupBooking` and `RetryPickupBooking` reactions | One branch per answer, reading `$result` and `$failure`, each recording the fact that follows. |
 | `given Carrier.BookPickup returns`, `answers`, `fails` | those reactions' specifications | Scripting what the system answers, so nothing calls a real carrier. |
 | `invokes Chat.Post` | the `TellDispatchers` reaction | An ability with no answer worth branching on. |
-A workflow action or a state's `entering` that invokes an ability parses and validates but does not bind yet (#1252), so this sample keeps the call in a reaction. [Systems and abilities](../../Documentation/screenplay/systems.md) has the rules and the fixture for the other call sites.
+Workflow actions and state entries can invoke abilities directly in ESM v51. This sample keeps all its calls in reactions. [Systems and abilities](../../Documentation/screenplay/systems.md) has the rules and the fixture for the other call sites.
 ## The state machine and the workflow
 | Construct | Where | What it shows |
 | --- | --- | --- |

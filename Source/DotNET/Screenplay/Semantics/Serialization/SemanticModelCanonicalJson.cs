@@ -30,6 +30,7 @@ public static partial class SemanticModelCanonicalJson
         [SemanticExpressionKind.Resolved] = "resolved",
         [SemanticExpressionKind.EventContext] = "eventContext",
         [SemanticExpressionKind.Clock] = "clock",
+        [SemanticExpressionKind.IdentityDetail] = "identityDetail",
         [SemanticExpressionKind.Refusal] = "refusal",
         [SemanticExpressionKind.ReadPath] = "readPath",
         [SemanticExpressionKind.InvocationValue] = "invocationValue",
@@ -170,6 +171,7 @@ public static partial class SemanticModelCanonicalJson
         var queries = application.Modules.SelectMany(module => module.Features).SelectMany(QueryDeclarations).ToDictionary(query => query.Id);
         WriteArray(writer, "modules", application.Modules.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, module) => WriteModule(output, module, version, queries));
         WriteAudiencesAndAvailabilities(writer, application, version);
+        if (application.Identity is { } identity) WriteIdentity(writer, identity);
         if (!application.Policies.IsDefaultOrEmpty) WriteArray(writer, "policies", application.Policies.OrderBy(_ => _.Name, StringComparer.Ordinal), (output, policy) => WritePolicy(output, policy, version));
         if (!application.Triggers.IsDefaultOrEmpty) WriteArray(writer, "triggers", application.Triggers.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), WriteTrigger);
         WriteLifecycles(writer, application, version);
@@ -855,6 +857,11 @@ public static partial class SemanticModelCanonicalJson
                 writer.WritePropertyName("value");
                 WriteValue(writer, value.Value);
                 break;
+            case SemanticIdentityDetailExpression detail:
+                CanonicalJson.WriteString(writer, "detail", detail.Detail);
+                writer.WritePropertyName("type");
+                WriteTypeReference(writer, detail.Type);
+                break;
             case SemanticClockExpression clock:
                 WriteClockOperand(writer, clock.Operand);
                 writer.WritePropertyName("type");
@@ -1038,6 +1045,7 @@ public static partial class SemanticModelCanonicalJson
         SemanticTypeReferenceKind.Primitive => "primitive",
         SemanticTypeReferenceKind.Concept => "concept",
         SemanticTypeReferenceKind.CompositeType => "compositeType",
+        SemanticTypeReferenceKind.IdentityReadModel => "readModel",
         _ => throw Unknown(nameof(SemanticTypeReferenceKind), value)
     };
 

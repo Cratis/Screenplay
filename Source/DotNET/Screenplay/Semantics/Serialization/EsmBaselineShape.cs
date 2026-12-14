@@ -199,5 +199,8 @@ internal enum EsmBaselineShape
     Role,
     PerformedQuery,
     PerformedQueryArgument,
-    Group
+    Group,
+    Identity,
+    IdentityDetail,
+    IdentitySource
 }

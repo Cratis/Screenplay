@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay.Diagnostics;
-using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder;
 
@@ -32,10 +31,33 @@ public class when_binding_identity_metadata : given.a_semantic_binder
     }
 
     [Fact] void should_bind_metadata_without_diagnostics() => _with.Diagnostics.ShouldBeEmpty();
-    [Fact] void should_leave_the_executable_bytes_unchanged() => SemanticModelSerializer.Serialize(_with.Value!.Model).SequenceEqual(SemanticModelSerializer.Serialize(_without.Value!.Model)).ShouldBeTrue();
+    [Fact] void should_keep_the_version_of_a_model_without_identity() => _without.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V2);
 
     [Theory]
-    [InlineData("produces ProjectRegistered\n          for projectId\n          name = $identity.department")]
+    [InlineData("name String", "department String", true)]
+    [InlineData("name String", "department String optional", false)]
+    [InlineData("name Bool", "department String", false)]
+    void should_only_map_a_compatible_identity_detail(string target, string detail, bool admitted)
+    {
+        var source = "identity\n  " + detail + " from claim \"department\"\n" + Source
+            .Replace("name = \"Example\"", "name = $identity.department", StringComparison.Ordinal)
+            .Replace("name String", target, StringComparison.Ordinal);
+        var result = Bind(source);
+        result.Success.ShouldEqual(admitted);
+        if (!admitted)
+        {
+            result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.InvalidSemanticBinding);
+            return;
+        }
+
+        var model = result.Value!.Model;
+        var mapping = model.Application.Modules.Single().Features.Single().Slices.Single().Commands.Single().Produces.Single().Mappings.Single();
+        mapping.Source.ShouldBeOfExactType<SemanticIdentityDetailExpression>();
+        ((SemanticIdentityDetailExpression)mapping.Source).Detail.ShouldEqual("department");
+    }
+
+    [Theory]
+    [InlineData("produces ProjectRegistered\n          for projectId\n          name = $identity.department.name")]
     [InlineData("produces when projectId == $identity.department\n          ProjectRegistered\n            for projectId\n            name = \"Example\"")]
     [InlineData("produces ProjectRegistered\n          for projectId\n          tag $identity.department\n          name = \"Example\"")]
     void should_refuse_executable_detail_reads(string production)
@@ -45,6 +67,6 @@ public class when_binding_identity_metadata : given.a_semantic_binder
         parsed.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         var result = Bind(source);
         result.Success.ShouldBeFalse();
-        result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && diagnostic.Message.Contains("department", StringComparison.Ordinal) && diagnostic.Message.Contains("#600", StringComparison.Ordinal)).ShouldBeTrue();
+        result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.UnsupportedSemanticSyntax);
     }
 }

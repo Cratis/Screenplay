@@ -1,6 +1,6 @@
 ---
 title: Identity details
-description: Declare typed caller details in Screenplay identity blocks using claims, queries or opaque sources, and understand their authoring-only boundaries.
+description: Declare typed caller details in Screenplay identity blocks using claims, queries or opaque sources, and record scalar details in command-produced events.
 ---
 
 A caller's token may identify the person without carrying their department or organization. Use the
@@ -8,11 +8,11 @@ top-level `identity` block to describe these additional identity details, giving
 one source. [Authentication providers](authentication.md) configure how callers authenticate; this block
 describes the extra information your application associates with them.
 
-The block is authoring metadata only. Screenplay parses, validates and prints it, and preserves it when
-you edit the abstract syntax tree (AST), the structured representation of the source. It adds nothing to
-the executable semantic model (ESM). Reading a declared detail in an executable clause reports
-`PLAY0268` until [executable admission (#600)](https://github.com/Cratis/Screenplay/issues/600).
-Declaring a source does not make a runtime resolve it.
+An `identity` block selects [ESM v81](esm/esm-v81.schema.json), even when no command reads it.
+A model without the block keeps its earlier version and canonical bytes. The ESM declares the shape
+and sources; the host resolves details used by a command once per request, as the caller. A host that
+cannot do so must refuse the model rather than reuse identity details from a prior request or from
+`/.cratis/me`. See [decision 0204](../../decisions/0204-identity-block-admission.md).
 
 ## Declare the details
 
@@ -32,6 +32,7 @@ module Organizations
   feature Membership
     slice StateView Mine
       readmodel Organization
+        userId String
         name String
       query MyOrganization => Organization optional
         by userId String
@@ -44,7 +45,7 @@ collections (`[]`) and optional values (`optional`, or the accepted `?` spelling
 | Source | Form | Contract |
 | --- | --- | --- |
 | Claim | `department String from claim "department"` | The claim name is opaque. |
-| Query | `organization Organization optional from query MyOrganization by $identity.id` | The query must exist, declare a key and return one result, not a list. |
+| Query | `organization Organization optional from query MyOrganization by $identity.id` | The query must be declarative, take a key and return a row or no row. Binding refuses performer-backed queries (`PLAY0268`). |
 | Inline code | A typed detail followed by an indented tagged code fence | The source is opaque; Screenplay does not compile or execute it. The legacy language-line/fence form is accepted with its existing warning. |
 | File | A typed detail followed by an indented `file` directive | The same repository-relative [file reference](file-references.md) convention as handlers and rules. |
 
@@ -55,14 +56,40 @@ declaration, decides when to refresh or cache a value.
 ## Query resolution rules
 
 A query source requires `by <expression>` to identify the result. In the example, `MyOrganization`
-receives the caller's token identity through `$identity.id`. The key may use a literal or read token
-built-ins through `$identity` or `$context.identity`, including opaque claim names. It cannot read another
-detail, command input, a read-model path or an environment value. The query's authorization policies,
-including inherited module and feature gates, cannot depend on additional identity details either.
+receives the caller's token identity through `$identity.id`. The key can be a scalar literal or read a
+scalar token built-in through `$identity` or `$context.identity`. A named claim (whose name may contain
+dots) can supply a text-encoded `String`, `Uuid`, `Date` or `DateTime` key; the host validates the actual
+value. The key must match the query argument's scalar type. Numeric literals must be exactly
+representable as `Decimal` without rounding; an `Int` key must also be a whole number. An enum key
+must name a declared member, so an empty enum accepts no literal. Keys cannot read another detail, a
+collection such as `roles`, an arbitrary token member, command input, a read-model path or an environment value.
+The query's authorization policies, including inherited module and feature gates, cannot depend on
+additional identity details either.
 
-The query result type must match the detail's declared type. An optional result needs an optional detail;
-a required result may populate an optional detail. Unknown detail types report the ordinary unknown-type
-warning. Unknown or ambiguous queries, unkeyed/list queries and incompatible types are errors.
+The detail declares the query's read-model type and is optional. The host runs the query under its own
+authorization against pre-command state. Denial or no row leaves the detail absent. In v81, a query
+detail's row and its member paths are not admitted in an event mapping (`PLAY0268`).
+
+## Record a scalar detail
+
+A command can record a declared scalar detail in an event mapping:
+
+```screenplay
+produces ProjectRegistered
+  for projectId
+  department = $identity.department
+```
+
+The detail type must be compatible with the event property. An optional detail needs an optional
+property. An anonymous caller or a missing claim has no value: the property stays absent if optional,
+or the command is rejected if required. The reference evaluator reads a claim from the caller, and
+reports unsupported only when a mapping reads a code or file detail it cannot execute.
+
+Authorization still uses token values. `PLAY1237` rejects a declared detail in a policy condition,
+a fixed row filter, an availability gate or a provide source, whether the path starts with `$identity`
+or `$context.identity`. Named policies and inherited gates follow the same rule. The `authorize` grammar
+only takes policy names and logical combinations; its input mappings take property names, not expressions. Reads in other executable positions, such
+as conditions, tags, query parameters or reactions, report `PLAY0268`.
 
 ## Caller paths and names
 
@@ -82,6 +109,6 @@ references participate in reference navigation. Detail renames have no dedicated
 use a reviewed AST edit and update the caller paths explicitly. There are no automatic repairs for these
 identity diagnostics.
 
-The ESM, the reference evaluator and the `Contexts.Identity` runtime contract are unchanged. See
-[contexts](context.md) for the caller built-ins that are already available to code and declarative mappings,
-and [diagnostics](diagnostics.md) for identity source errors.
+See [contexts](context.md) for existing caller built-ins and [diagnostics](diagnostics.md)
+for identity errors. ESM consumers, including Stage, StudioIssues and Screenplay.CritterStack,
+must either admit v81 or explicitly refuse it.

@@ -78,6 +78,7 @@ public static partial class AttachmentFiles
             PolicySyntax value => value.File,
             FileValidateSyntax value => value.File,
             FileProvideSourceSyntax value => value.File,
+            FileIdentitySourceSyntax value => value.File,
             _ => null
         };
     }
