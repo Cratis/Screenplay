@@ -107,7 +107,7 @@ internal static partial class SemanticModelRead
                 case "kind": kind = String(ref reader, property); break;
                 case "claim": claim = String(ref reader, property); break;
                 case "query": query = SemanticId.Parse(String(ref reader, property)); break;
-                case "by": by = Nested(ref reader, ContextOperand, property); break;
+                case "by": by = Nested(ref reader, IdentityQueryKey, property); break;
                 case "requirementId": requirement = String(ref reader, property); break;
                 default: throw Unknown(property, "identity source");
             }

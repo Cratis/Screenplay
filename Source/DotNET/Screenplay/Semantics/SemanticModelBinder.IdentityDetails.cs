@@ -58,9 +58,15 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
+            if (SemanticIdentityQueryKey.FromSyntax(source.By) is not { } by || !SemanticIdentityQueryKey.IsScalar(by) ||
+                (resolved.Node.By is { } argument && !IdentityValidator.FitsKey(syntax, by, argument.Type)))
+            {
+                Error(DiagnosticCodes.InvalidIdentityQueryKey, $"Identity detail '{detail.Name}' query key must be a scalar token value or lossless literal compatible with the query argument type", source.By.Location);
+                return null;
+            }
+
             if (!_readModels.TryGetValue(ShortName(detail.Type.Name), out var model) || model.Model.Id != query.ReadModel ||
-                detail.Type.IsCollection || !detail.Type.IsOptional ||
-                SemanticIdentityQueryKey.FromSyntax(source.By) is not { } by || !SemanticIdentityQueryKey.IsScalar(by))
+                detail.Type.IsCollection || !detail.Type.IsOptional)
             {
                 Error(DiagnosticCodes.InvalidSemanticBinding, $"Identity detail '{detail.Name}' must match query '{source.Query}' and use a claim, built-in identity value or literal as its key (decision 0204).", source.Location);
                 return null;

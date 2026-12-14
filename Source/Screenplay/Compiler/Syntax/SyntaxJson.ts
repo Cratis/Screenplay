@@ -321,22 +321,22 @@ function writeRecord(record: Record<string, unknown>, owningMode: string, comple
     return copy;
 }
 
-function validateNumbers(value: unknown, owningMode: string, depth: number): void {
+function validateNumbers(value: unknown, owningMode: string, depth: number, isIdentityKey = false): void {
     assertSupportedDepth(owningMode, depth);
     if (Array.isArray(value)) {
         for (let index = 0; index < value.length; index++) validateNumbers(value[index], owningMode, depth + 1);
         return;
     }
     if (!isObject(value)) return;
-    validateNodeNumbers(value as Record<string, unknown>, owningMode, depth);
+    validateNodeNumbers(value as Record<string, unknown>, owningMode, depth, isIdentityKey);
 }
 
-function validateNodeNumbers(node: Record<string, unknown>, owningMode: string, depth: number): void {
+function validateNodeNumbers(node: Record<string, unknown>, owningMode: string, depth: number, isIdentityKey: boolean): void {
     owningMode = resolveNumericMode(node, owningMode, depth);
     assertCompleteSourceRoot(node, owningMode, depth);
     if (owningMode === 'exact' && isNode(node)) validateSyntaxMembers(node);
     validateRawNumericText(node, owningMode);
-    if (node.kind === 'LiteralExpressionSyntax' && Object.hasOwn(node, 'value')) validateLiteralValue(node.value, owningMode);
+    if (node.kind === 'LiteralExpressionSyntax' && Object.hasOwn(node, 'value')) validateLiteralValue(node.value, owningMode, isIdentityKey);
     validateNumberMembers(node, owningMode, depth);
 }
 
@@ -369,14 +369,14 @@ function isUnsupportedExactPrimitive(value: unknown): boolean {
     return typeof value === 'number' || (value !== null && !['string', 'boolean', 'object'].includes(typeof value));
 }
 
-function validateLiteralValue(value: unknown, owningMode: string): void {
+function validateLiteralValue(value: unknown, owningMode: string, isIdentityKey: boolean): void {
     if (owningMode === 'exact' && isUnsupportedExactPrimitive(value)) throw new InvalidSyntaxJson('Exact source requires supported primitive values or an explicit ExactNumber literal.');
     if (!isObject(value)) return;
-    validateObjectLiteral(value as { literalType?: unknown; value?: unknown }, owningMode);
+    validateObjectLiteral(value as { literalType?: unknown; value?: unknown }, owningMode, isIdentityKey);
 }
 
-function validateObjectLiteral(literal: { literalType?: unknown; value?: unknown }, owningMode: string): void {
-    if (literal.literalType === 'ExactNumber') validateExactNumberLiteral(literal, owningMode);
+function validateObjectLiteral(literal: { literalType?: unknown; value?: unknown }, owningMode: string, isIdentityKey: boolean): void {
+    if (literal.literalType === 'ExactNumber') validateExactNumberLiteral(literal, isIdentityKey ? 'exact' : owningMode);
     else if (owningMode === 'exact') throw new InvalidSyntaxJson('Exact source refuses old or plain object literal insertion.');
 }
 
@@ -390,7 +390,9 @@ function validateExactNumberLiteral(literal: { value?: unknown }, owningMode: st
 
 function validateNumberMembers(node: Record<string, unknown>, owningMode: string, depth: number): void {
     const known = owningMode === 'exact' && isNode(node) ? syntaxMemberNames(node.kind) : undefined;
-    for (const [name, member] of Object.entries(node)) if (isTraversedMember(known, name, member)) validateNumbers(member, owningMode, depth + 1);
+    for (const [name, member] of Object.entries(node)) {
+        if (isTraversedMember(known, name, member)) validateNumbers(member, owningMode, depth + 1, node.kind === 'QueryIdentitySourceSyntax' && name === 'by');
+    }
 }
 
 function isTraversedMember(known: ReadonlySet<string> | undefined, name: string, member: unknown): boolean {

@@ -59,8 +59,10 @@ A query source requires `by <expression>` to identify the result. In the example
 receives the caller's token identity through `$identity.id`. The key can be a scalar literal or read a
 scalar token built-in through `$identity` or `$context.identity`. A named claim (whose name may contain
 dots) can supply a text-encoded `String`, `Uuid`, `Date` or `DateTime` key; the host validates the actual
-value. The key must match the query argument's scalar type. It cannot read another detail, a collection
-such as `roles`, an arbitrary token member, command input, a read-model path or an environment value.
+value. The key must match the query argument's scalar type. Numeric literals must be exactly
+representable as `Decimal` without rounding; an `Int` key must also be a whole number. An enum key
+must name a declared member, so an empty enum accepts no literal. Keys cannot read another detail, a
+collection such as `roles`, an arbitrary token member, command input, a read-model path or an environment value.
 The query's authorization policies, including inherited module and feature gates, cannot depend on
 additional identity details either.
 

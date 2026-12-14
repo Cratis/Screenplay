@@ -32,4 +32,6 @@ Decision [0052](0052-identity-details-as-authoring-metadata.md) reserved executa
 
 ## Consequences
 
+The strict reader admits what a String key admits because v81 cannot distinguish an empty enum from String; both compilers refuse literal keys for empty enums.
+
 The ESM declares the detail shape and sources. A host resolves details a command reads once per request, as the caller, before evaluating its mappings. Stage#284 can use the identity provider or a per-request Arc API to satisfy this contract. A host that cannot resolve details per request must refuse v81 models that read them; presentation data from `/.cratis/me` is not a substitute. Consumers that do not support v81 must explicitly refuse it. The Invoicing model retains its separate performer query example and uses claims for its executable identity mappings.

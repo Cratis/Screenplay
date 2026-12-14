@@ -80,7 +80,7 @@ internal static partial class SemanticModelValidator
     {
         var concept = type.Kind == SemanticTypeReferenceKind.Concept ? application.Concepts.FirstOrDefault(concept => concept.Id == type.Target) : null;
         var primitive = type.Kind == SemanticTypeReferenceKind.Primitive ? type.Primitive : concept?.Primitive ?? SemanticPrimitiveType.Unknown;
-        return !type.IsCollection && SemanticIdentityQueryKey.Fits(key, primitive, concept?.Values ?? []);
+        return !type.IsCollection && SemanticIdentityQueryKey.Fits(key, primitive, concept is { Values.IsEmpty: false } ? concept.Values : null);
     }
 
     static string IdentityRequirementId(SemanticApplication application, SemanticIdentityDetail detail) =>

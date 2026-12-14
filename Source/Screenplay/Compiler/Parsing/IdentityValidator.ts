@@ -77,9 +77,7 @@ function tokenType(expression: ExpressionSyntax): 'String' | 'Bool' | 'Claim' | 
 
 function isTokenKey(expression: ExpressionSyntax): boolean {
     if (expression.kind !== 'LiteralExpressionSyntax') return tokenType(expression) !== undefined;
-    const value = expression.value;
-    if (typeof value === 'number') return Math.abs(value) < 7.922816251426434e28;
-    return value !== null;
+    return expression.value !== null && typeof expression.value !== 'number';
 }
 
 function fitsKey(expression: ExpressionSyntax, type: TypeRefSyntax, application: ApplicationSyntax): boolean {
@@ -100,8 +98,7 @@ function fitsTokenKey(token: ReturnType<typeof tokenType>, primitive: string): b
 function fitsLiteralKey(value: LiteralExpressionSyntax['value'], primitive: string, values: readonly string[]): boolean {
     if (typeof value === 'boolean') return primitive === 'Bool';
     if (typeof value === 'string') return fitsTextKey(value, primitive, values);
-    if (primitive === 'Decimal') return true;
-    return primitive === 'Int' && (typeof value === 'number' ? Number.isInteger(value) : value !== null && !value.value.includes('.'));
+    return typeof value === 'object' && value !== null && (primitive === 'Decimal' || primitive === 'Int' && !value.value.includes('.'));
 }
 
 function fitsTextKey(value: string, primitive: string, values: readonly string[]): boolean {

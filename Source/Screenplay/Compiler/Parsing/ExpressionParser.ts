@@ -18,9 +18,16 @@ export const contextRoots = ['command', 'arguments', 'tenant', 'causedBy', 'caus
 const causedByProperties = ['subject', 'name', 'userName'];
 export const identityProperties = ['id', 'name', 'userName', 'isAuthenticated', 'roles', 'claims'];
 
-// Reads the right-hand side of a mapping or a rule operand - the port of the C# ExpressionParser's
-// ParseMappingSource. With a context it also reports what the C# compiler reports while reading one: an
-// unknown $context path, and an inline structured value that is not valid JSON.
+// Keep the legacy grammar, but never send an identity query key through floating point.
+export function parseIdentityQueryKey(text: string, location: SourceLocation, context: ParserContext): ExpressionSyntax {
+    text = text.trim();
+    if (context.sourceOptions.numericMode === 'exact' || !numberPattern.test(text)) return parseMappingSource(text, location, context);
+    const number = parseExactNumber(text);
+    return number === undefined
+        ? { kind: 'RawExpressionSyntax', text, location }
+        : { kind: 'LiteralExpressionSyntax', value: number, location };
+}
+
 export const inlineJsonMessage = "Screenplay has no JSON values - write the object or list as an indented block: one 'member = value' line per member, one 'item' line per list element, and '<name> none' for an empty list";
 
 // Parses '$result.<field>', '$outcome', '$failure.<member>' and '$trigger.<value>'.
@@ -38,6 +45,9 @@ export function parseModeledMappingSource(text: string, location: SourceLocation
     return parseMappingSource(text, location, context, true);
 }
 
+// Reads the right-hand side of a mapping or a rule operand - the port of the C# ExpressionParser's
+// ParseMappingSource. With a context it also reports what the C# compiler reports while reading one: an
+// unknown $context path, and an inline structured value that is not valid JSON.
 export function parseMappingSource(text: string, location: SourceLocation, context?: ParserContext, nativeIdentifiers = false): ExpressionSyntax {
     text = text.trim();
     if (text === '$refusal' || text.startsWith('$refusal.')) {

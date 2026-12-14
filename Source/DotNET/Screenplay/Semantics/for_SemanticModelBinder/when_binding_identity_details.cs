@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -74,6 +75,60 @@ public class when_binding_identity_details : given.a_semantic_binder
         Refuse(document);
     }
 
+    [Theory]
+    [InlineData("Int", "9007199254740993")]
+    [InlineData("Decimal", "0.0000000000000000000000000001")]
+    [InlineData("Decimal", "79228162514264337593543950335")]
+    void should_roundtrip_numeric_keys_without_changing_their_value(string type, string literal)
+    {
+        var result = BindQueryKey(type, literal);
+        result.Success.ShouldBeTrue();
+        var bytes = SemanticModelSerializer.Serialize(result.Value!.Model);
+        var model = SemanticModelSerializer.Deserialize(bytes);
+        var source = (SemanticQueryIdentitySource)model.Application.Identity!.Details[0].Source;
+        var number = (SemanticNumberValue)source.By.Value!;
+
+        number.Value.ShouldEqual(decimal.Parse(literal, CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData("Int", "0.000000000000000000000000000001")]
+    [InlineData("Decimal", "79228162514264337593543950336")]
+    [InlineData("Choice", "\"x\"", "concept Choice : Enum\n")]
+    void should_refuse_a_key_that_cannot_match_the_argument_type(string type, string literal, string concepts = "")
+    {
+        var result = BindQueryKey(type, literal, concepts);
+
+        result.Success.ShouldBeFalse();
+        result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.InvalidIdentityQueryKey);
+    }
+
+    [Theory]
+    [InlineData("0", "0.000000000000000000000000000001")]
+    [InlineData("1", "1.00000000000000000000000000001")]
+    void should_refuse_an_unrepresentable_numeric_key_in_the_strict_reader(string rounded, string literal)
+    {
+        // Keep the rounded key's revision: reading the rounded value would otherwise match that revision.
+        var document = SemanticModel(BindQueryKey("Int", rounded));
+        document["application"]!["identity"]!["details"]![0]!["source"]!["by"]!["value"]!["value"] = JsonNode.Parse(literal);
+
+        Catch.Exception(() => SemanticModelSerializer.Deserialize(Encoding.UTF8.GetBytes(document.ToJsonString())))
+            .ShouldBeOfExactType<InvalidSemanticContract>();
+    }
+
+    [Fact]
+    void should_roundtrip_a_text_key_for_a_string_concept_without_values()
+    {
+        var result = BindQueryKey("Choice", "\"x\"", "concept Choice : String\n");
+        result.Success.ShouldBeTrue();
+        var bytes = SemanticModelSerializer.Serialize(result.Value!.Model);
+        var model = SemanticModelSerializer.Deserialize(bytes);
+        var source = (SemanticQueryIdentitySource)model.Application.Identity!.Details[0].Source;
+        var text = (SemanticTextValue)source.By.Value!;
+
+        text.Value.ShouldEqual("x");
+    }
+
     [Fact]
     void should_refuse_a_requirement_id_that_belongs_to_another_detail_in_the_strict_reader()
     {
@@ -121,6 +176,9 @@ public class when_binding_identity_details : given.a_semantic_binder
 
         Refuse(document);
     }
+
+    CompilationResult<SemanticCompilation> BindQueryKey(string type, string literal, string concepts = "") =>
+        Bind($"{concepts}identity\n  office Office optional from query MyOffice by {literal}\n" + Queries.Replace("person String", $"person {type}", StringComparison.Ordinal));
 
     static JsonObject SemanticModel(CompilationResult<SemanticCompilation> result)
     {

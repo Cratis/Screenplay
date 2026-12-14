@@ -12,6 +12,13 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 internal static class IdentityValidator
 {
+    internal static bool FitsKey(ApplicationSyntax application, SemanticContextOperand key, TypeRefSyntax type)
+    {
+        var name = type.Name[(type.Name.LastIndexOf('.') + 1)..];
+        var concept = application.Concepts.FirstOrDefault(concept => concept.Name == name);
+        return !type.IsCollection && SemanticIdentityQueryKey.Fits(key, SemanticIdentityQueryKey.Primitive(concept?.Type ?? name), concept?.Type == "Enum" ? concept.Values : null);
+    }
+
     internal static void Validate(ApplicationSyntax application, HashSet<string> knownTypes, ParserContext context)
     {
         var details = (application.Identity?.Details ?? []).ToArray();
@@ -81,13 +88,6 @@ internal static class IdentityValidator
                 context.Error(DiagnosticCodes.IdentityQueryAuthorizationDependency, $"Identity query '{source.Query}' authorization depends on identity detail '{dependencies.Found[0]}' - caller details cannot authorize their own resolution", source.Location);
             }
         }
-    }
-
-    static bool FitsKey(ApplicationSyntax application, SemanticContextOperand key, TypeRefSyntax type)
-    {
-        var name = type.Name[(type.Name.LastIndexOf('.') + 1)..];
-        var concept = application.Concepts.FirstOrDefault(concept => concept.Name == name);
-        return !type.IsCollection && SemanticIdentityQueryKey.Fits(key, SemanticIdentityQueryKey.Primitive(concept?.Type ?? name), concept?.Values ?? []);
     }
 
     static IEnumerable<AuthorizeSyntax> Authorizations(ApplicationSyntax application, DeclarationScope scope, QuerySyntax query)

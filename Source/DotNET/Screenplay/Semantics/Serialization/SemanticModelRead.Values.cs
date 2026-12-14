@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Text;
 using System.Text.Json;
 
 namespace Cratis.Screenplay.Semantics.Serialization;
@@ -18,12 +19,7 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
-    internal static SemanticValue Value(ref Utf8JsonReader reader)
-    {
-        var state = new ValueState();
-        ValueState.Fields.Read(ref reader, state);
-        return state.Build();
-    }
+    internal static SemanticValue Value(ref Utf8JsonReader reader) => ReadValue(ref reader, false);
 
     internal static SemanticValue ValueElement(ref Utf8JsonReader reader)
     {
@@ -41,6 +37,27 @@ internal static partial class SemanticModelRead
     {
         var dot = member.IndexOf('.', StringComparison.Ordinal);
         return dot < 0 ? new(member, string.Empty, type) : new(member[..dot], member[(dot + 1)..], type);
+    }
+
+    static SemanticValue LosslessScalarValue(ref Utf8JsonReader reader) => ReadValue(ref reader, true);
+
+    static SemanticValue ReadValue(ref Utf8JsonReader reader, bool losslessNumber)
+    {
+        var state = new ValueState(losslessNumber);
+        ValueState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    static decimal LosslessNumber(ref Utf8JsonReader reader, string property)
+    {
+        RequiredRead(ref reader, property);
+        if (reader.TokenType != JsonTokenType.Number ||
+            !Syntax.ExactNumber.TryParse(Encoding.UTF8.GetString(reader.ValueSpan), out var number))
+        {
+            throw Malformed(property, "a losslessly representable decimal number");
+        }
+
+        return number.Value;
     }
 
     sealed class ExpressionState(uint schemaVersion, bool possibleEventDestination) : ReadState(schemaVersion)
@@ -159,7 +176,7 @@ internal static partial class SemanticModelRead
         };
     }
 
-    sealed class ValueState() : ReadState(0)
+    sealed class ValueState(bool losslessNumber) : ReadState(0)
     {
         public static readonly FieldTable<ValueState> Fields = new FieldTable<ValueState>("value")
             .Add("kind", (ref Utf8JsonReader reader, ValueState state, string property) => state.Kind = ParseValueKind(String(ref reader, property)))
@@ -195,7 +212,7 @@ internal static partial class SemanticModelRead
             Scalar = Kind switch
             {
                 SemanticValueKind.Text => new SemanticTextValue(String(ref reader, property)),
-                SemanticValueKind.Number => new SemanticNumberValue(Decimal(ref reader, property)),
+                SemanticValueKind.Number => new SemanticNumberValue(losslessNumber ? LosslessNumber(ref reader, property) : Decimal(ref reader, property)),
                 SemanticValueKind.Boolean => new SemanticBooleanValue(Boolean(ref reader, property)),
                 _ => throw Malformed("value", "a kind discriminator before its typed value")
             };
