@@ -76,7 +76,7 @@ internal static partial class IdentityParser
                 return null;
             }
 
-            return new QueryIdentitySourceSyntax(query.Groups[1].Value, ExpressionParser.ParseMappingSource(context, query.Groups[2].Value, line.Location), line.Location);
+            return new QueryIdentitySourceSyntax(query.Groups[1].Value, ExpressionParser.ParseIdentityQueryKey(context, query.Groups[2].Value, line.Location), line.Location);
         }
 
         var kind = LineText.FirstWord(text);

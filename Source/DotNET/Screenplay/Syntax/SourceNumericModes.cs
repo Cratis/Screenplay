@@ -72,7 +72,7 @@ internal static class SourceNumericModes
         return Children(node).Any(HasDeclaration);
     }
 
-    static void Visit(SyntaxNode node, NumericMode? mode, int depth, List<Diagnostic> errors)
+    static void Visit(SyntaxNode node, NumericMode? mode, int depth, List<Diagnostic> errors, bool isIdentityKey = false)
     {
         if (depth > 96 && mode == NumericMode.Exact)
         {
@@ -98,12 +98,13 @@ internal static class SourceNumericModes
         }
 
         if (node is LiteralExpressionSyntax literal &&
-            ((mode == NumericMode.Legacy && literal.Value is ExactNumber) ||
+            ((mode == NumericMode.Legacy && literal.Value is ExactNumber && !isIdentityKey) ||
              (mode == NumericMode.Exact && literal.Value is not (null or string or bool or ExactNumber))))
         {
             errors.Add(Diagnostic.Error(DiagnosticCodes.IncompatibleNumericSource, "Numeric literal provenance disagrees with its source mode; construct an explicit ExactNumber for exact authoring.", literal.RawLocation ?? literal.Location));
         }
 
-        foreach (var child in Children(node)) Visit(child, mode, depth + 1, errors);
+        // Only this operand uses lossless numbers regardless of the document's numeric grammar.
+        foreach (var child in Children(node)) Visit(child, mode, depth + 1, errors, node is QueryIdentitySourceSyntax query && ReferenceEquals(child, query.By));
     }
 }

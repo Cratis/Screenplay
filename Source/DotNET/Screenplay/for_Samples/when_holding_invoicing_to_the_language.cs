@@ -31,6 +31,7 @@ public class when_holding_invoicing_to_the_language : Specification
 
     static readonly (Type Node, string Path, string Reason)[] CoveredElsewhere =
     [
+        (typeof(QueryIdentitySourceSyntax), "Source/Screenplay/Compiler/Conformance/identity.play", "The conformance identity document shows query-sourced details; when_binding_identity_details verifies portable keyed query binding. Invoicing records a claim-sourced detail instead."),
         (typeof(QueryProvideSourceSyntax), "Documentation/screenplay/fixtures/provide.play", "Provided values (ESM v53, decision 0161) are shown by the bound provide fixture, so the TypeScript-conformed Samples/Invoicing keeps its shape."),
         (typeof(HostProvideSourceSyntax), "Documentation/screenplay/fixtures/provide.play", "Provided values (ESM v53, decision 0161) are shown by the bound provide fixture, so the TypeScript-conformed Samples/Invoicing keeps its shape."),
         (typeof(TimeZoneSyntax), "Documentation/screenplay/fixtures/clock-preview.play", "Clock admission (ESM v37, decisions 0106, 0107 and 0132) is shown by the bound clock fixture, so the TypeScript-conformed Samples/Invoicing keeps its shape."),

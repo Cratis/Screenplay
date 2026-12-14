@@ -96,7 +96,19 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
-    internal static SemanticContextOperand ContextOperand(ref Utf8JsonReader reader)
+    internal static SemanticContextOperand ContextOperand(ref Utf8JsonReader reader) => ReadContextOperand(ref reader, Value);
+
+    internal static SemanticContextOperand IdentityQueryKey(ref Utf8JsonReader reader) => ReadContextOperand(ref reader, LosslessScalarValue);
+
+    internal static SemanticProvidedValue ProvidedValue(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "provided value");
+        var state = new ProvidedValueState();
+        ProvidedValueState.Fields.Read(ref reader, state);
+        return state.Build();
+    }
+
+    static SemanticContextOperand ReadContextOperand(ref Utf8JsonReader reader, ValueReader<SemanticValue> readValue)
     {
         Object(ref reader, "context operand");
         var seen = NewSeen();
@@ -107,21 +119,13 @@ internal static partial class SemanticModelRead
             switch (property)
             {
                 case "path": path = String(ref reader, property); break;
-                case "value": RequiredToken(ref reader, JsonTokenType.StartObject, property); value = Value(ref reader); break;
+                case "value": value = Nested(ref reader, readValue, property); break;
                 default: throw Unknown(property, "context operand");
             }
         }
 
         Required((path is not null) != (value is not null), "context operand");
         return new(path, value);
-    }
-
-    internal static SemanticProvidedValue ProvidedValue(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "provided value");
-        var state = new ProvidedValueState();
-        ProvidedValueState.Fields.Read(ref reader, state);
-        return state.Build();
     }
 
     static SemanticProvideSource ProvideSource(ref Utf8JsonReader reader)

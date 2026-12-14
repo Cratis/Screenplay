@@ -702,24 +702,6 @@
       },
       {
         "kind": "IdentityDetailSyntax",
-        "name": "creditStatus",
-        "source": {
-          "kind": "QueryIdentitySourceSyntax",
-          "by": {
-            "kind": "IdentityExpressionSyntax",
-            "path": "claims.customerId"
-          },
-          "query": "GetMyCreditStatus"
-        },
-        "type": {
-          "kind": "TypeRefSyntax",
-          "isCollection": false,
-          "isOptional": true,
-          "name": "CustomerCreditReadModel"
-        }
-      },
-      {
-        "kind": "IdentityDetailSyntax",
         "name": "isPartner",
         "source": {
           "kind": "CodeIdentitySourceSyntax",
@@ -749,7 +731,7 @@
         "type": {
           "kind": "TypeRefSyntax",
           "isCollection": false,
-          "isOptional": false,
+          "isOptional": true,
           "name": "EmailAddress"
         }
       }
@@ -1273,6 +1255,14 @@
                                 "kind": "ContextExpressionSyntax",
                                 "path": "occurred"
                               }
+                            },
+                            {
+                              "kind": "PropertyMappingSyntax",
+                              "property": "appliedByDepartment",
+                              "source": {
+                                "kind": "IdentityExpressionSyntax",
+                                "path": "department"
+                              }
                             }
                           ],
                           "tags": []
@@ -1430,6 +1420,18 @@
                             "isCollection": false,
                             "isOptional": false,
                             "name": "DateTime"
+                          }
+                        },
+                        {
+                          "kind": "PropertySyntax",
+                          "isGenerated": false,
+                          "isIdentifier": false,
+                          "name": "appliedByDepartment",
+                          "type": {
+                            "kind": "TypeRefSyntax",
+                            "isCollection": false,
+                            "isOptional": true,
+                            "name": "String"
                           }
                         }
                       ],
@@ -1660,6 +1662,14 @@
                               "source": {
                                 "kind": "LiteralExpressionSyntax",
                                 "value": 60
+                              }
+                            },
+                            {
+                              "kind": "PropertyMappingSyntax",
+                              "property": "appliedByDepartment",
+                              "source": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": "Finance"
                               }
                             }
                           ]

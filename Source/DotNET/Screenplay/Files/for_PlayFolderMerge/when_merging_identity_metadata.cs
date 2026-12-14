@@ -22,7 +22,7 @@ public class when_merging_identity_metadata : Specification
         _files = [.. new PlayFileWriter().Expand(_result.Value!)];
     }
 
-    [Fact] void should_resolve_details_after_assembly() => _result.Diagnostics.ShouldBeEmpty();
+    [Fact] void should_refuse_a_policy_read_of_a_detail_declared_in_another_file() => _result.Diagnostics.Single().Code.ShouldEqual(DiagnosticCodes.IdentityDetailInAuthorization);
     [Fact] void should_keep_the_detail() => _result.Value!.Identity!.Details.Single().Name.ShouldEqual("department");
     [Fact] void should_reject_a_second_folder_block() => _duplicate.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.RepeatedSingularDeclarationAcrossFiles);
     [Fact] void should_expand_metadata_into_the_application_file() => _files.Single(file => file.RelativePath == "application.play").Content.ShouldContain("department String from claim");

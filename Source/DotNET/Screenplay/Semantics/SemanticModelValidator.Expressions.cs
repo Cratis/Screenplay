@@ -15,7 +15,8 @@ internal static partial class SemanticModelValidator
             SemanticExpressionRootKind root,
             Dictionary<SemanticId, SemanticProperty> sources,
             HashSet<SemanticId>? routedInputs = null,
-            bool allowClock = false)
+            bool allowClock = false,
+            bool allowIdentityDetail = false)
         {
             RequireObjects(mappings, nameof(mappings), "property mapping");
             var mapped = new HashSet<SemanticId>();
@@ -31,7 +32,7 @@ internal static partial class SemanticModelValidator
                     throw new InvalidSemanticContract($"Mapping target property '{mapping.TargetProperty}' is unresolved.");
                 }
 
-                ValidateMappingSource(mapping, target, root, sources, routedInputs?.Contains(target.Id) == true, allowClock);
+                ValidateMappingSource(mapping, target, root, sources, routedInputs?.Contains(target.Id) == true, allowClock, allowIdentityDetail);
             }
         }
 
@@ -41,8 +42,15 @@ internal static partial class SemanticModelValidator
             SemanticExpressionRootKind root,
             Dictionary<SemanticId, SemanticProperty> sources,
             bool routeInput,
-            bool allowClock)
+            bool allowClock,
+            bool allowIdentityDetail)
         {
+            if (allowIdentityDetail && mapping.Source is SemanticIdentityDetailExpression { Kind: SemanticExpressionKind.IdentityDetail } identity)
+            {
+                ValidateIdentityMapping(identity, target.Type);
+                return;
+            }
+
             if (allowClock && mapping.Source is SemanticClockExpression { Kind: SemanticExpressionKind.Clock } clock)
             {
                 ValidateClockMapping(clock, target.Type);
@@ -61,6 +69,18 @@ internal static partial class SemanticModelValidator
                 return;
             }
             RequireCompatible(sourceType, target.Type, "property mapping");
+        }
+
+        void ValidateIdentityMapping(SemanticIdentityDetailExpression expression, SemanticTypeReference target)
+        {
+            var detail = _eventRoutesApplication.Identity?.Details.FirstOrDefault(detail => detail.Name == expression.Detail);
+            if (!_semanticVersion.IsAtLeast(SemanticVersion.V81) || detail is null || detail.Type != expression.Type ||
+                detail.Type.IsCollection || detail.Type.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept))
+            {
+                throw new InvalidSemanticContract("An identity mapping requires a declared scalar identity detail and ESM v81.");
+            }
+
+            RequireCompatible(detail.Type, target, "identity detail mapping");
         }
 
         void ValidateClockMapping(SemanticClockExpression clock, SemanticTypeReference target)

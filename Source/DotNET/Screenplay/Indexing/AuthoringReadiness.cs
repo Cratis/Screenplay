@@ -18,6 +18,9 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
     readonly Dictionary<SyntaxNode, SliceSyntax> _owners = Owners(application);
     readonly Dictionary<SyntaxNode, bool> _operations = new(ReferenceEqualityComparer.Instance);
     readonly HashSet<string> _identityDetails = (application.Identity?.Details ?? []).Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
+    readonly HashSet<string> _scalarIdentityDetails = (application.Identity?.Details ?? [])
+        .Where(detail => !detail.Type.IsCollection && detail.Source is not QueryIdentitySourceSyntax && application.Types?.Any(type => type.Name == detail.Type.Name) != true)
+        .Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
     readonly Dictionary<SyntaxNode, bool> _identityReads = new(ReferenceEqualityComparer.Instance);
     readonly ImmutableArray<Diagnostic> _complianceRefusals = SemanticModelBinder.ComplianceAdmissionDiagnostics(application);
     readonly Dictionary<SyntaxNode, bool> _complianceReadiness = new(ReferenceEqualityComparer.Instance);
@@ -143,7 +146,7 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
 
         return [.. LocalFeatures().Concat(Feature(ClockRefused(node), "clock operands outside command rules (decisions 0106 and 0107)"))
             .Concat(Feature(ComplianceRefused(node), "concept compliance on enum/identity concepts or explicit subject lineage (ESM v13)"))
-            .Concat(Feature(IdentityDetailsRead(node), "declared identity detail reads (#600)"))
+            .Concat(Feature(IdentityDetailsRead(node), "identity detail reads outside scalar command event mappings (decision 0204)"))
             .Concat(Feature(Operations(node), "operations and systems (#301)"))
             .Concat(Feature(application.SourceOptions.NumericMode == NumericMode.Exact, "exact numbers (#285)"))
             .Distinct(StringComparer.Ordinal)
@@ -227,7 +230,7 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
     {
         if (_identityDetails.Count == 0) return false;
         if (_identityReads.TryGetValue(node, out var cached)) return cached;
-        var walker = new IdentityReadinessWalker(_identityDetails);
+        var walker = new IdentityReadinessWalker(_identityDetails, _scalarIdentityDetails);
         switch (node)
         {
             case ApplicationSyntax value: walker.VisitApplication(value); break;
@@ -322,18 +325,37 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
         }
     }
 
-    sealed class IdentityReadinessWalker(IReadOnlySet<string> details) : ScreenplaySyntaxWalker
+    sealed class IdentityReadinessWalker(IReadOnlySet<string> details, IReadOnlySet<string> scalars) : ScreenplaySyntaxWalker
     {
+        readonly HashSet<ExpressionSyntax> _recordedScalars = new(ReferenceEqualityComparer.Instance);
+
         internal bool Unadmitted { get; private set; }
 
         public override void VisitIdentity(IdentitySyntax syntax)
         {
-            // Detail source expressions belong to metadata, not executable reads.
+            // The declaration's own source is not an executable detail read.
+        }
+
+        public override void VisitCommand(CommandSyntax syntax)
+        {
+            var values = syntax.Produces.SelectMany(production => production.Mappings).Select(mapping => mapping.Source)
+                .OfType<IdentityExpressionSyntax>().Where(expression => scalars.Contains(expression.Path)).ToArray();
+            _recordedScalars.UnionWith(values);
+            base.VisitCommand(syntax);
+            _recordedScalars.ExceptWith(values);
+        }
+
+        public override void VisitComparisonCondition(ComparisonConditionSyntax syntax)
+        {
+            const string Identity = "$identity.";
+            if (syntax.LeftExpression is null && syntax.Left.StartsWith(Identity, StringComparison.Ordinal) && details.Contains(syntax.Left[Identity.Length..].Split('.')[0]))
+                Unadmitted = true;
+            base.VisitComparisonCondition(syntax);
         }
 
         public override void VisitIdentityExpression(IdentityExpressionSyntax syntax)
         {
-            if (details.Contains(syntax.Path.Split('.')[0])) Unadmitted = true;
+            if (!_recordedScalars.Contains(syntax) && details.Contains(syntax.Path.Split('.')[0])) Unadmitted = true;
         }
     }
 }

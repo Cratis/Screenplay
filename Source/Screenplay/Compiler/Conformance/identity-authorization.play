@@ -1,0 +1,19 @@
+identity
+  department String from claim "department"
+
+policy SameDepartment
+  require claim "department" matches $identity.department
+
+availability Finance
+  when $identity.department == "Finance"
+
+provide office String from $identity.department
+
+module Staff
+  authorize SameDepartment
+  feature Directory
+    slice StateView Browse
+      readmodel Person
+        department String
+      query People => Person[]
+        filter department == $identity.department

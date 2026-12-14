@@ -25,7 +25,7 @@ public sealed partial class SemanticModelBinder
                     var reason = tag.Value switch
                     {
                         ContextExpressionSyntax => "$context tag values require ESM v2 (#226)",
-                        IdentityExpressionSyntax => "$identity tag values require ESM v2 (#226)",
+                        IdentityExpressionSyntax => "$identity tag values are not admitted in tags (decision 0204)",
                         _ => "only nonempty literal text tags are admitted"
                     };
                     Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Tag is not admitted: {reason}.", tag.Location);

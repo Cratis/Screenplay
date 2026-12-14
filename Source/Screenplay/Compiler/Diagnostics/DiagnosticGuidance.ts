@@ -14,6 +14,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY0351: {"example": "then readmodel LoanView\n  loanId = \"9c858901-8a57-4791-81fe-4c455b099bc9\""},
     PLAY0483: {"example": "loanId LoanId generated identifier", "hint": "A generated property needs a Uuid concept or a concept with a 'generate' strategy; take dates and computed values as command properties."},
     PLAY0523: {"example": "example AdaLoan : LendBook\n  name = \"Ada Lovelace\""},
+    PLAY1237: {"hint": "Use a token claim instead of an identity detail to decide access."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

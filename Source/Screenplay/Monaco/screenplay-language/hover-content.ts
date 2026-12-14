@@ -118,7 +118,7 @@ export function hoverContent(
             if (variable.startsWith('$identity.')) {
                 const name = variable.substring('$identity.'.length).split('.')[0];
                 const detail = symbolsForBuffer(lines, application).identityDetails?.find(detail => detail.name === name);
-                if (detail) return `**$identity.${detail.name}** — ${detail.type}. Declared caller detail; authoring metadata only, not executable until admitted (#600).`;
+                if (detail) return `**$identity.${detail.name}** — ${detail.type}. Declared caller detail (ESM v81). Scalar details are readable in command event mappings, not in authorization.`;
             }
             const provided = providedValueHover(lines, lineIndex, variable);
             if (provided) return provided;

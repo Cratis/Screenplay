@@ -53,7 +53,7 @@ export const identityItems: CompletionEntry[] = [
 export function contextVariableEntries(symbols: DocumentSymbols, lines: string[] = [], lineIndex = 0): CompletionEntry[] {
     const details = [...new Map((symbols.identityDetails ?? []).map(detail => [detail.name, detail])).values()];
     const provided = providedValuesAt(lines, lineIndex).map(value => ({ label: `$context.${value.name}`, insertText: `\\$context.${value.name}`, detail: value.type, documentation: `Provided at the ${value.level} level${value.isOpaque ? '; opaque, the model never evaluates it' : ''}.` }));
-    return [...contextVariableItems, ...provided, ...details.filter(detail => !identityProperties.includes(detail.name)).map(detail => ({ label: `$identity.${detail.name}`, insertText: `\\$identity.${detail.name}`, detail: detail.type, documentation: 'Declared caller detail. Authoring metadata only; executable reads report PLAY0268 until admitted (#600).' }))];
+    return [...contextVariableItems, ...provided, ...details.filter(detail => !identityProperties.includes(detail.name)).map(detail => ({ label: `$identity.${detail.name}`, insertText: `\\$identity.${detail.name}`, detail: detail.type, documentation: 'Declared caller detail (ESM v81). Scalar details can be recorded in command event mappings, not used to decide access.' }))];
 }
 
 export function calendarContextEntries(lines: string[], prefix = ''): CompletionEntry[] {
@@ -81,7 +81,7 @@ export const topLevelItems: CompletionEntry[] = [
     completionEntry('command reads protected', 'Opts the application into protected command reads (ESM v25). Required absence rejects with Validation; matching intervening facts conflict. Each view and input key must pass admission; targets require separate version support.'),
     completionEntry('reaction batches atomic', 'Opts the composed application into atomic direct and refusal-branch reaction batches (ESM v22). Omit only to retain legacy per-fact behavior.'),
     completionEntry('agents', 'Explicit application allowlist for personal tokens. Ungated, global and unsupported query shapes are refused; ESM authoring-only (PLAY0268).', 'agents\n    tokens personal\n    query ${1:Qualified.Query}\n        scope read\n        description "${2:Read one item}"'),
-    completionEntry('identity', 'Typed additional caller details; authoring metadata only, at most one block per application.', 'identity\n    ${1:detail} ${2:Type} from claim "${3:claim}"'),
+    completionEntry('identity', 'Typed caller details (ESM v81); at most one block per application.', 'identity\n    ${1:detail} ${2:Type} from claim "${3:claim}"'),
     completionEntry('purpose', 'Report-only processing metadata. Not legal advice; referenced by module, feature and slice.', 'purpose ${1:Name}\n    description "${2:processing intent}"\n    basis ${3|consent,contract,legalObligation,vitalInterests,publicTask,legitimateInterests|}'),
     ...exampleDeclarationItems,
     completionEntry('eventsource', 'Application-owned source with nested streams, admitted by ESM v8. Pin the stored name before renaming a source with stored events; Default is reserved.', 'eventsource ${1:Name}\n    identifier ${2:Type}\n    stream ${3:Name}'),

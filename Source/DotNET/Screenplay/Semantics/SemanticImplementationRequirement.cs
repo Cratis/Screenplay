@@ -58,7 +58,10 @@ public enum SemanticImplementationRole
     /// <summary>
     /// The body that computes a provided value (ESM v55, decision 0165).
     /// </summary>
-    ProvideValue
+    ProvideValue,
+
+    /// <summary>Provides a caller identity detail (ESM v81).</summary>
+    IdentityDetailValue
 }
 
 /// <summary>Whether an attachment's content revision is known.</summary>

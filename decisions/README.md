@@ -192,3 +192,4 @@
 | [0200](0200-property-choice-on-dialogs-and-item-actions.md) | A toolbar button's dialog and an action item choose a command input from a query | accepted | none | 2026-12-13 | woksin (delegated through L0) |
 | [0201](0201-navigation-logos-use-model-root-assets.md) | Navigation logos use /assets/ URLs for model-root assets | proposed | none | — | — |
 | [0203](0203-group-declarations.md) | Group declarations and membership policies (ESM v80) | accepted | implemented | 2026-12-14 | Einar Ingebrigtsen (owner decisions for Cratis Identity access control) |
+| [0204](0204-identity-block-admission.md) | Admit identity details into ESM v81 | accepted | implemented | 2026-12-14 | woksin (Cratis/Screenplay#600) |

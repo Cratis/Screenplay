@@ -26,7 +26,7 @@ public static class EsmJsonSchema
     /// Gets every released ESM version a schema is published for, in ascending order.
     /// </summary>
     public static ImmutableArray<SemanticVersion> Versions { get; } =
-        [.. EsmSchemaV80Support.SemanticVersions.Where(version => EsmBaselineShapes.Majors.Contains(version.Major)).OrderBy(version => version.Major).ThenBy(version => version.Minor)];
+        [.. EsmSchemaV81Support.SemanticVersions.Where(version => EsmBaselineShapes.Majors.Contains(version.Major)).OrderBy(version => version.Major).ThenBy(version => version.Minor)];
 
     static JsonSerializerOptions Options { get; } = new() { WriteIndented = true };
 
@@ -97,7 +97,40 @@ public static class EsmJsonSchema
             }
         }
 
-        return new JsonObject { ["type"] = "object", ["additionalProperties"] = false, ["properties"] = properties };
+        if (shape == EsmBaselineShape.IdentitySource)
+        {
+            // Each alternative has a distinct discriminator and refuses members of the other forms.
+            return new JsonObject
+            {
+                ["anyOf"] = new JsonArray(
+                    IdentitySource(properties, "claim", "claim"),
+                    IdentitySource(properties, "query", "query", "by"),
+                    IdentitySource(properties, "code", "requirementId"))
+            };
+        }
+
+        var schema = ClosedObject(properties);
+        if (shape == EsmBaselineShape.Application && version == SemanticVersion.V81) schema["required"] = new JsonArray("identity");
+        if (shape == EsmBaselineShape.Identity) schema["required"] = new JsonArray("details");
+        if (shape == EsmBaselineShape.IdentityDetail) schema["required"] = new JsonArray("name", "type", "source");
+        return schema;
+    }
+
+    static JsonObject ClosedObject(JsonObject properties) => new() { ["type"] = "object", ["additionalProperties"] = false, ["properties"] = properties };
+
+    static JsonObject IdentitySource(JsonObject vocabulary, string kind, params string[] members)
+    {
+        var properties = new JsonObject { ["kind"] = new JsonObject { ["const"] = kind } };
+        var required = new JsonArray("kind");
+        foreach (var member in members)
+        {
+            properties[member] = vocabulary[member]!.DeepClone();
+            required.Add(member);
+        }
+
+        var schema = ClosedObject(properties);
+        schema["required"] = required;
+        return schema;
     }
 
     static JsonObject Nested(EsmBaselineShape shape, string member, EsmBaselineShape child, string kind, Queue<EsmBaselineShape> pending)

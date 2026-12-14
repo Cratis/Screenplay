@@ -87,8 +87,12 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         foreach (var diagnostic in agents.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)) memberTypes.Add(diagnostic);
         ReadModelMemberTypeValidator.Validate(syntax, memberTypes, rejectUnknownTypes: true);
         admission.AddRange(memberTypes.Diagnostics);
-        if (syntax.Identity?.Details.Any() == true)
+
+        if (syntax.Identity is { } identity && identity.Details.Any())
         {
+            var identityPaths = ParserContext.ForDiagnostics();
+            new IdentityPathValidator(identity.Details.Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal), identityPaths).VisitApplication(syntax);
+            admission.AddRange(identityPaths.Diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.IdentityDetailInAuthorization));
             var identityAdmission = new IdentityAdmission(syntax);
             identityAdmission.VisitApplication(syntax);
             admission.AddRange(identityAdmission.Diagnostics);
@@ -152,6 +156,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             return FailedBinding(context, [.. prepared.Descriptors.Where(descriptor => descriptor.Role != SemanticImplementationRole.StateEntryBody)]);
         }
 
+        SemanticModelValidator.ValidateIdentityAttachments(prepared.Application, documents.IdentityCatalog.Application, context.ImplementationRequirements);
         var model = ExecutableSemanticModel.CreateValidated(languageVersion, semanticVersion, prepared.Application);
         var compilation = AssembleCompilation(context, syntax, documents, model);
         return context.CompleteCompilation(compilation, prepared.Descriptors, failureDescriptors);
@@ -220,31 +225,6 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         {
             context.Error(DiagnosticCodes.InvalidSemanticBinding, exception.Message, syntax.Location);
             return CompilationResult<SemanticCompilation>.Failed(context.Diagnostics) with { ImplementationRequirements = context.ImplementationRequirements };
-        }
-    }
-
-    sealed class IdentityAdmission(ApplicationSyntax application) : ScreenplaySyntaxWalker
-    {
-        readonly HashSet<string> _details = (application.Identity?.Details ?? []).Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
-
-        internal List<Diagnostic> Diagnostics { get; } = [];
-
-        public override void VisitIdentity(IdentitySyntax syntax)
-        {
-            // Source expressions here describe metadata, not executable reads.
-        }
-
-        public override void VisitIdentityExpression(IdentityExpressionSyntax syntax)
-        {
-            var detail = syntax.Path.Split('.')[0];
-            if (_details.Contains(detail))
-            {
-                Diagnostics.Add(Diagnostic.Error(
-                    DiagnosticCodes.UnsupportedSemanticSyntax,
-                    $"Identity detail '{detail}' is not executable: the identity block is authoring metadata until admitted (#600).",
-                    syntax.Location,
-                    DiagnosticArguments.ForIssue("Cratis/Screenplay#600")));
-            }
         }
     }
 
@@ -442,6 +422,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 RegisterDecisionReadProjections(concepts);
             }
 
+            _boundIdentity = BindIdentity();
             var modules = AttachAutomation([.. syntax.Modules.Select(BindModule)]);
             var (stateMachines, workflows) = BindLifecycles(modules);
             var (graphs, graphProjections, graphSpecifications, graphQueries) = BindGraphs(modules);
@@ -461,6 +442,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 Availabilities = SemanticAvailabilityBinder.Availabilities(syntax.Availabilities),
                 Rehearsals = SemanticAvailabilityBinder.Rehearsals(syntax.Rehearsals),
                 Roles = [.. syntax.Roles.Select(role => new SemanticRole(role.Name, [.. role.Carries.Select(carried => carried.Role)], role.OperatorOnly) { Description = role.Description })],
+                Identity = _boundIdentity,
                 Groups = [.. syntax.Groups.Select(group => new SemanticGroup(group.Name) { Description = group.Description })],
                 Provides = BindProvides(SemanticAddress.ForApplication(_applicationIdentity), syntax.Provides),
                 Triggers = triggers,
