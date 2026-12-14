@@ -143,11 +143,24 @@ export const BoardApp = () => {
                         </BoardErrorBoundary>}
                 </div>
             </MenuDropdownOpenProvider>
-            {board !== undefined && board.errors > 0 && (
+            <BoardNotices stale={host.stale} errors={board?.errors ?? 0} />
+        </div>
+    );
+};
+
+function BoardNotices({ stale, errors }: { stale?: Error; errors: number }) {
+    return (
+        <div className='screenplay-mcp-board__notices'>
+            {stale !== undefined && (
+                <div className='screenplay-mcp-board__stale' role='status'>
+                    The board may be stale. It could not check for changes.
+                </div>
+            )}
+            {errors > 0 && (
                 <div className='screenplay-mcp-board__problems' role='status'>
-                    {board.errors === 1 ? '1 error' : `${board.errors} errors`} - the board shows what could be read.
+                    {errors === 1 ? '1 error' : `${errors} errors`} - the board shows what could be read.
                 </div>
             )}
         </div>
     );
-};
+}
