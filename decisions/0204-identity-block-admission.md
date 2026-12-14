@@ -28,6 +28,7 @@ Decision [0052](0052-identity-details-as-authoring-metadata.md) reserved executa
 - **Claims decide authorization.** Both compilers report `PLAY1237` for a declared detail in a policy condition, row filter, availability gate or provided value. This applies to named policies referenced by `authorize` as well. `authorize` still takes only policy names and logical combinations; its input mappings accept property names, not expressions. Built-in caller values and claims remain available where their existing rules permit them.
 - **Absence.** An unauthenticated caller has no details. A missing claim produces no detail. An absent detail leaves an optional mapping target absent and rejects a required mapping. An optional detail cannot be mapped statically to a required target. Reading a code- or file-sourced detail is unsupported by the reference evaluator; declaring one does not prevent unrelated scenarios from running.
 - **Query resolution.** A host resolves a query detail as the caller, under the query's own authorization and against pre-command state. Denial or no row yields no detail. The reference evaluator does not read query rows into events in v81.
+- **Host refusal.** A host that cannot resolve the details a command reads once per request, as the caller, must refuse the v81 model. It must not reuse details from a prior request or from `/.cratis/me`.
 
 ## Consequences
 
