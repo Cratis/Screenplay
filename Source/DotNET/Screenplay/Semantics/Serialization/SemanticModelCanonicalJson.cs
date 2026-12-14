@@ -170,7 +170,7 @@ public static partial class SemanticModelCanonicalJson
         var queries = application.Modules.SelectMany(module => module.Features).SelectMany(QueryDeclarations).ToDictionary(query => query.Id);
         WriteArray(writer, "modules", application.Modules.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), (output, module) => WriteModule(output, module, version, queries));
         WriteAudiencesAndAvailabilities(writer, application, version);
-        if (!application.Policies.IsDefaultOrEmpty) WriteArray(writer, "policies", application.Policies.OrderBy(_ => _.Name, StringComparer.Ordinal), WritePolicy);
+        if (!application.Policies.IsDefaultOrEmpty) WriteArray(writer, "policies", application.Policies.OrderBy(_ => _.Name, StringComparer.Ordinal), (output, policy) => WritePolicy(output, policy, version));
         if (!application.Triggers.IsDefaultOrEmpty) WriteArray(writer, "triggers", application.Triggers.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), WriteTrigger);
         WriteLifecycles(writer, application, version);
         WriteGraphs(writer, application, version);

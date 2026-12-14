@@ -236,7 +236,7 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            if (policy.Condition is not StateConditionSyntax and not LogicalPolicyConditionSyntax and not NotPolicyConditionSyntax and not AuthenticatedConditionSyntax and not RoleConditionSyntax and not ClaimConditionSyntax)
+            if (policy.Condition is not StateConditionSyntax and not LogicalPolicyConditionSyntax and not NotPolicyConditionSyntax and not AuthenticatedConditionSyntax and not RoleConditionSyntax and not GroupConditionSyntax and not ClaimConditionSyntax)
             {
                 Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Policy '{policy.Name}' has an opaque predicate and cannot narrow the rows of query '{query.Name}'.", narrow.Location);
                 return null;

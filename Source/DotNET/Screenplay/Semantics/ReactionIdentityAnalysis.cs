@@ -40,6 +40,7 @@ internal static class ReactionIdentityAnalysis
     static IEnumerable<string> Roles(SemanticPolicyCondition condition) => condition switch
     {
         SemanticRoleCondition role => [role.Role],
+        SemanticGroupCondition => [],
         SemanticNotPolicyCondition not => Roles(not.Operand),
         SemanticLogicalPolicyCondition logical => Roles(logical.Left).Concat(Roles(logical.Right)),
         _ => []
@@ -58,6 +59,7 @@ internal static class ReactionIdentityAnalysis
         SemanticAuthenticatedCondition => authenticated,
         SemanticAnonymousCondition => true,
         SemanticRoleCondition required => role(required.Role),
+        SemanticGroupCondition => false,
         SemanticNotPolicyCondition not => !Condition(not.Operand, role, authenticated),
         SemanticLogicalPolicyCondition logical => Combine(Condition(logical.Left, role, authenticated), logical.Operator, Condition(logical.Right, role, authenticated)),
         _ => null

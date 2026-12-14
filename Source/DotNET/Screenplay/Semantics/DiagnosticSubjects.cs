@@ -109,6 +109,9 @@ sealed class DiagnosticSubjects(bool includeImports = false) : ScreenplaySyntaxW
     public override void VisitRole(RoleSyntax syntax) => Scoped(syntax, "role", syntax.Name, false, () => base.VisitRole(syntax));
 
     /// <inheritdoc/>
+    public override void VisitGroup(GroupSyntax syntax) => Scoped(syntax, "group", syntax.Name, false, () => base.VisitGroup(syntax));
+
+    /// <inheritdoc/>
     public override void VisitPersona(PersonaSyntax syntax) => Scoped(syntax, "persona", syntax.Name, false, () => base.VisitPersona(syntax));
 
     /// <inheritdoc/>

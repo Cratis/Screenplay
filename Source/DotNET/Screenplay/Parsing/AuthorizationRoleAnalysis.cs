@@ -48,6 +48,7 @@ internal sealed class AuthorizationRoleAnalysis(ApplicationSyntax application)
         AuthenticatedConditionSyntax => new SemanticAuthenticatedCondition(),
         AnonymousConditionSyntax => new SemanticAnonymousCondition(),
         RoleConditionSyntax role => new SemanticRoleCondition(role.Role),
+        GroupConditionSyntax group => new SemanticGroupCondition(group.Group),
         NotPolicyConditionSyntax not => new SemanticNotPolicyCondition(Condition(not.Operand)),
         LogicalPolicyConditionSyntax logical => new SemanticLogicalPolicyCondition(Condition(logical.Left), Operator(logical.Operator), Condition(logical.Right)),
         ClaimConditionSyntax claim => new SemanticClaimCondition(claim.Claim, SemanticClaimTargetKind.Subject, null),

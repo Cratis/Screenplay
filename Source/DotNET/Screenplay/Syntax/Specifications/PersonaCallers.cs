@@ -3,6 +3,7 @@
 
 using System.Security.Claims;
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Semantics;
 
 namespace Cratis.Screenplay.Syntax.Specifications;
 
@@ -75,6 +76,9 @@ public static class PersonaCallers
             case RoleConditionSyntax role:
                 values.Add(new("role", role.Role, null, policy, condition.Location));
                 return null;
+            case GroupConditionSyntax group:
+                values.Add(new("claim", group.Group, SemanticGroupCondition.ClaimType, policy, condition.Location));
+                return null;
             case ClaimConditionSyntax claim when string.Equals(claim.Claim, ClaimTypes.Role, StringComparison.OrdinalIgnoreCase):
                 return new(policy, "roleClaim", claim.Location);
             case ClaimConditionSyntax { MatchesSubject: false, Matches: LiteralExpressionSyntax { Value: string value } } claim:
@@ -97,6 +101,7 @@ public static class PersonaCallers
         AuthenticatedConditionSyntax => true,
         AnonymousConditionSyntax => true,
         RoleConditionSyntax role => values.Any(value => value.Kind == "role" && value.Value == role.Role),
+        GroupConditionSyntax group => values.Any(value => value.Kind == "claim" && new SemanticGroupCondition(group.Group).Matches(value.Type!, value.Value)),
         ClaimConditionSyntax { MatchesSubject: false, Matches: LiteralExpressionSyntax { Value: string literal } } claim => values.Any(value => value.Kind == "claim" && string.Equals(value.Type, claim.Claim, StringComparison.OrdinalIgnoreCase) && value.Value == literal),
         LogicalPolicyConditionSyntax { Operator: LogicalOperator.And } logical => Satisfied(logical.Left, values) && Satisfied(logical.Right, values),
         LogicalPolicyConditionSyntax logical => Satisfied(logical.Left, values) || Satisfied(logical.Right, values),

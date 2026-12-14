@@ -198,5 +198,6 @@ internal enum EsmBaselineShape
     RehearsalOverrides,
     Role,
     PerformedQuery,
-    PerformedQueryArgument
+    PerformedQueryArgument,
+    Group
 }

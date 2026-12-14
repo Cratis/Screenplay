@@ -85,6 +85,18 @@ public sealed record SemanticAuthenticatedCondition : SemanticPolicyCondition;
 /// <param name="Role">The ordinal, case-sensitive role name.</param>
 public sealed record SemanticRoleCondition(string Role) : SemanticPolicyCondition;
 
+/// <summary>Requires membership of a caller group.</summary>
+/// <param name="Group">The ordinal, case-sensitive group name.</param>
+public sealed record SemanticGroupCondition(string Group) : SemanticPolicyCondition
+{
+    /// <summary>The claim type carrying group membership on the caller.</summary>
+    public const string ClaimType = "groups";
+
+    internal bool Matches(string type, string value) =>
+        string.Equals(type, ClaimType, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(value, Group, StringComparison.Ordinal);
+}
+
 /// <summary>Requires at least one claim value to match the target.</summary>
 /// <param name="Claim">The ordinal-ignore-case claim type.</param>
 /// <param name="TargetKind">The target source.</param>

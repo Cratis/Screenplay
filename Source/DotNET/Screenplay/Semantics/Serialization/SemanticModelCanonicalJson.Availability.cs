@@ -42,6 +42,20 @@ public static partial class SemanticModelCanonicalJson
         WriteProvides(writer, application.Provides, version);
         WriteRehearsals(writer, application, version);
         WriteRoles(writer, application, version);
+        WriteGroups(writer, application, version);
+    }
+
+    static void WriteGroups(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version)
+    {
+        if (application.Groups.IsDefaultOrEmpty) return;
+        if (!version.IsAtLeast(SemanticVersion.V80)) throw new InvalidSemanticContract("Group declarations require ESM v80 or later.");
+        WriteArray(writer, "groups", application.Groups.OrderBy(group => group.Name, StringComparer.Ordinal), (output, group) =>
+        {
+            output.WriteStartObject();
+            CanonicalJson.WriteString(output, "name", group.Name);
+            if (group.Description is not null) CanonicalJson.WriteString(output, "description", group.Description);
+            output.WriteEndObject();
+        });
     }
 
     static void WriteRoles(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version)

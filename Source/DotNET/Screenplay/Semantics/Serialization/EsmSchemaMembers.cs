@@ -19,7 +19,7 @@ internal static class EsmSchemaMembers
     static readonly ImmutableDictionary<EsmBaselineShape, ImmutableArray<(string Member, string Kind)>> _members = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Envelope"] = "schema:s schemaVersion:i languageVersion:s semanticVersion:s revision:s application:1",
-        ["Application"] = "id:s name:s concepts:[] types:[] modules:[] policies:[] triggers:[] stateMachines:[] workflows:[] graphs:[] graphProjections:[] graphSpecifications:[] graphQueries:[] eventSources:[] reactionProductionMode:s commandReadMode:s timeZone:1 contextMembers:[] agents:1 systems:[] audiences:[] availabilities:[] provides:[] screens:[] rehearsals:[] roles:[]",
+        ["Application"] = "id:s name:s concepts:[] types:[] modules:[] policies:[] triggers:[] stateMachines:[] workflows:[] graphs:[] graphProjections:[] graphSpecifications:[] graphQueries:[] eventSources:[] reactionProductionMode:s commandReadMode:s timeZone:1 contextMembers:[] agents:1 systems:[] audiences:[] availabilities:[] provides:[] screens:[] rehearsals:[] roles:[] groups:[]",
         ["Agents"] = "tokenKind:s operations:[]",
         ["System"] = "id:s name:s abilities:[]",
         ["Ability"] = "name:s effect:s inputs:[] returns:[] outcomes:s[] answersLater:b realization:1",
@@ -112,7 +112,7 @@ internal static class EsmSchemaMembers
         ["PolicyRead"] = "name:s readModel:s by:s",
         ["PolicyInput"] = "name:s type:1",
         ["PolicyInputMapping"] = "input:s property:s",
-        ["PolicyCondition"] = "kind:s role:s claim:s targetKind:s value:s condition:1 operand:1 operator:s left:1 right:1",
+        ["PolicyCondition"] = "kind:s role:s group:s claim:s targetKind:s value:s condition:1 operand:1 operator:s left:1 right:1",
         ["Authorization"] = "kind:s name:s mappings:[] operator:s left:1 right:1",
         ["Caller"] = "authenticated:b id:s roles:s[] claims:[]",
         ["CallerClaim"] = "type:s value:s",
@@ -199,6 +199,7 @@ internal static class EsmSchemaMembers
         ["Rehearsal"] = "name:s description:s? available:[] policy:s overrides:1 grants:s[] suspends:s[]",
         ["RehearsalOverrides"] = "permission:s available:[] policy:s",
         ["Role"] = "name:s description:s? carries:s[] operatorOnly:b",
+        ["Group"] = "name:s description:s?",
         ["PerformedQuery"] = "id:s name:s readModel:s cardinality:s delivery:s arguments:[] authorization:1",
         ["PerformedQueryArgument"] = "name:s kind:s type:1 optional:b",
         ["Availability"] = "name:s requirements:[]",

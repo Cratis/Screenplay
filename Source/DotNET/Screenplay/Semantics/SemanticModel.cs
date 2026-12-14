@@ -121,6 +121,9 @@ public sealed record SemanticApplication(
     /// <summary>Gets the roles the application declares, in declaration order; empty for models before ESM v78.</summary>
     public ImmutableArray<SemanticRole> Roles { get; init; } = [];
 
+    /// <summary>Gets the group declarations owned by the application.</summary>
+    public ImmutableArray<SemanticGroup> Groups { get; init; } = [];
+
     /// <summary>
     /// Gets the values this application adds to the request context for everything beneath it. ESM v53.
     /// </summary>
