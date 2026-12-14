@@ -210,7 +210,7 @@ internal static partial class ProjectionParser
     {
         if (!key.Success) return null;
         return updateOnly
-            ? ExpressionParser.ParseProjectionPayloadPath(key.Value, line.Location)
+            ? ExpressionParser.ParseProjectionPayloadPath(key, line.Location)
             : ExpressionParser.ParseProjectionExpression(context, key.Value, line.Location);
     }
 

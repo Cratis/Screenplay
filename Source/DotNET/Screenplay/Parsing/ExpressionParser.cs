@@ -62,9 +62,9 @@ internal static partial class ExpressionParser
         return null;
     }
 
-    internal static PathExpressionSyntax? ParseProjectionPayloadPath(string text, SourceLocation location)
+    internal static PathExpressionSyntax? ParseProjectionPayloadPath(Group capture, SourceLocation location)
     {
-        var trimmed = text.Trim();
+        var trimmed = capture.Value.Trim();
         return PathRegex().IsMatch(trimmed) && ParseLiteral(trimmed, location) is null
             ? new(trimmed.Replace("@", string.Empty, StringComparison.Ordinal), location)
             : null;

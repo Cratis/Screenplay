@@ -68,14 +68,7 @@ public sealed partial class SemanticModelBinder
                 // reclassifies every non-entering From as a self-referential, update-only join (Decision: 0001).
                 var entryNames = variant.EntersOn.Select(entry => entry.Event).ToHashSet(StringComparer.Ordinal);
                 var scope = BindScope(ProjectionVariantHandlers.For(shared, variant), level, projection.AutoMap);
-                var from = scope.From.Where(item => item.UpdateOnly || entryNames.Contains(EventName(item.EventContract))).ToImmutableArray();
-                var joins = scope.Joins.ToBuilder();
-                foreach (var transition in scope.From.Where(item => !item.UpdateOnly && !entryNames.Contains(EventName(item.EventContract))))
-                {
-                    // Chronicle VariantReclassifier.cs:35-48: On is the variant's own key, and Key is the
-                    // original From key (or event source identity). Joins are update-only and may match many.
-                    joins.Add(new(transition.EventContract, identifier.Id, transition.Mappings) { Key = transition.Key });
-                }
+                scope = ReclassifyVariantHandlers(scope, entryNames, identifier.Id);
 
                 var removals = scope.Removals.ToBuilder();
                 foreach (var sibling in entering.Where(item => item.Name != variant.Name))
@@ -91,9 +84,29 @@ public sealed partial class SemanticModelBinder
                 // Root removal has no parent: Chronicle's ParentKey is ignored at this level.
                 yield return new(id, variantProjectionName, readModel.Model.Id, [])
                 {
-                    Scope = scope with { From = from, Joins = joins.ToImmutable(), Removals = removals.ToImmutable() }
+                    Scope = scope with { Removals = removals.ToImmutable() }
                 };
             }
+        }
+
+        SemanticProjectionScope ReclassifyVariantHandlers(SemanticProjectionScope scope, HashSet<string> entryNames, SemanticId identifier)
+        {
+            var from = ImmutableArray.CreateBuilder<SemanticProjectionFrom>();
+            var joins = scope.Joins.ToBuilder();
+            foreach (var transition in scope.From)
+            {
+                if (transition.UpdateOnly || entryNames.Contains(EventName(transition.EventContract)))
+                {
+                    from.Add(transition);
+                    continue;
+                }
+
+                // Chronicle VariantReclassifier.cs:35-48: On is the variant's own key, and Key is the
+                // original From key (or event source identity). Joins are update-only and may match many.
+                joins.Add(new(transition.EventContract, identifier, transition.Mappings) { Key = transition.Key });
+            }
+
+            return scope with { From = from.ToImmutable(), Joins = joins.ToImmutable() };
         }
 
         string EventName(SemanticId id) => _events.Values.FirstOrDefault(value => value.Contract.Id == id)?.Contract.Name ?? string.Empty;

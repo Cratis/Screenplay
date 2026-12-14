@@ -167,6 +167,12 @@ function parseFrom(context: ParserContext, line: SourceLine, rootScope: boolean)
     const updateOnly = suffix !== null;
     const header = updateOnly ? line.content.substring(0, suffix.index) : line.content;
     const events = parseFromEvents(context, line, header);
+    const from: FromSyntax = { kind: 'FromSyntax', events, ...parseFromBody(context, line), ...(updateOnly ? { updateOnly: true } : {}), location: locationOf(line) };
+    if (updateOnly) validateUpdateOnlyFrom(context, line, rootScope, from);
+    return from;
+}
+
+function parseFromBody(context: ParserContext, line: SourceLine): Pick<FromSyntax, 'key' | 'parentKey' | 'mappings'> {
     const mappings: MappingSyntax[] = [];
     let key: KeySyntax | null = null;
     let parentKey: ExpressionSyntax | null = null;
@@ -177,14 +183,13 @@ function parseFrom(context: ParserContext, line: SourceLine, rootScope: boolean)
         else if (keyword === 'parent') parentKey = parseProjectionExpression(child.content.substring('parent'.length), locationOf(child), context);
         else pushMapping(context, child, mappings);
     }
-    if (updateOnly) validateUpdateOnlyFrom(context, line, rootScope, events.length === 1 && events[0].key?.kind === 'PathExpressionSyntax' && key === null && parentKey === null);
-    return { kind: 'FromSyntax', events, key, parentKey, mappings, ...(updateOnly ? { updateOnly: true } : {}), location: locationOf(line) };
+    return { key, parentKey, mappings };
 }
 
-function validateUpdateOnlyFrom(context: ParserContext, line: SourceLine, rootScope: boolean, validShape: boolean): void {
+function validateUpdateOnlyFrom(context: ParserContext, line: SourceLine, rootScope: boolean, { events, key, parentKey }: FromSyntax): void {
     if (!rootScope) {
         context.error(DiagnosticCodes.UpdateOnlyOutsideProjectionRoot, "'update only' is only valid in a projection's own from handlers, not inside children or nested blocks", locationOf(line));
-    } else if (!validShape) {
+    } else if (events.length !== 1 || events[0].key?.kind !== 'PathExpressionSyntax' || key !== null || parentKey !== null) {
         context.error(DiagnosticCodes.InvalidUpdateOnlyHandler, "'update only' takes a single event with an inline payload key: from <Event> key <property> update only", locationOf(line));
     }
 }

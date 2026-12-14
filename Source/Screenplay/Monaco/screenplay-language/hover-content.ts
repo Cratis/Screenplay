@@ -20,10 +20,17 @@ import { eventAnalysisSource } from './event-analysis-source';
 import { getSubLanguage } from './sub-language-registry';
 import { attributeDocs, contextVariableDocs, handlerIntentDocs, keywordDocs, specialCategoryDocs, specificationKeywordDocs } from './keyword-docs';
 
-function contextualKeywordDoc(word: string, line: string, before: string): string | undefined {
+function contextualKeywordDoc(word: string, line: string, before: string, owner: string, startColumn: number): string | undefined {
+    if (owner === 'projection' && isUpdateOnlyWord(word, line, startColumn)) return keywordDocs['update only'];
     const clockWord = ['today', 'now', 'date', 'of', 'clock', 'calendar', 'zone'].includes(word);
     const property = before === '.' || /^\s*@?[a-z_]\w*\s+(?:String|Date|DateTime|Int|Bool)\b/.test(line);
     return clockWord && property ? undefined : keywordDocs[word];
+}
+
+function isUpdateOnlyWord(word: string, line: string, startColumn: number): boolean {
+    if (word !== 'update' && word !== 'only') return false;
+    const header = /^\s*from\s+@?\w+(?:\.@?\w+)*\s+key\s+@?\w+(?:\.@?\w+)*(\s+update\s+only\s*)$/.exec(withoutComment(line));
+    return header !== null && startColumn > header[0].length - header[1].length;
 }
 
 // Produces the hover markdown for a word at a position, without any editor
@@ -50,9 +57,6 @@ export function hoverContent(
         else if (line[index] === '`' && !inString) inTemplate = !inTemplate;
     }
     if (inString || inTemplate) return null;
-    const updateOnlyHeader = /^\s*from\s+@?\w+(?:\.@?\w+)*\s+key\s+@?\w+(?:\.@?\w+)*(\s+update\s+only\s*)$/.exec(withoutComment(line));
-    if ((word === 'update' || word === 'only') && updateOnlyHeader && startColumn > updateOnlyHeader[0].length - updateOnlyHeader[1].length &&
-        enclosingChain(lines, fences, lineIndex, indentOf(line))[0] === 'projection') return keywordDocs['update only'];
     const inAgents = enclosingHeaders(lines, fences, lineIndex, indentOf(line)).includes('agents');
     if (inAgents && ['command', 'query', 'tokens', 'personal', 'scope', 'read', 'write', 'description'].includes(word)) return keywordDocs.agents;
     if (['choose', 'from', 'query', 'show'].includes(word) && /^\s*choose\s+\w+\s+from\s+query\s+/.test(line)) {
@@ -265,7 +269,7 @@ export function hoverContent(
     }
 
     if (word === 'optional' || word === 'generated' || word === 'returns') return null;
-    const keywordDoc = contextualKeywordDoc(word, line, before);
+    const keywordDoc = contextualKeywordDoc(word, line, before, chain[0], startColumn);
     if (keywordDoc) return `**${word}** — ${keywordDoc}`;
 
     return null;

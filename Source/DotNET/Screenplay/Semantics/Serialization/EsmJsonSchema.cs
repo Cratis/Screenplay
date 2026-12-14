@@ -111,7 +111,6 @@ public static class EsmJsonSchema
 
         var schema = ClosedObject(properties);
         if (shape == EsmBaselineShape.Application && version == SemanticVersion.V81) schema["required"] = new JsonArray("identity");
-        if (shape == EsmBaselineShape.From && properties.ContainsKey("updateOnly")) properties["updateOnly"] = new JsonObject { ["const"] = true };
         if (shape == EsmBaselineShape.Identity) schema["required"] = new JsonArray("details");
         if (shape == EsmBaselineShape.IdentityDetail) schema["required"] = new JsonArray("name", "type", "source");
         return schema;
