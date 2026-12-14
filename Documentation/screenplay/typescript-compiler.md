@@ -9,6 +9,8 @@ description: "Parse .play documents in TypeScript for editor views, syntax analy
 
 Start with `parse` for one document or `parseFolder` for a folder, then use a visitor or walker to consume the tree. The package models a subset of the native syntax tree; it does not bind or execute an executable semantic model (ESM), and it has no canonical `.play` printer.
 
+Both compilers recognize a root `from Event key property update only` and report `PLAY1238` for an invalid handler or `PLAY1239` for a non-root handler. Syntax JSON includes `updateOnly` only when true. The TypeScript board still lists the event as consumed, but TypeScript does not execute the handler. Use the native printer for canonical source and the native binder for ESM v82.
+
 Keep the native C# compiler, or the [CLI](tool.md), as your semantic validation gate. A TypeScript parse can succeed for a document that native binding rejects. [Editor diagnostic support](editor-diagnostics.md) explains which authoring checks are shared and which require native validation.
 
 ## Parse a document

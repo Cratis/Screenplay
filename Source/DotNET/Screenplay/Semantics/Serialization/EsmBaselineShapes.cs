@@ -17,7 +17,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 /// </summary>
 internal static class EsmBaselineShapes
 {
-    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81];
+    internal static readonly ImmutableArray<uint> Majors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82];
 
     static readonly ImmutableHashSet<EsmBaselineShape> _owners =
     [
@@ -64,7 +64,7 @@ internal static class EsmBaselineShapes
         ["Transition"] = "eventContract affectedInstance:AffectedInstance mappings:Mapping",
         ["AffectedInstance"] = "cardinality@1-3 key:Expression",
         ["Scope"] = "from:From join:Join children:Children nested:Nested every:Every removedWith:Removal removedWithJoin:JoinRemoval",
-        ["From"] = "eventContract key:ProjectionKey parentKey:ProjectionKey mappings:ProjectionMapping",
+        ["From"] = "eventContract key:ProjectionKey parentKey:ProjectionKey mappings:ProjectionMapping updateOnly@82",
         ["Join"] = "eventContract on mappings:ProjectionMapping key:ProjectionKey",
         ["Children"] = "property identifiedBy ordering@43:ChildrenOrdering scope:Scope",
         ["ChildrenOrdering"] = "placement sortBy direction",

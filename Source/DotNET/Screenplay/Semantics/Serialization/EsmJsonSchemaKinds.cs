@@ -21,6 +21,7 @@ internal static class EsmJsonSchemaKinds
         "s" => Type("string"),
         "s?" => Types("string", "null"),
         "b" => Type("boolean"),
+        "true" => new() { ["const"] = true },
         "b?" => Types("boolean", "null"),
         "i" => Type("integer"),
         "i?" => Types("integer", "null"),

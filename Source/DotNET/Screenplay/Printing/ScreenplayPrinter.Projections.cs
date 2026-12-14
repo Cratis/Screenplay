@@ -153,7 +153,7 @@ public partial class ScreenplayPrinter
         var events = from.Events.Select(spec => spec.Key is null
             ? spec.Event
             : $"{spec.Event} key {writer.Expression(spec.Key)}");
-        writer.Line($"from {string.Join(", ", events)}");
+        writer.Line($"from {string.Join(", ", events)}{(from.UpdateOnly ? " update only" : string.Empty)}");
 
         using (writer.Indent())
         {

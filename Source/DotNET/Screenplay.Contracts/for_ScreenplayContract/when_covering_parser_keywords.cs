@@ -15,6 +15,8 @@ public class when_covering_parser_keywords : Specification
     [InlineData("not", "policy Access\n  require not authenticated\n")]
     [InlineData("empty", "concept Value : String\n  validate\n    not empty\n")]
     [InlineData("exact", "numbers exact\n")]
+    [InlineData("update", ContractAdmission.Slice + ContractAdmission.Event + ContractAdmission.ReadModel + "      projection View => View\n        from Recorded key value update only\n          value = value\n")]
+    [InlineData("only", ContractAdmission.Slice + ContractAdmission.Event + ContractAdmission.ReadModel + "      projection View => View\n        from Recorded key value update only\n          value = value\n")]
     [InlineData("csharp", "policy Access\n  ```csharp\n  return true;\n  ```\n")]
     [InlineData("for", ContractAdmission.Slice + ContractAdmission.Event + ContractAdmission.Command + "      specification Expected\n        given Recorded\n          for \"id\"\n          value = \"test\"\n")]
     void should_include_keywords_accepted_through_non_switch_dispatch(string keyword, string source)

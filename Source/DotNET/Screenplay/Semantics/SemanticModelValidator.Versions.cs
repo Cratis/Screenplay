@@ -7,6 +7,9 @@ namespace Cratis.Screenplay.Semantics;
 
 internal static partial class SemanticModelValidator
 {
+    internal static IEnumerable<SemanticSlice> SlicesOf(SemanticApplication application) =>
+        application.Modules.SelectMany(module => module.Features).SelectMany(AllSlices);
+
     internal static bool UsesTypedCaptureKeys(SemanticApplication application)
     {
         var slices = SlicesOf(application).ToArray();
@@ -208,9 +211,6 @@ internal static partial class SemanticModelValidator
             SemanticVersion.V24,
             "A text-rule ESM must contain a first-class text rule.",
             $"First-class text rules require ESM v{TextRuleVersion.Major} or later.");
-
-    static IEnumerable<SemanticSlice> SlicesOf(SemanticApplication application) =>
-        application.Modules.SelectMany(module => module.Features).SelectMany(AllSlices);
 
     static void ValidateDecisionReadVersion(SemanticApplication application, SemanticVersion version)
     {

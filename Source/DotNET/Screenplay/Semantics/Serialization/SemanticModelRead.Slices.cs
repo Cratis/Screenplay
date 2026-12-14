@@ -230,7 +230,7 @@ internal static partial class SemanticModelRead
             .Add("readModel", (ref Utf8JsonReader reader, ProjectionState state, string property) => state.ReadModel = Identifier(ref reader, property))
             .Add("event", LanguageVersion.V9.Major, (ref Utf8JsonReader reader, ProjectionState state, string property) => state.ReadEventTarget(ref reader, property))
             .Add("transitions", (ref Utf8JsonReader reader, ProjectionState state, string property) => state.Transitions = Array(ref reader, (ref Utf8JsonReader item) => Transition(ref item, state.SchemaVersion), property))
-            .Add("scope", (ref Utf8JsonReader reader, ProjectionState state, string property) => state.Scope = Nested(ref reader, ProjectionScope, property));
+            .Add("scope", (ref Utf8JsonReader reader, ProjectionState state, string property) => state.Scope = Nested(ref reader, (ref Utf8JsonReader item) => ProjectionScope(ref item, state.SchemaVersion), property));
 
         public SemanticId ReadModel { get; set; }
 

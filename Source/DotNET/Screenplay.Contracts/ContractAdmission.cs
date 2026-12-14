@@ -357,6 +357,7 @@ static class ContractAdmission
             [
                 Slice + Event + ReadModel + Projection.Replace("      projection View => View\n", "      projection View => View\n        description \"Projection intent\"\n", StringComparison.Ordinal) + KeyedQuery,
                 CompositeReadModelKeys,
+                Slice + Event + ReadModel + Projection.Replace("from Recorded", "from Recorded key value update only", StringComparison.Ordinal) + KeyedQuery,
                 Slice + Event + ReadModel + Projection.Replace("value = value", "value = `Recorded: ${value}`", StringComparison.Ordinal) + KeyedQuery
             ]),
         new(

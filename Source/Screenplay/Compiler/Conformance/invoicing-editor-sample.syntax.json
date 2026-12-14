@@ -14807,7 +14807,8 @@
                           "kind": "SubtractMappingSyntax",
                           "property": "outstanding"
                         }
-                      ]
+                      ],
+                      "updateOnly": true
                     },
                     {
                       "kind": "FromSyntax",

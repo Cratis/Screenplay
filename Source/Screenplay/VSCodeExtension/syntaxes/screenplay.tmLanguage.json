@@ -1382,6 +1382,15 @@
             "patterns": [
                 { "include": "#description-block" },
                 {
+                    "comment": "The update only from suffix is executable from ESM v82.",
+                    "match": "^[ \\t]*(from)[ \\t]+@?\\w+(?:\\.@?\\w+)*[ \\t]+(key)[ \\t]+@?\\w+(?:\\.@?\\w+)*[ \\t]+(update[ \\t]+only)(?=[ \\t]*(?://.*)?$)",
+                    "captures": {
+                        "1": { "name": "keyword.other.pdl.screenplay" },
+                        "2": { "name": "keyword.other.pdl.screenplay" },
+                        "3": { "name": "keyword.other.screenplay" }
+                    }
+                },
+                {
                     "match": "\\b(description|from|every|join|children|identified|by|key|parent|with|remove|clear|on|set|once|insert|first|last|sort|ascending|descending|increment|decrement|add|subtract|count|graph|node|edge|source|target|detach)\\b",
                     "name": "keyword.other.pdl.screenplay"
                 },

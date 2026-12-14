@@ -27,6 +27,11 @@ internal static partial class SemanticModelValidator
             {
                 RequireUniqueEvent(seen, from.EventContract);
                 var sources = EventProperties(from.EventContract);
+                if (from.UpdateOnly)
+                {
+                    throw new InvalidSemanticContract("An update-only projection handler cannot target a composite read-model identifier.");
+                }
+
                 ValidatePartsProjectionKey(from.Key, from.ParentKey, keys, sources);
                 ValidateProjectionMappings(from.Mappings, targets, sources);
             }

@@ -202,6 +202,8 @@ export const diagnosticCodes = {
     duplicateGroup: 'PLAY1235',
     undeclaredGroup: 'PLAY1236',
     identityDetailInAuthorization: 'PLAY1237',
+    invalidUpdateOnlyHandler: 'PLAY1238',
+    updateOnlyOutsideProjectionRoot: 'PLAY1239',
     tonedTableWithoutStatusColumn: 'PLAY1185',
     titleBindingSourceNotScreenData: 'PLAY1193',
     titleBindingUnknownProperty: 'PLAY1194',

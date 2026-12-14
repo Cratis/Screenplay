@@ -87,6 +87,7 @@ internal static partial class SyntaxJsonWriter
     static bool OmitFalse(SyntaxNode node, string name) => (node, name) is
         (ConceptAttributeSyntax, "criminal") or
         (ReadModelSyntax, "isPassive") or
+        (Projections.FromSyntax, "updateOnly") or
         (PropertySyntax, "isSubject" or "isKey") or
         (Specifications.SpecificationSyntax, "thenNoEvents");
 

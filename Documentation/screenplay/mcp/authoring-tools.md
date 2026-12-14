@@ -206,6 +206,8 @@ An event declared with `produces event` appears as an `Event` in declaration que
 
 The top-level [identity block](../identity.md) selects ESM v81. `syntax-schema` exposes its typed detail/source nodes; `describe-application` declarations and search views include `Identity` and `IdentityDetail`, with query-source references available for navigation. Scalar `$identity.<detail>` reads are ready in command event mappings. Execution-readiness views flag other executable reads; the binder reports `PLAY0268` for unsupported positions, and the compiler reports `PLAY1237` for a detail used to decide access. There is no dedicated detail rename or automatic identity-source repair; propose a reviewed AST edit and update affected caller paths explicitly.
 
+`syntax-schema` exposes `FromSyntax.updateOnly` for ESM v82. The form uses one root event and an inline payload key, updates an existing row only, and never backfills. Preserve the flag on AST edits; a target that cannot honor it must refuse rather than lower it to a join.
+
 Descriptions, documentation, and optional rename-only `id` remain syntax metadata. They do not replace the workspace identity catalog or the portable hashed event contract id. Workspace repair and rename proposals remain separate, explicit transactions; querying or visualizing an inline event never applies a repair.
 
 ## Read-model key authoring

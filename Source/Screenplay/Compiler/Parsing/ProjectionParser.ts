@@ -9,7 +9,7 @@ import {
     KeyPartSyntax, KeySyntax, ProjectionBlockSyntax, ProjectionEntersOnSyntax, ProjectionSyntax, ProjectionVariantSyntax,
 } from '../Syntax/Projections';
 import { ExpressionSyntax } from '../Syntax/Expressions';
-import { pattern } from '../Text/patterns';
+import { dotNetWhitespace, pattern } from '../Text/patterns';
 import { parseProjectionExpression } from './ProjectionExpressionParser';
 import { validateProjectionEventScopes } from './ProjectionEventScopeValidator';
 import { isFileDirective } from './FileReferences';
@@ -22,6 +22,7 @@ import { tryParseStructuredMapping } from './StructuredBlockParser';
 
 const header = pattern('^projection\\s+(@?[\\w.]+)\\s*(?:=>\\s*([\\w.]+))?$');
 const eventSpecPattern = pattern('^(@?[\\w.]+)(?:\\s+key\\s+(.+))?$');
+const updateOnlyPattern = new RegExp(`${dotNetWhitespace}+update${dotNetWhitespace}+only$`, 'u');
 const joinPattern = pattern('^join\\s+(@?[\\w.]+)\\s+on\\s+(@?[\\w.]+)$');
 const withPattern = pattern('^with\\s+(@?[\\w.]+)$');
 const childrenPattern = pattern('^children\\s+(@?[\\w.]+)\\s+identified\\s+by\\s+(.+)$');
@@ -85,7 +86,7 @@ export function parseProjection(context: ParserContext, line: SourceLine): Proje
         } else if (keyword === 'variant') {
             blocks.push(parseVariant(context, child));
         } else {
-            const block = parseBlock(context, child, false);
+            const block = parseBlock(context, child, false, true);
             if (block !== undefined) {
                 blocks.push(block);
             }
@@ -116,11 +117,11 @@ function reportVariantConflicts(context: ParserContext, blocks: readonly Project
     }
 }
 
-function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boolean): ProjectionBlockSyntax | undefined {
+function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boolean, rootScope = false): ProjectionBlockSyntax | undefined {
     const location = locationOf(line);
     switch (firstWord(line.content)) {
         case 'from':
-            return parseFrom(context, line);
+            return parseFrom(context, line, rootScope);
         case 'every': {
             let includeChildren = true;
             const { autoMap, mappings } = parseMappingBlock(context, line, child => {
@@ -161,9 +162,41 @@ function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boole
     }
 }
 
-function parseFrom(context: ParserContext, line: SourceLine): FromSyntax {
+function parseFrom(context: ParserContext, line: SourceLine, rootScope: boolean): FromSyntax {
+    const suffix = updateOnlyPattern.exec(line.content);
+    const updateOnly = suffix !== null;
+    const header = updateOnly ? line.content.substring(0, suffix.index) : line.content;
+    const events = parseFromEvents(context, line, header);
+    const from: FromSyntax = { kind: 'FromSyntax', events, ...parseFromBody(context, line), ...(updateOnly ? { updateOnly: true } : {}), location: locationOf(line) };
+    if (updateOnly) validateUpdateOnlyFrom(context, line, rootScope, from);
+    return from;
+}
+
+function parseFromBody(context: ParserContext, line: SourceLine): Pick<FromSyntax, 'key' | 'parentKey' | 'mappings'> {
+    const mappings: MappingSyntax[] = [];
+    let key: KeySyntax | null = null;
+    let parentKey: ExpressionSyntax | null = null;
+    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
+        context.reader.takeSignificant();
+        const keyword = firstWord(child.content);
+        if (keyword === 'key') key = parseKey(context, child);
+        else if (keyword === 'parent') parentKey = parseProjectionExpression(child.content.substring('parent'.length), locationOf(child), context);
+        else pushMapping(context, child, mappings);
+    }
+    return { key, parentKey, mappings };
+}
+
+function validateUpdateOnlyFrom(context: ParserContext, line: SourceLine, rootScope: boolean, { events, key, parentKey }: FromSyntax): void {
+    if (!rootScope) {
+        context.error(DiagnosticCodes.UpdateOnlyOutsideProjectionRoot, "'update only' is only valid in a projection's own from handlers, not inside children or nested blocks", locationOf(line));
+    } else if (events.length !== 1 || events[0].key?.kind !== 'PathExpressionSyntax' || key !== null || parentKey !== null) {
+        context.error(DiagnosticCodes.InvalidUpdateOnlyHandler, "'update only' takes a single event with an inline payload key: from <Event> key <property> update only", locationOf(line));
+    }
+}
+
+function parseFromEvents(context: ParserContext, line: SourceLine, header: string): EventSpecSyntax[] {
     const events: EventSpecSyntax[] = [];
-    for (const spec of splitTopLevel(line.content.substring('from'.length), ',')) {
+    for (const spec of splitTopLevel(header.substring('from'.length), ',')) {
         const text = spec.trim();
         if (text.length === 0) {
             context.error(DiagnosticCodes.FromWithoutEvent, 'Expected an event type after \'from\'', locationOf(line));
@@ -176,17 +209,7 @@ function parseFrom(context: ParserContext, line: SourceLine): FromSyntax {
         }
         events.push({ kind: 'EventSpecSyntax', event: unescapeIdentifier(match[1]), key: match[2] === undefined ? null : parseProjectionExpression(match[2], locationOf(line), context), location: locationOf(line) });
     }
-    const mappings: MappingSyntax[] = [];
-    let key: KeySyntax | null = null;
-    let parentKey: ExpressionSyntax | null = null;
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
-        const keyword = firstWord(child.content);
-        if (keyword === 'key') key = parseKey(context, child);
-        else if (keyword === 'parent') parentKey = parseProjectionExpression(child.content.substring('parent'.length), locationOf(child), context);
-        else pushMapping(context, child, mappings);
-    }
-    return { kind: 'FromSyntax', events, key, parentKey, mappings, location: locationOf(line) };
+    return events;
 }
 
 function parseJoin(context: ParserContext, line: SourceLine): JoinSyntax {

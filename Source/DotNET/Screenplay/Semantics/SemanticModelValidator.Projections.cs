@@ -54,6 +54,7 @@ internal static partial class SemanticModelValidator
             {
                 RequireUniqueEvent(levelEvents, from.EventContract);
                 var sources = EventProperties(from.EventContract);
+                ValidateUpdateOnlyHandler(from, level.Kind);
                 ValidateProjectionKey(from.Key, level.Identity, sources, "transition key");
                 ValidateParentKey(from.ParentKey, level, sources);
                 ValidateProjectionMappings(from.Mappings, level.Targets, sources);
