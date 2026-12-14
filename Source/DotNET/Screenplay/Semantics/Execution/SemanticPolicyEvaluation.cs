@@ -28,8 +28,24 @@ internal static class SemanticPolicyEvaluation
         bool hasPolicySubject = true,
         System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> readModels = default,
         CancellationToken cancellationToken = default)
+        => Evaluate(authorization, plan.Model.Application, caller, artifact, subject, properties, runsAs, bodies, tenant, occurred, hasPolicySubject, readModels, cancellationToken);
+
+    internal static SemanticPolicyDecision Evaluate(
+        SemanticAuthorization? authorization,
+        SemanticApplication application,
+        SemanticCaller? caller,
+        IReadOnlyDictionary<string, SemanticValue> artifact,
+        SemanticValue? subject,
+        IEnumerable<SemanticProperty> properties,
+        SemanticReactionIdentity? runsAs = null,
+        SemanticPolicyBodyExecution? bodies = null,
+        string? tenant = null,
+        DateTimeOffset? occurred = null,
+        bool hasPolicySubject = true,
+        System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> readModels = default,
+        CancellationToken cancellationToken = default)
     {
-        if (authorization is null || IsAnonymous(authorization, plan)) return new(SemanticPolicyOutcome.Allow);
+        if (authorization is null || IsAnonymous(authorization, application)) return new(SemanticPolicyOutcome.Allow);
         if (runsAs is not null)
         {
             if (runsAs is not { Kind: SemanticReactionIdentityKind.System, Roles.IsDefault: false }) return new(SemanticPolicyOutcome.Deny);
@@ -43,7 +59,7 @@ internal static class SemanticPolicyEvaluation
             SemanticBodyIdentity.From(caller),
             tenant,
             occurred);
-        return EvaluateAuthorization(authorization, plan, new(caller, runsAs is not null) { ReadModels = readModels.IsDefault ? [] : readModels }, artifact, subject, properties, bodies ?? SemanticPolicyBodyExecution.None, Context, cancellationToken);
+        return EvaluateAuthorization(authorization, application, new(caller, runsAs is not null) { ReadModels = readModels.IsDefault ? [] : readModels }, artifact, subject, properties, bodies ?? SemanticPolicyBodyExecution.None, Context, cancellationToken);
     }
 
     internal static bool AllowsCaller(SemanticPolicyCondition condition, SemanticCaller caller) =>
@@ -52,21 +68,21 @@ internal static class SemanticPolicyEvaluation
     // Like a missing state read, a missing identifier makes the policy unavailable before Boolean composition.
     static bool AllowsCondition(
         SemanticPolicyCondition condition,
-        SemanticExecutionPlan? plan,
+        SemanticApplication? application,
         Principal caller,
         IReadOnlyDictionary<string, SemanticValue> artifact,
         SemanticValue? subject,
         IEnumerable<SemanticProperty> properties) =>
         (!string.IsNullOrEmpty(caller.Caller.Id) || !SemanticModelValidator.UsesCallerIdentity(condition)) &&
-        EvaluateCondition(condition, plan, caller, artifact, subject, properties).IsTrue;
+        EvaluateCondition(condition, application, caller, artifact, subject, properties).IsTrue;
 
-    static bool IsAnonymous(SemanticAuthorization authorization, SemanticExecutionPlan plan) =>
+    static bool IsAnonymous(SemanticAuthorization authorization, SemanticApplication application) =>
         authorization is SemanticPolicyReference reference &&
-        plan.Model.Application.Policies.Any(policy => policy.Name == reference.Name && policy.Condition is SemanticAnonymousCondition);
+        application.Policies.Any(policy => policy.Name == reference.Name && policy.Condition is SemanticAnonymousCondition);
 
     static SemanticPolicyDecision EvaluateAuthorization(
         SemanticAuthorization authorization,
-        SemanticExecutionPlan plan,
+        SemanticApplication application,
         Principal caller,
         IReadOnlyDictionary<string, SemanticValue> artifact,
         SemanticValue? subject,
@@ -77,7 +93,7 @@ internal static class SemanticPolicyEvaluation
     {
         if (authorization is SemanticPolicyReference reference)
         {
-            var policy = plan.Model.Application.Policies.Single(policy => policy.Name == reference.Name);
+            var policy = application.Policies.Single(policy => policy.Name == reference.Name);
             if (policy.Condition is SemanticOpaquePolicyCondition opaque)
             {
                 return bodies.HasProvider
@@ -91,7 +107,7 @@ internal static class SemanticPolicyEvaluation
                 if (state is null) return new(SemanticPolicyOutcome.Deny, policy.Name, "No recorded state exists for the policy.");
             }
 
-            return new(AllowsCondition(policy.Condition, plan, caller with { State = state }, artifact, subject, properties)
+            return new(AllowsCondition(policy.Condition, application, caller with { State = state }, artifact, subject, properties)
                 ? SemanticPolicyOutcome.Allow : SemanticPolicyOutcome.Deny);
         }
 
@@ -101,7 +117,7 @@ internal static class SemanticPolicyEvaluation
             throw new InvalidSemanticContract("Unknown authorization node or operator.");
         }
 
-        var left = EvaluateAuthorization(logical.Left, plan, caller, artifact, subject, properties, bodies, context, cancellationToken);
+        var left = EvaluateAuthorization(logical.Left, application, caller, artifact, subject, properties, bodies, context, cancellationToken);
 
         // Preserve authored order: an opaque left operand cannot be skipped to evaluate the right.
         if ((logical.Operator == SemanticLogicalOperator.And && left.Outcome == SemanticPolicyOutcome.Deny) ||
@@ -112,12 +128,12 @@ internal static class SemanticPolicyEvaluation
 
         if (left.Outcome == SemanticPolicyOutcome.Unsupported) return left;
 
-        return EvaluateAuthorization(logical.Right, plan, caller, artifact, subject, properties, bodies, context, cancellationToken);
+        return EvaluateAuthorization(logical.Right, application, caller, artifact, subject, properties, bodies, context, cancellationToken);
     }
 
     static SemanticPolicyTruth EvaluateCondition(
         SemanticPolicyCondition condition,
-        SemanticExecutionPlan? plan,
+        SemanticApplication? application,
         Principal caller,
         IReadOnlyDictionary<string, SemanticValue> artifact,
         SemanticValue? subject,
@@ -125,36 +141,36 @@ internal static class SemanticPolicyEvaluation
         {
             SemanticAuthenticatedCondition => new(caller.Caller.Authenticated),
             SemanticAnonymousCondition => new(true),
-            SemanticNotPolicyCondition not => EvaluateCondition(not.Operand, plan, caller, artifact, subject, properties).Not(),
+            SemanticNotPolicyCondition not => EvaluateCondition(not.Operand, application, caller, artifact, subject, properties).Not(),
             SemanticRoleCondition role => new(caller.Caller.Roles.Contains(role.Role, StringComparer.Ordinal)),
             SemanticGroupCondition group => new(caller.Caller.Claims.Any(claim => group.Matches(claim.Type, claim.Value))),
-            SemanticClaimCondition claim => MatchClaim(claim, plan, caller, artifact, subject, properties),
+            SemanticClaimCondition claim => MatchClaim(claim, application, caller, artifact, subject, properties),
             SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCallerId(state.Condition, caller.Caller.Id), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
             SemanticLogicalPolicyCondition { Operator: SemanticLogicalOperator.And or SemanticLogicalOperator.Or } logical =>
-                EvaluateLogicalCondition(logical, plan, caller, artifact, subject, properties),
+                EvaluateLogicalCondition(logical, application, caller, artifact, subject, properties),
             _ => throw new InvalidSemanticContract("Unknown policy condition node or operator.")
         };
 
     static SemanticPolicyTruth EvaluateLogicalCondition(
         SemanticLogicalPolicyCondition logical,
-        SemanticExecutionPlan? plan,
+        SemanticApplication? application,
         Principal caller,
         IReadOnlyDictionary<string, SemanticValue> artifact,
         SemanticValue? subject,
         IEnumerable<SemanticProperty> properties)
     {
-        var left = EvaluateCondition(logical.Left, plan, caller, artifact, subject, properties);
+        var left = EvaluateCondition(logical.Left, application, caller, artifact, subject, properties);
         if ((logical.Operator == SemanticLogicalOperator.And && left.IsFalse) ||
             (logical.Operator == SemanticLogicalOperator.Or && left.IsTrue))
         {
             return left;
         }
-        var right = EvaluateCondition(logical.Right, plan, caller, artifact, subject, properties);
+        var right = EvaluateCondition(logical.Right, application, caller, artifact, subject, properties);
 
         return logical.Operator == SemanticLogicalOperator.And ? left.And(right) : left.Or(right);
     }
 
-    static SemanticPolicyTruth MatchClaim(SemanticClaimCondition claim, SemanticExecutionPlan? plan, Principal caller, IReadOnlyDictionary<string, SemanticValue> artifact, SemanticValue? subject, IEnumerable<SemanticProperty> properties)
+    static SemanticPolicyTruth MatchClaim(SemanticClaimCondition claim, SemanticApplication? application, Principal caller, IReadOnlyDictionary<string, SemanticValue> artifact, SemanticValue? subject, IEnumerable<SemanticProperty> properties)
     {
         // Arc's system subject claims are not part of the portable identity contract. Unknown remains unknown under not.
         if (caller.IsSystem) return SemanticPolicyTruth.Unknown;
@@ -163,7 +179,7 @@ internal static class SemanticPolicyEvaluation
         {
             SemanticClaimTargetKind.Literal => claim.Value,
             SemanticClaimTargetKind.Subject => Text(subject),
-            SemanticClaimTargetKind.Artifact when claim.Value is not null && plan is not null => Text(ArtifactValue(claim.Value, artifact, plan, properties)),
+            SemanticClaimTargetKind.Artifact when claim.Value is not null && application is not null => Text(ArtifactValue(claim.Value, artifact, application, properties)),
             _ => null
         };
         if (target is null) return SemanticPolicyTruth.Unknown;
@@ -173,7 +189,7 @@ internal static class SemanticPolicyEvaluation
             string.Equals(value.Value, target, StringComparison.Ordinal)));
     }
 
-    static SemanticValue? ArtifactValue(string path, IReadOnlyDictionary<string, SemanticValue> artifact, SemanticExecutionPlan plan, IEnumerable<SemanticProperty> properties)
+    static SemanticValue? ArtifactValue(string path, IReadOnlyDictionary<string, SemanticValue> artifact, SemanticApplication application, IEnumerable<SemanticProperty> properties)
     {
         var parts = path.Split('.');
         if (!artifact.TryGetValue(parts[0], out var value)) return null;
@@ -181,7 +197,7 @@ internal static class SemanticPolicyEvaluation
         foreach (var name in parts.Skip(1))
         {
             if (value is not SemanticCompositeValue composite || type.Kind != SemanticTypeReferenceKind.CompositeType) return null;
-            var shape = plan.Model.Application.Types.Single(declaration => declaration.Id == type.Target);
+            var shape = application.Types.Single(declaration => declaration.Id == type.Target);
             var member = shape.Properties.Single(property => property.Name == name);
             value = composite.Properties.SingleOrDefault(property => property.TargetProperty == member.Id)?.Value;
             if (value is null) return null;

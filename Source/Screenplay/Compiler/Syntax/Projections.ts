@@ -56,6 +56,7 @@ export interface EventSpecSyntax extends SyntaxNode {
 
 export interface FromSyntax extends SyntaxNode {
     readonly kind: 'FromSyntax';
+    readonly updateOnly?: boolean;
     readonly key?: KeySyntax | null;
     readonly parentKey?: ExpressionSyntax | null;
     readonly events: readonly EventSpecSyntax[];

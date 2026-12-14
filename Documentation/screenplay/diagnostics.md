@@ -2284,6 +2284,8 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1235` | Error | A group is declared more than once. Names compare case-sensitively. |
 | `PLAY1236` | Error | A policy names an undeclared local group. Declare it or use `prefix:name` if another system owns it. |
 | `PLAY1237` | Error | A policy condition, row filter, availability gate or provide source reads a declared detail through `$identity` or `$context.identity`. Use a token claim to decide access. `authorize` itself takes policy names, and its input mappings take property names, not expressions. |
+| `PLAY1238` | Error | An update-only handler does not have exactly one event with an inline payload key, or declares a block key or parent. A composite read-model identifier is not supported. |
+| `PLAY1239` | Error | An update-only handler is outside the root projection body. |
 
 [Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
 

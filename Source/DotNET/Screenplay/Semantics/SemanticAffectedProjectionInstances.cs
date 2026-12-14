@@ -8,7 +8,7 @@ namespace Cratis.Screenplay.Semantics;
 /// <summary>The projection block whose affected instances are described.</summary>
 public enum SemanticAffectedProjectionBlock
 {
-    /// <summary>A transition which creates or updates one keyed instance.</summary>
+    /// <summary>A from transition which addresses one keyed instance.</summary>
     From,
 
     /// <summary>A transition which updates existing instances by a joined property.</summary>
@@ -42,7 +42,10 @@ public enum SemanticAffectedProjectionMatch
     /// <summary>The runtime does not establish an affected-instance relationship for this block.</summary>
     /// <remarks>Used for a root <c>remove via join</c>, and for a child join or join removal with no
     /// resolved identity when no application schema is available.</remarks>
-    Unverified
+    Unverified,
+
+    /// <summary>One existing instance addressed by the event payload key; a miss is discarded.</summary>
+    ExistingByKey
 }
 
 /// <summary>A read-only relationship derived from a projection, not authored or included in canonical ESM bytes.</summary>
@@ -149,7 +152,7 @@ public static class SemanticAffectedProjectionInstances
             {
                 EventContract = from.EventContract,
                 Block = SemanticAffectedProjectionBlock.From,
-                Match = SemanticAffectedProjectionMatch.OneByKey,
+                Match = from.UpdateOnly ? SemanticAffectedProjectionMatch.ExistingByKey : SemanticAffectedProjectionMatch.OneByKey,
                 Path = path,
                 Key = from.Key,
                 ParentKey = from.ParentKey
@@ -249,7 +252,7 @@ public static class SemanticAffectedProjectionInstances
             {
                 EventContract = from.EventContract,
                 Block = SemanticAffectedProjectionBlock.From,
-                Match = SemanticAffectedProjectionMatch.OneByKey,
+                Match = from.UpdateOnly ? SemanticAffectedProjectionMatch.ExistingByKey : SemanticAffectedProjectionMatch.OneByKey,
                 Path = path,
                 Key = from.Key,
                 ParentKey = from.ParentKey

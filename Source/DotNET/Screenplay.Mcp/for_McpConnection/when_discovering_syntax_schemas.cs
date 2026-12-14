@@ -32,6 +32,16 @@ public class when_discovering_syntax_schemas : given.a_connection
     }
 
     [Fact]
+    void should_expose_update_only_as_an_optional_from_flag()
+    {
+        var schema = _results["FromSyntax"].GetProperty("structuredContent");
+        var flag = schema.GetProperty("properties").GetProperty("updateOnly");
+        flag.GetProperty("type").GetString().ShouldEqual("boolean");
+        flag.GetProperty("default").GetBoolean().ShouldBeFalse();
+        schema.GetProperty("required").EnumerateArray().Select(member => member.GetString()).ShouldNotContain("updateOnly");
+    }
+
+    [Fact]
     void should_describe_a_referenced_child_kind_in_its_own_result()
     {
         var application = _results["ApplicationSyntax"].GetProperty("structuredContent");

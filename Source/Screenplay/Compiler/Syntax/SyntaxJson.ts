@@ -171,6 +171,7 @@ const omittedWhenDefault: Record<string, Record<string, unknown>> = {
     ConceptAttributeSyntax: { criminal: false },
     PropertySyntax: { isSubject: false },
     ReadModelSyntax: { isPassive: false },
+    FromSyntax: { updateOnly: false },
     SpecificationSyntax: { thenNoEvents: false },
     LayoutSyntax: { restrictsScopes: false },
     ScreenTemplateSyntax: { restrictsScopes: false },

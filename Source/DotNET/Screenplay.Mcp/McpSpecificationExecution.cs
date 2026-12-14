@@ -58,8 +58,8 @@ internal static partial class McpSpecificationExecution
         if (sliceName is not null) cancellation.ThrowIfCancellationRequested();
         using var bodyRun = new SemanticBodyExecutionRun(execution.Factory, compilation.Model.Application, execution.Factory is null ? [] : McpRuleBodies.Resolve(workspace), cancellation);
         var (lifecycle, lifecycleCount) = sliceName is null
-            ? Lifecycle(compilation.Model, bodyRun.Evaluator, selection, cancellation)
-            : SliceGraph(compilation.Model, sliceName, cancellation);
+            ? Lifecycle(compilation, bodyRun.Evaluator, selection, cancellation)
+            : SliceGraph(compilation, bodyRun.Evaluator, sliceName, cancellation);
         if (sliceName is null && (specification is not null || scope is not null) && selected.Length == 0 && lifecycle.Length == 0)
         {
             throw new McpFailure("UnknownSpecificationSelection: no specification matches the exact address, semantic id or scope.", -32602);
@@ -86,16 +86,17 @@ internal static partial class McpSpecificationExecution
         return new(revision, outcome, declarations.Length + lifecycleCount, results.Length, passed + failed, passed, failed, unsupportedCount, [.. workspace.Compilation.Diagnostics], [.. admitted.Issues, .. admitted.UnselectedIssues], results);
     }
 
-    static (SemanticLifecycleSpecificationResult[] Results, int Total) Lifecycle(ExecutableSemanticModel model, ISemanticEvaluator evaluator, McpSpecificationSelection selection, CancellationToken cancellation)
+    static (SemanticLifecycleSpecificationResult[] Results, int Total) Lifecycle(SemanticCompilation compilation, ISemanticEvaluator evaluator, McpSpecificationSelection selection, CancellationToken cancellation)
     {
         var (specification, scope, documents) = selection;
-        var all = SemanticLifecycleRunner.RunAll(model, evaluator, cancellation).Concat(GraphResults(SemanticGraphRunner.RunAll(model))).ToArray();
+        var all = SemanticLifecycleRunner.RunAll(compilation.Model, evaluator, cancellation)
+            .Concat(GraphResults(SemanticGraphRunner.RunCompiled(compilation, evaluator, null, cancellation))).ToArray();
         return ([.. all.Where(result => documents is null && (specification is null || $"{result.Owner}.{result.Name}" == specification) &&
             (scope is null || result.Owner == scope || $"{result.Owner}.{result.Name}".StartsWith($"{scope}.", StringComparison.Ordinal)))], all.Length);
     }
 
-    static (SemanticLifecycleSpecificationResult[] Results, int Total) SliceGraph(ExecutableSemanticModel model, string sliceName, CancellationToken cancellation) =>
-        ([.. GraphResults(SemanticGraphRunner.RunSlice(model, sliceName, cancellation))], model.Application.GraphSpecifications.Length);
+    static (SemanticLifecycleSpecificationResult[] Results, int Total) SliceGraph(SemanticCompilation compilation, ISemanticEvaluator evaluator, string sliceName, CancellationToken cancellation) =>
+        ([.. GraphResults(SemanticGraphRunner.RunCompiled(compilation, evaluator, sliceName, cancellation))], compilation.Model.Application.GraphSpecifications.Length);
 
     static IEnumerable<SemanticLifecycleSpecificationResult> GraphResults(IEnumerable<SemanticGraphSpecificationResult> results) =>
         results.Select(result => new SemanticLifecycleSpecificationResult(result.Owner, result.Name, result.Failures));

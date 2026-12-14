@@ -93,6 +93,12 @@ public sealed class SemanticCompilation
     public ImmutableDictionary<string, string> GraphSinks { get; private init; } = ImmutableDictionary<string, string>.Empty.WithComparers(StringComparer.Ordinal);
 
     /// <summary>
+    /// Gets source-bound graph query authorization fixtures. ESM does not record these steps.
+    /// </summary>
+    internal ImmutableDictionary<SemanticGraphSpecification, SemanticGraphSpecificationAuthorization> GraphSpecificationAuthorizations { get; private set; } =
+        ImmutableDictionary.Create<SemanticGraphSpecification, SemanticGraphSpecificationAuthorization>(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
     /// Creates a compilation after cross-checking the model, identity catalog, documents, and source map.
     /// </summary>
     /// <param name="model">The validated executable semantic model.</param>
@@ -155,6 +161,13 @@ public sealed class SemanticCompilation
         return copy;
     }
 
+    internal SemanticCompilation WithGraphSpecificationAuthorizations(ImmutableDictionary<SemanticGraphSpecification, SemanticGraphSpecificationAuthorization> authorizations)
+    {
+        var copy = Copy();
+        copy.GraphSpecificationAuthorizations = authorizations;
+        return copy;
+    }
+
     internal SemanticCompilation WithEnvironment(EnvironmentRequirements environment) => Copy(environment: environment);
 
     internal SemanticCompilation WithPassiveReadModels(ImmutableHashSet<SemanticId> passiveReadModels) => Copy(passiveReadModels: passiveReadModels);
@@ -173,6 +186,7 @@ public sealed class SemanticCompilation
     {
         var copy = Copy(other.SpecificationOrigins, other.Environment, other.PassiveReadModels, other.Sinks, other.ReadModelSinks, other.GraphSinks, other.SystemConfigurations, other.Secrets);
         copy.RefusedSpecifications = other.RefusedSpecifications;
+        copy.GraphSpecificationAuthorizations = other.GraphSpecificationAuthorizations;
         return copy;
     }
 
@@ -218,6 +232,7 @@ public sealed class SemanticCompilation
         new(Model, Documents, SourceMap)
         {
             SpecificationOrigins = origins ?? SpecificationOrigins,
+            GraphSpecificationAuthorizations = GraphSpecificationAuthorizations,
             RefusedSpecifications = RefusedSpecifications,
             Environment = environment ?? Environment,
             PassiveReadModels = passiveReadModels ?? PassiveReadModels,

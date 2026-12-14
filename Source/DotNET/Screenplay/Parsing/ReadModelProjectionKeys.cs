@@ -23,12 +23,23 @@ internal static class ReadModelProjectionKeys
                     switch (block)
                     {
                         case FromSyntax from:
-                            foreach (var spec in from.Events) Check(from.Key, spec.Key is not null || from.ParentKey is not null, spec.Event, from.Location);
+                            CheckFrom(from);
                             break;
                         case RemoveWithSyntax removal:
                             Check(removal.PartsKey, removal.Key is not null || removal.ParentKey is not null, removal.Event, removal.Location);
                             break;
                     }
+                }
+
+                void CheckFrom(FromSyntax from)
+                {
+                    if (from.UpdateOnly)
+                    {
+                        Report(DiagnosticCodes.InvalidUpdateOnlyHandler, "An update-only handler requires a single read-model identifier, not a composite identifier", from.Location);
+                        return;
+                    }
+
+                    foreach (var spec in from.Events) Check(from.Key, spec.Key is not null || from.ParentKey is not null, spec.Event, from.Location);
                 }
 
                 void Check(KeySyntax? key, bool scalarOrParent, string eventName, SourceLocation location)

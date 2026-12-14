@@ -62,6 +62,14 @@ internal static partial class ExpressionParser
         return null;
     }
 
+    internal static PathExpressionSyntax? ParseProjectionPayloadPath(Group capture, SourceLocation location)
+    {
+        var trimmed = capture.Value.Trim();
+        return PathRegex().IsMatch(trimmed) && ParseLiteral(trimmed, location) is null
+            ? new(trimmed.Replace("@", string.Empty, StringComparison.Ordinal), location)
+            : null;
+    }
+
     static ExpressionSyntax? TryParseRefusalOrInvocation(string text, SourceLocation location) => text switch
     {
         "$refusal" => new RefusalExpressionSyntax(string.Empty, location),

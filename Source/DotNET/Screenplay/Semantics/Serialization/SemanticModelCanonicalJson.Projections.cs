@@ -58,6 +58,12 @@ public static partial class SemanticModelCanonicalJson
         WriteKey(writer, from.Key);
         WriteOptionalKey(writer, "parentKey", from.ParentKey);
         WriteArray(writer, "mappings", Require(from.Mappings), WriteProjectionMapping);
+
+        if (from.UpdateOnly)
+        {
+            writer.WriteBoolean("updateOnly", true);
+        }
+
         writer.WriteEndObject();
     }
 

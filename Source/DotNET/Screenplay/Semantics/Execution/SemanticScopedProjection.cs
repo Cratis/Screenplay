@@ -18,7 +18,8 @@ namespace Cratis.Screenplay.Semantics.Execution;
 /// a nested object is created on first touch, merged and cleared to null; a root join matches its joined property while a child join
 /// matches the child's identity, and neither creates an instance; a from event re-reads the latest joined event
 /// (<c>ProjectionEventContextExtensions.cs:89-125</c>); <c>every</c> mappings run with the level's from and join events
-/// (<c>ProjectionFactory.cs:589-701</c>). Constructs outside this are plan issues (<see cref="SemanticScopedProjectionIssues"/>).
+/// (<c>ProjectionFactory.cs:589-701</c>). An update-only root from applies the same mappings and ordinary join handling on a hit,
+/// but never creates a row, defers a miss or participates in backfill. Constructs outside this are plan issues (<see cref="SemanticScopedProjectionIssues"/>).
 /// </remarks>
 internal sealed partial class SemanticScopedProjection(
     SemanticExecutionPlan plan,
@@ -180,13 +181,14 @@ internal sealed partial class SemanticScopedProjection(
 
     void ApplyFrom(SemanticProjectionFrom from, SemanticProjectionScope scope, Level level)
     {
-        if (LocateFrom(from, scope, level) is not { } location)
+        var located = from.UpdateOnly ? Locate(level, from.Key, null, create: false) : LocateFrom(from, scope, level);
+        if (located is not { } location)
         {
             return;
         }
 
         ApplyAncestors(location, level);
-        Modify(location, true, target =>
+        Modify(location, create: !from.UpdateOnly, target =>
         {
             Apply(target, from.Mappings, level.Targets, _fact, level.Nested.IsEmpty);
             Apply(target, scope.Every?.Mappings ?? [], level.Targets, _fact, level.Nested.IsEmpty && scope.Joins.IsEmpty);

@@ -15,6 +15,8 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY0483: {"example": "loanId LoanId generated identifier", "hint": "A generated property needs a Uuid concept or a concept with a 'generate' strategy; take dates and computed values as command properties."},
     PLAY0523: {"example": "example AdaLoan : LendBook\n  name = \"Ada Lovelace\""},
     PLAY1237: {"hint": "Use a token claim instead of an identity detail to decide access."},
+    PLAY1238: {"hint": "Use one event and put its payload key in the from header; remove any key or parent child."},
+    PLAY1239: {"hint": "Move the update-only from handler directly into the projection body."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

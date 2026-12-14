@@ -3489,7 +3489,8 @@ module Invoicing
           total       = total
           paid        = 0
           outstanding = total
-        from PaymentRecorded key invoiceId
+        // A payment for an unknown invoice must not create a balance row.
+        from PaymentRecorded key invoiceId update only
           add paid by amount
           subtract outstanding by amount
         from InvoiceWrittenOff
