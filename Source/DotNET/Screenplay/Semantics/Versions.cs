@@ -344,6 +344,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>Gets version 81.0, which admits identity details.</summary>
     public static readonly LanguageVersion V81 = new(81, 0);
 
+    /// <summary>Gets version 82.0, which admits update-only projection handlers.</summary>
+    public static readonly LanguageVersion V82 = new(82, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -710,6 +713,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>Gets version 81.0, which admits identity details.</summary>
     public static readonly SemanticVersion V81 = new(81, 0);
+
+    /// <summary>Gets version 82.0, which admits update-only projection handlers.</summary>
+    public static readonly SemanticVersion V82 = new(82, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1550,7 +1556,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV81Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV82Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1563,7 +1569,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV81Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV82Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

@@ -14,6 +14,10 @@ import { eventContextPaths } from './event-context';
 import { identityProperties } from './language';
 import { exampleDeclarationItems } from './example-declaration-items';
 
+export const updateOnlyFromItems: CompletionEntry[] = [
+    completionEntry('update only', 'Update only an existing row by payload key; never create or backfill. ESM v82.'),
+];
+
 export const optionalTypeItems: CompletionEntry[] = [
     completionEntry('optional', 'Allows the complete value, including a collection, to be absent.'),
 ];

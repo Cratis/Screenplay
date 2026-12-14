@@ -91,12 +91,12 @@ internal static partial class ProjectionParser
         return locations;
     }
 
-    static ProjectionBlockSyntax? ParseBlock(ParserContext context, SourceLine line, bool nestedScope)
+    static ProjectionBlockSyntax? ParseBlock(ParserContext context, SourceLine line, bool nestedScope, bool rootScope = false)
     {
         switch (FirstWord(line.Content))
         {
             case "from":
-                return ParseFrom(context, line);
+                return ParseFrom(context, line, rootScope);
             case "every":
                 return ParseEvery(context, line);
             case "all":
@@ -127,33 +127,14 @@ internal static partial class ProjectionParser
         }
     }
 
-    static FromSyntax ParseFrom(ParserContext context, SourceLine line)
+    static FromSyntax ParseFrom(ParserContext context, SourceLine line, bool rootScope)
     {
-        var events = new List<EventSpecSyntax>();
-        foreach (var spec in SplitTopLevel(line.Content["from".Length..], ','))
-        {
-            var text = spec.Trim();
-            if (text.Length == 0)
-            {
-                context.Error(DiagnosticCodes.FromWithoutEvent, "Expected an event type after 'from'", line.Location);
-                continue;
-            }
-
-            var specMatch = EventSpecRegex().Match(text);
-            if (!specMatch.Success)
-            {
-                context.Error(DiagnosticCodes.InvalidEventReference, $"Invalid event reference '{text}'", line.Location);
-                continue;
-            }
-
-            var keyExpression = specMatch.Groups[2].Success
-                ? ExpressionParser.ParseProjectionExpression(context, specMatch.Groups[2].Value, line.Location)
-                : null;
-            events.Add(new(Unescape(specMatch.Groups[1].Value), keyExpression, line.Location));
-        }
-
-        KeySyntax? key = null;
-        ExpressionSyntax? parentKey = null;
+        var suffix = UpdateOnlyRegex().Match(line.Content);
+        var updateOnly = suffix.Success;
+        var header = updateOnly ? line.Content[..suffix.Index] : line.Content;
+        var events = ParseFromEvents(context, line, header, updateOnly);
+        var key = default(KeySyntax);
+        var parentKey = default(ExpressionSyntax);
         SourceLocation? parentLocation = null;
         var mappings = new List<MappingSyntax>();
 
@@ -180,10 +161,57 @@ internal static partial class ProjectionParser
             }
         }
 
+        if (updateOnly)
+        {
+            if (!rootScope)
+            {
+                context.Error(DiagnosticCodes.UpdateOnlyOutsideProjectionRoot, "'update only' is only valid in a projection's own from handlers, not inside children or nested blocks", line.Location);
+            }
+            else if (events is not [{ Key: PathExpressionSyntax }] || key is not null || parentKey is not null)
+            {
+                context.Error(DiagnosticCodes.InvalidUpdateOnlyHandler, "'update only' takes a single event with an inline payload key: from <Event> key <property> update only", line.Location);
+            }
+        }
+
         return new(events, key, parentKey, mappings, line.Location)
         {
+            UpdateOnly = updateOnly,
             DirectiveLocations = parentLocation is null ? [] : new Dictionary<string, SourceLocation> { ["parent"] = parentLocation }
         };
+    }
+
+    static List<EventSpecSyntax> ParseFromEvents(ParserContext context, SourceLine line, string header, bool updateOnly)
+    {
+        var events = new List<EventSpecSyntax>();
+        foreach (var spec in SplitTopLevel(header["from".Length..], ','))
+        {
+            var text = spec.Trim();
+            if (text.Length == 0)
+            {
+                context.Error(DiagnosticCodes.FromWithoutEvent, "Expected an event type after 'from'", line.Location);
+                continue;
+            }
+
+            var specMatch = EventSpecRegex().Match(text);
+            if (!specMatch.Success)
+            {
+                context.Error(DiagnosticCodes.InvalidEventReference, $"Invalid event reference '{text}'", line.Location);
+                continue;
+            }
+
+            var keyExpression = ParseFromKey(context, line, specMatch.Groups[2], updateOnly);
+            events.Add(new(Unescape(specMatch.Groups[1].Value), keyExpression, line.Location));
+        }
+
+        return events;
+    }
+
+    static ExpressionSyntax? ParseFromKey(ParserContext context, SourceLine line, Group key, bool updateOnly)
+    {
+        if (!key.Success) return null;
+        return updateOnly
+            ? ExpressionParser.ParseProjectionPayloadPath(key.Value, line.Location)
+            : ExpressionParser.ParseProjectionExpression(context, key.Value, line.Location);
     }
 
     static EverySyntax ParseEvery(ParserContext context, SourceLine line)
@@ -734,6 +762,9 @@ internal static partial class ProjectionParser
     [GeneratedRegex(@"^(@?[\w.]+)(?:\s+key\s+(.+))?$", RegexOptions.NonBacktracking)]
     private static partial Regex EventSpecRegex();
 
+    [GeneratedRegex(@"\s+update\s+only$", RegexOptions.NonBacktracking)]
+    private static partial Regex UpdateOnlyRegex();
+
     [GeneratedRegex(@"^join\s+(@?[\w.]+)\s+on\s+(@?[\w.]+)$", RegexOptions.NonBacktracking)]
     private static partial Regex JoinRegex();
 
@@ -850,7 +881,7 @@ internal static partial class ProjectionParser
                     _blocks.Add(ParseProjectionVariant(context, line));
                     break;
                 default:
-                    if (ParseBlock(context, line, nestedScope: false) is { } block)
+                    if (ParseBlock(context, line, nestedScope: false, rootScope: true) is { } block)
                     {
                         _blocks.Add(block);
                     }

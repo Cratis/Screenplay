@@ -22,6 +22,9 @@ internal static class ReadModelProjectionKeys
                 {
                     switch (block)
                     {
+                        case FromSyntax { UpdateOnly: true } update:
+                            Report(DiagnosticCodes.InvalidUpdateOnlyHandler, "An update-only handler requires a single read-model identifier, not a composite identifier", update.Location);
+                            break;
                         case FromSyntax from:
                             foreach (var spec in from.Events) Check(from.Key, spec.Key is not null || from.ParentKey is not null, spec.Event, from.Location);
                             break;

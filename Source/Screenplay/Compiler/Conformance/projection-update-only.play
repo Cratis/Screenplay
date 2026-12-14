@@ -1,0 +1,20 @@
+module Billing
+  feature Receivables
+    slice StateChange BalanceEvents
+      event InvoiceIssued
+        invoiceId String
+        amount Decimal
+      event PaymentRecorded
+        invoiceId String
+        amount Decimal
+    slice StateView Balance
+      readmodel InvoiceBalance
+        invoiceId String key
+        outstanding Decimal
+      projection InvoiceBalance
+        from InvoiceIssued key invoiceId
+          outstanding = amount
+        from PaymentRecorded key invoiceId update only
+          subtract outstanding by amount
+      query BalanceByInvoice => InvoiceBalance?
+        by invoiceId String

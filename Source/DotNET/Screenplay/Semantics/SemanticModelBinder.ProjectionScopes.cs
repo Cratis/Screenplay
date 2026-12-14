@@ -102,6 +102,12 @@ public sealed partial class SemanticModelBinder
         // 'from A, B' is one transition per event sharing the mappings (ProjectionDefinitionSyntaxVisitor.ProcessFrom, :109-121).
         IEnumerable<SemanticProjectionFrom> BindFrom(FromSyntax from, ProjectionLevel level, HashSet<string> levelEvents)
         {
+            if (from.UpdateOnly && HasKeyParts(level))
+            {
+                Error(DiagnosticCodes.InvalidUpdateOnlyHandler, "An update-only handler requires a single read-model identifier, not a composite identifier", from.Location);
+                yield break;
+            }
+
             foreach (var spec in from.Events)
             {
                 if (LevelEvent(spec.Event, spec.Location, levelEvents) is not { } @event)
@@ -111,7 +117,7 @@ public sealed partial class SemanticModelBinder
 
                 var key = BindFromKey(from, spec.Key, @event, level);
                 var parentKey = HasKeyParts(level) ? null : BindParentKey(from.ParentKey, @event, level);
-                yield return new(@event.Contract.Id, key, parentKey, BindMappings(from.Mappings, level, @event, level.AutoMap, false));
+                yield return new(@event.Contract.Id, key, parentKey, BindMappings(from.Mappings, level, @event, level.AutoMap, false)) { UpdateOnly = from.UpdateOnly };
             }
         }
 

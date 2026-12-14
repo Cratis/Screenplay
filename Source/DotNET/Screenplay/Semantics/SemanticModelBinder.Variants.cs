@@ -68,9 +68,9 @@ public sealed partial class SemanticModelBinder
                 // reclassifies every non-entering From as a self-referential, update-only join (Decision: 0001).
                 var entryNames = variant.EntersOn.Select(entry => entry.Event).ToHashSet(StringComparer.Ordinal);
                 var scope = BindScope(ProjectionVariantHandlers.For(shared, variant), level, projection.AutoMap);
-                var from = scope.From.Where(item => entryNames.Contains(EventName(item.EventContract))).ToImmutableArray();
+                var from = scope.From.Where(item => item.UpdateOnly || entryNames.Contains(EventName(item.EventContract))).ToImmutableArray();
                 var joins = scope.Joins.ToBuilder();
-                foreach (var transition in scope.From.Where(item => !entryNames.Contains(EventName(item.EventContract))))
+                foreach (var transition in scope.From.Where(item => !item.UpdateOnly && !entryNames.Contains(EventName(item.EventContract))))
                 {
                     // Chronicle VariantReclassifier.cs:35-48: On is the variant's own key, and Key is the
                     // original From key (or event source identity). Joins are update-only and may match many.

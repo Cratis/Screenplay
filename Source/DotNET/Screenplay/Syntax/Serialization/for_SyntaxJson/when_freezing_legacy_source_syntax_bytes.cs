@@ -13,6 +13,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
 {
     static readonly HashSet<string> _featureVectors =
     [
+        "projection-update-only",
         "design-system",
         "property-choices",
 
@@ -129,6 +130,9 @@ public partial class when_freezing_legacy_source_syntax_bytes
             var source = File.ReadAllText(Path.Combine(root, document.GetProperty("path").GetString()));
             if (name is "invoicing-sample" or "invoicing-editor-sample")
             {
+                // The living balance handler is pinned in the v82 and current conformance vectors.
+                source = source.Replace("from PaymentRecorded key invoiceId update only", "from PaymentRecorded key invoiceId", StringComparison.Ordinal);
+
                 // The living sample no longer calls a host-language function for total; still parse and protect the legacy mapping.
                 const string dueDateMapping = "          dueDate        = dueDate";
                 source = source

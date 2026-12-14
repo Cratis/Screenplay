@@ -50,6 +50,9 @@ export function hoverContent(
         else if (line[index] === '`' && !inString) inTemplate = !inTemplate;
     }
     if (inString || inTemplate) return null;
+    const updateOnlyHeader = /^\s*from\s+@?\w+(?:\.@?\w+)*\s+key\s+@?\w+(?:\.@?\w+)*(\s+update\s+only\s*)$/.exec(withoutComment(line));
+    if ((word === 'update' || word === 'only') && updateOnlyHeader && startColumn > updateOnlyHeader[0].length - updateOnlyHeader[1].length &&
+        enclosingChain(lines, fences, lineIndex, indentOf(line))[0] === 'projection') return keywordDocs['update only'];
     const inAgents = enclosingHeaders(lines, fences, lineIndex, indentOf(line)).includes('agents');
     if (inAgents && ['command', 'query', 'tokens', 'personal', 'scope', 'read', 'write', 'description'].includes(word)) return keywordDocs.agents;
     if (['choose', 'from', 'query', 'show'].includes(word) && /^\s*choose\s+\w+\s+from\s+query\s+/.test(line)) {

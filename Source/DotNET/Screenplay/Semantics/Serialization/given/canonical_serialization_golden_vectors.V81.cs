@@ -12,7 +12,9 @@ public static partial class canonical_serialization_golden_vectors
     public static byte[] EsmV81Bytes => ReadResource("Cratis.Screenplay.Semantics.Serialization.Golden.full-esm-v81.json");
 
     /// <summary>Creates the v81 model with claim, query and code detail sources and an event mapping.</summary>
-    public static ExecutableSemanticModel CreateSemanticModelV81()
+    public static ExecutableSemanticModel CreateSemanticModelV81() => CreateIdentityModel(string.Empty);
+
+    static ExecutableSemanticModel CreateIdentityModel(string extraFeature)
     {
         var model = query_filter_source.Compile(
             """
@@ -42,7 +44,7 @@ public static partial class canonical_serialization_golden_vectors
                     person String
                   query MyOffice => Office optional
                     by person String
-            """).Model;
+            """ + extraFeature).Model;
         var application = model.Application;
         var detail = application.Identity!.Details[0];
         var module = application.Modules[0];
