@@ -15,6 +15,7 @@ import { registerDiagnostics } from './Diagnostics';
 import { registerFileLinks } from './FileLinks';
 import { registerEventModelBoard } from './EventModelBoard/registerEventModelBoard';
 import { ApplicationIndex } from './ApplicationIndex';
+import { setLogOutput } from './Log';
 import { SymbolStore } from './SymbolStore';
 import { registerRepairCodeActions } from './RepairCodeActions';
 
@@ -22,6 +23,9 @@ import { readRepairObservation } from './RepairObservation';
 
 export function activate(context: vscode.ExtensionContext): { readonly repairObservation: { readonly read: typeof readRepairObservation } } {
     ensureBuiltInSubLanguages();
+    const output = vscode.window.createOutputChannel('Screenplay');
+    setLogOutput(output);
+    context.subscriptions.push(output);
     // The .play files of a workspace folder are one application, so a name or an import in one file is
     // checked against all of them.
     // What the files declared is kept between sessions, except while the extension itself is developed: its
@@ -40,9 +44,11 @@ export function activate(context: vscode.ExtensionContext): { readonly repairObs
     registerRepairCodeActions(context, index);
     registerFileLinks(context);
     registerEventModelBoard(context, index);
-    void index.load();
+    void index.loadInBackground();
     void registerSpellCheckerWords(context);
     return Object.freeze({ repairObservation: Object.freeze({ read: readRepairObservation }) });
 }
 
-export function deactivate(): void {}
+export function deactivate(): void {
+    setLogOutput(undefined);
+}
