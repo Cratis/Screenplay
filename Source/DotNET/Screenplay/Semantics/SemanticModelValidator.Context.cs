@@ -63,6 +63,11 @@ internal static partial class SemanticModelValidator
             {
                 RegisterModule(module);
             }
+
+            foreach (var graphQuery in application.GraphQueries.Where(query => query.Id is not null))
+            {
+                Register(graphQuery.Id!.Value, graphQuery.Name, "graph query");
+            }
         }
 
         public void ValidateReferences(SemanticApplication application)
@@ -186,6 +191,14 @@ internal static partial class SemanticModelValidator
             foreach (var query in slice.Queries)
             {
                 ValidateOwner(query.Id, () => ValidateQuery(query));
+            }
+
+            foreach (var performed in slice.PerformedQueries.IsDefault ? [] : slice.PerformedQueries)
+            {
+                if (!_readModels.ContainsKey(performed.ReadModel))
+                {
+                    throw new InvalidSemanticContract($"Performed query '{performed.Name}' read model '{performed.ReadModel}' is unresolved.");
+                }
             }
 
             foreach (var specification in slice.Specifications)

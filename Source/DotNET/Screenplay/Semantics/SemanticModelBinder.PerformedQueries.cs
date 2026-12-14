@@ -64,7 +64,7 @@ public sealed partial class SemanticModelBinder
         {
             if (shape.ReadModel is not { } readModel || shape.Arguments.Any(argument => argument.Type is null)) return;
             _performedQueryEntries[query] = new SemanticPerformedQuery(
-                documents.IdentityCatalog.ResolveSemanticAssignment(owner).Id,
+                Resolve(owner, query.Location),
                 query.Name,
                 readModel,
                 shape.Cardinality,

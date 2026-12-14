@@ -55,13 +55,13 @@ public sealed partial class SemanticModelBinder
             if (_diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before) return null;
 
             // ESM v79: the operation identity is the Query kind under the declaring slice, exactly as for an ordinary query.
-            var assignment = documents.IdentityCatalog.ResolveSemanticAssignment(SemanticAddress.ForQuery(slice, query.Name));
+            var operationId = Resolve(SemanticAddress.ForQuery(slice, query.Name), query.Location);
             var declaringSlice = documents.IdentityCatalog.ResolveSemanticAssignment(slice).Id;
             return new(query.Name, query.Graph, readModel.Model.Id, cardinality, query.IsObservable ? SemanticQueryDelivery.Live : SemanticQueryDelivery.Snapshot, arguments, matches, conditions, returns)
             {
                 Authorization = authorization,
                 Collects = collects,
-                Id = assignment.Id,
+                Id = operationId,
                 DeclaringSlice = declaringSlice
             };
         }
