@@ -1190,8 +1190,10 @@ These checks run on the assembled model. The source stays in the syntax tree, so
 | `PLAY0645` | Error | Source query's authorization depends on additional identity details. |
 | `PLAY0646` | Error | Query result type or optionality does not match the declared detail type. |
 
-Unknown detail types reuse `PLAY0165`; unknown caller properties reuse `PLAY0155`. Executable detail reads
-report `PLAY0268`, naming the detail and its pending admission (#600). See [identity details](identity.md).
+Unknown detail types reuse `PLAY0165`; unknown caller properties reuse `PLAY0155`. ESM v81 admits
+scalar detail reads in command event mappings. Binding reports `PLAY0268` for other executable detail
+reads or a performer-backed detail source, and `PLAY0273` for incompatible mapping types.
+See [identity details](identity.md).
 
 None of these has an automatic repair: each is a composition decision for the author.
 
