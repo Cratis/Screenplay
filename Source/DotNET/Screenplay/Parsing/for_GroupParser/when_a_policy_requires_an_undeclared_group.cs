@@ -14,6 +14,7 @@ public class when_a_policy_requires_an_undeclared_group : Specification
 
     void Because() => _result = new ScreenplayCompiler().Compile(Source);
 
-    [Fact] void should_reject_the_undeclared_local_group_with_a_fix_hint() => _result.Diagnostics.Single().ShouldMatch(_ =>
+    [Fact]
+    void should_reject_the_undeclared_local_group_with_a_fix_hint() => _result.Diagnostics.Single().ShouldMatch(_ =>
         _.Code == "PLAY1236" && _.Severity == DiagnosticSeverity.Error && _.Message.Contains("declare it with 'group Finance'", StringComparison.Ordinal));
 }

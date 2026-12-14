@@ -13,28 +13,28 @@ public sealed partial class SemanticModelBinder
     {
         static readonly FrozenDictionary<ValidationRuleKind, (SemanticValidationRuleKind Kind, string Spelling)> _validationRules =
             new Dictionary<ValidationRuleKind, (SemanticValidationRuleKind Kind, string Spelling)>
-        {
-            [ValidationRuleKind.NotEmpty] = (SemanticValidationRuleKind.NotEmpty, "not empty"),
-            [ValidationRuleKind.Max] = (SemanticValidationRuleKind.Maximum, "max"),
-            [ValidationRuleKind.Min] = (SemanticValidationRuleKind.Minimum, "min"),
-            [ValidationRuleKind.GreaterThan] = (SemanticValidationRuleKind.GreaterThan, ">"),
-            [ValidationRuleKind.GreaterThanOrEqual] = (SemanticValidationRuleKind.GreaterThanOrEqual, ">="),
-            [ValidationRuleKind.LessThan] = (SemanticValidationRuleKind.LessThan, "<"),
-            [ValidationRuleKind.LessThanOrEqual] = (SemanticValidationRuleKind.LessThanOrEqual, "<="),
-            [ValidationRuleKind.Equal] = (SemanticValidationRuleKind.Equal, "=="),
-            [ValidationRuleKind.NotEqual] = (SemanticValidationRuleKind.NotEqual, "!="),
-            [ValidationRuleKind.Length] = (SemanticValidationRuleKind.Length, "length =="),
-            [ValidationRuleKind.Matches] = (SemanticValidationRuleKind.Matches, "matches"),
-            [ValidationRuleKind.Contains] = (SemanticValidationRuleKind.Contains, "contains"),
-            [ValidationRuleKind.NotContains] = (SemanticValidationRuleKind.NotContains, "not contains"),
-            [ValidationRuleKind.StartsWith] = (SemanticValidationRuleKind.StartsWith, "starts with"),
-            [ValidationRuleKind.EndsWith] = (SemanticValidationRuleKind.EndsWith, "ends with"),
-            [ValidationRuleKind.DecimalPlaces] = (SemanticValidationRuleKind.DecimalPlaces, "decimals <="),
-            [ValidationRuleKind.Checksum] = (SemanticValidationRuleKind.Checksum, "checksum"),
-            [ValidationRuleKind.AllGreaterThan] = (SemanticValidationRuleKind.AllGreaterThan, "all >"),
-            [ValidationRuleKind.AllGreaterThanOrEqual] = (SemanticValidationRuleKind.AllGreaterThanOrEqual, "all >="),
-            [ValidationRuleKind.Rule] = (SemanticValidationRuleKind.Unknown, "rule"),
-        }.ToFrozenDictionary();
+            {
+                [ValidationRuleKind.NotEmpty] = (SemanticValidationRuleKind.NotEmpty, "not empty"),
+                [ValidationRuleKind.Max] = (SemanticValidationRuleKind.Maximum, "max"),
+                [ValidationRuleKind.Min] = (SemanticValidationRuleKind.Minimum, "min"),
+                [ValidationRuleKind.GreaterThan] = (SemanticValidationRuleKind.GreaterThan, ">"),
+                [ValidationRuleKind.GreaterThanOrEqual] = (SemanticValidationRuleKind.GreaterThanOrEqual, ">="),
+                [ValidationRuleKind.LessThan] = (SemanticValidationRuleKind.LessThan, "<"),
+                [ValidationRuleKind.LessThanOrEqual] = (SemanticValidationRuleKind.LessThanOrEqual, "<="),
+                [ValidationRuleKind.Equal] = (SemanticValidationRuleKind.Equal, "=="),
+                [ValidationRuleKind.NotEqual] = (SemanticValidationRuleKind.NotEqual, "!="),
+                [ValidationRuleKind.Length] = (SemanticValidationRuleKind.Length, "length =="),
+                [ValidationRuleKind.Matches] = (SemanticValidationRuleKind.Matches, "matches"),
+                [ValidationRuleKind.Contains] = (SemanticValidationRuleKind.Contains, "contains"),
+                [ValidationRuleKind.NotContains] = (SemanticValidationRuleKind.NotContains, "not contains"),
+                [ValidationRuleKind.StartsWith] = (SemanticValidationRuleKind.StartsWith, "starts with"),
+                [ValidationRuleKind.EndsWith] = (SemanticValidationRuleKind.EndsWith, "ends with"),
+                [ValidationRuleKind.DecimalPlaces] = (SemanticValidationRuleKind.DecimalPlaces, "decimals <="),
+                [ValidationRuleKind.Checksum] = (SemanticValidationRuleKind.Checksum, "checksum"),
+                [ValidationRuleKind.AllGreaterThan] = (SemanticValidationRuleKind.AllGreaterThan, "all >"),
+                [ValidationRuleKind.AllGreaterThanOrEqual] = (SemanticValidationRuleKind.AllGreaterThanOrEqual, "all >="),
+                [ValidationRuleKind.Rule] = (SemanticValidationRuleKind.Unknown, "rule"),
+            }.ToFrozenDictionary();
 
         static (SemanticValidationRuleKind Kind, string Spelling) ValidationRule(ValidationRuleKind kind) =>
             _validationRules.TryGetValue(kind, out var rule) ? rule : (SemanticValidationRuleKind.Unknown, kind.ToString());
@@ -61,7 +61,7 @@ public sealed partial class SemanticModelBinder
         /// <param name="property">The constrained property, or a default identity for a concept's own value.</param>
         /// <param name="subject">What the rule constrains.</param>
         /// <param name="requirementId">The identity of a named rule requirement, when admitted.</param>
-        /// <returns>The bound rule, or <c>null</c> after reporting a diagnostic.</returns>
+        /// <returns>The bound rule, or <see langword="null"/> after reporting a diagnostic.</returns>
         /// <remarks>
         /// Chronicle carries no comparison, length or pattern rule algebra - these rules are a Screenplay and
         /// application-layer concern, so ESM defines their meaning itself. Operands are concrete literals typed
