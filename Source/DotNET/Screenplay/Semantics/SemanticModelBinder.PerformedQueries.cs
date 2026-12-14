@@ -12,6 +12,7 @@ public sealed partial class SemanticModelBinder
     private sealed partial class BindingContext
     {
         readonly Dictionary<QuerySyntax, int> _performedQueryRequirements = new(ReferenceEqualityComparer.Instance);
+        readonly Dictionary<QuerySyntax, SemanticPerformedQuery> _performedQueryEntries = new(ReferenceEqualityComparer.Instance);
 
         // Decision 0120: only an observable collection performer has a live result contract (2); every other performer stays at 1.
         static uint PerformerResultVersion(SemanticPerformedQueryShape shape) => shape is { Delivery: SemanticQueryDelivery.Live, Cardinality: SemanticQueryCardinality.Many } ? 2u : 1u;
@@ -52,7 +53,26 @@ public sealed partial class SemanticModelBinder
             var keys = shape.Arguments.Where(argument => argument is { Kind: SemanticPerformedQueryArgumentKind.Key, Type: not null })
                 .Select(argument => new SemanticProperty(default, argument.Name, argument.Type!, false));
             var authorization = EffectiveAuthorization(query.Authorize, keys, module, featurePath, queryFilterNames: query.Filters.Select(filter => filter.Name));
-            _implementationRequirements[index] = _implementationRequirements[index] with { QueryShape = shape with { Authorization = authorization } };
+            var authorized = shape with { Authorization = authorization };
+            _implementationRequirements[index] = _implementationRequirements[index] with { QueryShape = authorized };
+            RecordPerformedQuery(query, _implementationRequirements[index].Owner, authorized);
+        }
+
+        // ESM v79: a performed query whose read model and argument types resolve is listed with an operation identity. One that does not
+        // resolve stays authoring-only, so a host cannot expose it.
+        void RecordPerformedQuery(QuerySyntax query, SemanticAddress owner, SemanticPerformedQueryShape shape)
+        {
+            if (shape.ReadModel is not { } readModel || shape.Arguments.Any(argument => argument.Type is null)) return;
+            _performedQueryEntries[query] = new SemanticPerformedQuery(
+                documents.IdentityCatalog.ResolveSemanticAssignment(owner).Id,
+                query.Name,
+                readModel,
+                shape.Cardinality,
+                shape.Delivery,
+                shape.Arguments)
+            {
+                Authorization = shape.Authorization
+            };
         }
 
         SemanticPerformedQueryShape PerformedQueryShape(QuerySyntax query)

@@ -15,6 +15,11 @@ public static partial class SemanticModelCanonicalJson
     static void WriteGraphs(Utf8JsonWriter writer, SemanticApplication application, SemanticVersion version)
     {
         ValidateGraphProjectionDeclaringSliceVersion(application, version);
+        if (SemanticModelValidator.UsesOperationIdentities(application) && version.Major < 79)
+        {
+            throw new InvalidSemanticContract("Operation identities for performed queries and graph queries require ESM v79 or later.");
+        }
+
         if (SemanticModelValidator.UsesGraphCollects(application) && version.Major < 54)
         {
             throw new InvalidSemanticContract("Graph queries that collect nested rows require ESM v54 or later.");
@@ -99,6 +104,8 @@ public static partial class SemanticModelCanonicalJson
             WriteAuthorization(writer, query.Authorization);
         }
 
+        if (query.Id is { } id) writer.WriteString("id", id.ToString());
+        if (query.DeclaringSlice is { } declaringSlice) writer.WriteString("declaringSlice", declaringSlice.ToString());
         writer.WriteEndObject();
     }
 

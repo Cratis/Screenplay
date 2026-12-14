@@ -12,7 +12,7 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
-        SemanticGraphQuery? BindGraphQuery(GraphQuerySyntax query, DeclarationScope scope, Dictionary<string, SemanticGraph> graphs)
+        SemanticGraphQuery? BindGraphQuery(GraphQuerySyntax query, DeclarationScope scope, SemanticAddress slice, Dictionary<string, SemanticGraph> graphs)
         {
             if (RefuseOpaqueMatchingFilters(query.Filters, query.Name, "graph")) return null;
 
@@ -52,9 +52,18 @@ public sealed partial class SemanticModelBinder
             if (query.ReturnType.IsCollection) cardinality = SemanticQueryCardinality.Many;
             else if (query.ReturnType.IsOptional) cardinality = SemanticQueryCardinality.ZeroOrOne;
             var collects = BindGraphCollects(query, readModel.Properties);
-            return _diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before
-                ? null
-                : new(query.Name, query.Graph, readModel.Model.Id, cardinality, query.IsObservable ? SemanticQueryDelivery.Live : SemanticQueryDelivery.Snapshot, arguments, matches, conditions, returns) { Authorization = authorization, Collects = collects };
+            if (_diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before) return null;
+
+            // ESM v79: the operation identity is the Query kind under the declaring slice, exactly as for an ordinary query.
+            var assignment = documents.IdentityCatalog.ResolveSemanticAssignment(SemanticAddress.ForQuery(slice, query.Name));
+            var declaringSlice = documents.IdentityCatalog.ResolveSemanticAssignment(slice).Id;
+            return new(query.Name, query.Graph, readModel.Model.Id, cardinality, query.IsObservable ? SemanticQueryDelivery.Live : SemanticQueryDelivery.Snapshot, arguments, matches, conditions, returns)
+            {
+                Authorization = authorization,
+                Collects = collects,
+                Id = assignment.Id,
+                DeclaringSlice = declaringSlice
+            };
         }
 
         ImmutableArray<SemanticGraphReturn> BindGraphReturns(GraphQuerySyntax query, Dictionary<string, SemanticProperty> properties)

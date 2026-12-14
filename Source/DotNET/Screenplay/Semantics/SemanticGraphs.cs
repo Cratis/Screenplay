@@ -277,6 +277,12 @@ public sealed record SemanticGraphQuery(
     /// alone, so every row is one root; its conditions on a collected node select roots and never narrow what is collected.
     /// </summary>
     public ImmutableArray<SemanticGraphCollect> Collects { get; init; } = [];
+
+    /// <summary>Gets the operation identity of the query, in the Query kind under its declaring slice (ESM v79).</summary>
+    public SemanticId? Id { get; init; }
+
+    /// <summary>Gets the identity of the slice that declares the query (ESM v79).</summary>
+    public SemanticId? DeclaringSlice { get; init; }
 }
 
 /// <summary>

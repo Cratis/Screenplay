@@ -4247,7 +4247,10 @@ public static class DiagnosticCodes
     /// <summary>A global query cannot be exposed to agents.</summary>
     public const string AgentGlobalQueryRefused = "PLAY0981";
 
-    /// <summary>A performed or graph query has no portable operation identity for agent exposure yet.</summary>
+    /// <summary>
+    /// No longer reported: ESM v79 gives performed and graph queries operation identities, so agents may expose them. The number stays reserved.
+    /// </summary>
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string UnsupportedAgentQueryKind = "PLAY0982";
 
     /// <summary>A system declares two abilities whose names are equal ignoring case.</summary>
@@ -4927,4 +4930,7 @@ public static class DiagnosticCodes
 
     /// <summary>An action item both chooses and explicitly binds a command input.</summary>
     public const string ConflictingInputChoice = "PLAY1229";
+
+    /// <summary>A graph query has the same name as an ordinary query in its slice; both are operations in one name space.</summary>
+    public const string GraphQueryNameClash = "PLAY1232";
 }

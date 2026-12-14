@@ -1908,7 +1908,7 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY0979` | Warning | Reserved for model comparison reporting a loosened agent token requirement; not emitted by compilation. |
 | `PLAY0980` | Warning | An exposed operation has no effective module, feature or operation authorization gate. Any token holder satisfying the scope can call it. Add an appropriate `authorize` clause. |
 | `PLAY0981` | Error | An exposed query is scoped to `global`. Global queries cannot be exposed to agents. |
-| `PLAY0982` | Error | An exposed query is performed or graph-backed and has no portable operation identity yet. Both compilers refuse it rather than returning a partial capability surface. |
+| `PLAY0982` | Retired | No longer reported. ESM v79 gives performed and graph queries operation identities, so an agent allowlist can expose them. The number stays reserved forever. |
 | `PLAY1167` | Warning | An otherwise valid agents block exposes more than 20 distinct resolved queries and commands. Expose at most 20 focused operations to keep agent tool selection effective. The warning is attached to the block after imported references are resolved; it does not change compilation success, authorization or exported capabilities. Named text arguments `count` and `recommendedMaximum` give the decimal counts. |
 
 ## Ability diagnostics
@@ -2267,6 +2267,7 @@ The roles an application declares, see [Roles](roles.md).
 | Code | Severity | Meaning |
 | --- | --- | --- |
 | `PLAY1220` | Warning | A mapping source, non-strict condition or capture `when` property clause contains host-language `&&`, `\|\|` or a call outside inline code and capture backtick guards. Ships as a warning; becomes an error in the release that introduces the next language version ([decision 0190](../../decisions/0190-host-language-fragments-warn-then-error.md)). |
+| `PLAY1232` | Error | A graph query has the same name as an ordinary query in its slice. Queries in a slice share one name space and each is an operation with one identity; rename one. |
 
 ## Retired codes
 
@@ -2284,4 +2285,5 @@ A retired code stays out of use forever.
 | `PLAY0746` | Screenplay 6 (outlets) | Any navigation outlet nests items. |
 | `PLAY0747` | Screenplay 6 (outlets) | A repeated item id is `PLAY0905`. |
 | `PLAY0808` | Screenplay 6 (outlets) | Feature and module toolbars are outlets, whose buttons name slices (`PLAY0761`). |
+| `PLAY0982` | ESM v79 operation identities | Performed and graph queries have operation identities and can be exposed to agents. |
 | `PLAY1201` | Projection text templates (decision 0183) | Use the more specific executable admission codes `PLAY1202`–`PLAY1206`. |

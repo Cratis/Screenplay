@@ -41,14 +41,13 @@ internal static class AgentOperationCatalog
         {
             yield return new(AgentOperationKind.Query, new(query.Name, scope), gated || query.Authorize is not null)
             {
-                IsGlobal = query.Scope == QuerySyntax.GlobalScope,
-                RefusedQueryKind = query.Performer is null ? null : "performed query"
+                IsGlobal = query.Scope == QuerySyntax.GlobalScope
             };
         }
 
         foreach (var query in slice.GraphQueries)
         {
-            yield return new(AgentOperationKind.Query, new(query.Name, scope), gated || query.Authorize is not null) { RefusedQueryKind = "graph query" };
+            yield return new(AgentOperationKind.Query, new(query.Name, scope), gated || query.Authorize is not null);
         }
     }
 
@@ -57,7 +56,5 @@ internal static class AgentOperationCatalog
         public string QualifiedName => string.Join('.', Declaration.Scope.Segments.Append(Declaration.Name));
 
         public bool IsGlobal { get; init; }
-
-        public string? RefusedQueryKind { get; init; }
     }
 }

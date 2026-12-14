@@ -303,4 +303,9 @@ public sealed record SemanticSlice(
     /// Gets the free screens this slice adopts, with the data it provides to their needs (ESM v56).
     /// </summary>
     public ImmutableArray<SemanticScreenAdoption> Adoptions { get; init; } = [];
+
+    /// <summary>
+    /// Gets the queries a performer answers, listed so they have an operation identity (ESM v79). They are never executed.
+    /// </summary>
+    public ImmutableArray<SemanticPerformedQuery> PerformedQueries { get; init; } = [];
 }

@@ -35,6 +35,15 @@ internal static class GraphValidator
 
         var readModels = slices.SelectMany(slice => slice.ReadModels ?? []).GroupBy(readModel => readModel.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var types = (application.Types ?? []).GroupBy(type => type.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        foreach (var slice in slices)
+        {
+            var queryNames = slice.Queries.Select(query => query.Name).ToHashSet(StringComparer.Ordinal);
+            foreach (var query in slice.GraphQueries.Where(query => queryNames.Contains(query.Name)))
+            {
+                context.Error(DiagnosticCodes.GraphQueryNameClash, $"Graph query '{query.Name}' has the same name as query '{query.Name}' in slice '{slice.Name}'. Rename one; queries in a slice share one name space.", query.Location);
+            }
+        }
+
         foreach (var query in slices.SelectMany(slice => slice.GraphQueries))
         {
             GraphQueryValidator.Validate(query, byName, readModels, types, context);

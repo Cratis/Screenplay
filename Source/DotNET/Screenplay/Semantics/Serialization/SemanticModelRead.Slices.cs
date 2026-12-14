@@ -100,7 +100,8 @@ internal static partial class SemanticModelRead
             .Add("screens", LanguageVersion.V42.Major, (ref Utf8JsonReader reader, SliceState state, string property) => state.Screens = Array(ref reader, (ref Utf8JsonReader item) => Screen(ref item, state.SchemaVersion), property))
             .Add("adoptions", LanguageVersion.V56.Major, (ref Utf8JsonReader reader, SliceState state, string property) => state.Adoptions = Array(ref reader, ScreenAdoption, property))
             .Add("provides", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, SliceState state, string property) => state.Provides = Array(ref reader, ProvidedValue, property))
-            .Add("available", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, SliceState state, string property) => state.Available = Array(ref reader, AvailabilityRequirement, property));
+            .Add("available", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, SliceState state, string property) => state.Available = Array(ref reader, AvailabilityRequirement, property))
+            .Add("performedQueries", LanguageVersion.V79.Major, (ref Utf8JsonReader reader, SliceState state, string property) => state.PerformedQueries = Array(ref reader, PerformedQuery, property));
 
         public SemanticSliceKind? Kind { get; set; }
 
@@ -134,6 +135,8 @@ internal static partial class SemanticModelRead
 
         public ImmutableArray<SemanticAvailabilityRequirement> Available { get; set; } = [];
 
+        public ImmutableArray<SemanticPerformedQuery> PerformedQueries { get; set; } = [];
+
         bool HasContracts => !Events.IsDefault && !Commands.IsDefault && !ReadModels.IsDefault;
 
         bool HasBehaviors => !Projections.IsDefault && !Queries.IsDefault && !Specifications.IsDefault;
@@ -151,7 +154,8 @@ internal static partial class SemanticModelRead
                 Screens = Screens,
                 Adoptions = Adoptions,
                 Provides = Provides,
-                Available = Available
+                Available = Available,
+                PerformedQueries = PerformedQueries
             };
         }
     }

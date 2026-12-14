@@ -850,4 +850,5 @@ export const DiagnosticCodes = {
     UndeclaredRole: 'PLAY1227',
     UnknownChosenInput: 'PLAY1228',
     ConflictingInputChoice: 'PLAY1229',
+    GraphQueryNameClash: 'PLAY1232',
 } as const;

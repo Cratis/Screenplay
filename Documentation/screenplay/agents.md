@@ -44,7 +44,7 @@ its default structural views unchanged; opt into
 
 ## Query limitations
 
-Global queries cannot be exposed. Performed queries (queries with a `performer`) and graph queries (`query ... graph ...`) produce Error `PLAY0982`, naming the query and its unsupported kind. They do not yet have portable operation identities that an agent allowlist can reference. This refusal applies in both compilers; it is not an empty or partially valid capability surface.
+Global queries cannot be exposed. Performed queries (queries with a `performer`) and graph queries (`query ... graph ...`) can be exposed: from ESM v79 each has an operation identity, the same as an ordinary query in its slice. Because queries in a slice share one name space, a graph query named like an ordinary query of its slice is the error `PLAY1232`.
 
 https://github.com/Cratis/Screenplay/issues/1217
 

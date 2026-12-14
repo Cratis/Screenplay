@@ -31,6 +31,10 @@ export function validateGraphs(application: ApplicationSyntax, context: ParserCo
     const types = new Map<string, TypeSyntax>();
     for (const type of application.types) if (!types.has(type.name)) types.set(type.name, type);
     for (const slice of slices) {
+        const queryNames = new Set(slice.queries.map(query => query.name));
+        for (const query of slice.graphQueries ?? []) {
+            if (queryNames.has(query.name)) context.error(DiagnosticCodes.GraphQueryNameClash, `Graph query '${query.name}' has the same name as query '${query.name}' in slice '${slice.name}'. Rename one; queries in a slice share one name space.`, query.location);
+        }
         (slice.graphProjections ?? []).forEach(projection => validateProjection(projection, byName, events, context));
         (slice.graphQueries ?? []).forEach(query => validateGraphQuery(query, byName, readModels, types, context));
         for (const specification of slice.specifications) {

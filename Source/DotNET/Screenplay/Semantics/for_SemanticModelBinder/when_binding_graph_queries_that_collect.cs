@@ -44,8 +44,8 @@ public class when_binding_graph_queries_that_collect : given.a_semantic_binder
 
     SemanticGraphCollect Collect(string query) => _model.Application.GraphQueries.Single(candidate => candidate.Name == query).Collects.Single();
 
-    [Fact] void should_select_esm_v54() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V54);
-    [Fact] void should_keep_a_query_that_does_not_collect_on_esm_v40() => _flat.SemanticVersion.ShouldEqual(SemanticVersion.V40);
+    [Fact] void should_select_esm_v54() => _model.SemanticVersion.ShouldEqual(SemanticVersion.V79);
+    [Fact] void should_keep_a_query_that_does_not_collect_on_esm_v40() => _flat.SemanticVersion.ShouldEqual(SemanticVersion.V79);
     [Fact] void should_bind_a_list_as_many() => Collect("People").Cardinality.ShouldEqual(SemanticGraphCollectCardinality.Many);
     [Fact] void should_bind_an_optional_row_as_one() => Collect("Groups").Cardinality.ShouldEqual(SemanticGraphCollectCardinality.One);
     [Fact] void should_bind_the_followed_edge() => (Collect("People").Hop.Type, Collect("People").Hop.Outgoing, Collect("People").Hop.Node.Label).ShouldEqual(("MEMBER_OF", true, "Group"));

@@ -24,7 +24,7 @@ internal static class SemanticArrayClassification
     [
         "application/concepts", "application/types", "application/modules", "application/triggers", "application/eventSources",
         "modules/features", "features/features", "features/slices",
-        "slices/events", "slices/commands", "slices/readModels", "slices/projections", "slices/queries",
+        "slices/performedQueries", "performedQueries/arguments", "slices/events", "slices/commands", "slices/readModels", "slices/projections", "slices/queries",
         "slices/specifications", "slices/reactions", "slices/captures", "slices/screens", "application/screens",
         "types/properties", "events/properties", "commands/properties", "readModels/properties", "triggers/properties",
         "priorRevisions/properties", "eventSources/streams", "queries/keyParts",
