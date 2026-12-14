@@ -21,7 +21,7 @@ public class and_every_admission_family_refuses : given.a_semantic_binder
                 projectId Uuid identifier
                 produces ProjectRegistered
                   for projectId
-                  department = $identity.department
+                  department = $identity.department.name
               event ProjectRegistered
                 department String
             slice StateView View
