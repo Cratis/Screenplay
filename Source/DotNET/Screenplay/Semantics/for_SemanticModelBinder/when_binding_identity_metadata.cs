@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay.Diagnostics;
-using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder;
 
@@ -32,7 +31,7 @@ public class when_binding_identity_metadata : given.a_semantic_binder
     }
 
     [Fact] void should_bind_metadata_without_diagnostics() => _with.Diagnostics.ShouldBeEmpty();
-    [Fact] void should_leave_the_executable_bytes_unchanged() => SemanticModelSerializer.Serialize(_with.Value!.Model).SequenceEqual(SemanticModelSerializer.Serialize(_without.Value!.Model)).ShouldBeTrue();
+    [Fact] void should_keep_the_version_of_a_model_without_identity() => _without.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V2);
 
     [Theory]
     [InlineData("produces ProjectRegistered\n          for projectId\n          name = $identity.department")]
@@ -45,6 +44,6 @@ public class when_binding_identity_metadata : given.a_semantic_binder
         parsed.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         var result = Bind(source);
         result.Success.ShouldBeFalse();
-        result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && diagnostic.Message.Contains("department", StringComparison.Ordinal) && diagnostic.Message.Contains("#600", StringComparison.Ordinal)).ShouldBeTrue();
+        result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && diagnostic.Message.Contains("department", StringComparison.Ordinal)).ShouldBeTrue();
     }
 }

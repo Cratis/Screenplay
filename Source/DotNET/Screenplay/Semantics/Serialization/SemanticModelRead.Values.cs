@@ -56,7 +56,8 @@ internal static partial class SemanticModelRead
             .Add("member", (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Member = String(ref reader, property))
             .Add("read", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Read = String(ref reader, property))
             .Add("property", LanguageVersion.V25.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.ReadProperty = Identifier(ref reader, property))
-            .Add("clock", LanguageVersion.V62.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Clock = Nested(ref reader, (ref Utf8JsonReader item) => ClockOperand(ref item, state.SchemaVersion), property));
+            .Add("clock", LanguageVersion.V62.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Clock = Nested(ref reader, (ref Utf8JsonReader item) => ClockOperand(ref item, state.SchemaVersion), property))
+            .Add("detail", LanguageVersion.V81.Major, (ref Utf8JsonReader reader, ExpressionState state, string property) => state.Detail = String(ref reader, property));
 
         public SemanticExpressionKind? Kind { get; set; }
 
@@ -84,6 +85,8 @@ internal static partial class SemanticModelRead
 
         public SemanticClockOperand? Clock { get; set; }
 
+        public string? Detail { get; set; }
+
         bool IsOneOfShape => Clock is null && possibleEventDestination && Read is null && ReadProperty.IsSet && !ContentRead && Root is null && Source is null && !TargetRead && ContextValue is null && Type is null && Member is null;
 
         bool HasNoReadPath => Read is null && !ReadProperty.IsSet;
@@ -99,6 +102,8 @@ internal static partial class SemanticModelRead
         public void ReadKind(string value)
         {
             Kind = ParseExpressionKind(value);
+            if (Kind == SemanticExpressionKind.IdentityDetail && SchemaVersion < LanguageVersion.V81.Major)
+                throw Malformed("expression kind", "identityDetail requires schema v81");
             if (Kind == SemanticExpressionKind.Clock && SchemaVersion < LanguageVersion.V62.Major)
                 throw Malformed("expression kind", "clock requires schema v62");
             if (Kind == SemanticExpressionKind.ReadPath && SchemaVersion < LanguageVersion.V25.Major)
@@ -121,7 +126,18 @@ internal static partial class SemanticModelRead
             Target = Identifier(ref reader, property);
         }
 
-        public SemanticExpression Build() => Kind == SemanticExpressionKind.OneOf ? BuildOneOf() : BuildScalar();
+        public SemanticExpression Build() => Kind switch
+        {
+            SemanticExpressionKind.IdentityDetail => BuildIdentityDetail(),
+            _ when Detail is not null => throw Malformed("expression", "one exact expression variant"),
+            SemanticExpressionKind.OneOf => BuildOneOf(),
+            _ => BuildScalar()
+        };
+
+        SemanticIdentityDetailExpression BuildIdentityDetail() =>
+            Detail is { Length: > 0 } && Clock is null && HasNoReadPath && HasNoResolvedTarget && !ContentRead && ContextValue is null && Type is not null && Member is null
+                ? new(Detail, Type)
+                : throw Malformed("expression", "one exact expression variant");
 
         SemanticOneOfExpression BuildOneOf() => IsOneOfShape ? new SemanticOneOfExpression(ReadProperty) : throw Malformed("expression", "one exact expression variant");
 
