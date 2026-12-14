@@ -9,7 +9,7 @@ import { RefusalDeclarations } from '../Parsing/RefusalDeclarations';
 import { AuthorizeSyntax, PolicyRequirementSyntax } from '../Syntax/Authorization';
 import { ClockOffsetExpressionSyntax, ExpressionSyntax, LiteralExpressionSyntax, TemplateInterpolationSyntax, TemplateTextSyntax } from '../Syntax/Expressions';
 import { synthesizePersonaCaller } from '../Syntax/PersonaCallers';
-import { AnonymousConditionSyntax, AuthenticatedConditionSyntax, ClaimConditionSyntax, PolicyConditionSyntax, RoleConditionSyntax, StateConditionSyntax } from '../Syntax/Policies';
+import { AnonymousConditionSyntax, AuthenticatedConditionSyntax, ClaimConditionSyntax, GroupConditionSyntax, PolicyConditionSyntax, RoleConditionSyntax, StateConditionSyntax } from '../Syntax/Policies';
 import { SpecificationCallerSyntax } from '../Syntax/Specifications';
 import { ScreenSyntax } from '../Syntax/Screens';
 import { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
@@ -82,6 +82,7 @@ function atomTruth(atom: PolicyConditionSyntax, caller: SpecificationCallerSynta
     if (atom.kind === 'AuthenticatedConditionSyntax') return caller.authenticated;
     if (atom.kind === 'AnonymousConditionSyntax') return true;
     if (atom.kind === 'RoleConditionSyntax') return caller.roles.includes(atom.role);
+    if (atom.kind === 'GroupConditionSyntax') return caller.claims.some(claim => ordinalClaimKey(claim.type) === 'GROUPS' && claim.value === atom.group);
     if (atom.kind === 'ClaimConditionSyntax') return claimTruth(atom, caller);
     return null;
 }
@@ -171,11 +172,12 @@ function conditionText(condition: PolicyConditionSyntax): string {
     return `${leftText} ${condition.operator.toLowerCase()} ${rightText}`;
 }
 
-function atomText(condition: AnonymousConditionSyntax | AuthenticatedConditionSyntax | RoleConditionSyntax | ClaimConditionSyntax | StateConditionSyntax): string {
+function atomText(condition: AnonymousConditionSyntax | AuthenticatedConditionSyntax | RoleConditionSyntax | GroupConditionSyntax | ClaimConditionSyntax | StateConditionSyntax): string {
     if (condition.kind === 'AuthenticatedConditionSyntax') return 'authenticated';
     if (condition.kind === 'StateConditionSyntax') return `state ${condition.comparison.left} ${condition.comparison.operator}`;
     if (condition.kind === 'AnonymousConditionSyntax') return 'anonymous';
     if (condition.kind === 'RoleConditionSyntax') return `role ${quote(condition.role)}`;
+    if (condition.kind === 'GroupConditionSyntax') return `group ${quote(condition.group)}`;
     return `claim ${quote(condition.claim)} matches ${condition.matchesSubject ? 'subject' : condition.matches === null ? quote('') : expressionText(condition.matches)}`;
 }
 

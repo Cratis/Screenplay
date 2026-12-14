@@ -6647,6 +6647,11 @@
         { "name": "A role declared twice", "validate": true, "source": ["role Maintainer", "role maintainer", "role Maintainer"], "diagnostics": ["PLAY1225@3"] },
         { "name": "Roles that carry themselves", "validate": true, "source": ["role Owner", "  carries Owner", "role Maintainer", "  carries Member", "role Member", "  carries Maintainer"], "diagnostics": ["PLAY1226@1", "PLAY1226@3", "PLAY1226@5"], "messages": ["Role 'Owner' carries itself (Owner -> Owner) - a role cannot carry itself, directly or through the roles it carries", "Role 'Maintainer' carries itself (Maintainer -> Member -> Maintainer) - a role cannot carry itself, directly or through the roles it carries", "Role 'Member' carries itself (Member -> Maintainer -> Member) - a role cannot carry itself, directly or through the roles it carries"] },
         { "name": "Undeclared roles a role carries and a policy requires", "validate": true, "source": ["role Maintainer", "  carries Steward", "  carries cratis-identity:access-administrator", "policy Maintainers", "  require role \"Maintainer\" or not role \"Auditor\""], "diagnostics": ["PLAY1227@2", "PLAY1227@5"] },
-        { "name": "Roles a policy requires are not checked while no role is declared", "validate": true, "source": ["policy Maintainers", "  require role \"Maintainer\""], "diagnostics": [] }
+        { "name": "Roles a policy requires are not checked while no role is declared", "validate": true, "source": ["policy Maintainers", "  require role \"Maintainer\""], "diagnostics": [] },
+        { "name": "A policy group name must be quoted", "validate": true, "source": ["policy Staff", "  require group Finance"], "diagnostics": ["PLAY1233@2", "PLAY0114@1"] },
+        { "name": "Malformed group declaration and description", "source": ["group", "group Finance", "  carries Auditor", "  description \"Text\"", "    nested", "  description \"Duplicate\""], "diagnostics": ["PLAY1234@1", "PLAY1234@3", "PLAY1234@5", "PLAY1234@6"] },
+        { "name": "Groups compare case-sensitively", "validate": true, "source": ["group Finance", "group finance", "group Finance"], "diagnostics": ["PLAY1235@3"] },
+        { "name": "Undeclared local group in a policy", "validate": true, "source": ["policy Finance", "  require group \"partner:Finance\" and (role \"Auditor\" or not group \"Finance\")"], "diagnostics": ["PLAY1236@2"] },
+        { "name": "A group owned by another system needs no declaration", "validate": true, "source": ["policy Finance", "  require group \"partner:Finance\""], "diagnostics": [] }
     ]
 }

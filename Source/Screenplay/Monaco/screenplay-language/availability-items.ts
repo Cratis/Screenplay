@@ -44,3 +44,8 @@ export const roleItems: CompletionEntry[] = [
 export const personaAudienceItems: CompletionEntry[] = [
     { label: 'audience', insertText: 'audience ${1:Name}', documentation: 'An audience this persona belongs to. Authoring only: it decides which gated screens and slices the persona sees.' },
 ];
+
+/** The only field in a group body. */
+export const groupItems: CompletionEntry[] = [
+    { label: 'description', insertText: 'description "${1:who belongs to this group}"', documentation: 'Describes the group. The host decides membership at runtime.' },
+];

@@ -3,6 +3,7 @@
 
 import { validateRehearsals } from './Parsing/RehearsalParser';
 import { validateRoles } from './Parsing/RoleParser';
+import { validateGroups } from './Parsing/GroupParser';
 import { validateOutletPresentation } from './Parsing/OutletPresentationValidator';
 import { validateTableSearches } from './Parsing/TableSearchValidator';
 import { validateScreenDataFilters } from './Parsing/ScreenDataFilters';
@@ -128,6 +129,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateAvailability(value, context);
     validateRehearsals(value, context);
     validateRoles(value, context);
+    validateGroups(value, context);
     validateAvailabilityInvocations(value, context);
     validateDesignSystem(value, context);
     validatePurposes(value, context);

@@ -52,6 +52,7 @@ function satisfied(condition: PolicyConditionSyntax, values: readonly PersonaCal
         case 'AuthenticatedConditionSyntax': return true;
         case 'AnonymousConditionSyntax': return true;
         case 'RoleConditionSyntax': return values.some(value => value.kind === 'role' && value.value === condition.role);
+        case 'GroupConditionSyntax': return values.some(value => value.kind === 'claim' && ordinalClaimKey(value.type!) === 'GROUPS' && value.value === condition.group);
         case 'ClaimConditionSyntax': {
             const target = condition.matches;
             // The synthesis API already canonicalizes claim types using ordinal casing.

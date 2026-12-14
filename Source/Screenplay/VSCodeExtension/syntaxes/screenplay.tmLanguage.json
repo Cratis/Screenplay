@@ -778,6 +778,11 @@
                     "captures": { "1": { "name": "keyword.control.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
                 },
                 {
+                    "comment": "A group the application declares: group <Name>. A name may hold colons, dots and hyphens.",
+                    "match": "^(group)\\s+([A-Za-z_][A-Za-z0-9_.:-]*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.control.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                {
                     "comment": "A role it carries, declared or owned by another system (prefix:name).",
                     "match": "^\\s+(carries)\\s+([A-Za-z_][A-Za-z0-9_.:-]*)(?=\\s*(?://.*)?$)",
                     "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }

@@ -188,7 +188,7 @@ export const keywordDocs: Record<string, string> = {
     outlet: 'An item list a layout or template offers — `outlet <name> of actions|filters|tabs|stats|navigation [for item|for screen] [in <slot>]` with `default` items. A module, feature or screen writes `outlet <name> inherits|extends|overrides`, may `hide <id>` an inherited item and place its own `before <id>` or `after <id>`. Screenplay 6 turned `navigation topbar|sidebar`, a slot\'s `contributes` and a feature `toolbar` into outlets; run `screenplay migrate --from 5 --to 6`.',
     default: 'An item an outlet shows unless a lower level changes it — `default <id> title "…" …`, in the outlet\'s item form without the item\'s keyword. In a `design system`, `default theme <Name>` names the theme an application uses unless its `ui profile` picks another. At the application root, `default locale <tag>` names the application\'s default locale.',
     hide: 'Drops an inherited outlet item — `hide <id>` under `outlet <name> extends|overrides`.',
-    group: 'A menu of buttons in an actions outlet — `group <id> title "…" [icon <name>]` with `button` lines under it.',
+    group: 'At the top level, `group <Name>` declares a group whose members are decided at runtime. In a policy, `require group "Name"` checks membership. In an actions outlet, `group <id> title "…" [icon <name>]` is a menu with `button` lines under it.',
     tab: 'A tab in a tabs outlet — `tab <id> title "…" [shows <Screen>]` shows a screen in the slot the outlet is `in`.',
     stat: 'A figure in a stats outlet — `stat <id> title "…" [value from <Query>.<field>]` reads a field of a single-result query.',
     sets: 'Binds a filter to a query parameter — `filter <id> title "…" sets <Query>.<param>`.',

@@ -17,6 +17,7 @@ import type { PurposeReferenceSyntax, PurposeSyntax, PurposeTransferSyntax } fro
 import type { QueryIdentitySourceSyntax } from './QueryIdentitySourceSyntax';
 import type { RehearsalGrantSyntax, RehearsalOverridesSyntax, RehearsalSuspensionSyntax, RehearsalSyntax } from './Rehearsal';
 import type { RoleCarriesSyntax, RoleSyntax } from './Role';
+import type { GroupSyntax } from './Group';
 import { ScreenPresentationSyntaxWalker } from './ScreenPresentationSyntaxWalker';
 import type { SeedSyntax } from './Seeds';
 import type { ScreenProvisionSyntax, ShapeSyntax, UsesScreenSyntax } from './Shapes';
@@ -68,6 +69,7 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
         (syntax.sinks ?? []).forEach(node => this.visitSink(node));
         (syntax.secrets ?? []).forEach(node => this.visitSecret(node));
         syntax.roles?.forEach(node => this.visitRole(node));
+        syntax.groups?.forEach(node => this.visitGroup(node));
         syntax.policies?.forEach(node => this.visitPolicy(node));
         syntax.stickyNotes?.forEach(node => this.visitStickyNote(node));
     }
@@ -211,6 +213,8 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
     }
 
     visitRoleCarries(syntax: RoleCarriesSyntax): void { this.visitNode(syntax); }
+
+    visitGroup(syntax: GroupSyntax): void { this.visitNode(syntax); }
 
     visitPurpose(syntax: PurposeSyntax): void {
         this.visitNode(syntax);

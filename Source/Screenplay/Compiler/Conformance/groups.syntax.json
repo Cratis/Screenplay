@@ -1,0 +1,23 @@
+{
+  "kind": "ApplicationSyntax",
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "groups": [
+    {
+      "kind": "GroupSyntax",
+      "description": "Works in finance",
+      "name": "Finance"
+    },
+    {
+      "kind": "GroupSyntax",
+      "name": "Payroll"
+    }
+  ],
+  "imports": [],
+  "modules": [],
+  "personas": [],
+  "systems": [],
+  "types": []
+}

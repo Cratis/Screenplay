@@ -13,7 +13,7 @@ const offered = (text: string): string[] => {
 };
 
 const scopes: Record<string, [string, string[]]> = {
-    'the root': ['', ['agents', 'context', 'time zone', 'time zone configurable default', 'default locale', 'identity', 'authentication', 'onboarding', 'behavior', 'concept', 'concept (pii with reason)', 'concept (enum)', 'design system', 'domain', 'eventsource', 'example', 'import', 'import from', 'import "…"', 'layout', 'module', 'persona', 'policy', 'role', 'sample data', 'secret', 'seed', 'shape', 'sink', 'statemachine', 'sticky', 'storyline', 'system', 'theme', 'trigger', 'type', 'ui profile', 'user', 'workflow']],
+    'the root': ['', ['agents', 'context', 'time zone', 'time zone configurable default', 'default locale', 'identity', 'authentication', 'onboarding', 'behavior', 'concept', 'concept (pii with reason)', 'concept (enum)', 'design system', 'domain', 'eventsource', 'example', 'group', 'import', 'import from', 'import "…"', 'layout', 'module', 'persona', 'policy', 'role', 'sample data', 'secret', 'seed', 'shape', 'sink', 'statemachine', 'sticky', 'storyline', 'system', 'theme', 'trigger', 'type', 'ui profile', 'user', 'workflow']],
     'a domain': ['domain Catalog\n  ', ['context', 'time zone', 'time zone configurable default', 'default locale', 'identity', 'authentication', 'onboarding', 'behavior', 'concept', 'concept (pii with reason)', 'concept (enum)', 'design system', 'eventsource', 'example', 'import', 'import from', 'import "…"', 'layout', 'module', 'persona', 'policy', 'role', 'sample data', 'secret', 'seed', 'shape', 'sink', 'statemachine', 'sticky', 'storyline', 'system', 'theme', 'trigger', 'type', 'ui profile', 'user', 'workflow']],
     'a module': ['module M\n  ', ['authorize', 'contribute', 'depends on', 'description', 'documentation', 'dialog template', 'example', 'feature', 'form', 'import "…"', 'on', 'outlet extends', 'screen', 'screen template', 'uses']],
     'a feature': ['module M\n  feature F\n    ', ['authorize', 'contribute', 'depends on', 'description', 'documentation', 'example', 'feature', 'import "…"', 'on', 'outlet extends', 'slice Automation', 'slice StateChange', 'slice StateView', 'slice Translate', 'uses']],
@@ -27,6 +27,7 @@ const scopes: Record<string, [string, string[]]> = {
     'a contribution': ['module M\n  contribute to Navigation\n    ', ['label', 'navigate to', 'order']],
     'a behavior': ['behavior B\n  ', ['description', 'on', 'order', 'parameter']],
     'a persona': ['persona P\n  ', ['description', 'goal', 'policy', 'position', 'size']],
+    'a group': ['group Finance\n  ', ['description']],
     'application context': ['context\n  ', ['time zone member', 'description']],
     'agent exposure': ['agents\n  ', ['tokens personal', 'command', 'query']],
     'an exposed command': ['agents\n  command Sales.Issue\n    ', ['scope write', 'description']],

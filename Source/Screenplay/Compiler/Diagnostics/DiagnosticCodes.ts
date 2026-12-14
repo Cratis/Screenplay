@@ -853,4 +853,8 @@ export const DiagnosticCodes = {
     UnsupportedNavigationLogoImage: 'PLAY1230',
     NavigationLogoAssetUnavailable: 'PLAY1231', // C# only - assets are checked where a model root is opened
     GraphQueryNameClash: 'PLAY1232',
+    ExpectedGroupName: 'PLAY1233',
+    InvalidGroupDeclaration: 'PLAY1234',
+    DuplicateGroup: 'PLAY1235',
+    UndeclaredGroup: 'PLAY1236',
 } as const;
