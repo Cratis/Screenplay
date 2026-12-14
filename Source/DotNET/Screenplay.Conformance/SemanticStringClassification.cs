@@ -55,7 +55,7 @@ internal static class SemanticStringClassification
         "alphabet", "ability", "audience", "availability", "grants", "suspends", "permission", "carries", "reason", "outcome", "node", "condition", "guard", "persona", "policy", "send", "start", "approverKind", "joinMode", "workflow", "stateMachine", "approver", "outlet", "state", "whenTrue", "whenFalse", "cardinality", "case", "checksum", "claim", "code", "constraint", "contextValue", "delivery",
         "commandReadMode", "contextMember", "description", "effect", "outcomes", "direction", "encoding", "expression", "field", "fields", "from", "givenClock", "givenTimeZone", "kind", "label",
         "languageVersion", "member", "message", "name", "operation", "operator", "origin", "part", "pattern", "placement",
-        "prefix", "presence", "primitive", "reactionProductionMode", "read", "result", "revision", "role", "roles", "root", "schema", "scope",
+        "prefix", "presence", "primitive", "reactionProductionMode", "read", "result", "revision", "role", "roles", "group", "root", "schema", "scope",
         "selector", "semanticVersion", "separator", "severity", "sourceKind", "special", "storedName", "streamKind", "tags",
         "targetKind", "by", "input", "text", "timeZone", "tone", "alias", "argument", "graphQuery", "clock", "delivery", "sourceLabel", "targetLabel", "identityProperty", "owner", "graph", "to", "unit", "value", "values", "visibility", "whenClock",
     };
