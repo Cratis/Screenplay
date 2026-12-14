@@ -189,6 +189,118 @@ A bare `by` header declares at least two `name Type [from source]` children. It 
 
 Collection `by` blocks, context-sourced parts and non-optional single-instance returns remain refused with `PLAY0268`. Missing parts use `PLAY0661`; invalid shapes and parts use `PLAY0662`. Queries have no key-completion repair.
 
+## Reads relative to the caller
+
+Some answers depend on who is asking: whether *I* favorited this article, or whether *I* follow this author. A projection never sees the caller, so record the reader in the event and make the reader part of the read model's key. The query then takes the reader as a `by` part, and a policy holds the caller to their own value:
+
+```screenplay
+concept Username : String
+concept Slug     : String
+
+policy IsTheReader
+  require claim "userName" matches reader
+
+module Blog
+  feature Articles
+    slice StateChange FavoriteArticle
+      command FavoriteArticle
+        slug   Slug identifier
+        reader Username
+        authorize IsTheReader
+        produces event ArticleFavorited
+          reader Username = reader
+
+    slice StateView Favorites
+      readmodel ArticleFavorite
+        reader    Username key
+        slug      Slug key
+        favorited Bool
+
+      projection ArticleFavorites => ArticleFavorite
+        from ArticleFavorited
+          key
+            reader = reader
+            slug   = $eventSourceId
+          favorited = true
+
+      query IsFavorited => ArticleFavorite optional
+        by
+          reader Username
+          slug   Slug
+        authorize IsTheReader
+
+      specification SeeingMyOwnFavorite
+        given caller
+          authenticated
+          claim "userName" = "alice"
+        given ArticleFavorited
+          for "intro"
+          reader = "alice"
+        then query IsFavorited
+          arguments
+            reader = "alice"
+            slug   = "intro"
+          result
+            favorited = true
+
+      specification NotSeeingSomeoneElsesFavorite
+        given caller
+          authenticated
+          claim "userName" = "bob"
+        given ArticleFavorited
+          for "intro"
+          reader = "alice"
+        then query IsFavorited
+          arguments
+            reader = "alice"
+            slug   = "intro"
+        then denied
+```
+
+`claim "userName" matches reader` compares the caller's claim with the `reader` the query was given, so a caller who asks about someone else is refused with `Unauthorized`. The same policy guards the command, so nobody can favorite on another reader's behalf. Both specifications run in the reference evaluator. Following an author has the same shape: a `Following` read model keyed by `follower` and `author`, read by a query whose `by` block names both.
+
+The query cannot fill `reader` from the caller by itself. `by reader Username from $identity.userName`, a `filter` with `from`, and `scoped to identity` parse and print, but the executable model refuses them with `PLAY0268`. A `narrow` policy cannot test whether a collection contains the caller either: `contains` takes a text constant on its right.
+
+A feed of articles by the authors a reader follows crosses two relationships, so read it from a [graph](#queries-that-read-a-graph) with a two-hop path:
+
+```screenplay
+concept Username : String
+concept Slug     : String
+concept Title    : String
+
+policy IsTheReader
+  require claim "userName" matches reader
+
+module Blog
+  feature Feed
+    slice StateView FollowedFeed
+      graph Social
+        node User
+          userName Username key
+        node Article
+          slug  Slug key
+          title Title
+        edge FOLLOWS source User target User
+        edge WROTE source User target Article
+
+      readmodel FeedItem
+        slug   Slug key
+        title  Title
+        author Username
+
+      query MyFeed => FeedItem[] graph Social
+        by reader Username
+        authorize IsTheReader
+        match reader:User -FOLLOWS-> author:User -WROTE-> article:Article
+        where reader.userName = $reader
+        return
+          slug   = article.slug
+          title  = article.title
+          author = author.userName
+```
+
+A [graph projection](projections/graphs.md) builds the `FOLLOWS` and `WROTE` edges from the follow and publish events. The reference evaluator returns the right rows for `then query MyFeed`, but it does not evaluate `authorize` on a graph query. A specification therefore cannot yet show that a caller is refused another reader's feed.
+
 ## Parameters
 
 Parameter sources describe where values should come from. The ESM supports a narrower set than the syntax; check the equality-filter limits below before relying on a contextual source.
