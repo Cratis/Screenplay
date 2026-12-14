@@ -36,7 +36,7 @@ internal sealed class EsmUnknownCollector(uint major, bool allowUnknowns, uint r
     void VisitObject(JsonElement value, EsmBaselineShape shape, string path, (SemanticId Owner, UnknownEsmCategory Category) context)
     {
         var owner = context.Owner;
-        if (EsmBaselineShapes.IsOwner(shape) && value.TryGetProperty("id", out var identity)) owner = SemanticId.Parse(identity.GetString()!);
+        if (EsmBaselineShapes.IsOwner(major, shape) && value.TryGetProperty("id", out var identity)) owner = SemanticId.Parse(identity.GetString()!);
         var category = EsmBaselineShapes.Category(shape, value, context.Category);
         var fields = EsmBaselineShapes.Fields(major, shape);
         foreach (var property in value.EnumerateObject())

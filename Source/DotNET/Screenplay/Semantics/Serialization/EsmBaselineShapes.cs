@@ -227,7 +227,9 @@ internal static class EsmBaselineShapes
 
     internal static ImmutableDictionary<string, EsmBaselineShape> Fields(uint major, EsmBaselineShape shape) => _baselines[major][shape];
 
-    internal static bool IsOwner(EsmBaselineShape shape) => _owners.Contains(shape);
+    // Operation-query shapes carry an identity only from the major that introduces `id` (v79); earlier majors keep the enclosing owner.
+    internal static bool IsOwner(uint major, EsmBaselineShape shape) =>
+        _owners.Contains(shape) && (shape is not (EsmBaselineShape.PerformedQuery or EsmBaselineShape.GraphQuery) || Fields(major, shape).ContainsKey("id"));
 
     internal static EsmBaselineShape Child(uint major, EsmBaselineShape shape, string field, JsonElement parent)
     {
