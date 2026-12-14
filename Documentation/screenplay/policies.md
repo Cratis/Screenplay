@@ -178,7 +178,7 @@ module Publishing
           author = author
 ```
 
-The property must be a required text value and the operator `==` or `!=`. A caller fixture names its identifier with `id "alice"`; a caller with no identifier is denied, because a policy that cannot tell who is asking must not allow. Other caller details and artifact operands are still refused. A model that uses `$identity.id` this way is ESM v49 ([decision 0157](https://github.com/Cratis/Screenplay/blob/main/decisions/0157-caller-identifier-in-policy-state-conditions-esm-v49.md)).
+The property must be a required text value and the operator `==` or `!=`. A caller fixture names its identifier with `id "alice"`. If the caller has no identifier, a policy that reads it stays closed. This applies to both operators, even under `not` or when another branch of the policy uses `or`. Other caller details and artifact operands are still refused. A model that uses `$identity.id` this way is ESM v49 ([decision 0157](https://github.com/Cratis/Screenplay/blob/main/decisions/0157-caller-identifier-in-policy-state-conditions-esm-v49.md)).
 
 ## Authorization scopes
 
