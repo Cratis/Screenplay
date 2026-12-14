@@ -17,8 +17,9 @@ describe('when parsing identity metadata', () => {
         result.value.identity!.details.map(detail => detail.source.kind).should.deep.equal(['ClaimIdentitySourceSyntax', 'CodeIdentitySourceSyntax', 'FileIdentitySourceSyntax']);
     });
 
-    it('should keep detail paths known after declaration', () => {
-        parse('policy P\n  require claim "x" matches $identity.department\n' + declaration).diagnostics.should.deep.equal([]);
+    it('should refuse a policy read of a declared identity detail', () => {
+        const result = parse('policy P\n  require claim "x" matches $identity.department\n' + declaration);
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY1237']);
     });
 
     it('should preserve legacy code fences and warn', () => {
@@ -38,10 +39,11 @@ describe('when parsing identity metadata', () => {
         parse(source).diagnostics.map(diagnostic => diagnostic.code).should.contain(code);
     });
 
-    it('should resolve details across physical files only after assembly', () => {
+    it('should refuse a cross-file policy read once the detail is known', () => {
         const policy = parseForAuthoring('policy P\n  require claim "x" matches $identity.department', 'policy.play', [], false);
         const metadata = parseForAuthoring(declaration, 'application.play', [], false);
-        mergeDocuments([policy, metadata]).diagnostics.should.deep.equal([]);
+        policy.diagnostics.should.deep.equal([]);
+        mergeDocuments([policy, metadata]).diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY1237']);
     });
 
     it('should inspect nested expression kinds after merging physical files', () => {
