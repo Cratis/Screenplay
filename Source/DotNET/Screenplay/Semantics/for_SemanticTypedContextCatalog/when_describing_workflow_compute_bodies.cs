@@ -25,19 +25,23 @@ public class when_describing_workflow_compute_bodies : Specification
         _sidecar = JsonDocument.Parse(SemanticTypedContextSerializer.Serialize(_bound.TypedContextDescriptors)).RootElement;
     }
 
-    [Fact] void should_bind_the_body_as_a_pure_version_1_requirement() =>
+    [Fact]
+    void should_bind_the_body_as_a_pure_version_1_requirement() =>
         _bound.ImplementationRequirements.Where(value => value.Role == SemanticImplementationRole.WorkflowCompute)
             .Select(requirement => (requirement.ContextVersion, requirement.ResultVersion, requirement.RequiredCapability)).Single().ShouldEqual((1u, 1u, "pure"));
 
-    [Fact] void should_describe_the_context_members() => _descriptor.Members.Select(member => member.Name)
+    [Fact]
+    void should_describe_the_context_members() => _descriptor.Members.Select(member => member.Name)
         .ShouldEqual(["Workflow", "Node", "Subject", "Key", "Trigger", "Tenant", "Occurred"]);
 
-    [Fact] void should_describe_the_outlets_and_returns() => (string.Join(",", _descriptor.Compute!.Outlets.Order(StringComparer.Ordinal)), _descriptor.Compute.Returns.Single().Name)
+    [Fact]
+    void should_describe_the_outlets_and_returns() => (string.Join(',', _descriptor.Compute!.Outlets.Order(StringComparer.Ordinal)), _descriptor.Compute.Returns.Single().Name)
         .ShouldEqual(("high,low", "score"));
 
     [Fact] void should_raise_the_sidecar_revision_to_six() => _sidecar.GetProperty("contractRevision").GetUInt32().ShouldEqual(6u);
 
-    [Fact] void should_publish_the_compute_contract_in_the_sidecar() =>
+    [Fact]
+    void should_publish_the_compute_contract_in_the_sidecar() =>
         _sidecar.GetProperty("descriptors").EnumerateArray().Single(value => value.GetProperty("role").GetString() == "WorkflowCompute")
             .GetProperty("compute").GetProperty("returns").GetArrayLength().ShouldEqual(1);
 }

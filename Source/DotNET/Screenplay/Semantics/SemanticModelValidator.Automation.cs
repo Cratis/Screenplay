@@ -26,7 +26,7 @@ internal static partial class SemanticModelValidator
         slice.Specifications.Any(SpecificationUsesAutomation);
 
     static bool SpecificationUsesAutomation(SemanticSpecification specification) => specification is
-        { GivenClock: not null } or { WhenClock: not null } or { WhenTrigger: not null } or { WhenCapture: not null } ||
+    { GivenClock: not null } or { WhenClock: not null } or { WhenTrigger: not null } or { WhenCapture: not null } ||
         !specification.GivenCaptures.IsDefaultOrEmpty;
 
     static void ValidateAutomationVersion(SemanticApplication application, SemanticVersion semanticVersion)
@@ -58,7 +58,7 @@ internal static partial class SemanticModelValidator
         };
 
         static bool HasClockFields(SemanticReactionTrigger trigger) => trigger is
-            { Every: not null } or { At: not null } or { OnDayOfWeek: not null } or { OnDayOfMonth: not null };
+        { Every: not null } or { At: not null } or { OnDayOfWeek: not null } or { OnDayOfMonth: not null };
 
         static bool IsBuiltInTrigger(SemanticReactionTrigger trigger)
         {
@@ -73,8 +73,8 @@ internal static partial class SemanticModelValidator
             };
         }
 
-        static bool HasValidScheduleDay(SemanticReactionTrigger trigger) => (trigger.OnDayOfWeek, trigger.OnDayOfMonth) is
-            (null, null or (>= 1 and <= 31)) or (>= 0 and <= 6, null);
+        static bool HasValidScheduleDay(SemanticReactionTrigger trigger) => trigger is
+        { OnDayOfWeek: null, OnDayOfMonth: null or (>= 1 and <= 31) } or { OnDayOfWeek: >= 0 and <= 6, OnDayOfMonth: null };
 
         static void RequireEventMappings(SemanticEventContract eventContract, HashSet<SemanticId> mapped)
         {
