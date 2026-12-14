@@ -38,6 +38,21 @@ sealed class McpVisualization(string application, ImmutableArray<WorkspaceDocume
     }
 
     /// <summary>
+    /// The declarations a board draws that a change adds and removes.
+    /// </summary>
+    /// <param name="before">The workspace before the change.</param>
+    /// <param name="after">The workspace after the change.</param>
+    /// <returns>The added and removed declarations, each as kind and address, in ordinal order.</returns>
+    internal static (string[] Added, string[] Removed) DrawnChanges(ScreenplayWorkspace before, ScreenplayWorkspace after)
+    {
+        var drawnBefore = Drawn(before);
+        var drawnAfter = Drawn(after);
+        return (
+            [.. drawnAfter.Except(drawnBefore).Order(StringComparer.Ordinal)],
+            [.. drawnBefore.Except(drawnAfter).Order(StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
     /// Builds the tool result. The documents go only to the view, as structured content; the model is
     /// told what the board shows and, for a change, which declarations it adds and removes.
     /// </summary>
@@ -48,6 +63,7 @@ sealed class McpVisualization(string application, ImmutableArray<WorkspaceDocume
     internal object Result(ImmutableArray<WorkspaceDocument>? proposed = null, string? proposalId = null, string? knownRevision = null)
     {
         var revision = Revision(application, current);
+
         // A proposal or sketch uses the revision of its base for disk watching, but always returns the overlay.
         if (proposed is null && revision == knownRevision)
         {
@@ -81,21 +97,6 @@ sealed class McpVisualization(string application, ImmutableArray<WorkspaceDocume
             structuredContent = structured,
             isError = false
         };
-    }
-
-    /// <summary>
-    /// The declarations a board draws that a change adds and removes.
-    /// </summary>
-    /// <param name="before">The workspace before the change.</param>
-    /// <param name="after">The workspace after the change.</param>
-    /// <returns>The added and removed declarations, each as kind and address, in ordinal order.</returns>
-    internal static (string[] Added, string[] Removed) DrawnChanges(ScreenplayWorkspace before, ScreenplayWorkspace after)
-    {
-        var drawnBefore = Drawn(before);
-        var drawnAfter = Drawn(after);
-        return (
-            [.. drawnAfter.Except(drawnBefore).Order(StringComparer.Ordinal)],
-            [.. drawnBefore.Except(drawnAfter).Order(StringComparer.Ordinal)]);
     }
 
     static string Revision(string application, ImmutableArray<WorkspaceDocument> documents) =>
