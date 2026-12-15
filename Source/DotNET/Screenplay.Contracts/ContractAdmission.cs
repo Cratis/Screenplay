@@ -364,6 +364,8 @@ static class ContractAdmission
             "query",
             Slice + Event + ReadModel + Projection + KeyedQuery,
             [
+                Slice + ReadModel + KeyedQuery.Replace("by value String", "by value String from $identity.userName", StringComparison.Ordinal) +
+                    "      specification MyValue\n        given caller\n          authenticated\n          userName \"alice\"\n        then query ByValue\n",
                 CompositeReadModelKeys,
                 Slice + ReadModel + "      query All => View[]\n",
                 Slice + "      readmodel FilteredView\n        itemId String\n        status String\n        category String optional\n      query Filtered => FilteredView[]\n        filter status String\n        filter category String optional\n"

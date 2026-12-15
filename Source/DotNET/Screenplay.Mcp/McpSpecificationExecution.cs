@@ -90,13 +90,13 @@ internal static partial class McpSpecificationExecution
     {
         var (specification, scope, documents) = selection;
         var all = SemanticLifecycleRunner.RunAll(compilation.Model, evaluator, cancellation)
-            .Concat(GraphResults(SemanticGraphRunner.RunCompiled(compilation, evaluator, null, cancellation))).ToArray();
+            .Concat(GraphResults(SemanticGraphRunner.RunCompiled(compilation.Model, evaluator, null, cancellation))).ToArray();
         return ([.. all.Where(result => documents is null && (specification is null || $"{result.Owner}.{result.Name}" == specification) &&
             (scope is null || result.Owner == scope || $"{result.Owner}.{result.Name}".StartsWith($"{scope}.", StringComparison.Ordinal)))], all.Length);
     }
 
     static (SemanticLifecycleSpecificationResult[] Results, int Total) SliceGraph(SemanticCompilation compilation, ISemanticEvaluator evaluator, string sliceName, CancellationToken cancellation) =>
-        ([.. GraphResults(SemanticGraphRunner.RunCompiled(compilation, evaluator, sliceName, cancellation))], compilation.Model.Application.GraphSpecifications.Length);
+        ([.. GraphResults(SemanticGraphRunner.RunCompiled(compilation.Model, evaluator, sliceName, cancellation))], compilation.Model.Application.GraphSpecifications.Length);
 
     static IEnumerable<SemanticLifecycleSpecificationResult> GraphResults(IEnumerable<SemanticGraphSpecificationResult> results) =>
         results.Select(result => new SemanticLifecycleSpecificationResult(result.Owner, result.Name, result.Failures));

@@ -152,7 +152,7 @@ internal static class SemanticTypedContextCatalog
             : new(SemanticContextSourceKinds.CommandIdentifier, identifier.Id, identifier.Name);
     }
 
-    static SemanticContextSource QuerySubject(SemanticKeyedQuery query) => query.Argument is null
+    static SemanticContextSource QuerySubject(SemanticKeyedQuery query) => query.Argument is not { Source: null }
         ? new(SemanticContextSourceKinds.Unavailable, null, string.Empty)
         : new(SemanticContextSourceKinds.QueryKey, query.Argument.Id, query.Argument.Name);
 
@@ -554,7 +554,7 @@ internal static class SemanticTypedContextCatalog
             }
             foreach (var query in _queries.Where(value => References(value.Authorization, policyNames)))
             {
-                yield return Policy(requirement, query.Id, SemanticQueryArguments.KeyProperties(query), QuerySubject(query));
+                yield return Policy(requirement, query.Id, SemanticQueryArguments.RequestKeyProperties(query), QuerySubject(query));
             }
         }
     }

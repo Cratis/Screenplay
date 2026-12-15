@@ -9,13 +9,22 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 #pragma warning disable IDE0350 // Explicit ref reader parameters keep version-aware parsing delegates clear.
 internal static partial class SemanticModelRead
 {
-    static SemanticGraphSpecification GraphSpecification(ref Utf8JsonReader reader)
+    static SemanticGraphSpecification GraphSpecification(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "graph specification");
-        var state = new GraphSpecificationState();
+        var state = new GraphSpecificationState(schemaVersion);
         GraphSpecificationState.Fields.Read(ref reader, state);
         Required(state.Owner is not null && state.Name is not null && !state.Given.IsDefault && !state.GivenGraphs.IsDefault && !state.ThenGraphs.IsDefault, "graph specification");
-        return new(state.Owner!, state.Name!, state.Given) { GivenGraphs = state.GivenGraphs, WhenAppended = state.WhenAppended, ThenGraphs = state.ThenGraphs, ThenQueries = state.ThenQueries, Clock = state.Clock };
+        return new(state.Owner!, state.Name!, state.Given)
+        {
+            GivenGraphs = state.GivenGraphs,
+            WhenAppended = state.WhenAppended,
+            ThenGraphs = state.ThenGraphs,
+            ThenQueries = state.ThenQueries,
+            Clock = state.Clock,
+            GivenCaller = state.GivenCaller,
+            ThenDenied = state.ThenDenied
+        };
     }
 
     static SemanticGraphStep GraphStep(ref Utf8JsonReader reader)
@@ -63,7 +72,7 @@ internal static partial class SemanticModelRead
         return new(state.Values);
     }
 
-    sealed class GraphSpecificationState() : ReadState(0)
+    sealed class GraphSpecificationState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<GraphSpecificationState> Fields = new FieldTable<GraphSpecificationState>("graph specification")
             .Add("owner", (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.Owner = String(ref reader, property))
@@ -73,7 +82,13 @@ internal static partial class SemanticModelRead
             .Add("whenAppended", (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.WhenAppended = Nested(ref reader, (ref Utf8JsonReader item) => SpecificationEvent(ref item, 38, false), property))
             .Add("thenGraphs", (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.ThenGraphs = Array(ref reader, GraphStep, property))
             .Add("thenQueries", (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.ThenQueries = Array(ref reader, GraphQueryExpectation, property))
-            .Add("clock", (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.Clock = String(ref reader, property));
+            .Add("clock", (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.Clock = String(ref reader, property))
+            .Add("givenCaller", LanguageVersion.V83.Major, (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.GivenCaller = Nested(ref reader, (ref Utf8JsonReader item) => Caller(ref item, state.SchemaVersion), property))
+            .Add("thenDenied", LanguageVersion.V83.Major, (ref Utf8JsonReader reader, GraphSpecificationState state, string property) => state.ThenDenied = OnlyTrue(ref reader, property, "graph specification"));
+
+        public SemanticCaller? GivenCaller { get; set; }
+
+        public bool ThenDenied { get; set; }
 
         public string? Owner { get; set; }
 

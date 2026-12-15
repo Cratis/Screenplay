@@ -18,6 +18,9 @@ public record SpecificationCallerSyntax(
 {
     /// <summary>Gets the caller's identifier - <c>id "alice"</c> - which <c>$identity.id</c> reads in a policy state condition, or <see langword="null"/> when the fixture names none.</summary>
     public string? Id { get; init; }
+
+    /// <summary>Gets the user name supplied by the caller fixture, if any.</summary>
+    public string? UserName { get; init; }
 }
 
 /// <summary>Represents one claim value in a caller fixture.</summary>

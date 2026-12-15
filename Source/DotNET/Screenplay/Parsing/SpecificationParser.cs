@@ -559,6 +559,7 @@ internal static partial class SpecificationParser
 
         var authenticated = false;
         string? id = null;
+        string? userName = null;
         var roles = new List<string>();
         var claims = new List<SpecificationCallerClaimSyntax>();
         var directiveLocations = new Dictionary<string, SourceLocation>();
@@ -580,13 +581,21 @@ internal static partial class SpecificationParser
                 continue;
             }
 
+            var userNameMatch = CallerUserNameRegex().Match(child.Content);
+            if (userNameMatch.Success && userName is null)
+            {
+                userName = StringLiteral.Unescape(userNameMatch.Groups[1].Value);
+                directiveLocations["userName"] = child.Location;
+                continue;
+            }
+
             if (!TryParseCallerAccess(child, roles, claims, directiveLocations))
             {
                 ReportInvalidCallerFixture(context, child);
             }
         }
 
-        return new(authenticated, roles, claims, line.Location) { DirectiveLocations = directiveLocations, Id = id };
+        return new(authenticated, roles, claims, line.Location) { DirectiveLocations = directiveLocations, Id = id, UserName = userName };
     }
 
     static bool TryParseCallerAccess(SourceLine line, List<string> roles, List<SpecificationCallerClaimSyntax> claims, Dictionary<string, SourceLocation> directiveLocations)
@@ -1054,6 +1063,9 @@ internal static partial class SpecificationParser
 
     [GeneratedRegex("^id\\s+\"(" + StringLiteral.BodyPattern + ")\"$", RegexOptions.NonBacktracking)]
     private static partial Regex CallerIdRegex();
+
+    [GeneratedRegex("^userName\\s+\"(" + StringLiteral.BodyPattern + ")\"$", RegexOptions.NonBacktracking)]
+    private static partial Regex CallerUserNameRegex();
 
     [GeneratedRegex("^role\\s+\"(" + StringLiteral.BodyPattern + ")\"$", RegexOptions.NonBacktracking)]
     private static partial Regex CallerRoleRegex();

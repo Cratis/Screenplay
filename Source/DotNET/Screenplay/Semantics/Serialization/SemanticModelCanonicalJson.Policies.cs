@@ -12,6 +12,7 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteStartObject();
         writer.WriteBoolean("authenticated", caller.Authenticated);
         if (caller.Id is not null) CanonicalJson.WriteString(writer, "id", caller.Id);
+        if (caller.UserName is not null) CanonicalJson.WriteString(writer, "userName", caller.UserName);
         WriteStringArray(writer, "roles", caller.Roles);
         WriteArray(writer, "claims", caller.Claims, (json, claim) =>
         {

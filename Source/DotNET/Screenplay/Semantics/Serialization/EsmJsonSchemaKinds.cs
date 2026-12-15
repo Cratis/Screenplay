@@ -22,6 +22,7 @@ internal static class EsmJsonSchemaKinds
         "s?" => Types("string", "null"),
         "b" => Type("boolean"),
         "true" => new() { ["const"] = true },
+        "callerSource" => new() { ["anyOf"] = new JsonArray(new JsonObject { ["const"] = "identity.id" }, new JsonObject { ["const"] = "identity.userName" }) },
         "b?" => Types("boolean", "null"),
         "i" => Type("integer"),
         "i?" => Types("integer", "null"),

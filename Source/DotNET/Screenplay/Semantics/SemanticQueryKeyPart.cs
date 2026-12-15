@@ -10,4 +10,8 @@ namespace Cratis.Screenplay.Semantics;
 /// <param name="Name">The argument name.</param>
 /// <param name="Type">The required scalar argument type.</param>
 /// <param name="KeyProperty">The identified read-model property.</param>
-public sealed record SemanticQueryKeyPart(SemanticId Id, string Name, SemanticTypeReference Type, SemanticId KeyProperty);
+public sealed record SemanticQueryKeyPart(SemanticId Id, string Name, SemanticTypeReference Type, SemanticId KeyProperty)
+{
+    /// <summary>Gets the authenticated caller value that supplies this part, or null for a request parameter.</summary>
+    public SemanticQueryArgumentSource? Source { get; init; }
+}

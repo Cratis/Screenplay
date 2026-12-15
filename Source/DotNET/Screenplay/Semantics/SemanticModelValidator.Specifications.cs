@@ -73,7 +73,7 @@ internal static partial class SemanticModelValidator
             ValidateSpecificationReadModels(specification);
             foreach (var result in specification.ThenQueries)
             {
-                ValidateSpecificationQuery(result, IsQueryRejection(specification));
+                ValidateSpecificationQuery(result, IsQueryRejection(specification), specification.GivenCaller, specification.ThenDenied);
             }
 
             RejectDuplicateQueryExpectations(specification.ThenQueries);

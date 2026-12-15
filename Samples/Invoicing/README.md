@@ -22,6 +22,10 @@ The invoice list sends search text to `ListInvoices.search`. The query matches i
 
 `CancelInvoice` maps `refundDueBy = today + 14 days` next to `requestedAt = $context.occurred`. The deadline is an event value, not a command input. `CancellingAnInvoiceWithARefund` pins both values with `given clock`.
 
+## Read the signed-in customer’s billing contact
+
+`GetMyBillingProfile` takes its key from `$identity.userName`, not from the screen or request. `SeeingMyBillingProfile` supplies the user name in `given caller` and does not pass a query argument.
+
 ## A named sink
 
 `sink Reporting for readmodels` declares a logical place to store read models, and `InvoiceLineReportReadModel` chooses it with `sink Reporting`. Its projection writes there and its query reads from there. Every other read model names no sink, so it uses the default sink. The deployment maps `Reporting` to real storage; the model never names a database. Like `passive`, the choice is realization metadata outside portable ESM.

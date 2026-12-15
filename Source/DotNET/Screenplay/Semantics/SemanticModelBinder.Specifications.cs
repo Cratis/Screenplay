@@ -69,7 +69,8 @@ public sealed partial class SemanticModelBinder
             [.. caller.Roles],
             [.. caller.Claims.Select(claim => new SemanticCallerClaim(claim.Type, claim.Value))])
         {
-            Id = caller.Id
+            Id = caller.Id,
+            UserName = caller.UserName
         };
 
         static SemanticTypeReference? UniqueSpecificationSourceType(SemanticTypeReference[] types) => types.Length == 1 ? types[0] : null;
@@ -206,7 +207,7 @@ public sealed partial class SemanticModelBinder
             SemanticCommand? command,
             (SpecificationQuerySyntax Syntax, SemanticKeyedQuery? Query)[] queries)
         {
-            var needsCaller = RequiresCaller(command?.Authorization) || queries.Any(value => RequiresCaller(value.Query!.Authorization));
+            var needsCaller = RequiresCaller(command?.Authorization) || queries.Any(value => RequiresCaller(value.Query!.Authorization) || SemanticCallerQueryKeys.HasSource(value.Query));
             if (needsCaller && specification.GivenCaller is null)
             {
                 Error(DiagnosticCodes.MissingSpecificationCaller, "An authorized specification requires an explicit 'given caller' fixture; missing identity context is never assumed.", specification.Location);
@@ -238,12 +239,13 @@ public sealed partial class SemanticModelBinder
             var when = specification.When is null ? null : BindRoutedSpecificationCommand(specification.When, command!);
             var thenEvents = specification.ThenEvents.Select(value => BindSpecificationEventStep(value, commands, SpecificationEventRole.Expected)).OfType<SemanticSpecificationEvent>().ToImmutableArray();
             var thenReadModels = BindSpecificationReadModels(specification.ThenReadModels);
-            var thenQueries = queries.Select(value => BindSpecificationQuery(value.Syntax, value.Query!)).OfType<SemanticSpecificationQueryResult>().ToImmutableArray();
+            var caller = BindSpecificationCaller(specification.GivenCaller);
+            var thenQueries = queries.Select(value => BindSpecificationQuery(value.Syntax, value.Query!, caller, specification.ThenDenied is not null)).OfType<SemanticSpecificationQueryResult>().ToImmutableArray();
             var thenAbsentReadModels = BindAbsentReadModels(specification);
             var thenErrors = BindSpecificationErrors(specification);
             return new(address.Id, specification.Name, givenEvents, givenReadModels, when, thenEvents, thenReadModels, thenQueries, thenErrors)
             {
-                GivenCaller = BindSpecificationCaller(specification.GivenCaller),
+                GivenCaller = caller,
                 ThenDenied = specification.ThenDenied is not null,
                 ThenReturns = BindThenReturns(specification.ThenReturns, command),
                 WhenAppended = specification.WhenAppended is null ? null : BindSpecificationAppend(specification.WhenAppended, commands),
@@ -630,30 +632,46 @@ public sealed partial class SemanticModelBinder
             return key is null ? null : new(readModel.Model.Id, key);
         }
 
-        SemanticSpecificationQueryResult? BindSpecificationQuery(SpecificationQuerySyntax value, SemanticKeyedQuery query)
+        SemanticSpecificationQueryResult? BindSpecificationQuery(
+            SpecificationQuerySyntax value, SemanticKeyedQuery query, SemanticCaller? caller, bool denied)
         {
             if (BindSpecificationQueryArguments(value, query) is not { } arguments)
             {
                 return null;
             }
 
-            var key = query.Argument is null ? SemanticValue.Null : arguments[query.Argument.Name];
+            var key = query.Argument is { Source: null } parameter ? arguments[parameter.Name] : SemanticValue.Null;
             if (!query.KeyParts.IsEmpty)
             {
-                key = SemanticValue.Composite([.. query.KeyParts.Select(part => new SemanticPropertyValue(part.KeyProperty, arguments[part.Name]))]);
+                key = SemanticValue.Composite([.. query.KeyParts.Select(part => new SemanticPropertyValue(part.KeyProperty, part.Source is null ? arguments[part.Name] : SemanticValue.Null))]);
             }
 
             var filters = query.Filters.Where(filter => arguments.ContainsKey(filter.Name))
                 .Select(filter => new SemanticQueryFilterValue(filter.Id, arguments[filter.Name])).ToImmutableArray();
-            var results = BindSpecificationQueryResults(value, query, key);
+            var filled = SemanticCallerQueryKeys.Fill(query, key, caller);
+            if (filled is null && !denied)
+            {
+                var missing = query.Argument?.Source ?? query.KeyParts.Select(part => part.Source)
+                    .First(source => source is { } identity && SemanticCallerQueryKeys.Resolve(identity, caller) is null);
+                var member = SemanticCallerQueryKeys.Token(missing!.Value)["identity.".Length..];
+                Error(
+                    DiagnosticCodes.UnknownSpecificationQueryArgument,
+                    $"Specification query '{value.Query}' requires caller {member}.",
+                    value.Location,
+                    DiagnosticArguments.Empty.With("query", DiagnosticArgument.Text(value.Query)).With("argument", DiagnosticArgument.Text(member)));
+                return null;
+            }
+
+            var results = BindSpecificationQueryResults(value, query, filled ?? key);
+            key = filled ?? key;
             return new(query.Id, key, results) { Exactly = value.Exactly, Filters = filters };
         }
 
         Dictionary<string, SemanticValue>? BindSpecificationQueryArguments(SpecificationQuerySyntax value, SemanticKeyedQuery query)
         {
             var parameters = query.Filters.Select(filter => new SemanticReadModelQueryArgument(filter.Id, filter.Name, filter.Type))
-                .Concat(query.Argument is null ? [] : new[] { query.Argument })
-                .Concat(query.KeyParts.Select(part => new SemanticReadModelQueryArgument(part.Id, part.Name, part.Type)))
+                .Concat(query.Argument is { Source: null } keyArgument ? [keyArgument] : [])
+                .Concat(query.KeyParts.Where(part => part.Source is null).Select(part => new SemanticReadModelQueryArgument(part.Id, part.Name, part.Type)))
                 .ToDictionary(argument => argument.Name, StringComparer.Ordinal);
             var arguments = new Dictionary<string, SemanticValue>(StringComparer.Ordinal);
             foreach (var argument in value.Arguments)

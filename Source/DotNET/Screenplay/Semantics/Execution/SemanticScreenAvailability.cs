@@ -170,13 +170,32 @@ public static class SemanticScreenAvailability
 
         var artifact = new Dictionary<string, SemanticValue>(StringComparer.Ordinal);
         SemanticValue? key = null;
-        if (query.Argument is not null && context.TryGetValue(query.Argument.Name, out var value))
+        if (query.Argument is { } argument)
         {
-            artifact[query.Argument.Name] = value;
-            key = value;
+            key = argument.Source is { } source ? SemanticCallerQueryKeys.Resolve(source, caller) : context.GetValueOrDefault(argument.Name);
+            if (key is not null) artifact[argument.Name] = key;
         }
 
-        var properties = query.Argument is null ? [] : new[] { new SemanticProperty(query.Argument.Id, query.Argument.Name, query.Argument.Type, false) };
+        foreach (var part in query.KeyParts.Where(part => part.Source is not null))
+        {
+            if (SemanticCallerQueryKeys.Resolve(part.Source!.Value, caller) is { } value) artifact[part.Name] = value;
+        }
+
+        if ((query.Argument?.Source is not null && key is null) || query.KeyParts.Any(part => part.Source is not null && !artifact.ContainsKey(part.Name)))
+        {
+            return new(screen.Name, SemanticElementKind.Data, query.Name, null, SemanticAvailability.Unavailable, PoliciesOf(query.Authorization), "Caller identity is required.");
+        }
+
+        ImmutableArray<SemanticProperty> properties = [];
+        if (SemanticCallerQueryKeys.HasSource(query))
+        {
+            properties = SemanticQueryArguments.KeyProperties(query);
+        }
+        else if (query.Argument is not null)
+        {
+            properties = [new SemanticProperty(query.Argument.Id, query.Argument.Name, query.Argument.Type, false)];
+        }
+
         return Decide(plan, screen, SemanticElementKind.Data, query.Name, null, query.Authorization, caller, artifact, key, properties, query.Argument is not null && query.KeyParts.IsEmpty, readModels);
     }
 

@@ -42,6 +42,15 @@ public class when_discovering_syntax_schemas : given.a_connection
     }
 
     [Fact]
+    void should_allow_a_caller_user_name_in_a_fixture()
+    {
+        var caller = _results["SpecificationCallerSyntax"].GetProperty("structuredContent");
+        caller.GetProperty("properties").GetProperty("userName").GetProperty("anyOf").EnumerateArray()
+            .Select(member => member.GetProperty("type").GetString()).ShouldContain("string");
+        caller.GetProperty("required").EnumerateArray().Select(member => member.GetString()).ShouldNotContain("userName");
+    }
+
+    [Fact]
     void should_describe_a_referenced_child_kind_in_its_own_result()
     {
         var application = _results["ApplicationSyntax"].GetProperty("structuredContent");

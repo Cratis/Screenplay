@@ -15,6 +15,11 @@ public sealed partial class SemanticModelBinder
         SemanticGraphQuery? BindGraphQuery(GraphQuerySyntax query, DeclarationScope scope, SemanticAddress slice, Dictionary<string, SemanticGraph> graphs)
         {
             if (RefuseOpaqueMatchingFilters(query.Filters, query.Name, "graph")) return null;
+            if (query.By is { Source: not null } part)
+            {
+                RefuseCallerSource(query.Name, part, "Graph queries do not support caller-sourced key parts.");
+                return null;
+            }
 
             if (!graphs.ContainsKey(query.Graph))
             {

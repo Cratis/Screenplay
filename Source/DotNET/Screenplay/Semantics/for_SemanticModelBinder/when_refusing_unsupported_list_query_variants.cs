@@ -36,6 +36,6 @@ public class when_refusing_unsupported_list_query_variants : given.a_semantic_bi
     [Fact] void should_report_scope_as_unsupported() => _result.Diagnostics.ShouldContain(_ => _.Message.Contains("Query 'ScopedWorkItems' uses 'scoped to'", StringComparison.Ordinal));
     [Fact] void should_not_refuse_the_performer_query() => _result.Diagnostics.Where(_ => _.Severity == DiagnosticSeverity.Error).ShouldNotContain(_ => _.Message.Contains("PerformedWorkItems", StringComparison.Ordinal));
     [Fact] void should_report_the_performer_query_as_an_opaque_read() => _result.Diagnostics.ShouldContain(_ => _.Severity == DiagnosticSeverity.Information && _.Message.Contains("Query 'PerformedWorkItems' is performed by code", StringComparison.Ordinal));
-    [Fact] void should_report_context_sourced_by_argument_as_unsupported() => _result.Diagnostics.ShouldContain(_ => _.Message.Contains("must use caller-supplied 'by' arguments", StringComparison.Ordinal));
-    [Fact] void should_keep_the_same_diagnostic_code() => _result.Diagnostics.Where(_ => _.Severity == DiagnosticSeverity.Error).Select(_ => _.Code).Distinct().ShouldEqual([DiagnosticCodes.UnsupportedSemanticSyntax]);
+    [Fact] void should_refuse_a_uuid_caller_key() => _result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.CallerSourcedQueryPartType);
+    [Fact] void should_keep_the_other_unsupported_forms_out() => _result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.Code).Distinct().Order(StringComparer.Ordinal).ShouldEqual(DiagnosticCodes.UnsupportedSemanticSyntax, DiagnosticCodes.CallerSourcedQueryPartType);
 }

@@ -396,12 +396,14 @@ function parseGivenEvent(context: ParserContext, line: SourceLine, state: GivenS
 }
 
 const callerIdPattern = pattern(`^id${dotNetWhitespace}+"(${stringBodyPattern})"$`);
+const callerUserNamePattern = pattern(`^userName${dotNetWhitespace}+"(${stringBodyPattern})"$`);
 const callerRolePattern = pattern(`^role${dotNetWhitespace}+"(${stringBodyPattern})"$`);
 const callerClaimPattern = pattern(`^claim${dotNetWhitespace}+"(${stringBodyPattern})"${dotNetWhitespace}*=${dotNetWhitespace}*"(${stringBodyPattern})"$`);
 
 interface CallerFixture {
     authenticated: boolean;
     id?: string;
+    userName?: string;
     roles: string[];
     claims: SpecificationCallerClaimSyntax[];
 }
@@ -418,18 +420,21 @@ function parseCaller(context: ParserContext, line: SourceLine): SpecificationCal
         context.reader.takeSignificant();
         parseCallerFixture(context, child, fixture);
     }
-    const { authenticated, id, roles, claims } = fixture;
-    return { kind: 'SpecificationCallerSyntax', authenticated, roles, claims, ...(id === undefined ? {} : { id }), location: locationOf(line) };
+    const { authenticated, id, userName, roles, claims } = fixture;
+    return { kind: 'SpecificationCallerSyntax', authenticated, roles, claims, ...(id === undefined ? {} : { id }), ...(userName === undefined ? {} : { userName }), location: locationOf(line) };
 }
 
 function parseCallerFixture(context: ParserContext, line: SourceLine, fixture: CallerFixture): void {
     const role = callerRolePattern.exec(line.content);
     const claim = callerClaimPattern.exec(line.content);
     const identifier = callerIdPattern.exec(line.content);
+    const userName = callerUserNamePattern.exec(line.content);
     if (line.content === 'authenticated' && !fixture.authenticated) {
         fixture.authenticated = true;
     } else if (identifier !== null && fixture.id === undefined) {
         fixture.id = unescapeString(identifier[1]);
+    } else if (userName !== null && fixture.userName === undefined) {
+        fixture.userName = unescapeString(userName[1]);
     } else if (role !== null) {
         fixture.roles.push(unescapeString(role[1]));
     } else if (claim !== null) {
