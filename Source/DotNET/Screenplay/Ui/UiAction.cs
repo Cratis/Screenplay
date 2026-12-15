@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json.Serialization;
 using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Ui;
@@ -69,7 +70,18 @@ public sealed record UiNavigation(string Screen, string Trigger)
     /// Gets how the target opens, such as <c>dialog</c>, <c>drawer</c> or a named slot, when the model says.
     /// </summary>
     public string? Opens { get; init; }
+
+    /// <summary>
+    /// Gets the keys bound when a screen opens as a dialog, or null for navigation without bindings.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<UiNavigationParameter>? Parameters { get; init; }
 }
+
+/// <summary>A target screen key supplied on opening it as a dialog.</summary>
+/// <param name="Name">The name of the target screen key.</param>
+/// <param name="From">The authored binding that supplies the value.</param>
+public sealed record UiNavigationParameter(string Name, string From);
 
 /// <summary>
 /// How a screen is laid out.

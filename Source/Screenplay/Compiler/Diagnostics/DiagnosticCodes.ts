@@ -428,6 +428,7 @@ export const DiagnosticCodes = {
     UnsupportedActionConditionOperand: 'PLAY0344',
     InvalidInteractionTrigger: 'PLAY0307',
     InvalidInteractionArgument: 'PLAY0319',
+    ContinuationOnNonFailableAction: 'PLAY0320',
     InvalidUsesDeclaration: 'PLAY0322',
     InteractionNestingTooDeep: 'PLAY0324',
     UnclosedConditionGroup: 'PLAY0160',
@@ -862,4 +863,9 @@ export const DiagnosticCodes = {
     UpdateOnlyOutsideProjectionRoot: 'PLAY1239',
     UnsupportedCallerSourcedQueryPart: 'PLAY1240',
     CallerSourcedQueryPartType: 'PLAY1241',
+    UnknownDialogScreen: 'PLAY1242', // C# only: scoped screen resolution.
+    DialogScreenNotFitted: 'PLAY1243', // C# only: scoped screen resolution.
+    UnknownDialogScreenParameter: 'PLAY1244', // C# only: scoped screen resolution.
+    MissingDialogScreenParameter: 'PLAY1245', // C# only: scoped screen resolution.
+    DialogScreenReturnsPayload: 'PLAY1246',
 } as const;

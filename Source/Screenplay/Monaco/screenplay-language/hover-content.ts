@@ -57,6 +57,9 @@ export function hoverContent(
         else if (line[index] === '`' && !inString) inTemplate = !inTemplate;
     }
     if (inString || inTemplate) return null;
+    if (['open', 'dialog', 'screen'].includes(word) && /^\s*(?:open|item\s+\w+)\s+dialog\s+screen\s+\w/.test(line)) {
+        return `**Screen dialog** — ${keywordDocs['dialog screen']}`;
+    }
     const inAgents = enclosingHeaders(lines, fences, lineIndex, indentOf(line)).includes('agents');
     if (inAgents && ['command', 'query', 'tokens', 'personal', 'scope', 'read', 'write', 'description'].includes(word)) return keywordDocs.agents;
     if (['choose', 'from', 'query', 'show'].includes(word) && /^\s*choose\s+\w+\s+from\s+query\s+/.test(line)) {

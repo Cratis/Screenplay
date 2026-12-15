@@ -10,6 +10,8 @@ namespace Cratis.Screenplay.Ui;
 /// </summary>
 static class UiScreenText
 {
+    internal const string ScreenDialog = "screen-dialog";
+
     internal static ScreenTitleSyntax? FirstTitle(IEnumerable<ScreenDirectiveSyntax> directives)
     {
         foreach (var directive in directives)

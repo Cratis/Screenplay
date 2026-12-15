@@ -276,6 +276,22 @@ function callerKeyCompletion(lines: string[], fences: boolean[], lineIndex: numb
     };
 }
 
+const screenDialogPrefix = /^\s*(?:open|item\s+[A-Za-z_]\w*)\s+dialog\s+/;
+const screenDialogTarget = /^screen\s+[\w.]*$/;
+const dialogScreen = /^screen\s+[A-Za-z_]\w*(?:\.\w+)*$/;
+
+function screenDialogCompletion(textBefore: string, parent: string | undefined): CompletionPlan | undefined {
+    if (screenDialogPrefix.test(textBefore)) {
+        const target = textBefore.replace(screenDialogPrefix, '');
+        if (screenDialogTarget.test(target)) return { kind: 'screens' };
+        if ('screen'.startsWith(target)) return { kind: 'entries', entries: items.screenDialogTargetItems };
+    }
+    if (parent && screenDialogPrefix.test(parent) && dialogScreen.test(parent.replace(screenDialogPrefix, ''))) {
+        return { kind: 'entries', entries: parent.startsWith('open') ? items.screenDialogArgumentItems : items.toolbarScreenDialogParameterItems };
+    }
+    return undefined;
+}
+
 export function planCompletions(
     lines: string[],
     lineIndex: number,
@@ -284,6 +300,8 @@ export function planCompletions(
 ): CompletionPlan {
     const fences = fenceMap(lines);
     if (fences[lineIndex] || withoutComment(textBefore).length < textBefore.length) return { kind: 'none' };
+    const screenDialog = screenDialogCompletion(textBefore, nearestEnclosingLine(lines, fences, lineIndex, indentOf(textBefore)));
+    if (screenDialog !== undefined) return screenDialog;
     if (/^\s*concept\s+[\p{L}\p{Mn}\p{Nd}\p{Pc}]+\s*:\s*\w+\s+(?:(?:pii|personal|secret)\s+)*\w*$/u.test(textBefore)) {
         return { kind: 'entries', entries: ['pii', 'secret'].filter(marker => !new RegExp(`\\b${marker}\\b`).test(textBefore)).map(marker => ({ label: marker, insertText: marker, documentation: marker === 'pii' ? 'personal data (GDPR Art. 4(1)); renders Chronicle [PII]' : 'Operational secret; renders [Encrypted] + [NotAudited].' })) };
     }

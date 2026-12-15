@@ -1,0 +1,24 @@
+numbers exact
+
+module Billing
+  feature Invoices
+    slice StateView Browse
+      readmodel Invoice
+        invoiceId Uuid key
+        number String
+      query GetInvoice => Invoice optional
+        by invoiceId Uuid
+      screen InvoiceList
+        title "Invoices"
+        toolbar invoiceActions
+          item details dialog screen InvoiceDetails
+            parameter invoiceId from item.invoiceId
+        on click
+          open dialog screen InvoiceDetails
+            with invoiceId from item.invoiceId
+      screen InvoiceDetails
+        title "Invoice"
+        fits dialog
+        data Invoice via query GetInvoice by invoiceId
+        on click
+          close dialog

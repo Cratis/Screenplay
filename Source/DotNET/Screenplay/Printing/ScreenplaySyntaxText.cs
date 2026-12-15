@@ -235,6 +235,7 @@ internal static partial class ScreenplaySyntaxText
         ExecuteCommandActionSyntax execute => $"execute {execute.Command}",
         NavigateActionSyntax navigate => $"navigate to {navigate.Screen}",
         NavigateBackActionSyntax => "navigate back",
+        OpenScreenDialogActionSyntax open => $"open dialog screen {open.Screen}",
         OpenDialogActionSyntax open => $"open dialog {open.DialogTemplate}",
         CloseDialogActionSyntax => "close dialog",
         RefreshQueryActionSyntax refresh => $"refresh {refresh.Query}",

@@ -21,6 +21,7 @@ type ActionHead =
     | { kind: 'NavigateActionSyntax'; screen: string }
     | { kind: 'NavigateBackActionSyntax' }
     | { kind: 'OpenDialogActionSyntax'; dialogTemplate: string }
+    | { kind: 'OpenScreenDialogActionSyntax'; screen: string }
     | { kind: 'CloseDialogActionSyntax' }
     | { kind: 'RefreshQueryActionSyntax'; query: string }
     | { kind: 'SetStateActionSyntax'; target: string; value: string }
@@ -29,6 +30,7 @@ type ActionHead =
     | { kind: 'RaiseTriggerActionSyntax'; trigger: string };
 
 const target = '([A-Za-z_]\\w*(?:\\.\\w+)*)';
+const openScreenDialog = pattern(`^open${dotNetWhitespace}+dialog${dotNetWhitespace}+screen${dotNetWhitespace}+${target}$`);
 const notification = new RegExp(`^notify\\s+(info|warning|error)\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*)|([A-Za-z_][\\w.]*))$`);
 const confirmation = new RegExp(`^confirm\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*)|([A-Za-z_][\\w.]*))$`);
 const levels = { info: 'Info', warning: 'Warning', error: 'Error' } as const;
@@ -61,7 +63,7 @@ export function parseInteractionAction(context: ParserContext, line: SourceLine,
         context.skipBlock(line.indent);
         return null;
     }
-    return { ...head, ...parseActionBody(context, line, head.kind, depth), location: locationOf(line) };
+    return { ...head, ...parseActionBody(context, line, head, depth), location: locationOf(line) };
 }
 
 export function parseInteractionActionList(context: ParserContext, header: SourceLine, depth = 1): InteractionActionSyntax[] {
@@ -74,7 +76,7 @@ export function parseInteractionActionList(context: ParserContext, header: Sourc
     return actions;
 }
 
-function parseActionBody(context: ParserContext, header: SourceLine, kind: ActionHead['kind'], depth: number): ActionBody {
+function parseActionBody(context: ParserContext, header: SourceLine, head: ActionHead, depth: number): ActionBody {
     const body: ActionBody = { arguments: [], onSuccess: [], onFailure: [], onResult: [] };
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
@@ -84,12 +86,24 @@ function parseActionBody(context: ParserContext, header: SourceLine, kind: Actio
             continue;
         }
         const continuation = /^on\s+(success|failure|result)$/.exec(child.content);
-        if (continuation !== null && acceptsContinuation(kind, continuation[1])) {
+        if (continuation !== null && acceptsContinuation(head.kind, continuation[1])) {
             const member = continuationMembers[continuation[1] as keyof typeof continuationMembers];
             body[member].push(...parseInteractionActionList(context, child, depth + 1));
-        } else context.skipBlock(child.indent);
+        } else {
+            if (continuation !== null && head.kind === 'OpenScreenDialogActionSyntax') refuseScreenDialogContinuation(context, child, head.screen, continuation[1]);
+            context.skipBlock(child.indent);
+        }
     }
     return body;
+}
+
+function refuseScreenDialogContinuation(context: ParserContext, line: SourceLine, screen: string, keyword: string): void {
+    const action = `'open dialog screen ${screen}'`;
+    if (keyword === 'result') {
+        context.error(DiagnosticCodes.DialogScreenReturnsPayload, `'on result' is not valid on ${action} - a screen opened as a dialog returns nothing`, locationOf(line));
+    } else {
+        context.error(DiagnosticCodes.ContinuationOnNonFailableAction, `'on ${keyword}' is not valid on ${action} - it has no outcome to branch on, so the continuation could never run`, locationOf(line));
+    }
 }
 
 function acceptsContinuation(kind: ActionHead['kind'], continuation: string): boolean {
@@ -101,6 +115,10 @@ function actionHead(text: string): ActionHead | null {
     if (/^navigate\s+back$/.test(text)) return { kind: 'NavigateBackActionSyntax' };
     if (/^close\s+dialog$/.test(text)) return { kind: 'CloseDialogActionSyntax' };
     const keyword = firstWord(text);
+    if (keyword === 'open') {
+        const dialog = openScreenDialog.exec(text);
+        if (dialog !== null) return { kind: 'OpenScreenDialogActionSyntax', screen: dialog[1] };
+    }
     if (Object.hasOwn(targetedActions, keyword)) return targeted(text, targetedActions[keyword]);
     switch (keyword) {
         case 'set': return stateAction(text);

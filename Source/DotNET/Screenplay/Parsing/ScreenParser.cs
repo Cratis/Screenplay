@@ -631,7 +631,7 @@ internal static partial class ScreenParser
         var match = ToolbarItemRegex().Match(header);
         if (!match.Success)
         {
-            context.Error(DiagnosticCodes.UnknownScreenDirective, $"Invalid toolbar item '{line.Content}' - expected 'item <name> action <Command>', 'item <name> navigate to <Screen>', 'item <name> dialog <DialogTemplate>' or 'button <id> title \"<text>\" slice <Slice>'", line.Location);
+            context.Error(DiagnosticCodes.UnknownScreenDirective, $"Invalid toolbar item '{line.Content}' - expected 'item <name> action <Command>', 'item <name> navigate to <Screen>', 'item <name> dialog <DialogTemplate>', 'item <name> dialog screen <Screen>' or 'button <id> title \"<text>\" slice <Slice>'", line.Location);
             context.SkipBlock(line.Indent);
             return null;
         }
@@ -664,10 +664,11 @@ internal static partial class ScreenParser
         return item;
     }
 
-    static ToolbarItemKind ToolbarItemKindOf(string keyword) => keyword switch
+    static ToolbarItemKind ToolbarItemKindOf(string keyword) => string.Join(' ', keyword.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) switch
     {
         "action" => ToolbarItemKind.Action,
         "navigate" => ToolbarItemKind.Navigate,
+        "dialog screen" => ToolbarItemKind.ScreenDialog,
         _ => ToolbarItemKind.Dialog
     };
 
@@ -792,7 +793,7 @@ internal static partial class ScreenParser
     [GeneratedRegex("^presentation\\s+([A-Za-z_]\\w*)\\s+(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\S+))$", RegexOptions.NonBacktracking)]
     private static partial Regex PresentationRegex();
 
-    [GeneratedRegex(@"^item\s+([A-Za-z_]\w*)\s+(action|navigate|dialog)(?:\s+to)?\s+([A-Za-z_]\w*(?:\.\w+)*)$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^item\s+([A-Za-z_]\w*)\s+(action|navigate|dialog\s+screen|dialog)(?:\s+to)?\s+([A-Za-z_]\w*(?:\.\w+)*)$", RegexOptions.NonBacktracking)]
     private static partial Regex ToolbarItemRegex();
 
     [GeneratedRegex(@"^[a-z_]\w*$", RegexOptions.NonBacktracking)]

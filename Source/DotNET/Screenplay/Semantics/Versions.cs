@@ -350,6 +350,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>Gets the version admitting caller-sourced query keys and graph query authorization fixtures.</summary>
     public static readonly LanguageVersion V83 = new(83, 0);
 
+    /// <summary>Gets the version admitting screens opened as dialogs with open-time parameters.</summary>
+    public static readonly LanguageVersion V84 = new(84, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -722,6 +725,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>Gets the version admitting caller-sourced query keys and graph query authorization fixtures.</summary>
     public static readonly SemanticVersion V83 = new(83, 0);
+
+    /// <summary>Gets the version admitting screens opened as dialogs with open-time parameters.</summary>
+    public static readonly SemanticVersion V84 = new(84, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1562,7 +1568,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV83Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV84Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1575,7 +1581,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV83Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV84Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

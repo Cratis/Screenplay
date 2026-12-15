@@ -191,6 +191,7 @@ internal static class SyntaxKinds
         typeof(PolicyInputMappingSyntax),
         typeof(NotifyActionSyntax),
         typeof(OpenDialogActionSyntax),
+        typeof(OpenScreenDialogActionSyntax),
         typeof(ObjectExpressionSyntax),
         typeof(ObjectMemberSyntax),
         typeof(OnboardingSyntax),

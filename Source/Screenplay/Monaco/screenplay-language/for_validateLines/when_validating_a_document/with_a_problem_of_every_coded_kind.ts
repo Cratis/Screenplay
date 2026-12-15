@@ -181,7 +181,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['concept C : String', '  description invalid', '  description', '    ```text', '    ```', '  description "One"', '  description "Two"']));
         // Catalogue entries for C#-only checks are not promises of local TypeScript validation.
         // A host may supply them; the adapter must preserve their codes rather than drop them.
-        const nativeOnly = ['PLAY1240', 'PLAY1241', 'PLAY0691', 'PLAY0692', 'PLAY0688', 'PLAY0689', 'PLAY0682', 'PLAY0683', 'PLAY0684', 'PLAY0686', 'PLAY0650', 'PLAY0651', 'PLAY0652', 'PLAY0602', 'PLAY0603', 'PLAY0604', 'PLAY0605', 'PLAY0606', 'PLAY0559', 'PLAY0530', 'PLAY0531', 'PLAY0532', 'PLAY0533', 'PLAY0534', 'PLAY0535', 'PLAY0536', 'PLAY0537',
+        const nativeOnly = ['PLAY1240', 'PLAY1241', 'PLAY1242', 'PLAY1243', 'PLAY1244', 'PLAY1245', 'PLAY0691', 'PLAY0692', 'PLAY0688', 'PLAY0689', 'PLAY0682', 'PLAY0683', 'PLAY0684', 'PLAY0686', 'PLAY0650', 'PLAY0651', 'PLAY0652', 'PLAY0602', 'PLAY0603', 'PLAY0604', 'PLAY0605', 'PLAY0606', 'PLAY0559', 'PLAY0530', 'PLAY0531', 'PLAY0532', 'PLAY0533', 'PLAY0534', 'PLAY0535', 'PLAY0536', 'PLAY0537',
             'PLAY0345', 'PLAY0346', 'PLAY0347', 'PLAY0348', 'PLAY0540', 'PLAY0541', 'PLAY0542', 'PLAY0544', 'PLAY0546',
             'PLAY0661', 'PLAY0666', 'PLAY0690', 'PLAY0573', 'PLAY0574', 'PLAY0575', 'PLAY0576', 'PLAY0578', 'PLAY0579', 'PLAY0580', 'PLAY0585', 'PLAY0588', 'PLAY0589',
             'PLAY0622', 'PLAY0623', 'PLAY0624', 'PLAY0626', 'PLAY0627', 'PLAY0628', 'PLAY0629', 'PLAY0630', 'PLAY0631', 'PLAY0632', 'PLAY0654', 'PLAY0655', 'PLAY0656', 'PLAY0720', 'PLAY0722', 'PLAY0891', 'PLAY0893', 'PLAY0894', 'PLAY0895', 'PLAY0896', 'PLAY0897', 'PLAY0898', 'PLAY0899', 'PLAY0900', 'PLAY0901', 'PLAY0902', 'PLAY0903', 'PLAY0904', 'PLAY0905',
@@ -198,7 +198,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['module M'], { compilerDiagnostics: nativeOnly.map(code => ({ code, severity: 'warning', message: 'C# finding', location: { line: 1, column: 1 } })) }));
         // A code can occur during parsing or later validation; retain every source instead of
         // assuming the first conformance case exercises the editor's parser-only diagnostics.
-        const routes = ['PLAY1238', 'PLAY1239', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
+        const routes = ['PLAY1238', 'PLAY1239', 'PLAY1246', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
         issues.push(...routes.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         const authorizationRefusal = [
             'policy Access',

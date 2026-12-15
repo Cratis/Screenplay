@@ -17,7 +17,11 @@ internal sealed partial class WorkspaceReferenceBindings
     readonly Dictionary<string, string[]> _imports;
     readonly Dictionary<(string? Source, string Stream), WorkspaceReferenceDeclaration[]> _streams;
 
-    internal WorkspaceReferenceBindings(WorkspaceSyntaxIndex index, bool includeInteractions = false, bool includeStreamIdParts = false)
+    internal WorkspaceReferenceBindings(
+        WorkspaceSyntaxIndex index,
+        bool includeInteractions = false,
+        bool includeStreamIdParts = false,
+        bool includeScreenRenameReferences = false)
     {
         _index = index;
 
@@ -28,7 +32,7 @@ internal sealed partial class WorkspaceReferenceBindings
             .GroupBy(declaration => (declaration.Owner, declaration.Name)).ToDictionary(group => group.Key, group => group.ToArray());
         _imports = index.Entries.Select(entry => entry.Node).OfType<ImportSyntax>().GroupBy(import => import.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Select(import => import.QualifiedName).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
-        Bindings = [.. WorkspaceReferenceMembers.All(index).Concat(includeInteractions ? WorkspaceReferenceMembers.Interactions(index) : [])
+        Bindings = [.. WorkspaceReferenceMembers.All(index, includeScreenRenameReferences).Concat(includeInteractions ? WorkspaceReferenceMembers.Interactions(index) : [])
             .Where(reference => IncludesDomain(reference.Domain, includeStreamIdParts)).Distinct().Select(Bind)];
     }
 

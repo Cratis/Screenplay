@@ -528,14 +528,32 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
     }
 
-    static WorkspaceSyntaxEntry RequireRenameTarget(WorkspaceSyntaxEntry? target, TypeSyntax? propertyOwner)
+    static WorkspaceSyntaxEntry RequireRenameTarget(WorkspaceSyntaxEntry? target, TypeSyntax? propertyOwner, WorkspaceReferenceBindings? screenBindings)
     {
+        if (target is not null && screenBindings is not null && IsDialogTarget(screenBindings, target))
+        {
+            RejectScreenNavigationReferences(screenBindings, target);
+            return target;
+        }
+
         if (target is null || !HasRenameAddress(target) || (propertyOwner is null && !SupportsRename(target.Node)))
         {
             throw new InvalidWorkspaceAuthoring("The target must be a current concept, type, composite-type property (not a read-model property or key part), command, event, read model, query, module, feature, slice, example, specification, reaction, event source, stream, stream id part, audience, availability, rehearsal, sink, secret or provide declaration handle.");
         }
 
         return target;
+    }
+
+    static bool IsDialogTarget(WorkspaceReferenceBindings bindings, WorkspaceSyntaxEntry screen) => bindings.Bindings.Any(binding =>
+        binding.Target?.Entry?.Handle == screen.Handle && binding.Reference.Entry.Node is OpenScreenDialogActionSyntax or ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog });
+
+    static void RejectScreenNavigationReferences(WorkspaceReferenceBindings bindings, WorkspaceSyntaxEntry screen)
+    {
+        if (bindings.Bindings.Any(binding => binding.Target?.Entry?.Handle == screen.Handle &&
+            binding.Reference.Entry.Node is ScreenNavigateSyntax or NavigateActionSyntax or ToolbarItemSyntax { Kind: ToolbarItemKind.Navigate }))
+        {
+            throw new InvalidWorkspaceAuthoring("Navigation selects this screen. Rename it and its navigation references with explicit coordinated typed edits.");
+        }
     }
 
     static IEnumerable<WorkspaceSyntaxEntry> Siblings(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target) =>
@@ -611,13 +629,16 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         var propertyOwner = CompositePropertyOwner(index, selected);
         RejectConstraintRename(selected);
 
-        var target = RequireRenameTarget(selected, propertyOwner);
+        var screenBindings = selected?.Node is ScreenSyntax
+            ? new WorkspaceReferenceBindings(index, includeStreamIdParts: true, includeScreenRenameReferences: true)
+            : null;
+        var target = RequireRenameTarget(selected, propertyOwner, screenBindings);
         RequireRenameNames(target, request);
         var rename = new DeclarationRename(target, request);
         RejectQueryParameterCollision(index, rename);
         return target.Node is ProvideSyntax
             ? WorkspaceProvideRefactorings.Rename(workspace, index, target, request)
-            : RenameDeclaration(index, rename, propertyOwner);
+            : RenameDeclaration(index, rename, propertyOwner, screenBindings);
     }
 
     void RequireDeclarationRename(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
@@ -639,10 +660,10 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         RequireStreamPartTarget(index, target, request.NewName);
     }
 
-    RenameBindings BindRename(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
+    RenameBindings BindRename(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner, WorkspaceReferenceBindings? screenBindings)
     {
         var (target, request) = rename;
-        var bindings = new WorkspaceReferenceBindings(index, includeStreamIdParts: true);
+        var bindings = screenBindings ?? new WorkspaceReferenceBindings(index, includeStreamIdParts: true);
         var membershipUses = propertyOwner is not null
             ? WorkspaceQueryMembershipReferences.Uses(index, bindings, propertyOwner.Name, request.ExpectedName).ToArray()
             : [];
@@ -673,10 +694,10 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
     }
 
-    WorkspaceAuthoringResult RenameDeclaration(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
+    WorkspaceAuthoringResult RenameDeclaration(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner, WorkspaceReferenceBindings? screenBindings)
     {
         RequireDeclarationRename(index, rename, propertyOwner);
-        var bindings = BindRename(index, rename, propertyOwner);
+        var bindings = BindRename(index, rename, propertyOwner, screenBindings);
         var (target, request) = rename;
         var declarations = index.Entries.Where(entry => IsRenameTarget(target, entry)).ToArray();
         var generations = ConsistentGenerations(declarations.Select(entry => entry.Node).OfType<EventSyntax>());
@@ -690,13 +711,13 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         RewriteMembershipUses(edits, bindings.MembershipUses, request.NewName);
         RewriteAbsenceMembers(edits, bindings.Absence, target, request.NewName);
 
-        var (result, referenceRenames) = ProposeRenameChanges(index, request, edits);
+        var (result, referenceRenames) = ProposeRenameChanges(index, rename, edits);
         if (!result.Accepted) return result;
         if (insertsEventPin) result = WorkspaceRepairVerification.RequireComments(result);
         if (!result.Accepted) return result;
 
         var candidateIndex = WorkspaceSyntaxIndex.Create(result.Workspace!);
-        var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true);
+        var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true, includeScreenRenameReferences: screenBindings is not null);
         var targetKeys = declarations.Select(WorkspaceReferenceBindings.Key).ToHashSet(StringComparer.Ordinal);
         candidateBindings.RequireNoCollisions(entry => targetKeys.Contains(WorkspaceReferenceBindings.Key(entry)));
         WorkspaceReferenceSafety.RequireRenameContinuity(bindings.References, candidateBindings);
@@ -705,10 +726,36 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         return result with { EventRenameReport = EventRenameReport(mutability, insertsEventPin) };
     }
 
-    (WorkspaceAuthoringResult Result, Dictionary<SemanticAddress, SemanticAddress> ReferenceRenames) ProposeRenameChanges(
-        WorkspaceSyntaxIndex index, WorkspaceRenameRequest request, RenameEdits edits)
+    void CollectDialogScreenMigration(WorkspaceSyntaxIndex index, DeclarationRename rename, RenameMigrations migrations)
     {
+        var (target, request) = rename;
+        if (target.Node is not ScreenSyntax || request.ExpectedName == request.NewName)
+        {
+            return;
+        }
+
+        var application = workspace.IdentityCatalog.Application;
+        var scope = WorkspaceReferenceBindings.Scope(target, index);
+        var slice = target.Parent is { } parent && index.Find(parent) is { Node: SliceSyntax, Address: { } address } ? address : null;
+        SemanticAddress Address(string name) => slice is not null
+            ? SemanticAddress.ForScreen(slice, name)
+            : SemanticAddress.ForFreeScreen(application, scope.Segments, name);
+
+        var previous = Address(request.ExpectedName);
+        if (workspace.IdentityCatalog.Semantics.Any(assignment => assignment.Address.Equals(previous)))
+        {
+            var current = Address(request.NewName);
+            migrations.References.Add(previous, current);
+            migrations.Semantics.Add(previous, current);
+        }
+    }
+
+    (WorkspaceAuthoringResult Result, Dictionary<SemanticAddress, SemanticAddress> ReferenceRenames) ProposeRenameChanges(
+        WorkspaceSyntaxIndex index, DeclarationRename rename, RenameEdits edits)
+    {
+        var (_, request) = rename;
         var migrations = new RenameMigrations([], [], []);
+        CollectDialogScreenMigration(index, rename, migrations);
         var documents = ImmutableArray.CreateBuilder<WorkspaceOperation>();
         foreach (var document in edits.Touched)
         {

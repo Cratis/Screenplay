@@ -11,5 +11,6 @@ public class and_a_persona_is_also_declared : given.a_policy_and_constraint_mode
         _result = ModelComparison.Compare(model, model);
     }
 
-    [Fact] void should_report_the_address_keys_only_gap() => Section(ComparisonSectionKind.Declarations).Gaps.Select(gap => gap.Kind).ShouldContainOnly(ComparisonGapKind.AddressKeysOnly);
+    [Fact] void should_not_report_an_address_keys_only_gap() => _result.Sections.SelectMany(section => section.Gaps).Any(gap => gap.Kind == ComparisonGapKind.AddressKeysOnly).ShouldBeFalse();
+    [Fact] void should_not_report_declaration_changes() => _result.Declarations.ShouldBeEmpty();
 }

@@ -19,6 +19,7 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
     readonly Dictionary<ScreenSyntax, DeclarationScope> _freeScopes = new(ReferenceEqualityComparer.Instance);
     readonly Dictionary<SemanticId, SemanticCommand> _commands = [];
     readonly Dictionary<SemanticId, SemanticKeyedQuery> _queries = [];
+    readonly Dictionary<SemanticScreenNavigation, IReadOnlyList<UiNavigationParameter>> _dialogBindings = new(ReferenceEqualityComparer.Instance);
     readonly Dictionary<string, (ImmutableArray<string> Path, SemanticSlice Slice)> _slices = new(StringComparer.Ordinal);
     ConsistencyDeclarations? _declarations;
 
@@ -55,7 +56,11 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
             .ToDictionary(group => group.Key, group => group.Select(entry => Screen(entry.Path, entry.Slice, _scopes[entry.Slice], entry.Id, entry.Screen, entry.Syntax)).ToImmutableArray());
         FreeScreens = [.. free.Select(entry => Screen(string.Join('.', entry.Scope.Segments), null, entry.Scope, entry.Id, entry.Read, entry.Screen, entry.Needs) with { Scope = entry.Scope.Segments.Count == 0 ? null : string.Join('.', entry.Scope.Segments) })];
         BindAdoptions(index, free);
-        return resolved;
+        if (_dialogBindings.Count == 0) return resolved;
+
+        var destinations = resolved.Values.SelectMany(screens => screens).Concat(FreeScreens).ToDictionary(screen => screen.Id);
+        FreeScreens = [.. FreeScreens.Select(screen => BindDialogParameters(screen, destinations))];
+        return resolved.ToDictionary(entry => entry.Key, entry => entry.Value.Select(screen => BindDialogParameters(screen, destinations)).ToImmutableArray());
     }
 
     static ImmutableArray<SemanticScreenRegion> Regions(IEnumerable<UiRegion> regions) =>
@@ -158,7 +163,7 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
             screen.Title,
             [.. screen.Data.Select(data => Data(data, owner))],
             [.. screen.Actions.Select(action => Action(declaring, scope, owner, action))],
-            [.. screen.Navigation.Select(navigation => new SemanticScreenNavigation(Target(scope, owner, navigation.Screen), navigation.Trigger) { By = navigation.By, Opens = navigation.Opens })],
+            [.. screen.Navigation.Select(navigation => Navigation(scope, owner, navigation))],
             new([.. screen.Layout.Fits], Regions(screen.Layout.Regions)))
         {
             Description = screen.Description,
@@ -168,6 +173,33 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
             Extensions = [.. (screen.Extensions ?? []).Select(need => new SemanticScreenExtension(System(owner, need.System), need.Reference))],
             Components = [.. (screen.Scene?.Components ?? []).Where(component => component.Extension is not null).Select(component => ExtensionComponent(declaring, owner, component))]
         };
+    }
+
+    SemanticScreenNavigation Navigation(DeclarationScope scope, string owner, UiNavigation navigation)
+    {
+        var opensDialog = navigation.Opens == UiScreenText.ScreenDialog;
+        var destination = opensDialog ? DialogTarget(scope, owner, navigation.Screen) : Target(scope, owner, navigation.Screen);
+        var result = new SemanticScreenNavigation(destination, navigation.Trigger) { By = navigation.By, Opens = navigation.Opens };
+        if (opensDialog && navigation.Parameters is { Count: > 0 } parameters) _dialogBindings.Add(result, parameters);
+        return result;
+    }
+
+    SemanticScreen BindDialogParameters(SemanticScreen origin, IReadOnlyDictionary<SemanticId, SemanticScreen> screens) =>
+        origin with { Navigation = [.. origin.Navigation.Select(opening => BindDialogParameters(origin, opening, screens))] };
+
+    SemanticScreenNavigation BindDialogParameters(SemanticScreen origin, SemanticScreenNavigation opening, IReadOnlyDictionary<SemanticId, SemanticScreen> screens)
+    {
+        if (!_dialogBindings.TryGetValue(opening, out var bindings) || !screens.TryGetValue(opening.Screen, out var target)) return opening;
+        var arguments = ScreenDialogArguments.For(target, Adoptions.Values.SelectMany(adoptions => adoptions), _queries)
+            .ToDictionary(argument => argument.Name, argument => argument.Argument, StringComparer.Ordinal);
+        var parameters = ImmutableArray.CreateBuilder<SemanticScreenNavigationParameter>();
+        foreach (var binding in bindings)
+        {
+            if (arguments.GetValueOrDefault(binding.Name) is { } argument) parameters.Add(new(binding.Name, argument, binding.From));
+            else _refusals.Add($"Screen '{origin.Name}' opens screen '{target.Name}' as a dialog with parameter '{binding.Name}', which that screen is not keyed by.");
+        }
+
+        return opening with { Parameters = parameters.ToImmutable() };
     }
 
     SemanticScreenData Data(UiData data, string owner)
@@ -236,6 +268,20 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
             Available = SemanticAvailabilityBinder.Gates(action.Available),
             Then = action.Then is { } then ? Target(scope, owner, then) : null
         };
+    }
+
+    SemanticId DialogTarget(DeclarationScope scope, string owner, string name)
+    {
+        var scoped = ScreenplayValidator.ScopedScreens(syntax).ToList();
+        var pool = scoped.ConvertAll(entry => new Declaration(entry.Screen.Name, entry.Scope));
+        if (ReferenceResolver.Resolve(name, scope, pool).Resolved is { } target &&
+            _screenIds.TryGetValue(scoped[pool.IndexOf(target)].Screen, out var id))
+        {
+            return id;
+        }
+
+        _refusals.Add($"{owner} opens dialog screen '{name}', which does not resolve to exactly one screen of the executable model.");
+        return default;
     }
 
     SemanticId Target(DeclarationScope scope, string owner, string name)
