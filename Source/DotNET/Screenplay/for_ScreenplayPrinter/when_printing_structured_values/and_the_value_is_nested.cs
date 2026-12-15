@@ -13,7 +13,7 @@ public class and_the_value_is_nested : given.a_printer
           when Place
             lines
               item
-                sku = "A-1"
+                sku      = "A-1"
                 quantity = 2
                 tags none
         """;

@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Runtime.InteropServices;
+
 namespace Cratis.Screenplay.Printing;
 
 /// <summary>
@@ -10,6 +12,12 @@ internal sealed class ScreenplayColumnLayout
 {
     readonly List<Row> _rows = [];
     readonly HashSet<int> _blanks = [];
+
+    internal enum Shape
+    {
+        Field,
+        Assignment
+    }
 
     internal bool BlankBefore(int line) => _blanks.Contains(line);
 
@@ -53,12 +61,7 @@ internal sealed class ScreenplayColumnLayout
     bool Continues(Row previous, Row next, Func<int, bool>? startsAfterComment) =>
         previous.IsAdjacentTo(next) && !BlankBefore(next.Line) && startsAfterComment?.Invoke(next.Line) != true;
 
-    internal enum Shape
-    {
-        Field,
-        Assignment
-    }
-
+    [StructLayout(LayoutKind.Auto)]
     readonly record struct Row(int Line, int Indent, int NameLength, Shape Kind)
     {
         internal bool IsAdjacentTo(Row next) => Line + 1 == next.Line && Indent == next.Indent && Kind == next.Kind;

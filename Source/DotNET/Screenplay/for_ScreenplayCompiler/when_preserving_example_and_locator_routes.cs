@@ -52,7 +52,7 @@ public class when_preserving_example_and_locator_routes
         reparsed.Diagnostics.ShouldBeEmpty();
         SyntaxJson.StructurallyEqual(reparsed.Value!, original.Value!).ShouldBeTrue();
         printer.Print(reparsed.Value!).ShouldEqual(printed);
-        printed.ShouldContain("period = \"a|b%\"\n            key = \"3FA85F64-5717-4562-B3FC-2C963F66AFA6\"");
+        printed.ShouldContain("period = \"a|b%\"\n            key    = \"3FA85F64-5717-4562-B3FC-2C963F66AFA6\"");
     }
 
     [Fact]

@@ -46,11 +46,11 @@ public class when_printing_inline_events : given.a_printer
     [Fact] void should_reparse_without_diagnostics() => _roundtrip.Reparsed.Diagnostics.ShouldBeEmpty();
     [Fact] void should_be_stable_on_the_second_pass() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);
     [Fact] void should_keep_inline_declarations() => _roundtrip.Printed.ShouldContain("produces event Renamed");
-    [Fact] void should_escape_reserved_payload_names() => _roundtrip.Printed.ShouldContain("@sequence String = name");
+    [Fact] void should_escape_reserved_payload_names() => _roundtrip.Printed.ShouldContain("@sequence   String = name");
     [Fact] void should_keep_the_pin() => _roundtrip.Printed.ShouldContain("id \"PreviouslyRenamed\"");
     [Fact] void should_keep_markdown_documentation() => _roundtrip.Printed.ShouldContain("# Renaming");
-    [Fact] void should_keep_the_leading_mapping_comment() => _roundtrip.Printed.ShouldContain("// The payload's sequence label\n          @sequence String = name");
-    [Fact] void should_keep_the_trailing_mapping_comment() => _roundtrip.Printed.ShouldContain("@sequence String = name // Keep this on the mapping");
+    [Fact] void should_keep_the_leading_mapping_comment() => _roundtrip.Printed.ShouldContain("// The payload's sequence label\n          @sequence   String = name");
+    [Fact] void should_keep_the_trailing_mapping_comment() => _roundtrip.Printed.ShouldContain("@sequence   String = name // Keep this on the mapping");
 
     [Fact]
     void should_print_duplicate_properties_using_each_mappings_own_type()

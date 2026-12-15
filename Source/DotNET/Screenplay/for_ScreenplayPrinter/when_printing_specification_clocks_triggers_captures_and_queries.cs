@@ -19,7 +19,7 @@ public class when_printing_specification_clocks_triggers_captures_and_queries : 
               specification SyncingOnAChange
                 given clock "2026-10-05T08:00:00Z"
                 given capture LegacyInvoices
-                  id = "1"
+                  id     = "1"
                   status = "sent"
                 when trigger DirectoryChanged
                   entry = "ada"
@@ -31,7 +31,7 @@ public class when_printing_specification_clocks_triggers_captures_and_queries : 
 
               specification SeeingAPayment
                 when capture LegacyInvoices
-                  id = "1"
+                  id     = "1"
                   status = "paid"
                 then error
 

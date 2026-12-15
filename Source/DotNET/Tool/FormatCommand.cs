@@ -17,7 +17,7 @@ static class FormatCommand
     internal static int Run(string[] args, TextWriter output, TextWriter error, Func<ApplicationSyntax, string>? print = null)
     {
         var arguments = CommandArguments.Parse(args, CliCommandCatalog.FormatSource);
-        if (arguments is null || arguments.Positional.Any(string.IsNullOrEmpty))
+        if (arguments?.Positional.Any(string.IsNullOrEmpty) is not false)
         {
             error.WriteLine($"Usage: {CliCommandCatalog.FormatSource.Usage}");
             return 1;
@@ -26,6 +26,19 @@ static class FormatCommand
         var formatter = new Formatter(arguments.Flag(CliCommandCatalog.CheckFormatting), output, error, print ?? new ScreenplayPrinter().Print);
         return formatter.Run(arguments.Positional.Count == 0 ? ["."] : arguments.Positional);
     }
+
+    static string WithSourceNewlines(string formatted, string source)
+    {
+        var newline = source.IndexOf('\n');
+        if (newline > 0 && source[newline - 1] == '\r')
+        {
+            formatted = formatted.Replace("\n", "\r\n", StringComparison.Ordinal);
+        }
+
+        return source.EndsWith('\n') ? formatted : formatted.TrimEnd('\r', '\n');
+    }
+
+    static string DisplayPath(string path) => Path.GetRelativePath(Directory.GetCurrentDirectory(), path);
 
     sealed class Formatter(bool check, TextWriter output, TextWriter error, Func<ApplicationSyntax, string> print)
     {
@@ -51,6 +64,8 @@ static class FormatCommand
 
             return _failed || (check && _changed) ? 1 : 0;
         }
+
+        static bool IsRequested(string path, string? only) => only is null || only == path;
 
         void FormatTarget(string target)
         {
@@ -101,8 +116,6 @@ static class FormatCommand
 
             return snapshots;
         }
-
-        static bool IsRequested(string path, string? only) => only is null || only == path;
 
         void FormatFile(string path, PlacedPlayDocument document, Snapshot snapshot)
         {
@@ -167,19 +180,6 @@ static class FormatCommand
             error.WriteLine($"{DisplayPath(path)}: refused: {reason}");
         }
     }
-
-    static string WithSourceNewlines(string formatted, string source)
-    {
-        var newline = source.IndexOf('\n');
-        if (newline > 0 && source[newline - 1] == '\r')
-        {
-            formatted = formatted.Replace("\n", "\r\n", StringComparison.Ordinal);
-        }
-
-        return source.EndsWith('\n') ? formatted : formatted.TrimEnd('\r', '\n');
-    }
-
-    static string DisplayPath(string path) => Path.GetRelativePath(Directory.GetCurrentDirectory(), path);
 
     sealed record Snapshot(string Text, Encoding Encoding, byte[] Revision)
     {

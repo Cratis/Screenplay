@@ -129,12 +129,6 @@ internal sealed class ScreenplayWriter
         else FieldLine(name, $"{typeAndModifiers} = {Expression(value)}", node);
     }
 
-    void ColumnLine(string name, string tail, SyntaxNode node, ScreenplayColumnLayout.Shape shape)
-    {
-        _columns.Mark(_line, _depth * IndentUnit.Length, name.Length, shape, node.SourceBlankLineBefore);
-        Line($"{name} {tail}", node);
-    }
-
     /// <summary>
     /// Writes <c>&lt;target&gt; = &lt;value&gt;</c>, or - for an object or a list - the target followed by the value as an indented block.
     /// </summary>
@@ -290,6 +284,12 @@ internal sealed class ScreenplayWriter
     {
         _fitsSlotAnchors[template] = _line;
         Line(text);
+    }
+
+    void ColumnLine(string name, string tail, SyntaxNode node, ScreenplayColumnLayout.Shape shape)
+    {
+        _columns.Mark(_line, _depth * IndentUnit.Length, name.Length, shape, node.SourceBlankLineBefore);
+        Line($"{name} {tail}", node);
     }
 
     void WriteStructured(string header, ExpressionSyntax value, Func<ExpressionSyntax, string> scalar)

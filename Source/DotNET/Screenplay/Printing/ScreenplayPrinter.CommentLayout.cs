@@ -42,9 +42,6 @@ public sealed partial class ScreenplayPrinter
             return string.Join('\n', result) + '\n';
         }
 
-        bool StartsAfterComment(int line) => _before.ContainsKey(line) || _after.ContainsKey(line - 1) ||
-            (_trailing.TryGetValue(line - 1, out var side) && side.Count > 1 && side.Exists(comment => comment.Relocated));
-
         static int Indent(string line) => line.Length - line.TrimStart().Length;
 
         static bool NeedsOwnLine(SyntaxNode owner, int line, bool hasDirectiveLine) =>
@@ -80,6 +77,9 @@ public sealed partial class ScreenplayPrinter
                 result.AddRange(entries);
             }
         }
+
+        bool StartsAfterComment(int line) => _before.ContainsKey(line) || _after.ContainsKey(line - 1) ||
+            (_trailing.TryGetValue(line - 1, out var side) && side.Count > 1 && side.Exists(comment => comment.Relocated));
 
         void AddTrailing(SyntaxNode owner, SourceComment comment, CommentAnchor anchor, int position)
         {

@@ -90,7 +90,7 @@ public class when_migrating_document_optionality : Specification
     {
         var result = WorkspaceDiagnosticRepairs.ProposeRepair(_workspace, DiagnosticCodes.LegacyOptionalSuffix, _root, Request() with { Formatting = WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments });
         result.Accepted.ShouldBeTrue();
-        result.Workspace!.Documents.Single().Text.ShouldContain("note String optional");
+        result.Workspace!.Documents.Single().Text.ShouldContain("note  String optional");
         result.AuthoringDiagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.AuthoringSourceNormalization).ShouldBeTrue();
     }
 

@@ -133152,6 +133152,14 @@
       "aliases": []
     },
     {
+      "name": "format",
+      "usage": "screenplay format [\u003Cfile|folder\u003E...] [--check]",
+      "options": [
+        "--check"
+      ],
+      "aliases": []
+    },
+    {
       "name": "baseline admit",
       "usage": "screenplay baseline admit \u003Croot\u003E [--release \u003Clabel\u003E] [--from-esm \u003Cfile\u003E]",
       "options": [

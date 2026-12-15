@@ -115,7 +115,7 @@ public class when_marking_event_subjects : given.a_compiler
         result.Success.ShouldBeTrue();
         var printed = new ScreenplayPrinter().Print(result.Value!);
         printed.ShouldContain("customerId Uuid subject = customerId");
-        printed.ShouldContain("subject String");
+        printed.ShouldContain("subject    String");
         SyntaxJson.StructurallyEqual(result.Value!, _compiler.Parse(printed).Value!).ShouldBeTrue();
         SyntaxJson.Serialize(result.Value!).GetRawText().ShouldContain("\"isSubject\":true");
     }

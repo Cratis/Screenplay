@@ -57,7 +57,7 @@ public class when_printing_sample_data : given.a_printer
     [Fact] void should_compile_without_diagnostics() => _roundtrip.Original!.Diagnostics.ShouldBeEmpty();
     [Fact] void should_reparse_without_diagnostics() => _roundtrip.Reparsed.Diagnostics.ShouldBeEmpty();
     [Fact] void should_print_the_same_text_on_a_second_pass() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);
-    [Fact] void should_print_the_pack() => _roundtrip.Printed.ShouldContain("sample data NordicDemo\n  title \"CRM · Nordic SMB\"\n  locale nb-NO\n  shape Customer\n    row\n      name = \"Fjordline \\\"AS\\\"\"\n      revenue = 125000.5\n      active = true\n      notes = null\n    row\n      name = \"Nordlys Handel AS\"");
+    [Fact] void should_print_the_pack() => _roundtrip.Printed.ShouldContain("sample data NordicDemo\n  title \"CRM · Nordic SMB\"\n  locale nb-NO\n  shape Customer\n    row\n      name    = \"Fjordline \\\"AS\\\"\"\n      revenue = 125000.5\n      active  = true\n      notes   = null\n    row\n      name = \"Nordlys Handel AS\"");
     [Fact] void should_print_the_selection_in_the_ui_profile() => _roundtrip.Printed.ShouldContain("sample data\n    active NordicDemo\n    shape Customer maps to Customer\n    bind Tickets to HelpdeskDemo");
     [Fact] void should_print_a_blueprint_pack() => _roundtrip.Printed.ShouldContain("active blueprint crm-nordic-smb");
     [Fact] void should_preserve_the_packs() => _roundtrip.Reparsed.Value!.SampleDataPacks.Select(pack => pack.Name).ShouldContainOnly("NordicDemo", "HelpdeskDemo");

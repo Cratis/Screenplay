@@ -96,7 +96,7 @@ module Work
       query Summary => Counts
 
       readmodel Row
-        id RecordId key
+        id   RecordId key
         name String
 
       readmodel Counts
