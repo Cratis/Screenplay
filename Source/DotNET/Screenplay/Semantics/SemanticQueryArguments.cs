@@ -12,8 +12,13 @@ internal static class SemanticQueryArguments
     // Policies bind to the effective key, including parts populated from the caller.
     internal static ImmutableArray<SemanticProperty> KeyProperties(SemanticKeyedQuery query) => KeyProperties(query, true);
 
-    static ImmutableArray<SemanticProperty> KeyProperties(SemanticKeyedQuery query, bool includeCallerOwned) =>
-        query.Argument is { } argument
-            ? includeCallerOwned || argument.Source is null ? [new(argument.Id, argument.Name, argument.Type, false)] : []
-            : [.. query.KeyParts.Where(part => includeCallerOwned || part.Source is null).Select(part => new SemanticProperty(part.Id, part.Name, part.Type, false))];
+    static ImmutableArray<SemanticProperty> KeyProperties(SemanticKeyedQuery query, bool includeCallerOwned)
+    {
+        if (query.Argument is not { } argument)
+        {
+            return [.. query.KeyParts.Where(part => includeCallerOwned || part.Source is null).Select(part => new SemanticProperty(part.Id, part.Name, part.Type, false))];
+        }
+
+        return includeCallerOwned || argument.Source is null ? [new(argument.Id, argument.Name, argument.Type, false)] : [];
+    }
 }
