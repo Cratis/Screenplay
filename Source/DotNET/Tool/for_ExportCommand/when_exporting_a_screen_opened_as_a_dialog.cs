@@ -14,7 +14,7 @@ public class when_exporting_a_screen_opened_as_a_dialog : given.a_renderable_mod
           feature Registration
             slice StateView List
               readmodel Project
-                name String
+                projectId String
               query GetProjects => Project[]
               screen Projects
                 title "Projects"
