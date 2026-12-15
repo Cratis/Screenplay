@@ -14,26 +14,38 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Inventory
 // ============================================================
-
 domain Cratis.Inventory
 
 command reads protected
 
-concept ItemId       : Uuid
-concept MovementId   : Uuid
-concept SupplierId   : Uuid
-concept LocationId   : Uuid
+concept ItemId : Uuid
+
+concept MovementId : Uuid
+
+concept SupplierId : Uuid
+
+concept LocationId : Uuid
 
 concept ItemSku : String
+
 concept ItemName : String
+
 concept CategoryName : String
+
 concept LocationName : String
+
 concept LocationPath : String
+
 concept SupplierName : String
+
 concept PersonName : String
+
 concept EmailAddress : String
+
 concept PhoneNumber : String
+
 concept Quantity : Int
+
 concept Money : Decimal
 
 concept ItemStatus : Enum
@@ -60,14 +72,27 @@ persona WarehouseClerk
   goal "Fix the count when it disagrees with the system"
   policy IsWarehouseClerk
 
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+sticky note on personas
+  description "Context: counts stock on a handheld device, aisle by aisle."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: adjustments without a reason are hard to audit later."
+  colour pink
+  position 380 650
+  size 250 150
+
 layout AppShell
   category Shell
   topbar
   navigation
-  outlet Navigation of navigation in navigation
   content
   footer
-
+  outlet Navigation of navigation in navigation
   outlet topbar of navigation
     logo image "/assets/inventory.svg" title "Inventory"
     default inventory title "Inventory" target Inventory
@@ -97,9 +122,11 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
+
   packages
     Cratis.Components
     Cratis.Blueprint.Inventory
+
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -117,7 +144,7 @@ module Inventory
       description "Adds an item to the warehouse"
 
       command RegisterItem
-        itemId ItemId identifier
+        itemId       ItemId identifier
         sku          ItemSku
         name         ItemName
         category     CategoryName
@@ -127,7 +154,6 @@ module Inventory
         unitCost     Money
         status       ItemStatus
         supplier     SupplierName
-
         produces ItemRegistered
           for itemId
           sku          = sku
@@ -187,10 +213,9 @@ module Inventory
       description "Corrects the stock of an item after a count"
 
       command AdjustStock
-        itemId ItemId identifier
+        itemId   ItemId identifier
         quantity Quantity
         status   ItemStatus
-
         produces StockAdjusted
           for itemId
           quantity = quantity
@@ -253,19 +278,19 @@ module Inventory
 
       projection ItemsProjection => Items
         from ItemRegistered
-          itemId = $eventSourceId
-          sku = sku
-          name = name
-          category = category
-          location = location
-          quantity = quantity
+          itemId       = $eventSourceId
+          sku          = sku
+          name         = name
+          category     = category
+          location     = location
+          quantity     = quantity
           reorderLevel = reorderLevel
-          unitCost = unitCost
-          status = status
-          supplier = supplier
+          unitCost     = unitCost
+          status       = status
+          supplier     = supplier
         from StockAdjusted
           quantity = quantity
-          status = status
+          status   = status
 
       screen Items
         template blueprint Cratis.Blueprint.Inventory InventoryItemList version "^1.0"
@@ -310,14 +335,14 @@ module Inventory
 
         projection ItemCardsProjection => ItemCards
           from ItemRegistered
-            itemId = $eventSourceId
-            sku = sku
-            name = name
+            itemId   = $eventSourceId
+            sku      = sku
+            name     = name
             quantity = quantity
-            status = status
+            status   = status
           from StockAdjusted
             quantity = quantity
-            status = status
+            status   = status
 
         screen Gallery
           template blueprint Cratis.Blueprint.Inventory InventoryItemGallery version "^1.0"
@@ -349,9 +374,8 @@ module Inventory
 
       command RegisterLocation
         locationId LocationId identifier
-        name LocationName
-        path LocationPath
-
+        name       LocationName
+        path       LocationPath
         produces LocationRegistered
           for locationId
           name = name
@@ -399,8 +423,8 @@ module Inventory
       projection LocationsProjection => Locations
         from LocationRegistered
           locationId = $eventSourceId
-          name = name
-          path = path
+          name       = name
+          path       = path
 
       screen Locations
         template blueprint Cratis.Blueprint.Inventory InventoryLocations version "^1.0"
@@ -424,14 +448,13 @@ module Inventory
       description "Records that stock came in, went out or moved"
 
       command RegisterMovement
-        movementId MovementId identifier
+        movementId   MovementId identifier
         moved        Date
         item         ItemName
         movementType MovementType
         quantity     Quantity
         location     LocationPath
         handledBy    PersonName
-
         produces MovementRegistered
           for movementId
           moved        = moved
@@ -496,13 +519,13 @@ module Inventory
 
       projection MovementsProjection => Movements
         from MovementRegistered
-          movementId = $eventSourceId
-          moved = moved
-          item = item
+          movementId   = $eventSourceId
+          moved        = moved
+          item         = item
           movementType = movementType
-          quantity = quantity
-          location = location
-          handledBy = handledBy
+          quantity     = quantity
+          location     = location
+          handledBy    = handledBy
 
       screen Movements
         template blueprint Cratis.Blueprint.Inventory InventoryMovementList version "^1.0"
@@ -531,12 +554,11 @@ module Inventory
 
       command RegisterSupplier
         supplierId SupplierId identifier
-        name    SupplierName
-        contact PersonName
-        email   EmailAddress
-        phone   PhoneNumber
-        status  SupplierStatus
-
+        name       SupplierName
+        contact    PersonName
+        email      EmailAddress
+        phone      PhoneNumber
+        status     SupplierStatus
         produces SupplierRegistered
           for supplierId
           name    = name
@@ -597,11 +619,11 @@ module Inventory
       projection SuppliersProjection => Suppliers
         from SupplierRegistered
           supplierId = $eventSourceId
-          name = name
-          contact = contact
-          email = email
-          phone = phone
-          status = status
+          name       = name
+          contact    = contact
+          email      = email
+          phone      = phone
+          status     = status
 
       screen Suppliers
         template blueprint Cratis.Blueprint.Inventory InventorySupplierList version "^1.0"
@@ -660,18 +682,3 @@ module Inventory
         then readmodel InventoryFigures
           itemId      = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0001"
           unitsOnHand = 6
-
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-
-sticky note on personas
-  description "Context: counts stock on a handheld device, aisle by aisle."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: adjustments without a reason are hard to audit later."
-  colour pink
-  position 380 650
-  size 250 150

@@ -5,7 +5,6 @@
 // read by the others through public events). A domain that needs another stream declares it with the stream
 // of its own event source.
 // ============================================================
-
 // ---- Catalog -------------------------------------------------------------------------------------------------
 eventsource Product
   description "One product in the catalogue"

@@ -35,14 +35,14 @@ function sample(name: string) {
             'PLAY0516@Fulfillment/Tracking/MarkShipmentDelivered.play:10',
         ],
         TimeTracking: [
-            'PLAY0517@Payroll/Runs/ReviewingRuns.play:43',
-            'PLAY0516@Payroll/Handover/QueueingApprovedWeeks.play:10',
-            'PLAY0516@Payroll/Handover/RemindingConsultants.play:10',
-            'PLAY0516@Payroll/Absences/BookingTimeOff.play:8',
-            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:23',
-            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:25',
-            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:27',
-            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:29',
+            'PLAY0517@Payroll/Runs/ReviewingRuns.play:42',
+            'PLAY0516@Payroll/Handover/QueueingApprovedWeeks.play:9',
+            'PLAY0516@Payroll/Handover/RemindingConsultants.play:9',
+            'PLAY0516@Payroll/Absences/BookingTimeOff.play:7',
+            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:22',
+            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:24',
+            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:26',
+            'PLAY0516@Timesheets/Recording/FollowingMyWeeks.play:28',
         ],
     };
     const timeline = compilation.diagnostics.slice(baseline.diagnostics.length);

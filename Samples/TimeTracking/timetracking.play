@@ -15,7 +15,6 @@
 //
 //   screenplay Samples/TimeTracking/timetracking.play
 // ============================================================
-
 domain Consultancy.TimeTracking
 
 reaction batches atomic

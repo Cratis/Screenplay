@@ -1,5 +1,4 @@
 // Or the manager returns the week to the consultant, saying why.
-
 // A file placed in a feature may contribute on the feature's behalf.
 contribute to Navigation
   navigate to ApprovalBoard
@@ -12,12 +11,9 @@ slice StateChange RejectTimesheet
   command RejectTimesheet
     timesheetId TimesheetId identifier
     reason      RejectionReason
-
     authorize IsEngagementManager
-
     validate
-      reason not empty  message $strings.timesheets.validation.reasonRequired
-
+      reason not empty message $strings.timesheets.validation.reasonRequired
     produces TimesheetRejected
       for timesheetId
       timesheetId = timesheetId

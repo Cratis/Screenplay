@@ -4,12 +4,13 @@
 // The sales context confirms an order (public event P5). The warehouse translates it into a ReservationRequested and an
 // automation tries to reserve: it either promises the stock (ReservationMade) or says it could not (ReservationFailed).
 // ============================================================
-
 module Stock
+
   feature Reservations
 
     slice StateChange RequestReservation
       description "Asks for stock to be reserved for an order. Normally the sales public event does it (see RequestReservationFromSales); by hand for a phone order"
+
       command RequestReservation
         sku        Sku identifier
         orderId    OrderId
@@ -49,6 +50,7 @@ module Stock
 
     // AUTOMATION with two outcomes: the stock is promised or the shortage is reported (and published, P7/P8)
     slice Automation ReserveStock
+
       event ReservationFailed
         orderId OrderId
         sku     Sku
@@ -79,11 +81,11 @@ module Stock
       specification ReservingWhatTheShelfCovers
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
@@ -104,11 +106,11 @@ module Stock
       specification ReportingAShortage
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 2
           receivedAt      = "2026-10-02T09:00:00Z"
@@ -127,11 +129,11 @@ module Stock
       specification ABlockedSkuIsNeverReserved
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
@@ -151,8 +153,9 @@ module Stock
 
     slice StateChange ReserveStockUnits
       description "Promises units of one SKU to an order when the shelf can cover it and the SKU is not blocked"
+
       command ReserveStockUnits
-        sku      Sku identifier
+        sku        Sku identifier
         orderId    OrderId
         quantity   Quantity
         movementId MovementId
@@ -187,7 +190,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
@@ -210,7 +213,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         when Promise
         then error "The shelf holds less than that"
@@ -254,8 +257,8 @@ module Stock
           list
             data ReservationRow[] via query AllReservations
             table ReservationRow
-              column orderId  label "Order"
-              column sku      label "SKU"
+              column orderId label "Order"
+              column sku label "SKU"
               column quantity label "Reserved"
 
       specification AReservationIsListedUnderItsOrder
@@ -280,6 +283,7 @@ module Stock
 
     // The reserved goods become something to pick
     slice Automation PlanShipmentWhenReserved
+
       reaction PlanShipmentWhenReservedReaction
         description "A reservation creates the shipment the pickers work from"
         runs as system role "WarehouseClerk"
@@ -295,7 +299,7 @@ module Stock
       specification AReservationCreatesAShipmentToPick
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
@@ -316,6 +320,7 @@ module Stock
           quantity = 3
 
     slice StateChange PlanShipment
+
       command PlanShipment
         orderId  OrderId identifier
         sku      Sku
@@ -353,6 +358,7 @@ module Stock
 
     slice StateChange PickOrder
       description "A picker starts collecting the order from the shelf"
+
       command PickOrder
         orderId OrderId identifier
         reads PickingCard by orderId
@@ -400,6 +406,7 @@ module Stock
 
     slice StateChange PackShipment
       description "The picker has collected everything and packed the parcel"
+
       command PackShipment
         orderId OrderId identifier
         reads PickingCard by orderId
@@ -447,6 +454,7 @@ module Stock
 
     slice StateChange CancelShipment
       description "The order was cancelled before it left: the parcel is dropped from the picking queue"
+
       command CancelShipment
         orderId OrderId identifier
         produces ShipmentCancelled
@@ -473,7 +481,7 @@ module Stock
       description "Parcels in columns by where they are: to pick, picking, packed, dispatched"
 
       readmodel PickingCard
-        id        OrderId key
+        id             OrderId key
         sku            Sku
         quantity       Quantity
         status         ShipmentStatus
@@ -481,13 +489,14 @@ module Stock
         trackingNumber TrackingNumber optional
 
       query AllPickingCards => observable PickingCard[]
+
       query PickingCardByOrder => PickingCard optional
         by id OrderId
 
       projection PickingCardProjection => PickingCard
         no automap
         from ShipmentPlanned
-          id  = $eventSourceId
+          id       = $eventSourceId
           sku      = sku
           quantity = quantity
           status   = "toPick"
@@ -550,7 +559,7 @@ module Stock
         given ShipmentPacked
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
         then readmodel PickingCard
-          id  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          id       = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           sku      = "ACM-1000"
           quantity = 3
           status   = "packed"

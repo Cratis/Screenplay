@@ -4,39 +4,25 @@
 // uses a template fills the slots it has something to say in (authored slot content REPLACES the seed of that slot; a slot the screen leaves out keeps it), so the template
 // editor draws a real product grid and a real summary layout, and a screen shows its own data in the same places.
 module Shop
+
   // ProductGrid: a responsive grid of product cards - picture, name, price and an add-to-basket button - with a filters rail beside it. The slot is not called "grid":
   // inside an arrangement `grid` is the layout kind, so a slot of that name is never placed. The cards page and search themselves (the list's own pager and `productsq` address
   // key), so the template needs no pagination slot; the filter rail narrows the cards through the filter builder's value.
   screen template ProductGrid
+    fits slot content
+
+    category Shop
+    slot quickView
     display "Product grid"
     description "A responsive grid of product cards - picture, name, price, add to basket - with a filters rail"
-    category Shop
     scopes slice stateview
-    fits slot content
-    slot quickView
-
     header
     filters
     products
-
-    arrangement flow
-      column gap 16
-        header
-        row gap 24
-          filters width 260
-          products grow
-
-      when width compact
-        column gap 12
-          header
-          filters
-          products
-
     content header
       component Cratis.Blueprint.Default.pageHeader gridHeader
         property title = "Products"
         property subtitle = "Everything in the shop, one card each"
-
     content filters
       component Cratis.Blueprint.Default.filterBuilder gridFilters
         id "gridFilters"
@@ -60,7 +46,6 @@ module Shop
             name  = "title"
             label = "Name"
             type  = "text"
-
     content products
       component Cratis.Blueprint.Default.dataList gridCards
         id "gridCards"
@@ -73,7 +58,7 @@ module Shop
         property rowActions
           item "Add to basket"
         property rowActionStyle = "buttons"
-        property filter from component "gridFilters".value
+        property filter from component gridFilters.value
         property columns
           item
             field  = "category"
@@ -109,41 +94,37 @@ module Shop
             displayPrice = 899
             imageUrl     = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'%3E%3Crect width='320' height='200' fill='%23F3E8FF'/%3E%3Crect x='112' y='56' width='96' height='110' rx='26' fill='%237E22CE'/%3E%3Crect x='132' y='86' width='56' height='30' rx='6' fill='%23E9D5FF'/%3E%3C/svg%3E"
 
-  // SideSummary: the main region with a narrow summary beside it - line items on the left, the totals and the one thing to do next on the right (the basket shows its lines left
-  // and the totals right; checkout and order tracking the same).
-  screen template SideSummary
-    display "Side summary"
-    description "Line items beside a narrow summary: totals and the call to action"
-    category Shop
-    scopes slice
-    fits slot content
-    slot details
-
-    header
-    main
-    summary
-    actions
-
     arrangement flow
       column gap 16
         header
         row gap 24
-          main grow
-          summary width 320
-        actions
+          filters width 260
+          products grow
 
       when width compact
         column gap 12
           header
-          main
-          summary
-          actions
+          filters
+          products
 
+  // SideSummary: the main region with a narrow summary beside it - line items on the left, the totals and the one thing to do next on the right (the basket shows its lines left
+  // and the totals right; checkout and order tracking the same).
+  screen template SideSummary
+    fits slot content
+
+    category Shop
+    slot details
+    display "Side summary"
+    description "Line items beside a narrow summary: totals and the call to action"
+    scopes slice
+    header
+    main
+    summary
+    actions
     content header
       component Cratis.Blueprint.Default.pageHeader summaryHeader
         property title = "Summary"
         property subtitle = "What is in it, and what it comes to"
-
     content main
       component Cratis.Blueprint.Default.dataList summaryLines
         id "summaryLines"
@@ -187,7 +168,6 @@ module Shop
             quantity  = 3
             unitPrice = 79
             lineTotal = 237
-
     content summary
       component Cratis.Blueprint.Default.statCard summaryLineCount
         property label = "Lines"
@@ -200,8 +180,22 @@ module Shop
         property format = "currency"
         property currency = "NOK"
         property change = null
-
     content actions
       component Cratis.Blueprint.Default.actionButton summaryAction
         property label = "Continue"
         property emphasis = "primary"
+
+    arrangement flow
+      column gap 16
+        header
+        row gap 24
+          main grow
+          summary width 320
+        actions
+
+      when width compact
+        column gap 12
+          header
+          main
+          summary
+          actions

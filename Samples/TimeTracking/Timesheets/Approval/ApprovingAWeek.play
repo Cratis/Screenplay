@@ -1,21 +1,16 @@
 // An engagement manager approves a submitted week.
-
 slice StateChange ApproveTimesheet
   description "An engagement manager approves a submitted week"
 
   command ApproveTimesheet
     timesheetId TimesheetId identifier
-
     // A variant read model (Reporting/TrackingWeeksOnTheBoard.play) is read like
     // any other: only a week that is currently submitted has one.
     reads SubmittedTimesheet as submitted by timesheetId
-
     authorize IsEngagementManager
-
     validate
       require submitted.totalHours > 0
         message $strings.timesheets.validation.notSubmitted
-
     produces TimesheetApproved
       for timesheetId
       timesheetId  = timesheetId

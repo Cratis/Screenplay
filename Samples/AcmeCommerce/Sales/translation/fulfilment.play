@@ -1,10 +1,12 @@
 module Orders
+
   feature Intake
+
     // P2 ProductPriceChanged (Catalog) -> PriceListUpdated
     slice Translate UpdatePriceList
       direction inbound
 
-      event ProductPriceChangedAtSales from "Catalog"
+      public event ProductPriceChangedAtSales from "Catalog"
         productId     ProductId
         sku           Sku
         newPrice      Money
@@ -35,11 +37,12 @@ module Orders
           effectiveFrom = "2026-11-01"
 
   feature Fulfilment
+
     // P7 StockReserved (Warehouse) -> OrderReservationCompleted
     slice Translate RecordReservation
       direction inbound
 
-      event StockReservedAtSales from "Warehouse"
+      public event StockReservedAtSales from "Warehouse"
         orderId  OrderId
         sku      Sku
         quantity Quantity
@@ -56,9 +59,9 @@ module Orders
       specification RecordingAReservation
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -84,7 +87,7 @@ module Orders
     slice Translate HoldOrderOnShortage
       direction inbound
 
-      event StockReservationFailedAtSales from "Warehouse"
+      public event StockReservationFailedAtSales from "Warehouse"
         orderId OrderId
         sku     Sku
         shortBy Quantity
@@ -101,9 +104,9 @@ module Orders
       specification HoldingAnOrderThatCannotBeFilled
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -130,7 +133,7 @@ module Orders
     slice Translate RecordShipment
       direction inbound
 
-      event ShipmentDispatchedAtSales from "Warehouse"
+      public event ShipmentDispatchedAtSales from "Warehouse"
         orderId        OrderId
         shipmentId     ShipmentId
         carrier        Carrier
@@ -151,9 +154,9 @@ module Orders
       specification RecordingADispatch
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"

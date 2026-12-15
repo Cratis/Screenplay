@@ -10,8 +10,13 @@ module Shop
     item myorders title "My orders" target Shop.MyOrders
 
   feature Browse
+
   feature Basket
+
   feature Checkout
+
   feature MyOrders
+
   feature Account
+
   feature Fulfilment

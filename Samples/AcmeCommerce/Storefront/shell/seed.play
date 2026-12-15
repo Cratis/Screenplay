@@ -3,7 +3,6 @@
 // Preview draws the sample-data pack; Play has no pack, so the same 23 products arrive as ProductListed events - the shop is never empty.
 // Keep the two in step: shell/sampledata.play shape ListedProduct is the source of these rows.
 // ============================================================
-
 seed "Storefront listing"
   for "ACM-1000"
     ProductListed

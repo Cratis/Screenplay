@@ -149,23 +149,23 @@
       "name": "TimeTracking removing approval names its trigger evidence",
       "sample": "TimeTracking", "files": {},
       "insertions": [{"file": "Payroll/Payroll.play", "header": "  feature Handover", "targets": ["Timesheets.Reporting", "Runs"]}],
-      "diagnostics": ["PLAY0552@Payroll/Payroll.play:29"], "uncovered": ["Timesheets.Approval"],
-      "evidence": ["QueueingApprovedWeeks.play:10", "trigger 'TimesheetApproved'"],
+      "diagnostics": ["PLAY0552@Payroll/Payroll.play:26"], "uncovered": ["Timesheets.Approval"],
+      "evidence": ["QueueingApprovedWeeks.play:9", "trigger 'TimesheetApproved'"],
       "report": ["Payroll.Handover|Timesheets.Reporting|Timesheets.Reporting|used", "Payroll.Handover|Runs|Payroll.Runs|used"]
     },
     {
       "name": "TimeTracking removing reporting names its reads evidence",
       "sample": "TimeTracking", "files": {},
       "insertions": [{"file": "Payroll/Payroll.play", "header": "  feature Handover", "targets": ["Timesheets.Approval", "Runs"]}],
-      "diagnostics": ["PLAY0552@Payroll/Payroll.play:29"], "uncovered": ["Timesheets.Reporting"],
-      "evidence": ["RemindingConsultants.play:10", "reads 'DraftTimesheet'"],
+      "diagnostics": ["PLAY0552@Payroll/Payroll.play:26"], "uncovered": ["Timesheets.Reporting"],
+      "evidence": ["RemindingConsultants.play:9", "reads 'DraftTimesheet'"],
       "report": ["Payroll.Handover|Timesheets.Approval|Timesheets.Approval|used", "Payroll.Handover|Runs|Payroll.Runs|used"]
     },
     {
       "name": "TimeTracking removing both Timesheets declarations aggregates their evidence",
       "sample": "TimeTracking", "files": {},
       "insertions": [{"file": "Payroll/Payroll.play", "header": "  feature Handover", "targets": ["Runs"]}],
-      "diagnostics": ["PLAY0552@Payroll/Payroll.play:29"], "uncovered": ["Timesheets"],
+      "diagnostics": ["PLAY0552@Payroll/Payroll.play:26"], "uncovered": ["Timesheets"],
       "evidence": ["trigger 'TimesheetApproved'", "reads 'DraftTimesheet'"],
       "report": ["Payroll.Handover|Runs|Payroll.Runs|used"]
     },
@@ -186,29 +186,29 @@
       "name": "TimeTracking Handover declarations do not satisfy Payroll",
       "sample": "TimeTracking", "files": {},
       "insertions": [{"file": "Payroll/Payroll.play", "header": "module Payroll", "targets": ["Engagements"]}, {"file": "Payroll/Payroll.play", "header": "  feature Handover", "targets": ["Timesheets.Approval", "Timesheets.Reporting", "Runs"]}],
-      "diagnostics": ["PLAY0552@Payroll/Payroll.play:10", "PLAY0553@Payroll/Payroll.play:11"], "uncovered": ["Timesheets"],
+      "diagnostics": ["PLAY0552@Payroll/Payroll.play:9", "PLAY0553@Payroll/Payroll.play:10"], "uncovered": ["Timesheets"],
       "report": ["Payroll|Engagements|Engagements|unused", "Payroll.Handover|Timesheets.Approval|Timesheets.Approval|used", "Payroll.Handover|Timesheets.Reporting|Timesheets.Reporting|used", "Payroll.Handover|Runs|Payroll.Runs|used"]
     },
     {
       "name": "TimeTracking mutual declarations do not opt in Engagements",
       "sample": "TimeTracking", "files": {},
       "insertions": [{"file": "Payroll/Payroll.play", "header": "module Payroll", "targets": ["Timesheets"]}, {"file": "Timesheets/Timesheets.play", "header": "module Timesheets", "targets": ["Payroll", "Engagements"]}],
-      "diagnostics": ["PLAY0556@Payroll/Payroll.play:11", "PLAY0553@Timesheets/Timesheets.play:11", "PLAY0556@Timesheets/Timesheets.play:11"], "uncovered": [],
+      "diagnostics": ["PLAY0556@Payroll/Payroll.play:10", "PLAY0553@Timesheets/Timesheets.play:10", "PLAY0556@Timesheets/Timesheets.play:10"], "uncovered": [],
       "report": ["Payroll|Timesheets|Timesheets|used", "Timesheets|Payroll|Payroll|unused", "Timesheets|Engagements|Engagements|used"]
     },
     {
       "name": "TimeTracking Timesheets declaring only Payroll still needs Engagements",
       "sample": "TimeTracking", "files": {},
       "insertions": [{"file": "Payroll/Payroll.play", "header": "module Payroll", "targets": ["Timesheets"]}, {"file": "Timesheets/Timesheets.play", "header": "module Timesheets", "targets": ["Payroll"]}],
-      "diagnostics": ["PLAY0556@Payroll/Payroll.play:11", "PLAY0552@Timesheets/Timesheets.play:10", "PLAY0553@Timesheets/Timesheets.play:11", "PLAY0556@Timesheets/Timesheets.play:11"],
-      "uncovered": ["Engagements.Portfolio"], "evidence": ["reads 'EngagementOverview'", "RecordingHours.play:18"],
+      "diagnostics": ["PLAY0556@Payroll/Payroll.play:10", "PLAY0552@Timesheets/Timesheets.play:9", "PLAY0553@Timesheets/Timesheets.play:10", "PLAY0556@Timesheets/Timesheets.play:10"],
+      "uncovered": ["Engagements.Portfolio"], "evidence": ["reads 'EngagementOverview'", "RecordingHours.play:16"],
       "report": ["Payroll|Timesheets|Timesheets|used", "Timesheets|Payroll|Payroll|unused"]
     },
     {
       "name": "TimeTracking unused Handover declaration is information on its line",
       "sample": "TimeTracking", "files": {},
       "insertions": [{"file": "Payroll/Payroll.play", "header": "  feature Handover", "targets": ["Timesheets", "Runs", "Engagements"]}],
-      "diagnostics": ["PLAY0553@Payroll/Payroll.play:32"], "uncovered": [],
+      "diagnostics": ["PLAY0553@Payroll/Payroll.play:29"], "uncovered": [],
       "report": ["Payroll.Handover|Timesheets|Timesheets|used", "Payroll.Handover|Runs|Payroll.Runs|used", "Payroll.Handover|Engagements|Engagements|unused"]
     }
   ]

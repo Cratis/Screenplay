@@ -11,8 +11,8 @@ module Ordering
 
   screen template OrderWorkspace
     fits slot content
-    category Workspace
 
+    category Workspace
     summary
     details
 
@@ -27,7 +27,7 @@ module Ordering
     actions
 
   form PlaceOrderForm for PlaceOrder
-    field lines           label "Items"
+    field lines label "Items"
     field shippingAddress label "Deliver to"
     on submit navigate to MyOrders
 
@@ -36,7 +36,6 @@ module Ordering
     populate from item
     field reason label "Why are you cancelling?"
     on submit navigate to MyOrders
-
   import "Orders/Orders.play"
   import "Payments/Payments.play"
   import "Support/Support.play"

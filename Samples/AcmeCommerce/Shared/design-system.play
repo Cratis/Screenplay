@@ -6,11 +6,9 @@
 // implements it - the values: its accent, corner radius and typeface - and its ui profile selects that
 // theme. A theme assigns token values only; it never redefines a component.
 // ============================================================
-
 design system AcmeDesign
   modes light, dark
   default theme AcmeCatalog
-
   tokens
     color
       surface        "page background"
@@ -20,13 +18,12 @@ design system AcmeDesign
       primary-strong "primary action, hovered or pressed"
       on-primary     "text on a primary action"
     space
-      sm             "tight gap between related elements"
-      md             "default gap between elements"
+      sm "tight gap between related elements"
+      md "default gap between elements"
     radius
-      control        "inputs and buttons"
+      control "inputs and buttons"
     font
-      sans           "interface text"
-
+      sans "interface text"
   components
     Button
       parts text, background, radius, padding
@@ -56,13 +53,11 @@ design system AcmeDesign
       variant default
         background = color.surface
         text       = color.text
-
   words
     voice
       tone = "Direct, calm and specific"
     naming
       order    = "Order"
       supplier = "Supplier"
-
   rules
     contrast text on background at least 4.5

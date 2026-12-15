@@ -15,8 +15,8 @@
 //                  screenplay specs Samples/AcmeCommerce
 // See README.md for the layout, the naming rules and the tooling (domain-package.sh, render-variant.sh).
 // ============================================================
-
 domain AcmeCommerce
 
 reaction batches atomic
+
 command reads protected

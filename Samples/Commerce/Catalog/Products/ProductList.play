@@ -46,18 +46,18 @@ slice StateView ProductList
       weight = 0.4
     when append ProductPriceChanged
       for "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
-      newPrice = 14.0
+      newPrice = 14
     then readmodel ProductListItem
       productId    = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
       sku          = "MUG-0042"
-      price        = 14.0
+      price        = 14
       discontinued = false
     then query ProductById
       arguments
         productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
       result
         name  = "Stoneware mug"
-        price = 14.0
+        price = 14
 
   specification ListingADiscontinuedProduct
     given caller
@@ -67,7 +67,7 @@ slice StateView ProductList
       for "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e02"
       sku    = "TEE-1001"
       name   = "Organic cotton tee"
-      price  = 24.0
+      price  = 24
       weight = 0.2
     when append ProductDiscontinued
       for "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e02"
@@ -89,9 +89,9 @@ slice StateView ProductList
         data ProductListItem[] via query AllProducts
         section products
           table ProductListItem
-            column sku          label "SKU"
-            column name         label "Product"
-            column price        label "Price"
+            column sku label "SKU"
+            column name label "Product"
+            column price label "Price"
             column discontinued label "Discontinued"
             on row-click navigate to ChangeProductPriceScreen by productId
         section discontinueProduct

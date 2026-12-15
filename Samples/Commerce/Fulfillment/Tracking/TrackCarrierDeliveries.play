@@ -1,6 +1,6 @@
 slice Translate TrackCarrierDeliveries
-  description "Translates the carriers' delivery scans into a fact in the carrier's vocabulary"
   direction inbound
+  description "Translates the carriers' delivery scans into a fact in the carrier's vocabulary"
 
   // The carriers' tracking API is polled; a parcel moving from in transit to
   // delivered becomes a fact in the carrier's vocabulary.

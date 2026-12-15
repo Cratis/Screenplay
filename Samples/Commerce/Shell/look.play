@@ -1,7 +1,6 @@
 // The shell. 'navigation contributes Navigation' opens the slot to
 // contributions declared anywhere in the module/feature tree - each feature
 // file adds the one link it owns with 'contribute to Navigation'.
-
 theme Harbor
   compatible with Cratis.Components
 
@@ -9,9 +8,9 @@ layout Storefront
   category Shell
   topbar
   navigation
-  outlet Navigation of navigation in navigation
   content
   footer
+  outlet Navigation of navigation in navigation
 
   arrangement flow
     column
@@ -24,7 +23,10 @@ layout Storefront
 ui profile Web
   target platform web
   target size regular
+
   packages
     Cratis.Components
-  root template Storefront
+
   theme Harbor
+
+  root template Storefront

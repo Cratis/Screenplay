@@ -6,7 +6,6 @@
 // connect timesheets to the clock, the payroll provider and the HR
 // system.
 // ============================================================
-
 module Payroll
   description
     ```text
@@ -15,11 +14,9 @@ module Payroll
     it automatically, and the run is exported to the external payroll provider.
     Absences reported in the HR system flow in as time off.
     ```
-
   // The payroll role AND either the human finance claim or the dedicated
   // automation role. Ordinary officers from another department are turned away.
   authorize IsPayrollOfficer and IsFinanceDepartment
-
   import "Screens.play"
 
   feature Runs

@@ -5,14 +5,14 @@
 // slice. Nobody else sees the private events. Kept in its own folder so a renderer that cannot run Translate
 // slices can leave it out (see ../../README.md, render-variant.sh).
 // ============================================================
-
 module Merchandising
+
   feature Publication
 
     // P1: a product approved for sale becomes visible to the shop and the warehouse
     slice Translate PublishProduct
-      description "Publishes ProductPublished when a product is approved for sale"
       direction outbound
+      description "Publishes ProductPublished when a product is approved for sale"
 
       public event ProductPublished
         productId ProductId
@@ -47,8 +47,8 @@ module Merchandising
           imageUrl = "/images/acm-1000.png"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price    = 49
-          currency = "NOK"
+          price         = 49
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         when append ProductApprovedForSale
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
@@ -71,8 +71,8 @@ module Merchandising
 
     // P2: every price change is published; a consumer that has not listed the SKU ignores it
     slice Translate PublishPriceChange
-      description "Publishes ProductPriceChanged for every price set"
       direction outbound
+      description "Publishes ProductPriceChanged for every price set"
 
       public event ProductPriceChanged
         productId     ProductId
@@ -98,8 +98,8 @@ module Merchandising
           category = "Kitchen"
         when append ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price    = 59
-          currency = "NOK"
+          price         = 59
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         then ProductPriceChanged
           productId     = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
@@ -110,8 +110,8 @@ module Merchandising
 
     // P3: a withdrawn product is retired for everybody else (the withdrawal carries the SKU it retires)
     slice Translate PublishRetirement
-      description "Publishes ProductRetired when a product is withdrawn"
       direction outbound
+      description "Publishes ProductRetired when a product is withdrawn"
 
       public event ProductRetired
         productId ProductId

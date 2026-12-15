@@ -1,11 +1,11 @@
 // ============================================================
 // Catalog / Merchandising / Pricing - the price list and the board that shows products by status
 // ============================================================
-
 module Merchandising
+
   feature Pricing
-    template blueprint Cratis.Blueprint.Default BoardScreen version "^1"
     description "What each product costs"
+    template blueprint Cratis.Blueprint.Default BoardScreen version "^1"
 
     slice StateView PricingBoard
       description "Products as cards in columns by status"
@@ -69,9 +69,9 @@ module Merchandising
       specification TheBoardFollowsTheStatus
         given ProductDrafted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          sku         = "ACM-1000"
-          name        = "Acme mug"
-          category    = "Kitchen"
+          sku      = "ACM-1000"
+          name     = "Acme mug"
+          category = "Kitchen"
         given ProductWithdrawn
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
           sku = "ACM-1000"
@@ -81,20 +81,21 @@ module Merchandising
 
     slice StateChange SetProductPrice
       description "Sets the selling price of a product; a price below zero is refused by the Money concept"
+
       command SetProductPrice
-        productId ProductId identifier
-        price     Money
-        currency  CurrencyCode
+        productId     ProductId identifier
+        price         Money
+        currency      CurrencyCode
         effectiveFrom Date
         produces ProductPriceSet
           for productId
-          price    = price
-          currency = currency
+          price         = price
+          currency      = currency
           effectiveFrom = effectiveFrom
 
       event ProductPriceSet
-        price    Money
-        currency CurrencyCode
+        price         Money
+        currency      CurrencyCode
         effectiveFrom Date
 
       screen SetProductPriceDialog
@@ -115,13 +116,13 @@ module Merchandising
           name     = "Acme mug"
           category = "Kitchen"
         when SetProductPrice
-          productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price     = 59
-          currency  = "NOK"
+          productId     = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
+          price         = 59
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         then ProductPriceSet
-          price    = 59
-          currency = "NOK"
+          price         = 59
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
 
       specification APriceBelowZeroIsRejected
@@ -129,8 +130,8 @@ module Merchandising
           authenticated
           role "Merchandiser"
         when SetProductPrice
-          productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price     = -1
-          currency  = "NOK"
+          productId     = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
+          price         = -1
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         then error "An amount cannot be negative"

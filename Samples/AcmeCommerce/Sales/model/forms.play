@@ -1,4 +1,5 @@
 module Orders
+
   // The decision dialog's input surfaces: approve needs only the order, reject also needs a reason
   form ApproveOrderForm for ApproveOrder
     field orderId label "Order"
@@ -16,12 +17,12 @@ module Orders
     on submit navigate to OrderPage by orderId
 
   form ApplyDiscountForm for ApplyDiscount
-    field orderId  label "Order"
+    field orderId label "Order"
     field discount label "Discount (max 15%)"
     on submit navigate to OrderPage by orderId
 
   form ApplyLargeDiscountForm for ApplyLargeDiscount
-    field orderId  label "Order"
+    field orderId label "Order"
     field discount label "Discount %"
     on submit navigate to ApprovalInbox
 

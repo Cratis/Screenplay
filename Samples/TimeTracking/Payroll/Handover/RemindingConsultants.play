@@ -1,5 +1,4 @@
 // Monday morning: consultants who still have a week in draft get a reminder.
-
 slice Automation RemindConsultants
   description "Nudges consultants who still have a week in draft"
 

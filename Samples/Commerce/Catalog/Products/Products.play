@@ -9,7 +9,6 @@ feature Products
     navigate to ProductList
     label $strings.navigation.products
     order 20
-
   // Every slice file next to this one, then the nested feature's own file.
   import "*.play"
   import "Repricing/Repricing.play"

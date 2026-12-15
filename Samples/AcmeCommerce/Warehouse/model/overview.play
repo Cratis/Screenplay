@@ -4,12 +4,13 @@
 // Two automations follow every stock movement: one publishes the new stock level, the other watches the reorder point and
 // raises the alarm ONCE per crossing (the alarm re-arms when stock comes back).
 // ============================================================
-
 module Stock
+
   feature Overview
 
     slice StateChange RecordStockLevel
       description "Takes a snapshot of one SKU's stock, which is what gets published (P9)"
+
       command RecordStockLevel
         sku Sku identifier
         reads StockLevel by sku
@@ -31,7 +32,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
@@ -53,6 +54,7 @@ module Stock
         then denied
 
     slice Automation SnapshotStockOnMovement
+
       reaction SnapshotStockOnMovementReaction
         description "Every movement of stock leads to a fresh snapshot of the SKU's level"
         runs as system role "WarehouseClerk"
@@ -84,22 +86,23 @@ module Stock
       specification AMovementLeadsToASnapshot
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         when append StockIncreased
           for "ACM-1000"
-          sku          = "ACM-1000"
-          movementId   = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          quantity     = 5
-          reason       = found
+          sku        = "ACM-1000"
+          movementId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          quantity   = 5
+          reason     = found
         // the snapshot is RecordStockLevel's, and the public stock level PublishStockLevel's
         then invokes RecordStockLevel
           sku = "ACM-1000"
 
     slice StateChange RaiseReorderAlarm
       description "Raises the reorder alarm when the SKU is below its reorder point and no alarm is open for it"
+
       command RaiseReorderAlarm
-        sku        Sku identifier
+        sku Sku identifier
         // What caused the drop (the reservation's order, the adjustment): it tells one crossing from the next
         crossingId MovementId
         reads StockLevel by sku
@@ -129,7 +132,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
@@ -158,7 +161,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given ReorderPointCrossed
           for "ACM-1000"
@@ -177,6 +180,7 @@ module Stock
         then denied
 
     slice Automation WatchReorderPoint
+
       reaction WatchReorderPointReaction
         description "Watches the shelf after every drop in available stock; one alarm per crossing"
         runs as system role "WarehouseClerk"
@@ -202,17 +206,17 @@ module Stock
       specification RaisingTheAlarmOnTheFirstCrossing
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 12
           receivedAt      = "2026-10-02T09:00:00Z"
         when append ReservationMade
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku        = "ACM-1000"
           orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           quantity   = 3
           movementId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
@@ -223,11 +227,11 @@ module Stock
       specification StayingSilentWhileTheAlarmIsOpen
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 12
           receivedAt      = "2026-10-02T09:00:00Z"
@@ -239,7 +243,7 @@ module Stock
           suggestedQuantity = 50
         when append ReservationMade
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku        = "ACM-1000"
           orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           quantity   = 3
           movementId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
@@ -254,7 +258,7 @@ module Stock
 
       // One row for the whole warehouse: the same instance is updated by every stock movement (a literal key)
       readmodel StockFigures
-        summaryId   String key
+        summaryId     String key
         skuCount      Int optional
         unitsOnHand   StockQuantity optional
         unitsReserved StockQuantity optional
@@ -313,15 +317,15 @@ module Stock
           kpis
             data StockFigures[] via query CurrentStockFigures
             table StockFigures
-              column unitsOnHand   label "Units on hand"
+              column unitsOnHand label "Units on hand"
               column unitsReserved label "Units reserved"
-              column skuCount      label "SKUs"
-              column parcelsOpen   label "Parcels in flight"
+              column skuCount label "SKUs"
+              column parcelsOpen label "Parcels in flight"
           tables
             data StockAlert[] via query AllStockAlerts
             table StockAlert
-              column id           label "SKU running out"
-              column onHand       label "On hand"
+              column id label "SKU running out"
+              column onHand label "On hand"
               column reorderPoint label "Reorder at"
               on double click
                 navigate to ItemPage
@@ -330,17 +334,17 @@ module Stock
       specification TheFiguresFollowTheShelves
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
         given ReservationMade
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku        = "ACM-1000"
           orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           quantity   = 3
           movementId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
@@ -353,7 +357,7 @@ module Stock
       specification AnAlarmShowsOnTheDashboardUntilStockReturns
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given ReorderPointCrossed
           for "ACM-1000"

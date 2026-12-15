@@ -1,18 +1,14 @@
 // At the end of the week the consultant hands it in for approval.
-
 slice StateChange SubmitTimesheet
   description "A consultant hands the week in for approval"
 
   command SubmitTimesheet
     timesheetId TimesheetId identifier
-
     // State built by the reducer in Reporting/TotallingTheWeek.play.
     reads TimesheetSummary by timesheetId
-
     validate
       require TimesheetSummary.totalHours > 0
         message $strings.timesheets.validation.nothingToSubmit
-
     produces TimesheetSubmitted
       for timesheetId
       timesheetId  = timesheetId
@@ -33,7 +29,7 @@ slice StateChange SubmitTimesheet
         title $strings.timesheets.submit.title
         data TimesheetSummary via query TimesheetById by timesheetId
         summary TimesheetSummary
-          field totalHours    label $strings.timesheets.fields.totalHours
+          field totalHours label $strings.timesheets.fields.totalHours
           field billableHours label $strings.timesheets.fields.billableHours
       actions
         action SubmitTimesheet

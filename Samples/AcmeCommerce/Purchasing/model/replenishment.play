@@ -1,5 +1,6 @@
 // Purchasing / Replenishment + Demand + Overview: what has to be bought, from whom, and how the department is doing.
 module Buying
+
   feature Sourcing
     description "Which supplier a SKU is bought from"
 
@@ -77,7 +78,7 @@ module Buying
       description "Which supplier replenishment orders go to, per SKU"
 
       readmodel SkuSourcing
-        id        Sku key
+        id         Sku key
         supplierId SupplierId
         unitPrice  Money
         currency   CurrencyCode
@@ -86,7 +87,7 @@ module Buying
 
       projection SkuSourcingProjection => SkuSourcing
         from PreferredSupplierChosen
-          id        = $eventSourceId
+          id         = $eventSourceId
           supplierId = supplierId
           unitPrice  = unitPrice
           currency   = currency
@@ -106,10 +107,10 @@ module Buying
           list
             data SkuSourcing[] via query AllSkuSourcing
             table SkuSourcing
-              column id         label "SKU"
+              column id label "SKU"
               column supplierId label "Supplier"
-              column unitPrice  label "Unit price"
-              column currency   label "Currency"
+              column unitPrice label "Unit price"
+              column currency label "Currency"
 
       specification APreferredSupplierAppears
         given PreferredSupplierChosen
@@ -118,7 +119,7 @@ module Buying
           unitPrice  = 62
           currency   = "NOK"
         then readmodel SkuSourcing
-          id       = "ACM-1000"
+          id        = "ACM-1000"
           unitPrice = 62
 
   feature Replenishment
@@ -134,7 +135,6 @@ module Buying
         sku             Sku
         quantity        Quantity
         reads SkuSourcing as sourcing by sku
-
         produces PurchaseOrderCreated
           for purchaseOrderId
           purchaseOrderId = purchaseOrderId
@@ -166,8 +166,8 @@ module Buying
 
       example Replenish : CreateReplenishmentPurchaseOrder
         for "c0ffee00-0000-4000-8000-000000000001"
-        sku             = "ACM-1000"
-        quantity        = 40
+        sku      = "ACM-1000"
+        quantity = 40
 
       specification DraftingAReplenishmentOrderByHand
         given caller
@@ -218,8 +218,8 @@ module Buying
           sku
           quantity
           invokes CreateReplenishmentPurchaseOrder
-            sku             = sku
-            quantity        = quantity
+            sku      = sku
+            quantity = quantity
             on refused by constraint OneOpenReplenishmentOrderPerSku
               acknowledge
             on refused by validation
@@ -230,7 +230,6 @@ module Buying
         reason String
 
       specification AutoReplenishDraftsAnOrderForThePreferredSupplier
-        given generated CreateReplenishmentPurchaseOrder.purchaseOrderId = "c0ffee00-0000-4000-8000-000000000001"
         given SupplierRegistered
           for "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
           name         = "Nordic Ceramics AS"
@@ -242,6 +241,7 @@ module Buying
           supplierId = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
           unitPrice  = 62
           currency   = "NOK"
+        given generated CreateReplenishmentPurchaseOrder.purchaseOrderId = "c0ffee00-0000-4000-8000-000000000001"
         when append ReplenishmentRequested
           for "ACM-1000"
           sku          = "ACM-1000"
@@ -254,7 +254,6 @@ module Buying
           quantity = 40
 
       specification AutoReplenishSkipsWhenAnOpenOrderCoversTheSku
-        given generated CreateReplenishmentPurchaseOrder.purchaseOrderId = "c0ffee00-0000-4000-8000-000000000003"
         given SupplierRegistered
           for "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
           name         = "Nordic Ceramics AS"
@@ -273,6 +272,7 @@ module Buying
         given ReplenishmentOrderPlaced
           for "c0ffee00-0000-4000-8000-000000000001"
           sku = "ACM-1000"
+        given generated CreateReplenishmentPurchaseOrder.purchaseOrderId = "c0ffee00-0000-4000-8000-000000000003"
         when append ReplenishmentRequested
           for "ACM-1000"
           sku          = "ACM-1000"
@@ -306,6 +306,7 @@ module Buying
         status       RequestStatus
 
       query AllReplenishmentRequests => observable ReplenishmentRow[]
+
       query ReplenishmentBySku => ReplenishmentRow optional
         by sku Sku
 
@@ -339,11 +340,11 @@ module Buying
           list
             data ReplenishmentRow[] via query AllReplenishmentRequests
             table ReplenishmentRow
-              column sku          label "SKU"
-              column quantity     label "Suggested"
-              column onHand       label "On hand"
+              column sku label "SKU"
+              column quantity label "Suggested"
+              column onHand label "On hand"
               column reorderPoint label "Reorder point"
-              column status       label "Status"
+              column status label "Status"
 
       specification ARequestWaitsInTheQueue
         given ReplenishmentRequested
@@ -428,8 +429,8 @@ module Buying
           list
             data DemandRow[] via query AllOpenDemand
             table DemandRow
-              column sku       label "SKU"
-              column demanded  label "Demanded"
+              column sku label "SKU"
+              column demanded label "Demanded"
               column delivered label "Delivered"
 
       specification DemandAccumulatesPerSku
@@ -488,17 +489,17 @@ module Buying
           kpis
             data PurchasingFigures[] via query CurrentPurchasingFigures
             table PurchasingFigures
-              column orders        label "Purchase orders"
-              column suppliers     label "Suppliers"
-              column unitsOrdered  label "Units ordered"
+              column orders label "Purchase orders"
+              column suppliers label "Suppliers"
+              column unitsOrdered label "Units ordered"
               column unitsReceived label "Units received"
           tables
             data ReplenishmentRow[] via query AllReplenishmentRequests
             table ReplenishmentRow
-              column sku          label "SKU to replenish"
-              column quantity     label "Suggested"
-              column onHand       label "On hand"
-              column status       label "Status"
+              column sku label "SKU to replenish"
+              column quantity label "Suggested"
+              column onHand label "On hand"
+              column status label "Status"
 
       specification TheFiguresFollowTheDesk
         given SupplierRegistered
@@ -517,7 +518,7 @@ module Buying
           quantity  = 25
           unitPrice = 31
         then readmodel PurchasingFigures
-          summaryId     = "global"
-          orders        = 1
-          suppliers     = 1
-          unitsOrdered  = 25
+          summaryId    = "global"
+          orders       = 1
+          suppliers    = 1
+          unitsOrdered = 25

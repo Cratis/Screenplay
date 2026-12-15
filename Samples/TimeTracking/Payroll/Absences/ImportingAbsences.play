@@ -1,8 +1,7 @@
 // The HR system reports an absence; it enters this application as a fact.
-
 slice Translate ImportAbsences
-  description "Reads absences from the HR system as facts of this application"
   direction inbound
+  description "Reads absences from the HR system as facts of this application"
 
   // Change data capture: the HR system is polled. A new absence becomes an
   // AbsenceReported; a change to its length becomes an AbsenceAdjusted.
@@ -14,8 +13,8 @@ slice Translate ImportAbsences
     key id
     map
       kind = type translate
-        "sick"     => sickLeave
-        "ferie"    => vacation
+        "sick" => sickLeave
+        "ferie" => vacation
         "foreldre" => parentalLeave
     append AbsenceReported
       when added

@@ -6,5 +6,4 @@ feature Storefront
     navigate to ProductSearch
     label $strings.navigation.shop
     order 10
-
   import "*.play"

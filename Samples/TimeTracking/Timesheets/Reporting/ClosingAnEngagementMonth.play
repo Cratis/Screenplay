@@ -1,17 +1,17 @@
 // Closing billing uses the same named parts as the monthly report.
-
 contribute to Navigation
   navigate to CloseEngagementMonthScreen
   label "Close billing month"
 
 slice StateChange CloseEngagementMonth
+
   command CloseEngagementMonth
     engagementId EngagementId identifier
-    month ReportingMonth
+    month        ReportingMonth
     reads EngagementMonthHours as totals
       by
         engagementId = engagementId
-        month = month
+        month        = month
     authorize IsEngagementManager
     validate
       require totals.hours >= 0
@@ -32,11 +32,11 @@ slice StateChange CloseEngagementMonth
     given caller as EngagementManager
     given readmodel EngagementMonthHours
       engagementId = "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
-      month = "2026-10"
-      hours = 120
+      month        = "2026-10"
+      hours        = 120
     when CloseEngagementMonth
       engagementId = "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
-      month = "2026-10"
+      month        = "2026-10"
     then EngagementMonthClosed
       for "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
       month = "2026-10"

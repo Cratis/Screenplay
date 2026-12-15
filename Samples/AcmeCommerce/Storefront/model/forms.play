@@ -1,4 +1,5 @@
 module Shop
+
   // One CommandForm per wizard step: the shopper meets address, delivery and review as three small forms, never as one long one.
   form ShippingAddressForm for EnterShippingAddress
     field shipTo label "Delivery address"

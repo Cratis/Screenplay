@@ -9,7 +9,6 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/WorkOrders
 // ============================================================
-
 domain Cratis.WorkOrders
 
 command reads protected
@@ -32,14 +31,33 @@ persona Technician
   goal "Know which parts are in the van"
   policy IsTechnician
 
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+sticky note on personas
+  description "Context: works on site with a tablet and patchy coverage."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: parts used but not logged, found at invoicing time."
+  colour pink
+  position 380 650
+  size 250 150
+
+sticky note on personas
+  description "Success: a closed work order is a billable work order."
+  colour green
+  position 650 650
+  size 250 150
+
 layout AppShell
   category Shell
   topbar
   navigation
-  outlet Navigation of navigation in navigation
   content
   footer
-
+  outlet Navigation of navigation in navigation
   outlet topbar of navigation
     logo image "/assets/work-orders.svg" title "Work orders"
     default workOrders title "Work orders" target WorkOrders
@@ -65,9 +83,11 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
+
   packages
     Cratis.Components
     Cratis.Blueprint.WorkOrders
+
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -86,32 +106,31 @@ module WorkOrders
 
       command RegisterWorkOrder
         workOrderId WorkOrderId identifier
-        number       String
-        title        String
-        site         String
-        priority     String
-        assignee     String
-        due          Date
-        status       WorkOrderStatus
-
+        number      String
+        title       String
+        site        String
+        priority    String
+        assignee    String
+        due         Date
+        status      WorkOrderStatus
         produces WorkOrderRegistered
           for workOrderId
-          number       = number
-          title        = title
-          site         = site
-          priority     = priority
-          assignee     = assignee
-          due          = due
-          status       = status
+          number   = number
+          title    = title
+          site     = site
+          priority = priority
+          assignee = assignee
+          due      = due
+          status   = status
 
       event WorkOrderRegistered
-        number       String
-        title        String
-        site         String
-        priority     String
-        assignee     String
-        due          Date
-        status       WorkOrderStatus
+        number   String
+        title    String
+        site     String
+        priority String
+        assignee String
+        due      Date
+        status   WorkOrderStatus
 
       screen QuickNewWorkOrder
         template blueprint Cratis.Blueprint.WorkOrders WorkOrdersQuickCreateWorkOrder version "^1.0"
@@ -123,36 +142,36 @@ module WorkOrders
           authenticated
           role "Technician"
         when RegisterWorkOrder
-          workOrderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-          title        = "Replace the boiler pressure valve"
-          site         = "Bergen depot"
-          priority     = "Urgent"
-          assignee     = "Grace Hopper"
-          due          = "2026-10-16"
-          status       = "inProgress"
+          workOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number      = "WO-3108"
+          title       = "Replace the boiler pressure valve"
+          site        = "Bergen depot"
+          priority    = "Urgent"
+          assignee    = "Grace Hopper"
+          due         = "2026-10-16"
+          status      = "inProgress"
         then WorkOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-          title        = "Replace the boiler pressure valve"
-          site         = "Bergen depot"
-          priority     = "Urgent"
-          assignee     = "Grace Hopper"
-          due          = "2026-10-16"
-          status       = "inProgress"
+          number   = "WO-3108"
+          title    = "Replace the boiler pressure valve"
+          site     = "Bergen depot"
+          priority = "Urgent"
+          assignee = "Grace Hopper"
+          due      = "2026-10-16"
+          status   = "inProgress"
 
     slice StateView WorkOrdersList
       description "Every work order with its site, priority, assignee and status."
 
       readmodel WorkOrders
         workOrderId WorkOrderId
-        number       String
-        title        String
-        site         String
-        priority     String
-        assignee     String
-        due          Date
-        status       WorkOrderStatus
+        number      String
+        title       String
+        site        String
+        priority    String
+        assignee    String
+        due         Date
+        status      WorkOrderStatus
 
       query AllWorkOrders => observable WorkOrders[]
         authorize IsTechnician
@@ -164,13 +183,13 @@ module WorkOrders
       projection WorkOrdersProjection => WorkOrders
         from WorkOrderRegistered
           workOrderId = $eventSourceId
-          number = number
-          title = title
-          site = site
-          priority = priority
-          assignee = assignee
-          due = due
-          status = status
+          number      = number
+          title       = title
+          site        = site
+          priority    = priority
+          assignee    = assignee
+          due         = due
+          status      = status
 
       screen WorkOrders
         template blueprint Cratis.Blueprint.WorkOrders WorkOrdersList version "^1.0"
@@ -184,17 +203,16 @@ module WorkOrders
           role "Technician"
         given WorkOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-          title        = "Replace the boiler pressure valve"
-          site         = "Bergen depot"
-          priority     = "Urgent"
-          assignee     = "Grace Hopper"
-          due          = "2026-10-16"
-          status       = "inProgress"
+          number   = "WO-3108"
+          title    = "Replace the boiler pressure valve"
+          site     = "Bergen depot"
+          priority = "Urgent"
+          assignee = "Grace Hopper"
+          due      = "2026-10-16"
+          status   = "inProgress"
         then readmodel WorkOrders
-          workOrderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-
+          workOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number      = "WO-3108"
 
   feature Board
     description "Work orders in a column for each step: new, scheduled, in progress and done"
@@ -204,14 +222,13 @@ module WorkOrders
 
       command MoveWorkOrder
         workOrderId WorkOrderId identifier
-        status       WorkOrderStatus
-
+        status      WorkOrderStatus
         produces WorkOrderMoved
           for workOrderId
-          status       = status
+          status = status
 
       event WorkOrderMoved
-        status       WorkOrderStatus
+        status WorkOrderStatus
 
       screen MoveWorkOrder
         template blueprint Cratis.Blueprint.WorkOrders WorkOrdersBoard version "^1.0"
@@ -224,27 +241,27 @@ module WorkOrders
           role "Technician"
         given WorkOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-          title        = "Replace the boiler pressure valve"
-          site         = "Bergen depot"
-          priority     = "Urgent"
-          assignee     = "Grace Hopper"
-          due          = "2026-10-16"
-          status       = "inProgress"
+          number   = "WO-3108"
+          title    = "Replace the boiler pressure valve"
+          site     = "Bergen depot"
+          priority = "Urgent"
+          assignee = "Grace Hopper"
+          due      = "2026-10-16"
+          status   = "inProgress"
         when MoveWorkOrder
-          workOrderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          status       = "scheduled"
+          workOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          status      = "scheduled"
         then WorkOrderMoved
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          status       = "scheduled"
+          status = "scheduled"
 
     slice StateView BoardCards
       description "Every open work order as a card in the column of its step"
 
       readmodel WorkOrderCards
         workOrderId WorkOrderId
-        number       String
-        status       WorkOrderStatus
+        number      String
+        status      WorkOrderStatus
 
       query AllWorkOrderCards => observable WorkOrderCards[]
         authorize IsTechnician
@@ -252,8 +269,8 @@ module WorkOrders
       projection WorkOrderCardsProjection => WorkOrderCards
         from WorkOrderRegistered
           workOrderId = $eventSourceId
-          number = number
-          status = status
+          number      = number
+          status      = status
         from WorkOrderMoved
           status = status
 
@@ -266,17 +283,16 @@ module WorkOrders
           role "Technician"
         given WorkOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-          title        = "Replace the boiler pressure valve"
-          site         = "Bergen depot"
-          priority     = "Urgent"
-          assignee     = "Grace Hopper"
-          due          = "2026-10-16"
-          status       = "inProgress"
+          number   = "WO-3108"
+          title    = "Replace the boiler pressure valve"
+          site     = "Bergen depot"
+          priority = "Urgent"
+          assignee = "Grace Hopper"
+          due      = "2026-10-16"
+          status   = "inProgress"
         then readmodel WorkOrderCards
-          workOrderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-
+          workOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number      = "WO-3108"
 
   feature Schedule
     description "The day each work order is planned, on a calendar"
@@ -286,10 +302,10 @@ module WorkOrders
 
       readmodel ScheduleItems
         workOrderId WorkOrderId
-        number       String
-        title        String
-        site         String
-        priority     String
+        number      String
+        title       String
+        site        String
+        priority    String
 
       query AllScheduleItems => observable ScheduleItems[]
         authorize IsTechnician
@@ -297,10 +313,10 @@ module WorkOrders
       projection ScheduleItemsProjection => ScheduleItems
         from WorkOrderRegistered
           workOrderId = $eventSourceId
-          number = number
-          title = title
-          site = site
-          priority = priority
+          number      = number
+          title       = title
+          site        = site
+          priority    = priority
 
       screen Schedule
         template blueprint Cratis.Blueprint.WorkOrders WorkOrdersSchedule version "^1.0"
@@ -311,34 +327,13 @@ module WorkOrders
           role "Technician"
         given WorkOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-          title        = "Replace the boiler pressure valve"
-          site         = "Bergen depot"
-          priority     = "Urgent"
-          assignee     = "Grace Hopper"
-          due          = "2026-10-16"
-          status       = "inProgress"
+          number   = "WO-3108"
+          title    = "Replace the boiler pressure valve"
+          site     = "Bergen depot"
+          priority = "Urgent"
+          assignee = "Grace Hopper"
+          due      = "2026-10-16"
+          status   = "inProgress"
         then readmodel ScheduleItems
-          workOrderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "WO-3108"
-
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-
-sticky note on personas
-  description "Context: works on site with a tablet and patchy coverage."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: parts used but not logged, found at invoicing time."
-  colour pink
-  position 380 650
-  size 250 150
-
-sticky note on personas
-  description "Success: a closed work order is a billable work order."
-  colour green
-  position 650 650
-  size 250 150
+          workOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number      = "WO-3108"

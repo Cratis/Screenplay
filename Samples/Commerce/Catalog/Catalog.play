@@ -11,8 +11,8 @@ module Catalog
   // Fits the layout's 'content' slot, declared in Shell/look.play.
   screen template CatalogWorkspace
     fits slot content
-    category Workspace
 
+    category Workspace
     sidebar
     main
 
@@ -35,9 +35,9 @@ module Catalog
   // A form is discovered by its command: any 'action RegisterProduct'
   // renders it as its input surface.
   form RegisterProductForm for RegisterProduct
-    field sku    label "SKU"
-    field name   label "Product name"
-    field price  label "Price"
+    field sku label "SKU"
+    field name label "Product name"
+    field price label "Price"
     field weight label "Shipping weight (kg)"
     on submit navigate to ProductList
 
@@ -50,6 +50,5 @@ module Catalog
     populate via query ProductById by productId
     field reason label "Reason for discontinuing"
     on submit navigate to ProductList
-
   import "Products/Products.play"
   import "Storefront/Storefront.play"

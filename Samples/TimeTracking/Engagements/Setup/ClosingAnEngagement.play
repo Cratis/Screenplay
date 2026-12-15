@@ -1,19 +1,15 @@
 // The last step of an engagement: it is closed, and no more hours can be
 // logged against it.
-
 slice StateChange CloseEngagement
   description "Closes an engagement so no more hours can be logged against it"
 
   command CloseEngagement
     engagementId EngagementId identifier
     reason       String
-
     authorize IsEngagementManager
-
     validate
-      reason not empty  message "A closing reason is required"
-      reason max 280    message "Keep the closing reason under 280 characters"
-
+      reason not empty message "A closing reason is required"
+      reason max 280 message "Keep the closing reason under 280 characters"
     produces EngagementClosed
       for engagementId
       engagementId = engagementId

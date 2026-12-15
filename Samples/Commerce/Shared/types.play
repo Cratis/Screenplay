@@ -1,6 +1,5 @@
 // Composite shapes that commands, events and read models carry beyond a
 // single value.
-
 type Address
   description "Where an order is delivered - the personal data lives here, not on the order"
   recipient  PersonName

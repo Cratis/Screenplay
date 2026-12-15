@@ -1,5 +1,7 @@
 module Orders
+
   feature Intake
+
     slice StateView PriceList
       description "The price list as Catalog last published it"
 
@@ -34,9 +36,9 @@ module Orders
           list
             data PriceListEntry[] via query AllPriceListEntries
             table PriceListEntry
-              column sku           label "SKU"
-              column price         label "Price"
-              column currency      label "Currency"
+              column sku label "SKU"
+              column price label "Price"
+              column currency label "Currency"
               column effectiveFrom label "Effective from"
 
       specification ThePriceListFollowsTheCatalogue
@@ -55,6 +57,7 @@ module Orders
           effectiveFrom = "2026-11-01"
 
   feature Fulfilment
+
     slice StateView OrdersPipeline
       description "Every order in the column of its status"
 
@@ -165,9 +168,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -200,17 +203,17 @@ module Orders
 
       readmodel OrderDetail
         description "The order as the record page shows it"
-        orderId        OrderId key
-        customerId     CustomerId
-        email          EmailAddress
-        market         Market
-        status         OrderStatus
-        quotedTotal    Money
-        deliveryCity   String
+        orderId            OrderId key
+        customerId         CustomerId
+        email              EmailAddress
+        market             Market
+        status             OrderStatus
+        quotedTotal        Money
+        deliveryCity       String
         deliveryPostalCode String
-        discount       DiscountPercent optional
-        carrier        Carrier optional
-        trackingNumber TrackingNumber optional
+        discount           DiscountPercent optional
+        carrier            Carrier optional
+        trackingNumber     TrackingNumber optional
 
       // The timeline is one row of steps reached, shown on the order page as a summary.
       // (The reference evaluator carries no occurrence time on facts, so the steps are flags; a timestamped timeline needs $eventContext.)
@@ -236,11 +239,11 @@ module Orders
       projection OrderDetailProjection => OrderDetail
         no automap
         from OrderReceived
-          customerId  = customerId
-          email       = email
-          market      = market
-          status      = "received"
-          quotedTotal = quotedTotal
+          customerId         = customerId
+          email              = email
+          market             = market
+          status             = "received"
+          quotedTotal        = quotedTotal
           deliveryCity       = shipTo.city
           deliveryPostalCode = shipTo.postalCode
         from OrderApproved
@@ -306,12 +309,12 @@ module Orders
           summary
             data OrderDetail via query GetOrderDetail by orderId
             summary OrderDetail
-              field email          label "Customer"
-              field market         label "Market"
-              field status         label "Status"
-              field quotedTotal    label "Quoted total"
-              field discount       label "Discount %"
-              field carrier        label "Carrier"
+              field email label "Customer"
+              field market label "Market"
+              field status label "Status"
+              field quotedTotal label "Quoted total"
+              field discount label "Discount %"
+              field carrier label "Carrier"
               field trackingNumber label "Tracking"
           related
             data OrderDetail via query GetOrderDetail by orderId
@@ -330,16 +333,16 @@ module Orders
           aside
             data OrderDetail via query GetOrderDetail by orderId
             summary OrderDetail
-              field deliveryCity       label "Deliver to"
+              field deliveryCity label "Deliver to"
               field deliveryPostalCode label "Postal code"
           activity
             data OrderTimeline via query GetOrderTimeline by orderId
             summary OrderTimeline
-              field received  label "Received"
-              field approved  label "Approved"
+              field received label "Received"
+              field approved label "Approved"
               field confirmed label "Confirmed"
-              field reserved  label "Reserved"
-              field shipped   label "Shipped"
+              field reserved label "Reserved"
+              field shipped label "Shipped"
               field fulfilled label "Fulfilled"
 
       specification TheRecordPageFollowsTheOrder
@@ -348,9 +351,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -374,6 +377,7 @@ module Orders
 
   // The customer-service desk: find any order by customer, market, status or tracking number and open it
   feature Lookup
+
     slice StateView OrderLookup
       description "Every order with the customer and the shipment, to answer what a customer asks"
 
@@ -428,12 +432,12 @@ module Orders
           list
             data OrderRow[] via query AllOrderRows
             table OrderRow
-              column orderId        label "Order"
-              column email          label "Customer"
-              column market         label "Market"
-              column quotedTotal    label "Total"
-              column status         label "Status"
-              column carrier        label "Carrier"
+              column orderId label "Order"
+              column email label "Customer"
+              column market label "Market"
+              column quotedTotal label "Total"
+              column status label "Status"
+              column carrier label "Carrier"
               column trackingNumber label "Tracking"
               on double click
                 navigate to OrderPage
@@ -445,9 +449,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -475,6 +479,7 @@ module Orders
 
   // Orders that were turned down or called off, with the reason the customer was given
   feature Cancellations
+
     slice StateView ClosedOrders
       description "Orders that were rejected or cancelled, and why"
 
@@ -508,7 +513,7 @@ module Orders
             table ClosedOrder
               column orderId label "Order"
               column outcome label "Outcome"
-              column reason  label "Reason"
+              column reason label "Reason"
               on double click
                 navigate to OrderPage
                   with orderId from item.orderId
@@ -519,9 +524,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -543,6 +548,7 @@ module Orders
           reason  = "The customer changed their mind"
 
   feature Approval
+
     slice StateView ApprovalInbox
       description "Orders that wait for a manager's decision"
 
@@ -575,24 +581,23 @@ module Orders
           list
             data WaitingOrder[] via query OrdersWaitingForApproval
             table WaitingOrder
-              column orderId     label "Order"
-              column email       label "Customer"
+              column orderId label "Order"
+              column email label "Customer"
               column quotedTotal label "Quoted total"
               on double click
                 navigate to Decision
                   with orderId from item.orderId
 
       // The decision: approve or reject, one confirm dialog
-
       specification ABigOrderWaitsForAManager
         given caller
           authenticated
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          email       = "grace@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          email      = "grace@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -610,6 +615,7 @@ module Orders
           quotedTotal = 1798
 
   feature Reporting
+
     slice StateView SalesDashboard
       description "Ordered and confirmed revenue per order, joined from what was received and what was confirmed"
 
@@ -642,15 +648,15 @@ module Orders
           kpis
             data OrderFigure[] via query AllOrderFigures
             table OrderFigure
-              column orderId          label "Order"
-              column orderedRevenue   label "Ordered"
+              column orderId label "Order"
+              column orderedRevenue label "Ordered"
               column confirmedRevenue label "Confirmed"
           tables
             data PipelineOrder[] via query AllPipelineOrders
             table PipelineOrder
-              column orderId     label "Order"
+              column orderId label "Order"
               column quotedTotal label "Total"
-              column status      label "Status"
+              column status label "Status"
 
       specification TheFiguresGrow
         given caller
@@ -658,9 +664,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -675,7 +681,7 @@ module Orders
           quotedTotal = 98
         given OrderConfirmationIssued
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           lines
             item
               sku       = "ACM-1000"

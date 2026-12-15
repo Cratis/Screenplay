@@ -1,16 +1,15 @@
 // The Timesheets module's screen furniture, placed in the module by the module
 // file's 'import "Screens.play"'.
-
 // A week on one screen. The toolbar slot is a module-level contribution point:
 // features add their buttons to it without the template knowing them.
 screen template WeekView
   fits slot content
-  category Workspace
 
+  category Workspace
   toolbar
-  outlet TimesheetActions of navigation in toolbar
   days
   totals
+  outlet TimesheetActions of navigation in toolbar
 
   arrangement flow
     column gap 12
@@ -33,11 +32,11 @@ dialog template TimesheetDialog
 form RecordTimeForm for RecordTime
   populate via query TimesheetById by timesheetId
   field engagementId label $strings.timesheets.fields.engagement
-  field workDate     label $strings.timesheets.fields.date
-  field hours        label $strings.timesheets.fields.hours
-  field activity     label $strings.timesheets.fields.activity
-  field billing      label $strings.timesheets.fields.billing
-  field note         label $strings.timesheets.fields.note
+  field workDate label $strings.timesheets.fields.date
+  field hours label $strings.timesheets.fields.hours
+  field activity label $strings.timesheets.fields.activity
+  field billing label $strings.timesheets.fields.billing
+  field note label $strings.timesheets.fields.note
 
 form RejectTimesheetForm for RejectTimesheet
   populate from item

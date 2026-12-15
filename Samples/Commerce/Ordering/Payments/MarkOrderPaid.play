@@ -26,9 +26,9 @@ slice Automation MarkOrderPaid
     when append PaymentSettled
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
       orderId          = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amount           = 25.0
+      amount           = 25
       paymentReference = "PSP-7731-0042"
     then OrderPaid
       orderId          = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amount           = 25.0
+      amount           = 25
       paymentReference = "PSP-7731-0042"

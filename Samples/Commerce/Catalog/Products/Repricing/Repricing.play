@@ -7,5 +7,4 @@ feature Repricing
     navigate to PriceHistory
     label $strings.navigation.pricing
     order 30
-
   import "*.play"

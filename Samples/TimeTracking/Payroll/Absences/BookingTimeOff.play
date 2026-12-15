@@ -1,5 +1,4 @@
 // A reported absence is booked as time off on the consultant's calendar.
-
 slice Automation BookTimeOff
   description "Books reported absence as time off on the consultant's calendar"
 

@@ -14,23 +14,32 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Hr
 // ============================================================
-
 domain Cratis.Hr
 
 command reads protected
 
-concept EmployeeId   : Uuid
+concept EmployeeId : Uuid
+
 concept TimeOffRequestId : Uuid
-concept BalanceId    : Uuid
+
+concept BalanceId : Uuid
+
 concept OnboardingId : Uuid
 
 concept PersonName : String
+
 concept JobTitle : String
+
 concept DepartmentName : String
+
 concept OfficeName : String
+
 concept EmailAddress : String
+
 concept PhoneNumber : String
+
 concept Days : Int
+
 concept Percent : Int
 
 concept EmploymentStatus : Enum
@@ -64,14 +73,26 @@ persona HrManager
   goal "Walk new hires through their first weeks"
   policy IsHrManager
 
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+sticky note on personas
+  description "Context: handles requests in a weekly rhythm, with peaks before the holidays."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Question: how long may a time-off request wait before it is escalated?"
+  position 380 650
+  size 250 150
+
 layout AppShell
   category Shell
   topbar
   navigation
-  outlet Navigation of navigation in navigation
   content
   footer
-
+  outlet Navigation of navigation in navigation
   outlet topbar of navigation
     logo image "/assets/hr.svg" title "HR"
     default hr title "HR" target Hr
@@ -101,9 +122,11 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
+
   packages
     Cratis.Components
     Cratis.Blueprint.Hr
+
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -130,7 +153,6 @@ module Hr
         phone      PhoneNumber
         status     EmploymentStatus
         manager    PersonName
-
         produces EmployeeRegistered
           for employeeId
           name       = name
@@ -206,14 +228,14 @@ module Hr
       projection EmployeesProjection => Employees
         from EmployeeRegistered
           employeeId = $eventSourceId
-          name = name
-          title = title
+          name       = name
+          title      = title
           department = department
-          location = location
-          email = email
-          phone = phone
-          status = status
-          manager = manager
+          location   = location
+          email      = email
+          phone      = phone
+          status     = status
+          manager    = manager
 
       screen Directory
         template blueprint Cratis.Blueprint.Hr HrEmployeeDirectory version "^1.0"
@@ -257,9 +279,9 @@ module Hr
       projection ReportingLinesProjection => ReportingLines
         from EmployeeRegistered
           employeeId = $eventSourceId
-          name = name
-          title = title
-          manager = manager
+          name       = name
+          title      = title
+          manager    = manager
 
       screen OrgChart
         template blueprint Cratis.Blueprint.Hr HrOrgChart version "^1.0"
@@ -296,7 +318,6 @@ module Hr
         toDate    Date
         days      Days
         status    RequestStatus
-
         produces TimeOffRequestRegistered
           for requestId
           employee  = employee
@@ -345,8 +366,7 @@ module Hr
 
       command DecideTimeOff
         requestId TimeOffRequestId identifier
-        status RequestStatus
-
+        status    RequestStatus
         produces TimeOffDecided
           for requestId
           status = status
@@ -400,12 +420,12 @@ module Hr
       projection TimeOffRequestsProjection => TimeOffRequests
         from TimeOffRequestRegistered
           requestId = $eventSourceId
-          employee = employee
+          employee  = employee
           leaveType = leaveType
-          fromDate = fromDate
-          toDate = toDate
-          days = days
-          status = status
+          fromDate  = fromDate
+          toDate    = toDate
+          days      = days
+          status    = status
         from TimeOffDecided
           status = status
 
@@ -448,11 +468,11 @@ module Hr
         projection TeamCalendarEventsProjection => TeamCalendarEvents
           from TimeOffRequestRegistered
             requestId = $eventSourceId
-            person = employee
+            person    = employee
             leaveType = leaveType
-            fromDate = fromDate
-            toDate = toDate
-            status = status
+            fromDate  = fromDate
+            toDate    = toDate
+            status    = status
           from TimeOffDecided
             status = status
 
@@ -482,14 +502,13 @@ module Hr
         description "Opens the leave balance of a person for the year"
 
         command OpenBalance
-          balanceId BalanceId identifier
+          balanceId   BalanceId identifier
           employee    PersonName
           department  DepartmentName
           entitlement Days
           taken       Days
           remaining   Days
           used        Percent
-
           produces BalanceRegistered
             for balanceId
             employee    = employee
@@ -556,13 +575,13 @@ module Hr
 
         projection BalancesProjection => Balances
           from BalanceRegistered
-            balanceId = $eventSourceId
-            employee = employee
-            department = department
+            balanceId   = $eventSourceId
+            employee    = employee
+            department  = department
             entitlement = entitlement
-            taken = taken
-            remaining = remaining
-            used = used
+            taken       = taken
+            remaining   = remaining
+            used        = used
 
         screen Balances
           template blueprint Cratis.Blueprint.Hr HrTimeOffBalanceList version "^1.0"
@@ -591,13 +610,12 @@ module Hr
 
       command StartOnboarding
         onboardingId OnboardingId identifier
-        name      PersonName
-        role      JobTitle
-        startDate Date
-        owner     PersonName
-        progress  Percent
-        status    OnboardingStatus
-
+        name         PersonName
+        role         JobTitle
+        startDate    Date
+        owner        PersonName
+        progress     Percent
+        status       OnboardingStatus
         produces OnboardingRegistered
           for onboardingId
           name      = name
@@ -648,9 +666,8 @@ module Hr
 
       command AdvanceOnboarding
         onboardingId OnboardingId identifier
-        progress Percent
-        status   OnboardingStatus
-
+        progress     Percent
+        status       OnboardingStatus
         produces OnboardingAdvanced
           for onboardingId
           progress = progress
@@ -708,15 +725,15 @@ module Hr
       projection OnboardingsProjection => Onboardings
         from OnboardingRegistered
           onboardingId = $eventSourceId
-          name = name
-          role = role
-          startDate = startDate
-          owner = owner
-          progress = progress
-          status = status
+          name         = name
+          role         = role
+          startDate    = startDate
+          owner        = owner
+          progress     = progress
+          status       = status
         from OnboardingAdvanced
           progress = progress
-          status = status
+          status   = status
 
       screen Onboarding
         template blueprint Cratis.Blueprint.Hr HrOnboardingList version "^1.0"
@@ -739,17 +756,3 @@ module Hr
         then readmodel Onboardings
           onboardingId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
           name         = "Emil Johansen"
-
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-
-sticky note on personas
-  description "Context: handles requests in a weekly rhythm, with peaks before the holidays."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Question: how long may a time-off request wait before it is escalated?"
-  position 380 650
-  size 250 150

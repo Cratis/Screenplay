@@ -9,15 +9,18 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Library
 // ============================================================
-
 reaction batches atomic
 
 time zone configurable default "Europe/Oslo"
 
-concept BookId     : Uuid
-concept MemberId   : Uuid
-concept Isbn       : String
-concept BookTitle  : String
+concept BookId : Uuid
+
+concept MemberId : Uuid
+
+concept Isbn : String
+
+concept BookTitle : String
+
 concept AuthorName : String
 
 concept MemberName : String pii
@@ -42,6 +45,19 @@ persona Member
   description "Borrows and returns books"
   goal "Borrow and return books without a queue"
   policy IsMember
+
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+sticky note on personas
+  description "Context: members borrow on the way past; the librarian works the desk."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Question: how many books may a member borrow at once?"
+  position 380 650
+  size 250 150
 
 module Lending
   description "Books, the members who borrow them, and the loans between them"
@@ -77,13 +93,10 @@ module Lending
         isbn   Isbn
         title  BookTitle
         author AuthorName
-
         authorize IsLibrarian
-
         validate
-          isbn matches "^[0-9]{13}$"  message "An ISBN has 13 digits"
-          title not empty             message "A book needs a title"
-
+          isbn matches "^[0-9]{13}$" message "An ISBN has 13 digits"
+          title not empty message "A book needs a title"
         produces BookAdded
           for bookId
           isbn   = isbn
@@ -173,8 +186,8 @@ module Lending
         title "Catalog"
         data CatalogEntry[] via query AllBooks
         table CatalogEntry
-          column title     label "Title"
-          column author    label "Author"
+          column title label "Title"
+          column author label "Author"
           column available label "On the shelf"
         action AddBook for screen
         action BorrowBook for item
@@ -229,8 +242,8 @@ module Lending
         title "Opening hours"
         data OpeningDay[] via query ThisWeek
         table OpeningDay
-          column day    label "Day"
-          column opens  label "Opens"
+          column day label "Day"
+          column opens label "Opens"
           column closes label "Closes"
 
       specification ShowingTodaysOpeningHours
@@ -255,12 +268,9 @@ module Lending
       command RegisterMember
         memberId MemberId identifier
         name     MemberName
-
         authorize IsLibrarian
-
         validate
-          name not empty  message "A member needs a name"
-
+          name not empty message "A member needs a name"
         produces MemberRegistered
           for memberId
           name = name
@@ -326,16 +336,12 @@ module Lending
         bookId   BookId identifier
         memberId MemberId
         dueDate  Date
-
         reads CatalogEntry as book by bookId
-
         authorize IsMember
-
         validate
-          dueDate > today  message "A loan must be due in the future"
+          dueDate > today message "A loan must be due in the future"
           require book.available == true
             message "That book is already on loan"
-
         produces BookBorrowed
           for bookId
           memberId = memberId
@@ -354,11 +360,11 @@ module Lending
               navigate to MyLoans
 
       specification BorrowingAnAvailableBook
-        given time zone "Europe/Oslo"
-        given clock "2026-10-02T09:00:00Z"
         given caller
           authenticated
           role "Member"
+        given clock "2026-10-02T09:00:00Z"
+        given time zone "Europe/Oslo"
         given readmodel CatalogEntry
           bookId    = "0f8fad5b-d9cb-469f-a165-70867728950e"
           title     = "Introduction to Algorithms"
@@ -374,11 +380,11 @@ module Lending
           dueDate  = "2026-10-30"
 
       specification RefusingABookThatIsOnLoan
-        given time zone "Europe/Oslo"
-        given clock "2026-10-02T09:00:00Z"
         given caller
           authenticated
           role "Member"
+        given clock "2026-10-02T09:00:00Z"
+        given time zone "Europe/Oslo"
         given readmodel CatalogEntry
           bookId    = "0f8fad5b-d9cb-469f-a165-70867728950e"
           title     = "Introduction to Algorithms"
@@ -391,12 +397,12 @@ module Lending
         then error "That book is already on loan"
 
       specification RefusingALoanDueAtMidnightInOslo
-        given time zone "Europe/Oslo"
-        // In UTC the same instant is still 29 October; in Oslo it is already 30 October.
-        given clock "2026-10-29T23:30:00Z"
         given caller
           authenticated
           role "Member"
+        // In UTC the same instant is still 29 October; in Oslo it is already 30 October.
+        given clock "2026-10-29T23:30:00Z"
+        given time zone "Europe/Oslo"
         given readmodel CatalogEntry
           bookId    = "0f8fad5b-d9cb-469f-a165-70867728950e"
           title     = "Introduction to Algorithms"
@@ -413,9 +419,7 @@ module Lending
       command ReturnBook
         bookId     BookId identifier
         returnedOn Date
-
         authorize IsMember
-
         produces BookReturned
           for bookId
           returnedOn = returnedOn
@@ -480,9 +484,9 @@ module Lending
         title "My loans"
         data Loan[] via query MyLoans
         table Loan
-          column bookId  label "Book"
+          column bookId label "Book"
           column dueDate label "Due"
-          column status  label "Status"
+          column status label "Status"
         action ReturnBook for item
           with bookId from item.bookId
 
@@ -505,17 +509,3 @@ module Lending
         then readmodel Loan
           bookId = "0f8fad5b-d9cb-469f-a165-70867728950e"
           status = "returned"
-
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-
-sticky note on personas
-  description "Context: members borrow on the way past; the librarian works the desk."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Question: how many books may a member borrow at once?"
-  position 380 650
-  size 250 150

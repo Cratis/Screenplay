@@ -8,5 +8,4 @@ feature Support
     navigate to OrderDetails
     label $strings.navigation.support
     order 50
-
   import "*.play"

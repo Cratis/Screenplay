@@ -70,6 +70,7 @@ statemachine PayrollRunLifecycle
       acceptedLines     = 1
       providerReference = "PAY-2026-40"
     then is Acknowledged
+
 // Exporting again is safe: ExportPayrollRun only warns about a run that was exported before, and the provider takes the
 // same run twice as one. The officer is the last resort, and an unanswered request fails the run so that somebody sees it.
 workflow DeliverPayrollRun

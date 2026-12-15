@@ -1,9 +1,11 @@
 // Purchasing / outbound translation: P11 PurchaseOrderReceived, published once per receipt line.
 module Buying
+
   feature PurchaseOrders
+
     slice Translate PublishGoodsReceived
-      description "Goods arrived against a purchase order; the warehouse is told what, how many and when"
       direction outbound
+      description "Goods arrived against a purchase order; the warehouse is told what, how many and when"
 
       public event PurchaseOrderReceived
         purchaseOrderId PurchaseOrderId

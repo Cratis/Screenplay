@@ -4,7 +4,6 @@
 // A note says what a decision was, what is still open, what we assume and what could go wrong, beside the cards it is about.
 // Colours: green decision, yellow question, blue assumption, pink risk. Authoring metadata only: it never reaches the running application.
 // ============================================================
-
 sticky note on eventsources
   description "[DECISION] The price list is the single source of price for an order. Catalog's price is a suggestion, Sales' price is what the customer is charged."
   colour green

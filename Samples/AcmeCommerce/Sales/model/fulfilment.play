@@ -1,5 +1,7 @@
 module Orders
+
   feature Fulfilment
+
     slice StateChange CancelOrder
       description "Cancels an order that has not yet shipped"
 
@@ -7,13 +9,11 @@ module Orders
         orderId OrderId identifier
         reason  DecisionReason
         reads OrderStateEntry by orderId
-
         validate
           require OrderStateEntry.status != "shipped"
             message "A shipped order cannot be cancelled"
           require OrderStateEntry.status != "fulfilled"
             message "A fulfilled order cannot be cancelled"
-
         produces OrderCancelled
           for orderId
           reason = reason
@@ -27,9 +27,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -65,11 +65,9 @@ module Orders
       command ReleaseHold
         orderId OrderId identifier
         reads OrderStateEntry by orderId
-
         validate
           require OrderStateEntry.status == "onHold"
             message "Only an order on hold can be released"
-
         produces OrderHoldReleased
           for orderId
           orderId = orderId
@@ -83,9 +81,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -114,9 +112,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -145,11 +143,9 @@ module Orders
       command MarkOrderFulfilled
         orderId OrderId identifier
         reads OrderStateEntry by orderId
-
         validate
           require OrderStateEntry.status == "shipped"
             message "Only a shipped order can be fulfilled"
-
         produces OrderFulfilled
           for orderId
           orderId = orderId
@@ -163,9 +159,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"

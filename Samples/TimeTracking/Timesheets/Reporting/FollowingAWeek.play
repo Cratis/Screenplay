@@ -2,6 +2,7 @@
 // The TimesheetLifecycle state machine (Timesheets/Lifecycle.play) follows this read model.
 slice StateView TimesheetProgress
   description "Where each week stands, from the first entry to approval"
+
   readmodel TimesheetProgress
     description "One week's progress"
     timesheetId  TimesheetId key
@@ -9,18 +10,21 @@ slice StateView TimesheetProgress
     status       String
     totalHours   WeeklyHours
     reason       String optional
+
   query TimesheetProgressById => TimesheetProgress optional
     description "Where one week stands"
     by timesheetId TimesheetId
     authorize IsEngagementManager
+
   query AllTimesheetProgress => observable TimesheetProgress[]
     description "Where every week stands"
     authorize IsEngagementManager
+
   projection TimesheetProgressProjection => TimesheetProgress
     from TimesheetStarted key timesheetId
-      status       = "draft"
-      totalHours   = 0
-      reason       = ""
+      status     = "draft"
+      totalHours = 0
+      reason     = ""
     from TimesheetSubmitted key timesheetId
       status     = "submitted"
       totalHours = totalHours
@@ -29,6 +33,7 @@ slice StateView TimesheetProgress
       reason = reason
     from TimesheetApproved key timesheetId
       status = "approved"
+
   screen TimesheetProgressScreen
     title "Week progress"
     section progress
@@ -36,9 +41,10 @@ slice StateView TimesheetProgress
       data TimesheetProgress[] via query AllTimesheetProgress
       table progress
         column consultantId label "Consultant"
-        column status       label "Status"
-        column totalHours   label "Hours"
-        column reason       label "Reason it was returned"
+        column status label "Status"
+        column totalHours label "Hours"
+        column reason label "Reason it was returned"
+
   specification AHandedInWeekIsSubmitted
     given caller
       authenticated
@@ -58,6 +64,7 @@ slice StateView TimesheetProgress
       timesheetId = "7e1f3a5b-9c2d-4e6f-8a0b-1c3d5e7f9a41"
       status      = "submitted"
       totalHours  = 37.5
+
   specification AReturnedWeekKeepsItsReason
     given caller
       authenticated

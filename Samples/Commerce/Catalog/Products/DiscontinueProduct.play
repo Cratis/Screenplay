@@ -4,12 +4,9 @@ slice StateChange DiscontinueProduct
   command DiscontinueProduct
     productId ProductId identifier
     reason    String
-
     authorize IsMerchandiser
-
     validate
-      reason min 10  message "Say why the product is discontinued, in at least 10 characters"
-
+      reason min 10 message "Say why the product is discontinued, in at least 10 characters"
     produces ProductDiscontinued
       for productId
       reason = reason
