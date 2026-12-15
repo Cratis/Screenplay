@@ -204,6 +204,8 @@ export const diagnosticCodes = {
     identityDetailInAuthorization: 'PLAY1237',
     invalidUpdateOnlyHandler: 'PLAY1238',
     updateOnlyOutsideProjectionRoot: 'PLAY1239',
+    unsupportedCallerSourcedQueryPart: 'PLAY1240',
+    callerSourcedQueryPartType: 'PLAY1241',
     tonedTableWithoutStatusColumn: 'PLAY1185',
     titleBindingSourceNotScreenData: 'PLAY1193',
     titleBindingUnknownProperty: 'PLAY1194',

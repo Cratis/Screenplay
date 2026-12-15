@@ -103,7 +103,7 @@ internal static partial class SemanticModelRead
         public static readonly FieldTable<SpecificationState> Fields = TableFor<SpecificationState>("specification")
             .Add("givenEvents", (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenEvents = Array(ref reader, (ref Utf8JsonReader item) => SpecificationEvent(ref item, state.SchemaVersion, false), property))
             .Add("givenReadModels", (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenReadModels = Array(ref reader, SpecificationReadModel, property))
-            .Add("givenCaller", (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenCaller = Nested(ref reader, Caller, property))
+            .Add("givenCaller", (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenCaller = Nested(ref reader, (ref Utf8JsonReader item) => Caller(ref item, state.SchemaVersion), property))
             .Add("when", (ref Utf8JsonReader reader, SpecificationState state, string property) => state.When = Nested(ref reader, (ref Utf8JsonReader item) => SpecificationCommand(ref item, state.SchemaVersion), property))
             .Add("whenAppended", (ref Utf8JsonReader reader, SpecificationState state, string property) => state.WhenAppended = Nested(ref reader, (ref Utf8JsonReader item) => SpecificationAppend(ref item, state.SchemaVersion), property))
             .Add("whenRedelivered", 17, (ref Utf8JsonReader reader, SpecificationState state, string property) => state.WhenRedelivered = Nested(ref reader, SpecificationRedelivery, property))

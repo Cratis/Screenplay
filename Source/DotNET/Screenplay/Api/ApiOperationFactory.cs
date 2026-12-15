@@ -71,8 +71,8 @@ static class ApiOperationFactory
         SemanticReadModel? readModel)
     {
         var parameters = ImmutableArray.CreateBuilder<ApiParameter>();
-        if (query.Argument is { } argument) parameters.Add(new(ApiNames.Camel(argument.Name), argument.Type, ApiParameterLocation.Query, true));
-        parameters.AddRange(query.KeyParts.Select(part => new ApiParameter(ApiNames.Camel(part.Name), part.Type, ApiParameterLocation.Query, true)));
+        if (query.Argument is { Source: null } argument) parameters.Add(new(ApiNames.Camel(argument.Name), argument.Type, ApiParameterLocation.Query, true));
+        parameters.AddRange(query.KeyParts.Where(part => part.Source is null).Select(part => new ApiParameter(ApiNames.Camel(part.Name), part.Type, ApiParameterLocation.Query, true)));
         parameters.AddRange(query.Filters.Select(filter => new ApiParameter(ApiNames.Camel(filter.Name), filter.Type, ApiParameterLocation.Query, false)));
         if (query.Cardinality == SemanticQueryCardinality.Many) parameters.AddRange(PagingParameters);
         var route = ApiNames.Route(conventions.RoutePrefix, path.Add(query.Name));

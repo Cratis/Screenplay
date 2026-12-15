@@ -32,6 +32,7 @@ internal static partial class SyntaxJsonWriter
         ["ordering"] = node => node is Projections.ChildrenSyntax,
         ["narrow"] = node => node is QuerySyntax,
         ["id"] = node => node is Specifications.SpecificationCallerSyntax,
+        ["userName"] = node => node is Specifications.SpecificationCallerSyntax,
         ["inputs"] = node => node is PolicySyntax,
         ["mappings"] = node => node is AuthorizeSyntax,
         ["reads"] = node => node is PolicySyntax,

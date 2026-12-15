@@ -305,6 +305,8 @@ export const handlerItems: CompletionEntry[] = [
     { label: 'csharp', insertText: fenced('csharp'), documentation: 'Inline C# returning the events to append.' },
 ];
 
+export const callerSourcedQueryKey: CompletionEntry = { label: 'by from caller', insertText: 'by ${1:reader} ${2:String} from \\$identity.${3|id,userName|}', documentation: 'Use an authenticated caller value for a String query key part (ESM v83).' };
+
 export const queryItems: CompletionEntry[] = [
     completionEntry('calendar', 'Evaluate clock-based tones and fixed row filters in this IANA zone (ESM v72).', 'calendar "${1:Europe/Oslo}"'),
     completionEntry('calendar from', 'Evaluate the query clock in a trusted context zone (ESM v72). A missing member rejects the query.', 'calendar from \\$context.timeZone'),

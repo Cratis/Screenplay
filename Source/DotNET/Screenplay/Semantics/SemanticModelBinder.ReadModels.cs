@@ -100,7 +100,7 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            if (query.ByParts.Any() && (query.ReturnType.IsCollection || !query.ReturnType.IsOptional || query.ByParts.Any(part => part.Source is not null)))
+            if (query.ByParts.Any() && (query.ReturnType.IsCollection || !query.ReturnType.IsOptional))
             {
                 Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Query '{query.Name}' by block requires a caller-supplied complete key and an optional single read model; use equality filters for collections.", query.Location);
                 return null;
@@ -141,12 +141,6 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            if (query.By?.Source is not null)
-            {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Query '{query.Name}' must use caller-supplied 'by' arguments in the admitted ESM query shapes.", query.By.Location);
-                return null;
-            }
-
             var cardinality = QueryCardinality(query.ReturnType);
             if (cardinality == SemanticQueryCardinality.One)
             {
@@ -181,7 +175,8 @@ public sealed partial class SemanticModelBinder
 
                 var argumentAddress = SemanticAddress.ForQueryArgument(address, query.By.Name);
                 var argumentId = Resolve(argumentAddress, query.By.Location);
-                argument = new SemanticReadModelQueryArgument(argumentId, query.By.Name, BindTypeReference(query.By.Type));
+                var type = BindTypeReference(query.By.Type);
+                argument = new SemanticReadModelQueryArgument(argumentId, query.By.Name, type) { Source = BindCallerSource(query.Name, query.By, type) };
                 keyPropertyId = keyProperty.Id;
             }
 

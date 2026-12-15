@@ -18,7 +18,7 @@ internal static class SemanticGraphQueryRunner
         SemanticGraphRunner.GraphSnapshot snapshot,
         SemanticGraphQueryExpectation expectation,
         ImmutableArray<string>.Builder failures,
-        SemanticGraphSpecificationAuthorization? authorization)
+        SemanticGraphSpecification? specification)
     {
         var application = evaluator.Application;
         var query = application.GraphQueries.FirstOrDefault(candidate => candidate.Name == expectation.Query);
@@ -28,7 +28,7 @@ internal static class SemanticGraphQueryRunner
             return;
         }
 
-        if (authorization is not null && !AssertAuthorization(evaluator, query, expectation, authorization, failures)) return;
+        if (specification is not null && !AssertAuthorization(evaluator, query, expectation, specification, failures)) return;
 
         var readModel = readModels[query.ReadModel];
         var arguments = expectation.Arguments.ToDictionary(argument => argument.Property, argument => SemanticGraphRunner.Canonical(argument.Value), StringComparer.Ordinal);
@@ -115,25 +115,25 @@ internal static class SemanticGraphQueryRunner
         SemanticGraphQueryAuthorization.Evaluator evaluator,
         SemanticGraphQuery query,
         SemanticGraphQueryExpectation expectation,
-        SemanticGraphSpecificationAuthorization authorization,
+        SemanticGraphSpecification specification,
         ImmutableArray<string>.Builder failures)
     {
         var arguments = expectation.Arguments.ToDictionary(argument => argument.Property, argument => argument.Value, StringComparer.Ordinal);
-        var decision = evaluator.Evaluate(query, authorization.Caller, arguments);
+        var decision = evaluator.Evaluate(query, specification.GivenCaller, arguments);
         if (decision.Outcome == SemanticPolicyOutcome.Unsupported)
         {
             failures.Add($"Graph query '{query.Name}' authorization was not evaluated. {SemanticGraphQueryAuthorization.UnsupportedReason(decision)}");
         }
-        else if (authorization.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Allow)
+        else if (specification.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Allow)
         {
             failures.Add($"Expected graph query '{query.Name}' to be denied, but the caller is authorized.");
         }
-        else if (!authorization.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Deny)
+        else if (!specification.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Deny)
         {
             failures.Add($"Expected graph query '{query.Name}' to be accepted, but the caller is not authorized.");
         }
 
-        return !authorization.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Allow;
+        return !specification.ThenDenied && decision.Outcome == SemanticPolicyOutcome.Allow;
     }
 
     static IEnumerable<(Dictionary<string, SemanticValue> Node, Dictionary<string, SemanticValue> Edge)> Reached(SemanticGraphRunner.GraphSnapshot snapshot, SemanticGraph graph, string root, SemanticGraphCollect collect)

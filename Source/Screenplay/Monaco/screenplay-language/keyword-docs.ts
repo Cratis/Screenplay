@@ -261,7 +261,7 @@ export const keywordDocs: Record<string, string> = {
     file: 'Delegates the implementation to an external file; the Screenplay contract stays visible.',
     key: 'Trailing modifier on a required top-level read-model property. Explicit keys replace inference. Several scalar key properties identify one instance by named parts. Supply every part in a single-instance query by block and in projection key blocks; list queries can use equality filters.',
     stream: 'On a command event production, replaces its route (ESM v10). Under a protected command `reads`, selects exactly one stream using its declared scalar or named `streamId` mappings. Under a `readmodel`, declares a passive fold for that stream kind, without a stream id mapping. Both protected-read forms require ESM v75.',
-    by: 'Introduces one identifying parameter or a block of at least two named key parts. Reads use part = source; queries use part Type.',
+    by: 'Introduces one identifying parameter or a block of at least two named key parts. Reads use part = source; queries use part Type, optionally from $identity.id or $identity.userName for caller-owned String parts (ESM v83).',
     via: 'Connects screen data to the query that supplies it.',
     filter: 'A query parameter or, from ESM v71, a fixed predicate such as filter dueOn < today. Under a screen data query, `filter <argument> = <literal>` supplies a fixed value to the query.',
     on: 'The event a constraint applies to, the day a schedule narrows to, or a widget interaction such as `on row-click`. Under an extension component, `on <signal>` handles a signal its contract `raises`, and `on <System>.<Trigger>` an extension trigger.',

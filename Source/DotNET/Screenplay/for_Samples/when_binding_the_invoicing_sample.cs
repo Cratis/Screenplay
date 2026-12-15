@@ -64,6 +64,15 @@ public class when_binding_the_invoicing_sample : Specification
         diagnostic.Message.Contains("Query 'GetMyCreditStatus' argument 'customerId'", StringComparison.Ordinal)).ShouldEqual(1);
 
     [Fact]
+    void should_admit_the_caller_sourced_billing_profile()
+    {
+        var slice = SyntaxNodes.Under(_application).OfType<SliceSyntax>().Single(candidate => candidate.Name == "CustomerProfile");
+        var nextSlice = SyntaxNodes.Under(_application).OfType<SliceSyntax>().First(candidate => candidate.Name == "CreditStatus");
+        _diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error &&
+            diagnostic.Location.Line >= slice.Location.Line && diagnostic.Location.Line < nextSlice.Location.Line).ShouldBeEmpty();
+    }
+
+    [Fact]
     void should_admit_the_composite_key_shape()
     {
         var readModel = SyntaxNodes.Under(_application).OfType<ReadModelSyntax>().Single(model => model.Name == "InvoicePaymentMethodTotals");
@@ -139,7 +148,7 @@ public class when_binding_the_invoicing_sample : Specification
         diagnostic.Message.Contains("'dueDate'", StringComparison.Ordinal)).ShouldBeFalse();
 
     [Fact]
-    void should_show_both_key_shapes_and_production_routes() => SyntaxNodes.Under(_application).OfType<ReadModelSyntax>().Count(model => model.Properties.Any(property => property.IsKey)).ShouldEqual(4);
+    void should_show_both_key_shapes_and_production_routes() => SyntaxNodes.Under(_application).OfType<ReadModelSyntax>().Count(model => model.Properties.Any(property => property.IsKey)).ShouldEqual(5);
 
     [Fact]
     void should_admit_set_once_and_the_children_sort() => _diagnostics.Any(diagnostic =>

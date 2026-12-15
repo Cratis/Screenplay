@@ -47,6 +47,7 @@ internal static partial class SemanticModelValidator
             {
                 var property = keys.SingleOrDefault(property => property.Id == part.KeyProperty);
                 ValidateTypeReference(part.Type);
+                ValidateCallerSource(part.Source, part.Type);
                 if (property is null || !assigned.Add(part.KeyProperty) || part.Name != property.Name || !IsRequiredScalar(part.Type) || !SameType(part.Type, property.Type))
                 {
                     throw new InvalidSemanticContract("A query key part must name one distinct required key property with its declared type.");

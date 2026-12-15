@@ -23,6 +23,10 @@ describe('when highlighting specification steps', () => {
         keywordsOn('        given caller as Accountant').should.deep.equal(['given', 'caller', 'as']);
     });
 
+    it('should scope the caller user name directive', () => {
+        keywordsOn('        userName "alice"').should.deep.equal(['userName']);
+    });
+
     it('scopes a clock step', () => {
         keywordsOn('        given clock "2026-10-05T08:00:00Z"').should.deep.equal(['given', 'clock']);
     });

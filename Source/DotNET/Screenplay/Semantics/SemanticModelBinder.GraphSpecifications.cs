@@ -13,11 +13,6 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
-        readonly ImmutableDictionary<SemanticGraphSpecification, SemanticGraphSpecificationAuthorization>.Builder _graphSpecificationAuthorizations =
-            ImmutableDictionary.CreateBuilder<SemanticGraphSpecification, SemanticGraphSpecificationAuthorization>(ReferenceEqualityComparer.Instance);
-
-        internal ImmutableDictionary<SemanticGraphSpecification, SemanticGraphSpecificationAuthorization> GraphSpecificationAuthorizations => _graphSpecificationAuthorizations.ToImmutable();
-
         static bool HasNonGraphSteps(SpecificationSyntax specification) =>
             specification is { When: not null } or { WhenQuery: not null } or { WhenClock: not null } or { WhenTrigger: not null } or { WhenCapture: not null } ||
             specification.ThenEvents.Any() || (specification.ThenReadModels ?? []).Any() || specification.ThenErrors.Any();
@@ -41,13 +36,16 @@ public sealed partial class SemanticModelBinder
             var thenGraphs = specification.ThenGraphs.Select(step => BindGraphStep(step, graphs)).OfType<SemanticGraphStep>().ToImmutableArray();
             if (_diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before) return null;
 
-            var bound = new SemanticGraphSpecification(slice.Name, specification.Name, given) { GivenGraphs = givenGraphs, WhenAppended = appended, ThenGraphs = thenGraphs, ThenQueries = thenQueries, Clock = specification.GivenClock is null ? null : BindClock(specification.GivenClock) };
-            if (!thenQueries.IsEmpty)
+            return new SemanticGraphSpecification(slice.Name, specification.Name, given)
             {
-                _graphSpecificationAuthorizations.Add(bound, new(BindSpecificationCaller(specification.GivenCaller), specification.ThenDenied is not null));
-            }
-
-            return bound;
+                GivenGraphs = givenGraphs,
+                WhenAppended = appended,
+                ThenGraphs = thenGraphs,
+                ThenQueries = thenQueries,
+                Clock = specification.GivenClock is null ? null : BindClock(specification.GivenClock),
+                GivenCaller = thenQueries.IsEmpty ? null : BindSpecificationCaller(specification.GivenCaller),
+                ThenDenied = !thenQueries.IsEmpty && specification.ThenDenied is not null
+            };
         }
 
         SemanticGraphQueryExpectation? BindGraphQueryExpectation(SliceSyntax slice, SpecificationQuerySyntax expectation)

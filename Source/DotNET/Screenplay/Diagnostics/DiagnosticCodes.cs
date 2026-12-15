@@ -4964,4 +4964,14 @@ public static class DiagnosticCodes
     /// <summary>An update-only handler is declared outside the root projection scope.</summary>
     [DiagnosticHint("Move the update-only from handler directly into the projection body.")]
     public const string UpdateOnlyOutsideProjectionRoot = "PLAY1239";
+
+    /// <summary>A query key part uses a source other than the authenticated caller identifier or user name.</summary>
+    [DiagnosticArgumentDefinitions("query:text;The query name.", "part:text;The query key part.", "source:text;The authored value source.")]
+    [DiagnosticHint("Use $identity.id or $identity.userName on a declarative read-model query, or remove the source.")]
+    public const string UnsupportedCallerSourcedQueryPart = "PLAY1240";
+
+    /// <summary>A caller-sourced query key part is not a String or String concept.</summary>
+    [DiagnosticArgumentDefinitions("query:text;The query name.", "part:text;The query key part.", "type:text;The authored part type.")]
+    [DiagnosticHint("Use String or a String concept for a caller-sourced query key part.")]
+    public const string CallerSourcedQueryPartType = "PLAY1241";
 }

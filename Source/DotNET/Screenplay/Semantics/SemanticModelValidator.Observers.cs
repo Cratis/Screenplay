@@ -160,6 +160,7 @@ internal static partial class SemanticModelValidator
         void ValidateQueryKey(SemanticKeyedQuery query, SemanticReadModelQueryArgument argument, SemanticReadModel readModel)
         {
             ValidateTypeReference(argument.Type);
+            ValidateCallerSource(argument.Source, argument.Type);
             if (!Properties(readModel.Properties).TryGetValue(query.KeyProperty!.Value, out var keyProperty))
             {
                 throw new InvalidSemanticContract($"Query key property '{query.KeyProperty}' is unresolved.");
