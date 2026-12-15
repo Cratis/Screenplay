@@ -2481,7 +2481,8 @@ module Invoicing
                     on result
                       refresh ListInvoices
                 otherwise
-                  notify info "Only draft invoices can be edited"
+                  open dialog screen InvoiceDetails
+                    with invoiceId from item.invoiceId
         ```typescript
         export const statusLabel = (status: string) => status.toUpperCase();
         ```

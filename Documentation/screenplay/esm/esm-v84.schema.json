@@ -3711,30 +3711,37 @@
           }
         }
       },
-      "if": {
-        "required": [
-          "opens"
-        ],
-        "properties": {
-          "opens": {
-            "const": "screen-dialog"
+      "anyOf": [
+        {
+          "required": [
+            "opens"
+          ],
+          "properties": {
+            "opens": {
+              "const": "screen-dialog"
+            }
+          },
+          "not": {
+            "required": [
+              "by"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "opens": {
+              "not": {
+                "const": "screen-dialog"
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "parameters"
+            ]
           }
         }
-      },
-      "then": {
-        "not": {
-          "required": [
-            "by"
-          ]
-        }
-      },
-      "else": {
-        "not": {
-          "required": [
-            "parameters"
-          ]
-        }
-      }
+      ]
     },
     "ScreenNavigationParameter": {
       "type": "object",

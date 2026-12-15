@@ -88,6 +88,7 @@ internal static class SemanticArrayClassification
         "thenQueries/filters", "thenQueries/results", "when/fields",
         "value/values", "key/values", "streamId/values", "operand/values", "values/values",
         "slices/adoptions", "adoptions/provisions", "provisions/fields", "screens/needs", "needs/fields", "screens/data", "screens/actions", "screens/navigation", "screens/extensions", "screens/components", "components/properties", "components/handles", "handles/commands", "data/fields", "actions/inputs", "layout/fits", "layout/regions", "regions/regions", "regions/actions",
+        "navigation/parameters",
     ];
 
     static readonly ImmutableDictionary<string, SemanticArrayRule> _rules = BuildRules();

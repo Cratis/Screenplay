@@ -81,6 +81,15 @@ example AdaLoan : LendBook
   name = "Ada Lovelace"
 ```
 
+### PLAY1245
+
+The `InvoiceDetails` screen reads a query `by invoiceId`. Supply that key when opening it from an invoice row:
+
+```play
+open dialog screen InvoiceDetails
+  with invoiceId from item.invoiceId
+```
+
 ## Action subject diagnostics
 
 Decision 0110 adds the following catalog entries:

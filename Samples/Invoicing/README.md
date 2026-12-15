@@ -288,4 +288,4 @@ dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Invoicing
 
 Collection-call scheduling illustrates interval constraints (ESM v73): each booking is its own event source, and `per accountantId` groups competing bookings. The specifications show half-open boundaries, clearance buffers, rescheduling, and cancellation. Review periods show Date endpoints.
 
-The invoice list toolbar opens the existing `InvoiceDetails` screen over the list as a dialog. The `details` item takes `invoiceId` from the grid’s selected invoice.
+The invoice list toolbar opens the existing `InvoiceDetails` screen over the list as a dialog. The `details` item takes `invoiceId` from the grid’s selected invoice. Double-clicking a non-draft row opens the same dialog through an interaction, passing that row’s `invoiceId`. Double-clicking a draft still opens the edit dialog template.

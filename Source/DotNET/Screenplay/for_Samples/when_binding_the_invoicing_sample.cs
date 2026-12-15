@@ -37,6 +37,14 @@ public class when_binding_the_invoicing_sample : Specification
     }
 
     [Fact]
+    void should_parse_the_screen_dialog_interaction()
+    {
+        var opening = SyntaxNodes.Under(_application).OfType<OpenScreenDialogActionSyntax>().Single();
+        var key = opening.Arguments.Single();
+        (opening.Screen, key.Name, key.Binding).ShouldEqual(("InvoiceDetails", "invoiceId", "item.invoiceId"));
+    }
+
+    [Fact]
     void should_not_report_screen_dialog_diagnostics()
     {
         string[] codes = [DiagnosticCodes.UnknownDialogScreen, DiagnosticCodes.DialogScreenNotFitted, DiagnosticCodes.UnknownDialogScreenParameter,

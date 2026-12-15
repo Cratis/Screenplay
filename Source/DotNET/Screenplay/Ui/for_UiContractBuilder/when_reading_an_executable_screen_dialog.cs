@@ -17,6 +17,7 @@ public class when_reading_an_executable_screen_dialog : Specification
         _opening = contract.Screens.SelectMany(screen => screen.Navigation).Single(navigation => navigation.Opens == "screen-dialog");
     }
 
-    [Fact] void should_open_the_target_screen_as_a_dialog_with_its_parameter() =>
+    [Fact]
+    void should_open_the_target_screen_as_a_dialog_with_its_parameter() =>
         (_opening.Screen, _opening.Opens, _opening.Parameters!.Single()).ShouldEqual(("InvoiceDetails", "screen-dialog", new("invoiceId", "item.invoiceId")));
 }
