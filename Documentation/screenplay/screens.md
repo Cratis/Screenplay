@@ -215,6 +215,19 @@ screen Books
 
 `SearchBooks` must declare `search` as a [text matching filter](queries.md#search-filters), not a membership-only filter. Give the optional label as quoted text or as a `$strings.<key>` reference, just like a column label.
 
+## Open a screen from a toolbar
+
+An item can open an existing screen as a dialog over the current screen, without leaving it:
+
+```play
+toolbar invoiceActions
+  item details dialog screen InvoiceDetails
+    label "Invoice details"
+    parameter invoiceId from item.invoiceId
+```
+
+Supply one `parameter <key> from <binding>` for each key named by the target screen’s `data ... by` or adoption provision. A target with a `fits` list must include `dialog`; a target without `fits` can open as a dialog. Use `item <name> dialog <DialogTemplate>` for a dialog template, not a screen.
+
 ## Toolbar buttons
 
 A `button` invokes a State Change slice. The slice names the command and the screen that opens over the page, so the button needs no command of its own - this is Scene's `ToolbarButton`. A button linked to a slice is a *hook*; see [Placement](#placement) for where it opens the slice and how it runs one without a form.

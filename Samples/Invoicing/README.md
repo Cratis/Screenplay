@@ -287,3 +287,5 @@ dotnet run --project Source/DotNET/Tool -- --warnaserror Samples/Invoicing
 `ListOverdueInvoices` and `ListDormantInvoices` show fixed query row filters (ESM v71): the overdue list uses the local due date, and the dormant list applies a cutoff to the last activity instant. `ListOverdueInvoices` selects the accountant's trusted time zone with `calendar from $context.accountantTimeZone` (ESM v72). Its specification sets that member with `given time zone` to check the result at local midnight. The filters are not caller parameters.
 
 Collection-call scheduling illustrates interval constraints (ESM v73): each booking is its own event source, and `per accountantId` groups competing bookings. The specifications show half-open boundaries, clearance buffers, rescheduling, and cancellation. Review periods show Date endpoints.
+
+The invoice list toolbar opens the existing `InvoiceDetails` screen over the list as a dialog. The `details` item takes `invoiceId` from the grid’s selected invoice.

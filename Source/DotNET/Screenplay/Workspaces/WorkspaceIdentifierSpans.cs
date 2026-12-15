@@ -115,6 +115,7 @@ internal static partial class WorkspaceIdentifierSpans
         (EventStreamSyntax, "name") => "stream",
         (ConstraintSyntax, "name") => "constraint",
         (DialogTemplateSyntax, "name") => "dialog",
+        (ScreenSyntax, "name") => "screen",
         (NamedTriggerSourceSyntax, "name") => "when",
         _ => null
     };
@@ -154,7 +155,9 @@ internal static partial class WorkspaceIdentifierSpans
         (SpecificationInvocationSyntax, "command") => "invokes",
         (ExecuteCommandActionSyntax, "command") => "execute",
         (NavigateActionSyntax, "screen") => "navigate",
-        (OpenDialogActionSyntax, "dialogTemplate") => "open",
+        (UsesScreenSyntax, "screen") => "uses",
+        (OpenDialogActionSyntax or OpenScreenDialogActionSyntax, "dialogTemplate" or "screen") => "open",
+        (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog }, "target") => "item",
         (RefreshQueryActionSyntax, "query") => "refresh",
         (RaiseTriggerActionSyntax, "trigger") => "raise",
         (ScreenActionSyntax, "command") => "action",
@@ -188,6 +191,10 @@ internal static partial class WorkspaceIdentifierSpans
         var header = (node, search.Member) switch
         {
             (EventSyntax, "name") => EventHeaderRegex(),
+            (ScreenSyntax, "name") => ScreenDeclarationRegex(),
+            (UsesScreenSyntax, "screen") => ScreenAdoptionRegex(),
+            (OpenScreenDialogActionSyntax, "screen") => ScreenDialogActionReferenceRegex(),
+            (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog }, "target") => ScreenDialogToolbarReferenceRegex(),
             (PropertyChoiceSyntax, "property" or "query" or "show") => PropertyChoiceRegex(),
             (SpecificationRedeliverySyntax, "eventType" or "reaction") => RedeliveryRegex(),
             (ObserverFilterSyntax, "eventSource" or "stream") => ObserverFilterRegex(),
@@ -196,6 +203,18 @@ internal static partial class WorkspaceIdentifierSpans
         };
         return header is null ? FindFilterReference(node, search) : FindHeaderGroup(header, search);
     }
+
+    [GeneratedRegex(@"^screen\s+(?<name>[A-Za-z_]\w*)", RegexOptions.NonBacktracking)]
+    private static partial Regex ScreenDeclarationRegex();
+
+    [GeneratedRegex(@"^uses\s+screen\s+(?<screen>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
+    private static partial Regex ScreenAdoptionRegex();
+
+    [GeneratedRegex(@"^open\s+dialog\s+screen\s+(?<screen>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
+    private static partial Regex ScreenDialogActionReferenceRegex();
+
+    [GeneratedRegex(@"^item\s+[A-Za-z_]\w*\s+dialog\s+screen\s+(?:to\s+)?(?<target>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
+    private static partial Regex ScreenDialogToolbarReferenceRegex();
 
     static IEnumerable<(int Offset, int Length)> FindHeaderGroup(Regex header, ReferenceSearch search)
     {

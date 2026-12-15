@@ -95,6 +95,11 @@ export interface OpenDialogActionSyntax extends InteractionAction {
     readonly dialogTemplate: string;
 }
 
+export interface OpenScreenDialogActionSyntax extends InteractionAction {
+    readonly kind: 'OpenScreenDialogActionSyntax';
+    readonly screen: string;
+}
+
 export interface CloseDialogActionSyntax extends InteractionAction {
     readonly kind: 'CloseDialogActionSyntax';
 }
@@ -128,7 +133,7 @@ export interface RaiseTriggerActionSyntax extends InteractionAction {
     readonly trigger: string;
 }
 
-export type InteractionActionSyntax = ExecuteCommandActionSyntax | NavigateActionSyntax | NavigateBackActionSyntax | OpenDialogActionSyntax | CloseDialogActionSyntax | RefreshQueryActionSyntax | SetStateActionSyntax | NotifyActionSyntax | ConfirmActionSyntax | RaiseTriggerActionSyntax;
+export type InteractionActionSyntax = ExecuteCommandActionSyntax | NavigateActionSyntax | NavigateBackActionSyntax | OpenDialogActionSyntax | OpenScreenDialogActionSyntax | CloseDialogActionSyntax | RefreshQueryActionSyntax | SetStateActionSyntax | NotifyActionSyntax | ConfirmActionSyntax | RaiseTriggerActionSyntax;
 
 // An action's binding expression is not a uses-site's parameter value.
 export interface InteractionArgumentSyntax extends SyntaxNode {

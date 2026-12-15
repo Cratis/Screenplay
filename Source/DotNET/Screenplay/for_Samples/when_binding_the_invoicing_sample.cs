@@ -30,6 +30,21 @@ public class when_binding_the_invoicing_sample : Specification
     }
 
     [Fact]
+    void should_parse_the_screen_dialog_item()
+    {
+        var item = SyntaxNodes.Under(_application).OfType<ToolbarItemSyntax>().Single(item => item.Name == "details");
+        (item.Kind, item.Target, item.Parameters.Single().Name).ShouldEqual((ToolbarItemKind.ScreenDialog, "InvoiceDetails", "invoiceId"));
+    }
+
+    [Fact]
+    void should_not_report_screen_dialog_diagnostics()
+    {
+        string[] codes = [DiagnosticCodes.UnknownDialogScreen, DiagnosticCodes.DialogScreenNotFitted, DiagnosticCodes.UnknownDialogScreenParameter,
+            DiagnosticCodes.MissingDialogScreenParameter, DiagnosticCodes.DialogScreenReturnsPayload];
+        _diagnostics.Where(diagnostic => codes.Contains(diagnostic.Code, StringComparer.Ordinal)).ShouldBeEmpty();
+    }
+
+    [Fact]
     void should_expose_only_the_authorized_invoice_operations() => _application.Agents!.Operations.Select(operation => operation.Reference).ShouldEqual([
         "Invoicing.InvoiceManagement.InvoiceList.ListInvoices",
         "Invoicing.InvoiceManagement.RegisterInvoice.RegisterInvoice"]);

@@ -182,6 +182,7 @@ export const keywordDocs: Record<string, string> = {
     reducer: 'Builds a read model from events with imperative code — `reducer <Name> => <ReadModel>` with an `on <EventType>` rule per event. Use it when a projection cannot express the transition.',
     specification: 'Given/when/then acceptance criteria for a slice: prior events and state, the command, query or appended event under test, and the events, state, results, errors or denials that follow.',
     dialog: 'A dialog opened over the shell, or with `dialog template` a reusable dialog shape.',
+    'dialog screen': 'Opens the screen as a dialog over the current screen, which stays active. Bind each key at open time. `close dialog` dismisses only the innermost dialog and returns nothing.',
     form: 'A form bound to a command — `form <Name> for <Command>` with a `field` per input.',
     slot: 'A slot is a region content is placed in. A plain line of a layout or template declares one: `<name> [page|pane|panel] [routed [by <param>]] [primary] [optional]`. `slot <name>` in a template or component declares a slot filled recursively, `slot <name>` under `navigate to` opens the destination in it, and `destination slot <name>` sends a navigation item there. Screenplay 6 renamed these from `outlet`; run `screenplay migrate --from 5 --to 6`.',
     routed: 'Marks a slot as routed - what it shows is part of the address. `routed by <param>` names the route parameter it is addressed by: `detail pane routed by sku optional`.',

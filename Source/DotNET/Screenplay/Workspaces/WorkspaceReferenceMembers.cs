@@ -237,6 +237,7 @@ static class WorkspaceReferenceMembers
     {
         ExecuteCommandActionSyntax execute => new(entry, "command", null, execute.Command, WorkspaceReferenceDomain.Command),
         NavigateActionSyntax navigate => new(entry, "screen", null, navigate.Screen, WorkspaceReferenceDomain.Screen),
+        OpenScreenDialogActionSyntax open => new(entry, "screen", null, open.Screen, WorkspaceReferenceDomain.Screen),
         RefreshQueryActionSyntax refresh => new(entry, "query", null, refresh.Query, WorkspaceReferenceDomain.Query),
         _ => null
     };
@@ -441,7 +442,8 @@ static class WorkspaceReferenceMembers
 
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? InteractionMembers(SyntaxNode node) => node switch
     {
-        ScreenNavigateSyntax or NavigateActionSyntax => [("screen", WorkspaceReferenceDomain.Screen)],
+        UsesScreenSyntax or ScreenNavigateSyntax or NavigateActionSyntax or OpenScreenDialogActionSyntax => [("screen", WorkspaceReferenceDomain.Screen)],
+        ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog } => [("target", WorkspaceReferenceDomain.Screen)],
         OpenDialogActionSyntax => [("dialogTemplate", WorkspaceReferenceDomain.DialogTemplate)],
         RefreshQueryActionSyntax => [("query", WorkspaceReferenceDomain.Query)],
         RaiseTriggerActionSyntax => [("trigger", WorkspaceReferenceDomain.Trigger)],

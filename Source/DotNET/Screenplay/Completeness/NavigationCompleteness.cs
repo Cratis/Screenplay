@@ -157,6 +157,13 @@ static class NavigationCompleteness
         public override void VisitScreenNavigate(ScreenNavigateSyntax syntax) => Navigate(syntax.Screen, _scope);
 
         /// <inheritdoc/>
+        public override void VisitScreenToolbar(ScreenToolbarSyntax syntax)
+        {
+            foreach (var item in syntax.Items.Where(item => item.Kind == ToolbarItemKind.ScreenDialog)) Navigate(item.Target, _scope);
+            base.VisitScreenToolbar(syntax);
+        }
+
+        /// <inheritdoc/>
         public override void VisitNavigationTarget(NavigationTargetSyntax syntax)
         {
             if (SelectedPage(syntax) is { } screen) Reach(screen);
@@ -196,6 +203,7 @@ static class NavigationCompleteness
             {
                 ExecuteCommandActionSyntax execute => execute.Command,
                 NavigateActionSyntax navigate => navigate.Screen,
+                OpenScreenDialogActionSyntax open => open.Screen,
                 OpenDialogActionSyntax dialog => dialog.DialogTemplate,
                 _ => null
             };
@@ -208,7 +216,7 @@ static class NavigationCompleteness
             if (target is not null)
             {
                 if (syntax is ExecuteCommandActionSyntax && _screen is not null) DiscoverForms(target, scope);
-                if (syntax is NavigateActionSyntax) Navigate(target, scope);
+                if (syntax is NavigateActionSyntax or OpenScreenDialogActionSyntax) Navigate(target, scope);
                 if (syntax is OpenDialogActionSyntax) OpenDialog(target, scope);
             }
             base.VisitInteractionAction(syntax);

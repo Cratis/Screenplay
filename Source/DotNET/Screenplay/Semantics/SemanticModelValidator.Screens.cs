@@ -30,6 +30,13 @@ internal static partial class SemanticModelValidator
         SlicesOf(application).SelectMany(slice => slice.Screens).Concat(application.Screens)
             .Any(screen => screen.Data.Any(data => !data.Filters.IsDefaultOrEmpty));
 
+    static void ValidateScreenDialogVersion(SemanticApplication application, SemanticVersion version) => ValidateFeatureVersion(
+        EsmSchemaV84Support.UsesScreenDialogs(application),
+        version,
+        SemanticVersion.V84,
+        "ESM v84 requires screen dialog navigation.",
+        "Screen dialog navigation requires ESM v84.");
+
     static void ValidateScreenVersion(SemanticApplication application, SemanticVersion version) =>
         ValidateFeatureVersion(
             UsesScreens(application),
@@ -164,6 +171,7 @@ internal static partial class SemanticModelValidator
             {
                 RequireScreen(navigation.Screen, owner);
                 RequireText(navigation.Trigger, $"{owner} navigation trigger");
+                ValidateScreenDialog(navigation, owner);
             }
 
             ValidateScreenNeeds(screen, owner);
@@ -171,6 +179,33 @@ internal static partial class SemanticModelValidator
             RequireArray(screen.Layout.Fits, "fits");
             foreach (var fit in screen.Layout.Fits) RequireText(fit, $"{owner} fit");
             ValidateRegions(screen.Layout.Regions, owner);
+        }
+
+        void ValidateScreenDialog(SemanticScreenNavigation navigation, string owner)
+        {
+            if (navigation.Opens != "screen-dialog")
+            {
+                if (!navigation.Parameters.IsDefaultOrEmpty) throw new InvalidSemanticContract($"{owner} supplies dialog parameters to navigation that does not open a screen dialog.");
+                return;
+            }
+
+            var target = _screens[navigation.Screen];
+            if (navigation.By is not null) throw new InvalidSemanticContract($"{owner} opens '{target.Name}' as a dialog using a page-navigation key.");
+            if (!target.Layout.Fits.IsDefaultOrEmpty && !target.Layout.Fits.Contains("dialog")) throw new InvalidSemanticContract($"{owner} opens '{target.Name}', which does not fit dialog.");
+            RequireObjects(navigation.Parameters, nameof(navigation.Parameters), "screen dialog parameter");
+            var expected = ScreenDialogArguments.For(target, SlicesOf(_eventRoutesApplication).SelectMany(slice => slice.Adoptions), _queries)
+                .ToDictionary(argument => argument.Name, argument => argument.Argument, StringComparer.Ordinal);
+            foreach (var parameter in navigation.Parameters)
+            {
+                RequireText(parameter.Name, $"{owner} screen dialog parameter name");
+                RequireText(parameter.From, $"{owner} screen dialog parameter binding");
+                if (!expected.Remove(parameter.Name, out var argument) || argument != parameter.Argument)
+                {
+                    throw new InvalidSemanticContract($"{owner} opens '{target.Name}' with invalid or duplicate screen dialog parameter '{parameter.Name}'.");
+                }
+            }
+
+            if (expected.Count != 0) throw new InvalidSemanticContract($"{owner} does not bind every key of screen dialog '{target.Name}'.");
         }
 
         void ValidateScreenComponents(SemanticScreen screen, string owner)

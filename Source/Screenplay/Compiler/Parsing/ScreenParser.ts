@@ -69,7 +69,7 @@ const componentPropertyBlock = pattern('^property\\s+([\\w.]+)(?:\\s+(none|empty
 const exposes = pattern('^exposes\\s+([A-Za-z_]\\w*)\\s+from\\s+(.+)$');
 const presentation = pattern(`^presentation\\s+([A-Za-z_]\\w*)\\s+${operand}$`);
 const confirmPattern = pattern(`^confirm\\s+${operand}$`);
-const toolbarItem = pattern('^item\\s+([A-Za-z_]\\w*)\\s+(action|navigate|dialog)(?:\\s+to)?\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)$');
+const toolbarItem = pattern('^item\\s+([A-Za-z_]\\w*)\\s+(dialog\\s+screen|action|navigate|dialog)(?:\\s+to)?\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)$');
 const toolbarButton = pattern(`^button\\s+(?:"(${stringBodyPattern})"|([A-Za-z_][\\w-]*))(?:\\s+(.*))?$`);
 const toolbarButtonPart = new RegExp(pattern(`\\s*(title|slice|emphasis|icon|runs|for|opens)\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*)|([A-Za-z_][\\w.-]*))(?=\\s|$)`).source, 'uy');
 const toolbarOpensSlot = new RegExp(pattern('\\s*opens\\s+in\\s+slot\\s+([A-Za-z_][\\w-]*)(?=\\s|$)').source, 'uy');
@@ -883,7 +883,7 @@ export function parseToolbarButton(context: ParserContext, line: SourceLine, all
     };
 }
 
-const toolbarItemKinds: Record<string, ToolbarItemKind> = { action: 'Action', navigate: 'Navigate', dialog: 'Dialog' };
+const toolbarItemKinds: Record<string, ToolbarItemKind> = { action: 'Action', navigate: 'Navigate', dialog: 'Dialog', 'dialog screen': 'ScreenDialog' };
 
 interface ToolbarItemBody {
     label: string | null;
@@ -898,7 +898,7 @@ function parseToolbarItem(context: ParserContext, line: SourceLine): ToolbarItem
     const parsed = parseSubjectClause(context, line, /^item\s+\S+\s+action\s/u.test(line.content), content => toolbarItem.test(content));
     const match = toolbarItem.exec(parsed.header);
     if (match === null) {
-        context.error(DiagnosticCodes.UnknownScreenDirective, `Invalid toolbar item '${line.content}' - expected 'item <name> action <Command>', 'item <name> navigate to <Screen>', 'item <name> dialog <DialogTemplate>' or 'button <id> title "<text>" slice <Slice>'`, locationOf(line));
+        context.error(DiagnosticCodes.UnknownScreenDirective, `Invalid toolbar item '${line.content}' - expected 'item <name> action <Command>', 'item <name> navigate to <Screen>', 'item <name> dialog <DialogTemplate>', 'item <name> dialog screen <Screen>' or 'button <id> title "<text>" slice <Slice>'`, locationOf(line));
         context.skipBlock(line.indent);
         return undefined;
     }
@@ -908,7 +908,7 @@ function parseToolbarItem(context: ParserContext, line: SourceLine): ToolbarItem
         if (!readPropertyChoice(context, child, choices, DiagnosticCodes.UnknownScreenDirective, match[2] === 'action')) parseToolbarItemChild(context, child, body);
     }
     return {
-        kind: 'ToolbarItemSyntax', name: match[1], syntaxKind: toolbarItemKinds[match[2]], target: match[3], label: body.label, icon: body.icon,
+        kind: 'ToolbarItemSyntax', name: match[1], syntaxKind: toolbarItemKinds[match[2].replace(/\s+/gu, ' ')], target: match[3], label: body.label, icon: body.icon,
         ...optionalField('subject', parsed.subject), ...optionalField('confirm', body.confirm), parameters: body.parameters, presentation: body.presentation,
         ...optionalField('enabledWhen', body.enabledWhen ?? undefined), ...optionalField('choices', choices.length > 0 ? choices : undefined), location: locationOf(line),
     };

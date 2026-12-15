@@ -211,7 +211,18 @@ public sealed record SemanticScreenNavigation(SemanticId Screen, string Trigger)
     /// Gets how the target opens, when it opens other than as a page.
     /// </summary>
     public string? Opens { get; init; }
+
+    /// <summary>
+    /// Gets the target screen key values supplied when opening it as a dialog (ESM v84).
+    /// </summary>
+    public ImmutableArray<SemanticScreenNavigationParameter> Parameters { get; init; } = [];
 }
+
+/// <summary>A key supplied when opening a screen as a dialog.</summary>
+/// <param name="Name">The authored target screen key name.</param>
+/// <param name="Argument">The semantic identity of the query argument that receives the value.</param>
+/// <param name="From">The authored binding that supplies the value.</param>
+public sealed record SemanticScreenNavigationParameter(string Name, SemanticId Argument, string From);
 
 /// <summary>
 /// Represents the layout intent of a screen.

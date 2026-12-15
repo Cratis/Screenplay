@@ -176,6 +176,7 @@ internal enum EsmBaselineShape
     ScreenAction,
     ScreenInput,
     ScreenNavigation,
+    ScreenNavigationParameter,
     ScreenLayout,
     ScreenRegion,
     ScreenExtension,

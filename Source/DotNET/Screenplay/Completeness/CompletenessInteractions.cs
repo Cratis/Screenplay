@@ -163,6 +163,7 @@ static class CompletenessInteractions
             {
                 ExecuteCommandActionSyntax execute => execute.Command,
                 NavigateActionSyntax navigate => navigate.Screen,
+                OpenScreenDialogActionSyntax open => open.Screen,
                 OpenDialogActionSyntax dialog => dialog.DialogTemplate,
                 _ => null
             };

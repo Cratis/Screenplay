@@ -1717,3 +1717,7 @@ Limits reject, never truncate silently. Discovery excludes `.git`, `.ai-work`,
 `bin`, `obj`, `node_modules` and reserved `.screenplay` state. Model writes use
 portable relative `.play` paths and strict UTF-8. The root must be trusted and
 exclusively writable during apply/recovery.
+
+## Screens opened as dialogs (ESM v84)
+
+`syntax-schema` exposes `OpenScreenDialogActionSyntax` and the toolbar item kind `ScreenDialog`. `find-references` reports both openers as references to screens, not dialog templates. `propose-rename` updates both openers when renaming their target screen. If navigation also selects the screen, rename still requires explicit coordinated typed edits. Executable model exports including screens carry v84 navigation with `opens: "screen-dialog"` and typed open-time parameters. This describes the dialog contract, not renderer support.

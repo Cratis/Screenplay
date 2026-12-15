@@ -86,7 +86,7 @@ public static partial class SemanticModelCanonicalJson
         WriteArray(writer, "data", screen.Data, (output, data) => WriteScreenData(output, data, version, queries));
         if (!screen.Needs.IsDefaultOrEmpty) WriteArray(writer, "needs", screen.Needs, WriteScreenNeed);
         WriteArray(writer, "actions", screen.Actions, (output, action) => WriteScreenAction(output, action, version));
-        WriteArray(writer, "navigation", screen.Navigation, WriteScreenNavigation);
+        WriteArray(writer, "navigation", screen.Navigation, (output, navigation) => WriteScreenNavigation(output, navigation, version));
         if (!screen.Extensions.IsDefaultOrEmpty) WriteArray(writer, "extensions", screen.Extensions, WriteScreenExtension);
         if (!screen.Components.IsDefaultOrEmpty) WriteArray(writer, "components", screen.Components, WriteScreenComponent);
         WriteAvailable(writer, screen.Available, version);
@@ -180,13 +180,26 @@ public static partial class SemanticModelCanonicalJson
         writer.WriteEndObject();
     }
 
-    static void WriteScreenNavigation(Utf8JsonWriter writer, SemanticScreenNavigation navigation)
+    static void WriteScreenNavigation(Utf8JsonWriter writer, SemanticScreenNavigation navigation, SemanticVersion version)
     {
         writer.WriteStartObject();
         writer.WriteString("screen", navigation.Screen.ToString());
         CanonicalJson.WriteString(writer, "trigger", navigation.Trigger);
         if (navigation.By is { } by) CanonicalJson.WriteString(writer, "by", by);
         if (navigation.Opens is { } opens) CanonicalJson.WriteString(writer, "opens", opens);
+        if (version.IsAtLeast(SemanticVersion.V84) && !navigation.Parameters.IsDefaultOrEmpty)
+        {
+            WriteArray(writer, "parameters", navigation.Parameters, WriteScreenNavigationParameter);
+        }
+        writer.WriteEndObject();
+    }
+
+    static void WriteScreenNavigationParameter(Utf8JsonWriter writer, SemanticScreenNavigationParameter parameter)
+    {
+        writer.WriteStartObject();
+        CanonicalJson.WriteString(writer, "name", parameter.Name);
+        writer.WriteString("argument", parameter.Argument.ToString());
+        CanonicalJson.WriteString(writer, "from", parameter.From);
         writer.WriteEndObject();
     }
 

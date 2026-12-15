@@ -18,7 +18,8 @@ namespace Cratis.Screenplay.Parsing;
 /// <param name="application">The <see cref="ApplicationSyntax"/> to validate.</param>
 /// <param name="references">The declarations an action operand can resolve against.</param>
 /// <param name="context">The <see cref="ParserContext"/> to report diagnostics to.</param>
-internal sealed class InteractionReferenceValidator(ApplicationSyntax application, InteractionReferences references, ParserContext context)
+/// <param name="screenDialogs">The scoped screen dialog validator.</param>
+internal sealed class InteractionReferenceValidator(ApplicationSyntax application, InteractionReferences references, ParserContext context, ScreenDialogTargetValidator screenDialogs)
 {
     // What an inline behavior has: only a named behavior declares parameters, so an operand inside an inline
     // one is always a reference to something declared rather than to a parameter.
@@ -103,6 +104,9 @@ internal sealed class InteractionReferenceValidator(ApplicationSyntax applicatio
             case ScreenUsesBehaviorSyntax uses:
                 ValidateUses(uses.Uses);
                 break;
+            case ScreenToolbarSyntax toolbar:
+                screenDialogs.ValidateToolbar(toolbar, scope);
+                break;
             case ScreenTableSyntax table:
                 ValidateAttachments(table.Behaviors, table.UsedBehaviors, scope);
                 break;
@@ -119,6 +123,7 @@ internal sealed class InteractionReferenceValidator(ApplicationSyntax applicatio
         // Preserve plain component interactions' existing reference-validation behavior.
         foreach (var behavior in component.Behaviors)
         {
+            foreach (var binding in behavior.Bindings.Where(binding => !binding.Alternatives.Any())) screenDialogs.ValidateActions(binding.Actions, scope);
             ValidateBindings(behavior.Bindings.Where(binding => binding.Alternatives.Any()), scope, _noParameters);
         }
 
@@ -247,6 +252,9 @@ internal sealed class InteractionReferenceValidator(ApplicationSyntax applicatio
                 break;
             case NavigateActionSyntax navigate when !parameters.Contains(navigate.Screen):
                 ScreenplayValidator.Report(navigate.Screen, scope, references.Screens, DiagnosticCodes.UnknownActionScreen, "screen", navigate.Location, context);
+                break;
+            case OpenScreenDialogActionSyntax open when !parameters.Contains(open.Screen):
+                screenDialogs.ValidateOpen(open, scope);
                 break;
             case RefreshQueryActionSyntax refresh when !parameters.Contains(refresh.Query):
                 ScreenplayValidator.Report(refresh.Query, scope, references.Queries, DiagnosticCodes.UnknownActionQuery, "query", refresh.Location, context);

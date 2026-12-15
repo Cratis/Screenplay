@@ -183,7 +183,8 @@ Actions use a fixed vocabulary. Where an action names a command, screen, query o
 | `navigate to <Screen>` | changes the active screen | the document's screens |
 | `navigate back` | pops navigation history | — |
 | `open dialog <DialogTemplate>` | opens a dialog over the application | the module's dialog templates |
-| `close dialog` | dismisses the innermost dialog | — |
+| `open dialog screen <Screen>` | opens a screen as a dialog over the current screen, which stays active | the document’s screens |
+| `close dialog` | dismisses the innermost dialog and returns nothing | — |
 | `refresh <Query>` | re-runs a query-backed element | the document's queries |
 | `set <target> to <value>` | writes screen state | the screen's declared state |
 | `notify <info\|warning\|error> "<text>"` | surfaces a message | `$strings.` accepted |
@@ -220,9 +221,19 @@ Actions run in the order they are written. `confirm` short-circuits everything a
 | Continuation | Valid on |
 | --- | --- |
 | `on success`, `on failure` | `execute`, `refresh`, `confirm`, `open dialog`, `raise` — the actions that can fail |
-| `on result` | `open dialog` only |
+| `on result` | `open dialog <DialogTemplate>` only |
 
-Do not attach `on success` to `navigate`, `notify`, `set` or `close dialog`. Those actions have no outcome to branch on, so the compiler reports the continuation as an error.
+Do not attach `on success` or `on failure` to `navigate`, `notify`, `set`, `open dialog screen` or `close dialog`. These actions have no outcome to branch on. A screen dialog cannot return a payload; `on result` on its opener reports `PLAY1246`.
+
+Bind every target screen key when the dialog opens:
+
+```play
+on click
+  open dialog screen InvoiceDetails
+    with invoiceId from item.invoiceId
+```
+
+A screen with no `fits` list can open as a dialog. If the target lists where it fits, it must include `dialog`.
 
 Writing actions *after* an unconditional `navigate` is reported too: the screen they were written for is already gone.
 

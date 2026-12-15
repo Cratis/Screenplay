@@ -161,6 +161,9 @@ public abstract partial class ScreenplaySyntaxWalker
             case OpenDialogActionSyntax openDialog:
                 VisitOpenDialogAction(openDialog);
                 break;
+            case OpenScreenDialogActionSyntax openScreenDialog:
+                VisitOpenScreenDialogAction(openScreenDialog);
+                break;
             case CloseDialogActionSyntax closeDialog:
                 VisitCloseDialogAction(closeDialog);
                 break;
@@ -234,6 +237,12 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The <see cref="OpenDialogActionSyntax"/> to visit.</param>
     public virtual void VisitOpenDialogAction(OpenDialogActionSyntax syntax) => VisitNode(syntax);
+
+    /// <summary>
+    /// Visits an <see cref="OpenScreenDialogActionSyntax"/> node.
+    /// </summary>
+    /// <param name="syntax">The <see cref="OpenScreenDialogActionSyntax"/> to visit.</param>
+    public virtual void VisitOpenScreenDialogAction(OpenScreenDialogActionSyntax syntax) => VisitNode(syntax);
 
     /// <summary>
     /// Visits a <see cref="CloseDialogActionSyntax"/> node.

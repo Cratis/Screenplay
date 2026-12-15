@@ -26,7 +26,7 @@ public static class EsmJsonSchema
     /// Gets every released ESM version a schema is published for, in ascending order.
     /// </summary>
     public static ImmutableArray<SemanticVersion> Versions { get; } =
-        [.. EsmSchemaV83Support.SemanticVersions.Where(version => EsmBaselineShapes.Majors.Contains(version.Major)).OrderBy(version => version.Major).ThenBy(version => version.Minor)];
+        [.. EsmSchemaV84Support.SemanticVersions.Where(version => EsmBaselineShapes.Majors.Contains(version.Major)).OrderBy(version => version.Major).ThenBy(version => version.Minor)];
 
     static JsonSerializerOptions Options { get; } = new() { WriteIndented = true };
 
@@ -111,6 +111,18 @@ public static class EsmJsonSchema
 
         var schema = ClosedObject(properties);
         if (shape == EsmBaselineShape.Application && version == SemanticVersion.V81) schema["required"] = new JsonArray("identity");
+        if (shape == EsmBaselineShape.ScreenNavigationParameter) schema["required"] = new JsonArray("name", "argument", "from");
+        if (shape == EsmBaselineShape.ScreenNavigation && version.IsAtLeast(SemanticVersion.V84))
+        {
+            schema["if"] = new JsonObject
+            {
+                ["required"] = new JsonArray("opens"),
+                ["properties"] = new JsonObject { ["opens"] = new JsonObject { ["const"] = "screen-dialog" } }
+            };
+            schema["then"] = new JsonObject { ["not"] = new JsonObject { ["required"] = new JsonArray("by") } };
+            schema["else"] = new JsonObject { ["not"] = new JsonObject { ["required"] = new JsonArray("parameters") } };
+        }
+
         if (shape == EsmBaselineShape.Identity) schema["required"] = new JsonArray("details");
         if (shape == EsmBaselineShape.IdentityDetail) schema["required"] = new JsonArray("name", "type", "source");
         return schema;

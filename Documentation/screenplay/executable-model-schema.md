@@ -138,3 +138,9 @@ returns the schema.
 
 To see which slices changed between two versions of a model, rather than the whole
 document, use the [per-slice change summary](model-comparison.md#group-changes-by-slice).
+
+## Screens opened as dialogs (v84)
+
+Navigation with `opens: "screen-dialog"` identifies the destination screen by semantic ID. Its optional `parameters` list carries `name`, the target query’s scalar `argument` ID, and `from`, the authored binding evaluated at open time. A keyed destination must bind each of its keys once. These navigation entries do not carry the page-navigation `by` member.
+
+A renderer must open the target over the active screen without leaving it. `close dialog` dismisses only the innermost dialog and returns nothing. If a renderer cannot honor these semantics, it must refuse the model with a typed reason. Models without screen-dialog navigation keep their previous version and canonical bytes.
