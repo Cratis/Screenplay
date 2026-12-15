@@ -195,3 +195,4 @@
 | [0204](0204-identity-block-admission.md) | Admit identity details into ESM v81 | accepted | implemented | 2026-12-14 | woksin (Cratis/Screenplay#600) |
 | [0205](0205-update-only-projection-handlers.md) | Update-only projection handlers (ESM v82) | accepted | implemented | — | L0 (Q-562 option A; Cratis/Screenplay#716) |
 | [0206](0206-caller-sourced-query-keys-esm-v83.md) | Caller-sourced query keys (ESM v83) | accepted | implemented | — | Cratis/Screenplay#1512 |
+| [0207](0207-screens-opened-as-dialogs-esm-v84.md) | Screens opened as dialogs (ESM v84) | accepted | implemented | — | woksin; Cratis/Screenplay#685 |

@@ -41,7 +41,7 @@ internal static partial class SemanticModelRead
             .Add("description", (ref Utf8JsonReader reader, ScreenReadState state, string property) => state.Description = String(ref reader, property))
             .Add("data", (ref Utf8JsonReader reader, ScreenReadState state, string property) => state.Data = Array(ref reader, (ref Utf8JsonReader item) => ScreenData(ref item, state.SchemaVersion), property))
             .Add("actions", (ref Utf8JsonReader reader, ScreenReadState state, string property) => state.Actions = Array(ref reader, ScreenAction, property))
-            .Add("navigation", (ref Utf8JsonReader reader, ScreenReadState state, string property) => state.Navigation = Array(ref reader, ScreenNavigation, property))
+            .Add("navigation", (ref Utf8JsonReader reader, ScreenReadState state, string property) => state.Navigation = Array(ref reader, (ref Utf8JsonReader item) => ScreenNavigation(ref item, state.SchemaVersion), property))
             .Add("layout", (ref Utf8JsonReader reader, ScreenReadState state, string property) =>
             {
                 RequiredRead(ref reader, property);

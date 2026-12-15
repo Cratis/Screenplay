@@ -350,12 +350,15 @@ internal static partial class InteractionParser
         return new NavigateActionSyntax(match.Groups[1].Value, line.Location);
     }
 
-    static OpenDialogActionSyntax? ParseOpenDialogAction(ParserContext context, SourceLine line)
+    static InteractionActionSyntax? ParseOpenDialogAction(ParserContext context, SourceLine line)
     {
+        var screen = OpenScreenDialogRegex().Match(line.Content);
+        if (screen.Success) return new OpenScreenDialogActionSyntax(screen.Groups[1].Value, line.Location);
+
         var match = OpenDialogRegex().Match(line.Content);
         if (!match.Success)
         {
-            context.Error(DiagnosticCodes.InvalidOpenDialogAction, $"Invalid open dialog action '{line.Content}' - expected 'open dialog <DialogTemplate>'", line.Location);
+            context.Error(DiagnosticCodes.InvalidOpenDialogAction, $"Invalid open dialog action '{line.Content}' - expected 'open dialog <DialogTemplate>' or 'open dialog screen <Screen>'", line.Location);
             return null;
         }
 
@@ -462,6 +465,7 @@ internal static partial class InteractionParser
         ExecuteCommandActionSyntax execute => $"'execute {execute.Command}'",
         NavigateActionSyntax navigate => $"'navigate to {navigate.Screen}'",
         NavigateBackActionSyntax => "'navigate back'",
+        OpenScreenDialogActionSyntax open => $"'open dialog screen {open.Screen}'",
         OpenDialogActionSyntax open => $"'open dialog {open.DialogTemplate}'",
         CloseDialogActionSyntax => "'close dialog'",
         RefreshQueryActionSyntax refresh => $"'refresh {refresh.Query}'",
@@ -548,6 +552,9 @@ internal static partial class InteractionParser
 
     [GeneratedRegex(@"^open\s+dialog\s+([A-Za-z_]\w*(?:\.\w+)*)$", RegexOptions.NonBacktracking)]
     private static partial Regex OpenDialogRegex();
+
+    [GeneratedRegex(@"^open\s+dialog\s+screen\s+([A-Za-z_]\w*(?:\.\w+)*)$", RegexOptions.NonBacktracking)]
+    private static partial Regex OpenScreenDialogRegex();
 
     [GeneratedRegex(@"^close\s+dialog$", RegexOptions.NonBacktracking)]
     private static partial Regex CloseDialogRegex();
@@ -666,6 +673,12 @@ internal static partial class InteractionParser
             if (keyword == "result")
             {
                 if (action is OpenDialogActionSyntax) return true;
+                if (action is OpenScreenDialogActionSyntax)
+                {
+                    context.Error(DiagnosticCodes.DialogScreenReturnsPayload, $"'on result' is not valid on {ActionText(action)} - a screen opened as a dialog returns nothing", line.Location);
+                    return false;
+                }
+
                 context.Error(
                     DiagnosticCodes.ResultContinuationOnNonDialogAction,
                     $"'on result' is only valid on 'open dialog' - {ActionText(action)} produces no result",

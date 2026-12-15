@@ -452,6 +452,7 @@ public partial class ScreenplayPrinter
         var head = item.Kind switch
         {
             ToolbarItemKind.Navigate => $"item {item.Name} navigate to {item.Target}",
+            ToolbarItemKind.ScreenDialog => $"item {item.Name} dialog screen {item.Target}",
             ToolbarItemKind.Dialog => $"item {item.Name} dialog {item.Target}",
             _ => $"item {item.Name} action {item.Target}"
         };

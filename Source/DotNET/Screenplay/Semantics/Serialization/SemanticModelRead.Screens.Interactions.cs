@@ -29,14 +29,23 @@ internal static partial class SemanticModelRead
         return new(state.Target, state.From);
     }
 
-    static SemanticScreenNavigation ScreenNavigation(ref Utf8JsonReader reader)
+    static SemanticScreenNavigation ScreenNavigation(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "screen navigation");
-        var state = new ScreenNavigationReadState();
+        var state = new ScreenNavigationReadState(schemaVersion);
         ScreenNavigationReadState.PropertyReaders.Read(ref reader, state);
 
         Required(state.Screen.IsSet && state.Trigger is not null, "screen navigation");
-        return new(state.Screen, state.Trigger!) { By = state.By, Opens = state.Opens };
+        return new(state.Screen, state.Trigger!) { By = state.By, Opens = state.Opens, Parameters = state.Parameters };
+    }
+
+    static SemanticScreenNavigationParameter ScreenNavigationParameter(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "screen dialog parameter");
+        var state = new ScreenNavigationParameterReadState();
+        ScreenNavigationParameterReadState.PropertyReaders.Read(ref reader, state);
+        Required(state.Name is not null && state.Argument.IsSet && state.From is not null, "screen dialog parameter");
+        return new(state.Name!, state.Argument, state.From!);
     }
 
     sealed class ScreenActionReadState() : ReadState(0)
@@ -76,13 +85,14 @@ internal static partial class SemanticModelRead
         public string? From { get; set; }
     }
 
-    sealed class ScreenNavigationReadState() : ReadState(0)
+    sealed class ScreenNavigationReadState(uint schemaVersion) : ReadState(schemaVersion)
     {
         public static readonly FieldTable<ScreenNavigationReadState> PropertyReaders = new FieldTable<ScreenNavigationReadState>("screen navigation")
             .Add("screen", (ref Utf8JsonReader reader, ScreenNavigationReadState state, string property) => state.Screen = Identifier(ref reader, property))
             .Add("trigger", (ref Utf8JsonReader reader, ScreenNavigationReadState state, string property) => state.Trigger = String(ref reader, property))
             .Add("by", (ref Utf8JsonReader reader, ScreenNavigationReadState state, string property) => state.By = String(ref reader, property))
-            .Add("opens", (ref Utf8JsonReader reader, ScreenNavigationReadState state, string property) => state.Opens = String(ref reader, property));
+            .Add("opens", (ref Utf8JsonReader reader, ScreenNavigationReadState state, string property) => state.Opens = String(ref reader, property))
+            .Add("parameters", SemanticVersion.V84.Major, (ref Utf8JsonReader reader, ScreenNavigationReadState state, string property) => state.Parameters = Array(ref reader, ScreenNavigationParameter, property));
 
         public SemanticId Screen { get; set; }
 
@@ -91,6 +101,22 @@ internal static partial class SemanticModelRead
         public string? By { get; set; }
 
         public string? Opens { get; set; }
+
+        public ImmutableArray<SemanticScreenNavigationParameter> Parameters { get; set; } = [];
+    }
+
+    sealed class ScreenNavigationParameterReadState() : ReadState(0)
+    {
+        public static readonly FieldTable<ScreenNavigationParameterReadState> PropertyReaders = new FieldTable<ScreenNavigationParameterReadState>("screen dialog parameter")
+            .Add("name", (ref Utf8JsonReader reader, ScreenNavigationParameterReadState state, string property) => state.Name = String(ref reader, property))
+            .Add("argument", (ref Utf8JsonReader reader, ScreenNavigationParameterReadState state, string property) => state.Argument = Identifier(ref reader, property))
+            .Add("from", (ref Utf8JsonReader reader, ScreenNavigationParameterReadState state, string property) => state.From = String(ref reader, property));
+
+        public string? Name { get; set; }
+
+        public SemanticId Argument { get; set; }
+
+        public string? From { get; set; }
     }
 }
 #pragma warning restore IDE0350

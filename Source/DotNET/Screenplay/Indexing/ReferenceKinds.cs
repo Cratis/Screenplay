@@ -59,6 +59,8 @@ static class ReferenceKinds
         ScreenActionAlternativeSyntax value => [(value.Command, ["Command"], "actionAlternative")],
         ScreenActionOtherwiseSyntax { Command: { } command } => [(command, ["Command"], "actionOtherwise")],
         ScreenNavigateSyntax value => [(value.Screen, ["Screen"], "navigate")],
+        OpenScreenDialogActionSyntax value => [(value.Screen, ["Screen"], "openScreenDialog")],
+        ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog } value => [(value.Target, ["Screen"], "openScreenDialog")],
         ScreenShowSyntax value => [(value.Screen, ["Screen"], "show")],
         OutletSyntax { Kind: null } value => [(value.Name, ["ContributionPoint"], "changesOutlet")],
         ToolbarButtonSyntax { Slice: { } slice } => [(slice, ["Slice"], "hook")],

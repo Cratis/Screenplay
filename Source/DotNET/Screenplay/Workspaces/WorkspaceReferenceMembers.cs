@@ -56,11 +56,18 @@ static class WorkspaceReferenceMembers
     /// Enumerates typed references in syntax and member order.
     /// </summary>
     /// <param name="index">The indexed workspace syntax.</param>
+    /// <param name="includeScreenRenameReferences">Include legacy operands that a dialog target rename must account for.</param>
     /// <returns>The reference occurrences.</returns>
-    internal static IEnumerable<WorkspaceReferenceMember> All(WorkspaceSyntaxIndex index)
+    internal static IEnumerable<WorkspaceReferenceMember> All(WorkspaceSyntaxIndex index, bool includeScreenRenameReferences = false)
     {
         foreach (var entry in index.Entries)
         {
+            // These legacy operands are not continuity constraints for general workspace edits.
+            if (!includeScreenRenameReferences && IsScreenRenameOnly(entry.Node))
+            {
+                continue;
+            }
+
             foreach (var member in Members(entry, index))
             {
                 foreach (var reference in ReadMember(entry, index, member))
@@ -237,6 +244,7 @@ static class WorkspaceReferenceMembers
     {
         ExecuteCommandActionSyntax execute => new(entry, "command", null, execute.Command, WorkspaceReferenceDomain.Command),
         NavigateActionSyntax navigate => new(entry, "screen", null, navigate.Screen, WorkspaceReferenceDomain.Screen),
+        OpenScreenDialogActionSyntax open => new(entry, "screen", null, open.Screen, WorkspaceReferenceDomain.Screen),
         RefreshQueryActionSyntax refresh => new(entry, "query", null, refresh.Query, WorkspaceReferenceDomain.Query),
         _ => null
     };
@@ -439,9 +447,12 @@ static class WorkspaceReferenceMembers
         _ => null
     };
 
+    static bool IsScreenRenameOnly(SyntaxNode node) => node is UsesScreenSyntax or ToolbarItemSyntax { Kind: ToolbarItemKind.Navigate };
+
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? InteractionMembers(SyntaxNode node) => node switch
     {
-        ScreenNavigateSyntax or NavigateActionSyntax => [("screen", WorkspaceReferenceDomain.Screen)],
+        UsesScreenSyntax or ScreenNavigateSyntax or NavigateActionSyntax or OpenScreenDialogActionSyntax => [("screen", WorkspaceReferenceDomain.Screen)],
+        ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog or ToolbarItemKind.Navigate } => [("target", WorkspaceReferenceDomain.Screen)],
         OpenDialogActionSyntax => [("dialogTemplate", WorkspaceReferenceDomain.DialogTemplate)],
         RefreshQueryActionSyntax => [("query", WorkspaceReferenceDomain.Query)],
         RaiseTriggerActionSyntax => [("trigger", WorkspaceReferenceDomain.Trigger)],

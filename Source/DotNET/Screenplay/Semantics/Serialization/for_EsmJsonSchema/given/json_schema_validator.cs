@@ -8,13 +8,13 @@ namespace Cratis.Screenplay.Semantics.Serialization.for_EsmJsonSchema.given;
 
 /// <summary>
 /// Validates JSON against the JSON Schema subset the ESM schemas are generated in: $ref into $defs, type, const,
-/// properties, additionalProperties false, required, items and anyOf. Any other keyword fails, so the schemas
+/// properties, additionalProperties false, required, items, anyOf and not. Any other keyword fails, so the schemas
 /// cannot grow a keyword this validator silently ignores.
 /// </summary>
 /// <param name="schema">The root schema.</param>
 public sealed class json_schema_validator(JsonElement schema)
 {
-    static readonly HashSet<string> _keywords = ["$schema", "$id", "title", "$defs", "$ref", "type", "const", "properties", "additionalProperties", "required", "items", "anyOf"];
+    static readonly HashSet<string> _keywords = ["$schema", "$id", "title", "$defs", "$ref", "type", "const", "properties", "additionalProperties", "required", "items", "anyOf", "not"];
 
     /// <summary>
     /// Validates a document and returns the paths that do not conform.
@@ -42,6 +42,10 @@ public sealed class json_schema_validator(JsonElement schema)
         if (node.TryGetProperty("anyOf", out var choices) && !choices.EnumerateArray().Any(choice => Errors(choice, value, path).Count == 0))
         {
             errors.Add($"{path}: matches no alternative");
+        }
+        if (node.TryGetProperty("not", out var excluded) && Errors(excluded, value, path).Count == 0)
+        {
+            errors.Add($"{path}: matches an excluded schema");
         }
         if (node.TryGetProperty("const", out var constant) && !JsonElement.DeepEquals(constant, value))
         {
