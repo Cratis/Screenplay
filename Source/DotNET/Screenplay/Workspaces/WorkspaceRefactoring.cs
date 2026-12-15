@@ -550,7 +550,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     static void RejectScreenNavigationReferences(WorkspaceReferenceBindings bindings, WorkspaceSyntaxEntry screen)
     {
         if (bindings.Bindings.Any(binding => binding.Target?.Entry?.Handle == screen.Handle &&
-            binding.Reference.Entry.Node is ScreenNavigateSyntax or NavigateActionSyntax))
+            binding.Reference.Entry.Node is ScreenNavigateSyntax or NavigateActionSyntax or ToolbarItemSyntax { Kind: ToolbarItemKind.Navigate }))
         {
             throw new InvalidWorkspaceAuthoring("Navigation selects this screen. Rename it and its navigation references with explicit coordinated typed edits.");
         }

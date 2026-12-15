@@ -98,9 +98,9 @@ function parseActionBody(context: ParserContext, header: SourceLine, head: Actio
 }
 
 function refuseScreenDialogContinuation(context: ParserContext, line: SourceLine, screen: string, keyword: string): void {
-    const action = `open dialog screen ${screen}`;
+    const action = `'open dialog screen ${screen}'`;
     if (keyword === 'result') {
-        context.error(DiagnosticCodes.DialogScreenReturnsPayload, `'on result' is not valid on '${action}' - a screen opened as a dialog returns nothing`, locationOf(line));
+        context.error(DiagnosticCodes.DialogScreenReturnsPayload, `'on result' is not valid on ${action} - a screen opened as a dialog returns nothing`, locationOf(line));
     } else {
         context.error(DiagnosticCodes.ContinuationOnNonFailableAction, `'on ${keyword}' is not valid on ${action} - it has no outcome to branch on, so the continuation could never run`, locationOf(line));
     }

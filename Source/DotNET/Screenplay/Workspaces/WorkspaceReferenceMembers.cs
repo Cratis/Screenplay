@@ -443,7 +443,7 @@ static class WorkspaceReferenceMembers
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? InteractionMembers(SyntaxNode node) => node switch
     {
         UsesScreenSyntax or ScreenNavigateSyntax or NavigateActionSyntax or OpenScreenDialogActionSyntax => [("screen", WorkspaceReferenceDomain.Screen)],
-        ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog } => [("target", WorkspaceReferenceDomain.Screen)],
+        ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog or ToolbarItemKind.Navigate } => [("target", WorkspaceReferenceDomain.Screen)],
         OpenDialogActionSyntax => [("dialogTemplate", WorkspaceReferenceDomain.DialogTemplate)],
         RefreshQueryActionSyntax => [("query", WorkspaceReferenceDomain.Query)],
         RaiseTriggerActionSyntax => [("trigger", WorkspaceReferenceDomain.Trigger)],

@@ -226,7 +226,7 @@ toolbar invoiceActions
     parameter invoiceId from item.invoiceId
 ```
 
-Supply one `parameter <key> from <binding>` for each key named by the target screen’s `data ... by` or adoption provision. A target with a `fits` list must include `dialog`; a target without `fits` can open as a dialog. Use `item <name> dialog <DialogTemplate>` for a dialog template, not a screen.
+Supply one `parameter <key> from <binding>` for each key named by the target screen’s `data ... by` or adoption provision. Each key must identify one query argument. If two different queries on the target use the same key name, the native compiler reports `PLAY1244` at the opener. A target with a `fits` list must include `dialog`; a target without `fits` can open as a dialog. Use `item <name> dialog <DialogTemplate>` for a dialog template, not a screen.
 
 ## Toolbar buttons
 

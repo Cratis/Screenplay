@@ -12,6 +12,8 @@ A model author needs to open a screen over the current one without copying it in
 
 An explicit target `fits` list must include `dialog`; an absent list permits it. Resolve the target in the normal screen scope. `PLAY1242` warns when that reference is unknown or ambiguous. `PLAY1243` refuses a fit mismatch; `PLAY1244` refuses an unknown or repeated key; `PLAY1245` reports every omitted key. If a target’s adoption provision names a composite query key part, report `PLAY0661` at the new opener. Existing adoptions are unchanged. A screen dialog has neither a success nor a failure continuation (`PLAY0320`) and returns nothing, so `on result` is refused (`PLAY1246`). A result payload needs its own future contract.
 
+Review clarification: one open-time key must identify one query argument. When different target queries use the same key name, the native compiler reports `PLAY1244` at the opener with an ambiguity message. Repeating the same query does not make its argument ambiguous. This does not change the ESM contract.
+
 ESM v84 records navigation with `opens: "screen-dialog"` and optional `parameters` entries containing `name`, `argument` (the target query argument ID) and `from` (the authored binding).
 
 ## Consequences

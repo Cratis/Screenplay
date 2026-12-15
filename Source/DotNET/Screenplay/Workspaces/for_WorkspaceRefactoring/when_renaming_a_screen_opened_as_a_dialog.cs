@@ -51,6 +51,19 @@ public class when_renaming_a_screen_opened_as_a_dialog : given.a_refactoring_wor
         result.Conflicts.Single().Kind.ShouldEqual(WorkspaceConflictKind.InvalidOperation);
     }
 
+    [Fact]
+    void should_refuse_when_toolbar_navigation_also_selects_the_dialog_screen()
+    {
+        var source = when_opening_a_screen_as_a_dialog.Document
+            .Replace("          item details dialog screen InvoiceDetails", "          item page navigate to InvoiceDetails\n          item details dialog screen InvoiceDetails", StringComparison.Ordinal)
+            .Replace("fits dialog", "fits dialog, page", StringComparison.Ordinal);
+
+        new ScreenplayCompiler().Compile(source).Success.ShouldBeTrue();
+        var result = ProposeRename(source);
+        result.Accepted.ShouldBeFalse();
+        result.Conflicts.Single().Kind.ShouldEqual(WorkspaceConflictKind.InvalidOperation);
+    }
+
     static WorkspaceAuthoringResult ProposeRename(string source)
     {
         var workspace = ScreenplayWorkspace.Create("Billing", [Document("model", "application.play", source)], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Billing")));

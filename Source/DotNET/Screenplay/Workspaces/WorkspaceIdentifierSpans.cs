@@ -157,7 +157,7 @@ internal static partial class WorkspaceIdentifierSpans
         (NavigateActionSyntax, "screen") => "navigate",
         (UsesScreenSyntax, "screen") => "uses",
         (OpenDialogActionSyntax or OpenScreenDialogActionSyntax, "dialogTemplate" or "screen") => "open",
-        (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog }, "target") => "item",
+        (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog or ToolbarItemKind.Navigate }, "target") => "item",
         (RefreshQueryActionSyntax, "query") => "refresh",
         (RaiseTriggerActionSyntax, "trigger") => "raise",
         (ScreenActionSyntax, "command") => "action",
@@ -194,7 +194,7 @@ internal static partial class WorkspaceIdentifierSpans
             (ScreenSyntax, "name") => ScreenDeclarationRegex(),
             (UsesScreenSyntax, "screen") => ScreenAdoptionRegex(),
             (OpenScreenDialogActionSyntax, "screen") => ScreenDialogActionReferenceRegex(),
-            (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog }, "target") => ScreenDialogToolbarReferenceRegex(),
+            (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog or ToolbarItemKind.Navigate }, "target") => ToolbarScreenReferenceRegex(),
             (PropertyChoiceSyntax, "property" or "query" or "show") => PropertyChoiceRegex(),
             (SpecificationRedeliverySyntax, "eventType" or "reaction") => RedeliveryRegex(),
             (ObserverFilterSyntax, "eventSource" or "stream") => ObserverFilterRegex(),
@@ -213,8 +213,8 @@ internal static partial class WorkspaceIdentifierSpans
     [GeneratedRegex(@"^open\s+dialog\s+screen\s+(?<screen>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
     private static partial Regex ScreenDialogActionReferenceRegex();
 
-    [GeneratedRegex(@"^item\s+[A-Za-z_]\w*\s+dialog\s+screen\s+(?:to\s+)?(?<target>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
-    private static partial Regex ScreenDialogToolbarReferenceRegex();
+    [GeneratedRegex(@"^item\s+[A-Za-z_]\w*\s+(?:dialog\s+screen|navigate)\s+(?:to\s+)?(?<target>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
+    private static partial Regex ToolbarScreenReferenceRegex();
 
     static IEnumerable<(int Offset, int Length)> FindHeaderGroup(Regex header, ReferenceSearch search)
     {

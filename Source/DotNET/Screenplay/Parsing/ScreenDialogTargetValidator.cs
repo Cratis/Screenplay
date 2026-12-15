@@ -54,24 +54,39 @@ internal sealed class ScreenDialogTargetValidator(
             context.Error(DiagnosticCodes.DialogScreenNotFitted, $"Screen '{name}' does not fit dialog", location);
         }
 
-        var required = ScreenplayValidator.AllDirectives(entry.Screen.Directives).OfType<ScreenDataSyntax>()
-            .Select(data => data.By).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        foreach (var (provision, ownerScope) in Provisions(entry))
+        var dataKeys = ScreenplayValidator.AllDirectives(entry.Screen.Directives).OfType<ScreenDataSyntax>()
+            .Where(data => data.By is not null).Select(data => (Key: data.By!, data.Query, entry.Scope));
+        var keys = dataKeys.Concat(ProvisionKeys(entry, name, location)).ToLookup(source => source.Key, StringComparer.Ordinal);
+        foreach (var group in keys.Where(group => group.Skip(1).Any()))
         {
-            if (provision.By is not { } key) continue;
-            required.Add(key);
-            if (IsCompositeKeyPart(provision, ownerScope, key))
+            var queries = group.Select(source => ResolveQuery(source.Query, source.Scope))
+                .OfType<QuerySyntax>().Where(query => query.By?.Name == group.Key)
+                .Distinct<QuerySyntax>(ReferenceEqualityComparer.Instance);
+            if (queries.Skip(1).Any())
             {
-                context.Error(DiagnosticCodes.IncompleteReadModelKey, $"Dialog target '{name}' provides '{provision.Need}' using composite query key part '{key}' - a screen dialog needs a single query key", location);
+                context.Error(DiagnosticCodes.UnknownDialogScreenParameter, $"Dialog target '{name}' uses key '{group.Key}' for more than one query - each dialog key must identify one query argument", location);
             }
         }
 
-        ValidateBindings(name, required, bindings, location);
+        ValidateBindings(name, keys.Select(group => group.Key).ToHashSet(StringComparer.Ordinal), bindings, location);
     }
 
-    bool IsCompositeKeyPart(ScreenProvisionSyntax provision, DeclarationScope scope, string key) =>
-        declarations.Resolve(provision.Query, scope, slice => slice.Queries, candidate => candidate.Name) is { } resolved &&
-        resolved.Node.ByParts.Any(part => part.Name == key);
+    IEnumerable<(string Key, string Query, DeclarationScope Scope)> ProvisionKeys(ScopedScreen target, string name, SourceLocation location)
+    {
+        foreach (var (provision, scope) in Provisions(target))
+        {
+            if (provision.By is not { } key) continue;
+            if (ResolveQuery(provision.Query, scope) is { } query && query.ByParts.Any(part => part.Name == key))
+            {
+                context.Error(DiagnosticCodes.IncompleteReadModelKey, $"Dialog target '{name}' provides '{provision.Need}' using composite query key part '{key}' - a screen dialog needs a single query key", location);
+            }
+
+            yield return (key, provision.Query, scope);
+        }
+    }
+
+    QuerySyntax? ResolveQuery(string name, DeclarationScope scope) =>
+        declarations.Resolve(name, scope, slice => slice.Queries, query => query.Name)?.Node;
 
     IEnumerable<(ScreenProvisionSyntax Provision, DeclarationScope Scope)> Provisions(ScopedScreen target) => target.InSlice ? [] :
         from entry in slices

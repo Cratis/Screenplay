@@ -2296,7 +2296,7 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1241` | Error | A caller-sourced key part is not `String` or a concept based on `String`. |
 | `PLAY1242` | Warning | A screen-dialog target is unknown or ambiguous. Name or qualify the target screen. |
 | `PLAY1243` | Error | The screen-dialog target has a `fits` list that does not include `dialog`. |
-| `PLAY1244` | Error | A screen-dialog binding names an unknown target key or binds the same key more than once. |
+| `PLAY1244` | Error | A screen-dialog binding names an unknown target key or binds the same key more than once, or the target uses the same key name for arguments of different queries. |
 | `PLAY1245` | Error | A screen-dialog opener does not bind a required target key. |
 | `PLAY1246` | Error | `on result` is not valid on a screen-dialog opener, which returns nothing. |
 

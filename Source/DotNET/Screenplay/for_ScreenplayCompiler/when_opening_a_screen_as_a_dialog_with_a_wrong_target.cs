@@ -51,6 +51,21 @@ public class when_opening_a_screen_as_a_dialog_with_a_wrong_target
         .Where(diagnostic => diagnostic.Code == DiagnosticCodes.IncompleteReadModelKey).ShouldBeEmpty();
 
     [Theory]
+    [InlineData("GetAlternateInvoice", 2)]
+    [InlineData("Billing.Invoices.Browse.GetInvoice", 0)]
+    void should_require_each_dialog_key_to_identify_one_query_argument(string secondQuery, int expectedErrors)
+    {
+        var source = when_opening_a_screen_as_a_dialog.Document
+            .Replace("      screen InvoiceList", "      query GetAlternateInvoice => Invoice optional\n        by invoiceId Uuid\n      screen InvoiceList", StringComparison.Ordinal) +
+            $"\n        data Invoice via query {secondQuery} by invoiceId";
+
+        var result = new ScreenplayCompiler().Compile(source);
+        result.Success.ShouldEqual(expectedErrors == 0);
+        result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownDialogScreenParameter && diagnostic.Severity == DiagnosticSeverity.Error)
+            .ShouldEqual(expectedErrors);
+    }
+
+    [Theory]
     [InlineData("InvoiceDetails\n        title", "NoLongerHere\n        title", "PLAY1242", DiagnosticSeverity.Warning)]
     [InlineData("fits dialog", "fits page", "PLAY1243", DiagnosticSeverity.Error)]
     [InlineData("invoiceId from item.invoiceId", "number from item.number", "PLAY1244", DiagnosticSeverity.Error)]
