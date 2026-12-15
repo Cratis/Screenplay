@@ -21,13 +21,16 @@ internal static class SemanticCallerQueryKeys
         _ => throw new InvalidSemanticContract("Invalid caller-sourced query key.")
     };
 
-    internal static bool Fits(SemanticQueryArgumentSource source, SemanticTypeReference type, Func<SemanticId, bool> isTextConcept) =>
-        !type.IsCollection && !type.IsOptional && (type.Kind switch
+    internal static bool Fits(SemanticQueryArgumentSource source, SemanticTypeReference type, Func<SemanticId, bool> isTextConcept)
+    {
+        if (type.IsCollection || type.IsOptional) return false;
+        return type.Kind switch
         {
             SemanticTypeReferenceKind.Primitive => type.Primitive == SemanticIdentityQueryKey.TokenType(Token(source)),
             SemanticTypeReferenceKind.Concept => isTextConcept(type.Target),
             _ => false
-        });
+        };
+    }
 
     internal static SemanticValue? Resolve(SemanticQueryArgumentSource source, SemanticCaller? caller)
     {

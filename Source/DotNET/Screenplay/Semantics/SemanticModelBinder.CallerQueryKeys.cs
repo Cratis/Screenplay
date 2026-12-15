@@ -11,6 +11,9 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        static DiagnosticArguments CallerPartArguments(string query, QueryParameterSyntax part) => DiagnosticArguments.Empty
+            .With("query", DiagnosticArgument.Text(query)).With("part", DiagnosticArgument.Text(part.Name));
+
         SemanticQueryArgumentSource? BindCallerSource(string query, QueryParameterSyntax part, SemanticTypeReference type)
         {
             if (part.Source is null) return null;
@@ -27,7 +30,10 @@ public sealed partial class SemanticModelBinder
             }
 
             if (SemanticCallerQueryKeys.Fits(source, type, IsTextConcept)) return source;
-            Error(DiagnosticCodes.CallerSourcedQueryPartType, $"Query '{query}' part '{part.Name}' must be String or a String concept to take its value from the caller.", part.Location,
+            Error(
+                DiagnosticCodes.CallerSourcedQueryPartType,
+                $"Query '{query}' part '{part.Name}' must be String or a String concept to take its value from the caller.",
+                part.Location,
                 CallerPartArguments(query, part).With("type", DiagnosticArgument.Text(ScreenplaySyntaxText.TypeRef(part.Type))));
             return null;
         }
@@ -38,11 +44,11 @@ public sealed partial class SemanticModelBinder
         void RefuseCallerSource(string query, QueryParameterSyntax part, string reason)
         {
             var source = ScreenplaySyntaxText.Expression(part.Source!);
-            Error(DiagnosticCodes.UnsupportedCallerSourcedQueryPart, $"Query '{query}' part '{part.Name}' cannot take its value from '{source}'. {reason}", part.Location,
+            Error(
+                DiagnosticCodes.UnsupportedCallerSourcedQueryPart,
+                $"Query '{query}' part '{part.Name}' cannot take its value from '{source}'. {reason}",
+                part.Location,
                 CallerPartArguments(query, part).With("source", DiagnosticArgument.Text(source)));
         }
-
-        static DiagnosticArguments CallerPartArguments(string query, QueryParameterSyntax part) => DiagnosticArguments.Empty
-            .With("query", DiagnosticArgument.Text(query)).With("part", DiagnosticArgument.Text(part.Name));
     }
 }
