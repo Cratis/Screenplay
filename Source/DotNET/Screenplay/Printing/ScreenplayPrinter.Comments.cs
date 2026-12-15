@@ -21,7 +21,7 @@ public sealed partial class ScreenplayPrinter
         }
 
         writer.ResolveEditedCollectionAnchors();
-        var layout = new CommentLayout(writer.ToString().TrimEnd('\n').Split('\n'));
+        var layout = new CommentLayout(writer.UnalignedLines());
         var parents = new Dictionary<SyntaxNode, SyntaxNode>(ReferenceEqualityComparer.Instance);
         CollectParents(root, parents);
         var anchors = new CommentAnchors(writer, parents);
@@ -33,7 +33,7 @@ public sealed partial class ScreenplayPrinter
             }
         }
 
-        return layout.Render();
+        return layout.Render(writer);
     }
 
     static void CollectParents(SyntaxNode node, Dictionary<SyntaxNode, SyntaxNode> parents)

@@ -29,7 +29,9 @@ var source = printer.Print(application);
 | `Print(SpecificationSyntax)` | a standalone specification |
 | `Print(CaptureSyntax)` | a standalone capture |
 
-The result uses two spaces per indentation level. Indentation defines block boundaries in Screenplay, so the printer supplies the layout the parser needs rather than leaving it to your exporter.
+The result uses two spaces per indentation level. Within a run of sibling field declarations or `name = value` assignments, the printer pads the names so the types or `=` signs start in the same column, one space past the widest name. A blank line, a standalone comment, a different kind of line or a change of indent starts a new run. This alignment does not change the contents of strings or fenced code blocks.
+
+To apply the same layout to existing files, use [`screenplay format`](tool.md#format-play-files). The CLI uses the C# printer; the VS Code extension and Monaco do not format yet.
 
 ## Round-tripping
 

@@ -19,6 +19,7 @@ internal sealed class ScreenplayWriter
     const string IndentUnit = "  ";
 
     readonly StringBuilder _builder = new();
+    readonly ScreenplayColumnLayout _columns = new();
     readonly Dictionary<SyntaxNode, (int First, int Last)> _anchors = new(ReferenceEqualityComparer.Instance);
     readonly Dictionary<ScreenTemplateSyntax, int> _fitsSlotAnchors = new(ReferenceEqualityComparer.Instance);
     readonly Dictionary<SyntaxNode, Dictionary<int, int>> _directiveAnchors = new(ReferenceEqualityComparer.Instance);
@@ -96,7 +97,43 @@ internal sealed class ScreenplayWriter
     }
 
     /// <inheritdoc/>
-    public override string ToString() => _builder.ToString().TrimStart('\n').TrimEnd('\n') + '\n';
+    public override string ToString()
+    {
+        var lines = UnalignedLines();
+        AlignColumns(lines);
+        var result = new StringBuilder();
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (BlankBeforeColumn(index)) result.Append('\n');
+            result.Append(lines[index]).Append('\n');
+        }
+
+        return result.ToString();
+    }
+
+    internal string[] UnalignedLines() => _builder.ToString().Trim('\n').Split('\n');
+
+    internal void AlignColumns(string[] lines, Func<int, bool>? startsAfterComment = null) => _columns.Align(lines, startsAfterComment);
+
+    internal bool BlankBeforeColumn(int line) => _columns.BlankBefore(line);
+
+    internal void FieldLine(string name, string typeAndModifiers, SyntaxNode node) =>
+        ColumnLine(name, typeAndModifiers, node, ScreenplayColumnLayout.Shape.Field);
+
+    internal void AssignmentLine(string name, string value, SyntaxNode node) =>
+        ColumnLine(name, $"= {value}", node, ScreenplayColumnLayout.Shape.Assignment);
+
+    internal void TypedAssignment(string name, string typeAndModifiers, ExpressionSyntax value, SyntaxNode node)
+    {
+        if (ScreenplaySyntaxText.IsStructured(value)) Assignment($"{name} {typeAndModifiers}", value, node);
+        else FieldLine(name, $"{typeAndModifiers} = {Expression(value)}", node);
+    }
+
+    void ColumnLine(string name, string tail, SyntaxNode node, ScreenplayColumnLayout.Shape shape)
+    {
+        _columns.Mark(_line, _depth * IndentUnit.Length, name.Length, shape, node.SourceBlankLineBefore);
+        Line($"{name} {tail}", node);
+    }
 
     /// <summary>
     /// Writes <c>&lt;target&gt; = &lt;value&gt;</c>, or - for an object or a list - the target followed by the value as an indented block.
@@ -109,9 +146,10 @@ internal sealed class ScreenplayWriter
     {
         if (!ScreenplaySyntaxText.IsStructured(value))
         {
-            var text = $"{target} = {(scalar ?? Expression)(value)}";
-            if (node is null) Line(text);
-            else Line(text, node);
+            var rendered = (scalar ?? Expression)(value);
+            if (node is null) Line($"{target} = {rendered}");
+            else if (target.Contains(' ')) Line($"{target} = {rendered}", node);
+            else AssignmentLine(target, rendered, node);
             return;
         }
 
@@ -277,7 +315,7 @@ internal sealed class ScreenplayWriter
                 {
                     var name = ScreenplaySyntaxText.MemberName(member.Name);
                     if (ScreenplaySyntaxText.IsStructured(member.Value)) WriteStructured(name, member.Value, scalar);
-                    else Line($"{name} = {scalar(member.Value)}");
+                    else AssignmentLine(name, scalar(member.Value), member);
                 }
 
                 break;

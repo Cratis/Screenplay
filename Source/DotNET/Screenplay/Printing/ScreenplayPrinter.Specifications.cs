@@ -308,7 +308,7 @@ public partial class ScreenplayPrinter
             writer.Line($"stream {route.EventSource}.{route.Stream}", route);
             using (writer.Indent())
             {
-                if (route.StreamId is { } streamId) writer.Line($"streamId = {writer.Expression(streamId.Source)}", streamId);
+                if (route.StreamId is { } streamId) writer.AssignmentLine("streamId", writer.Expression(streamId.Source), streamId);
                 WriteStreamIdParts(writer, route, route.StreamIdParts);
             }
         }

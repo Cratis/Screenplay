@@ -132,7 +132,7 @@ public partial class ScreenplayPrinter
             foreach (var (input, mapping) in operation.Inputs.Zip(mappings))
             {
                 using var inputAnchor = writer.Anchor(input);
-                writer.Assignment($"{ReservedWords.Escape(input.Name, _operationInputKeywords)} {ScreenplaySyntaxText.TypeRef(input.Type)}", mapping.Source, mapping);
+                writer.TypedAssignment(ReservedWords.Escape(input.Name, _operationInputKeywords), ScreenplaySyntaxText.TypeRef(input.Type), mapping.Source, mapping);
             }
         }
         if (operation.Execute is not null) WriteOperationPhase(writer, "execute", operation.Execute);

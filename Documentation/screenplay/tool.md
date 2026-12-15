@@ -461,6 +461,18 @@ Every other command that compiles a model is strict about extensions: a referenc
 
 `screenplay migrate <file.play|folder> --from <version> [--to <version>] [--dry-run] [--report <file>]` rewrites files written for an earlier Screenplay version - for example `--from 5` for the forms Screenplay 6 split into slots and outlets - and compiles the result. `--to` defaults to the version the compiler reads. It exits `0` when every file migrated, `2` when a file needs review and `1` when it could not run. See [Migrate a model to a new version](migration.md).
 
+## Format `.play` files
+
+```bash
+screenplay format [<file|folder>...] [--check]
+```
+
+Pass one or more `.play` files or folders. A folder includes its nested `.play` files; with no paths, the command searches the current directory. The command lists the paths it rewrites in the [canonical layout](printing.md), keeping each file's LF or CRLF style and whether it ends with a newline. It refuses to rewrite a file with parse errors, changed syntax after reparsing, or output that changes when printed again. Other files are still checked. A refusal exits `1`.
+
+To enforce formatting in CI, run `screenplay format --check` from the model's root. It lists the paths that would change without writing anything. It exits `0` when all files are already formatted and `1` when any would change or was refused.
+
+Formatting is available through the C# printer. The VS Code extension and Monaco do not format `.play` files yet.
+
 ## Check structural completeness
 
 Select additional warnings and information with `--check data-bindings,input-surfaces,field-origins,query-keys,event-consumers,navigation,personas,purposes,privilege`, `--check enum-pinning` (or `PLAY0671`) or `--check all`. Combine with `--warnaserror` to gate on findings, and with `--scope` to limit the reported set. Checks are not part of ordinary compilation and run only when the whole application has no source errors. Otherwise output reports `completeness checks skipped: the model has N error(s)`. See [Completeness checks](completeness.md) for rules and exemptions.

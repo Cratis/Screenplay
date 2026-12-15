@@ -27,11 +27,13 @@ public sealed partial class ScreenplayPrinter
             AddAt(comment.Placement == SourceCommentPlacement.Leading ? _before : _after, position, new string(' ', indent) + comment.Text);
         }
 
-        internal string Render()
+        internal string Render(ScreenplayWriter writer)
         {
+            writer.AlignColumns(lines, StartsAfterComment);
             var result = new List<string>();
             for (var index = 0; index < lines.Length; index++)
             {
+                if (writer.BlankBeforeColumn(index) && !StartsAfterComment(index)) result.Add(string.Empty);
                 AddStacked(result, _before, index);
                 AppendLine(result, index);
                 AddStacked(result, _after, index);
@@ -39,6 +41,9 @@ public sealed partial class ScreenplayPrinter
 
             return string.Join('\n', result) + '\n';
         }
+
+        bool StartsAfterComment(int line) => _before.ContainsKey(line) || _after.ContainsKey(line - 1) ||
+            (_trailing.TryGetValue(line - 1, out var side) && side.Count > 1 && side.Exists(comment => comment.Relocated));
 
         static int Indent(string line) => line.Length - line.TrimStart().Length;
 

@@ -36,6 +36,9 @@ public abstract record SyntaxNode(SourceLocation Location)
     [SourceSpanMetadata]
     public AutoMapMode? ParsedAutoMapMode { get; init; }
 
+    // Source layout is not part of the typed syntax contract.
+    internal bool SourceBlankLineBefore { get; set; }
+
     // Transient, print-only parent-relative import position on a layout snapshot. Never carry this into
     // semantic comparisons or persisted syntax: record equality includes it. Keep the physical Location
     // unchanged: comments and directives still anchor to their original source lines.

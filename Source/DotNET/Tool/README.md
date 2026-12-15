@@ -63,6 +63,10 @@ Run `screenplay report processing ./specifications --format json` for a controll
 
 Run `screenplay environment ./specifications` to list the keys a model needs from the environment it runs in - for example `authentication.providers.EntraId.clientId` and the `clientSecret` that goes with it - and which of them must be secrets. Choose `--format json` for tooling.
 
+## Format `.play` files
+
+Run `screenplay format [<file|folder>...]` to rewrite `.play` files in canonical layout. Folders are searched recursively; with no paths the command searches the current directory. Use `screenplay format --check` in CI to list files that would change without rewriting them. The check exits `1` if a file needs formatting or cannot be formatted safely, and `0` otherwise.
+
 ## Export, compare and rename from scripts
 
 - `screenplay export ./specifications --output model.esm.json` writes the canonical executable model; `--scope Billing.Invoices` keeps one module, feature or slice; `--screens` admits the screens as ESM v42.
