@@ -73,9 +73,9 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
-    internal static SemanticReadModelQueryArgument QueryArgument(ref Utf8JsonReader reader)
+    internal static SemanticReadModelQueryArgument QueryArgument(ref Utf8JsonReader reader, uint schemaVersion)
     {
-        var state = new QueryArgumentState();
+        var state = new QueryArgumentState(schemaVersion);
         QueryArgumentState.Fields.Read(ref reader, state);
         return state.Build();
     }
@@ -299,9 +299,9 @@ internal static partial class SemanticModelRead
     {
         public static readonly FieldTable<QueryState> Fields = TableFor<QueryState>("query")
             .Add("readModel", (ref Utf8JsonReader reader, QueryState state, string property) => state.ReadModel = Identifier(ref reader, property))
-            .Add("argument", (ref Utf8JsonReader reader, QueryState state, string property) => state.Argument = Nested(ref reader, QueryArgument, property))
+            .Add("argument", (ref Utf8JsonReader reader, QueryState state, string property) => state.Argument = Nested(ref reader, (ref Utf8JsonReader item) => QueryArgument(ref item, state.SchemaVersion), property))
             .Add("keyProperty", (ref Utf8JsonReader reader, QueryState state, string property) => state.KeyProperty = Identifier(ref reader, property))
-            .Add("keyParts", CompositeReadModelKeyVersion.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.KeyParts = Array(ref reader, QueryKeyPart, property))
+            .Add("keyParts", CompositeReadModelKeyVersion.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.KeyParts = Array(ref reader, (ref Utf8JsonReader item) => QueryKeyPart(ref item, state.SchemaVersion), property))
             .Add("filters", LanguageVersion.V14.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Filters = Array(ref reader, (ref Utf8JsonReader item) => QueryFilter(ref item, state.SchemaVersion), property))
             .Add("cardinality", (ref Utf8JsonReader reader, QueryState state, string property) => state.Cardinality = ParseQueryCardinality(String(ref reader, property)))
             .Add("delivery", (ref Utf8JsonReader reader, QueryState state, string property) => state.Delivery = ParseQueryDelivery(String(ref reader, property)))
@@ -346,17 +346,20 @@ internal static partial class SemanticModelRead
         }
     }
 
-    sealed class QueryArgumentState() : IdentifiedReadState(0)
+    sealed class QueryArgumentState(uint schemaVersion) : IdentifiedReadState(schemaVersion)
     {
         public static readonly FieldTable<QueryArgumentState> Fields = TableFor<QueryArgumentState>("query argument")
-            .Add("type", (ref Utf8JsonReader reader, QueryArgumentState state, string property) => state.Type = Nested(ref reader, TypeReference, property));
+            .Add("type", (ref Utf8JsonReader reader, QueryArgumentState state, string property) => state.Type = Nested(ref reader, TypeReference, property))
+            .Add("source", LanguageVersion.V83.Major, (ref Utf8JsonReader reader, QueryArgumentState state, string property) => state.Source = ReadCallerSource(ref reader, property));
+
+        public SemanticQueryArgumentSource? Source { get; set; }
 
         public SemanticTypeReference? Type { get; set; }
 
         public SemanticReadModelQueryArgument Build()
         {
             Required(HasIdentity && Type is not null, "query argument");
-            return new(Id, Name!, Type!);
+            return new(Id, Name!, Type!) { Source = Source };
         }
     }
 }

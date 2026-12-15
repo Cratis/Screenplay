@@ -62,6 +62,14 @@ export function hoverContent(
     if (['choose', 'from', 'query', 'show'].includes(word) && /^\s*choose\s+\w+\s+from\s+query\s+/.test(line)) {
         return `**Toolbar choice** — \`${propertyChoiceClause}\` asks for a command input on this button or action item. Displays the named field and supplies the selected row key (keys for a collection input).`;
     }
+    const headers = enclosingHeaders(lines, fences, lineIndex, indentOf(line));
+    if (word === 'userName' && /^\s*userName\s+"/.test(line) && headers.includes('given caller')) {
+        return 'Sets the specification caller’s user name, distinct from `id` and claims (ESM v83).';
+    }
+    if (['from', 'identity', 'id', 'userName'].includes(word) && /^\s*(?:by\s+)?[a-z_]\w*\s+[\w.]+\s+from\s+\$(?:context\.)?identity\.(?:id|userName)\b/.test(line) &&
+        headers.some(header => /^query\s+/.test(header))) {
+        return 'The authenticated caller supplies this String key part, not the request. Missing identity is denied. Graph query parts do not support `from` (ESM v83).';
+    }
     const actionSubject = actionSubjectHover(line, word, startColumn);
     if (actionSubject) return actionSubject;
     const returned = continuationResponseHover(lines, lineIndex, word, startColumn, endColumn, application);

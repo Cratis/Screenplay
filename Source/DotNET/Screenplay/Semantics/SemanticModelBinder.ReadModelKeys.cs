@@ -26,7 +26,10 @@ public sealed partial class SemanticModelBinder
                     Error(DiagnosticCodes.InvalidReadModelKeyLookup, $"Query key part '{part.Name}' must name a key property with its required compatible type, exactly once.", part.Location);
                     continue;
                 }
-                parts.Add(new(Resolve(SemanticAddress.ForQueryArgument(address, part.Name), part.Location), part.Name, type, target.Id));
+                parts.Add(new SemanticQueryKeyPart(Resolve(SemanticAddress.ForQueryArgument(address, part.Name), part.Location), part.Name, type, target.Id)
+                {
+                    Source = BindCallerSource(query.Name, part, type)
+                });
             }
             var missing = keys.Where(property => !seen.Contains(property.Name)).Select(property => property.Name).ToArray();
             if (missing.Length > 0)

@@ -860,4 +860,6 @@ export const DiagnosticCodes = {
     IdentityDetailInAuthorization: 'PLAY1237',
     InvalidUpdateOnlyHandler: 'PLAY1238',
     UpdateOnlyOutsideProjectionRoot: 'PLAY1239',
+    UnsupportedCallerSourcedQueryPart: 'PLAY1240',
+    CallerSourcedQueryPartType: 'PLAY1241',
 } as const;

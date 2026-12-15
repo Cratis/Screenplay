@@ -8,12 +8,13 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 
 internal static partial class SemanticModelRead
 {
-    internal static SemanticCaller Caller(ref Utf8JsonReader reader)
+    internal static SemanticCaller Caller(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "caller");
         var seen = NewSeen();
         bool? authenticated = null;
         string? id = null;
+        string? userName = null;
         ImmutableArray<string> roles = default;
         ImmutableArray<SemanticCallerClaim> claims = default;
         while (NextProperty(ref reader, seen, "caller") is { } property)
@@ -22,13 +23,14 @@ internal static partial class SemanticModelRead
             {
                 case "authenticated": authenticated = Boolean(ref reader, property); break;
                 case "id": id = String(ref reader, property); break;
+                case "userName" when schemaVersion >= LanguageVersion.V83.Major: userName = String(ref reader, property); break;
                 case "roles": roles = StringArray(ref reader, property); break;
                 case "claims": claims = Array(ref reader, CallerClaim, property); break;
                 default: throw Unknown(property, "caller");
             }
         }
         Required(authenticated is not null && !roles.IsDefault && !claims.IsDefault, "caller");
-        return new(authenticated!.Value, roles, claims) { Id = id };
+        return new(authenticated!.Value, roles, claims) { Id = id, UserName = userName };
     }
 
     internal static SemanticCallerClaim CallerClaim(ref Utf8JsonReader reader)

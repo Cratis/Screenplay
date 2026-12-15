@@ -144,6 +144,9 @@ public sealed record SemanticCaller(bool Authenticated, ImmutableArray<string> R
     /// Gets the caller's identifier (ESM v48), which <c>$identity.id</c> reads in a policy state condition, or <see langword="null"/> when the caller has none.
     /// </summary>
     public string? Id { get; init; }
+
+    /// <summary>Gets the authenticated caller's user name, if supplied by the host or fixture.</summary>
+    public string? UserName { get; init; }
 }
 
 /// <summary>Represents one caller claim, allowing repeated claim types.</summary>

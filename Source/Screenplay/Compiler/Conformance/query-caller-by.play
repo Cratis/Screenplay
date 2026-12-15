@@ -1,0 +1,26 @@
+concept Username : String
+
+module Directory
+  feature People
+    slice StateView Profiles
+      readmodel Profile
+        reader Username key
+      query MyProfile => Profile optional
+        by reader Username from $identity.userName
+      specification OwnProfile
+        given caller
+          authenticated
+          userName "alice"
+        given readmodel Profile
+          reader = "alice"
+        when query MyProfile
+        then result
+          reader = "alice"
+    slice StateView Assignments
+      readmodel Assignment
+        reader String key
+        team String key
+      query MyAssignment => Assignment optional
+        by
+          reader String from $context.identity.id
+          team String

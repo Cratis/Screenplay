@@ -52,7 +52,7 @@ internal static class SemanticIdentityQueryKey
         ? primitive is SemanticPrimitiveType.Text or SemanticPrimitiveType.Uuid or SemanticPrimitiveType.Date or SemanticPrimitiveType.DateTime
         : primitive != SemanticPrimitiveType.Unknown && TokenType(path) == primitive;
 
-    static SemanticPrimitiveType TokenType(string path) => path switch
+    internal static SemanticPrimitiveType TokenType(string path) => path switch
     {
         "identity.id" or "identity.name" or "identity.userName" => SemanticPrimitiveType.Text,
         "identity.isAuthenticated" => SemanticPrimitiveType.Boolean,

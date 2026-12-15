@@ -14,6 +14,8 @@ and sources; the host resolves details used by a command once per request, as th
 cannot do so must refuse the model rather than reuse identity details from a prior request or from
 `/.cratis/me`. See [decision 0204](../../decisions/0204-identity-block-admission.md).
 
+For a query that returns data for the signed-in user, see [caller-sourced query keys](queries.md#take-the-key-from-the-authenticated-caller). They use the authenticated subject or user name directly, not a declared identity detail.
+
 ## Declare the details
 
 ````screenplay

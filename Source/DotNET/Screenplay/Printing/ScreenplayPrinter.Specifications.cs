@@ -79,6 +79,7 @@ public partial class ScreenplayPrinter
         {
             if (caller.Authenticated) writer.DirectiveLine("authenticated", caller, "authenticated");
             if (caller.Id is not null) writer.DirectiveLine($"id {StringLiteral.Quote(caller.Id)}", caller, "id");
+            if (caller.UserName is not null) writer.DirectiveLine($"userName {StringLiteral.Quote(caller.UserName)}", caller, "userName");
             var roles = caller.Roles.ToList();
             for (var index = 0; index < roles.Count; index++)
             {

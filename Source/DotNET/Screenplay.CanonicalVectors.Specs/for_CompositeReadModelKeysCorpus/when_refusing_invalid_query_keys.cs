@@ -14,7 +14,7 @@ public class when_refusing_invalid_query_keys : given.a_flat_key_model
     [InlineData("Row optional", "first Int\nsecond String", "PLAY0662")]
     [InlineData("Row[]", "first String\nsecond String", "PLAY0268")]
     [InlineData("Row", "first String\nsecond String", "PLAY0268")]
-    [InlineData("Row optional", "first String from $context.eventSourceId\nsecond String", "PLAY0268")]
+    [InlineData("Row optional", "first String from $context.eventSourceId\nsecond String", DiagnosticCodes.UnsupportedCallerSourcedQueryPart)]
     public void should_refuse_the_query_with_its_declared_diagnostic(string returnType, string parts, string expected)
     {
         var source = Declarations + $"\n      query Invalid => {returnType}\n        by\n" + Indent(parts, 10);

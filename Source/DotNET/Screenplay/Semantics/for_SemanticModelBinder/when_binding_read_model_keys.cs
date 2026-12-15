@@ -68,7 +68,6 @@ public class when_binding_read_model_keys : given.a_semantic_binder
     void should_refuse_a_context_sourced_query_with_a_by_block()
     {
         var result = Bind(FlatKeySource.Replace("          rowId String", "          rowId String from $context.tenant", StringComparison.Ordinal));
-        result.Success.ShouldBeFalse();
-        result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && diagnostic.Message.Contains("Query 'Find' by block requires", StringComparison.Ordinal)).ShouldBeTrue();
+        result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.UnsupportedCallerSourcedQueryPart);
     }
 }
