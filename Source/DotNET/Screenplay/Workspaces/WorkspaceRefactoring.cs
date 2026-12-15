@@ -629,7 +629,9 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         var propertyOwner = CompositePropertyOwner(index, selected);
         RejectConstraintRename(selected);
 
-        var screenBindings = selected?.Node is ScreenSyntax ? new WorkspaceReferenceBindings(index, includeStreamIdParts: true) : null;
+        var screenBindings = selected?.Node is ScreenSyntax
+            ? new WorkspaceReferenceBindings(index, includeStreamIdParts: true, includeScreenRenameReferences: true)
+            : null;
         var target = RequireRenameTarget(selected, propertyOwner, screenBindings);
         RequireRenameNames(target, request);
         var rename = new DeclarationRename(target, request);
@@ -715,7 +717,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         if (!result.Accepted) return result;
 
         var candidateIndex = WorkspaceSyntaxIndex.Create(result.Workspace!);
-        var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true);
+        var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true, includeScreenRenameReferences: screenBindings is not null);
         var targetKeys = declarations.Select(WorkspaceReferenceBindings.Key).ToHashSet(StringComparer.Ordinal);
         candidateBindings.RequireNoCollisions(entry => targetKeys.Contains(WorkspaceReferenceBindings.Key(entry)));
         WorkspaceReferenceSafety.RequireRenameContinuity(bindings.References, candidateBindings);

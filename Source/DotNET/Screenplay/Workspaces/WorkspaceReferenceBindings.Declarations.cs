@@ -41,7 +41,6 @@ internal sealed partial class WorkspaceReferenceBindings
         [typeof(StateMachineSyntax)] = WorkspaceReferenceDomain.StateMachine,
         [typeof(WorkflowSyntax)] = WorkspaceReferenceDomain.Workflow,
         [typeof(ReactionSyntax)] = WorkspaceReferenceDomain.Reaction,
-        [typeof(ScreenSyntax)] = WorkspaceReferenceDomain.Screen,
     }.ToFrozenDictionary();
 
     static IEnumerable<WorkspaceReferenceDeclaration> Declarations(WorkspaceSyntaxIndex index)

@@ -56,11 +56,18 @@ static class WorkspaceReferenceMembers
     /// Enumerates typed references in syntax and member order.
     /// </summary>
     /// <param name="index">The indexed workspace syntax.</param>
+    /// <param name="includeScreenRenameReferences">Include legacy operands that a dialog target rename must account for.</param>
     /// <returns>The reference occurrences.</returns>
-    internal static IEnumerable<WorkspaceReferenceMember> All(WorkspaceSyntaxIndex index)
+    internal static IEnumerable<WorkspaceReferenceMember> All(WorkspaceSyntaxIndex index, bool includeScreenRenameReferences = false)
     {
         foreach (var entry in index.Entries)
         {
+            // These legacy operands are not continuity constraints for general workspace edits.
+            if (!includeScreenRenameReferences && IsScreenRenameOnly(entry.Node))
+            {
+                continue;
+            }
+
             foreach (var member in Members(entry, index))
             {
                 foreach (var reference in ReadMember(entry, index, member))
@@ -439,6 +446,8 @@ static class WorkspaceReferenceMembers
         ScreenDataSyntax or FormPopulateViaQuerySyntax or PropertyChoiceSyntax or SpecificationQuerySyntax or SpecificationWhenQuerySyntax => [("query", WorkspaceReferenceDomain.Query)],
         _ => null
     };
+
+    static bool IsScreenRenameOnly(SyntaxNode node) => node is UsesScreenSyntax or ToolbarItemSyntax { Kind: ToolbarItemKind.Navigate };
 
     static IEnumerable<(string Member, WorkspaceReferenceDomain Domain)>? InteractionMembers(SyntaxNode node) => node switch
     {

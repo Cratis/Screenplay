@@ -88,7 +88,8 @@ internal sealed class SliceReferences(string? readModel = null) : ScreenplaySynt
         ["pickerQuery"] = null,
         ["show"] = null,
 
-        // Adopting a free screen and providing its data are screen composition too: found by find-references, not drawn as a slice dependency.
+        // Adopting a free screen, providing its data, and opening a screen as a dialog are screen composition too.
+        ["openScreenDialog"] = null,
         ["usesScreen"] = null,
         ["provisionQuery"] = null,
         ["thenAbsentReadModel"] = null,
