@@ -22,13 +22,13 @@ public class when_comparing_workflows : Specification
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    void should_only_report_the_address_gap_for_other_unassigned_declarations(bool hasPersona)
+    void should_not_report_an_address_gap_for_name_identified_declarations(bool hasPersona)
     {
         var source = hasPersona ? Source + "\npersona Operator\n  description \"An operator\"" : Source;
         var difference = ModelComparison.Compare(Model(source), Model(source));
 
         difference.Declarations.ShouldBeEmpty();
-        difference.Sections.SelectMany(section => section.Gaps).Any(gap => gap.Kind == ComparisonGapKind.AddressKeysOnly).ShouldEqual(hasPersona);
+        difference.Sections.SelectMany(section => section.Gaps).Any(gap => gap.Kind == ComparisonGapKind.AddressKeysOnly).ShouldBeFalse();
     }
 
     [Fact]
