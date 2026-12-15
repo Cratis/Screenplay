@@ -6,7 +6,9 @@ namespace Cratis.Screenplay.Semantics;
 internal static partial class SemanticModelValidator
 {
     static void ValidateCallerQueryKeysVersion(SemanticApplication application, SemanticVersion version) => ValidateFeatureVersion(
-        EsmSchemaV83Support.UsesCallerQueryKeys(application), version, SemanticVersion.V83,
+        EsmSchemaV83Support.UsesCallerQueryKeys(application),
+        version,
+        SemanticVersion.V83,
         "An ESM v83 model must use caller-sourced query keys, a caller user name or graph query authorization fixtures.",
         "Caller-sourced query keys, caller user names and graph query authorization fixtures require ESM v83.");
 

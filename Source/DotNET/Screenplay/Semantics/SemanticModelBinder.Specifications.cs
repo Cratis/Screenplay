@@ -654,7 +654,10 @@ public sealed partial class SemanticModelBinder
                 var missing = query.Argument?.Source ?? query.KeyParts.Select(part => part.Source)
                     .First(source => source is { } identity && SemanticCallerQueryKeys.Resolve(identity, caller) is null);
                 var member = SemanticCallerQueryKeys.Token(missing!.Value)["identity.".Length..];
-                Error(DiagnosticCodes.UnknownSpecificationQueryArgument, $"Specification query '{value.Query}' requires caller {member}.", value.Location,
+                Error(
+                    DiagnosticCodes.UnknownSpecificationQueryArgument,
+                    $"Specification query '{value.Query}' requires caller {member}.",
+                    value.Location,
                     DiagnosticArguments.Empty.With("query", DiagnosticArgument.Text(value.Query)).With("argument", DiagnosticArgument.Text(member)));
                 return null;
             }

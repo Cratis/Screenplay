@@ -23,7 +23,7 @@ internal static partial class SemanticModelRead
         public static readonly FieldTable<QueryKeyPartState> Fields = TableFor<QueryKeyPartState>("query key part")
             .Add("type", ReadType)
             .Add("keyProperty", ReadKeyProperty)
-            .Add("source", LanguageVersion.V83.Major, (ref Utf8JsonReader reader, QueryKeyPartState state, string property) => state.Source = ReadCallerSource(ref reader, property));
+            .Add("source", LanguageVersion.V83.Major, (ref reader, state, property) => state.Source = ReadCallerSource(ref reader, property));
 
         public SemanticQueryArgumentSource? Source { get; set; }
 

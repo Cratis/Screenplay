@@ -40,9 +40,8 @@ internal sealed class IdentityAdmission(ApplicationSyntax application) : Screenp
 
     public override void VisitTag(TagSyntax syntax) => Within("tags", () => base.VisitTag(syntax));
 
-    public override void VisitQuery(QuerySyntax syntax) => Within("queries", () =>
-        // The query binder checks by-sources, including identity details, with the specific source diagnostic.
-        base.VisitQuery(syntax with { By = null, ByParts = [] }));
+    // The query binder checks by-sources, including identity details, with the specific source diagnostic.
+    public override void VisitQuery(QuerySyntax syntax) => Within("queries", () => base.VisitQuery(syntax with { By = null, ByParts = [] }));
 
     public override void VisitGraphQuery(GraphQuerySyntax syntax) => base.VisitGraphQuery(syntax with { By = null });
 

@@ -186,8 +186,16 @@ public static class SemanticScreenAvailability
             return new(screen.Name, SemanticElementKind.Data, query.Name, null, SemanticAvailability.Unavailable, PoliciesOf(query.Authorization), "Caller identity is required.");
         }
 
-        var properties = SemanticCallerQueryKeys.HasSource(query) ? SemanticQueryArguments.KeyProperties(query)
-            : query.Argument is null ? [] : [new SemanticProperty(query.Argument.Id, query.Argument.Name, query.Argument.Type, false)];
+        ImmutableArray<SemanticProperty> properties = [];
+        if (SemanticCallerQueryKeys.HasSource(query))
+        {
+            properties = SemanticQueryArguments.KeyProperties(query);
+        }
+        else if (query.Argument is not null)
+        {
+            properties = [new SemanticProperty(query.Argument.Id, query.Argument.Name, query.Argument.Type, false)];
+        }
+
         return Decide(plan, screen, SemanticElementKind.Data, query.Name, null, query.Authorization, caller, artifact, key, properties, query.Argument is not null && query.KeyParts.IsEmpty, readModels);
     }
 
