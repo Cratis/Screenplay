@@ -205,6 +205,11 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
         case 'query':
             return /\bgraph\s+/.test(header ?? '') ? items.queryItems : [...items.queryItems, items.callerSourcedQueryKey];
         case 'given':
+            if (/^given identity$/.test(header ?? '')) return [
+                { label: 'subject', insertText: 'subject "${1:clerk-1}"', documentation: 'Set the subject in this synthetic audit identity.' },
+                { label: 'name', insertText: 'name "${1:Ada Clerk}"', documentation: 'Set the display name in this synthetic audit identity.' },
+                { label: 'userName', insertText: 'userName "${1:ada}"', documentation: 'Set the user name in this synthetic audit identity.' },
+            ];
             return /^given caller$/.test(header ?? '') ? [{ label: 'userName', insertText: 'userName "${1:alice}"', documentation: 'Set the authenticated caller’s user name for this specification (ESM v83).' }] : [];
         case 'tone':
             return chain[1] === 'query' ? items.queryToneItems : [];

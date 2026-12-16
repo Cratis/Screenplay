@@ -1440,7 +1440,7 @@ module Invoicing
           paymentTerms   = paymentTerms
           dueDate        = dueDate
           registeredAt   = $context.occurred
-          registeredBy   = $context.identity.id
+          registeredBy   = $context.identity.name
           registeredFor  = $context.tenant
           registeredByOn = $context.causedBy.subject
           source         = $env.SERVICE_NAME
@@ -1567,6 +1567,9 @@ module Invoicing
         given caller
           authenticated
           role "InvoiceManager"
+        given identity
+          subject "clerk-1"
+          name "Ada Clerk"
         given CustomerRegistered
           for "3fa85f64-5717-4562-b3fc-2c963f66afa6"
           name = "Acme Corp"
@@ -1579,6 +1582,7 @@ module Invoicing
           invoiceNumber = "INV-000123"
           currency      = "NOK"
           status        = "draft"
+          registeredBy  = "Ada Clerk"
         then DeferredPaymentInvoiceRegistered
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           tag invoicing
@@ -1590,6 +1594,9 @@ module Invoicing
         given caller
           authenticated
           role "Accountant"
+        given identity
+          subject "clerk-1"
+          name "Ada Clerk"
         given clock "2026-11-30T12:00:00Z"
         when AcmeInvoice isProForma = true
           invoiceId     = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
@@ -1605,7 +1612,8 @@ module Invoicing
           minimumPaymentDays = 0
         then InvoiceRegistered
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
-          currency = "USD"
+          currency     = "USD"
+          registeredBy = "Ada Clerk"
         then ProFormaInvoiceIssued
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
         then ForeignCurrencyInvoiceRegistered
@@ -1682,7 +1690,7 @@ module Invoicing
           for invoiceId
           reason       = reason
           cancelledAt  = $context.occurred
-          cancelledBy  = $context.identity.id
+          cancelledBy  = $context.identity.name
           cancelledVia = $context.causation.type
 
         produces when refund == true
@@ -1729,6 +1737,9 @@ module Invoicing
         given caller
           authenticated
           role "InvoiceManager"
+        given identity
+          subject "clerk-1"
+          name "Ada Clerk"
         given clock "2026-10-02T09:00:00Z"
         given InvoiceRegistered
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -1742,6 +1753,7 @@ module Invoicing
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           reason      = "Duplicate of INV-000122"
           cancelledAt = "2026-10-02T09:00:00Z"
+          cancelledBy = "Ada Clerk"
         then InvoiceRefundRequested
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           requestedAt   = "2026-10-02T09:00:00Z"

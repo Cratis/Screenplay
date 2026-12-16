@@ -132,6 +132,16 @@ public partial class when_freezing_legacy_source_syntax_bytes
             var source = File.ReadAllText(Path.Combine(root, document.GetProperty("path").GetString()));
             if (name is "invoicing-sample" or "invoicing-editor-sample")
             {
+                // The current sample vectors and the audit-identity vector cover this v85 example.
+                // Keep the earlier fixture-free source projection for the frozen syntax check.
+                source = source
+                    .Replace("        given identity\n          subject \"clerk-1\"\n          name \"Ada Clerk\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          registeredBy  = \"Ada Clerk\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          registeredBy = \"Ada Clerk\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          cancelledBy = \"Ada Clerk\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("registeredBy   = $context.identity.name", "registeredBy   = $context.identity.id", StringComparison.Ordinal)
+                    .Replace("cancelledBy  = $context.identity.name", "cancelledBy  = $context.identity.id", StringComparison.Ordinal);
+
                 // The caller-sourced profile has its own conformance vector.
                 var profile = source.IndexOf("    slice StateView CustomerProfile\n", StringComparison.Ordinal);
                 var next = source.IndexOf("    // Another view with no events behind it", profile, StringComparison.Ordinal);
