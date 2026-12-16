@@ -40,11 +40,96 @@ public class when_formatting_a_source : Specification
         error.ToString().ShouldBeEmpty();
     }
 
+    [Fact]
+    void should_keep_order_and_authored_groups_while_aligning_columns()
+    {
+        const string source = """
+            concept Id : Uuid
+            concept Longer : String
+
+
+            concept Name : String
+            type Record
+                id Id
+                longer Longer
+                // A separate group
+                a Name
+                fullName Name
+
+            policy IsAllowed
+              ```csharp
+              a = "value";
+              longer  = "another value";
+              return true;
+              ```
+
+            sticky note on personas
+              description "Keep  two spaces"
+              position 20 30
+            """;
+        const string expected = """
+            concept Id     : Uuid
+            concept Longer : String
+
+            concept Name : String
+            type Record
+              id     Id
+              longer Longer
+              // A separate group
+              a        Name
+              fullName Name
+
+            policy IsAllowed
+              ```csharp
+              a = "value";
+              longer  = "another value";
+              return true;
+              ```
+
+            sticky note on personas
+              description "Keep  two spaces"
+              position 20 30
+            """;
+        var path = Path.Combine(_root, "groups.play");
+        File.WriteAllText(path, source.Replace("id Id", "id Id  ", StringComparison.Ordinal));
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        ToolCommands.Run(["format", path], output, error).ShouldEqual(0);
+
+        File.ReadAllText(path).ShouldEqual(expected);
+    }
+
+    [Fact]
+    void should_align_validation_messages_without_changing_the_match_expression()
+    {
+        const string source = """
+            concept Name : String
+              validate
+                not empty message "Required"
+                matches "^a  message b$" message "Wrong format"
+            """;
+        var path = Path.Combine(_root, "validation.play");
+        File.WriteAllText(path, source);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        ToolCommands.Run(["format", path], output, error).ShouldEqual(0);
+
+        var lines = File.ReadAllLines(path);
+        lines[3].ShouldEqual("    matches \"^a  message b$\" message \"Wrong format\"");
+        lines[2].IndexOf("message \"Required\"", StringComparison.Ordinal)
+            .ShouldEqual(lines[3].IndexOf("message \"Wrong format\"", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("type Original\n  field String\n", "type Different\n  field String\n", null)]
+    [InlineData("type Original\n  // Keep the  gap\n  field String\n", "type Original\n  // Keep the gap\n  field String\n", null)]
+    [InlineData("type A\n  field String\ntype B\n  other String\n", "type B\n  other String\ntype A\n  field String\n", null)]
+    [InlineData("type A\n  field String\ntype B\n  other String\n", "type A\n  field String\n  type B\n    other String\n", null)]
     [InlineData("type Original\n  field String\n", "type Original\n  field String\n", "type Original\n  field  String\n")]
     [InlineData("  ! not a declaration\n", null, null)]
-    void should_refuse_and_leave_the_original_when_a_safety_check_fails(string source, string? firstPrint, string? secondPrint)
+    void should_refuse_and_leave_the_original_when_a_safety_check_fails(string source, string? firstLayout, string? secondLayout)
     {
         var path = Path.Combine(_root, "unsafe.play");
         File.WriteAllText(path, source);
@@ -52,7 +137,7 @@ public class when_formatting_a_source : Specification
         using var error = new StringWriter();
         var count = 0;
 
-        var exit = FormatCommand.Run([path], output, error, _ => ++count == 1 ? firstPrint! : secondPrint!);
+        var exit = FormatCommand.Run([path], output, error, (_, _) => ++count == 1 ? firstLayout! : secondLayout!);
 
         exit.ShouldEqual(1);
         File.ReadAllText(path).ShouldEqual(source);

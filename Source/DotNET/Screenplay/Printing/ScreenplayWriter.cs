@@ -288,7 +288,8 @@ internal sealed class ScreenplayWriter
 
     void ColumnLine(string name, string tail, SyntaxNode node, ScreenplayColumnLayout.Shape shape)
     {
-        _columns.Mark(_line, _depth * IndentUnit.Length, name.Length, shape, node.SourceBlankLineBefore);
+        var indent = _depth * IndentUnit.Length;
+        _columns.Mark(new(_line, indent, shape, new(indent + name.Length, 1)), node.SourceBlankLineBefore);
         Line($"{name} {tail}", node);
     }
 

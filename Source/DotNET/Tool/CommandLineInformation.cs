@@ -50,7 +50,7 @@ static class CommandLineInformation
         restore exit codes: 0 restored, 1 a reference could not be resolved or restored, 2 could not run.
         migrate rewrites files written for an earlier Screenplay version; --to defaults to the compiler's version and --dry-run writes nothing.
         migrate exit codes: 0 all migrated, 2 a file needs review, 1 could not migrate.
-        format rewrites .play files in canonical layout, preserving their newline style and final newline.
+        format changes only whitespace, preserving declaration order, newline style and the final newline.
         format --check lists files that would change without writing; it exits 1 if any would change or were refused.
         A folder is a model root: test, export, diff and rename use its .screenplay/identities.json when present, as MCP does.
         export writes the canonical executable model (ESM) bytes; --scope keeps one module, feature or slice and the application-wide declarations.

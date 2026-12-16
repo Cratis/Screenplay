@@ -467,11 +467,13 @@ Every other command that compiles a model is strict about extensions: a referenc
 screenplay format [<file|folder>...] [--check]
 ```
 
-Pass one or more `.play` files or folders. A folder includes its nested `.play` files; with no paths, the command searches the current directory. The command lists the paths it rewrites in the [canonical layout](printing.md), keeping each file's LF or CRLF style and whether it ends with a newline. It refuses to rewrite a file with parse errors, changed syntax after reparsing, or output that changes when printed again. Other files are still checked. A refusal exits `1`.
+Pass one or more `.play` files or folders. A folder includes its nested `.play` files; with no paths, the command searches the current directory. The command lists the paths it rewrites. It uses two-space indentation, trims trailing whitespace outside fenced blocks and reduces consecutive blank lines to one. It aligns adjacent sibling field declarations, assignments, `concept` declarations and validation messages. Blank lines and standalone comments separate groups.
+
+The formatter changes only whitespace, in place. It keeps declaration order, comments, string contents, fenced code, and each file's LF or CRLF style and final newline. It refuses to rewrite a file if it cannot parse it, if the tokens or parsed syntax would change, or if formatting again would change the result. Other files are still checked. A refusal exits `1`.
 
 To enforce formatting in CI, run `screenplay format --check` from the model's root. It lists the paths that would change without writing anything. It exits `0` when all files are already formatted and `1` when any would change or was refused.
 
-Formatting is available through the C# printer. The VS Code extension and Monaco do not format `.play` files yet.
+Formatting uses the C# parser. The VS Code extension and Monaco do not format `.play` files yet.
 
 ## Check structural completeness
 

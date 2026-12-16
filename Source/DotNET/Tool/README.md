@@ -65,7 +65,7 @@ Run `screenplay environment ./specifications` to list the keys a model needs fro
 
 ## Format `.play` files
 
-Run `screenplay format [<file|folder>...]` to rewrite `.play` files in canonical layout. Folders are searched recursively; with no paths the command searches the current directory. Use `screenplay format --check` in CI to list files that would change without rewriting them. The check exits `1` if a file needs formatting or cannot be formatted safely, and `0` otherwise.
+Run `screenplay format [<file|folder>...]` to align and indent `.play` files without changing their tokens or declaration order. Folders are searched recursively; with no paths the command searches the current directory. Use `screenplay format --check` in CI to list files that would change without rewriting them. The check exits `1` if a file needs formatting or cannot be formatted safely, and `0` otherwise.
 
 ## Export, compare and rename from scripts
 

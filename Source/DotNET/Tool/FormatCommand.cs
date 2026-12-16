@@ -6,7 +6,6 @@ using System.Text;
 using Cratis.Screenplay.Contracts;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Files;
-using Cratis.Screenplay.Printing;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Serialization;
 
@@ -14,7 +13,7 @@ namespace Cratis.Screenplay.Tool;
 
 static class FormatCommand
 {
-    internal static int Run(string[] args, TextWriter output, TextWriter error, Func<ApplicationSyntax, string>? print = null)
+    internal static int Run(string[] args, TextWriter output, TextWriter error, Func<string, ApplicationSyntax, string>? layout = null)
     {
         var arguments = CommandArguments.Parse(args, CliCommandCatalog.FormatSource);
         if (arguments?.Positional.Any(string.IsNullOrEmpty) is not false)
@@ -23,24 +22,13 @@ static class FormatCommand
             return 1;
         }
 
-        var formatter = new Formatter(arguments.Flag(CliCommandCatalog.CheckFormatting), output, error, print ?? new ScreenplayPrinter().Print);
+        var formatter = new Formatter(arguments.Flag(CliCommandCatalog.CheckFormatting), output, error, layout ?? ScreenplaySourceLayout.Format);
         return formatter.Run(arguments.Positional.Count == 0 ? ["."] : arguments.Positional);
-    }
-
-    static string WithSourceNewlines(string formatted, string source)
-    {
-        var newline = source.IndexOf('\n');
-        if (newline > 0 && source[newline - 1] == '\r')
-        {
-            formatted = formatted.Replace("\n", "\r\n", StringComparison.Ordinal);
-        }
-
-        return source.EndsWith('\n') ? formatted : formatted.TrimEnd('\r', '\n');
     }
 
     static string DisplayPath(string path) => Path.GetRelativePath(Directory.GetCurrentDirectory(), path);
 
-    sealed class Formatter(bool check, TextWriter output, TextWriter error, Func<ApplicationSyntax, string> print)
+    sealed class Formatter(bool check, TextWriter output, TextWriter error, Func<string, ApplicationSyntax, string> layout)
     {
         readonly ScreenplayCompiler _compiler = new();
         readonly HashSet<string> _seen = new(StringComparer.Ordinal);
@@ -137,7 +125,7 @@ static class FormatCommand
                 _changed = true;
                 output.WriteLine(DisplayPath(path));
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or UnsupportedSyntaxForPrinting or InvalidSyntaxJson)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidSyntaxJson)
             {
                 Refuse(path, exception.Message);
             }
@@ -156,8 +144,13 @@ static class FormatCommand
                 return null;
             }
 
-            var canonical = print(parsed.Value!);
-            var formatted = WithSourceNewlines(canonical, document.Source);
+            var formatted = layout(document.Source, parsed.Value!);
+            if (!ScreenplaySourceLexemes.SameTokens(document.Source, formatted))
+            {
+                Refuse(path, "Formatting changed the source tokens or comments.");
+                return null;
+            }
+
             var reparsed = _compiler.Parse(formatted, path, document.Placement);
             if (!reparsed.Success || !SyntaxJson.StructurallyEqual(parsed.Value!, reparsed.Value!))
             {
@@ -165,9 +158,9 @@ static class FormatCommand
                 return null;
             }
 
-            if (print(reparsed.Value!) != canonical)
+            if (layout(formatted, reparsed.Value!) != formatted)
             {
-                Refuse(path, "The formatted source does not print identically a second time.");
+                Refuse(path, "Formatting did not produce identical source a second time.");
                 return null;
             }
 
