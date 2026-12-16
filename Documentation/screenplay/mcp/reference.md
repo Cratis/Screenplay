@@ -8,9 +8,9 @@ assistant, start with [the MCP server overview](index.md), and see
 [Create a model](create.md), [Explore a model](explore.md), [View a model](view.md)
 and [Edit a model](edit.md) for prompts.
 
-## Atomic reaction batch admission
+## Start here
 
-Application source and AST proposals preserve the optional `ApplicationSyntax.reactionProductionMode` enum (`Atomic`). Application-root `reaction batches atomic` selects ESM v22; absence preserves legacy per-fact semantics even in newer versions. `describe-application` summary exposes `reactionProductionMode` and `reactionProductionReadiness`; construct readiness is separate from target realization. Direct productions and each selected refusal branch form separate atomic batches. Invoked commands remain independent. Direct routes and closing constraints are still unadmitted (#770). A target must explicitly admit v22 or refuse it.
+If you are using the server through an assistant, read [the MCP server overview](index.md) first. When you call tools yourself, call `open-workspace` first, then `describe-application` for a summary and `diagnostics` for its problems. Changes go through a `propose-*` tool and an explicit `apply`; see [Edit a model](edit.md).
 
 ## Protected command read admission
 
@@ -25,6 +25,10 @@ Application-root `command reads protected` sets the optional `ApplicationSyntax.
 Single-level `Read.property` or `alias.property` paths bind in `validate` → `require` operands and produces mapping sources only. Missing required state rejects with `Validation` before derive/provide, requirements and mappings. A commit-time settlement rejection with category `Constraint` takes precedence over a protected-read conflict. For every other settlement outcome, matching intervening facts return `Conflict` / `DecisionStateChanged` with no facts; irrelevant facts remain in the committed world. A refused decision keeps its captured refusal, and an invalid prefix-extension rejects with `Contract` before settlement. Reaction reads are unchanged.
 
 `PLAY0786` offers one reviewed opt-in repair at the first legacy command read. Discover it with `read-workspace view=repairs`, then use `propose-repair` with canonical formatting consent and the current workspace/catalog revisions. The repair adds the preamble to the domain document, or the sole document; ambiguous multi-document roots are refused. Every read must pass executable admission. A refused proposal lists compiler reasons, including `PLAY0781`; no partial plan is returned. Review with `read-proposal` before explicit `apply`. The action changes absence and conflict behavior, is not eligible for fix-all, and does not support pinned attachment evidence. Discovery and proposal never write files.
+
+## Atomic reaction batch admission
+
+Application source and AST proposals preserve the optional `ApplicationSyntax.reactionProductionMode` enum (`Atomic`). Application-root `reaction batches atomic` selects ESM v22; absence preserves legacy per-fact semantics even in newer versions. `describe-application` summary exposes `reactionProductionMode` and `reactionProductionReadiness`; construct readiness is separate from target realization. Direct productions and each selected refusal branch form separate atomic batches. Invoked commands remain independent. Direct routes and closing constraints are still unadmitted (#770). A target must explicitly admit v22 or refuse it.
 
 ## Key and route admission
 

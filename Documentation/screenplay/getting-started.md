@@ -7,9 +7,31 @@ Write a Cratis Screenplay model for borrowing a library book, from the command t
 
 This tutorial ends with a readable, language-neutral `.play` model. It does not run or deploy an application, and you do not need to choose a C#, Java, or other rendering target to follow it. The editor setup below uses Node.js and Yarn; the separate [command-line tool](tool.md) offers local .NET and container installation paths.
 
+## Choose how to start
+
+Start reading with the [Library sample](https://github.com/Cratis/Screenplay/blob/main/Samples/Library/README.md), a small lending library in one `.play` file. Open it in either of two ways.
+
+**In VS Code.** Run `code --install-extension cratis.screenplay`, open a folder that contains a `.play` file, open the file, and choose **Show Board** to see the event model board. [See your event model](see-your-event-model.md) walks through the board, and the [VS Code guide](vscode.md) covers the extension.
+
+**On the command line.** Install the `screenplay` tool as described in [Compiler and CLI](tool.md#install-the-cli), then check the sample from a clone of this repository:
+
+```bash
+screenplay --warnaserror Samples/Library
+```
+
+A passing check ends with this line and exits with code `0`:
+
+```text
+1 file(s) compiled - 0 error(s), 0 warning(s)
+```
+
+Before that line the tool may print `info` notes, such as `PLAY0818` and `PLAY0516` for `library.play`; they do not fail the check. A model defect exits `1`, and `--warnaserror` makes a warning count as one. Exit code `2` means the check could not run, for example because the path is wrong.
+
+The tutorial below builds a model of its own and uses the standalone editor, which needs the setup in the next section.
+
 ## Before you start
 
-You need [Node.js](https://nodejs.org) 20 or newer and Yarn available in your terminal. Clone the repository, then work from its root for the commands below:
+To run the standalone editor you need [Node.js](https://nodejs.org) 20 or newer and Yarn available in your terminal. Clone the repository, then work from its root for the commands below:
 
 ```bash
 git clone https://github.com/Cratis/Screenplay.git
