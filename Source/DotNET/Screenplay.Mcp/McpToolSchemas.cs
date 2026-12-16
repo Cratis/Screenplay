@@ -41,6 +41,11 @@ static class McpToolSchemas
                 new JsonObject { ["required"] = new JsonArray("operation") });
         }
 
+        if (tool.Name == "propose-ast")
+        {
+            properties["operations"]!["description"] = "For a synthetic audit fixture, add a SpecificationIdentitySyntax to the specification's singular givenIdentity member without an index. Supply at least one of subject, name and userName as a string. This does not set givenCaller.";
+        }
+
         if (tool.Name == "expand-layout")
         {
             schema["if"] = new JsonObject { ["properties"] = new JsonObject { ["validation"] = new JsonObject { ["const"] = "Authoring" } }, ["required"] = new JsonArray("validation") };
