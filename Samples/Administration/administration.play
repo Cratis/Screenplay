@@ -24,29 +24,29 @@ concept RoleId       : Uuid
 concept SettingsId   : Uuid
 concept AuditEntryId : Uuid
 
-concept PersonName : String
-concept EmailAddress : String
-concept RoleName : String
-concept Description : String
+concept PersonName       : String
+concept EmailAddress     : String
+concept RoleName         : String
+concept Description      : String
 concept OrganizationName : String
-concept LanguageName : String
-concept TimeZoneName : String
-concept ColorValue : String
-concept Count : Int
-concept Flag : Bool
+concept LanguageName     : String
+concept TimeZoneName     : String
+concept ColorValue       : String
+concept Count            : Int
+concept Flag             : Bool
 
 concept UserStatus : Enum
-  active = 0
-  invited = 1
+  active    = 0
+  invited   = 1
   suspended = 2
 
 concept AuditAction : Enum
-  signedIn = 0
-  invited = 1
-  changedRole = 2
-  suspended = 3
+  signedIn       = 0
+  invited        = 1
+  changedRole    = 2
+  suspended      = 3
   changedSetting = 4
-  exported = 5
+  exported       = 5
 
 policy IsAdministrator
   require role "Administrator"
@@ -111,7 +111,7 @@ module Admin
       description "Invites someone to use the application"
 
       command InviteUser
-        userId UserId identifier
+        userId     UserId identifier
         name       PersonName
         email      EmailAddress
         role       RoleName
@@ -162,7 +162,7 @@ module Admin
 
       command ChangeUserRole
         userId UserId identifier
-        role RoleName
+        role   RoleName
 
         produces UserRoleChanged
           for userId
@@ -214,11 +214,11 @@ module Admin
 
       projection UsersProjection => Users
         from UserInvited
-          userId = $eventSourceId
-          name = name
-          email = email
-          role = role
-          status = status
+          userId     = $eventSourceId
+          name       = name
+          email      = email
+          role       = role
+          status     = status
           lastActive = lastActive
         from UserRoleChanged
           role = role
@@ -251,7 +251,7 @@ module Admin
       description "Adds a role"
 
       command RegisterRole
-        roleId RoleId identifier
+        roleId      RoleId identifier
         name        RoleName
         description Description
         members     Count
@@ -305,10 +305,10 @@ module Admin
 
       projection RolesProjection => Roles
         from RoleRegistered
-          roleId = $eventSourceId
-          name = name
+          roleId      = $eventSourceId
+          name        = name
           description = description
-          members = members
+          members     = members
 
       screen Roles
         template blueprint Cratis.Blueprint.Administration AdministrationRoles version "^1.0"
@@ -333,7 +333,7 @@ module Admin
       description "Saves the settings of the organization"
 
       command SaveSettings
-        settingsId SettingsId identifier
+        settingsId     SettingsId identifier
         organization   OrganizationName
         language       LanguageName
         timeZone       TimeZoneName
@@ -413,15 +413,15 @@ module Admin
 
       projection OrganizationSettingsProjection => OrganizationSettings
         from SettingsSaved
-          settingsId = $eventSourceId
-          organization = organization
-          language = language
-          timeZone = timeZone
-          supportEmail = supportEmail
-          primaryColor = primaryColor
-          tagline = tagline
+          settingsId     = $eventSourceId
+          organization   = organization
+          language       = language
+          timeZone       = timeZone
+          supportEmail   = supportEmail
+          primaryColor   = primaryColor
+          tagline        = tagline
           securityAlerts = securityAlerts
-          weeklyDigest = weeklyDigest
+          weeklyDigest   = weeklyDigest
 
       screen Settings
         template blueprint Cratis.Blueprint.Administration AdministrationSettings version "^1.0"
@@ -451,7 +451,7 @@ module Admin
       description "Writes an entry to the audit log"
 
       command RecordAuditEntry
-        entryId AuditEntryId identifier
+        entryId  AuditEntryId identifier
         happened Date
         actor    PersonName
         action   AuditAction
@@ -509,11 +509,11 @@ module Admin
 
       projection AuditEntriesProjection => AuditEntries
         from AuditEntryRecorded
-          entryId = $eventSourceId
+          entryId  = $eventSourceId
           happened = happened
-          actor = actor
-          action = action
-          target = target
+          actor    = actor
+          action   = action
+          target   = target
 
       screen AuditLog
         template blueprint Cratis.Blueprint.Administration AdministrationAuditLog version "^1.0"

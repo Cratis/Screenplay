@@ -18,7 +18,7 @@ slice StateChange RecordTime
     reads EngagementOverview as engagement by engagementId
 
     validate
-      note max 280  message "Keep the note under 280 characters"
+      note max 280 message "Keep the note under 280 characters"
       require engagement.status == "active"
         message $strings.timesheets.validation.engagementNotActive
       // An implication written with 'or': only billable work may run long.

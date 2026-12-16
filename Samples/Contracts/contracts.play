@@ -15,14 +15,14 @@ domain Cratis.Contracts
 command reads protected
 
 concept ContractId : Uuid
-concept Money : Decimal
+concept Money      : Decimal
 
 concept ContractStatus : Enum
-  draft = 0
-  inReview = 1
-  active = 2
-  expiring = 3
-  expired = 4
+  draft      = 0
+  inReview   = 1
+  active     = 2
+  expiring   = 3
+  expired    = 4
   terminated = 5
 
 policy IsContractManager
@@ -87,7 +87,7 @@ module Contracts
       description "Registers a contract"
 
       command RegisterContract
-        contractId ContractId identifier
+        contractId   ContractId identifier
         number       String
         title        String
         counterparty String
@@ -147,7 +147,7 @@ module Contracts
       description "Every contract with who it is with, when it ends and what it is worth."
 
       readmodel Contracts
-        contractId ContractId
+        contractId   ContractId
         number       String
         title        String
         counterparty String
@@ -165,14 +165,14 @@ module Contracts
 
       projection ContractsProjection => Contracts
         from ContractRegistered
-          contractId = $eventSourceId
-          number = number
-          title = title
+          contractId   = $eventSourceId
+          number       = number
+          title        = title
           counterparty = counterparty
-          typeValue = typeValue
-          endValue = endValue
-          valueValue = valueValue
-          status = status
+          typeValue    = typeValue
+          endValue     = endValue
+          valueValue   = valueValue
+          status       = status
 
       screen Contracts
         template blueprint Cratis.Blueprint.Contracts ContractsList version "^1.0"
@@ -194,9 +194,8 @@ module Contracts
           valueValue   = 184000.00
           status       = "active"
         then readmodel Contracts
-          contractId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "CT-2026-014"
-
+          contractId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number     = "CT-2026-014"
 
   feature Timeline
     description "Every live contract on a schedule, in a lane for each counterparty, with its notice dates"
@@ -205,7 +204,7 @@ module Contracts
       description "Terms and notice dates by counterparty"
 
       readmodel TimelineItems
-        contractId ContractId
+        contractId   ContractId
         number       String
         title        String
         counterparty String
@@ -216,11 +215,11 @@ module Contracts
 
       projection TimelineItemsProjection => TimelineItems
         from ContractRegistered
-          contractId = $eventSourceId
-          number = number
-          title = title
+          contractId   = $eventSourceId
+          number       = number
+          title        = title
           counterparty = counterparty
-          typeValue = typeValue
+          typeValue    = typeValue
 
       screen Timeline
         template blueprint Cratis.Blueprint.Contracts ContractsTimeline version "^1.0"
@@ -239,9 +238,8 @@ module Contracts
           valueValue   = 184000.00
           status       = "active"
         then readmodel TimelineItems
-          contractId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "CT-2026-014"
-
+          contractId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number     = "CT-2026-014"
 
   feature NeedsAttention
     description "What needs your review, your signature or a renewal decision"
@@ -250,7 +248,7 @@ module Contracts
       description "Review, sign or renew"
 
       readmodel NeedsAttentionItems
-        contractId ContractId
+        contractId   ContractId
         number       String
         title        String
         counterparty String
@@ -261,11 +259,11 @@ module Contracts
 
       projection NeedsAttentionItemsProjection => NeedsAttentionItems
         from ContractRegistered
-          contractId = $eventSourceId
-          number = number
-          title = title
+          contractId   = $eventSourceId
+          number       = number
+          title        = title
           counterparty = counterparty
-          typeValue = typeValue
+          typeValue    = typeValue
 
       screen NeedsAttention
         template blueprint Cratis.Blueprint.Contracts ContractsReview version "^1.0"
@@ -284,8 +282,8 @@ module Contracts
           valueValue   = 184000.00
           status       = "active"
         then readmodel NeedsAttentionItems
-          contractId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "CT-2026-014"
+          contractId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number     = "CT-2026-014"
 
 // The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
 // The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.

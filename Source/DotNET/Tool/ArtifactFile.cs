@@ -16,8 +16,9 @@ static class ArtifactFile
     /// <param name="path">The file to replace or create.</param>
     /// <param name="bytes">The exact bytes to write.</param>
     /// <param name="expectedRevision">The SHA-256 of the source bytes, when replacing a scanned input.</param>
+    /// <param name="operation">The operation the caller can rerun if the scanned input changed.</param>
     /// <exception cref="IOException"></exception>
-    internal static void Replace(string path, byte[] bytes, byte[]? expectedRevision = null)
+    internal static void Replace(string path, byte[] bytes, byte[]? expectedRevision = null, string operation = "migration")
     {
         if (expectedRevision is null && IsIdentical(path, bytes)) return;
         var temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
@@ -33,7 +34,7 @@ static class ArtifactFile
 
             if (expectedRevision is not null && !HasRevision(path, expectedRevision))
             {
-                throw new IOException("The source changed after it was scanned. Run the migration again to use the current source.");
+                throw new IOException($"The source changed after it was scanned. Run the {operation} again to use the current source.");
             }
 
             File.Move(temporary, path, overwrite: true);

@@ -88,7 +88,7 @@ public class when_authoring_sample_data : given.an_authoring_connection
 
     [Fact] void should_read_each_pack_as_a_typed_node() => _packs.Length.ShouldEqual(2);
     [Fact] void should_read_the_selection_the_ui_profile_carries() => _selections.Length.ShouldEqual(1);
-    [Fact] void should_replace_a_row_value() => _changedValue.ShouldContain("name = \"Fjordline Handel AS\"");
+    [Fact] void should_replace_a_row_value() => _changedValue.ShouldContain("name    = \"Fjordline Handel AS\"");
     [Fact] void should_keep_the_other_values_when_replacing_one() => _changedValue.ShouldContain("revenue = 125000.5");
     [Fact] void should_change_the_active_pack_once_in_the_profile() => _changedActive.ShouldContain("sample data\n    active OtherDemo");
     [Fact] void should_refuse_an_active_pack_nothing_declares() => _unknownPack.ShouldContain("PLAY0714");

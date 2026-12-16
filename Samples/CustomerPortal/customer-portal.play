@@ -14,20 +14,20 @@ domain Cratis.CustomerPortal
 
 command reads protected
 
-concept PortalOrderId : Uuid
+concept PortalOrderId   : Uuid
 concept PortalInvoiceId : Uuid
-concept Money : Decimal
+concept Money           : Decimal
 
 concept PortalOrderStatus : Enum
   inProgress = 0
-  shipped = 1
-  delivered = 2
-  cancelled = 3
+  shipped    = 1
+  delivered  = 2
+  cancelled  = 3
 
 concept PortalInvoiceStatus : Enum
-  unpaid = 0
+  unpaid  = 0
   overdue = 1
-  paid = 2
+  paid    = 2
 
 policy IsCustomer
   require role "Customer"
@@ -94,29 +94,29 @@ module Portal
 
       command RegisterPortalOrder
         portalOrderId PortalOrderId identifier
-        number       String
-        placed       Date
-        delivery     Date
-        itemsValue   Int
-        total        Money
-        status       PortalOrderStatus
+        number        String
+        placed        Date
+        delivery      Date
+        itemsValue    Int
+        total         Money
+        status        PortalOrderStatus
 
         produces PortalOrderRegistered
           for portalOrderId
-          number       = number
-          placed       = placed
-          delivery     = delivery
-          itemsValue   = itemsValue
-          total        = total
-          status       = status
+          number     = number
+          placed     = placed
+          delivery   = delivery
+          itemsValue = itemsValue
+          total      = total
+          status     = status
 
       event PortalOrderRegistered
-        number       String
-        placed       Date
-        delivery     Date
-        itemsValue   Int
-        total        Money
-        status       PortalOrderStatus
+        number     String
+        placed     Date
+        delivery   Date
+        itemsValue Int
+        total      Money
+        status     PortalOrderStatus
 
       screen QuickNewPortalOrder
         template blueprint Cratis.Blueprint.CustomerPortal PortalQuickCreateReorder version "^1.0"
@@ -129,32 +129,32 @@ module Portal
           role "Customer"
         when RegisterPortalOrder
           portalOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-          placed       = "2026-10-12"
-          delivery     = "2026-10-19"
-          itemsValue   = 4
-          total        = 1284.50
-          status       = "inProgress"
+          number        = "SO-1042"
+          placed        = "2026-10-12"
+          delivery      = "2026-10-19"
+          itemsValue    = 4
+          total         = 1284.50
+          status        = "inProgress"
         then PortalOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-          placed       = "2026-10-12"
-          delivery     = "2026-10-19"
-          itemsValue   = 4
-          total        = 1284.50
-          status       = "inProgress"
+          number     = "SO-1042"
+          placed     = "2026-10-12"
+          delivery   = "2026-10-19"
+          itemsValue = 4
+          total      = 1284.50
+          status     = "inProgress"
 
     slice StateView PortalOrdersList
       description "Your orders and where each one is."
 
       readmodel PortalOrders
         portalOrderId PortalOrderId
-        number       String
-        placed       Date
-        delivery     Date
-        itemsValue   Int
-        total        Money
-        status       PortalOrderStatus
+        number        String
+        placed        Date
+        delivery      Date
+        itemsValue    Int
+        total         Money
+        status        PortalOrderStatus
 
       query AllPortalOrders => observable PortalOrders[]
         authorize IsCustomer
@@ -166,12 +166,12 @@ module Portal
       projection PortalOrdersProjection => PortalOrders
         from PortalOrderRegistered
           portalOrderId = $eventSourceId
-          number = number
-          placed = placed
-          delivery = delivery
-          itemsValue = itemsValue
-          total = total
-          status = status
+          number        = number
+          placed        = placed
+          delivery      = delivery
+          itemsValue    = itemsValue
+          total         = total
+          status        = status
 
       screen Orders
         template blueprint Cratis.Blueprint.CustomerPortal PortalOrdersList version "^1.0"
@@ -185,16 +185,15 @@ module Portal
           role "Customer"
         given PortalOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-          placed       = "2026-10-12"
-          delivery     = "2026-10-19"
-          itemsValue   = 4
-          total        = 1284.50
-          status       = "inProgress"
+          number     = "SO-1042"
+          placed     = "2026-10-12"
+          delivery   = "2026-10-19"
+          itemsValue = 4
+          total      = 1284.50
+          status     = "inProgress"
         then readmodel PortalOrders
           portalOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-
+          number        = "SO-1042"
 
   feature Invoices
     description "What you have been billed"
@@ -204,26 +203,26 @@ module Portal
 
       command RegisterPortalInvoice
         portalInvoiceId PortalInvoiceId identifier
-        number       String
-        issued       Date
-        due          Date
-        amount       Money
-        status       PortalInvoiceStatus
+        number          String
+        issued          Date
+        due             Date
+        amount          Money
+        status          PortalInvoiceStatus
 
         produces PortalInvoiceRegistered
           for portalInvoiceId
-          number       = number
-          issued       = issued
-          due          = due
-          amount       = amount
-          status       = status
+          number = number
+          issued = issued
+          due    = due
+          amount = amount
+          status = status
 
       event PortalInvoiceRegistered
-        number       String
-        issued       Date
-        due          Date
-        amount       Money
-        status       PortalInvoiceStatus
+        number String
+        issued Date
+        due    Date
+        amount Money
+        status PortalInvoiceStatus
 
       screen RegisterPortalInvoice
         template blueprint Cratis.Blueprint.CustomerPortal PortalInvoicesList version "^1.0"
@@ -236,29 +235,29 @@ module Portal
           role "Customer"
         when RegisterPortalInvoice
           portalInvoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          number       = "INV-2041"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "unpaid"
+          number          = "INV-2041"
+          issued          = "2026-10-12"
+          due             = "2026-11-11"
+          amount          = 4820.00
+          status          = "unpaid"
         then PortalInvoiceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          number       = "INV-2041"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "unpaid"
+          number = "INV-2041"
+          issued = "2026-10-12"
+          due    = "2026-11-11"
+          amount = 4820.00
+          status = "unpaid"
 
     slice StateView PortalInvoicesList
       description "Your invoices and which ones are still to pay."
 
       readmodel PortalInvoices
         portalInvoiceId PortalInvoiceId
-        number       String
-        issued       Date
-        due          Date
-        amount       Money
-        status       PortalInvoiceStatus
+        number          String
+        issued          Date
+        due             Date
+        amount          Money
+        status          PortalInvoiceStatus
 
       query AllPortalInvoices => observable PortalInvoices[]
         authorize IsCustomer
@@ -270,11 +269,11 @@ module Portal
       projection PortalInvoicesProjection => PortalInvoices
         from PortalInvoiceRegistered
           portalInvoiceId = $eventSourceId
-          number = number
-          issued = issued
-          due = due
-          amount = amount
-          status = status
+          number          = number
+          issued          = issued
+          due             = due
+          amount          = amount
+          status          = status
 
       screen Invoices
         template blueprint Cratis.Blueprint.CustomerPortal PortalInvoicesList version "^1.0"
@@ -285,15 +284,14 @@ module Portal
           role "Customer"
         given PortalInvoiceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          number       = "INV-2041"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "unpaid"
+          number = "INV-2041"
+          issued = "2026-10-12"
+          due    = "2026-11-11"
+          amount = 4820.00
+          status = "unpaid"
         then readmodel PortalInvoices
           portalInvoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          number       = "INV-2041"
-
+          number          = "INV-2041"
 
   feature Home
     description "Your account at a glance: open orders, what you owe and what happened lately"
@@ -303,10 +301,10 @@ module Portal
 
       readmodel HomeItems
         portalOrderId PortalOrderId
-        number       String
-        placed       Date
-        delivery     Date
-        itemsValue   Int
+        number        String
+        placed        Date
+        delivery      Date
+        itemsValue    Int
 
       query AllHomeItems => observable HomeItems[]
         authorize IsCustomer
@@ -314,10 +312,10 @@ module Portal
       projection HomeItemsProjection => HomeItems
         from PortalOrderRegistered
           portalOrderId = $eventSourceId
-          number = number
-          placed = placed
-          delivery = delivery
-          itemsValue = itemsValue
+          number        = number
+          placed        = placed
+          delivery      = delivery
+          itemsValue    = itemsValue
 
       screen Home
         template blueprint Cratis.Blueprint.CustomerPortal PortalHome version "^1.0"
@@ -328,16 +326,15 @@ module Portal
           role "Customer"
         given PortalOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-          placed       = "2026-10-12"
-          delivery     = "2026-10-19"
-          itemsValue   = 4
-          total        = 1284.50
-          status       = "inProgress"
+          number     = "SO-1042"
+          placed     = "2026-10-12"
+          delivery   = "2026-10-19"
+          itemsValue = 4
+          total      = 1284.50
+          status     = "inProgress"
         then readmodel HomeItems
           portalOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-
+          number        = "SO-1042"
 
   feature Support
     description "Your conversations with us: questions, reminders and quotes"
@@ -347,10 +344,10 @@ module Portal
 
       readmodel SupportItems
         portalOrderId PortalOrderId
-        number       String
-        placed       Date
-        delivery     Date
-        itemsValue   Int
+        number        String
+        placed        Date
+        delivery      Date
+        itemsValue    Int
 
       query AllSupportItems => observable SupportItems[]
         authorize IsCustomer
@@ -358,10 +355,10 @@ module Portal
       projection SupportItemsProjection => SupportItems
         from PortalOrderRegistered
           portalOrderId = $eventSourceId
-          number = number
-          placed = placed
-          delivery = delivery
-          itemsValue = itemsValue
+          number        = number
+          placed        = placed
+          delivery      = delivery
+          itemsValue    = itemsValue
 
       screen Support
         template blueprint Cratis.Blueprint.CustomerPortal PortalSupport version "^1.0"
@@ -372,16 +369,15 @@ module Portal
           role "Customer"
         given PortalOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-          placed       = "2026-10-12"
-          delivery     = "2026-10-19"
-          itemsValue   = 4
-          total        = 1284.50
-          status       = "inProgress"
+          number     = "SO-1042"
+          placed     = "2026-10-12"
+          delivery   = "2026-10-19"
+          itemsValue = 4
+          total      = 1284.50
+          status     = "inProgress"
         then readmodel SupportItems
           portalOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-
+          number        = "SO-1042"
 
   feature Profile
     description "Your details, delivery address and preferences"
@@ -391,10 +387,10 @@ module Portal
 
       readmodel ProfileItems
         portalOrderId PortalOrderId
-        number       String
-        placed       Date
-        delivery     Date
-        itemsValue   Int
+        number        String
+        placed        Date
+        delivery      Date
+        itemsValue    Int
 
       query AllProfileItems => observable ProfileItems[]
         authorize IsCustomer
@@ -402,10 +398,10 @@ module Portal
       projection ProfileItemsProjection => ProfileItems
         from PortalOrderRegistered
           portalOrderId = $eventSourceId
-          number = number
-          placed = placed
-          delivery = delivery
-          itemsValue = itemsValue
+          number        = number
+          placed        = placed
+          delivery      = delivery
+          itemsValue    = itemsValue
 
       screen Profile
         template blueprint Cratis.Blueprint.CustomerPortal PortalProfile version "^1.0"
@@ -416,15 +412,15 @@ module Portal
           role "Customer"
         given PortalOrderRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
-          placed       = "2026-10-12"
-          delivery     = "2026-10-19"
-          itemsValue   = 4
-          total        = 1284.50
-          status       = "inProgress"
+          number     = "SO-1042"
+          placed     = "2026-10-12"
+          delivery   = "2026-10-19"
+          itemsValue = 4
+          total      = 1284.50
+          status     = "inProgress"
         then readmodel ProfileItems
           portalOrderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "SO-1042"
+          number        = "SO-1042"
 
 // The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
 // The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.

@@ -6,13 +6,13 @@ instance RecordInspection
   set "inspection:checklist".columns = 2
   items "inspection:checklist".items
     item site
-      label = "Site"
+      label    = "Site"
       required = true
     item inspector
-      label = "Inspector"
+      label    = "Inspector"
       required = true
     item passed
-      label = "Passed"
+      label    = "Passed"
       required = false
 
 ui profile Web
@@ -52,9 +52,9 @@ module Inspections
 
       command RecordInspection
         inspectionId String identifier
-        site String
-        inspector String
-        passed Bool
+        site         String
+        inspector    String
+        passed       Bool
 
       screen RecordInspection
         template InspectionShell

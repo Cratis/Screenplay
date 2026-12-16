@@ -77,7 +77,7 @@ module Buying
       description "Which supplier replenishment orders go to, per SKU"
 
       readmodel SkuSourcing
-        id        Sku key
+        id         Sku key
         supplierId SupplierId
         unitPrice  Money
         currency   CurrencyCode
@@ -86,7 +86,7 @@ module Buying
 
       projection SkuSourcingProjection => SkuSourcing
         from PreferredSupplierChosen
-          id        = $eventSourceId
+          id         = $eventSourceId
           supplierId = supplierId
           unitPrice  = unitPrice
           currency   = currency
@@ -118,7 +118,7 @@ module Buying
           unitPrice  = 62
           currency   = "NOK"
         then readmodel SkuSourcing
-          id       = "ACM-1000"
+          id        = "ACM-1000"
           unitPrice = 62
 
   feature Replenishment
@@ -166,8 +166,8 @@ module Buying
 
       example Replenish : CreateReplenishmentPurchaseOrder
         for "c0ffee00-0000-4000-8000-000000000001"
-        sku             = "ACM-1000"
-        quantity        = 40
+        sku      = "ACM-1000"
+        quantity = 40
 
       specification DraftingAReplenishmentOrderByHand
         given caller
@@ -218,8 +218,8 @@ module Buying
           sku
           quantity
           invokes CreateReplenishmentPurchaseOrder
-            sku             = sku
-            quantity        = quantity
+            sku      = sku
+            quantity = quantity
             on refused by constraint OneOpenReplenishmentOrderPerSku
               acknowledge
             on refused by validation
@@ -517,7 +517,7 @@ module Buying
           quantity  = 25
           unitPrice = 31
         then readmodel PurchasingFigures
-          summaryId     = "global"
-          orders        = 1
-          suppliers     = 1
-          unitsOrdered  = 25
+          summaryId    = "global"
+          orders       = 1
+          suppliers    = 1
+          unitsOrdered = 25

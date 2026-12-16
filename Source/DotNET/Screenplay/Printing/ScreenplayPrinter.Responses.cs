@@ -29,8 +29,8 @@ public partial class ScreenplayPrinter
                 {
                     foreach (var field in record.Fields)
                     {
-                        var type = field.Type is null ? string.Empty : $" {ScreenplaySyntaxText.TypeRef(field.Type)}";
-                        writer.Line($"{field.Name}{type} = {field.Source.Property}", field);
+                        if (field.Type is null) writer.AssignmentLine(field.Name, field.Source.Property, field);
+                        else writer.FieldLine(field.Name, $"{ScreenplaySyntaxText.TypeRef(field.Type)} = {field.Source.Property}", field);
                     }
                 }
 

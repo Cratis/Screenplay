@@ -18,6 +18,12 @@ internal static class SourceCommentCapture
     {
         var nodes = new List<SyntaxNode>();
         Visit(root, nodes);
+        foreach (var node in nodes)
+        {
+            var previous = node.Location.Line - 2;
+            node.SourceBlankLineBefore = previous >= 0 && previous < lines.Count && string.IsNullOrWhiteSpace(lines[previous].Raw);
+        }
+
         var comments = new Dictionary<SyntaxNode, ImmutableArray<SourceComment>.Builder>(ReferenceEqualityComparer.Instance);
         var inFence = false;
         foreach (var line in lines)

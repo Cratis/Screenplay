@@ -58,7 +58,7 @@ public class when_printing_declarations_that_name_no_file : given.a_printer
         concept InvoiceId : Uuid
 
         type InvoiceLine
-          file Attachment
+          file   Attachment
           amount Decimal
 
         trigger LedgerFileArrived
@@ -74,11 +74,11 @@ public class when_printing_declarations_that_name_no_file : given.a_printer
               description "Registers an invoice"
 
               event InvoiceRegistered
-                file Attachment
+                file      Attachment
                 invoiceId InvoiceId
 
               readmodel Invoice
-                file Attachment
+                file      Attachment
                 invoiceId InvoiceId
 
               projection Invoices => Invoice

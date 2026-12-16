@@ -2,11 +2,11 @@ slice StateView PriceHistory
   description "How each product's price has moved since it was registered"
 
   readmodel ProductPricing
-    productId     ProductId
-    name          ProductName
-    launchPrice   Money
-    currentPrice  Money
-    priceChanges  Int
+    productId    ProductId
+    name         ProductName
+    launchPrice  Money
+    currentPrice Money
+    priceChanges Int
 
   query PricingOverview => ProductPricing[]
     description "Every product's launch and current price, for spotting drift"

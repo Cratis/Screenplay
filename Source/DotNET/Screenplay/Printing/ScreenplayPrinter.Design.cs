@@ -10,11 +10,9 @@ public partial class ScreenplayPrinter
 {
     static void WriteAssignments(ScreenplayWriter writer, IEnumerable<DesignAssignmentSyntax> assignments)
     {
-        var list = assignments.ToList();
-        var width = list.Count == 0 ? 0 : list.Max(assignment => assignment.Name.Length);
-        foreach (var assignment in list)
+        foreach (var assignment in assignments)
         {
-            writer.Line($"{assignment.Name.PadRight(width)} = {(assignment.IsLiteral ? StringLiteral.Quote(assignment.Value) : assignment.Value)}", assignment);
+            writer.AssignmentLine(assignment.Name, assignment.IsLiteral ? StringLiteral.Quote(assignment.Value) : assignment.Value, assignment);
         }
     }
 

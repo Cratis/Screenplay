@@ -240,7 +240,7 @@ public partial class ScreenplayPrinter
                 {
                     foreach (var part in composite.Parts)
                     {
-                        writer.Line($"{part.Property} = {writer.Expression(part.Expression)}", part);
+                        writer.AssignmentLine(part.Property, writer.Expression(part.Expression), part);
                     }
                 }
 
@@ -282,17 +282,15 @@ public partial class ScreenplayPrinter
     {
         foreach (var mapping in mappings)
         {
-            if (mapping is SetMappingSyntax { Source: ObjectExpressionSyntax or ListExpressionSyntax } structured)
+            if (mapping is SetMappingSyntax set)
             {
-                using var anchor = writer.Anchor(mapping);
-                writer.Structured(ReservedWords.Escape(structured.Property, reserved), structured.Source);
+                writer.Assignment(ReservedWords.Escape(set.Property, reserved), set.Source, set);
                 continue;
             }
 
             writer.Line(
                 mapping switch
                 {
-                    SetMappingSyntax set => $"{ReservedWords.Escape(set.Property, reserved)} = {writer.Expression(set.Source)}",
                     SetOnceMappingSyntax setOnce => $"set once {setOnce.Property} = {writer.Expression(setOnce.Source)}",
                     RemoveKeyMappingSyntax remove => $"remove {ReservedWords.Escape(remove.Property, ReservedWords.RemoveKeyMapping)}",
                     ClearMappingSyntax clear => $"clear {ReservedWords.Escape(clear.Property, ReservedWords.ClearMapping)}",

@@ -21,7 +21,7 @@ public class when_round_tripping_graph_collects : Specification
     [Fact] void should_print_a_list_collect() => _printed.ShouldContain("groups = collect person -membership:MEMBER_OF-> group:Group");
     [Fact] void should_print_an_unnamed_edge() => _printed.ShouldContain("parent = collect group -PART_OF-> parent:Group");
     [Fact] void should_print_an_incoming_edge() => _printed.ShouldContain("parent = collect child <-PART_OF- parent:Group");
-    [Fact] void should_print_the_row_under_the_collect() => _printed.ShouldContain("          groups = collect person -membership:MEMBER_OF-> group:Group\n            id = group.groupId");
+    [Fact] void should_print_the_row_under_the_collect() => _printed.ShouldContain("          groups = collect person -membership:MEMBER_OF-> group:Group\n            id    = group.groupId");
     [Fact] void should_print_what_it_parses() => new ScreenplayPrinter().Print(_compiler.Parse(_printed).Value!).ShouldEqual(_printed);
     [Fact] void should_parse_what_it_prints_without_diagnostics() => _compiler.Parse(_printed).Diagnostics.ShouldBeEmpty();
 }

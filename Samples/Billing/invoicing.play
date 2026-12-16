@@ -16,14 +16,14 @@ command reads protected
 
 concept InvoiceId : Uuid
 concept PaymentId : Uuid
-concept Money : Decimal
+concept Money     : Decimal
 
 concept InvoiceStatus : Enum
-  draft = 0
-  sent = 1
+  draft   = 0
+  sent    = 1
   overdue = 2
-  paid = 3
-  void = 4
+  paid    = 3
+  void    = 4
 
 policy IsAccountant
   require role "Accountant"
@@ -89,12 +89,12 @@ module Invoicing
 
       command RegisterInvoice
         invoiceId InvoiceId identifier
-        number       String
-        customer     String
-        issued       Date
-        due          Date
-        amount       Money
-        status       InvoiceStatus
+        number    String
+        customer  String
+        issued    Date
+        due       Date
+        amount    Money
+        status    InvoiceStatus
 
         produces InvoiceRegistered
           for invoiceId
@@ -128,13 +128,13 @@ module Invoicing
           subject "clerk-1"
           name "Ada Clerk"
         when RegisterInvoice
-          invoiceId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
-          customer     = "Northwind Traders"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "sent"
+          invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number    = "INV-2041"
+          customer  = "Northwind Traders"
+          issued    = "2026-10-12"
+          due       = "2026-11-11"
+          amount    = 4820.00
+          status    = "sent"
         then InvoiceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
           number       = "INV-2041"
@@ -150,12 +150,12 @@ module Invoicing
 
       readmodel Invoices
         invoiceId InvoiceId
-        number       String
-        customer     String
-        issued       Date
-        due          Date
-        amount       Money
-        status       InvoiceStatus
+        number    String
+        customer  String
+        issued    Date
+        due       Date
+        amount    Money
+        status    InvoiceStatus
 
       query AllInvoices => observable Invoices[]
         authorize IsAccountant
@@ -167,12 +167,12 @@ module Invoicing
       projection InvoicesProjection => Invoices
         from InvoiceRegistered
           invoiceId = $eventSourceId
-          number = number
-          customer = customer
-          issued = issued
-          due = due
-          amount = amount
-          status = status
+          number    = number
+          customer  = customer
+          issued    = issued
+          due       = due
+          amount    = amount
+          status    = status
 
       screen Invoices
         template blueprint Cratis.Blueprint.Invoicing InvoicesList version "^1.0"
@@ -194,9 +194,8 @@ module Invoicing
           status       = "sent"
           registeredBy = "Ada Clerk"
         then readmodel Invoices
-          invoiceId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
-
+          invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number    = "INV-2041"
 
   feature Payments
     description "What has come in"
@@ -206,26 +205,26 @@ module Invoicing
 
       command RegisterPayment
         paymentId PaymentId identifier
-        reference    String
-        invoice      String
-        received     Date
-        method       String
-        amount       Money
+        reference String
+        invoice   String
+        received  Date
+        method    String
+        amount    Money
 
         produces PaymentRegistered
           for paymentId
-          reference    = reference
-          invoice      = invoice
-          received     = received
-          method       = method
-          amount       = amount
+          reference = reference
+          invoice   = invoice
+          received  = received
+          method    = method
+          amount    = amount
 
       event PaymentRegistered
-        reference    String
-        invoice      String
-        received     Date
-        method       String
-        amount       Money
+        reference String
+        invoice   String
+        received  Date
+        method    String
+        amount    Money
 
       screen RegisterPayment
         template blueprint Cratis.Blueprint.Invoicing PaymentsList version "^1.0"
@@ -237,30 +236,30 @@ module Invoicing
           authenticated
           role "Accountant"
         when RegisterPayment
-          paymentId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          reference    = "PAY-3318"
-          invoice      = "INV-2036"
-          received     = "2026-10-14"
-          method       = "Bank transfer"
-          amount       = 5430.00
+          paymentId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
+          reference = "PAY-3318"
+          invoice   = "INV-2036"
+          received  = "2026-10-14"
+          method    = "Bank transfer"
+          amount    = 5430.00
         then PaymentRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          reference    = "PAY-3318"
-          invoice      = "INV-2036"
-          received     = "2026-10-14"
-          method       = "Bank transfer"
-          amount       = 5430.00
+          reference = "PAY-3318"
+          invoice   = "INV-2036"
+          received  = "2026-10-14"
+          method    = "Bank transfer"
+          amount    = 5430.00
 
     slice StateView PaymentsList
       description "The payments received and the invoices they settled."
 
       readmodel Payments
         paymentId PaymentId
-        reference    String
-        invoice      String
-        received     Date
-        method       String
-        amount       Money
+        reference String
+        invoice   String
+        received  Date
+        method    String
+        amount    Money
 
       query AllPayments => observable Payments[]
         authorize IsAccountant
@@ -273,10 +272,10 @@ module Invoicing
         from PaymentRegistered
           paymentId = $eventSourceId
           reference = reference
-          invoice = invoice
-          received = received
-          method = method
-          amount = amount
+          invoice   = invoice
+          received  = received
+          method    = method
+          amount    = amount
 
       screen Payments
         template blueprint Cratis.Blueprint.Invoicing PaymentsList version "^1.0"
@@ -287,15 +286,14 @@ module Invoicing
           role "Accountant"
         given PaymentRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          reference    = "PAY-3318"
-          invoice      = "INV-2036"
-          received     = "2026-10-14"
-          method       = "Bank transfer"
-          amount       = 5430.00
+          reference = "PAY-3318"
+          invoice   = "INV-2036"
+          received  = "2026-10-14"
+          method    = "Bank transfer"
+          amount    = 5430.00
         then readmodel Payments
-          paymentId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          reference    = "PAY-3318"
-
+          paymentId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
+          reference = "PAY-3318"
 
   feature Overview
     description "What is owed, what is overdue and what came in this month"
@@ -305,10 +303,10 @@ module Invoicing
 
       readmodel OverviewItems
         invoiceId InvoiceId
-        number       String
-        customer     String
-        issued       Date
-        due          Date
+        number    String
+        customer  String
+        issued    Date
+        due       Date
 
       query AllOverviewItems => observable OverviewItems[]
         authorize IsAccountant
@@ -316,10 +314,10 @@ module Invoicing
       projection OverviewItemsProjection => OverviewItems
         from InvoiceRegistered
           invoiceId = $eventSourceId
-          number = number
-          customer = customer
-          issued = issued
-          due = due
+          number    = number
+          customer  = customer
+          issued    = issued
+          due       = due
 
       screen Overview
         template blueprint Cratis.Blueprint.Invoicing InvoicingOverview version "^1.0"
@@ -338,9 +336,8 @@ module Invoicing
           status       = "sent"
           registeredBy = "Ada Clerk"
         then readmodel OverviewItems
-          invoiceId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
-
+          invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number    = "INV-2041"
 
   feature DueDates
     description "The day each invoice falls due, on a calendar"
@@ -350,10 +347,10 @@ module Invoicing
 
       readmodel DueDatesItems
         invoiceId InvoiceId
-        number       String
-        customer     String
-        issued       Date
-        due          Date
+        number    String
+        customer  String
+        issued    Date
+        due       Date
 
       query AllDueDatesItems => observable DueDatesItems[]
         authorize IsAccountant
@@ -361,10 +358,10 @@ module Invoicing
       projection DueDatesItemsProjection => DueDatesItems
         from InvoiceRegistered
           invoiceId = $eventSourceId
-          number = number
-          customer = customer
-          issued = issued
-          due = due
+          number    = number
+          customer  = customer
+          issued    = issued
+          due       = due
 
       screen DueDates
         template blueprint Cratis.Blueprint.Invoicing InvoicingDueDates version "^1.0"
@@ -383,8 +380,8 @@ module Invoicing
           status       = "sent"
           registeredBy = "Ada Clerk"
         then readmodel DueDatesItems
-          invoiceId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
+          invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          number    = "INV-2041"
 
 // The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
 // The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.

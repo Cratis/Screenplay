@@ -35,9 +35,9 @@ public class and_it_holds_every_shape : given.a_printer
                 component Cratis.Blueprint.Default.list items
                   property columns
                     item
-                      id = "received"
+                      id             = "received"
                       "display name" = "Received"
-                      @item = 1
+                      @item          = 1
                     item none
                     item empty
                     item

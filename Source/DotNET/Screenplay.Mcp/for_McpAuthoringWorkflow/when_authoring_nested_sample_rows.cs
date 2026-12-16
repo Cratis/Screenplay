@@ -73,7 +73,7 @@ public class when_authoring_nested_sample_rows : given.an_authoring_connection
 
     [Fact] void should_read_the_nested_rows() => _collection.GetProperty("rows").GetArrayLength().ShouldEqual(2);
     [Fact] void should_read_the_collection_kind() => _collection.GetProperty("syntaxKind").GetString().ShouldEqual("Rows");
-    [Fact] void should_replace_a_child_value() => _changed.ShouldContain("sku = \"BAG\"");
+    [Fact] void should_replace_a_child_value() => _changed.ShouldContain("sku      = \"BAG\"");
     [Fact] void should_keep_the_other_field() => _changed.ShouldContain("quantity = 2");
-    [Fact] void should_keep_the_sibling_row() => _changed.ShouldContain("sku = \"PEN\"\n          quantity = 3");
+    [Fact] void should_keep_the_sibling_row() => _changed.ShouldContain("sku      = \"PEN\"\n          quantity = 3");
 }

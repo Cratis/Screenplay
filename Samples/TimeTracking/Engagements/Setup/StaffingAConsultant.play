@@ -65,7 +65,7 @@ slice StateChange AssignConsultant
       contact
         name  = "Ingrid Solberg"
         email = "ingrid.solberg@fjordline.example"
-      hourlyRate   = 1450
+      hourlyRate = 1450
     then ConsultantAssigned
       for "2c8d4e6f-0a1b-4c3d-8e5f-7a9b0c1d2e31"
       assignmentId   = "2c8d4e6f-0a1b-4c3d-8e5f-7a9b0c1d2e31"
@@ -97,7 +97,7 @@ slice StateChange AssignConsultant
       contact
         name  = "Marius Dahl"
         email = "marius.dahl@fjordline.example"
-      hourlyRate   = 1300
+      hourlyRate = 1300
     then error "$strings.engagements.validation.notActive"
 
   specification PayrollCannotStaffEngagements
@@ -112,5 +112,5 @@ slice StateChange AssignConsultant
       contact
         name  = "Ingrid Solberg"
         email = "ingrid.solberg@fjordline.example"
-      hourlyRate   = 1450
+      hourlyRate = 1450
     then denied

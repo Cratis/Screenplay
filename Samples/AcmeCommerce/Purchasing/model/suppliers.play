@@ -9,11 +9,11 @@ module Buying
       description "Every supplier with the products it offers"
 
       readmodel SupplierRow
-        supplierId   SupplierId
-        name         SupplierName
-        taxId        SupplierTaxId
-        country      String
-        offerCount   Int
+        supplierId SupplierId
+        name       SupplierName
+        taxId      SupplierTaxId
+        country    String
+        offerCount Int
 
       query AllSuppliers => observable SupplierRow[]
       query SupplierById => SupplierRow optional
@@ -93,10 +93,10 @@ module Buying
           currency     = "NOK"
           leadTimeDays = 14
         then readmodel SupplierOffer
-          offerId      = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4f01"
-          supplierId   = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
-          sku          = "ACM-1000"
-          price        = 62
+          offerId    = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4f01"
+          supplierId = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
+          sku        = "ACM-1000"
+          price      = 62
         then readmodel SupplierRow
           supplierId = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
           name       = "Nordic Ceramics AS"
