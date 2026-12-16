@@ -98,22 +98,20 @@ module Invoicing
 
         produces InvoiceRegistered
           for invoiceId
-          number       = number
-          customer     = customer
-          issued       = issued
-          due          = due
-          amount       = amount
-          status       = status
-          registeredBy = $context.identity.name
+          number   = number
+          customer = customer
+          issued   = issued
+          due      = due
+          amount   = amount
+          status   = status
 
       event InvoiceRegistered
-        number       String
-        customer     String
-        issued       Date
-        due          Date
-        amount       Money
-        status       InvoiceStatus
-        registeredBy String
+        number   String
+        customer String
+        issued   Date
+        due      Date
+        amount   Money
+        status   InvoiceStatus
 
       screen QuickNewInvoice
         template blueprint Cratis.Blueprint.Invoicing InvoicingQuickCreateInvoice version "^1.0"
@@ -124,9 +122,6 @@ module Invoicing
         given caller
           authenticated
           role "Accountant"
-        given identity
-          subject "clerk-1"
-          name "Ada Clerk"
         when RegisterInvoice
           invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
           number    = "INV-2041"
@@ -137,13 +132,12 @@ module Invoicing
           status    = "sent"
         then InvoiceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
-          customer     = "Northwind Traders"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "sent"
-          registeredBy = "Ada Clerk"
+          number   = "INV-2041"
+          customer = "Northwind Traders"
+          issued   = "2026-10-12"
+          due      = "2026-11-11"
+          amount   = 4820.00
+          status   = "sent"
 
     slice StateView InvoicesList
       description "Every invoice with what is owed and its status."
@@ -186,13 +180,12 @@ module Invoicing
           role "Accountant"
         given InvoiceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
-          customer     = "Northwind Traders"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "sent"
-          registeredBy = "Ada Clerk"
+          number   = "INV-2041"
+          customer = "Northwind Traders"
+          issued   = "2026-10-12"
+          due      = "2026-11-11"
+          amount   = 4820.00
+          status   = "sent"
         then readmodel Invoices
           invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
           number    = "INV-2041"
@@ -328,13 +321,12 @@ module Invoicing
           role "Accountant"
         given InvoiceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
-          customer     = "Northwind Traders"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "sent"
-          registeredBy = "Ada Clerk"
+          number   = "INV-2041"
+          customer = "Northwind Traders"
+          issued   = "2026-10-12"
+          due      = "2026-11-11"
+          amount   = 4820.00
+          status   = "sent"
         then readmodel OverviewItems
           invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
           number    = "INV-2041"
@@ -372,13 +364,12 @@ module Invoicing
           role "Accountant"
         given InvoiceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          number       = "INV-2041"
-          customer     = "Northwind Traders"
-          issued       = "2026-10-12"
-          due          = "2026-11-11"
-          amount       = 4820.00
-          status       = "sent"
-          registeredBy = "Ada Clerk"
+          number   = "INV-2041"
+          customer = "Northwind Traders"
+          issued   = "2026-10-12"
+          due      = "2026-11-11"
+          amount   = 4820.00
+          status   = "sent"
         then readmodel DueDatesItems
           invoiceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
           number    = "INV-2041"
