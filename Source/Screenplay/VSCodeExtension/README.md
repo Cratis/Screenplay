@@ -31,6 +31,8 @@ a board that draws is not proof that every semantic check passes.
 - **Hover documentation** for keywords, concepts, policies, and events.
 - **Go to Definition** for any name a model declares - a concept, policy, command, read model, query, screen, template, behavior or event - in whichever file of the folder application declares it, as well as for reactions, event sources and operations.
 - **Diagnostics** — unknown slice types, unknown primitive types, references to undeclared policies and events, tab indentation, and unclosed code blocks.
+- **Quick fixes** — the lightbulb offers reviewed fixes for diagnostics, such as converting inline JSON to the block form, and **Migrate document** (`screenplay.migrate`) applies a migration to the whole file. C# repairs found in saved files are applied or discarded with **Apply Reviewed C# Repair** and **Discard C# Repair**.
+- **MCP server** — the `screenplay` tool also runs an [MCP server](https://www.cratis.io/screenplay/mcp/) that lets an AI assistant explore and edit the same model.
 - `.play` files carry the Cratis icon in the explorer and editor tabs.
 - **Strings files** — `.strings` files (the per-locale text a model references with `$strings.<key>`) are highlighted: comments, dotted keys, the quoted value, `{placeholders}` and escapes. They carry the Cratis icon with a quotation badge in the lower right corner, so they are told apart from `.play` files in the explorer.
 

@@ -32,7 +32,7 @@ The invoice list sends search text to `ListInvoices.search`. The query matches i
 
 ## A storyline
 
-`storyline GetPaid` names the path an invoice takes from draft to payment: the module and feature it starts in, then a screen, commands, a slice, events, a query, a read model and a reaction, in the order a reader should walk them. Each step names one element by kind, so renaming or moving that element rewrites the step. A storyline is authoring metadata for review and boards; it never changes what the model executes. See [Storylines](../../Documentation/screenplay/storylines.md).
+`storyline GetPaid` names the path an invoice takes from draft to payment: the module and feature it starts in, then a screen, commands, a slice, events, a query, a read model and a reaction, in the order a reader should walk them. Each step names one element by kind, so renaming or moving that element rewrites the step. A storyline is authoring metadata for review in tools such as Cratis Studio, which lists and walks it; it never changes what the model executes. See [Storylines](../../Documentation/screenplay/storylines.md).
 
 ## Agents
 
