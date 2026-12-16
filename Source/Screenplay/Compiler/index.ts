@@ -10,6 +10,8 @@ export * from './Dependencies';
 export * from './Syntax';
 export * from './Design';
 export * from './ScreenplayCompiler';
+export { formatSource } from './Formatting/formatSource';
+export type { FormatSourceResult } from './Formatting/FormatSourceResult';
 export * from './Syntax/ExtensionContract';
 export * from './Parsing/ExtensionLock';
 export * from './Parsing/ExtensionContracts';

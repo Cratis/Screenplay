@@ -1,0 +1,23 @@
+module Inventory
+   feature Catalog
+      slice StateChange Add
+         command Add
+            title String
+            descriptionText String
+            returns
+               result String = title
+               detailMessage String = descriptionText
+            unrelated String
+            produces Added
+               title = title
+               descriptionText = descriptionText
+         event Added
+            title String
+            descriptionText String
+         specification Adding
+            when Add
+               title = "Quoted \"word\" // in string" // And  a comment
+               descriptionText = "https://example.com/  two spaces"
+            then Added
+               title = "Quoted \"word\" // in string"
+               descriptionText = "https://example.com/  two spaces"

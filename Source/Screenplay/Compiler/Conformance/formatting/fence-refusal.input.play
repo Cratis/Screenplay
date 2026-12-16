@@ -1,0 +1,5 @@
+concept Name : String
+ description
+  ```text
+  An authored description.
+  ```
