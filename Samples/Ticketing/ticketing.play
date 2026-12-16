@@ -15,31 +15,23 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Ticketing
 // ============================================================
+
 domain Cratis.Ticketing
 
 command reads protected
 
-concept TicketId : Uuid
-
+concept TicketId  : Uuid
 concept CustomerId : Uuid
-
 concept ArticleId : Uuid
 
-concept Subject : String
-
-concept PersonName : String
-
+concept Subject      : String
+concept PersonName   : String
 concept EmailAddress : String
-
-concept AgentName : String
-
+concept AgentName    : String
 concept Organisation : String
-
-concept Body : String
-
-concept Note : String
-
-concept TeamName : String
+concept Body         : String
+concept Note         : String
+concept TeamName     : String
 
 concept Priority : Enum
   urgent = 0
@@ -68,33 +60,14 @@ persona Agent
   goal "Keep the knowledge base current"
   policy IsAgent
 
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-sticky note on personas
-  description "Context: works the queue in shifts; handover between shifts matters."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: tickets that bounce between agents without an owner."
-  colour pink
-  position 380 650
-  size 250 150
-
-sticky note on personas
-  description "Success: nobody is asked the same question twice."
-  colour green
-  position 650 650
-  size 250 150
-
 layout AppShell
   category Shell
   topbar
   navigation
+  outlet Navigation of navigation in navigation
   content
   footer
-  outlet Navigation of navigation in navigation
+
   outlet topbar of navigation
     logo image "/assets/support.svg" title "Support"
     default support title "Support" target Support
@@ -124,12 +97,10 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
-
   packages
     Cratis.Components
     Cratis.Blueprint.Default
     Cratis.Blueprint.Ticketing
-
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -153,6 +124,7 @@ module Support
         email     EmailAddress
         priority  Priority
         channel   String
+
         produces TicketOpened
           for ticketId
           subject   = subject
@@ -205,6 +177,7 @@ module Support
         ticketId TicketId identifier
         assignee AgentName
         note     Note
+
         produces TicketAssigned
           for ticketId
           assignee = assignee
@@ -246,6 +219,7 @@ module Support
         ticketId TicketId identifier
         status   TicketStatus
         comment  Note
+
         produces TicketStatusChanged
           for ticketId
           status  = status
@@ -292,6 +266,7 @@ module Support
         ticketId TicketId identifier
         team     TeamName
         reason   Note
+
         produces TicketEscalated
           for ticketId
           team   = team
@@ -332,6 +307,7 @@ module Support
       command MergeTickets
         ticketId TicketId identifier
         into     TicketId
+
         produces TicketsMerged
           for ticketId
           into = into
@@ -494,6 +470,7 @@ module Support
         organisation Organisation
         email        EmailAddress
         plan         Plan
+
         produces CustomerAdded
           for customerId
           name         = name
@@ -578,6 +555,7 @@ module Support
         title     Subject
         category  String
         body      Body
+
         produces ArticlePublished
           for articleId
           title    = title
@@ -651,8 +629,8 @@ module Support
       description "Which tickets are open, counted by the dashboard"
 
       readmodel SupportFigures
-        ticketId TicketId
-        subject  String
+        ticketId    TicketId
+        subject     String
 
       query CurrentFigures => observable SupportFigures[]
         authorize IsAgent
@@ -679,3 +657,24 @@ module Support
         then readmodel SupportFigures
           ticketId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
           subject  = "Cannot sign in after password reset"
+
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
+sticky note on personas
+  description "Context: works the queue in shifts; handover between shifts matters."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: tickets that bounce between agents without an owner."
+  colour pink
+  position 380 650
+  size 250 150
+
+sticky note on personas
+  description "Success: nobody is asked the same question twice."
+  colour green
+  position 650 650
+  size 250 150

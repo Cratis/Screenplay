@@ -2,6 +2,7 @@
 // command and query gates - and from the personas that hold them. The
 // event-model board gives a slice's screens to every persona whose policies
 // satisfy every gate on the way: module AND feature AND command or query.
+
 policy IsAuthenticated
   require authenticated
 
@@ -18,7 +19,8 @@ policy IsSupportAgent
   require role "SupportAgent"
 
 policy CanCancelOrder
-  require role "Customer" or role "SupportAgent"
+  require role "Customer"
+    or role "SupportAgent"
 
 // Who a part of the application is available to. The model never says who is in an audience;
 // the personas below carry them for authoring only.
@@ -48,21 +50,26 @@ persona WarehouseClerk
   description "Packs paid orders and hands them to a carrier"
   goal "Pack paid orders correctly"
   goal "Hand every order to a carrier on time"
-  audience Fulfillment
   policy IsAuthenticated
   policy IsWarehouseClerk
+  audience Fulfillment
 
 persona SupportAgent
   description "Answers customers about their orders and cancels on their behalf"
   goal "Answer questions about an order at once"
   goal "Cancel on the customer's behalf when asked"
-  audience Fulfillment
   policy IsAuthenticated
   policy IsSupportAgent
   policy CanCancelOrder
+  audience Fulfillment
+
+authentication
+  provider EntraId
+  provider OpenId name Storefront
 
 // The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
 // The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
 sticky note on personas
   description "Context: the customer shops on a phone and expects the order status without calling anyone."
   colour blue
@@ -80,7 +87,3 @@ sticky note on personas
   colour green
   position 650 650
   size 250 150
-
-authentication
-  provider EntraId
-  provider OpenId name Storefront

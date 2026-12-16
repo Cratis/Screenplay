@@ -2,6 +2,7 @@
 // The event-model board draws a slice's screens on the row of every persona
 // whose policies satisfy every gate in front of it - the module's, the
 // feature's, and the slice's first command or query.
+
 policy HasWorkspaceAccess
   require authenticated
 
@@ -41,8 +42,12 @@ persona PayrollOfficer
   policy IsPayrollOfficer
   policy IsFinanceDepartment
 
+authentication
+  provider EntraId
+
 // The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
 // The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
 sticky note on personas
   description "Context: the consultant logs hours on the train; the manager approves on Monday morning."
   colour blue
@@ -60,6 +65,3 @@ sticky note on personas
   colour green
   position 650 650
   size 250 150
-
-authentication
-  provider EntraId

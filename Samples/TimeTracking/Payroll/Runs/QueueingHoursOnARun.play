@@ -1,5 +1,6 @@
 // One approved week goes onto a payroll run - by hand here, or from the
 // automation in Handover/QueueingApprovedWeeks.play.
+
 slice StateChange AddHoursToPayroll
   description "Puts one approved week on a payroll run"
 
@@ -8,8 +9,10 @@ slice StateChange AddHoursToPayroll
     timesheetId  TimesheetId
     consultantId ConsultantId
     hours        WeeklyHours
+
     validate
-      hours > 0 message "Only hours worked can be paid out"
+      hours > 0  message "Only hours worked can be paid out"
+
     produces HoursAddedToPayroll
       for payrollRunId
       payrollRunId = payrollRunId

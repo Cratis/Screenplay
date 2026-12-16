@@ -1,6 +1,7 @@
 // ============================================================
 // Warehouse / Stock / Levels - where the stock sits: locations and the item page
 // ============================================================
+
 // One shelf of an item as the item page lists it
 type ItemLocation
   locationCode LocationCode
@@ -8,12 +9,10 @@ type ItemLocation
   quantity     Quantity
 
 module Stock
-
   feature Levels
 
     slice StateChange RegisterLocation
       description "Opens a shelf or bin. A location code is used once"
-
       command RegisterLocation
         locationCode LocationCode identifier
         label        String
@@ -70,7 +69,6 @@ module Stock
 
     slice StateChange PutStockInLocation
       description "Notes that some of a SKU's units sit in a location"
-
       command PutStockInLocation
         sku          Sku identifier
         locationCode LocationCode
@@ -114,15 +112,15 @@ module Stock
       description "One SKU in full: the numbers, the locations it sits in and its latest count"
 
       readmodel ItemDetail
-        id           Sku key
-        name         ProductName
-        onHand       StockQuantity
-        reserved     StockQuantity
-        available    StockQuantity
-        reorderPoint StockQuantity
-        blocked      Bool
-        lastCounted  StockQuantity optional
-        locations    ItemLocation[]
+        id              Sku key
+        name            ProductName
+        onHand          StockQuantity
+        reserved        StockQuantity
+        available       StockQuantity
+        reorderPoint    StockQuantity
+        blocked         Bool
+        lastCounted     StockQuantity optional
+        locations       ItemLocation[]
 
       query ItemBySku => ItemDetail optional
         by id Sku
@@ -175,19 +173,19 @@ module Stock
           summary
             data ItemDetail via query ItemBySku by id
             summary ItemDetail
-              field id label "SKU"
-              field name label "Product"
-              field onHand label "On hand"
-              field reserved label "Reserved"
-              field available label "Available"
+              field id           label "SKU"
+              field name         label "Product"
+              field onHand       label "On hand"
+              field reserved     label "Reserved"
+              field available    label "Available"
               field reorderPoint label "Reorder at"
-              field lastCounted label "Last count"
+              field lastCounted  label "Last count"
           related
             data ItemDetail via query ItemBySku by id
             table locations
               column locationCode label "Location"
-              column label label "Description"
-              column quantity label "Units"
+              column label        label "Description"
+              column quantity     label "Units"
             action PutStockInLocation
               label "Put away"
             action RegisterLocation
@@ -196,11 +194,11 @@ module Stock
       specification TheItemPageShowsNumbersAndShelves
         given SkuRegistered
           for "ACM-1000"
-          sku  = "ACM-1000"
+          sku = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku             = "ACM-1000"
+          sku = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"

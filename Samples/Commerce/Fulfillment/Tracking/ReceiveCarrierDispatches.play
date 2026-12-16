@@ -1,10 +1,10 @@
 slice Translate ReceiveCarrierDispatches
-  direction inbound
   description "Records on the order that the carrier announced it dispatched the parcel"
+  direction inbound
 
   // An inbound translation consumes the public events another application
   // publishes. The origin names that application; it is not a file path.
-  public event ParcelDispatchAnnounced from "carrier"
+  event ParcelDispatchAnnounced from "carrier"
     orderId        OrderId
     trackingNumber TrackingNumber
 

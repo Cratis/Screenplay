@@ -5,10 +5,13 @@ slice StateChange DispatchShipment
     orderId        OrderId identifier
     carrier        Carrier
     trackingNumber TrackingNumber
+
     authorize IsWarehouseClerk
+
     validate
-      trackingNumber not empty message "Scan the carrier's tracking number"
-      trackingNumber min 8 message "A tracking number has at least 8 characters"
+      trackingNumber not empty  message "Scan the carrier's tracking number"
+      trackingNumber min 8      message "A tracking number has at least 8 characters"
+
     // Lands on the order's event source; the order id is also payload,
     // because the customer notification selects it as a trigger value.
     produces ShipmentDispatched
@@ -34,7 +37,7 @@ slice StateChange DispatchShipment
       role "WarehouseClerk"
     given OrderPlaced
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      customerId      = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
       lines
         item
           productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
@@ -49,7 +52,7 @@ slice StateChange DispatchShipment
         country    = "NO"
     given ShipmentRequested
       orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amountPaid = 25
+      amountPaid = 25.0
     when DispatchShipment
       orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
       carrier        = "postNord"

@@ -1,5 +1,6 @@
 // The heart of the story: a consultant records the hours worked on one
 // engagement on one day.
+
 slice StateChange RecordTime
   description "A consultant records the hours worked on one engagement on one day"
 
@@ -11,11 +12,13 @@ slice StateChange RecordTime
     activity     ActivityCode
     billing      BillingType
     note         String
+
     // The engagement lives in another module; one application, so the name
     // resolves without anything being imported for it.
     reads EngagementOverview as engagement by engagementId
+
     validate
-      note max 280 message "Keep the note under 280 characters"
+      note max 280  message "Keep the note under 280 characters"
       require engagement.status == "active"
         message $strings.timesheets.validation.engagementNotActive
       // An implication written with 'or': only billable work may run long.
@@ -23,6 +26,7 @@ slice StateChange RecordTime
       require billing == "billable" or hours <= 8
         severity warning
         message $strings.timesheets.validation.nonBillableCap
+
     produces TimeRecorded
       for timesheetId
       timesheetId  = timesheetId
@@ -32,6 +36,7 @@ slice StateChange RecordTime
       activity     = activity
       billing      = billing
       note         = note
+
     produces when hours > 10
       OvertimeFlagged
         for timesheetId
@@ -81,7 +86,7 @@ slice StateChange RecordTime
                 notify error $strings.timesheets.record.failed
       totals
         summary TimesheetSummary
-          field totalHours label $strings.timesheets.fields.totalHours
+          field totalHours    label $strings.timesheets.fields.totalHours
           field billableHours label $strings.timesheets.fields.billableHours
 
   // Shared input, not a setup: each scenario still states its caller and outcome.

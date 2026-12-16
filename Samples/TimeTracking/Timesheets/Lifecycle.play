@@ -83,7 +83,6 @@ statemachine TimesheetLifecycle
       consultantId = "9a7e3d2c-1b4f-4e8a-a6d5-c3b2a1f0e921"
       totalHours   = 0
     then is Draft
-
 // A submitted week must not wait for ever. After three days without a decision the manager is reminded; if two more days
 // pass, the approval is escalated. A week that was returned in the meantime is no longer the manager's to decide, so its
 // consultant is reminded instead. A manager can also start the chase by hand.

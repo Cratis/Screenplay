@@ -1,7 +1,5 @@
 module Shop
-
   feature Browse
-
     // The shop's catalogue: every product Catalog published, in the shop's words. Four private events build it; they are the outcome of the
     // inbound translations (translation/listing.play) and are declared here, in the slice that reads them.
     slice StateView ProductBrowse
@@ -35,7 +33,7 @@ module Shop
 
       readmodel ListedProduct
         description "One product as the shopper sees it"
-        id               Sku key
+        id              Sku key
         productId        ProductId
         title            ProductName
         shortDescription ShortDescription
@@ -109,7 +107,7 @@ module Shop
             component Cratis.Blueprint.Default.dataList productList
               id "productList"
               property rows from query AllListedProducts
-              property filter from component gridFilters.value
+              property filter from component "gridFilters".value
               property variant = "cards"
               property idField = "id"
               property titleField = "title"
@@ -156,7 +154,7 @@ module Shop
           currency      = "NOK"
           effectiveFrom = "2026-11-01"
         then readmodel ListedProduct
-          id           = "ACM-1000"
+          id          = "ACM-1000"
           title        = "Acme mug"
           displayPrice = 59
 

@@ -1,4 +1,5 @@
 // A payroll officer opens the run for a week.
+
 slice StateChange OpenPayrollRun
   description "A payroll officer opens the run for a week"
 
@@ -6,6 +7,7 @@ slice StateChange OpenPayrollRun
     payrollRunId PayrollRunId identifier
     year         TimesheetYear
     week         WeekNumber
+
     produces PayrollRunOpened
       for payrollRunId
       payrollRunId = payrollRunId

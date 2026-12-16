@@ -4,9 +4,12 @@ slice StateChange ChangeProductPrice
   command ChangeProductPrice
     productId ProductId identifier
     newPrice  Money
+
     authorize IsMerchandiser
+
     validate
-      newPrice > 0 message "A product cannot be given away for free"
+      newPrice > 0  message "A product cannot be given away for free"
+
     produces ProductPriceChanged
       for productId
       newPrice = newPrice
@@ -26,10 +29,10 @@ slice StateChange ChangeProductPrice
       weight = 0.4
     when ChangeProductPrice
       productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
-      newPrice  = 14
+      newPrice  = 14.0
     then ProductPriceChanged
       for "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
-      newPrice = 14
+      newPrice = 14.0
 
   specification RejectingAFreeProduct
     given caller
@@ -46,7 +49,7 @@ slice StateChange ChangeProductPrice
       role "WarehouseClerk"
     when ChangeProductPrice
       productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
-      newPrice  = 9
+      newPrice  = 9.0
     then denied
 
   // Opened from a row in the product list; ChangeProductPriceForm (declared

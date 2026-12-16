@@ -1,8 +1,8 @@
 // ============================================================
 // Catalog / the command forms: multi-column input surfaces, declared once and found by their command
 // ============================================================
-module Merchandising
 
+module Merchandising
   form DescribeProductForm for DescribeProduct
     generation manual
     field details label "Selling text"

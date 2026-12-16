@@ -5,6 +5,7 @@
 // Approve for sale works on it; the watering can (ACM-3001) is not, so approving it is refused with the readiness messages.
 // Keep the two in step.
 // ============================================================
+
 seed "Starter catalogue"
   for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
     ProductDrafted

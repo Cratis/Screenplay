@@ -14,36 +14,25 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Administration
 // ============================================================
+
 domain Cratis.Admin
 
 command reads protected
 
-concept UserId : Uuid
-
-concept RoleId : Uuid
-
-concept SettingsId : Uuid
-
+concept UserId       : Uuid
+concept RoleId       : Uuid
+concept SettingsId   : Uuid
 concept AuditEntryId : Uuid
 
 concept PersonName : String
-
 concept EmailAddress : String
-
 concept RoleName : String
-
 concept Description : String
-
 concept OrganizationName : String
-
 concept LanguageName : String
-
 concept TimeZoneName : String
-
 concept ColorValue : String
-
 concept Count : Int
-
 concept Flag : Bool
 
 concept UserStatus : Enum
@@ -68,27 +57,14 @@ persona Administrator
   goal "Read the audit log when something looks wrong"
   policy IsAdministrator
 
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-sticky note on personas
-  description "Context: acts rarely but consequentially - every change is audited."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: finding out who changed a role, and when."
-  colour pink
-  position 380 650
-  size 250 150
-
 layout AppShell
   category Shell
   topbar
   navigation
+  outlet Navigation of navigation in navigation
   content
   footer
-  outlet Navigation of navigation in navigation
+
   outlet topbar of navigation
     logo image "/assets/admin.svg" title "Administration"
     default admin title "Administration" target Admin
@@ -115,11 +91,9 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
-
   packages
     Cratis.Components
     Cratis.Blueprint.Administration
-
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -137,12 +111,13 @@ module Admin
       description "Invites someone to use the application"
 
       command InviteUser
-        userId     UserId identifier
+        userId UserId identifier
         name       PersonName
         email      EmailAddress
         role       RoleName
         status     UserStatus
         lastActive Date
+
         produces UserInvited
           for userId
           name       = name
@@ -187,7 +162,8 @@ module Admin
 
       command ChangeUserRole
         userId UserId identifier
-        role   RoleName
+        role RoleName
+
         produces UserRoleChanged
           for userId
           role = role
@@ -238,11 +214,11 @@ module Admin
 
       projection UsersProjection => Users
         from UserInvited
-          userId     = $eventSourceId
-          name       = name
-          email      = email
-          role       = role
-          status     = status
+          userId = $eventSourceId
+          name = name
+          email = email
+          role = role
+          status = status
           lastActive = lastActive
         from UserRoleChanged
           role = role
@@ -275,10 +251,11 @@ module Admin
       description "Adds a role"
 
       command RegisterRole
-        roleId      RoleId identifier
+        roleId RoleId identifier
         name        RoleName
         description Description
         members     Count
+
         produces RoleRegistered
           for roleId
           name        = name
@@ -314,10 +291,10 @@ module Admin
       description "The roles and how many people hold each"
 
       readmodel Roles
-        roleId       RoleId
-        name         RoleName
-        @description Description
-        members      Count
+        roleId      RoleId
+        name        RoleName
+        description Description
+        members     Count
 
       query AllRoles => observable Roles[]
         authorize IsAdministrator
@@ -328,10 +305,10 @@ module Admin
 
       projection RolesProjection => Roles
         from RoleRegistered
-          roleId      = $eventSourceId
-          name        = name
+          roleId = $eventSourceId
+          name = name
           description = description
-          members     = members
+          members = members
 
       screen Roles
         template blueprint Cratis.Blueprint.Administration AdministrationRoles version "^1.0"
@@ -356,7 +333,7 @@ module Admin
       description "Saves the settings of the organization"
 
       command SaveSettings
-        settingsId     SettingsId identifier
+        settingsId SettingsId identifier
         organization   OrganizationName
         language       LanguageName
         timeZone       TimeZoneName
@@ -365,6 +342,7 @@ module Admin
         tagline        Description
         securityAlerts Flag
         weeklyDigest   Flag
+
         produces SettingsSaved
           for settingsId
           organization   = organization
@@ -435,15 +413,15 @@ module Admin
 
       projection OrganizationSettingsProjection => OrganizationSettings
         from SettingsSaved
-          settingsId     = $eventSourceId
-          organization   = organization
-          language       = language
-          timeZone       = timeZone
-          supportEmail   = supportEmail
-          primaryColor   = primaryColor
-          tagline        = tagline
+          settingsId = $eventSourceId
+          organization = organization
+          language = language
+          timeZone = timeZone
+          supportEmail = supportEmail
+          primaryColor = primaryColor
+          tagline = tagline
           securityAlerts = securityAlerts
-          weeklyDigest   = weeklyDigest
+          weeklyDigest = weeklyDigest
 
       screen Settings
         template blueprint Cratis.Blueprint.Administration AdministrationSettings version "^1.0"
@@ -473,11 +451,12 @@ module Admin
       description "Writes an entry to the audit log"
 
       command RecordAuditEntry
-        entryId  AuditEntryId identifier
+        entryId AuditEntryId identifier
         happened Date
         actor    PersonName
         action   AuditAction
         target   Description
+
         produces AuditEntryRecorded
           for entryId
           happened = happened
@@ -530,11 +509,11 @@ module Admin
 
       projection AuditEntriesProjection => AuditEntries
         from AuditEntryRecorded
-          entryId  = $eventSourceId
+          entryId = $eventSourceId
           happened = happened
-          actor    = actor
-          action   = action
-          target   = target
+          actor = actor
+          action = action
+          target = target
 
       screen AuditLog
         template blueprint Cratis.Blueprint.Administration AdministrationAuditLog version "^1.0"
@@ -552,3 +531,18 @@ module Admin
         then readmodel AuditEntries
           entryId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
           actor   = "Amelia Hart"
+
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
+sticky note on personas
+  description "Context: acts rarely but consequentially - every change is audited."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: finding out who changed a role, and when."
+  colour pink
+  position 380 650
+  size 250 150

@@ -1,4 +1,5 @@
 // Payroll sees every run, what is on it, and whether the provider has it.
+
 slice StateView PayrollRuns
   description "Every payroll run and its state"
 
@@ -64,9 +65,9 @@ slice StateView PayrollRuns
         section runs
           data PayrollRun[] via query PayrollRuns
           table runs
-            column week label $strings.timesheets.fields.week
-            column lineCount label $strings.payroll.fields.lines
-            column totalHours label $strings.payroll.fields.totalHours
+            column week              label $strings.timesheets.fields.week
+            column lineCount         label $strings.payroll.fields.lines
+            column totalHours        label $strings.payroll.fields.totalHours
             column providerReference label $strings.payroll.fields.reference
             on row-click navigate to ExportPayrollRunDialog by payrollRunId
 

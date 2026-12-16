@@ -44,10 +44,10 @@ slice StateView ShipmentQueue
       role "WarehouseClerk"
     when append ShipmentRequested
       orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amountPaid = 25
+      amountPaid = 25.0
     then readmodel PendingShipment
       orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amountPaid = 25
+      amountPaid = 25.0
       status     = "awaitingDispatch"
     then query ShipmentForOrder
       arguments
@@ -61,7 +61,7 @@ slice StateView ShipmentQueue
       role "WarehouseClerk"
     given OrderPlaced
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      customerId      = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
       lines
         item
           productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
@@ -76,7 +76,7 @@ slice StateView ShipmentQueue
         country    = "NO"
     given ShipmentRequested
       orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amountPaid = 25
+      amountPaid = 25.0
     when append ShipmentDispatched
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
       orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
@@ -95,9 +95,9 @@ slice StateView ShipmentQueue
         section shipments
           title $strings.shipping.queueTitle
           table PendingShipment
-            column orderId label "Order"
-            column status label "Status"
-            column carrier label "Carrier"
+            column orderId        label "Order"
+            column status         label "Status"
+            column carrier        label "Carrier"
             column trackingNumber label "Tracking"
             on row-click navigate to DispatchShipmentScreen by orderId
       help

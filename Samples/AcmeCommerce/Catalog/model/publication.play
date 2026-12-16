@@ -1,11 +1,12 @@
 // ============================================================
 // Catalog / Merchandising / Publication - approval for sale, withdrawal and the catalogue dashboard
 // ============================================================
-module Merchandising
 
+module Merchandising
   feature Publication
-    description "Which products the shop may sell"
     template blueprint Cratis.Blueprint.Default ListScreen version "^1"
+    description "Which products the shop may sell"
+
     // The feature adds these to the toolbar of every screen it has: each runs one of its commands. Withdrawing asks first.
     outlet actions extends
       button approve title "Approve product" slice Merchandising.Publication.ApproveProductForSale emphasis primary icon check
@@ -17,7 +18,7 @@ module Merchandising
       description "Which products are described and priced, and so ready to be approved"
 
       readmodel ProductReadiness
-        id        ProductId key
+        id ProductId key
         sku       Sku
         name      ProductName
         category  String
@@ -30,13 +31,12 @@ module Merchandising
         status    ProductStatus
 
       query AllProductReadiness => observable ProductReadiness[]
-
       query ReadinessOf => ProductReadiness optional
         by id ProductId
 
       projection ProductReadinessProjection => ProductReadiness
         from ProductDrafted
-          id        = $eventSourceId
+          id = $eventSourceId
           sku       = sku
           name      = name
           category  = category
@@ -68,11 +68,11 @@ module Merchandising
           list
             data ProductReadiness[] via query AllProductReadiness
             table ProductReadiness
-              column sku label "SKU"
-              column name label "Product"
+              column sku       label "SKU"
+              column name      label "Product"
               column described label "Described"
-              column priced label "Priced"
-              column status label "Status"
+              column priced    label "Priced"
+              column status    label "Status"
               on double click
                 navigate to ProductPage
                   with productId from item.id
@@ -89,11 +89,11 @@ module Merchandising
           imageUrl = "/images/acm-1000.png"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price         = 49
-          currency      = "NOK"
+          price    = 49
+          currency = "NOK"
           effectiveFrom = "2026-03-01"
         then readmodel ProductReadiness
-          id        = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
+          id = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
           sku       = "ACM-1000"
           name      = "Acme mug"
           category  = "Kitchen"
@@ -107,7 +107,6 @@ module Merchandising
 
     slice StateChange ApproveProductForSale
       description "A product that is described and priced is approved for sale - once, until it is withdrawn"
-
       command ApproveProductForSale
         productId ProductId identifier
         reads ProductReadiness by productId
@@ -168,8 +167,8 @@ module Merchandising
           imageUrl = "/images/acm-1000.png"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price         = 49
-          currency      = "NOK"
+          price    = 49
+          currency = "NOK"
           effectiveFrom = "2026-03-01"
         when ApproveMug
         then ProductApprovedForSale
@@ -208,8 +207,8 @@ module Merchandising
           category = "Kitchen"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price         = 49
-          currency      = "NOK"
+          price    = 49
+          currency = "NOK"
           effectiveFrom = "2026-03-01"
         when ApproveMug
         then error "Describe the product before approving it"
@@ -229,8 +228,8 @@ module Merchandising
           imageUrl = "/images/acm-1000.png"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price         = 49
-          currency      = "NOK"
+          price    = 49
+          currency = "NOK"
           effectiveFrom = "2026-03-01"
         given ProductApprovedForSale
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
@@ -246,7 +245,6 @@ module Merchandising
 
     slice StateChange WithdrawProduct
       description "Takes a product off sale"
-
       command WithdrawProduct
         productId ProductId identifier
         reads ProductReadiness by productId
@@ -274,8 +272,8 @@ module Merchandising
         then error "ProductReadiness '6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1099' does not exist."
 
   feature Reporting
-    description "How the catalogue stands"
     template blueprint Cratis.Blueprint.Default DashboardScreen version "^1"
+    description "How the catalogue stands"
 
     slice StateView CatalogDashboard
       description "Products by status, for the merchandiser"
@@ -310,9 +308,9 @@ module Merchandising
           tables
             data CatalogFigure[] via query AllCatalogFigures
             table CatalogFigure
-              column sku label "SKU"
+              column sku    label "SKU"
               column status label "Status"
-              column price label "Price"
+              column price  label "Price"
 
       specification TheDashboardCountsAWithdrawnProduct
         given ProductDrafted

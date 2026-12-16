@@ -1,4 +1,5 @@
 // As days are recorded, the week keeps a running total - billable hours apart.
+
 slice StateView TimesheetTotals
   description "Running totals for one week, with billable hours split out"
 
@@ -50,9 +51,9 @@ slice StateView TimesheetTotals
         data TimesheetSummary via query TimesheetById by timesheetId
       totals
         summary TimesheetSummary
-          field totalHours label $strings.timesheets.fields.totalHours
+          field totalHours    label $strings.timesheets.fields.totalHours
           field billableHours label $strings.timesheets.fields.billableHours
-          field overtimeDays label $strings.timesheets.fields.overtimeDays
+          field overtimeDays  label $strings.timesheets.fields.overtimeDays
 
   specification AddingABillableDayToTheWeek
     given caller

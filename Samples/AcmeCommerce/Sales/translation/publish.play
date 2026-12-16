@@ -1,9 +1,7 @@
 // Sales OUTBOUND translations: what Sales says about itself. One slice per public event; PublishOrderStatus turns SEVERAL private status
 // events into ONE public event.
 module Orders
-
   feature Approval
-
     // P5 an order is confirmed -> OrderConfirmed (consumed by Warehouse as a reservation request, by Purchasing as demand)
     slice Translate PublishOrderConfirmed
       direction outbound
@@ -22,9 +20,9 @@ module Orders
       specification PublishingAConfirmedOrder
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -39,7 +37,7 @@ module Orders
           quotedTotal = 98
         when append OrderConfirmationIssued
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           lines
             item
               sku       = "ACM-1000"
@@ -66,7 +64,6 @@ module Orders
             country    = "NO"
 
   feature Fulfilment
-
     // P6 any status event -> OrderStatusChanged (consumed by the storefront as MyOrderUpdated)
     slice Translate PublishOrderStatus
       direction outbound
@@ -98,9 +95,9 @@ module Orders
       specification PublishingAnApproval
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -124,9 +121,9 @@ module Orders
       specification PublishingARejection
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -149,9 +146,9 @@ module Orders
       specification PublishingACancellation
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -174,9 +171,9 @@ module Orders
       specification PublishingAFulfilment
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -199,9 +196,9 @@ module Orders
       specification PublishingAHold
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -225,9 +222,9 @@ module Orders
       specification PublishingAShipment
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"

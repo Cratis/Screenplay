@@ -5,12 +5,14 @@
 // platform (Cratis.Components + the Default blueprint's AppShell, ^1). The profile lists only the packages every Stage ships, so a screen
 // built from stock components plays everywhere, Studio's Play included.
 // ============================================================
+
 theme AcmeCatalog
   implements AcmeDesign
   compatible with Cratis.Components
   compatible with Cratis.Blueprint.Default
   compatible with PrimeReact
   compatible with Acme.Commerce
+
   palette
     accent        = "#4338CA"
     accent-strong = "#3730A3"
@@ -18,11 +20,13 @@ theme AcmeCatalog
     paper         = "#F8FAFC"
     ink           = "#111827"
     slate         = "#1F2937"
+
   values
     space.sm       = "8px"
     space.md       = "12px"
     radius.control = "6px"
     font.sans      = "inter"
+
   light
     color.surface        = palette.white
     color.surface-card   = palette.paper
@@ -30,6 +34,7 @@ theme AcmeCatalog
     color.primary        = palette.accent
     color.primary-strong = palette.accent-strong
     color.on-primary     = palette.white
+
   dark
     color.surface        = palette.ink
     color.surface-card   = palette.slate
@@ -41,12 +46,11 @@ theme AcmeCatalog
 ui profile Catalog
   target platform web
   target size regular
+  theme AcmeCatalog
 
   packages
     Cratis.Components
     Cratis.Blueprint.Default
-
-  theme AcmeCatalog
 
   root template blueprint Cratis.Blueprint.Default AppShell version "^1"
     option navigationMode static

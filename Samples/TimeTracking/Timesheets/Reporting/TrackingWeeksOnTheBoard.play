@@ -1,5 +1,6 @@
 // The manager's board: every week in exactly one column - in progress,
 // waiting for approval, approved, or returned.
+
 slice StateView TimesheetBoard
   description "Every week on a board, in exactly one column"
 
@@ -63,10 +64,13 @@ slice StateView TimesheetBoard
       // Update-only: a recorded day never creates a draft on its own.
       from TimeRecorded key timesheetId
         increment entries
+
     variant SubmittedTimesheet
       enters on TimesheetSubmitted key timesheetId
+
     variant ApprovedTimesheet
       enters on TimesheetApproved key timesheetId
+
     variant ReturnedTimesheet
       enters on TimesheetRejected key timesheetId
 
@@ -77,7 +81,7 @@ slice StateView TimesheetBoard
       data SubmittedTimesheet[] via query SubmittedTimesheets
       table submitted
         column consultantId label $strings.timesheets.fields.consultant
-        column totalHours label $strings.timesheets.fields.totalHours
+        column totalHours   label $strings.timesheets.fields.totalHours
         on row-click navigate to ApproveTimesheetDialog by timesheetId
       section rejectTimesheet
         title $strings.timesheets.reject.action
@@ -99,14 +103,14 @@ slice StateView TimesheetBoard
       data DraftTimesheet[] via query DraftTimesheets
       table drafts
         column consultantId label $strings.timesheets.fields.consultant
-        column week label $strings.timesheets.fields.week
-        column entries label $strings.timesheets.fields.entries
+        column week         label $strings.timesheets.fields.week
+        column entries      label $strings.timesheets.fields.entries
     section approved
       title $strings.timesheets.board.approved
       data ApprovedTimesheet[] via query ApprovedTimesheets
       table approved
         column consultantId label $strings.timesheets.fields.consultant
-        column totalHours label $strings.timesheets.fields.totalHours
+        column totalHours   label $strings.timesheets.fields.totalHours
     section returned
       title $strings.timesheets.board.returned
       data ReturnedTimesheet[] via query ReturnedTimesheets

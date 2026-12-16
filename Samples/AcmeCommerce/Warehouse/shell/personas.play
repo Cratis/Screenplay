@@ -5,6 +5,7 @@
 // what gets in their way, what success looks like and what is still open. Authoring metadata only: it never reaches the running application.
 // The personas are laid out by the canvas in a grid, so the notes sit below them: blue for context, pink for pain, green for success, yellow for questions.
 // ============================================================
+
 sticky note on personas
   description "Context: on the floor with a handheld scanner and one hand free. Screens must be readable at arm's length."
   colour blue

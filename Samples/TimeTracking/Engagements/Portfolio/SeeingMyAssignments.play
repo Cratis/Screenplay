@@ -1,4 +1,5 @@
 // A consultant sees the engagements they are staffed on.
+
 // A file placed in a feature holds the feature's body, so it may contribute
 // on the feature's behalf - here, the consultants' own navigation entry.
 contribute to Navigation
@@ -40,7 +41,7 @@ slice StateView MyAssignments
     section assignments
       table assignments
         column engagementName label $strings.engagements.fields.name
-        column hourlyRate label $strings.engagements.fields.rate
+        column hourlyRate     label $strings.engagements.fields.rate
         on row-click navigate to MyTimesheetsScreen
 
   specification SeeingANewAssignment
@@ -48,9 +49,9 @@ slice StateView MyAssignments
       authenticated
       role "Consultant"
     when append ConsultantAssigned
-      assignmentId = "2c8d4e6f-0a1b-4c3d-8e5f-7a9b0c1d2e31"
-      engagementId = "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
-      consultantId = "9a7e3d2c-1b4f-4e8a-a6d5-c3b2a1f0e921"
+      assignmentId   = "2c8d4e6f-0a1b-4c3d-8e5f-7a9b0c1d2e31"
+      engagementId   = "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
+      consultantId   = "9a7e3d2c-1b4f-4e8a-a6d5-c3b2a1f0e921"
       contact
         name  = "Ingrid Solberg"
         email = "ingrid.solberg@fjordline.example"

@@ -5,16 +5,16 @@
 // of one name, PLAY0472); `from "<Origin>"` keeps the lineage. The warehouse keeps only what it needs: it never sees a price,
 // a description or a customer. A capture cannot read a list, so line-carrying contracts are consumed one scalar line at a time.
 // ============================================================
-module Stock
 
+module Stock
   feature Levels
 
     // P1 ProductPublished (Catalog): a product the shop will sell is a SKU the warehouse must be able to hold
     slice Translate RegisterSkuFromCatalog
-      direction inbound
       description "Catalog published a product; the warehouse registers the SKU with the default reorder point"
+      direction inbound
 
-      public event ProductPublishedAtWarehouse from "Catalog"
+      event ProductPublishedAtWarehouse from "Catalog"
         productId ProductId
         sku       Sku
         name      ProductName
@@ -36,15 +36,15 @@ module Stock
           name      = "Acme mug"
         then SkuRegistered
           for "ACM-1000"
-          sku  = "ACM-1000"
+          sku = "ACM-1000"
           name = "Acme mug"
 
     // P3 ProductRetired (Catalog): no more goods are received for a SKU the shop no longer sells
     slice Translate BlockSkuFromCatalog
-      direction inbound
       description "Catalog retired a product; the warehouse blocks the SKU for receiving"
+      direction inbound
 
-      public event ProductRetiredAtWarehouse from "Catalog"
+      event ProductRetiredAtWarehouse from "Catalog"
         productId ProductId
         sku       Sku
 
@@ -58,7 +58,7 @@ module Stock
       specification BlockingARetiredProduct
         given SkuRegistered
           for "ACM-1000"
-          sku  = "ACM-1000"
+          sku = "ACM-1000"
           name = "Acme mug"
         when append ProductRetiredAtWarehouse
           productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
@@ -70,12 +70,12 @@ module Stock
 
     // P5 OrderConfirmed (Sales): a confirmed order line is a reservation to make
     slice Translate RequestReservationFromSales
-      direction inbound
       description "Sales confirmed an order line; the warehouse is asked to reserve stock for it"
+      direction inbound
 
       // Sales publishes the whole confirmed order. The order id is read twice in the warehouse's language: as the order the parcel is
       // for and as the movement the reservation is (MovementId, a concept of its own over the same Uuid)
-      public event OrderConfirmedAtWarehouse from "Sales"
+      event OrderConfirmedAtWarehouse from "Sales"
         orderId Uuid
         lines   StockLine[]
 
@@ -96,11 +96,11 @@ module Stock
       specification ReservingAConfirmedOrderLine
         given SkuRegistered
           for "ACM-1000"
-          sku  = "ACM-1000"
+          sku = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku             = "ACM-1000"
+          sku = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
@@ -153,10 +153,10 @@ module Stock
     // P11 PurchaseOrderReceived (Purchasing): delivered goods are stock to receive. The stock lands on the SKU, so the capture is
     // keyed by SKU; a repeat delivery of the same SKU is told apart by its receipt.
     slice Translate ReceiveStockFromPurchasing
-      direction inbound
       description "Purchasing says goods arrived against a purchase order; the warehouse books them onto the shelf"
+      direction inbound
 
-      public event PurchaseOrderReceivedAtWarehouse from "Purchasing"
+      event PurchaseOrderReceivedAtWarehouse from "Purchasing"
         purchaseOrderId PurchaseOrderId
         supplierId      SupplierId
         receiptId       Uuid
@@ -185,7 +185,7 @@ module Stock
       specification BookingTheFirstDelivery
         given SkuRegistered
           for "ACM-1000"
-          sku  = "ACM-1000"
+          sku = "ACM-1000"
           name = "Acme mug"
         when append PurchaseOrderReceivedAtWarehouse
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
@@ -196,7 +196,7 @@ module Stock
           receivedAt      = "2026-10-02T09:00:00Z"
         then StockReceived
           for "ACM-1000"
-          sku             = "ACM-1000"
+          sku = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
@@ -205,7 +205,7 @@ module Stock
       specification BookingARepeatDelivery
         given SkuRegistered
           for "ACM-1000"
-          sku  = "ACM-1000"
+          sku = "ACM-1000"
           name = "Acme mug"
         given PurchaseOrderReceivedAtWarehouse
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
@@ -223,7 +223,7 @@ module Stock
           receivedAt      = "2026-10-05T09:00:00Z"
         then StockReceived
           for "ACM-1000"
-          sku             = "ACM-1000"
+          sku = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 20
           receivedAt      = "2026-10-05T09:00:00Z"

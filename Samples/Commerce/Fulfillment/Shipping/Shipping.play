@@ -1,10 +1,11 @@
 feature Shipping
   description "Packing paid orders and handing them to a carrier"
-  available when $context.warehouse == "Oslo"
   authorize IsWarehouseClerk
+  available when $context.warehouse == "Oslo"
 
   contribute to Navigation
     navigate to ShipmentQueue
     label $strings.navigation.shipments
     order 60
+
   import "*.play"

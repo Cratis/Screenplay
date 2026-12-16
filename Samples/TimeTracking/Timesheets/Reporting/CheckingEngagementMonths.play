@@ -1,11 +1,12 @@
 // Monthly billing rows have a named key for each engagement and period.
+
 slice StateView EngagementMonths
   description "Monthly hours ready for engagement billing"
 
   readmodel EngagementMonthHours
     engagementId EngagementId key
-    month        ReportingMonth key
-    hours        Decimal
+    month ReportingMonth key
+    hours Decimal
 
   query EngagementMonth => EngagementMonthHours optional
     by
@@ -31,12 +32,12 @@ slice StateView EngagementMonths
     given caller as EngagementManager
     given readmodel EngagementMonthHours
       engagementId = "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
-      month        = "2026-10"
-      hours        = 120
+      month = "2026-10"
+      hours = 120
     when query EngagementMonth
       engagementId = "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
-      month        = "2026-10"
+      month = "2026-10"
     then result
       engagementId = "4f6b2c1e-8a3d-4c7e-9b2f-5d1a0e3c7b11"
-      month        = "2026-10"
-      hours        = 120
+      month = "2026-10"
+      hours = 120

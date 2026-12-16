@@ -11,11 +11,14 @@ slice StateChange RegisterProduct
     name      ProductName
     price     Money
     weight    Weight
+
     authorize IsMerchandiser
+
     validate
-      name not empty message "A product needs a name"
-      price > 0 message "A product needs a price"
-      weight > 0 message "A product needs a shipping weight"
+      name not empty  message "A product needs a name"
+      price > 0       message "A product needs a price"
+      weight > 0      message "A product needs a shipping weight"
+
     // 'for' says which event source the fact lands on; the id is never payload.
     produces ProductRegistered
       for productId
@@ -45,13 +48,13 @@ slice StateChange RegisterProduct
       productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e03"
       sku       = "CAP-2001"
       name      = "Waxed canvas cap"
-      price     = 29
+      price     = 29.0
       weight    = 0.15
     then ProductRegistered
       for "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e03"
       sku    = "CAP-2001"
       name   = "Waxed canvas cap"
-      price  = 29
+      price  = 29.0
       weight = 0.15
 
   specification RejectingAProductWithoutAPrice
@@ -75,7 +78,7 @@ slice StateChange RegisterProduct
       productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e03"
       sku       = "CAP-2001"
       name      = "Waxed canvas cap"
-      price     = 29
+      price     = 29.0
       weight    = 0.15
     then denied
 

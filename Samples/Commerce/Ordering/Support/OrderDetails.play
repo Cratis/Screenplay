@@ -55,7 +55,7 @@ slice StateView OrderDetails
       role "SupportAgent"
     given OrderPlaced
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      customerId      = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
       lines
         item
           productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
@@ -70,12 +70,12 @@ slice StateView OrderDetails
         country    = "NO"
     when append OrderPaid
       orderId          = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amount           = 25
+      amount           = 25.0
       paymentReference = "PSP-7731-0042"
     then readmodel OrderDetail
       orderId          = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
       status           = "paid"
-      amountPaid       = 25
+      amountPaid       = 25.0
       paymentReference = "PSP-7731-0042"
     then query OrderDetailById
       arguments
@@ -83,7 +83,7 @@ slice StateView OrderDetails
       result
         customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
         status     = "paid"
-        amountPaid = 25
+        amountPaid = 25.0
 
   // A customer passes the module gate but not the Support feature gate.
   specification ACustomerCannotOpenTheSupportView
@@ -102,8 +102,8 @@ slice StateView OrderDetails
         data OrderDetail[] via query AllOrders
         section orders
           table OrderDetail
-            column status label "Status"
-            column amountPaid label "Paid"
+            column status         label "Status"
+            column amountPaid     label "Paid"
             column trackingNumber label "Tracking"
             on row-click navigate to OrderDetail by orderId
     on enter
@@ -114,11 +114,11 @@ slice StateView OrderDetails
       summary
         data OrderDetail via query OrderDetailById by orderId
         summary OrderDetail
-          field status label "Status"
-          field amountPaid label "Paid"
+          field status           label "Status"
+          field amountPaid       label "Paid"
           field paymentReference label "Payment reference"
-          field carrier label "Carrier"
-          field trackingNumber label "Tracking number"
+          field carrier          label "Carrier"
+          field trackingNumber   label "Tracking number"
         section actions
           section cancelOrder
             title "Cancel on the customer's behalf"
@@ -128,6 +128,6 @@ slice StateView OrderDetails
       details
         section lines
           table lines
-            column sku label "SKU"
-            column quantity label "Qty"
+            column sku       label "SKU"
+            column quantity  label "Qty"
             column unitPrice label "Unit price"

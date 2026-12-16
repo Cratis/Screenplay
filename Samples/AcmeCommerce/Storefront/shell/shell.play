@@ -5,12 +5,14 @@
 // platform (Cratis.Components + the Default blueprint's AppShell, ^1). The profile lists only the packages every Stage ships, so a screen
 // built from stock components plays everywhere, Studio's Play included.
 // ============================================================
+
 theme AcmeStorefront
   implements AcmeDesign
   compatible with Cratis.Components
   compatible with Cratis.Blueprint.Default
   compatible with PrimeReact
   compatible with Acme.Commerce
+
   palette
     accent        = "#C2410C"
     accent-strong = "#9A3412"
@@ -18,11 +20,13 @@ theme AcmeStorefront
     paper         = "#F8FAFC"
     ink           = "#111827"
     slate         = "#1F2937"
+
   values
     space.sm       = "8px"
     space.md       = "12px"
     radius.control = "12px"
     font.sans      = "source-serif-4"
+
   light
     color.surface        = palette.white
     color.surface-card   = palette.paper
@@ -30,6 +34,7 @@ theme AcmeStorefront
     color.primary        = palette.accent
     color.primary-strong = palette.accent-strong
     color.on-primary     = palette.white
+
   dark
     color.surface        = palette.ink
     color.surface-card   = palette.slate
@@ -41,12 +46,11 @@ theme AcmeStorefront
 ui profile Storefront
   target platform web
   target size regular
+  theme AcmeStorefront
 
   packages
     Cratis.Components
     Cratis.Blueprint.Default
-
-  theme AcmeStorefront
 
   root template StorefrontShell
 

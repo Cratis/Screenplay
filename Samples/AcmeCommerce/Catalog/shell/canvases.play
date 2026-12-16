@@ -4,6 +4,7 @@
 // A note says what a decision was, what is still open, what we assume and what could go wrong, beside the cards it is about.
 // Colours: green decision, yellow question, blue assumption, pink risk. Authoring metadata only: it never reaches the running application.
 // ============================================================
+
 sticky note on eventsources
   description "[DECISION] Product is the one event source of the catalog. Every price, approval and withdrawal is an event on a product's own stream, so the history of one product reads top to bottom."
   colour green

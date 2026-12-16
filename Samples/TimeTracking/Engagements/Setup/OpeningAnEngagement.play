@@ -1,4 +1,5 @@
 // Step 1 of the story: an engagement manager opens an engagement for a client.
+
 slice StateChange OpenEngagement
   description "An engagement manager opens a new engagement for a client"
 
@@ -9,11 +10,14 @@ slice StateChange OpenEngagement
     name         EngagementName
     hourlyRate   HourlyRate
     billing      BillingType
+
     authorize IsEngagementManager
+
     // A rule about the command as a whole: only internal work may be free.
     validate
       require billing == "internal" or hourlyRate > 0
         message $strings.engagements.validation.rateRequired
+
     produces EngagementOpened
       for engagementId
       engagementId = engagementId
@@ -22,6 +26,7 @@ slice StateChange OpenEngagement
       hourlyRate   = hourlyRate
       billing      = billing
       openedAt     = $context.occurred
+
     // A second fact, only when the condition holds.
     produces when billing == "internal"
       InternalEngagementOpened

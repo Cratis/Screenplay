@@ -8,15 +8,23 @@
 // The profile selects this template with `root template StorefrontShell` (shell.play). It declares `scopes application`, so it is the shell and not a
 // page inside one; what it fills in a slot (the topbar, the footer) wins over the host's default chrome.
 // ============================================================
-module Shop
 
+module Shop
   screen template StorefrontShell
-    category Shell
     description "The shop's own shell: brand, navigation, search, basket and account across the top"
+    category Shell
     scopes application
+
     topbar
     content
     footer
+
+    arrangement flow
+      column
+        topbar height 64
+        content grow
+        footer height 48
+
     content topbar
       // The count the basket indicator shows is read through this query; naming the read model lets a preview draw it from the sample pack
       data BasketSize[] via query AllBasketSizes
@@ -51,12 +59,7 @@ module Shop
                 label        = "My orders"
                 icon         = "pi pi-box"
                 targetScreen = "MyOrders"
+
     content footer
       component Cratis.Blueprint.Default.footer shopFooter
         property text = "Acme Shop - free delivery over 500 NOK, 30 days to change your mind"
-
-    arrangement flow
-      column
-        topbar height 64
-        content grow
-        footer height 48

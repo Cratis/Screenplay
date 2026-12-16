@@ -1,6 +1,6 @@
 slice Translate ImportPaymentSettlements
-  direction inbound
   description "Translates the payment provider's settlements into a fact in the provider's vocabulary"
+  direction inbound
 
   // External data enters the application here. The provider calls a webhook;
   // a settlement that moves from pending to settled becomes a fact.
@@ -27,14 +27,14 @@ slice Translate ImportPaymentSettlements
     given capture PaymentProviderSettlements
       paymentReference = "PSP-7731-0042"
       orderReference   = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amount           = 25
+      amount           = 25.0
       status           = "pending"
     when capture PaymentProviderSettlements
       paymentReference = "PSP-7731-0042"
       orderReference   = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amount           = 25
+      amount           = 25.0
       status           = "settled"
     then PaymentSettled
       orderId          = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amount           = 25
+      amount           = 25.0
       paymentReference = "PSP-7731-0042"

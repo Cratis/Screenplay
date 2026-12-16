@@ -16,23 +16,19 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Approvals
 // ============================================================
+
 domain Cratis.Approvals
 
 command reads protected
 
-concept RequestId : Uuid
+concept RequestId     : Uuid
+concept TypeId        : Uuid
 
-concept TypeId : Uuid
-
-concept Title : String
-
-concept Reason : String
-
-concept Comment : String
-
-concept PersonName : String
-
-concept Amount : Decimal
+concept Title       : String
+concept Reason      : String
+concept Comment     : String
+concept PersonName  : String
+concept Amount      : Decimal
 
 concept Decision : Enum
   approve = 0
@@ -55,27 +51,14 @@ persona Employee
   goal "See what is waiting for them"
   policy IsEmployee
 
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-sticky note on personas
-  description "Context: asks for approvals a few times a month and decides on others in between."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: not knowing who is holding a request up."
-  colour pink
-  position 380 650
-  size 250 150
-
 layout AppShell
   category Shell
   topbar
   navigation
+  outlet Navigation of navigation in navigation
   content
   footer
-  outlet Navigation of navigation in navigation
+
   outlet topbar of navigation
     logo image "/assets/approvals.svg" title "Approvals"
     default approvals title "Approvals" target Approvals
@@ -102,12 +85,10 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
-
   packages
     Cratis.Components
     Cratis.Blueprint.Default
     Cratis.Blueprint.Approvals
-
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -130,6 +111,7 @@ module Approvals
         requestType String
         amount      Amount
         reason      Reason
+
         produces RequestSubmitted
           for requestId
           title       = title
@@ -154,16 +136,16 @@ module Approvals
           role "Employee"
         when SubmitRequest
           requestId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e2001"
-          title       = "Expense: Priya Nair"
+          title     = "Expense: Priya Nair"
           requestType = "expense"
-          amount      = 1240
-          reason      = "Train and hotel for the customer visit"
+          amount    = 1240
+          reason    = "Train and hotel for the customer visit"
         then RequestSubmitted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e2001"
-          title       = "Expense: Priya Nair"
+          title     = "Expense: Priya Nair"
           requestType = "expense"
-          amount      = 1240
-          reason      = "Train and hotel for the customer visit"
+          amount    = 1240
+          reason    = "Train and hotel for the customer visit"
 
     slice StateView MyRequests
       description "Every request, with where it stands"
@@ -204,10 +186,10 @@ module Approvals
           role "Employee"
         given RequestSubmitted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e2001"
-          title       = "Expense: Priya Nair"
+          title     = "Expense: Priya Nair"
           requestType = "expense"
-          amount      = 1240
-          reason      = "Train and hotel for the customer visit"
+          amount    = 1240
+          reason    = "Train and hotel for the customer visit"
         then readmodel Requests
           requestId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e2001"
           title     = "Expense: Priya Nair"
@@ -222,6 +204,7 @@ module Approvals
         requestId RequestId identifier
         decision  Decision
         comment   Comment
+
         produces RequestDecided
           for requestId
           decision = decision
@@ -247,10 +230,10 @@ module Approvals
           role "Employee"
         given RequestSubmitted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e2001"
-          title       = "Expense: Priya Nair"
+          title     = "Expense: Priya Nair"
           requestType = "expense"
-          amount      = 1240
-          reason      = "Train and hotel for the customer visit"
+          amount    = 1240
+          reason    = "Train and hotel for the customer visit"
         when DecideRequest
           requestId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e2001"
           decision  = "approve"
@@ -309,6 +292,7 @@ module Approvals
         typeId TypeId identifier
         name   Title
         steps  Comment
+
         produces RequestTypeDefined
           for typeId
           name  = name
@@ -370,3 +354,18 @@ module Approvals
         then readmodel Types
           typeId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e2002"
           name   = "Expense"
+
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
+sticky note on personas
+  description "Context: asks for approvals a few times a month and decides on others in between."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: not knowing who is holding a request up."
+  colour pink
+  position 380 650
+  size 250 150

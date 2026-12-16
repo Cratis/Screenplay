@@ -1,7 +1,5 @@
 module Shop
-
   feature Basket
-
     slice StateChange AddToBasket
       description "Puts a listed product in the basket"
 
@@ -10,9 +8,11 @@ module Shop
         sku      Sku
         quantity Quantity
         reads ListedProduct by sku
+
         validate
           require ListedProduct.available > 0
             message "That product is out of stock"
+
         produces BasketLineAdded
           for basketId
           sku         = sku
@@ -222,8 +222,8 @@ module Shop
 
       readmodel BasketContents
         description "A basket with its lines"
-        basketId BasketId key
-        lines    BasketLine[]
+        basketId  BasketId key
+        lines     BasketLine[]
 
       // How many lines a basket holds and what they were worth: the basket summary and the shop's topbar indicator. CheckOut decides on BasketLineCount (below).
       readmodel BasketSize

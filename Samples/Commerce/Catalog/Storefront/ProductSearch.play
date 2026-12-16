@@ -96,8 +96,8 @@ slice StateView ProductSearch
     data ProductSearchHit[] via query SearchProducts
     section results
       table ProductSearchHit
-        column name label "Product"
-        column price label "Price"
+        column name    label "Product"
+        column price   label "Price"
         column inStock label "In stock"
         on row-click navigate to PlaceOrderScreen by productId
     on enter

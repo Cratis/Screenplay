@@ -1,4 +1,5 @@
 // The closed sets of the domain.
+
 concept EngagementStatus : Enum
   active = 0
   onHold = 1

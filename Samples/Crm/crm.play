@@ -15,39 +15,27 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Crm
 // ============================================================
+
 domain Cratis.Crm
 
 command reads protected
 
-concept LeadId : Uuid
-
-concept ContactId : Uuid
-
-concept CompanyId : Uuid
-
-concept DealId : Uuid
-
+concept LeadId     : Uuid
+concept ContactId  : Uuid
+concept CompanyId  : Uuid
+concept DealId     : Uuid
 concept ActivityId : Uuid
 
-concept PersonName : String
-
-concept Subject : String
-
-concept CompanyName : String
-
+concept PersonName   : String
+concept Subject      : String
+concept CompanyName  : String
 concept EmailAddress : String
-
-concept PhoneNumber : String
-
-concept OwnerName : String
-
-concept DealName : String
-
-concept Industry : String
-
-concept City : String
-
-concept Amount : Decimal
+concept PhoneNumber  : String
+concept OwnerName    : String
+concept DealName     : String
+concept Industry     : String
+concept City         : String
+concept Amount       : Decimal
 
 concept LeadStatus : Enum
   new = 0
@@ -83,33 +71,14 @@ persona SalesRep
   goal "Never forget a follow-up"
   policy IsSalesRep
 
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-sticky note on personas
-  description "Context: works twenty open deals at a time, mostly from the phone."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: leads that go cold because nobody is reminded."
-  colour pink
-  position 380 650
-  size 250 150
-
-sticky note on personas
-  description "Success: every lead gets an answer within a day."
-  colour green
-  position 650 650
-  size 250 150
-
 layout AppShell
   category Shell
   topbar
   navigation
+  outlet Navigation of navigation in navigation
   content
   footer
-  outlet Navigation of navigation in navigation
+
   outlet topbar of navigation
     logo image "/assets/crm.svg" title "CRM"
     default crm title "CRM" target Crm
@@ -140,11 +109,9 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
-
   packages
     Cratis.Components
     Cratis.Blueprint.Crm
-
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -162,13 +129,14 @@ module Crm
       description "Adds a lead to the team's book"
 
       command RegisterLead
-        leadId  LeadId identifier
+        leadId LeadId identifier
         name    PersonName
         company CompanyName
         email   EmailAddress
         source  LeadSource
         status  LeadStatus
         owner   OwnerName
+
         produces LeadRegistered
           for leadId
           name    = name
@@ -199,7 +167,7 @@ module Crm
           authenticated
           role "SalesRep"
         when RegisterLead
-          leadId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0001"
+          leadId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0001"
           name    = "Kari Nordmann"
           company = "Fjordtech AS"
           email   = "kari.nordmann@eksempel.no"
@@ -219,13 +187,14 @@ module Crm
       description "Corrects what is recorded about a lead"
 
       command UpdateLead
-        leadId  LeadId identifier
+        leadId LeadId identifier
         name    PersonName
         company CompanyName
         email   EmailAddress
         source  LeadSource
         status  LeadStatus
         owner   OwnerName
+
         produces LeadUpdated
           for leadId
           name    = name
@@ -253,7 +222,7 @@ module Crm
           authenticated
           role "SalesRep"
         when UpdateLead
-          leadId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0001"
+          leadId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0001"
           name    = "Kari Nordmann"
           company = "Fjordtech AS"
           email   = "kari.nordmann@eksempel.no"
@@ -273,7 +242,7 @@ module Crm
       description "The people who may become customers"
 
       readmodel Leads
-        leadId  LeadId
+        leadId LeadId
         name    PersonName
         company CompanyName
         email   EmailAddress
@@ -286,7 +255,7 @@ module Crm
 
       projection LeadsProjection => Leads
         from LeadRegistered
-          leadId  = $eventSourceId
+          leadId = $eventSourceId
           name    = name
           company = company
           email   = email
@@ -318,7 +287,7 @@ module Crm
           owner   = "Ingrid Solberg"
         then readmodel Leads
           leadId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0001"
-          name   = "Kari Nordmann"
+          name = "Kari Nordmann"
 
   feature Contacts
     description "The people the team sells to"
@@ -328,11 +297,12 @@ module Crm
 
       command RegisterContact
         contactId ContactId identifier
-        name      PersonName
-        company   CompanyName
-        email     EmailAddress
-        phone     PhoneNumber
-        owner     OwnerName
+        name    PersonName
+        company CompanyName
+        email   EmailAddress
+        phone   PhoneNumber
+        owner   OwnerName
+
         produces ContactRegistered
           for contactId
           name    = name
@@ -362,11 +332,11 @@ module Crm
           role "SalesRep"
         when RegisterContact
           contactId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0002"
-          name      = "Silje Andersen"
-          company   = "Nordlys Bygg AS"
-          email     = "silje.andersen@eksempel.no"
-          phone     = "+47 55 00 20 02"
-          owner     = "Magnus Dahl"
+          name    = "Silje Andersen"
+          company = "Nordlys Bygg AS"
+          email   = "silje.andersen@eksempel.no"
+          phone   = "+47 55 00 20 02"
+          owner   = "Magnus Dahl"
         then ContactRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0002"
           name    = "Silje Andersen"
@@ -380,11 +350,12 @@ module Crm
 
       command UpdateContact
         contactId ContactId identifier
-        name      PersonName
-        company   CompanyName
-        email     EmailAddress
-        phone     PhoneNumber
-        owner     OwnerName
+        name    PersonName
+        company CompanyName
+        email   EmailAddress
+        phone   PhoneNumber
+        owner   OwnerName
+
         produces ContactUpdated
           for contactId
           name    = name
@@ -411,11 +382,11 @@ module Crm
           role "SalesRep"
         when UpdateContact
           contactId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0002"
-          name      = "Silje Andersen"
-          company   = "Nordlys Bygg AS"
-          email     = "silje.andersen@eksempel.no"
-          phone     = "+47 55 00 20 02"
-          owner     = "Magnus Dahl"
+          name    = "Silje Andersen"
+          company = "Nordlys Bygg AS"
+          email   = "silje.andersen@eksempel.no"
+          phone   = "+47 55 00 20 02"
+          owner   = "Magnus Dahl"
         then ContactUpdated
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0002"
           name    = "Silje Andersen"
@@ -429,11 +400,11 @@ module Crm
 
       readmodel Contacts
         contactId ContactId
-        name      PersonName
-        company   CompanyName
-        email     EmailAddress
-        phone     PhoneNumber
-        owner     OwnerName
+        name    PersonName
+        company CompanyName
+        email   EmailAddress
+        phone   PhoneNumber
+        owner   OwnerName
 
       query AllContacts => observable Contacts[]
         authorize IsSalesRep
@@ -445,11 +416,11 @@ module Crm
       projection ContactsProjection => Contacts
         from ContactRegistered
           contactId = $eventSourceId
-          name      = name
-          company   = company
-          email     = email
-          phone     = phone
-          owner     = owner
+          name    = name
+          company = company
+          email   = email
+          phone   = phone
+          owner   = owner
         from ContactUpdated
           name    = name
           company = company
@@ -476,7 +447,7 @@ module Crm
           owner   = "Magnus Dahl"
         then readmodel Contacts
           contactId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0002"
-          name      = "Silje Andersen"
+          name = "Silje Andersen"
 
   feature Companies
     description "The accounts the team sells to"
@@ -486,10 +457,11 @@ module Crm
 
       command RegisterCompany
         companyId CompanyId identifier
-        name      CompanyName
-        industry  Industry
-        city      City
-        owner     OwnerName
+        name     CompanyName
+        industry Industry
+        city     City
+        owner    OwnerName
+
         produces CompanyRegistered
           for companyId
           name     = name
@@ -517,10 +489,10 @@ module Crm
           role "SalesRep"
         when RegisterCompany
           companyId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0003"
-          name      = "Bergen Havn AS"
-          industry  = "Havn og logistikk"
-          city      = "Bergen"
-          owner     = "Sofie Berg"
+          name     = "Bergen Havn AS"
+          industry = "Havn og logistikk"
+          city     = "Bergen"
+          owner    = "Sofie Berg"
         then CompanyRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0003"
           name     = "Bergen Havn AS"
@@ -533,10 +505,11 @@ module Crm
 
       command UpdateCompany
         companyId CompanyId identifier
-        name      CompanyName
-        industry  Industry
-        city      City
-        owner     OwnerName
+        name     CompanyName
+        industry Industry
+        city     City
+        owner    OwnerName
+
         produces CompanyUpdated
           for companyId
           name     = name
@@ -561,10 +534,10 @@ module Crm
           role "SalesRep"
         when UpdateCompany
           companyId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0003"
-          name      = "Bergen Havn AS"
-          industry  = "Havn og logistikk"
-          city      = "Bergen"
-          owner     = "Sofie Berg"
+          name     = "Bergen Havn AS"
+          industry = "Havn og logistikk"
+          city     = "Bergen"
+          owner    = "Sofie Berg"
         then CompanyUpdated
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0003"
           name     = "Bergen Havn AS"
@@ -577,10 +550,10 @@ module Crm
 
       readmodel Companies
         companyId CompanyId
-        name      CompanyName
-        industry  Industry
-        city      City
-        owner     OwnerName
+        name     CompanyName
+        industry Industry
+        city     City
+        owner    OwnerName
 
       query AllCompanies => observable Companies[]
         authorize IsSalesRep
@@ -592,10 +565,10 @@ module Crm
       projection CompaniesProjection => Companies
         from CompanyRegistered
           companyId = $eventSourceId
-          name      = name
-          industry  = industry
-          city      = city
-          owner     = owner
+          name     = name
+          industry = industry
+          city     = city
+          owner    = owner
         from CompanyUpdated
           name     = name
           industry = industry
@@ -620,7 +593,7 @@ module Crm
           owner    = "Sofie Berg"
         then readmodel Companies
           companyId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0003"
-          name      = "Bergen Havn AS"
+          name = "Bergen Havn AS"
 
   feature Deals
     description "What the team is trying to win"
@@ -629,13 +602,14 @@ module Crm
       description "Adds a deal to the team's book"
 
       command RegisterDeal
-        dealId  DealId identifier
+        dealId DealId identifier
         name    DealName
         company CompanyName
         amount  Amount
         stage   DealStage
         closes  Date
         owner   OwnerName
+
         produces DealRegistered
           for dealId
           name    = name
@@ -666,7 +640,7 @@ module Crm
           authenticated
           role "SalesRep"
         when RegisterDeal
-          dealId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
+          dealId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
           name    = "Fjordtech driftsplattform"
           company = "Fjordtech AS"
           amount  = 48000
@@ -686,13 +660,14 @@ module Crm
       description "Corrects what is recorded about a deal"
 
       command UpdateDeal
-        dealId  DealId identifier
+        dealId DealId identifier
         name    DealName
         company CompanyName
         amount  Amount
         stage   DealStage
         closes  Date
         owner   OwnerName
+
         produces DealUpdated
           for dealId
           name    = name
@@ -720,7 +695,7 @@ module Crm
           authenticated
           role "SalesRep"
         when UpdateDeal
-          dealId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
+          dealId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
           name    = "Fjordtech driftsplattform"
           company = "Fjordtech AS"
           amount  = 48000
@@ -742,6 +717,7 @@ module Crm
       command MoveDeal
         dealId DealId identifier
         stage  DealStage
+
         produces DealMoved
           for dealId
           stage = stage
@@ -777,7 +753,7 @@ module Crm
       description "What the team is trying to win, and how far along it is"
 
       readmodel Deals
-        dealId  DealId
+        dealId DealId
         name    DealName
         company CompanyName
         amount  Amount
@@ -794,7 +770,7 @@ module Crm
 
       projection DealsProjection => Deals
         from DealRegistered
-          dealId  = $eventSourceId
+          dealId = $eventSourceId
           name    = name
           company = company
           amount  = amount
@@ -831,7 +807,7 @@ module Crm
           owner   = "Ingrid Solberg"
         then readmodel Deals
           dealId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
-          name   = "Fjordtech driftsplattform"
+          name = "Fjordtech driftsplattform"
 
     feature DealList
       description "Every deal as a table, grouped by stage"
@@ -900,11 +876,12 @@ module Crm
 
       command RegisterActivity
         activityId ActivityId identifier
-        subject    Subject
-        kind       ActivityKind
-        related    CompanyName
-        due        Date
-        owner      OwnerName
+        subject Subject
+        kind    ActivityKind
+        related CompanyName
+        due     Date
+        owner   OwnerName
+
         produces ActivityRegistered
           for activityId
           subject = subject
@@ -934,11 +911,11 @@ module Crm
           role "SalesRep"
         when RegisterActivity
           activityId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0005"
-          subject    = "Behovsmote med Kari"
-          kind       = "meeting"
-          related    = "Fjordtech AS"
-          due        = "2026-10-21"
-          owner      = "Ingrid Solberg"
+          subject = "Behovsmote med Kari"
+          kind    = "meeting"
+          related = "Fjordtech AS"
+          due     = "2026-10-21"
+          owner   = "Ingrid Solberg"
         then ActivityRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0005"
           subject = "Behovsmote med Kari"
@@ -952,11 +929,12 @@ module Crm
 
       command UpdateActivity
         activityId ActivityId identifier
-        subject    Subject
-        kind       ActivityKind
-        related    CompanyName
-        due        Date
-        owner      OwnerName
+        subject Subject
+        kind    ActivityKind
+        related CompanyName
+        due     Date
+        owner   OwnerName
+
         produces ActivityUpdated
           for activityId
           subject = subject
@@ -983,11 +961,11 @@ module Crm
           role "SalesRep"
         when UpdateActivity
           activityId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0005"
-          subject    = "Behovsmote med Kari"
-          kind       = "meeting"
-          related    = "Fjordtech AS"
-          due        = "2026-10-21"
-          owner      = "Ingrid Solberg"
+          subject = "Behovsmote med Kari"
+          kind    = "meeting"
+          related = "Fjordtech AS"
+          due     = "2026-10-21"
+          owner   = "Ingrid Solberg"
         then ActivityUpdated
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0005"
           subject = "Behovsmote med Kari"
@@ -1001,11 +979,11 @@ module Crm
 
       readmodel Activities
         activityId ActivityId
-        subject    Subject
-        kind       ActivityKind
-        related    CompanyName
-        due        Date
-        owner      OwnerName
+        subject Subject
+        kind    ActivityKind
+        related CompanyName
+        due     Date
+        owner   OwnerName
 
       query AllActivities => observable Activities[]
         authorize IsSalesRep
@@ -1013,11 +991,11 @@ module Crm
       projection ActivitiesProjection => Activities
         from ActivityRegistered
           activityId = $eventSourceId
-          subject    = subject
-          kind       = kind
-          related    = related
-          due        = due
-          owner      = owner
+          subject = subject
+          kind    = kind
+          related = related
+          due     = due
+          owner   = owner
         from ActivityUpdated
           subject = subject
           kind    = kind
@@ -1041,7 +1019,7 @@ module Crm
           owner   = "Ingrid Solberg"
         then readmodel Activities
           activityId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0005"
-          subject    = "Behovsmote med Kari"
+          subject = "Behovsmote med Kari"
 
   feature Dashboard
     description "How the pipeline is doing"
@@ -1079,3 +1057,24 @@ module Crm
         then readmodel SalesFigures
           dealId       = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0004"
           openPipeline = 48000
+
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
+sticky note on personas
+  description "Context: works twenty open deals at a time, mostly from the phone."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: leads that go cold because nobody is reminded."
+  colour pink
+  position 380 650
+  size 250 150
+
+sticky note on personas
+  description "Success: every lead gets an answer within a day."
+  colour green
+  position 650 650
+  size 250 150

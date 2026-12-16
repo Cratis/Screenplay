@@ -1,4 +1,5 @@
 // A consultant's week begins: the timesheet for it is opened.
+
 // Contributes to the module's own TimesheetActions point (the WeekView
 // template), on behalf of the Recording feature this file is placed in.
 contribute to TimesheetActions
@@ -14,6 +15,7 @@ slice StateChange StartTimesheet
     consultantId ConsultantId
     year         TimesheetYear
     week         WeekNumber
+
     produces TimesheetStarted
       for timesheetId
       timesheetId  = timesheetId

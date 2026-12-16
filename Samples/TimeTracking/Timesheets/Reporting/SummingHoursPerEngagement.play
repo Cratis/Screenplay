@@ -1,4 +1,5 @@
 // Hours add up per engagement - what managers bill and payroll reconciles.
+
 slice StateView HoursByEngagement
   description "Hours logged per engagement"
 
@@ -29,8 +30,8 @@ slice StateView HoursByEngagement
     data EngagementHours[] via query HoursByEngagement
     section engagements
       table engagements
-        column engagementId label $strings.timesheets.fields.engagement
-        column totalHours label $strings.timesheets.fields.totalHours
+        column engagementId   label $strings.timesheets.fields.engagement
+        column totalHours     label $strings.timesheets.fields.totalHours
         column lastRecordedOn label $strings.timesheets.fields.lastRecorded
 
   specification SummingHoursAcrossTimesheets

@@ -6,6 +6,7 @@
 // module's) AND IsConsultant (the feature's) - the step files never
 // restate either.
 // ============================================================
+
 module Timesheets
   description
     ```text
@@ -15,6 +16,7 @@ module Timesheets
     Approved weeks flow on to payroll.
     ```
   authorize HasWorkspaceAccess
+
   import "Screens.play"
 
   feature Recording

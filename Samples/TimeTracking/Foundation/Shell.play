@@ -1,5 +1,6 @@
 // The application shell: the theme, the one navigational layout and the ui
 // profiles a build selects from. A screen never names any of them.
+
 theme Fjord
   compatible with core
   compatible with Cratis.Components
@@ -10,9 +11,9 @@ layout AppShell
   category Shell
   topbar
   navigation
+  outlet Navigation of navigation in navigation
   content
   footer
-  outlet Navigation of navigation in navigation
 
   // The 'when' override replaces the tree on a narrow screen: the navigation
   // moves below the content as a tab bar.
@@ -33,22 +34,16 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size expanded
-
+  root template AppShell
+  theme Fjord
   packages
     core
     Cratis.Components
 
-  theme Fjord
-
-  root template AppShell
-
 ui profile Mobile
   target platform ios, android
   target size compact
-
+  root template AppShell
+  theme Fjord
   packages
     core
-
-  theme Fjord
-
-  root template AppShell

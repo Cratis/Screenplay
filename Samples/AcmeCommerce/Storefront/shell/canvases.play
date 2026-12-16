@@ -4,6 +4,7 @@
 // A note says what a decision was, what is still open, what we assume and what could go wrong, beside the cards it is about.
 // Colours: green decision, yellow question, blue assumption, pink risk. Authoring metadata only: it never reaches the running application.
 // ============================================================
+
 sticky note on eventsources
   description "[DECISION] Basket and Order are separate event sources: a basket is thrown away freely, an order never is. Checkout is the only place one turns into the other."
   colour green

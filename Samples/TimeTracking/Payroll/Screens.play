@@ -1,9 +1,10 @@
 // The Payroll module's screen furniture, placed in the module by the module
 // file's 'import "Screens.play"'.
+
 screen template Ledger
   fits slot content
-
   category Workspace
+
   overview
   lines
 

@@ -3,6 +3,7 @@
 //
 // A screen is gated by policies; the persona holding them is the row the event model board draws the screen in.
 // ============================================================
+
 policy IsAuthenticated
   require authenticated
 
@@ -23,7 +24,8 @@ policy CanCurateCatalog
   require role "Merchandiser"
 
 policy CanWorkOrders
-  require role "SalesRep" or role "SalesManager"
+  require role "SalesRep"
+    or role "SalesManager"
 
 policy IsBuyer
   require role "Buyer"

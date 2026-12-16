@@ -1,16 +1,20 @@
 // A filled run is handed to the external payroll provider.
+
 slice StateChange ExportPayrollRun
   description "Hands a filled run to the payroll provider"
 
   command ExportPayrollRun
     payrollRunId PayrollRunId identifier
+
     reads PayrollRun by payrollRunId
+
     validate
       require PayrollRun.lineCount > 0
         message $strings.payroll.validation.emptyRun
       require PayrollRun.exported == false
         severity warning
         message $strings.payroll.validation.alreadyExported
+
     produces PayrollRunExported
       for payrollRunId
       payrollRunId = payrollRunId
@@ -31,7 +35,7 @@ slice StateChange ExportPayrollRun
         title $strings.payroll.export.title
         data PayrollRun via query PayrollRunById by payrollRunId
         summary PayrollRun
-          field lineCount label $strings.payroll.fields.lines
+          field lineCount  label $strings.payroll.fields.lines
           field totalHours label $strings.payroll.fields.totalHours
       actions
         action ExportPayrollRun

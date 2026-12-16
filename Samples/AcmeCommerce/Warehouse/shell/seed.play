@@ -2,6 +2,7 @@
 // Warehouse: the events a PLAYED warehouse starts with (Stage appends a seed once, when the sandbox starts with an empty log).
 // Preview draws the sample-data pack (shell/sampledata.play); Play has no pack, so the lists, boards and dashboard are filled by these events.
 // ============================================================
+
 seed "Warehouse starting stock"
   for "ACM-1000"
     SkuRegistered

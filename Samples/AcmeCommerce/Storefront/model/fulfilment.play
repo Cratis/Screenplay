@@ -3,8 +3,8 @@
 // The state machine follows the OrderProgress read model: it never decides, it derives the state from what already happened.
 // The workflow is the long-running process one paid order sets off: it sends commands, chooses a path, waits for a fact or a person
 // and gives up after a deadline. Both are top level; they name events, commands and read models of the slices around them.
-module Shop
 
+module Shop
   feature Fulfilment
     description "Where an order stands after checkout, and the process that fulfils it"
 
@@ -57,7 +57,7 @@ module Shop
             data OrderProgress[] via query AllOrderProgress
             table OrderProgress
               column orderId label "Order"
-              column status label "Status"
+              column status  label "Status"
 
       specification TrackingAPlacedOrder
         given caller
@@ -65,20 +65,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         then readmodel OrderProgress
@@ -115,7 +115,7 @@ module Shop
           for orderId
 
       command ReturnParcel
-        orderId      OrderId identifier
+        orderId OrderId identifier
         returnReason String
         produces ParcelReturned
           for orderId
@@ -154,20 +154,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when CapturePayment
@@ -181,20 +181,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when PackOrder
@@ -208,20 +208,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when HandOrderToCarrier
@@ -235,20 +235,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when ConfirmDelivery
@@ -262,20 +262,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when IssueRefund
@@ -289,24 +289,24 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when ReturnParcel
-          orderId      = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           returnReason = "damaged"
         then ParcelReturned
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
@@ -318,20 +318,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when ReportStockShortage
@@ -450,20 +450,20 @@ module Shop
           role "Shopper"
         given CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
-              sku       = "ACM-1000"
-              quantity  = 2
+              sku = "ACM-1000"
+              quantity = 2
               unitPrice = 49
           shipTo
-            street     = "12 Analytical Way"
-            city       = "Oslo"
+            street = "12 Analytical Way"
+            city = "Oslo"
             postalCode = "0150"
-            country    = "NO"
+            country = "NO"
           deliveryMethod = "standard"
           total          = 98
         when WithdrawOrder

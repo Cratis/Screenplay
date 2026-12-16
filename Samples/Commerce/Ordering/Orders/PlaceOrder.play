@@ -7,11 +7,14 @@ slice StateChange PlaceOrder
     customerId      CustomerId
     lines           OrderLine[]
     shippingAddress Address
+
     authorize IsCustomer
+
     // The quantity and price rules live on the Quantity and Money concepts in
     // application.play, so they hold on every line without restating them here.
     validate
-      lines not empty message "An order needs at least one line"
+      lines not empty  message "An order needs at least one line"
+
     produces OrderPlaced
       for orderId
       customerId      = customerId
@@ -27,8 +30,8 @@ slice StateChange PlaceOrder
     unique event OrderPlaced
 
   example AdasBasket : PlaceOrder
-    orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-    customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+    orderId         = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+    customerId      = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
     lines
       item
         productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"
@@ -51,7 +54,7 @@ slice StateChange PlaceOrder
     when AdasBasket
     then OrderPlaced
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      customerId      = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
       lines
         item
           productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"

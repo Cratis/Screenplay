@@ -21,7 +21,7 @@ slice Automation NotifyCustomerOfDispatch
   specification NotifyingTheCustomerOfADispatch
     given ShipmentRequested
       orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      amountPaid = 25
+      amountPaid = 25.0
     when append ShipmentDispatched
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
       orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"

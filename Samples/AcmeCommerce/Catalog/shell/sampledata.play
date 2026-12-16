@@ -2,9 +2,11 @@
 // Catalog: the sample-data pack of this application. Design and preview time only - a production build never sees it.
 // Each shape names the read model it supplies rows for. Catalog is its own application, so it carries only its own shapes.
 // ============================================================
+
 sample data AcmeCatalog
   title "Acme Catalog - Nordic"
   locale nb-NO
+
   // ---- Catalog -----------------------------------------------------------------------------
   shape ProductRow
     row
@@ -42,6 +44,7 @@ sample data AcmeCatalog
       category  = "Bolig"
       price     = 199
       status    = "withdrawn"
+
   shape PricedProduct
     row
       productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
@@ -72,6 +75,7 @@ sample data AcmeCatalog
       sku       = "ACM-2001"
       status    = "withdrawn"
       price     = 199
+
   // The product page (Catalog) and the publication queue read these
   shape ProductDetail
     row

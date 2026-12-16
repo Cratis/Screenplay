@@ -9,14 +9,13 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Catalog
 // ============================================================
+
 domain Cratis.Catalog
 
 command reads protected
 
 concept ProductId : Uuid
-
 concept CategoryId : Uuid
-
 concept Money : Decimal
 
 concept ProductStatus : Enum
@@ -38,27 +37,14 @@ persona CatalogManager
   goal "Keep the catalog free of stale entries"
   policy IsCatalogManager
 
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-sticky note on personas
-  description "Context: publishes in bursts when a new supplier list arrives."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: finding which products still lack a category."
-  colour pink
-  position 380 650
-  size 250 150
-
 layout AppShell
   category Shell
   topbar
   navigation
+  outlet Navigation of navigation in navigation
   content
   footer
-  outlet Navigation of navigation in navigation
+
   outlet topbar of navigation
     logo image "/assets/catalog.svg" title "Catalog"
     default catalog title "Catalog" target Catalog
@@ -84,11 +70,9 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
-
   packages
     Cratis.Components
     Cratis.Blueprint.Catalog
-
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -107,28 +91,29 @@ module Catalog
 
       command RegisterProduct
         productId ProductId identifier
-        sku       String
-        name      String
-        category  String
-        price     Money
-        stock     Int
-        status    ProductStatus
+        sku          String
+        name         String
+        category     String
+        price        Money
+        stock        Int
+        status       ProductStatus
+
         produces ProductRegistered
           for productId
-          sku      = sku
-          name     = name
-          category = category
-          price    = price
-          stock    = stock
-          status   = status
+          sku          = sku
+          name         = name
+          category     = category
+          price        = price
+          stock        = stock
+          status       = status
 
       event ProductRegistered
-        sku      String
-        name     String
-        category String
-        price    Money
-        stock    Int
-        status   ProductStatus
+        sku          String
+        name         String
+        category     String
+        price        Money
+        stock        Int
+        status       ProductStatus
 
       screen QuickNewProduct
         template blueprint Cratis.Blueprint.Catalog CatalogQuickCreateProduct version "^1.0"
@@ -140,33 +125,33 @@ module Catalog
           authenticated
           role "CatalogManager"
         when RegisterProduct
-          productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          sku       = "FIT-210"
-          name      = "Compression fitting 22 mm"
-          category  = "Fittings"
-          price     = 12.5
-          stock     = 420
-          status    = "active"
+          productId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          sku          = "FIT-210"
+          name         = "Compression fitting 22 mm"
+          category     = "Fittings"
+          price        = 12.50
+          stock        = 420
+          status       = "active"
         then ProductRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          sku      = "FIT-210"
-          name     = "Compression fitting 22 mm"
-          category = "Fittings"
-          price    = 12.5
-          stock    = 420
-          status   = "active"
+          sku          = "FIT-210"
+          name         = "Compression fitting 22 mm"
+          category     = "Fittings"
+          price        = 12.50
+          stock        = 420
+          status       = "active"
 
     slice StateView ProductsList
       description "Every product with its price, stock and status."
 
       readmodel Products
         productId ProductId
-        sku       String
-        name      String
-        category  String
-        price     Money
-        stock     Int
-        status    ProductStatus
+        sku          String
+        name         String
+        category     String
+        price        Money
+        stock        Int
+        status       ProductStatus
 
       query AllProducts => observable Products[]
         authorize IsCatalogManager
@@ -178,12 +163,12 @@ module Catalog
       projection ProductsProjection => Products
         from ProductRegistered
           productId = $eventSourceId
-          sku       = sku
-          name      = name
-          category  = category
-          price     = price
-          stock     = stock
-          status    = status
+          sku = sku
+          name = name
+          category = category
+          price = price
+          stock = stock
+          status = status
 
       screen Products
         template blueprint Cratis.Blueprint.Catalog ProductsList version "^1.0"
@@ -197,15 +182,16 @@ module Catalog
           role "CatalogManager"
         given ProductRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          sku      = "FIT-210"
-          name     = "Compression fitting 22 mm"
-          category = "Fittings"
-          price    = 12.5
-          stock    = 420
-          status   = "active"
+          sku          = "FIT-210"
+          name         = "Compression fitting 22 mm"
+          category     = "Fittings"
+          price        = 12.50
+          stock        = 420
+          status       = "active"
         then readmodel Products
-          productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          sku       = "FIT-210"
+          productId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          sku          = "FIT-210"
+
 
   feature Categories
     description "Where products are found"
@@ -215,22 +201,23 @@ module Catalog
 
       command RegisterCategory
         categoryId CategoryId identifier
-        name       String
-        products   Int
-        owner      String
-        status     CategoryStatus
+        name         String
+        products     Int
+        owner        String
+        status       CategoryStatus
+
         produces CategoryRegistered
           for categoryId
-          name     = name
-          products = products
-          owner    = owner
-          status   = status
+          name         = name
+          products     = products
+          owner        = owner
+          status       = status
 
       event CategoryRegistered
-        name     String
-        products Int
-        owner    String
-        status   CategoryStatus
+        name         String
+        products     Int
+        owner        String
+        status       CategoryStatus
 
       screen QuickNewCategory
         template blueprint Cratis.Blueprint.Catalog CatalogQuickCreateCategory version "^1.0"
@@ -242,27 +229,27 @@ module Catalog
           authenticated
           role "CatalogManager"
         when RegisterCategory
-          categoryId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name       = "Fittings"
-          products   = 2
-          owner      = "Grace Hopper"
-          status     = "visible"
+          categoryId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
+          name         = "Fittings"
+          products     = 2
+          owner        = "Grace Hopper"
+          status       = "visible"
         then CategoryRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name     = "Fittings"
-          products = 2
-          owner    = "Grace Hopper"
-          status   = "visible"
+          name         = "Fittings"
+          products     = 2
+          owner        = "Grace Hopper"
+          status       = "visible"
 
     slice StateView CategoriesList
       description "The categories products sit in and who owns them."
 
       readmodel Categories
         categoryId CategoryId
-        name       String
-        products   Int
-        owner      String
-        status     CategoryStatus
+        name         String
+        products     Int
+        owner        String
+        status       CategoryStatus
 
       query AllCategories => observable Categories[]
         authorize IsCatalogManager
@@ -274,10 +261,10 @@ module Catalog
       projection CategoriesProjection => Categories
         from CategoryRegistered
           categoryId = $eventSourceId
-          name       = name
-          products   = products
-          owner      = owner
-          status     = status
+          name = name
+          products = products
+          owner = owner
+          status = status
 
       screen Categories
         template blueprint Cratis.Blueprint.Catalog CategoriesList version "^1.0"
@@ -288,13 +275,14 @@ module Catalog
           role "CatalogManager"
         given CategoryRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name     = "Fittings"
-          products = 2
-          owner    = "Grace Hopper"
-          status   = "visible"
+          name         = "Fittings"
+          products     = 2
+          owner        = "Grace Hopper"
+          status       = "visible"
         then readmodel Categories
-          categoryId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name       = "Fittings"
+          categoryId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
+          name         = "Fittings"
+
 
   feature Overview
     description "How the catalog is doing: what is live, what is out of stock and what changed lately"
@@ -304,10 +292,10 @@ module Catalog
 
       readmodel OverviewItems
         productId ProductId
-        sku       String
-        name      String
-        category  String
-        price     Money
+        sku          String
+        name         String
+        category     String
+        price        Money
 
       query AllOverviewItems => observable OverviewItems[]
         authorize IsCatalogManager
@@ -315,10 +303,10 @@ module Catalog
       projection OverviewItemsProjection => OverviewItems
         from ProductRegistered
           productId = $eventSourceId
-          sku       = sku
-          name      = name
-          category  = category
-          price     = price
+          sku = sku
+          name = name
+          category = category
+          price = price
 
       screen Overview
         template blueprint Cratis.Blueprint.Catalog CatalogOverview version "^1.0"
@@ -329,12 +317,27 @@ module Catalog
           role "CatalogManager"
         given ProductRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          sku      = "FIT-210"
-          name     = "Compression fitting 22 mm"
-          category = "Fittings"
-          price    = 12.5
-          stock    = 420
-          status   = "active"
+          sku          = "FIT-210"
+          name         = "Compression fitting 22 mm"
+          category     = "Fittings"
+          price        = 12.50
+          stock        = 420
+          status       = "active"
         then readmodel OverviewItems
-          productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          sku       = "FIT-210"
+          productId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          sku          = "FIT-210"
+
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
+sticky note on personas
+  description "Context: publishes in bursts when a new supplier list arrives."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: finding which products still lack a category."
+  colour pink
+  position 380 650
+  size 250 150

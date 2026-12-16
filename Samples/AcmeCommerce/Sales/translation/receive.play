@@ -1,14 +1,12 @@
 // Sales INBOUND translations (anti-corruption): a foreign public event is declared here in Sales' own shape (consumer-local name
 // <PublishedName>AtSales, origin kept with `from`) and captured into a PRIVATE event in Sales' own language.
 module Orders
-
   feature Intake
-
     // P4 OrderPlaced (Storefront) -> OrderReceived
     slice Translate ReceiveOrder
       direction inbound
 
-      public event OrderPlacedAtSales from "Storefront"
+      event OrderPlacedAtSales from "Storefront"
         orderId    OrderId
         customerId CustomerId
         email      EmailAddress
@@ -47,12 +45,12 @@ module Orders
             city       = "Oslo"
             postalCode = "0150"
             country    = "NO"
-          total = 98
+          total      = 98
         then OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email       = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"

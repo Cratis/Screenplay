@@ -8,23 +8,23 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Organization
 // ============================================================
-reaction batches atomic
 
 command reads protected
 
+reaction batches atomic
+
 time zone configurable default "Europe/Oslo"
 
-concept PersonId : Uuid
+// The organization graph is kept in its own store. 'People' is a logical sink;
+// the deployment decides which graph database it is.
+sink People for graphs
 
-concept GroupId : Uuid
-
+concept PersonId     : Uuid
+concept GroupId      : Uuid
 concept AssignmentId : Uuid
-
-concept PersonName : String
-
-concept GroupName : String
-
-concept RoleName : String
+concept PersonName   : String
+concept GroupName    : String
+concept RoleName     : String
 
 // The rows the organization's views nest: what a person, a group or a role
 // assignment looks like when it is reached along an edge.
@@ -54,10 +54,6 @@ persona Administrator
   description "Keeps the organization chart up to date"
   goal "Know who belongs where, and in which role"
   policy IsAdministrator
-
-// The organization graph is kept in its own store. 'People' is a logical sink;
-// the deployment decides which graph database it is.
-sink People for graphs
 
 module Organization
   description "People, groups and the roles people hold in them"
@@ -109,9 +105,12 @@ module Organization
       command RegisterPerson
         personId PersonId identifier
         name     PersonName
+
         authorize IsAdministrator
+
         validate
-          name not empty message "A person needs a name"
+          name not empty  message "A person needs a name"
+
         produces PersonRegistered
           for personId
           name = name
@@ -150,7 +149,9 @@ module Organization
 
       command RemovePerson
         personId PersonId identifier
+
         authorize IsAdministrator
+
         produces PersonRemoved
           for personId
 
@@ -180,9 +181,12 @@ module Organization
       command CreateGroup
         groupId GroupId identifier
         name    GroupName
+
         authorize IsAdministrator
+
         validate
-          name not empty message "A group needs a name"
+          name not empty  message "A group needs a name"
+
         produces GroupCreated
           for groupId
           name = name
@@ -213,7 +217,9 @@ module Organization
       command NestGroup
         groupId       GroupId identifier
         parentGroupId GroupId
+
         authorize IsAdministrator
+
         produces GroupNested
           for groupId
           parentGroupId = parentGroupId
@@ -247,7 +253,9 @@ module Organization
       command AddMember
         personId PersonId identifier
         groupId  GroupId
+
         authorize IsAdministrator
+
         produces MemberAdded
           for personId
           groupId = groupId
@@ -278,7 +286,9 @@ module Organization
       command RemoveMember
         personId PersonId identifier
         groupId  GroupId
+
         authorize IsAdministrator
+
         produces MemberRemoved
           for personId
           groupId = groupId
@@ -311,9 +321,12 @@ module Organization
         groupId      GroupId
         assignmentId AssignmentId
         role         RoleName
+
         authorize IsAdministrator
+
         validate
-          role not empty message "A role needs a name"
+          role not empty  message "A role needs a name"
+
         produces RoleAssigned
           for personId
           groupId      = groupId
@@ -353,7 +366,9 @@ module Organization
         personId     PersonId identifier
         groupId      GroupId
         assignmentId AssignmentId
+
         authorize IsAdministrator
+
         produces RoleRevoked
           for personId
           groupId      = groupId
@@ -557,6 +572,7 @@ module Organization
 
   feature Views
     description "The organization graph read as people with their groups, groups with their members and parent, and people with their roles"
+
     authorize IsAdministrator
 
     slice StateView OrganizationViews

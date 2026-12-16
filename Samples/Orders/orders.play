@@ -1,3 +1,4 @@
+
 // ============================================================
 // Orders - a sales team taking and fulfilling orders, from the Orders blueprint
 //
@@ -13,19 +14,16 @@
 //
 // Verify it with:  screenplay --warnaserror Samples/Orders
 // ============================================================
+
 domain Cratis.Orders
 
 command reads protected
 
-concept OrderId : Uuid
-
+concept OrderId     : Uuid
 concept OrderNumber : String
-
 concept CustomerName : String
-
-concept PersonName : String
-
-concept Money : Decimal
+concept PersonName  : String
+concept Money       : Decimal
 
 concept OrderStatus : Enum
   new = 0
@@ -48,27 +46,14 @@ persona Sales
   goal "Tell the customer when to expect it"
   policy IsSales
 
-// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
-// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
-sticky note on personas
-  description "Context: orders arrive by phone and by mail, mostly before lunch."
-  colour blue
-  position 110 650
-  size 250 150
-
-sticky note on personas
-  description "Pain point: customers ask for status and nobody can answer quickly."
-  colour pink
-  position 380 650
-  size 250 150
-
 layout AppShell
   category Shell
   topbar
   navigation
+  outlet Navigation of navigation in navigation
   content
   footer
-  outlet Navigation of navigation in navigation
+
   outlet topbar of navigation
     logo image "/assets/orders.svg" title "Orders"
     default orders title "Orders" target Orders
@@ -94,11 +79,9 @@ layout AppShell
 ui profile Desktop
   target platform web
   target size regular
-
   packages
     Cratis.Components
     Cratis.Blueprint.Orders
-
   root template AppShell
 
   // The blueprint ships the demo data; the application chooses which pack previews, once, here.
@@ -123,6 +106,7 @@ module Orders
         total    Money
         channel  OrderChannel
         status   OrderStatus
+
         produces OrderPlaced
           for orderId
           number   = number
@@ -154,7 +138,7 @@ module Orders
           number   = "SO-1042"
           customer = "Northwind Traders"
           delivery = "2026-10-19"
-          total    = 1284.5
+          total    = 1284.50
           channel  = "web"
           status   = "new"
         then OrderPlaced
@@ -162,7 +146,7 @@ module Orders
           number   = "SO-1042"
           customer = "Northwind Traders"
           delivery = "2026-10-19"
-          total    = 1284.5
+          total    = 1284.50
           channel  = "web"
           status   = "new"
 
@@ -186,12 +170,12 @@ module Orders
 
       projection OrdersProjection => Orders
         from OrderPlaced
-          orderId  = $eventSourceId
-          number   = number
+          orderId = $eventSourceId
+          number = number
           customer = customer
           delivery = delivery
-          total    = total
-          channel  = channel
+          total = total
+          channel = channel
 
       screen Orders
         template blueprint Cratis.Blueprint.Orders OrdersList version "^1.0"
@@ -208,7 +192,7 @@ module Orders
           number   = "SO-1042"
           customer = "Northwind Traders"
           delivery = "2026-10-19"
-          total    = 1284.5
+          total    = 1284.50
           channel  = "web"
           status   = "new"
         then readmodel Orders
@@ -225,6 +209,7 @@ module Orders
       command MoveOrder
         orderId OrderId identifier
         status  OrderStatus
+
         produces OrderMoved
           for orderId
           status = status
@@ -246,7 +231,7 @@ module Orders
           number   = "SO-1042"
           customer = "Northwind Traders"
           delivery = "2026-10-19"
-          total    = 1284.5
+          total    = 1284.50
           channel  = "web"
           status   = "new"
         when MoveOrder
@@ -270,10 +255,10 @@ module Orders
 
       projection FulfilmentCardsProjection => FulfilmentCards
         from OrderPlaced
-          orderId  = $eventSourceId
-          number   = number
+          orderId = $eventSourceId
+          number = number
           customer = customer
-          status   = status
+          status = status
         from OrderMoved
           status = status
 
@@ -289,12 +274,12 @@ module Orders
           number   = "SO-1042"
           customer = "Northwind Traders"
           delivery = "2026-10-19"
-          total    = 1284.5
+          total    = 1284.50
           channel  = "web"
           status   = "new"
         then readmodel FulfilmentCards
-          orderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0101"
-          number  = "SO-1042"
+          orderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0101"
+          number   = "SO-1042"
 
   feature Deliveries
     description "When each open order is due to arrive"
@@ -313,8 +298,8 @@ module Orders
 
       projection DeliveryEventsProjection => DeliveryEvents
         from OrderPlaced
-          orderId  = $eventSourceId
-          title    = number
+          orderId = $eventSourceId
+          title = number
           customer = customer
           delivery = delivery
 
@@ -330,9 +315,24 @@ module Orders
           number   = "SO-1042"
           customer = "Northwind Traders"
           delivery = "2026-10-19"
-          total    = 1284.5
+          total    = 1284.50
           channel  = "web"
           status   = "new"
         then readmodel DeliveryEvents
           orderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0101"
           delivery = "2026-10-19"
+
+// The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
+// The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.
+
+sticky note on personas
+  description "Context: orders arrive by phone and by mail, mostly before lunch."
+  colour blue
+  position 110 650
+  size 250 150
+
+sticky note on personas
+  description "Pain point: customers ask for status and nobody can answer quickly."
+  colour pink
+  position 380 650
+  size 250 150

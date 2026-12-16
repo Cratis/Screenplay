@@ -4,11 +4,14 @@ slice StateChange CancelOrder
   command CancelOrder
     orderId OrderId identifier
     reason  String
+
     // One policy that two personas hold: Customer and SupportAgent both see this screen.
     authorize CanCancelOrder
+
     validate
-      reason not empty message "Tell us why the order is cancelled"
-      reason max 500 message "Keep the reason under 500 characters"
+      reason not empty  message "Tell us why the order is cancelled"
+      reason max 500    message "Keep the reason under 500 characters"
+
     produces OrderCancelled
       for orderId
       reason      = reason
@@ -29,7 +32,7 @@ slice StateChange CancelOrder
     given clock "2026-10-05T09:15:00Z"
     given OrderPlaced
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      customerId      = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
       lines
         item
           productId = "6f1c2a3e-8b4d-4c5e-9f60-1a2b3c4d5e01"

@@ -1,7 +1,5 @@
 module Shop
-
   feature Checkout
-
     // Step 1 of the wizard: where to deliver
     slice StateChange EnterShippingAddress
       description "Wizard step 1: where the order goes"
@@ -204,10 +202,12 @@ module Shop
         method     DeliveryMethod
         total      Money
         reads BasketLineCount by basketId
+
         validate
-          lines not empty message "An order needs at least one line"
+          lines not empty  message "An order needs at least one line"
           require BasketLineCount.lineCount > 0
             message "Your basket is empty"
+
         produces CheckoutCompleted
           for orderId
           orderId        = orderId
@@ -229,6 +229,7 @@ module Shop
         shipTo         PostalAddress
         deliveryMethod DeliveryMethod
         total          Money
+
 
       specification PlacingAnOrder
         given caller
@@ -255,15 +256,15 @@ module Shop
             city       = "Oslo"
             postalCode = "0150"
             country    = "NO"
-          method = "standard"
-          total  = 98
+          method     = "standard"
+          total      = 98
         // emptying the basket and telling Sales are the automation's and the translation's, and are specified there
         then CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -305,8 +306,8 @@ module Shop
             city       = "Oslo"
             postalCode = "0150"
             country    = "NO"
-          method = "standard"
-          total  = 98
+          method     = "standard"
+          total      = 98
         then error "Your basket is empty"
 
       specification RejectingACheckoutWithoutLines
@@ -324,8 +325,8 @@ module Shop
             city       = "Oslo"
             postalCode = "0150"
             country    = "NO"
-          method = "standard"
-          total  = 0
+          method     = "standard"
+          total      = 0
         then error "An order needs at least one line"
 
       screen OrderTracking
@@ -338,8 +339,8 @@ module Shop
           main
             data MyOrder via query GetMyOrder by orderId
             summary MyOrder
-              field orderId label "Order"
-              field status label "Status"
+              field orderId        label "Order"
+              field status         label "Status"
               field deliveryMethod label "Delivery"
           summary
             component Cratis.Blueprint.Default.statCard orderTotal
@@ -371,10 +372,10 @@ module Shop
           role "Shopper"
         when append CheckoutCompleted
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email      = "ada@example.com"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email          = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"

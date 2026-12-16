@@ -2,16 +2,14 @@
 // The consumer-local names (...AtPurchasing) exist because one application cannot hold two events with the same name (PLAY0472);
 // `from "<Origin>"` keeps the lineage. Captures cannot read list payloads, so the contracts carry one scalar line each (see README).
 module Buying
-
   feature Replenishment
-
     slice Translate RequestReplenishment
-      direction inbound
       description "Warehouse says a SKU fell below its reorder point; Purchasing records a replenishment request"
+      direction inbound
 
       // Warehouse calls the id of a crossing (MovementId); Purchasing keeps it under its own concept (CrossingId) and reads it in its own
       // language where it uses it: as the id of the purchase order it will open
-      public event StockBelowReorderPointAtPurchasing from "Warehouse"
+      event StockBelowReorderPointAtPurchasing from "Warehouse"
         crossingId        CrossingId
         sku               Sku
         onHand            StockQuantity
@@ -57,13 +55,12 @@ module Buying
         // what the request sets going is DraftReplenishmentOrder's, and is specified there
 
   feature Demand
-
     slice Translate RecordDemand
-      direction inbound
       description "Sales confirmed an order line; Purchasing records the demand for the SKU"
+      direction inbound
 
       // Sales publishes the whole confirmed order: its id and every line
-      public event OrderConfirmedAtPurchasing from "Sales"
+      event OrderConfirmedAtPurchasing from "Sales"
         orderId OrderId
         lines   StockLine[]
 

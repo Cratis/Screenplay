@@ -9,14 +9,13 @@ module Buying
       description "Every supplier with the products it offers"
 
       readmodel SupplierRow
-        supplierId SupplierId
-        name       SupplierName
-        taxId      SupplierTaxId
-        country    String
-        offerCount Int
+        supplierId   SupplierId
+        name         SupplierName
+        taxId        SupplierTaxId
+        country      String
+        offerCount   Int
 
       query AllSuppliers => observable SupplierRow[]
-
       query SupplierById => SupplierRow optional
         by supplierId SupplierId
 
@@ -60,7 +59,7 @@ module Buying
               label "Offer product"
             data SupplierRow[] via query AllSuppliers
             table SupplierRow
-              column name label "Supplier"
+              column name    label "Supplier"
               column country label "Country"
               column offerCount label "Offers"
               on double click
@@ -69,9 +68,9 @@ module Buying
           details
             data SupplierOffer[] via query OffersOfSupplier by supplierId
             table SupplierOffer
-              column sku label "SKU"
-              column price label "Price"
-              column currency label "Currency"
+              column sku          label "SKU"
+              column price        label "Price"
+              column currency     label "Currency"
               column leadTimeDays label "Lead time (days)"
 
       specification ASupplierAppearsWithItsOffers
@@ -94,10 +93,10 @@ module Buying
           currency     = "NOK"
           leadTimeDays = 14
         then readmodel SupplierOffer
-          offerId    = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4f01"
-          supplierId = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
-          sku        = "ACM-1000"
-          price      = 62
+          offerId      = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4f01"
+          supplierId   = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
+          sku          = "ACM-1000"
+          price        = 62
         then readmodel SupplierRow
           supplierId = "5a0b7c1e-2d4f-4a6b-8c9d-0e1f2a3b4c01"
           name       = "Nordic Ceramics AS"
@@ -260,8 +259,8 @@ module Buying
           summary
             data SupplierRow via query SupplierById by supplierId
             summary SupplierRow
-              field name label "Supplier"
-              field taxId label "Tax id"
+              field name    label "Supplier"
+              field taxId   label "Tax id"
               field country label "Country"
 
       screen OfferSupplierProductDialog

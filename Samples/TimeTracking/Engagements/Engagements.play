@@ -6,6 +6,7 @@
 // Portfolio/ hold one slice each and nothing above it: this import
 // is what places them. Screens.play is placed in the module itself.
 // ============================================================
+
 module Engagements
   description
     ```text
@@ -13,9 +14,11 @@ module Engagements
     Engagement managers open an engagement, assign consultants at an agreed
     hourly rate, and close it when the work is done.
     ```
+
   // Every screen in the module is behind this gate, on top of whatever a
   // feature or a command adds.
   authorize HasWorkspaceAccess
+
   // The templates, forms and navigation entry the module's screens share.
   import "Screens.play"
 
