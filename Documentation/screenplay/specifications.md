@@ -365,22 +365,42 @@ Use `given identity` when a specification needs to prove who registered an invoi
 or performed another audited action. It can sit alongside `given caller as` and `given clock`:
 
 ```screenplay
-specification RegisteringRecordsTheClerk
-  given caller as BillingClerk
-  given identity
-    subject "clerk-1"
-    name "Ada Clerk"
-    userName "ada"
-  given clock "2026-01-05T09:00:00Z"
-  when RegisterAccount
-    accountNumber = "A-100"
-  then AccountRegistered
-    accountNumber = "A-100"
-    registeredBy = "Ada Clerk"
+policy CanRegisterAccounts
+  require role "BillingClerk"
+
+persona BillingClerk
+  policy CanRegisterAccounts
+
+module Billing
+  feature Accounts
+    slice StateChange Registration
+      command RegisterAccount
+        accountNumber String identifier
+        authorize CanRegisterAccounts
+        produces AccountRegistered
+          for accountNumber
+          accountNumber = accountNumber
+          registeredBy = $context.identity.name
+
+      event AccountRegistered
+        accountNumber String
+        registeredBy String
+
+      specification RegisteringRecordsTheClerk
+        given caller as BillingClerk
+        given identity
+          subject "clerk-1"
+          name "Ada Clerk"
+          userName "ada"
+        given clock "2026-01-05T09:00:00Z"
+        when RegisterAccount
+          accountNumber = "A-100"
+        then AccountRegistered
+          accountNumber = "A-100"
+          registeredBy = "Ada Clerk"
 ```
 
-This example assumes `RegisterAccount` maps `registeredBy = $context.identity.name`. The fixture
-may appear once, with at least one of `subject`, `name` or `userName` in any order. Each field is a
+The fixture may appear once, with at least one of `subject`, `name` or `userName` in any order. Each field is a
 quoted string literal and may appear once. Expressions and case references are not allowed. An
 omitted field supplies an empty string, not a default from the process or environment.
 

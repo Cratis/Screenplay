@@ -358,6 +358,14 @@
                             "kind": "PathExpressionSyntax",
                             "path": "status"
                           }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "registeredBy",
+                          "source": {
+                            "kind": "ContextExpressionSyntax",
+                            "path": "identity.name"
+                          }
                         }
                       ],
                       "tags": []
@@ -538,6 +546,18 @@
                         "isOptional": false,
                         "name": "InvoiceStatus"
                       }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "registeredBy",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
                     }
                   ],
                   "tags": []
@@ -591,6 +611,12 @@
                   },
                   "givenCaptures": [],
                   "givenClock": null,
+                  "givenIdentity": {
+                    "kind": "SpecificationIdentitySyntax",
+                    "name": "Ada Clerk",
+                    "subject": "clerk-1",
+                    "userName": null
+                  },
                   "givenOperationFailures": [],
                   "givenReadModels": [],
                   "name": "RegisteringAnInvoice",
@@ -652,6 +678,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "sent"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "registeredBy",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Ada Clerk"
                           }
                         }
                       ]
@@ -1030,6 +1064,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "sent"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "registeredBy",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Ada Clerk"
                           }
                         }
                       ]
@@ -2050,6 +2092,14 @@
                             "kind": "LiteralExpressionSyntax",
                             "value": "sent"
                           }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "registeredBy",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Ada Clerk"
+                          }
                         }
                       ]
                     }
@@ -2340,6 +2390,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "sent"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "registeredBy",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Ada Clerk"
                           }
                         }
                       ]
