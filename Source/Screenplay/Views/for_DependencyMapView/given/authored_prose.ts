@@ -72,28 +72,26 @@ export const authoredProseSource = [
 ].join('\n');
 
 // What the real board shows: the description, or the documentation when there is none, in the visible description
-// of each card and of the slice and specification headers. The documentation of an element that has both is only in
-// its tooltip. The module and feature headers draw their prose only when they have a description.
+// of each card and of the module, feature, slice and specification headers. The documentation of an element that
+// has both is only in its tooltip.
 export function expectAuthoredProseVisible(board: Element): void {
     const visible = [...board.querySelectorAll('.event-model-description')].map(element => element.textContent!.trim());
-    for (const text of ['Owns invoice decisions', 'Issue one invoice', 'Delivery is decided elsewhere', 'An invoice was issued', 'Witnesses issuance', 'Whether issuance happened']) {
+    for (const text of [
+        'Owns invoice decisions', 'Invoices are drafted before issue', 'Reporting is documented only',
+        'Issue one invoice', 'Delivery is decided elsewhere', 'An invoice was issued', 'Witnesses issuance', 'Whether issuance happened',
+    ]) {
         expect(visible).toContain(text);
     }
     expect(visible).not.toContain('Billing boundary notes');
     expect(visible).not.toContain('Delivery is not tracked here');
-    // Pins the board's current gap: a header with only documentation draws nothing. Delete when the board draws it.
-    // The headers are on the board, so the absence below is the board's choice and not a missing element.
-    expect(board.textContent).toContain('Reporting');
-    expect(board.textContent).toContain('Summaries');
-    expect(visible).not.toContain('Invoices are drafted before issue');
-    expect(visible).not.toContain('Reporting is documented only');
-    expect(board.textContent).not.toContain('Invoices are drafted before issue');
-    expect(board.textContent).not.toContain('Reporting is documented only');
     // Pins the board's current gap: it reads query descriptions but draws none. Delete when the board renders queries.
     expect(board.textContent).not.toContain('One invoice by number');
-    const operations = [...board.querySelectorAll('.system-operations__operation')];
-    expect(operations.filter(operation => operation.getAttribute('title')?.includes('Tell finance an invoice went out') && operation.textContent!.includes('Mailer'))).toHaveLength(1);
-    // Pins the board's current gap: it draws operations only in an automation's system row. Delete when the board draws them for other slices.
-    expect(board.textContent).not.toContain('Archive the issued invoice');
-    expect(operations.map(operation => operation.getAttribute('title') ?? '').filter(title => title.includes('Archive the issued invoice'))).toEqual([]);
+    const titledElements = [...board.querySelectorAll<HTMLElement>('[title]')];
+    for (const [signature, description] of [
+        ['NotifyFinance()', 'Tell finance an invoice went out'],
+        ['ArchiveInvoice()', 'Archive the issued invoice'],
+    ]) {
+        expect(titledElements.filter(element => element.title.includes(description) &&
+            element.textContent?.includes(signature) && element.textContent.includes('Mailer'))).toHaveLength(1);
+    }
 }
