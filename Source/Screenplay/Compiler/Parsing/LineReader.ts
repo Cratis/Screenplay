@@ -21,15 +21,18 @@ export class LineReader {
         return reader;
     }
 
-    peekSignificant(): SourceLine | undefined {
-        while (this.#index < this.lines.length && isBlank(this.lines[this.#index])) {
+    peekSignificant(view?: (line: SourceLine) => SourceLine): SourceLine | undefined {
+        while (this.#index < this.lines.length) {
+            const rawLine = this.lines[this.#index];
+            const line = view?.(rawLine) ?? rawLine;
+            if (!isBlank(line)) return line;
             this.#index++;
         }
-        return this.#index < this.lines.length ? this.lines[this.#index] : undefined;
+        return undefined;
     }
 
-    takeSignificant(): SourceLine {
-        const line = this.peekSignificant();
+    takeSignificant(view?: (line: SourceLine) => SourceLine): SourceLine {
+        const line = this.peekSignificant(view);
         if (line === undefined) {
             throw new Error('There is no significant line left to take');
         }

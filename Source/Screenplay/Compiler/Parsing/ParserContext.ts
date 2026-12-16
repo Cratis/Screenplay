@@ -99,15 +99,15 @@ export class ParserContext {
 
     // The next significant line when it is indented deeper than its parent - that is, when it belongs to
     // the parent's body under the offside rule.
-    peekChild(parentIndent: number): SourceLine | undefined {
-        const line = this.reader.peekSignificant();
+    peekChild(parentIndent: number, view?: (line: SourceLine) => SourceLine): SourceLine | undefined {
+        const line = this.reader.peekSignificant(view);
         return line !== undefined && line.indent > parentIndent ? line : undefined;
     }
 
     // Skips the body of a construct, the way the C# parser does after reporting it.
-    skipBlock(parentIndent: number): void {
-        while (this.peekChild(parentIndent) !== undefined) {
-            this.reader.takeSignificant();
+    skipBlock(parentIndent: number, view?: (line: SourceLine) => SourceLine): void {
+        while (this.peekChild(parentIndent, view) !== undefined) {
+            this.reader.takeSignificant(view);
         }
     }
 
