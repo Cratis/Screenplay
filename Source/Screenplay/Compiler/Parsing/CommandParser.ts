@@ -41,6 +41,7 @@ import { parseReads } from './ReadsParser';
 import { parseProduces } from './ProducesParser';
 import { reportInvalidModifierOrder, reportLegacyOptionalSuffix, tryParseProperty } from './PropertyLineParser';
 import { locationOf, SourceLine } from './SourceLine';
+import { withNativeWhitespace } from './SourceLineSplitter';
 import { isFileDirectiveAmongProperties } from './FileReferences';
 
 const header = pattern('^command\\s+([A-Za-z_]\\w*)$');
@@ -103,9 +104,11 @@ function parseCommandBody(context: ParserContext, line: SourceLine, responseName
         context.error(DiagnosticCodes.InvalidCommandDeclaration, `Invalid command declaration '${line.content}' - expected 'command <Name>'`, locationOf(line));
     }
     const state = createCommandBodyState(name, responseNames);
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
+    let child = context.peekChild(line.indent, withNativeWhitespace);
+    while (child !== undefined) {
+        context.reader.takeSignificant(withNativeWhitespace);
         dispatchCommandDirective(context, child, state);
+        child = context.peekChild(line.indent, withNativeWhitespace);
     }
     return buildCommand(context, line, state, discoveredNames);
 }
@@ -183,7 +186,7 @@ function dispatchCommandDirective(context: ParserContext, child: SourceLine, sta
     } else {
         reportInvalidModifierOrder(context, child, nativeWhitespace);
         context.error(DiagnosticCodes.UnknownCommandDirective, `Unexpected '${child.content}' in command body${misplacedRuleHintForCommand(child.content)}`, locationOf(child));
-        context.skipBlock(child.indent);
+        context.skipBlock(child.indent, withNativeWhitespace);
     }
 }
 
@@ -242,9 +245,9 @@ function isApprovalDirective(line: SourceLine, property: PropertySyntax | undefi
 function parseApproveDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
     const approval = approvalPattern.exec(child.nativeContent ?? child.content);
     const location = locationOf(child);
-    if (approval === null || context.peekChild(child.indent) !== undefined) {
+    if (approval === null || context.peekChild(child.indent, withNativeWhitespace) !== undefined) {
         context.error(DiagnosticCodes.InvalidCommandApproval, "Expected 'approve by <Policy or Persona>' without a body.", location);
-        context.skipBlock(child.indent);
+        context.skipBlock(child.indent, withNativeWhitespace);
     } else if (state.approve !== undefined) {
         context.error(DiagnosticCodes.DuplicateCommandApproval, `Command '${state.name}' declares more than one 'approve by' clause.`, location);
     } else {

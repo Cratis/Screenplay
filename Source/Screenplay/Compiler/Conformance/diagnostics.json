@@ -24,6 +24,16 @@
             "diagnostics": ["PLAY0034@7"]
         },
         {
+            "name": "Command approval: A byte-order mark is not command indentation",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        \uFEFFapprove by Reviewer", "        \uFEFFapprove String", "        produces event Released"],
+            "diagnostics": ["PLAY0034@5", "PLAY0034@6"]
+        },
+        {
+            "name": "Command approval: A supplementary letter is not a property type word character",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve X𐐀"],
+            "diagnostics": ["PLAY1252@6"]
+        },
+        {
             "name": "Command approval: Nested approval body",
             "source": ["policy Reviewer", "  require role \"reviewer\"", "module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by Reviewer", "          description \"Not a body\""],
             "diagnostics": ["PLAY1252@8"]

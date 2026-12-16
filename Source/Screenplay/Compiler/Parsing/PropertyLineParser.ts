@@ -4,22 +4,22 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
-import { dotNetWhitespace, pattern } from '../Text/patterns';
+import { dotNetWhitespace, nativePattern, pattern } from '../Text/patterns';
 import { ParserContext } from './ParserContext';
 import { unescapeIdentifier } from './LineText';
 import { locationOf, SourceLine } from './SourceLine';
 
-function propertyGrammar(space: string) {
+function propertyGrammar(space: string, compile: (source: string) => RegExp) {
     return {
-        property: pattern(`^(@?[a-z_]\\w*)${space}+([\\w.]+(?:\\[\\])?(?:\\?|${space}+optional)?)(?:${space}+(generated))?(?:${space}+(identifier))?(?:${space}+(subject))?(?:${space}+(key))?$`),
-        invalidGeneratedModifiers: pattern(`^@?[a-z_]\\w*${space}+[\\w.]+(?:\\[\\])?\\??${space}+((?:optional|generated|identifier|subject|key)(?:${space}+(?:optional|generated|identifier|subject|key))*)$`),
-        reversedModifiers: pattern(`^@?[a-z_]\\w*${space}+[\\w.]+(?:\\[\\])?${space}+identifier${space}+optional(?:${space}*=.*)?$`),
-        separator: pattern(`${space}+`),
+        property: compile(`^(@?[a-z_]\\w*)${space}+([\\w.]+(?:\\[\\])?(?:\\?|${space}+optional)?)(?:${space}+(generated))?(?:${space}+(identifier))?(?:${space}+(subject))?(?:${space}+(key))?$`),
+        invalidGeneratedModifiers: compile(`^@?[a-z_]\\w*${space}+[\\w.]+(?:\\[\\])?\\??${space}+((?:optional|generated|identifier|subject|key)(?:${space}+(?:optional|generated|identifier|subject|key))*)$`),
+        reversedModifiers: compile(`^@?[a-z_]\\w*${space}+[\\w.]+(?:\\[\\])?${space}+identifier${space}+optional(?:${space}*=.*)?$`),
+        separator: compile(`${space}+`),
     };
 }
 
-const legacyGrammar = propertyGrammar('\\s');
-const nativeGrammar = propertyGrammar(dotNetWhitespace);
+const legacyGrammar = propertyGrammar('\\s', pattern);
+const nativeGrammar = propertyGrammar(dotNetWhitespace, nativePattern);
 
 // A '<name> <Type>[[]][?] [identifier]' line, or undefined when the line does not have that shape.
 export function tryParseProperty(line: SourceLine, nativeWhitespace = false): PropertySyntax | undefined {

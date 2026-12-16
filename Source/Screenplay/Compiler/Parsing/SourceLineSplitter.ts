@@ -32,14 +32,13 @@ export function splitLines(source: string, hashComments = false, path?: string):
     return result;
 }
 
-// Audit fixture children use .NET whitespace for both the offside rule and their field text.
-// Keep the default view unchanged for the rest of the parser.
+// Commands and audit fixtures opt into .NET whitespace for their body lines.
 export function withNativeWhitespace(line: SourceLine): SourceLine {
     const indent = dotNetLeadingWhitespace.exec(line.raw)?.[0].length ?? 0;
     const content = indent === line.indent
         ? line.nativeContent ?? line.content
         : stripComment(line.raw.substring(indent), false).replace(dotNetTrailingWhitespace, '');
-    return indent === line.indent && content === line.content ? line : { ...line, indent, content };
+    return indent === line.indent && content === line.content ? line : { ...line, indent, content, nativeContent: undefined };
 }
 
 // The index a comment starts at in the text, or -1 when it has none.
