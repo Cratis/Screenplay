@@ -51,6 +51,7 @@ public class when_running_with_an_audit_identity : given.a_v6_scenario
                 given identity
                   subject "fixture-id"
                 when Add id = "entry-1"
+                then Added
                 then Observed actor = "fixture-id"
               specification Named
                 given caller
