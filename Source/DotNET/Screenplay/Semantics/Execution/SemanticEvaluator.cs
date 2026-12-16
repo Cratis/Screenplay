@@ -283,15 +283,6 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
             _ => throw new InvalidSemanticContract("An execution expression is unresolved in its declared root scope.")
         };
 
-    static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence? occurrence, SemanticCausedBy? auditIdentity) => kind switch
-    {
-        SemanticEventContextValueKind.Occurred when occurrence is not null => OccurredValue(occurrence.Occurred),
-        SemanticEventContextValueKind.CausedBySubject => SemanticValue.Text(auditIdentity?.Subject ?? occurrence!.Subject),
-        SemanticEventContextValueKind.CausedByName => SemanticValue.Text(auditIdentity?.Name ?? occurrence!.Name),
-        SemanticEventContextValueKind.CausedByUserName => SemanticValue.Text(auditIdentity?.UserName ?? occurrence!.UserName),
-        _ => throw new InvalidSemanticContract("An occurrence field is unsupported.")
-    };
-
     internal static bool IsPropertyIn(SemanticResolvedExpression resolved, SemanticExpressionRootKind expectedRoot) =>
         resolved.Root == expectedRoot && resolved.Source == SemanticExpressionSourceKind.Property;
 
@@ -335,6 +326,15 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
             _ => (command.Properties.Any(property => property.IsGenerated && property.IsIdentifier) ? allocatedType : command.Destination?.Type ?? allocatedType) ??
                 throw new InvalidSemanticContract("A v2 fact requires a typed state-change destination.")
         };
+
+    static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence? occurrence, SemanticCausedBy? auditIdentity) => kind switch
+    {
+        SemanticEventContextValueKind.Occurred when occurrence is not null => OccurredValue(occurrence.Occurred),
+        SemanticEventContextValueKind.CausedBySubject => SemanticValue.Text(auditIdentity?.Subject ?? occurrence!.Subject),
+        SemanticEventContextValueKind.CausedByName => SemanticValue.Text(auditIdentity?.Name ?? occurrence!.Name),
+        SemanticEventContextValueKind.CausedByUserName => SemanticValue.Text(auditIdentity?.UserName ?? occurrence!.UserName),
+        _ => throw new InvalidSemanticContract("An occurrence field is unsupported.")
+    };
 
     static bool CarriesCommandInput(SemanticExecutionRequest request) =>
         request.Command.IsSet || !request.Values.IsEmpty || !request.AllocatedIdentities.IsEmpty;

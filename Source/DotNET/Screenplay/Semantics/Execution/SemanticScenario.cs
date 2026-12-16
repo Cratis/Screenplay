@@ -103,7 +103,8 @@ internal static class SemanticScenario
                             CausedBy = loop.ActionIdentity,
                             Route = plan.FormatFixtureRoute(appended.Route)
                         }),
-                        clock, isAction: true);
+                        clock,
+                        isAction: true);
                     break;
                 default:
                     failure = PerformAutomaticAction(plan, loop, expected, clock);

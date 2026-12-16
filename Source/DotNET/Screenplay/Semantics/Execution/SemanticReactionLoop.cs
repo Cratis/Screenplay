@@ -37,6 +37,9 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
 
     SemanticAbilityAnswer? _abilityAnswer;
 
+    // Only facts in the initiating action's committed range receive the fixture in their reaction context.
+    (long First, long End) _actionFacts;
+
     /// <summary>
     /// Gets the world as the loop has left it.
     /// </summary>
@@ -46,12 +49,6 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// Gets the IANA time zone a specification pins with <c>given time zone</c>; commands that reactions invoke read it as the scenario and context zone.
     /// </summary>
     public string? GivenTimeZone { get; init; }
-
-    // Only facts in the initiating action's committed range receive the fixture in their reaction context.
-    (long First, long End) _actionFacts;
-
-    // The scenario action's authored audit identity, not an authorization caller.
-    internal SemanticCausedBy? ActionIdentity { get; init; }
 
     /// <summary>
     /// Gets the answers the invoked abilities give, stated by the specification (ESM v51).
@@ -78,6 +75,9 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// </summary>
     public ImmutableArray<SemanticRecordedInvocation> Invocations => [.. _invocations];
 
+    // The scenario action's authored audit identity, not an authorization caller.
+    internal SemanticCausedBy? ActionIdentity { get; init; }
+
     /// <summary>
     /// Pins the values the commands that reactions invoke receive for their generated properties, each invocation taking the
     /// next one pinned for its command and property.
@@ -100,25 +100,6 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// <param name="occurred">When they occurred, or <see langword="null"/> when the scenario states no clock.</param>
     /// <returns>An unsupported result when the scenario appends too many facts; otherwise <see langword="null"/>.</returns>
     public SemanticExecutionResult? Observe(IEnumerable<SemanticFact> facts, DateTimeOffset? occurred) => Observe(facts, occurred, isAction: false);
-
-    SemanticExecutionResult? Observe(IEnumerable<SemanticFact> facts, DateTimeOffset? occurred, bool isAction)
-    {
-        var observed = facts.ToArray();
-        var sequence = World.Facts.Length - observed.Length;
-        if (isAction) _actionFacts = (sequence, World.Facts.Length);
-        foreach (var fact in observed)
-        {
-            if (_facts.Count >= MaximumFacts)
-            {
-                return new SemanticUnsupported(World, SemanticExecutionCapability.Reaction, $"The scenario appends more than {MaximumFacts} facts; its reactions do not settle.");
-            }
-
-            _facts.Add(fact);
-            _pending.Enqueue((fact, occurred, sequence++));
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// Adopts a complete accepted command transaction only when it fits the remaining scenario fact budget.
@@ -254,6 +235,25 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         cancellationToken.ThrowIfCancellationRequested();
         var failure = ApplyPendingAnswer(pending, answer);
         return failure ?? await SettleAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    SemanticUnsupported? Observe(IEnumerable<SemanticFact> facts, DateTimeOffset? occurred, bool isAction)
+    {
+        var observed = facts.ToArray();
+        var sequence = World.Facts.Length - observed.Length;
+        if (isAction) _actionFacts = (sequence, World.Facts.Length);
+        foreach (var fact in observed)
+        {
+            if (_facts.Count >= MaximumFacts)
+            {
+                return new SemanticUnsupported(World, SemanticExecutionCapability.Reaction, $"The scenario appends more than {MaximumFacts} facts; its reactions do not settle.");
+            }
+
+            _facts.Add(fact);
+            _pending.Enqueue((fact, occurred, sequence++));
+        }
+
+        return null;
     }
 
     static bool IsCompletedAnswer(SemanticPendingAbilityInvocation pending, SemanticAbilityAnswer answer) =>

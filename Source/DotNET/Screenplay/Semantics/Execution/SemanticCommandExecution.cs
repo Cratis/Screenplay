@@ -256,8 +256,13 @@ internal sealed partial class SemanticCommandExecution(
     SemanticValue Evaluate(SemanticExpression expression, bool useOccurrence = false) =>
         expression is SemanticReadPathExpression read
             ? _reads[read.Read].GetValueOrDefault(read.PropertyId, SemanticValue.Null)
-            : SemanticEvaluator.Evaluate(expression, SemanticExpressionRootKind.Command, _commandValues,
-                useOccurrence ? request.Occurrence : null, clock: _clock, auditIdentity: useOccurrence ? request.AuditIdentity : null);
+            : SemanticEvaluator.Evaluate(
+                expression,
+                SemanticExpressionRootKind.Command,
+                _commandValues,
+                useOccurrence ? request.Occurrence : null,
+                clock: _clock,
+                auditIdentity: useOccurrence ? request.AuditIdentity : null);
 
     bool IsSkipped(SemanticProducedEvent produced) =>
         (produced.When is not null && !SemanticConditionEvaluator.Evaluate(produced.When, new(_commandValues, _dateTypes, Clock: _clock))) ||
