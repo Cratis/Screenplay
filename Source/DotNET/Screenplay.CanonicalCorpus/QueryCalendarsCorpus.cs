@@ -43,7 +43,9 @@ public static class QueryCalendarsCorpus
         SpecificationExpectations =
         [
             Expect("LiteralWinsOverScenarioZone", SemanticExecutionOutcomeKind.Accepted, 0),
-            Expect("FixtureSuppliesQueryContext", SemanticExecutionOutcomeKind.Accepted, 0)
+            Expect("FixtureSuppliesQueryContext", SemanticExecutionOutcomeKind.Accepted, 0),
+            Expect("ProjectedAfterBoundary", SemanticExecutionOutcomeKind.Accepted, 1),
+            Expect("ProjectedBeforeBoundary", SemanticExecutionOutcomeKind.Accepted, 1)
         ]
     };
 
