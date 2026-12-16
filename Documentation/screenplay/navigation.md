@@ -147,3 +147,5 @@ When renaming or moving a module or feature, update the navigation items that ta
 - [UI profile](ui-profile.md) for the `root template` that selects the shell the navigation outlets live in.
 - [Contributions](contributions.md) for the many-to-one `contribute to`.
 - [Screens capability matrix](screens-capability-matrix.md).
+
+`navigate to <Screen>` moves to a destination. [`open dialog screen <Screen>`](interactions.md#actions) keeps the current screen active and opens the target over it.

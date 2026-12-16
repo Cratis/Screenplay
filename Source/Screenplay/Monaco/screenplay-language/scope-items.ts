@@ -230,6 +230,7 @@ export const toolbarItems: CompletionEntry[] = [
     completionEntry('button (with emphasis)', 'A toolbar button with an emphasis and an icon.', 'button ${1:id} title "${2:Title}" slice ${3:Module.Feature.Slice} emphasis ${4|primary,secondary,quiet|} icon ${5:icon}'),
     completionEntry('item action', 'A toolbar entry that runs a command.', 'item ${1:name} action ${2:Command}'),
     completionEntry('item navigate', 'A toolbar entry that navigates to a screen.', 'item ${1:name} navigate to ${2:Screen}'),
+    completionEntry('item dialog screen', 'A toolbar entry that opens a screen as a dialog.', 'item ${1:name} dialog screen ${2:Screen}'),
     completionEntry('button (runs)', 'A hook that issues its slice\'s command directly, without a form, when every input resolves from the item.', 'button ${1:id} title "${2:Title}" slice ${3:Module.Feature.Slice} for item\n    runs\n    enabled when item.${4:status} == "${5:open}"'),
     completionEntry('button (opens)', 'A hook that opens its slice\'s screen in a dialog, a drawer or a named slot.', 'button ${1:id} title "${2:Title}" slice ${3:Module.Feature.Slice} opens ${4|dialog,drawer,in slot detail|}'),
 ];

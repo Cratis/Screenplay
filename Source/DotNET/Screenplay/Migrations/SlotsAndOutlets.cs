@@ -82,6 +82,7 @@ public class SlotsAndOutlets : IScreenplayMigration
     static string Describe(ToolbarItemSyntax item) => item.Kind switch
     {
         ToolbarItemKind.Action => $"(action {item.Target})",
+        ToolbarItemKind.ScreenDialog => $"(dialog screen {item.Target})",
         ToolbarItemKind.Navigate => $"(navigate to {item.Target})",
         _ => $"(dialog {item.Target})"
     };

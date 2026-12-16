@@ -559,10 +559,23 @@ export const guardedActionItems: CompletionEntry[] = [
     ...actionItems.filter(item => item.label !== 'label' && item.label !== 'with … from'),
 ];
 
+export const screenDialogTargetItems: CompletionEntry[] = [
+    completionEntry('screen', 'Opens a screen over the current screen as a dialog.', 'screen ${1:ScreenName}'),
+];
+
+export const screenDialogArgumentItems: CompletionEntry[] = [
+    completionEntry('with', 'Binds a target screen key when the dialog opens.', 'with ${1:key} from ${2:item.key}'),
+];
+
+export const toolbarScreenDialogParameterItems: CompletionEntry[] = [
+    completionEntry('parameter', 'Binds a target screen key when the dialog opens.', 'parameter ${1:key} from ${2:item.key}'),
+];
+
 export const interactionActionItems: CompletionEntry[] = [
     completionEntry('execute', 'Executes a command; denial never selects another alternative.', 'execute ${1:CommandName}'),
     completionEntry('navigate to', 'Navigates to the named screen.', 'navigate to ${1:ScreenName}'),
     completionEntry('open dialog', 'Opens a dialog.', 'open dialog ${1:DialogTemplate}'),
+    completionEntry('open dialog screen', 'Opens a screen over the current screen as a dialog.', 'open dialog screen ${1:ScreenName}'),
     completionEntry('notify', 'Displays a message.', 'notify info "${1:Message}"'),
     completionEntry('confirm', 'Asks before continuing.', 'confirm "${1:Message}"\n    on success\n        execute ${2:CommandName}'),
     completionEntry('refresh', 'Refreshes a query-backed element.', 'refresh ${1:QueryName}'),

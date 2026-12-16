@@ -19,6 +19,11 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1239: {"hint": "Move the update-only from handler directly into the projection body."},
     PLAY1240: {"hint": "Use $identity.id or $identity.userName on a declarative read-model query, or remove the source."},
     PLAY1241: {"hint": "Use String or a String concept for a caller-sourced query key part."},
+    PLAY1242: {"hint": "Name a declared screen; qualify the name if more than one screen matches."},
+    PLAY1243: {"hint": "Include dialog in the target screen’s fits list, or choose a screen that fits a dialog."},
+    PLAY1244: {"hint": "Bind each key of the target screen once, using its data or provision by name."},
+    PLAY1245: {"example": "open dialog screen InvoiceDetails\n  with invoiceId from item.invoiceId"},
+    PLAY1246: {"hint": "Remove on result. Only a dialog template can return a result."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

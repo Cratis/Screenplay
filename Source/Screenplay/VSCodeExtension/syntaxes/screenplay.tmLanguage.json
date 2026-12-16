@@ -992,6 +992,25 @@
                     }
                 },
                 {
+                    "match": "^\\s*(open)\\s+(dialog)\\s+(screen)\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)(?=\\s|$)",
+                    "captures": {
+                        "1": { "name": "keyword.other.screenplay" },
+                        "2": { "name": "keyword.other.screenplay" },
+                        "3": { "name": "keyword.other.screenplay" },
+                        "4": { "name": "entity.name.type.screenplay" }
+                    }
+                },
+                {
+                    "match": "^\\s*(item)\\s+([A-Za-z_]\\w*)\\s+(dialog)\\s+(screen)\\s+([A-Za-z_]\\w*(?:\\.\\w+)*)(?=\\s|$)",
+                    "captures": {
+                        "1": { "name": "keyword.other.screenplay" },
+                        "2": { "name": "variable.other.screenplay" },
+                        "3": { "name": "keyword.other.screenplay" },
+                        "4": { "name": "keyword.other.screenplay" },
+                        "5": { "name": "entity.name.type.screenplay" }
+                    }
+                },
+                {
                     "match": "^\\s*(direction)\\s+(inbound|outbound)\\s*$",
                     "captures": {
                         "1": { "name": "keyword.other.screenplay" },

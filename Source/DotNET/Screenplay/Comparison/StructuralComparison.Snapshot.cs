@@ -16,8 +16,8 @@ internal static partial class StructuralComparison
     sealed class Snapshot
     {
         // The executable model names and references these declarations by name rather than semantic ID.
-        // Workflow and node IDs are not catalog-backed yet.
-        static readonly HashSet<string> _nameIdentifiedKinds = ["Policy", "Constraint", "Workflow", "WorkflowNode"];
+        // Workflow, node, persona, theme and storyline IDs are not catalog-backed yet.
+        static readonly HashSet<string> _nameIdentifiedKinds = ["Policy", "Constraint", "Workflow", "WorkflowNode", "Persona", "Theme", "Storyline"];
 
         readonly AuthoringSnapshot _source;
         readonly WorkspaceSyntaxIndex _syntax;

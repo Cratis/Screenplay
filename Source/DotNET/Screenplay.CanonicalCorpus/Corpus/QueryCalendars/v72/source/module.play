@@ -4,9 +4,15 @@ context
 module Work
   feature Tasks
     slice StateView ClockViews
+      event TaskScheduled
+        dueOn Date
       readmodel TaskView
         name String key
         dueOn Date
+      projection Build => TaskView
+        from TaskScheduled
+          name = $eventSourceId
+          dueOn = dueOn
       query ClassifyTasks => observable TaskView[]
         calendar "Europe/Oslo"
         tone dueState
@@ -35,6 +41,23 @@ module Work
         when query OverdueTasks
         then result
           name = "boundary"
+      specification ProjectedAfterBoundary
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "Europe/Oslo"
+        given TaskScheduled
+          for "boundary"
+          dueOn = "2026-11-14"
+        when query OverdueTasks
+        then result
+          name = "boundary"
+      specification ProjectedBeforeBoundary
+        given clock "2026-11-14T22:30:00Z"
+        given time zone "Europe/Oslo"
+        given TaskScheduled
+          for "boundary"
+          dueOn = "2026-11-14"
+        when query OverdueTasks
+        then no result
     slice StateView ByApplicationDate
       readmodel ApplicationTask
         name String key

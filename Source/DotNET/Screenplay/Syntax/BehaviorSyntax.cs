@@ -272,6 +272,13 @@ public record NavigateBackActionSyntax(SourceLocation Location) : InteractionAct
 public record OpenDialogActionSyntax(string DialogTemplate, SourceLocation Location) : InteractionActionSyntax(Location);
 
 /// <summary>
+/// Represents <c>open dialog screen &lt;Screen&gt;</c>.
+/// </summary>
+/// <param name="Screen">The screen to open as a dialog.</param>
+/// <param name="Location">The <see cref="SourceLocation"/> of the action.</param>
+public record OpenScreenDialogActionSyntax(string Screen, SourceLocation Location) : InteractionActionSyntax(Location);
+
+/// <summary>
 /// Represents <c>close dialog</c>.
 /// </summary>
 /// <param name="Location">The <see cref="SourceLocation"/> of the action.</param>

@@ -2407,6 +2407,10 @@ module Invoicing
           item register navigate to RegisterInvoiceScreen
             label "Register invoice"
             icon add
+          item details dialog screen InvoiceDetails
+            label "Invoice details"
+            icon details
+            parameter invoiceId from component invoiceGrid.selected.invoiceId
           item batch navigate to ProcessInvoiceBatchScreen
             label "Process batch"
             icon batch
@@ -2477,7 +2481,8 @@ module Invoicing
                     on result
                       refresh ListInvoices
                 otherwise
-                  notify info "Only draft invoices can be edited"
+                  open dialog screen InvoiceDetails
+                    with invoiceId from item.invoiceId
         ```typescript
         export const statusLabel = (status: string) => status.toUpperCase();
         ```

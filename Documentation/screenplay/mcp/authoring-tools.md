@@ -956,3 +956,7 @@ The `dropped-comments` view compares comments across the
 whole plan, not just documents changed in place. Expansion does not copy module
 forms or contributions into scaffolding. The read tools continue to see
 one logical application regardless of the chosen layout.
+
+## Screens opened as dialogs (ESM v84)
+
+`syntax-schema` exposes `OpenScreenDialogActionSyntax` and the toolbar item kind `ScreenDialog`. `find-references` reports both openers as references to screens, not dialog templates. `propose-rename` updates both openers when renaming their target screen. If navigation also selects the screen, rename still requires explicit coordinated typed edits. Legacy toolbar `navigate` targets do not gain new reference checks in other workspace proposals. Executable model exports including screens carry v84 navigation with `opens: "screen-dialog"` and typed open-time parameters. This describes the dialog contract, not renderer support.

@@ -93,6 +93,7 @@ export abstract class InteractionSyntaxWalker {
             case 'ExecuteCommandActionSyntax': this.visitExecuteCommandAction(syntax); return true;
             case 'NavigateActionSyntax': this.visitNavigateAction(syntax); return true;
             case 'OpenDialogActionSyntax': this.visitOpenDialogAction(syntax); return true;
+            case 'OpenScreenDialogActionSyntax': this.visitOpenScreenDialogAction(syntax); return true;
             case 'RefreshQueryActionSyntax': this.visitRefreshQueryAction(syntax); return true;
             case 'RaiseTriggerActionSyntax': this.visitRaiseTriggerAction(syntax); return true;
             default: return false;
@@ -114,6 +115,7 @@ export abstract class InteractionSyntaxWalker {
     visitNavigateAction(syntax: Interaction.NavigateActionSyntax): void { this.visitNode(syntax); }
     visitNavigateBackAction(syntax: Interaction.NavigateBackActionSyntax): void { this.visitNode(syntax); }
     visitOpenDialogAction(syntax: Interaction.OpenDialogActionSyntax): void { this.visitNode(syntax); }
+    visitOpenScreenDialogAction(syntax: Interaction.OpenScreenDialogActionSyntax): void { this.visitNode(syntax); }
     visitCloseDialogAction(syntax: Interaction.CloseDialogActionSyntax): void { this.visitNode(syntax); }
     visitRefreshQueryAction(syntax: Interaction.RefreshQueryActionSyntax): void { this.visitNode(syntax); }
     visitSetStateAction(syntax: Interaction.SetStateActionSyntax): void { this.visitNode(syntax); }

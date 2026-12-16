@@ -100,6 +100,13 @@ sealed class UiExecutableReader
         };
     }
 
+    UiNavigation Navigation(SemanticScreenNavigation navigation) => new(_screens[navigation.Screen].Name, navigation.Trigger)
+    {
+        By = navigation.By,
+        Opens = navigation.Opens,
+        Parameters = navigation.Parameters.IsDefaultOrEmpty ? null : [.. navigation.Parameters.Select(parameter => new UiNavigationParameter(parameter.Name, parameter.From))]
+    };
+
     UiScreen Screen(string slice, SemanticId sliceId, SemanticScreen screen, SemanticScreenAdoption? adoption = null)
     {
         var sources = screen.Data.Select(data => (Target: _readModels[_queries[data.Query].ReadModel].Name, data.Query))
@@ -111,7 +118,7 @@ sealed class UiExecutableReader
             screen.Title,
             [.. screen.Data.Select(Data)],
             [.. screen.Actions.Select(Action)],
-            [.. screen.Navigation.Select(navigation => new UiNavigation(_screens[navigation.Screen].Name, navigation.Trigger) { By = navigation.By, Opens = navigation.Opens })],
+            [.. screen.Navigation.Select(Navigation)],
             new([.. screen.Layout.Fits], [.. screen.Layout.Regions.Select(region => Region(region, sources))]))
         {
             SliceId = sliceId.ToString(),

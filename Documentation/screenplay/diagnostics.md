@@ -81,6 +81,15 @@ example AdaLoan : LendBook
   name = "Ada Lovelace"
 ```
 
+### PLAY1245
+
+The `InvoiceDetails` screen reads a query `by invoiceId`. Supply that key when opening it from an invoice row:
+
+```play
+open dialog screen InvoiceDetails
+  with invoiceId from item.invoiceId
+```
+
 ## Action subject diagnostics
 
 Decision 0110 adds the following catalog entries:
@@ -1208,7 +1217,7 @@ None of these has an automatic repair: each is a composition decision for the au
 | Code | Severity | Reported when |
 |---|---|---|
 | `PLAY0660` | Error | `key` is marked outside a top-level read-model property, combined with another modifier, or has an optional or collection type. A part of a multipart key cannot have a composite type. |
-| `PLAY0661` | Error | A single-instance lookup omits key parts. The message names the missing parts. Command reads have a typed repair when every missing part has one same-named compatible source. Queries and trigger reads are not repaired. Scalar screen, form and navigation lookups cannot supply composite keys. On a composite-key read model, a `from` or `remove with` without a complete untyped key block also reports this code; scalar keys and parent keys cannot supply its parts. |
+| `PLAY0661` | Error | A single-instance lookup omits key parts. The message names the missing parts. Command reads have a typed repair when every missing part has one same-named compatible source. Queries and trigger reads are not repaired. Scalar screen, form and navigation lookups cannot supply composite keys. A screen-dialog opener also reports this code if a target adoption provision names a composite query key part; the existing adoption alone is unchanged. On a composite-key read model, a `from` or `remove with` without a complete untyped key block also reports this code; scalar keys and parent keys cannot supply its parts. |
 | `PLAY0662` | Error | A `by` block has fewer than two distinct parts, names an unknown part, uses the wrong key shape or supplies an incompatible, optional, collection or literal source. A single-instance query must agree with the declared key. A composite projection key block also reports this code for unknown, repeated or ill-typed parts, a typed key block, or a non-simple part expression. Projection-key checks run in C# only. No automatic repair is offered. |
 
 An explicit single `key` binds byte-identically to an inferred identifier. Flat composite keys, complete caller-supplied `by` blocks on optional single-instance queries, and root projection/removal parts keys are admitted from ESM v27. Collection `by` blocks, non-optional single-instance returns and context-sourced parts remain `PLAY0268`. Protected command reads by parts remain `PLAY0781` / `by-parts`.
@@ -2294,6 +2303,11 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1239` | Error | An update-only handler is outside the root projection body. |
 | `PLAY1240` | Error | A query key uses an unsupported source, or a graph query key declares a source. Use `$identity.id` or `$identity.userName` on a declarative read-model query. |
 | `PLAY1241` | Error | A caller-sourced key part is not `String` or a concept based on `String`. |
+| `PLAY1242` | Warning | A screen-dialog target is unknown or ambiguous. Name or qualify the target screen. |
+| `PLAY1243` | Error | The screen-dialog target has a `fits` list that does not include `dialog`. |
+| `PLAY1244` | Error | A screen-dialog binding names an unknown target key or binds the same key more than once, or the target uses the same key name for arguments of different queries. |
+| `PLAY1245` | Error | A screen-dialog opener does not bind a required target key. |
+| `PLAY1246` | Error | `on result` is not valid on a screen-dialog opener, which returns nothing. |
 
 [Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
 

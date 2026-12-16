@@ -4974,4 +4974,24 @@ public static class DiagnosticCodes
     [DiagnosticArgumentDefinitions("query:text;The query name.", "part:text;The query key part.", "type:text;The authored part type.")]
     [DiagnosticHint("Use String or a String concept for a caller-sourced query key part.")]
     public const string CallerSourcedQueryPartType = "PLAY1241";
+
+    /// <summary>A screen dialog target does not resolve to exactly one screen.</summary>
+    [DiagnosticHint("Name a declared screen; qualify the name if more than one screen matches.")]
+    public const string UnknownDialogScreen = "PLAY1242";
+
+    /// <summary>A screen explicitly lists fits but does not fit a dialog.</summary>
+    [DiagnosticHint("Include dialog in the target screen’s fits list, or choose a screen that fits a dialog.")]
+    public const string DialogScreenNotFitted = "PLAY1243";
+
+    /// <summary>A bound screen dialog parameter is not a target key or is bound more than once.</summary>
+    [DiagnosticHint("Bind each key of the target screen once, using its data or provision by name.")]
+    public const string UnknownDialogScreenParameter = "PLAY1244";
+
+    /// <summary>An opener omits a required screen dialog key.</summary>
+    [DiagnosticExample("open dialog screen InvoiceDetails\n  with invoiceId from item.invoiceId")]
+    public const string MissingDialogScreenParameter = "PLAY1245";
+
+    /// <summary>A screen dialog cannot have an on result continuation.</summary>
+    [DiagnosticHint("Remove on result. Only a dialog template can return a result.")]
+    public const string DialogScreenReturnsPayload = "PLAY1246";
 }

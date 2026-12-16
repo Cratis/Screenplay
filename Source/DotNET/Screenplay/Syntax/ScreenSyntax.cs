@@ -28,7 +28,12 @@ public enum ToolbarItemKind
     /// <summary>
     /// The item opens a dialog template.
     /// </summary>
-    Dialog = 3
+    Dialog = 3,
+
+    /// <summary>
+    /// The item opens the target screen as a dialog over the current screen.
+    /// </summary>
+    ScreenDialog = 4
 }
 
 /// <summary>

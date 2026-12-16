@@ -11,6 +11,20 @@ namespace Cratis.Screenplay.Ui;
 /// </summary>
 internal sealed partial class UiScreenReader
 {
+    static string DialogBinding(UiBindingSyntax binding) => binding.BindingKind switch
+    {
+        UiBindingKind.QueryResult => binding.Path.Length == 0 ? $"query {binding.Query}" : $"query {binding.Query}.{binding.Path}",
+        UiBindingKind.ComponentProperty => $"component {binding.ComponentId}.{binding.ComponentPropertyPath ?? binding.Path}",
+        UiBindingKind.Literal when binding.Literal is { } value => $"literal {ScreenplaySyntaxText.Expression(value)}",
+        _ => binding.RawText ?? binding.Path
+    };
+
+    static UiNavigation DialogNavigation(string screen, string trigger, IEnumerable<UiNavigationParameter> parameters)
+    {
+        var bindings = parameters.ToArray();
+        return new(screen, trigger) { Opens = UiScreenText.ScreenDialog, Parameters = bindings.Length == 0 ? null : bindings };
+    }
+
     void Action(ScreenActionSyntax action)
     {
         _scene.Action(action, _actions.Count);
@@ -79,6 +93,11 @@ internal sealed partial class UiScreenReader
                 _navigation.Add(new(navigate.Screen, trigger) { By = navigate.Arguments.FirstOrDefault()?.Binding });
             }
 
+            if (action is OpenScreenDialogActionSyntax open)
+            {
+                _navigation.Add(DialogNavigation(open.Screen, trigger, open.Arguments.Select(argument => new UiNavigationParameter(argument.Name, argument.Binding))));
+            }
+
             if (action is ExecuteCommandActionSyntax execute) Command(execute.Command, execute.Command, subject, execute.Arguments, null);
             Interactions(action.OnSuccess.Concat(action.OnFailure).Concat(action.OnResult), trigger, subject);
         }
@@ -92,6 +111,10 @@ internal sealed partial class UiScreenReader
             if (item.Kind == ToolbarItemKind.Action)
             {
                 Command(item.Target, item.Label ?? item.Target, item.Subject, [], null, UiPropertyChoice.Read(item.Choices));
+            }
+            else if (item.Kind == ToolbarItemKind.ScreenDialog)
+            {
+                _navigation.Add(DialogNavigation(item.Target, "toolbar", item.Parameters.Select(parameter => new UiNavigationParameter(parameter.Name, DialogBinding(parameter.Binding)))));
             }
             else
             {

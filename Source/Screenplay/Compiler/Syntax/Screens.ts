@@ -262,7 +262,7 @@ export interface ScreenComponentSyntax extends SyntaxNode {
     readonly usedBehaviors?: readonly UsesBehaviorSyntax[];
 }
 
-export type ToolbarItemKind = 'Unknown' | 'Action' | 'Navigate' | 'Dialog';
+export type ToolbarItemKind = 'Unknown' | 'Action' | 'Navigate' | 'Dialog' | 'ScreenDialog';
 
 export interface PropertyChoiceSyntax extends SyntaxNode {
     readonly kind: 'PropertyChoiceSyntax';

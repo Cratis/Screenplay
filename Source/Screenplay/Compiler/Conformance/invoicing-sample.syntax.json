@@ -8915,6 +8915,34 @@
                         },
                         {
                           "kind": "ToolbarItemSyntax",
+                          "icon": "details",
+                          "label": "Invoice details",
+                          "name": "details",
+                          "parameters": [
+                            {
+                              "kind": "ScreenNavigationParameterSyntax",
+                              "binding": {
+                                "kind": "UiBindingSyntax",
+                                "bindingKind": "ComponentProperty",
+                                "componentId": "invoiceGrid",
+                                "componentPropertyPath": "selected.invoiceId",
+                                "expectedValueType": null,
+                                "literal": null,
+                                "mode": null,
+                                "nullBehavior": null,
+                                "path": "selected.invoiceId",
+                                "query": null,
+                                "rawText": null
+                              },
+                              "name": "invoiceId"
+                            }
+                          ],
+                          "presentation": [],
+                          "syntaxKind": "ScreenDialog",
+                          "target": "InvoiceDetails"
+                        },
+                        {
+                          "kind": "ToolbarItemSyntax",
                           "icon": "batch",
                           "label": "Process batch",
                           "name": "batch",
