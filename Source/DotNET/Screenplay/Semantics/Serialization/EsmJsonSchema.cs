@@ -26,7 +26,7 @@ public static class EsmJsonSchema
     /// Gets every released ESM version a schema is published for, in ascending order.
     /// </summary>
     public static ImmutableArray<SemanticVersion> Versions { get; } =
-        [.. EsmSchemaV84Support.SemanticVersions.Where(version => EsmBaselineShapes.Majors.Contains(version.Major)).OrderBy(version => version.Major).ThenBy(version => version.Minor)];
+        [.. EsmSchemaV85Support.SemanticVersions.Where(version => EsmBaselineShapes.Majors.Contains(version.Major)).OrderBy(version => version.Major).ThenBy(version => version.Minor)];
 
     static JsonSerializerOptions Options { get; } = new() { WriteIndented = true };
 
@@ -111,6 +111,7 @@ public static class EsmJsonSchema
 
         var schema = ClosedObject(properties);
         if (shape == EsmBaselineShape.Application && version == SemanticVersion.V81) schema["required"] = new JsonArray("identity");
+        if (shape == EsmBaselineShape.SpecificationIdentity) schema["required"] = new JsonArray("subject", "name", "userName");
         if (shape == EsmBaselineShape.ScreenNavigationParameter) schema["required"] = new JsonArray("name", "argument", "from");
         if (shape == EsmBaselineShape.ScreenNavigation && version.IsAtLeast(SemanticVersion.V84))
         {

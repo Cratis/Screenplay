@@ -22,6 +22,7 @@ internal static partial class SpecificationParser
         new(line => KeywordRegex("given", "capture").IsMatch(line.Content), ParseGivenCapture),
         new(line => GivenAbilityAnswerPrefixRegex().IsMatch(line.Content), ParseGivenAbilityAnswer),
         new(line => line.Content.StartsWith("given caller", StringComparison.Ordinal), ParseGivenCaller),
+        new(line => IdentityPrefixRegex().IsMatch(line.Content), ParseGivenIdentity),
         new(line => IsGraphStep(line.Content, "given"), ParseGivenGraph),
         new(line => ReadModelPrefixRegex().IsMatch(line.Content), ParseGivenReadModel),
         new(_ => true, ParseGivenEvent)
@@ -143,6 +144,8 @@ internal static partial class SpecificationParser
         public SpecificationCallerSyntax? Caller { get; set; }
 
         public SpecificationCallerPersonaSyntax? CallerPersona { get; set; }
+
+        public SpecificationIdentitySyntax? Identity { get; set; }
 
         public List<SpecificationEventSyntax> Events { get; } = [];
 

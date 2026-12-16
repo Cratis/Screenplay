@@ -117,7 +117,7 @@ internal sealed partial class SemanticCommandExecution(
         var subject = command.Properties.Where(property => property.IsIdentifier && !property.IsGenerated)
             .Select(property => authorizationValues.FirstOrDefault(value => value.TargetProperty == property.Id)?.Value)
             .FirstOrDefault(value => value is not null);
-        var authorization = SemanticPolicyEvaluation.Evaluate(command.Authorization, plan, request.Caller, artifact, subject, command.Properties.Where(property => !property.IsGenerated), request.RunsAs, policies, request.Tenant, request.Occurrence?.Occurred, readModels: world.ReadModels, cancellationToken: cancellationToken);
+        var authorization = SemanticPolicyEvaluation.Evaluate(command.Authorization, plan, request.Caller, artifact, subject, command.Properties.Where(property => !property.IsGenerated), request.RunsAs, policies, request.Tenant, request.Occurrence?.Timestamp, readModels: world.ReadModels, cancellationToken: cancellationToken);
         return authorization.Outcome switch
         {
             SemanticPolicyOutcome.Unsupported => new SemanticUnsupported(
@@ -321,7 +321,8 @@ internal sealed partial class SemanticCommandExecution(
     SemanticExecutionResult? RefuseOccurrence(SemanticProducedEvent produced)
     {
         if (command.Handler is not null) return null;
-        if (request.Occurrence is null && HasContextMapping(produced))
+        if ((request.Occurrence is null && HasContextMapping(produced)) ||
+            (request.Occurrence is { Timestamp: null } && produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.Occurred })))
         {
             return Contract(NeedsOccurrenceMessage);
         }
@@ -365,7 +366,7 @@ internal sealed partial class SemanticCommandExecution(
                 ? new(new(SemanticEvaluator.DestinationType(command, destinationExpression, request.AllocatedEventSourceType), destination))
                 : null,
             Tags = plan.Events[produced.EventContract].Tags.AddRange(produced.Tags),
-            Occurred = request.Occurrence?.Occurred,
+            Occurred = request.Occurrence?.Timestamp,
             CausedBy = request.Occurrence?.CausedBy,
             ReactionOrigin = request.ReactionOrigin,
             Route = (produced.Route ?? command.Route) is { } effectiveRoute ? _routes[effectiveRoute] : null

@@ -343,6 +343,7 @@ internal static class SyntaxKinds
         typeof(SpecificationAbsentReadModelSyntax),
         typeof(SpecificationCallerClaimSyntax),
         typeof(SpecificationCallerPersonaSyntax),
+        typeof(SpecificationIdentitySyntax),
         typeof(SpecificationCallerSyntax),
         typeof(SpecificationCaptureSyntax),
         typeof(SpecificationClockSyntax),

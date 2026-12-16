@@ -284,7 +284,7 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
 
     internal static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence occurrence) => kind switch
     {
-        SemanticEventContextValueKind.Occurred => OccurredValue(occurrence.Occurred),
+        SemanticEventContextValueKind.Occurred when occurrence.Timestamp is { } at => OccurredValue(at),
         SemanticEventContextValueKind.CausedBySubject => SemanticValue.Text(occurrence.Subject),
         SemanticEventContextValueKind.CausedByName => SemanticValue.Text(occurrence.Name),
         SemanticEventContextValueKind.CausedByUserName => SemanticValue.Text(occurrence.UserName),

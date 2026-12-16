@@ -12,8 +12,8 @@ namespace Cratis.Screenplay.Semantics.Execution;
 /// </summary>
 /// <remarks>
 /// <c>given clock</c> fixes when the scenario happens: every command, append and reaction in it occurs at that instant,
-/// except what a clock occurrence sets off, which occurs at the instant it fell due. The clock states a time and no
-/// caller, so a mapping from <c>$context.causedBy</c> is unsupported in a scenario that states one.
+/// except what a clock occurrence sets off, which occurs at the instant it fell due. An explicit
+/// <c>given identity</c> independently supplies the audit identity of the command or append.
 /// </remarks>
 internal static class SemanticScenario
 {
@@ -42,7 +42,12 @@ internal static class SemanticScenario
         out int actionFacts,
         out ImmutableArray<SemanticRecordedInvocation> invocations)
     {
-        var loop = new SemanticReactionLoop(evaluator, plan, world) { GivenTimeZone = expected.GivenTimeZone, AbilityAnswers = expected.GivenAbilityAnswers.IsDefault ? [] : expected.GivenAbilityAnswers };
+        var loop = new SemanticReactionLoop(evaluator, plan, world)
+        {
+            GivenTimeZone = expected.GivenTimeZone,
+            AbilityAnswers = expected.GivenAbilityAnswers.IsDefault ? [] : expected.GivenAbilityAnswers,
+            ActionIdentity = expected.GivenIdentity is { } givenIdentity ? new(givenIdentity.Subject, givenIdentity.Name, givenIdentity.UserName) : null
+        };
         var result = Perform(plan, evaluator, loop, world, expected, queries, out actionFacts);
         invocations = loop.Invocations;
         return result;
@@ -61,7 +66,7 @@ internal static class SemanticScenario
     {
         actionFacts = 0;
         DateTimeOffset? clock = expected.GivenClock is { } given ? Instant(given) : null;
-        var occurrence = clock is { } at ? new SemanticCommandOccurrence(at, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null;
+        var occurrence = SemanticCommandOccurrence.FromFixture(clock, loop.ActionIdentity);
 
         loop.Pin(expected.GivenGenerated);
         SemanticExecutionResult? failure;
@@ -95,6 +100,7 @@ internal static class SemanticScenario
                             Context = appended.EventSource is null ? null : new(appended.EventSource),
                             Tags = plan.Events[appended.EventContract].Tags,
                             Occurred = clock,
+                            CausedBy = loop.ActionIdentity,
                             Route = plan.FormatFixtureRoute(appended.Route)
                         }),
                         clock);
@@ -138,7 +144,7 @@ internal static class SemanticScenario
             case { WhenTrigger: { } fired }:
                 return Fire(plan, loop, fired, clock);
             case { WhenCapture: { } presented }:
-                var occurrence = clock is { } at ? new SemanticCommandOccurrence(at, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null;
+                var occurrence = SemanticCommandOccurrence.FromFixture(clock);
                 return Present(plan, loop, expected, presented, occurrence);
             default:
                 return null;
@@ -217,7 +223,7 @@ internal static class SemanticScenario
             previous,
             presented.Record,
             occurrence,
-            fact => loop.Append(fact, occurrence?.Occurred) ?? loop.Settle());
+            fact => loop.Append(fact, occurrence?.Timestamp) ?? loop.Settle());
         if (evaluated.Unsupported is { } reason)
         {
             return new SemanticUnsupported(loop.World, SemanticExecutionCapability.Specification, reason);

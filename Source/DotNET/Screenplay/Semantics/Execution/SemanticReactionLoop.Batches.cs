@@ -34,7 +34,7 @@ internal sealed partial class SemanticReactionLoop
         }
 
         var result = PrepareBatch(candidates.ToImmutable());
-        return result is SemanticAccepted accepted ? AcceptCommand(accepted, occurrence?.Occurred) : result;
+        return result is SemanticAccepted accepted ? AcceptCommand(accepted, occurrence?.Timestamp) : result;
     }
 
     SemanticExecutionResult PrepareBatch(ImmutableArray<SemanticFact> facts)

@@ -1074,6 +1074,10 @@
                     "captures": { "2": { "name": "keyword.other.screenplay" }, "4": { "name": "keyword.other.screenplay" } }
                 },
                 {
+                    "match": "^\\s*(given)\\s+(identity)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "keyword.other.screenplay" } }
+                },
+                {
                     "match": "^\\s*(userName)(?=\\s+\")",
                     "captures": { "1": { "name": "keyword.other.screenplay" } }
                 },

@@ -241,3 +241,12 @@ A consumer that does these five things is affected by a Screenplay release only 
 - [Visitors and traversal](visitors.md) - the walker and the root visitor interfaces.
 - [Diagnostics](diagnostics.md) - the diagnostic code catalogue and its stability rules.
 - [Printing and generating](printing.md) - constructing nodes yourself and rendering them back to text.
+
+## Specification audit identity additions
+
+`SpecificationSyntax.GivenIdentity` is nullable and init-only. Its
+`SpecificationIdentitySyntax` node preserves the authored `subject`, `name` and
+`userName` literals and distinguishes omitted fields from authored empty
+strings. Syntax JSON omits `givenIdentity` when absent, preserving existing
+syntax bytes. An explicit fixture selects ESM v85 without changing the caller
+fixture or persona contract.

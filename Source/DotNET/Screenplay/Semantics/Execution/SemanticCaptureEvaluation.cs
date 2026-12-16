@@ -316,7 +316,7 @@ internal static partial class SemanticCaptureEvaluation
                 {
                     Context = new(new(append.EventSourceType, key)),
                     Tags = eventContract.Tags.AddRange(append.Tags),
-                    Occurred = occurrence?.Occurred
+                    Occurred = occurrence?.Timestamp
                 });
                 if (Stopped) return;
             }
@@ -377,8 +377,8 @@ internal static partial class SemanticCaptureEvaluation
         SemanticValue Value(SemanticExpression expression) => expression switch
         {
             SemanticValueExpression literal => literal.Value,
-            SemanticEventContextExpression { Value: SemanticEventContextValueKind.Occurred } when occurrence is not null =>
-                SemanticValue.Text(occurrence.Occurred.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)),
+            SemanticEventContextExpression { Value: SemanticEventContextValueKind.Occurred } when occurrence?.Timestamp is { } at =>
+                SemanticValue.Text(at.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)),
             SemanticEventContextExpression => throw new InvalidSemanticContract("A capture using $context.occurred needs the scenario's 'given clock'."),
             _ => throw new InvalidSemanticContract("A capture mapping expression is unknown.")
         };

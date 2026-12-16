@@ -179,6 +179,13 @@ export interface SpecificationCallerSyntax extends SyntaxNode {
 }
 
 // One 'claim "<type>" = "<value>"' line of a caller.
+export interface SpecificationIdentitySyntax extends SyntaxNode {
+    readonly kind: 'SpecificationIdentitySyntax';
+    readonly subject: string | null;
+    readonly name: string | null;
+    readonly userName: string | null;
+}
+
 export interface SpecificationCallerClaimSyntax extends SyntaxNode {
     readonly kind: 'SpecificationCallerClaimSyntax';
     readonly type: string;
@@ -202,6 +209,7 @@ export interface SpecificationSyntax extends SyntaxNode {
     readonly givenAbilityAnswers?: readonly SpecificationAbilityAnswerSyntax[];
     readonly givenCaller?: SpecificationCallerSyntax | null;
     readonly givenCallerPersona?: SpecificationCallerPersonaSyntax | null;
+    readonly givenIdentity?: SpecificationIdentitySyntax | null;
     readonly givenReadModels: readonly SpecificationReadModelSyntax[];
     readonly when: SpecificationCommandSyntax | null;
     readonly whenAppended: SpecificationEventSyntax | null;

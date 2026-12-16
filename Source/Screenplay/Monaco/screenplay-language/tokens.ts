@@ -141,6 +141,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
                 ['keyword', 'type.identifier', 'white', 'keyword']],
             [new RegExp(`^(\\s*)(given)(\\s+)(caller)(\\s+)(as)(\\s+)([A-Za-z_][${bmpWordCharacters}]*)(?=\\s*(?://.*)?$)`),
                 ['white', 'keyword', 'white', 'keyword', 'white', 'keyword', 'white', 'type.identifier']],
+            [/^(\s*)(given)(\s+)(identity)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'keyword']],
             [/^(\s*)(userName)(?=\s+")/, ['white', 'keyword']],
             [/^(\s*)(?:(by)(\s+))?([a-z_]\w*)(\s+)([\w.]+)(\s+)(from)(\s+)(\$(?:context\.)?identity\.(?:id|userName))\b/,
                 ['white', 'keyword', 'white', 'identifier', 'white', 'type.identifier', 'white', 'keyword', 'white', 'variable.predefined']],

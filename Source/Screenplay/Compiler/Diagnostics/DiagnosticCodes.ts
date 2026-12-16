@@ -868,4 +868,9 @@ export const DiagnosticCodes = {
     UnknownDialogScreenParameter: 'PLAY1244', // C# only: scoped screen resolution.
     MissingDialogScreenParameter: 'PLAY1245', // C# only: scoped screen resolution.
     DialogScreenReturnsPayload: 'PLAY1246',
+    EmptySpecificationIdentity: 'PLAY1247',
+    DuplicateSpecificationIdentity: 'PLAY1248',
+    DuplicateSpecificationIdentityMember: 'PLAY1249',
+    InvalidSpecificationIdentityLiteral: 'PLAY1250',
+    UnknownSpecificationIdentityMember: 'PLAY1251',
 } as const;

@@ -28,6 +28,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "policy-inputs",
         "narrowed-queries",
         "caller-identity",
+        "audit-identity",
         "abilities",
         "ability-invocations",
         "graph-queries",

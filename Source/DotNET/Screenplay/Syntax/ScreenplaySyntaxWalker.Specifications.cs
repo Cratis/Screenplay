@@ -32,6 +32,7 @@ public abstract partial class ScreenplaySyntaxWalker
 
         if (syntax.GivenCallerPersona is not null) VisitSpecificationCallerPersona(syntax.GivenCallerPersona);
         if (syntax.GivenCaller is not null) VisitSpecificationCaller(syntax.GivenCaller);
+        if (syntax.GivenIdentity is not null) VisitSpecificationIdentity(syntax.GivenIdentity);
         if (syntax.GivenClock is not null) VisitSpecificationClock(syntax.GivenClock);
         if (syntax.GivenTimeZone is not null) VisitSpecificationTimeZone(syntax.GivenTimeZone);
 
@@ -182,6 +183,10 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The persona reference.</param>
     public virtual void VisitSpecificationCallerPersona(SpecificationCallerPersonaSyntax syntax) => VisitNode(syntax);
+
+    /// <summary>Visits a specification audit identity fixture.</summary>
+    /// <param name="syntax">The fixture to visit.</param>
+    public virtual void VisitSpecificationIdentity(SpecificationIdentitySyntax syntax) => VisitNode(syntax);
 
     /// <summary>Visits a caller fixture and its claims.</summary>
     /// <param name="syntax">The caller fixture.</param>

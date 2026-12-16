@@ -45,7 +45,7 @@ internal sealed partial class SemanticCommandExecution
         request.Caller is { Roles.IsDefault: false, Claims.IsDefault: false } caller ? SemanticBodyIdentity.From(caller) : null,
         request.Occurrence is { IsTimeOnly: false } occurrence ? new(occurrence.Subject, occurrence.Name, occurrence.UserName) : null,
         null,
-        request.Occurrence?.Occurred);
+        request.Occurrence?.Timestamp);
 
     SemanticUnsupported HandlerUnsupported(string requirement, string diagnostic) => new(
         world,

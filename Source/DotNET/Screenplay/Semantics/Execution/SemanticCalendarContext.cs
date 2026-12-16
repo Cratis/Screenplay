@@ -13,5 +13,5 @@ readonly record struct SemanticCalendarContext(
     ImmutableDictionary<string, string>? ContextTimeZones)
 {
     internal static SemanticCalendarContext From(SemanticExecutionRequest request) =>
-        new(request.Occurrence?.Occurred, request.ConfiguredTimeZone, request.ScenarioTimeZone, request.ContextTimeZone, request.ContextTimeZones);
+        new(request.Occurrence?.Timestamp, request.ConfiguredTimeZone, request.ScenarioTimeZone, request.ContextTimeZone, request.ContextTimeZones);
 }

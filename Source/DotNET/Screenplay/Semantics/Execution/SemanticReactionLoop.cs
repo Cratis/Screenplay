@@ -47,6 +47,9 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// </summary>
     public string? GivenTimeZone { get; init; }
 
+    // Shared with the initiating command/append, so only its own facts can supply this identity to a reaction.
+    internal SemanticCausedBy? ActionIdentity { get; init; }
+
     /// <summary>
     /// Gets the answers the invoked abilities give, stated by the specification (ESM v51).
     /// </summary>
@@ -350,7 +353,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     SemanticAbilityInvocationContext AbilityContext(ReactionEvaluation evaluation, SemanticInvocation invocation)
     {
         var inputs = invocation.Inputs.Select(input => new SemanticAbilityFieldValue(input.Input, SemanticEvaluator.Evaluate(input.Source, evaluation.Root, evaluation.Values, evaluation.Occurrence, evaluation.Cause))).ToImmutableArray();
-        return new(invocation.System, invocation.Ability!, inputs, evaluation.Reaction.Id, evaluation.Cause!, evaluation.Occurrence?.Occurred, new(evaluation.Reaction.Id, evaluation.CauseSequence, evaluation.TriggerIndex, evaluation.InvocationIndex));
+        return new(invocation.System, invocation.Ability!, inputs, evaluation.Reaction.Id, evaluation.Cause!, evaluation.Occurrence?.Timestamp, new(evaluation.Reaction.Id, evaluation.CauseSequence, evaluation.TriggerIndex, evaluation.InvocationIndex));
     }
 
     // An ability runs outside the model: the specification supplies its answer ('given <System>.<Ability> returns|answers|fails');
@@ -424,7 +427,8 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     SemanticCommandOccurrence? Occurrence(SemanticFact? cause, DateTimeOffset? occurred)
     {
         var instant = SemanticClockUsage.Uses(plan.Model.Application) ? cause?.Occurred ?? occurred : occurred;
-        return instant is { } at ? new SemanticCommandOccurrence(at, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null;
+        var identity = ReferenceEquals(cause?.CausedBy, ActionIdentity) ? ActionIdentity : null;
+        return SemanticCommandOccurrence.FromFixture(instant, identity);
     }
 
     SemanticExecutionResult? Produce(
@@ -437,7 +441,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         SemanticInvocationRefusalEvaluation? refusal = null)
     {
         if (Materialize(reaction, produced, values, root, cause, occurrence, refusal, out var fact) is { } failure) return failure;
-        return Append(fact!, occurrence?.Occurred);
+        return Append(fact!, occurrence?.Timestamp);
     }
 
     SemanticExecutionResult? Materialize(
@@ -451,12 +455,12 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         out SemanticFact? fact)
     {
         fact = null;
-        if (RequiresAuditIdentity(reaction, produced.Mappings) is { } unsupported)
+        if (RequiresAuditIdentity(reaction, produced.Mappings, occurrence) is { } unsupported)
         {
             return unsupported;
         }
 
-        if (occurrence is null && produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: not SemanticEventContextValueKind.EventSourceIdentity }))
+        if (occurrence?.Timestamp is null && produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.Occurred }))
         {
             return new SemanticRejected(World, SemanticRejectionCategory.Contract, null, $"Reaction '{reaction.Name}' uses $context, which needs the scenario's 'given clock'.");
         }
@@ -494,7 +498,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         {
             Context = context,
             Tags = eventContract.Tags.AddRange(produced.Tags),
-            Occurred = occurrence?.Occurred,
+            Occurred = occurrence?.Timestamp,
             ReactionOrigin = reaction.Id
         };
         return null;
@@ -510,7 +514,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         out bool handled)
     {
         handled = false;
-        if (RequiresAuditIdentity(reaction, invocation.Mappings) is { } unsupported)
+        if (RequiresAuditIdentity(reaction, invocation.Mappings, occurrence) is { } unsupported)
         {
             return unsupported;
         }
@@ -525,7 +529,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
             .ToImmutableArray();
         var request = SemanticExecutionRequest.Create(command.Id, commandValues, []) with
         {
-            Occurrence = occurrence,
+            Occurrence = SemanticCommandOccurrence.FromFixture(occurrence?.Timestamp),
             ContextTimeZone = GivenTimeZone,
             ContextTimeZones = SemanticCalendar.Given(plan, GivenTimeZone),
             ScenarioTimeZone = GivenTimeZone,
@@ -548,7 +552,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         // An invoked response is computed by the evaluator, but is not the initiating command's response.
         // A value the specification pinned with 'given generated' reaches generation; an unpinned one reports IdentityAllocation.
         // A command another slice owns is that slice's behavior: in an isolated run its outcome decides the reaction, its facts are not adopted.
-        return plan.Runs(command.Id) ? AcceptCommand(accepted, occurrence?.Occurred) : null;
+        return plan.Runs(command.Id) ? AcceptCommand(accepted, occurrence?.Timestamp) : null;
     }
 
     SemanticExecutionResult RunInvoked(SemanticReaction reaction, SemanticCommand command, SemanticExecutionRequest request)
@@ -563,8 +567,8 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         return result;
     }
 
-    SemanticUnsupported? RequiresAuditIdentity(SemanticReaction reaction, ImmutableArray<SemanticPropertyMapping> mappings) =>
-        mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.CausedBySubject or SemanticEventContextValueKind.CausedByName or SemanticEventContextValueKind.CausedByUserName })
+    SemanticUnsupported? RequiresAuditIdentity(SemanticReaction reaction, ImmutableArray<SemanticPropertyMapping> mappings, SemanticCommandOccurrence? occurrence) =>
+        occurrence is not { IsTimeOnly: false } && mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.CausedBySubject or SemanticEventContextValueKind.CausedByName or SemanticEventContextValueKind.CausedByUserName })
             ? new(World, SemanticExecutionCapability.Reaction, $"Reaction '{reaction.Name}' has no caller audit identity for $context.causedBy.")
             : null;
 

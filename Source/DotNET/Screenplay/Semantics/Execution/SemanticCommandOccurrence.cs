@@ -21,5 +21,18 @@ public sealed record SemanticCommandOccurrence(DateTimeOffset Occurred, string S
     /// Gets the audit identity recorded on the facts produced under this occurrence. An occurrence that supplies time only has no
     /// caller, so the reference evaluator attributes its facts to the fixed <c>specification</c> identity.
     /// </summary>
-    public SemanticCausedBy CausedBy => IsTimeOnly ? SemanticScenario.SpecificationIdentity : new(Subject, Name, UserName);
+    public SemanticCausedBy CausedBy => FixtureIdentity ?? (IsTimeOnly ? SemanticScenario.SpecificationIdentity : new(Subject, Name, UserName));
+
+    // Keep the published constructor and Occurred property for host-supplied occurrences. Only scenario
+    // fixtures can carry identity without time, and consumers must not read the backing placeholder as time.
+    internal DateTimeOffset? Timestamp => HasTimestamp ? Occurred : null;
+
+    SemanticCausedBy? FixtureIdentity { get; init; }
+
+    bool HasTimestamp { get; init; } = true;
+
+    internal static SemanticCommandOccurrence? FromFixture(DateTimeOffset? timestamp, SemanticCausedBy? identity = null) =>
+        identity is not null
+            ? new(timestamp.GetValueOrDefault(), identity.Subject, identity.Name, identity.UserName) { HasTimestamp = timestamp.HasValue, FixtureIdentity = identity }
+            : timestamp is { } at ? new(at, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null;
 }

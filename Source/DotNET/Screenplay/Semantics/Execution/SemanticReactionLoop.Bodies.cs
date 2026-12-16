@@ -27,7 +27,10 @@ internal sealed partial class SemanticReactionLoop
         {
             return new SemanticUnsupported(World, SemanticExecutionCapability.Reaction, $"Reaction '{reaction.Name}' combines its body with declarative effects or a non-event trigger; only a standalone event-trigger body runs (decision 0121).");
         }
-        var context = new SemanticReactionContext(cause.EventContract, new(cause.Values), cause.Destination, null, null, null, occurrence?.Occurred, reaction.RunsAs);
+        var context = new SemanticReactionContext(cause.EventContract, new(cause.Values), cause.Destination, null, null, null, occurrence?.Timestamp, reaction.RunsAs)
+        {
+            AuditIdentity = occurrence is { IsTimeOnly: false } identity ? new(identity.Subject, identity.Name, identity.UserName) : null
+        };
         var result = SemanticReactionBodyExecution.For(evaluator).React(plan, reaction, context, SemanticReducerBodyExecution.TokenFor(evaluator));
         try
         {
@@ -52,18 +55,18 @@ internal sealed partial class SemanticReactionLoop
             {
                 Context = cause.Context,
                 Tags = contract.Tags,
-                Occurred = occurrence?.Occurred,
+                Occurred = occurrence?.Timestamp,
                 ReactionOrigin = reaction.Id
             };
         }).ToImmutableArray();
         if (plan.Model.Application.ReactionProductionMode is not null)
         {
             var result = PrepareBatch(facts);
-            return result is SemanticAccepted accepted ? AcceptCommand(accepted, occurrence?.Occurred) : result;
+            return result is SemanticAccepted accepted ? AcceptCommand(accepted, occurrence?.Timestamp) : result;
         }
         foreach (var fact in facts)
         {
-            if (Append(fact, occurrence?.Occurred) is { } failure) return failure;
+            if (Append(fact, occurrence?.Timestamp) is { } failure) return failure;
         }
         return null;
     }
@@ -77,10 +80,10 @@ internal sealed partial class SemanticReactionLoop
         }).ToImmutableArray();
         foreach (var (command, values) in commands)
         {
-            var request = SemanticExecutionRequest.Create(command.Id, values, []) with { Occurrence = occurrence };
+            var request = SemanticExecutionRequest.Create(command.Id, values, []) with { Occurrence = SemanticCommandOccurrence.FromFixture(occurrence?.Timestamp) };
             var result = RunInvoked(reaction, command, request);
             if (result is not SemanticAccepted accepted) return result;
-            if (plan.Runs(command.Id) && AcceptCommand(accepted, occurrence?.Occurred) is { } failure) return failure;
+            if (plan.Runs(command.Id) && AcceptCommand(accepted, occurrence?.Timestamp) is { } failure) return failure;
         }
         return null;
     }

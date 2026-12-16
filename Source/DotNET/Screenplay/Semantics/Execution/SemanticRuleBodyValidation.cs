@@ -72,5 +72,5 @@ sealed class SemanticRuleBodyValidation(SemanticApplication application, Semanti
             property,
             request.Tenant,
             request.Occurrence is { IsTimeOnly: false } occurrence ? new CausedBy(occurrence.Subject, occurrence.Name, occurrence.UserName) : null,
-            request.Occurrence?.Occurred);
+            request.Occurrence?.Timestamp);
 }
