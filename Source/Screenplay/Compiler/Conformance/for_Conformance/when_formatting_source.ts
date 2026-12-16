@@ -10,6 +10,10 @@ const fixtures = resolve(__dirname, '../formatting');
 const samples = resolve(fixtures, '../../../../../Samples');
 const inputs = readdirSync(fixtures).filter(file => file.endsWith('.input.play'));
 
+describe('when a document ends in an unterminated blank line', () => {
+    it('should not add a final newline', () => formatSource('type Record\n  name String\n   ').should.deep.equal({ success: true, text: 'type Record\n  name String' }));
+});
+
 for (const input of inputs) {
     describe(`when formatting ${input}`, () => {
         const source = readFileSync(join(fixtures, input), 'utf8');
