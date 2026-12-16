@@ -9,15 +9,16 @@ import { toSyntaxJson } from '../Syntax/SyntaxJson';
 import type { ApplicationSyntax } from '../Syntax/Structure';
 
 const command = (syntax: ApplicationSyntax) => syntax.modules[0].features[0].slices[0].commands[0];
-const source = (name: string) => [
-    'numbers exact', 'policy SignedIn', '  require authenticated', 'policy Reviewers', '  require role "reviewer"',
-    'persona Clerk', '  policy Reviewers', 'module Ledger', '  feature Settlements', '    slice StateChange Releases',
-    '      command Release', '        authorize SignedIn', `        approve by ${name}`, '        produces event Released', ''
+const source = (name: string, authorizedBy: string) => [
+    'numbers exact', 'concept by : String', 'policy SignedIn', '  require authenticated', 'policy Reviewers', '  require role "reviewer"',
+    'policy identifier', '  require role "approver"', 'persona Clerk', '  policy Reviewers',
+    'module Ledger', '  feature Settlements', '    slice StateChange Releases', '      command Release',
+    '        identifier String', '        @approve by', `        authorize ${authorizedBy}`, `        approve by ${name}`, '        produces event Released', ''
 ].join('\n');
 
 describe('command approval', () => {
-    it.each(['Reviewers', 'Clerk'])('retains %s while formatting and transporting the command', name => {
-        const formatted = formatSource(source(name));
+    it.each([['Reviewers', 'SignedIn'], ['Clerk', 'SignedIn'], ['identifier', 'Reviewers']])('retains %s while formatting and transporting the command', (name, authorizedBy) => {
+        const formatted = formatSource(source(name, authorizedBy));
         expect(formatted.success).toBe(true);
         if (!formatted.success) return;
         const parsed = parse(formatted.text);
@@ -25,6 +26,7 @@ describe('command approval', () => {
         const transported = decodeExactSyntaxJson(JSON.stringify(toSyntaxJson(parsed.value))) as ApplicationSyntax;
         expect(command(transported).approve?.by).toBe(name);
         expect(command(transported).authorize).not.toBeNull();
+        expect(command(transported).properties.map(property => property.name)).toEqual(['identifier', 'approve']);
     });
 
     it('points agent authors at the command clause without accepting approval in the allowlist', () => {

@@ -56,7 +56,7 @@ command <Name>
 
 Place one `approve by <Policy or Persona>` line alongside `authorize` in the command body. For example, `approve by Reviewers` names a declared policy with `require role "reviewer"`, or a declared persona that references such a policy. A policy that only requires authentication does not qualify. Approval is never inferred from a machine caller, even an authenticated one.
 
-This clause does not replace `authorize` and cannot be declared in an [agents block](agents.md). It is **not admitted yet** ([#1166](https://github.com/Cratis/Screenplay/issues/1166)): executable binding refuses it with `PLAY1256`, and no approval runs. Execution and rendering wait for [Cratis/Arc#3717](https://github.com/Cratis/Arc/issues/3717).
+Write a command property named `approve` as `@approve <Type>` to distinguish it from the clause. This clause does not replace `authorize` and cannot be declared in an [agents block](agents.md). It is **not admitted yet** ([#1166](https://github.com/Cratis/Screenplay/issues/1166)): executable binding refuses it with `PLAY1256`, and no approval runs. Execution and rendering wait for [Cratis/Arc#3717](https://github.com/Cratis/Arc/issues/3717).
 
 ## Description
 

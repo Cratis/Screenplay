@@ -20,8 +20,8 @@ internal static partial class CommandParser
 
         // The bare directives below cannot take a type reference, so a line that has property shape
         // is a property no matter which keyword it starts with - 'description String' declares a
-        // property called description. Only the directives that do take an identifier operand
-        // ('authorize', 'produces') stay ambiguous, and those use the '@' escape.
+        // property called description. Reserved directives such as 'authorize', 'approve' and
+        // 'produces' take precedence, and a property with one of those names uses the '@' escape.
         new(["calendar"], (line, _) => CommandCalendarParser.IsDeclaration(line.Content), ParseCalendarDirective),
         new(["available"], (line, _) => AvailabilityParser.IsGate(line.Content), (context, line, state) => AvailabilityParser.AddGate(context, line, state.Available)),
         new(["description", "documentation", "handler", "concurrency"], (line, _) => PropertyLineParser.TryParse(line) is not null, AddPropertyDirective),
@@ -31,7 +31,7 @@ internal static partial class CommandParser
         new(["description"], null, ParseDescriptionDirective),
         new(["documentation"], null, ParseDocumentationDirective),
         new(["authorize"], null, ParseAuthorizeDirective),
-        new(["approve"], (line, _) => PropertyLineParser.TryParse(line) is null, ParseApproveDirective),
+        new(["approve"], null, ParseApproveDirective),
         new(["concurrency"], null, (context, line, state) => state.Concurrency = ParseConcurrency(context, line, state.Concurrency, state.CommandName)),
         new(["validate"], null, ParseValidateDirective),
         new(["produces"], null, ParseProducesDirective),
@@ -41,7 +41,7 @@ internal static partial class CommandParser
 
     static void DispatchDirective(ParserContext context, SourceLine line, CommandBodyState state)
     {
-        var keyword = LineText.FirstWord(line.Content);
+        var keyword = ApprovalKeywordPattern().IsMatch(line.Content) ? "approve" : LineText.FirstWord(line.Content);
         foreach (var rule in _directiveRules)
         {
             if (rule.Matches(keyword, line, state))
@@ -163,6 +163,9 @@ internal static partial class CommandParser
             state.Approve = new(approval.Groups[1].Value, line.Location);
         }
     }
+
+    [GeneratedRegex(@"^approve(?:\s|$)", RegexOptions.NonBacktracking)]
+    private static partial Regex ApprovalKeywordPattern();
 
     [GeneratedRegex(@"^approve\s+by\s+([A-Za-z_]\w*)$", RegexOptions.NonBacktracking)]
     private static partial Regex ApprovalPattern();

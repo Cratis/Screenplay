@@ -24,6 +24,7 @@ public class when_round_tripping_command_approval
               feature Settlements
                 slice StateChange Releases
                   command Release
+                    @approve String
                     approve by {{approver}}
                     authorize SignedIn
                     produces event Released
@@ -36,6 +37,7 @@ public class when_round_tripping_command_approval
         var reparsed = compiler.Compile(printed);
         reparsed.Success.ShouldBeTrue();
         var command = reparsed.Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single();
+        command.Properties.Single().Name.ShouldEqual("approve");
         command.Approve!.By.ShouldEqual(approver);
         command.Authorize!.Location.Line.ShouldBeLessThan(command.Approve.Location.Line);
     }

@@ -7,6 +7,17 @@
             "diagnostics": ["PLAY1252@6"]
         },
         {
+            "name": "Command approval: Next-line whitespace separates approval tokens",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve\u0085by\u0085Missing"],
+            "diagnostics": ["PLAY1254@6"]
+        },
+        {
+            "name": "Command approval: A byte-order mark does not separate the approver",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by\uFEFFReviewer"],
+            "diagnostics": ["PLAY1252@6"]
+        },
+        {
             "name": "Command approval: Nested approval body",
             "source": ["policy Reviewer", "  require role \"reviewer\"", "module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by Reviewer", "          description \"Not a body\""],
             "diagnostics": ["PLAY1252@8"]
@@ -38,6 +49,11 @@
             "name": "Command approval: No global agent approval",
             "source": ["agents", "  tokens personal", "  approval by Reviewer"],
             "diagnostics": ["PLAY0974@3"]
+        },
+        {
+            "name": "Command approval: No body for global agent approval",
+            "source": ["agents", "  tokens personal", "  approval by Reviewer", "    reason \"Stop the release\"", "    scope write"],
+            "diagnostics": ["PLAY0974@3", "PLAY0964@4"]
         },
         {
             "name": "Command approval: No approval inside an exposed command",
