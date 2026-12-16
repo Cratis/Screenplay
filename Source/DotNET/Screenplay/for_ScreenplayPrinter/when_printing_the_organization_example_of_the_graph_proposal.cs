@@ -13,10 +13,10 @@ public class when_printing_the_organization_example_of_the_graph_proposal : Spec
         "graph Organization\n" +
         "  node Person\n" +
         "    personId PersonId key\n" +
-        "    name Name\n" +
+        "    name     Name\n" +
         "  node Group\n" +
         "    groupId GroupId key\n" +
-        "    name Name\n" +
+        "    name    Name\n" +
         "  edge MEMBER_OF source Person target Group\n" +
         "    since DateTime\n";
 

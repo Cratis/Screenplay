@@ -67,7 +67,7 @@ public sealed partial class ScreenplayPrinter
                 writer.DirectiveLine("streamId", stream, "streamId");
                 using (writer.Indent())
                 {
-                    foreach (var part in stream.StreamIdParts) writer.Line($"{part.Name} {ScreenplaySyntaxText.TypeRef(part.Type)}", part);
+                    foreach (var part in stream.StreamIdParts) writer.FieldLine(part.Name, ScreenplaySyntaxText.TypeRef(part.Type), part);
                 }
             }
         }
@@ -84,7 +84,7 @@ public sealed partial class ScreenplayPrinter
         writer.Line($"stream {route.EventSource}.{route.Stream}");
         using (writer.Indent())
         {
-            if (route.StreamId is { } mapping) writer.Line($"streamId = {writer.Expression(mapping.Source)}", mapping);
+            if (route.StreamId is { } mapping) writer.AssignmentLine("streamId", writer.Expression(mapping.Source), mapping);
             WriteStreamIdParts(writer, route, route.StreamIdParts);
         }
     }
@@ -95,7 +95,7 @@ public sealed partial class ScreenplayPrinter
         writer.DirectiveLine("streamId", route, "streamId");
         using (writer.Indent())
         {
-            foreach (var part in parts) writer.Line($"{part.Property} = {writer.Expression(part.Source)}", part);
+            foreach (var part in parts) writer.AssignmentLine(part.Property, writer.Expression(part.Source), part);
         }
     }
 }

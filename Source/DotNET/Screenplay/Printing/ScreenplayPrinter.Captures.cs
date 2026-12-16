@@ -86,7 +86,7 @@ public partial class ScreenplayPrinter
             case CaptureMapEntrySyntax entry:
                 var translations = entry.Translations.ToList();
                 var suffix = translations.Count > 0 ? " translate" : string.Empty;
-                writer.Line($"{entry.Property} = {writer.Expression(entry.Source)}{suffix}");
+                writer.AssignmentLine(entry.Property, $"{writer.Expression(entry.Source)}{suffix}", entry);
                 using (writer.Indent())
                 {
                     foreach (var translation in translations)

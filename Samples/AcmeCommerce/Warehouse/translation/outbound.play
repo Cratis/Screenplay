@@ -28,19 +28,19 @@ module Stock
       specification PublishingAReservation
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
         when append ReservationMade
           for "ACM-1000"
-          sku = "ACM-1000"
-          orderId  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          quantity = 3
+          sku        = "ACM-1000"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          quantity   = 3
           movementId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
         then StockReserved
           orderId  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
@@ -95,11 +95,11 @@ module Stock
       specification PublishingAStockLevel
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
@@ -135,7 +135,7 @@ module Stock
       specification PublishingALowStockAlarm
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         when append ReorderPointCrossed
           for "ACM-1000"
@@ -175,19 +175,19 @@ module Stock
       specification PublishingADispatch
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
         given ReservationMade
           for "ACM-1000"
-          sku = "ACM-1000"
-          orderId  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          quantity = 3
+          sku        = "ACM-1000"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          quantity   = 3
           movementId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
         given ShipmentPlanned
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
@@ -199,7 +199,7 @@ module Stock
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
         when append ShipmentHandedToCarrier
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           shipmentId     = "5e5e5e5e-0c0d-4c6a-9a41-3b6a1a0e6001"
           carrier        = posten
           trackingNumber = "RR123456789NO"

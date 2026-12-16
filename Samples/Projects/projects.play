@@ -19,30 +19,30 @@ domain Cratis.Projects
 
 command reads protected
 
-concept ProjectId    : Uuid
-concept TaskId       : Uuid
+concept ProjectId : Uuid
+concept TaskId    : Uuid
 
 concept ProjectName : String
-concept TaskTitle : String
-concept PersonName : String
-concept Percent : Int
+concept TaskTitle   : String
+concept PersonName  : String
+concept Percent     : Int
 
 concept ProjectStatus : Enum
   onTrack = 0
-  atRisk = 1
-  late = 2
-  done = 3
+  atRisk  = 1
+  late    = 2
+  done    = 3
 
 concept TaskStatus : Enum
-  toDo = 0
+  toDo       = 0
   inProgress = 1
-  review = 2
-  done = 3
+  review     = 2
+  done       = 3
 
 concept TaskPriority : Enum
-  low = 0
+  low    = 0
   medium = 1
-  high = 2
+  high   = 2
 
 policy IsTeamMember
   require role "TeamMember"
@@ -110,11 +110,11 @@ module Projects
 
       command RegisterProject
         projectId ProjectId identifier
-        name     ProjectName
-        owner    PersonName
-        progress Percent
-        due      Date
-        status   ProjectStatus
+        name      ProjectName
+        owner     PersonName
+        progress  Percent
+        due       Date
+        status    ProjectStatus
 
         produces ProjectRegistered
           for projectId
@@ -176,11 +176,11 @@ module Projects
       projection ProjectsProjection => Projects
         from ProjectRegistered
           projectId = $eventSourceId
-          name = name
-          owner = owner
-          progress = progress
-          due = due
-          status = status
+          name      = name
+          owner     = owner
+          progress  = progress
+          due       = due
+          status    = status
 
       screen Projects
         template blueprint Cratis.Blueprint.ProjectTracker ProjectList version "^1.0"
@@ -210,7 +210,7 @@ module Projects
       description "Adds a task to a project"
 
       command RegisterTask
-        taskId TaskId identifier
+        taskId   TaskId identifier
         title    TaskTitle
         project  ProjectName
         assignee PersonName
@@ -282,13 +282,13 @@ module Projects
 
       projection TasksProjection => Tasks
         from TaskRegistered
-          taskId = $eventSourceId
-          title = title
-          project = project
+          taskId   = $eventSourceId
+          title    = title
+          project  = project
           assignee = assignee
-          status = status
+          status   = status
           priority = priority
-          due = due
+          due      = due
 
       screen MyTasks
         template blueprint Cratis.Blueprint.ProjectTracker ProjectMyTasks version "^1.0"
@@ -368,10 +368,10 @@ module Projects
 
       projection BoardCardsProjection => BoardCards
         from TaskRegistered
-          taskId = $eventSourceId
-          title = title
+          taskId   = $eventSourceId
+          title    = title
           assignee = assignee
-          status = status
+          status   = status
           priority = priority
         from TaskMoved
           status = status
@@ -412,10 +412,10 @@ module Projects
 
         projection LaneCardsProjection => LaneCards
           from TaskRegistered
-            taskId = $eventSourceId
-            title = title
+            taskId   = $eventSourceId
+            title    = title
             assignee = assignee
-            status = status
+            status   = status
           from TaskMoved
             status = status
 
@@ -457,10 +457,10 @@ module Projects
       projection ProjectTimelineItemsProjection => ProjectTimelineItems
         from ProjectRegistered
           projectId = $eventSourceId
-          title = name
-          lane = owner
-          progress = progress
-          end = due
+          title     = name
+          lane      = owner
+          progress  = progress
+          end       = due
 
       screen Timeline
         template blueprint Cratis.Blueprint.ProjectTracker ProjectTimeline version "^1.0"

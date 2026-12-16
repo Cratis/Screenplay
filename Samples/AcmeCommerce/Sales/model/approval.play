@@ -31,9 +31,9 @@ module Orders
       specification ASmallOrderApprovesItself
         when append OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -93,7 +93,7 @@ module Orders
         discount DiscountPercent
 
         validate
-          discount <= 15  message "A sales rep can give at most 15%"
+          discount <= 15 message "A sales rep can give at most 15%"
 
         produces OrderDiscounted
           for orderId
@@ -108,9 +108,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -162,9 +162,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -214,9 +214,9 @@ module Orders
       specification AnApprovedOrderIsConfirmed
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          email       = "grace@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          email      = "grace@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -273,9 +273,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -298,9 +298,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          email       = "grace@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          email      = "grace@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -320,7 +320,7 @@ module Orders
           orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
         then OrderConfirmationIssued
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
+          orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
           lines
             item
               sku       = "ACM-2000"
@@ -362,9 +362,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -397,9 +397,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"

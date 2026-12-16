@@ -16,7 +16,7 @@ slice StateChange RejectTimesheet
     authorize IsEngagementManager
 
     validate
-      reason not empty  message $strings.timesheets.validation.reasonRequired
+      reason not empty message $strings.timesheets.validation.reasonRequired
 
     produces TimesheetRejected
       for timesheetId

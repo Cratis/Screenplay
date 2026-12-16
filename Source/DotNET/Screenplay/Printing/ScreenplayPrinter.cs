@@ -525,7 +525,7 @@ public sealed partial class ScreenplayPrinter :
                 }
                 else
                 {
-                    writer.Line($"{field.Name} = {SampleDataValue(field)}", field);
+                    writer.AssignmentLine(field.Name, SampleDataValue(field), field);
                 }
             }
         }
@@ -543,7 +543,8 @@ public sealed partial class ScreenplayPrinter :
             foreach (var datum in trigger.Data)
             {
                 var name = ReservedWords.Escape(datum.Name, ReservedWords.TriggerBody);
-                writer.Line(datum.Type is null ? name : $"{name} {ScreenplaySyntaxText.TypeRef(datum.Type)}", datum);
+                if (datum.Type is null) writer.Line(name, datum);
+                else writer.FieldLine(name, ScreenplaySyntaxText.TypeRef(datum.Type), datum);
             }
         }
     }

@@ -33,7 +33,7 @@ module Shop
 
       readmodel ListedProduct
         description "One product as the shopper sees it"
-        id              Sku key
+        id               Sku key
         productId        ProductId
         title            ProductName
         shortDescription ShortDescription
@@ -154,7 +154,7 @@ module Shop
           currency      = "NOK"
           effectiveFrom = "2026-11-01"
         then readmodel ListedProduct
-          id          = "ACM-1000"
+          id           = "ACM-1000"
           title        = "Acme mug"
           displayPrice = 59
 

@@ -25,20 +25,20 @@ statemachine OrderLifecycle
     description "A captured payment moves a placed order to Paid, and Paid sets the fulfilment process off"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     when append PaymentCaptured
@@ -50,20 +50,20 @@ statemachine OrderLifecycle
     description "Handing the parcel to the carrier moves the order to Shipped, and Shipped notifies the shopper"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     given PaymentCaptured
@@ -79,20 +79,20 @@ statemachine OrderLifecycle
     description "A returned parcel with a reason refunds the order"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     given PaymentCaptured
@@ -110,20 +110,20 @@ statemachine OrderLifecycle
     description "The guard does not hold, so the event is ignored rather than refused: the order stays Shipped"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     given PaymentCaptured
@@ -141,20 +141,20 @@ statemachine OrderLifecycle
     description "An order that was delivered cannot be refunded by a late event: Delivered is final"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     given PaymentCaptured
@@ -195,25 +195,24 @@ workflow FulfilOrder
   action TellCustomer invokes NotifyCustomer
   action Escalate invokes EscalateOrder
 
-
   specification AnInStockOrderIsShipped
     description "Stock is held, the parcel is created, and the shopper is told once the carrier has it"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     when append PaymentCaptured
@@ -228,20 +227,20 @@ workflow FulfilOrder
     description "The reservation fails three times and the failed outlet hands the order to a person"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     when append PaymentCaptured
@@ -257,20 +256,20 @@ workflow FulfilOrder
     description "With no word from the carrier the run waits at ParcelLeaves"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     when append PaymentCaptured
@@ -283,20 +282,20 @@ workflow FulfilOrder
     description "The wait expires after two days and the expired outlet escalates"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     when append PaymentCaptured
@@ -311,20 +310,20 @@ workflow FulfilOrder
     description "Out of stock, the warehouse approves a backorder and the run continues to the carrier"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     given StockShortageFound
@@ -342,20 +341,20 @@ workflow FulfilOrder
     description "Out of stock, the warehouse rejects the backorder and the order is withdrawn"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     given StockShortageFound
@@ -371,20 +370,20 @@ workflow FulfilOrder
     description "An approval nobody answers expires; its expired outlet escalates"
     given CheckoutCompleted
       for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-      basketId       = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-      customerId     = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-      email          = "ada@example.com"
+      orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      basketId   = "b1a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+      customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+      email      = "ada@example.com"
       lines
         item
-          sku = "ACM-1000"
-          quantity = 2
+          sku       = "ACM-1000"
+          quantity  = 2
           unitPrice = 49
       shipTo
-        street = "12 Analytical Way"
-        city = "Oslo"
+        street     = "12 Analytical Way"
+        city       = "Oslo"
         postalCode = "0150"
-        country = "NO"
+        country    = "NO"
       deliveryMethod = "standard"
       total          = 98
     given StockShortageFound

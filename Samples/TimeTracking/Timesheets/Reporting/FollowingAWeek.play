@@ -18,9 +18,9 @@ slice StateView TimesheetProgress
     authorize IsEngagementManager
   projection TimesheetProgressProjection => TimesheetProgress
     from TimesheetStarted key timesheetId
-      status       = "draft"
-      totalHours   = 0
-      reason       = ""
+      status     = "draft"
+      totalHours = 0
+      reason     = ""
     from TimesheetSubmitted key timesheetId
       status     = "submitted"
       totalHours = totalHours

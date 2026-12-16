@@ -24,7 +24,7 @@ public class when_printing_ability_invocations : Specification
     [Fact] void should_print_the_same_text_again() => _reprinted.ShouldEqual(_printed);
     [Fact] void should_keep_the_result_branches() => _printed.ShouldContain("on NoCapacity");
     [Fact] void should_keep_the_invocation_values() => _printed.ShouldContain("trackingNumber = $result.trackingNumber");
-    [Fact] void should_keep_the_action_mappings() => _printed.ShouldContain("text = BookPickup.trackingNumber");
+    [Fact] void should_keep_the_action_mappings() => _printed.ShouldContain("text    = BookPickup.trackingNumber");
     [Fact] void should_keep_the_compute_node() => _printed.ShouldContain("compute Risk");
     [Fact] void should_keep_the_approval_ability() => _printed.ShouldContain("approval Review by Anyone via Carrier.Ask expires after 2 days");
     [Fact] void should_keep_the_entering_invocation() => _printed.ShouldContain("entering invokes Chat.Post");

@@ -6,17 +6,17 @@ concept EngagementStatus : Enum
   closed = 2
 
 concept BillingType : Enum
-  billable = 0
+  billable    = 0
   nonBillable = 1
-  internal = 2
+  internal    = 2
 
 concept TimesheetStatus : Enum
-  draft = 0
+  draft     = 0
   submitted = 1
-  approved = 2
-  rejected = 3
+  approved  = 2
+  rejected  = 3
 
 concept AbsenceKind : Enum
-  sickLeave = 0
-  vacation = 1
+  sickLeave     = 0
+  vacation      = 1
   parentalLeave = 2

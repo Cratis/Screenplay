@@ -44,7 +44,7 @@ public class when_canonicalizing_an_edited_interleaved_document : given.a_docume
     [Fact] void should_accept_the_proposal() => Result.Accepted.ShouldBeTrue();
     [Fact] void should_keep_constraint_after_specifications() => InOrder("specification PlacingAnOrder", "constraint UpdatedUniqueOrder");
     [Fact] void should_keep_screen_between_queries() => InOrder("query Find", "screen List", "query Other");
-    [Fact] void should_print_the_edit() => Result.Workspace!.Documents.Single().Text.ShouldContain("remark = \"sturdy\"");
+    [Fact] void should_print_the_edit() => Result.Workspace!.Documents.Single().Text.ShouldContain("remark   = \"sturdy\"");
 
     void InOrder(params string[] declarations)
     {

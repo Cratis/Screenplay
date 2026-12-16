@@ -23,8 +23,8 @@ public class when_authoring_composite_stream_ids : given.a_compiler
         SyntaxJson.StructurallyEqual(application, decoded).ShouldBeTrue();
         var printed = new ScreenplayPrinter().Print(application);
         SyntaxJson.StructurallyEqual(application, _compiler.Parse(printed).Value!).ShouldBeTrue();
-        printed.ShouldContain("streamId // parts\n      projectId Key // project\n      period Period // period");
-        printed.ShouldContain("streamId // route parts\n            period = month // mapping\n            projectId = id");
+        printed.ShouldContain("streamId // parts\n      projectId Key // project\n      period    Period // period");
+        printed.ShouldContain("streamId // route parts\n            period    = month // mapping\n            projectId = id");
     }
 
     [Theory]

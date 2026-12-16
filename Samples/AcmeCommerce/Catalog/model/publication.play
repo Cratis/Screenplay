@@ -18,7 +18,7 @@ module Merchandising
       description "Which products are described and priced, and so ready to be approved"
 
       readmodel ProductReadiness
-        id ProductId key
+        id        ProductId key
         sku       Sku
         name      ProductName
         category  String
@@ -36,7 +36,7 @@ module Merchandising
 
       projection ProductReadinessProjection => ProductReadiness
         from ProductDrafted
-          id = $eventSourceId
+          id        = $eventSourceId
           sku       = sku
           name      = name
           category  = category
@@ -89,11 +89,11 @@ module Merchandising
           imageUrl = "/images/acm-1000.png"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price    = 49
-          currency = "NOK"
+          price         = 49
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         then readmodel ProductReadiness
-          id = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
+          id        = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
           sku       = "ACM-1000"
           name      = "Acme mug"
           category  = "Kitchen"
@@ -167,8 +167,8 @@ module Merchandising
           imageUrl = "/images/acm-1000.png"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price    = 49
-          currency = "NOK"
+          price         = 49
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         when ApproveMug
         then ProductApprovedForSale
@@ -207,8 +207,8 @@ module Merchandising
           category = "Kitchen"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price    = 49
-          currency = "NOK"
+          price         = 49
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         when ApproveMug
         then error "Describe the product before approving it"
@@ -228,8 +228,8 @@ module Merchandising
           imageUrl = "/images/acm-1000.png"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price    = 49
-          currency = "NOK"
+          price         = 49
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         given ProductApprovedForSale
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"

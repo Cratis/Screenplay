@@ -27,7 +27,7 @@ public class when_printing_a_command_with_an_identifier : given.a_printer
     [Fact] void should_compile_without_diagnostics() => _roundtrip.Original!.Diagnostics.ShouldBeEmpty();
     [Fact] void should_reparse_without_diagnostics() => _roundtrip.Reparsed.Diagnostics.ShouldBeEmpty();
     [Fact] void should_print_the_same_text_on_a_second_pass() => _roundtrip.PrintedAgain.ShouldEqual(_roundtrip.Printed);
-    [Fact] void should_print_the_modifier() => _roundtrip.Printed.ShouldContain("invoiceId InvoiceId identifier");
+    [Fact] void should_print_the_modifier() => _roundtrip.Printed.ShouldContain("invoiceId     InvoiceId identifier");
     [Fact] void should_leave_the_other_property_bare() => _roundtrip.Printed.ShouldContain("invoiceNumber InvoiceNumber\n");
     [Fact] void should_preserve_the_identifier() => Command.Properties.Single(_ => _.IsIdentifier).Name.ShouldEqual("invoiceId");
 

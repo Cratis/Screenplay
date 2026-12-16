@@ -10,7 +10,7 @@ sample data AcmeWarehouse
   // ---- Warehouse -----------------------------------------------------------------------------
   shape StockLevel
     row
-      id             = "ACM-1000"
+      id              = "ACM-1000"
       name            = "Acme krus"
       onHand          = 148
       reserved        = 12
@@ -20,7 +20,7 @@ sample data AcmeWarehouse
       blocked         = false
       alertOpen       = false
     row
-      id             = "ACM-1001"
+      id              = "ACM-1001"
       name            = "Acme tallerken"
       onHand          = 96
       reserved        = 14
@@ -30,7 +30,7 @@ sample data AcmeWarehouse
       blocked         = false
       alertOpen       = false
     row
-      id             = "ACM-1002"
+      id              = "ACM-1002"
       name            = "Acme kaffekanne"
       onHand          = 9
       reserved        = 3
@@ -40,7 +40,7 @@ sample data AcmeWarehouse
       blocked         = false
       alertOpen       = true
     row
-      id             = "ACM-2000"
+      id              = "ACM-2000"
       name            = "Acme ullteppe"
       onHand          = 34
       reserved        = 6
@@ -50,7 +50,7 @@ sample data AcmeWarehouse
       blocked         = false
       alertOpen       = false
     row
-      id             = "ACM-2001"
+      id              = "ACM-2001"
       name            = "Acme lysestake"
       onHand          = 0
       reserved        = 0
@@ -60,7 +60,7 @@ sample data AcmeWarehouse
       blocked         = true
       alertOpen       = true
     row
-      id             = "ACM-2002"
+      id              = "ACM-2002"
       name            = "Acme tekanne"
       onHand          = 60
       reserved        = 18
@@ -71,35 +71,35 @@ sample data AcmeWarehouse
       alertOpen       = false
   shape PickingCard
     row
-      id  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+      id       = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
       sku      = "ACM-1000"
       quantity = 1
       status   = "toPick"
     row
-      id  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
+      id       = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
       sku      = "ACM-1001"
       quantity = 2
       status   = "toPick"
     row
-      id  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b03"
+      id       = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b03"
       sku      = "ACM-1002"
       quantity = 3
       status   = "picking"
     row
-      id  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b04"
+      id       = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b04"
       sku      = "ACM-2000"
       quantity = 1
       status   = "packed"
     row
-      id  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b05"
+      id       = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b05"
       sku      = "ACM-2001"
       quantity = 2
       status   = "packed"
     row
-      id  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b06"
-      sku      = "ACM-1000"
-      quantity = 3
-      status   = "dispatched"
+      id             = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b06"
+      sku            = "ACM-1000"
+      quantity       = 3
+      status         = "dispatched"
       carrier        = "posten"
       trackingNumber = "RR123456789NO"
   shape ShipmentRow
@@ -119,24 +119,24 @@ sample data AcmeWarehouse
       quantity = 3
       status   = "picking"
     row
-      orderId  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b04"
-      sku      = "ACM-2000"
-      quantity = 1
-      status   = "packed"
+      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b04"
+      sku            = "ACM-2000"
+      quantity       = 1
+      status         = "packed"
       carrier        = "dhl"
       trackingNumber = "DHL-770013"
     row
-      orderId  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b05"
-      sku      = "ACM-2001"
-      quantity = 2
-      status   = "packed"
+      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b05"
+      sku            = "ACM-2001"
+      quantity       = 2
+      status         = "packed"
       carrier        = "dhl"
       trackingNumber = "DHL-770014"
     row
-      orderId  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b06"
-      sku      = "ACM-1000"
-      quantity = 3
-      status   = "dispatched"
+      orderId        = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b06"
+      sku            = "ACM-1000"
+      quantity       = 3
+      status         = "dispatched"
       carrier        = "posten"
       trackingNumber = "RR123456789NO"
       dispatchedAt   = "2026-10-02T14:00:00Z"

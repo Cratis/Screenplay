@@ -19,40 +19,40 @@ domain Cratis.Hr
 
 command reads protected
 
-concept EmployeeId   : Uuid
+concept EmployeeId       : Uuid
 concept TimeOffRequestId : Uuid
-concept BalanceId    : Uuid
-concept OnboardingId : Uuid
+concept BalanceId        : Uuid
+concept OnboardingId     : Uuid
 
-concept PersonName : String
-concept JobTitle : String
+concept PersonName     : String
+concept JobTitle       : String
 concept DepartmentName : String
-concept OfficeName : String
-concept EmailAddress : String
-concept PhoneNumber : String
-concept Days : Int
-concept Percent : Int
+concept OfficeName     : String
+concept EmailAddress   : String
+concept PhoneNumber    : String
+concept Days           : Int
+concept Percent        : Int
 
 concept EmploymentStatus : Enum
-  active = 0
+  active    = 0
   probation = 1
-  leave = 2
+  leave     = 2
 
 concept LeaveType : Enum
-  vacation = 0
-  sickLeave = 1
+  vacation      = 0
+  sickLeave     = 1
   parentalLeave = 2
-  timeInLieu = 3
+  timeInLieu    = 3
 
 concept RequestStatus : Enum
-  pending = 0
+  pending  = 0
   approved = 1
   declined = 2
 
 concept OnboardingStatus : Enum
-  waiting = 0
+  waiting    = 0
   inProgress = 1
-  completed = 2
+  completed  = 2
 
 policy IsHrManager
   require role "HrManager"
@@ -206,14 +206,14 @@ module Hr
       projection EmployeesProjection => Employees
         from EmployeeRegistered
           employeeId = $eventSourceId
-          name = name
-          title = title
+          name       = name
+          title      = title
           department = department
-          location = location
-          email = email
-          phone = phone
-          status = status
-          manager = manager
+          location   = location
+          email      = email
+          phone      = phone
+          status     = status
+          manager    = manager
 
       screen Directory
         template blueprint Cratis.Blueprint.Hr HrEmployeeDirectory version "^1.0"
@@ -257,9 +257,9 @@ module Hr
       projection ReportingLinesProjection => ReportingLines
         from EmployeeRegistered
           employeeId = $eventSourceId
-          name = name
-          title = title
-          manager = manager
+          name       = name
+          title      = title
+          manager    = manager
 
       screen OrgChart
         template blueprint Cratis.Blueprint.Hr HrOrgChart version "^1.0"
@@ -345,7 +345,7 @@ module Hr
 
       command DecideTimeOff
         requestId TimeOffRequestId identifier
-        status RequestStatus
+        status    RequestStatus
 
         produces TimeOffDecided
           for requestId
@@ -400,12 +400,12 @@ module Hr
       projection TimeOffRequestsProjection => TimeOffRequests
         from TimeOffRequestRegistered
           requestId = $eventSourceId
-          employee = employee
+          employee  = employee
           leaveType = leaveType
-          fromDate = fromDate
-          toDate = toDate
-          days = days
-          status = status
+          fromDate  = fromDate
+          toDate    = toDate
+          days      = days
+          status    = status
         from TimeOffDecided
           status = status
 
@@ -448,11 +448,11 @@ module Hr
         projection TeamCalendarEventsProjection => TeamCalendarEvents
           from TimeOffRequestRegistered
             requestId = $eventSourceId
-            person = employee
+            person    = employee
             leaveType = leaveType
-            fromDate = fromDate
-            toDate = toDate
-            status = status
+            fromDate  = fromDate
+            toDate    = toDate
+            status    = status
           from TimeOffDecided
             status = status
 
@@ -482,7 +482,7 @@ module Hr
         description "Opens the leave balance of a person for the year"
 
         command OpenBalance
-          balanceId BalanceId identifier
+          balanceId   BalanceId identifier
           employee    PersonName
           department  DepartmentName
           entitlement Days
@@ -556,13 +556,13 @@ module Hr
 
         projection BalancesProjection => Balances
           from BalanceRegistered
-            balanceId = $eventSourceId
-            employee = employee
-            department = department
+            balanceId   = $eventSourceId
+            employee    = employee
+            department  = department
             entitlement = entitlement
-            taken = taken
-            remaining = remaining
-            used = used
+            taken       = taken
+            remaining   = remaining
+            used        = used
 
         screen Balances
           template blueprint Cratis.Blueprint.Hr HrTimeOffBalanceList version "^1.0"
@@ -591,12 +591,12 @@ module Hr
 
       command StartOnboarding
         onboardingId OnboardingId identifier
-        name      PersonName
-        role      JobTitle
-        startDate Date
-        owner     PersonName
-        progress  Percent
-        status    OnboardingStatus
+        name         PersonName
+        role         JobTitle
+        startDate    Date
+        owner        PersonName
+        progress     Percent
+        status       OnboardingStatus
 
         produces OnboardingRegistered
           for onboardingId
@@ -648,8 +648,8 @@ module Hr
 
       command AdvanceOnboarding
         onboardingId OnboardingId identifier
-        progress Percent
-        status   OnboardingStatus
+        progress     Percent
+        status       OnboardingStatus
 
         produces OnboardingAdvanced
           for onboardingId
@@ -708,15 +708,15 @@ module Hr
       projection OnboardingsProjection => Onboardings
         from OnboardingRegistered
           onboardingId = $eventSourceId
-          name = name
-          role = role
-          startDate = startDate
-          owner = owner
-          progress = progress
-          status = status
+          name         = name
+          role         = role
+          startDate    = startDate
+          owner        = owner
+          progress     = progress
+          status       = status
         from OnboardingAdvanced
           progress = progress
-          status = status
+          status   = status
 
       screen Onboarding
         template blueprint Cratis.Blueprint.Hr HrOnboardingList version "^1.0"

@@ -18,6 +18,7 @@ static class ToolCommands
         [CliCommandCatalog.EnvironmentKeys] = (args, output, error) => EnvironmentCommand.Run(args[1..], output, error),
         [CliCommandCatalog.Restore] = (args, output, error) => RestoreCommand.Run(args[1..], output, error),
         [CliCommandCatalog.Migrate] = (args, output, error) => MigrateCommand.Run(args[1..], output, error),
+        [CliCommandCatalog.FormatSource] = (args, output, error) => FormatCommand.Run(args[1..], output, error),
         [CliCommandCatalog.BaselineAdmit] = BaselineCommand.Run,
         [CliCommandCatalog.BaselineCheck] = BaselineCommand.Run,
         [CliCommandCatalog.Export] = (args, output, error) => ExportCommand.Run(args[1..], output, error),
