@@ -1612,7 +1612,7 @@ module Invoicing
           minimumPaymentDays = 0
         then InvoiceRegistered
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
-          currency = "USD"
+          currency     = "USD"
           registeredBy = "Ada Clerk"
         then ProFormaInvoiceIssued
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
