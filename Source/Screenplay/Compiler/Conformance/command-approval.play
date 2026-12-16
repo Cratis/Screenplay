@@ -1,0 +1,14 @@
+numbers exact
+policy SignedIn
+  require authenticated
+policy Reviewers
+  require role "reviewer"
+persona Clerk
+  policy Reviewers
+module Ledger
+  feature Settlements
+    slice StateChange Releases
+      command Release
+        authorize SignedIn
+        approve by Clerk
+        produces event Released

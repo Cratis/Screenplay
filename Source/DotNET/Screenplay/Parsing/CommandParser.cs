@@ -55,6 +55,7 @@ internal static partial class CommandParser
             Documentation = state.Documentation,
             DirectiveLocations = state.DirectiveLocations,
             Available = state.Available,
+            Approve = state.Approve,
             Response = response,
             Stream = state.Stream,
             Calendar = state.Calendar,

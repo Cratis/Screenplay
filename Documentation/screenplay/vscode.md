@@ -141,6 +141,10 @@ Both Monaco and VS Code recognize [systems and operations](operations.md), inlin
 
 Operations are not admitted by any supported executable model (ESM) version yet (`PLAY0268`). Board command details describe system/operation intent and authored production order; there are no operation event cards, fabricated event identities or passing operation assertion states. Unknown or ambiguous production context receives no guessed destination hint. Keyword-named inputs, comments and fenced source remain their original content.
 
+## Command approval preview
+
+In a command body, completion and hover describe [`approve by`](commands.md#approval-by-role-preview). Source diagnostics flag invalid approvers; executable validation refuses even a valid clause (`PLAY1256`).
+
 ## Handler implementation intent
 
 Both Monaco and VS Code offer `implementation` beneath a command handler, then ordered `hint` lines, `file` or existing tagged fences within its wrapper. Completion and hover describe pending intent and unavailable handler execution. New words stay ordinary property names outside those contexts. Parser diagnostics `PLAY0492`–`PLAY0494` retain original source locations; fenced code is isolated from DSL analysis and completion.

@@ -1,0 +1,35 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { describe, expect, it } from 'vitest';
+import { formatSource } from '../Formatting/formatSource';
+import { parse } from '../ScreenplayCompiler';
+import { decodeExactSyntaxJson } from '../Syntax/StrictSyntaxJson';
+import { toSyntaxJson } from '../Syntax/SyntaxJson';
+import type { ApplicationSyntax } from '../Syntax/Structure';
+
+const command = (syntax: ApplicationSyntax) => syntax.modules[0].features[0].slices[0].commands[0];
+const source = (name: string) => [
+    'numbers exact', 'policy SignedIn', '  require authenticated', 'policy Reviewers', '  require role "reviewer"',
+    'persona Clerk', '  policy Reviewers', 'module Ledger', '  feature Settlements', '    slice StateChange Releases',
+    '      command Release', '        authorize SignedIn', `        approve by ${name}`, '        produces event Released', ''
+].join('\n');
+
+describe('command approval', () => {
+    it.each(['Reviewers', 'Clerk'])('retains %s while formatting and transporting the command', name => {
+        const formatted = formatSource(source(name));
+        expect(formatted.success).toBe(true);
+        if (!formatted.success) return;
+        const parsed = parse(formatted.text);
+        expect(parsed.success).toBe(true);
+        const transported = decodeExactSyntaxJson(JSON.stringify(toSyntaxJson(parsed.value))) as ApplicationSyntax;
+        expect(command(transported).approve?.by).toBe(name);
+        expect(command(transported).authorize).not.toBeNull();
+    });
+
+    it('points agent authors at the command clause without accepting approval in the allowlist', () => {
+        const parsed = parse('agents\n  tokens personal\n  approval by Reviewer\n');
+        expect(parsed.success).toBe(false);
+        expect(parsed.diagnostics).toEqual([expect.objectContaining({ code: 'PLAY0974', message: expect.stringContaining("'approve by'") })]);
+    });
+});

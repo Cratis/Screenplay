@@ -6,6 +6,7 @@ import { validateRoles } from '../Parsing/RoleParser';
 import { validateGroups } from '../Parsing/GroupParser';
 import { StorylineSyntax } from '../Syntax/Storylines';
 import type { ShapeSyntax } from '../Syntax/Shapes';
+import { validateCommandApprovals } from '../Parsing/CommandApprovalValidator';
 import { validateAgents } from '../Parsing/AgentsValidator';
 import { mergeStructuralInteractions } from '../Parsing/StructuralInteractionSites';
 import { validateIdentity } from '../Parsing/IdentityValidator';
@@ -156,6 +157,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
     validateAvailabilityInvocations(value, identityContext);
     validateDesignSystem(value, identityContext);
     validateAgents(value, identityContext);
+    validateCommandApprovals(value, identityContext);
     diagnostics.push(...identityContext.diagnostics);
     const documentDiagnostics = documents.flatMap(document => document.diagnostics).filter(diagnostic =>
         diagnostic.code !== DiagnosticCodes.DuplicateDeclaration || !droppedPolicies.some(location => sameLocation(location, diagnostic.location)));

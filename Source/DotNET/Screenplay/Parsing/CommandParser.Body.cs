@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.RegularExpressions;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
 
@@ -30,6 +31,7 @@ internal static partial class CommandParser
         new(["description"], null, ParseDescriptionDirective),
         new(["documentation"], null, ParseDocumentationDirective),
         new(["authorize"], null, ParseAuthorizeDirective),
+        new(["approve"], (line, _) => PropertyLineParser.TryParse(line) is null, ParseApproveDirective),
         new(["concurrency"], null, (context, line, state) => state.Concurrency = ParseConcurrency(context, line, state.Concurrency, state.CommandName)),
         new(["validate"], null, ParseValidateDirective),
         new(["produces"], null, ParseProducesDirective),
@@ -144,6 +146,27 @@ internal static partial class CommandParser
     static void ParseDocumentationDirective(ParserContext context, SourceLine line, CommandBodyState state) =>
         state.Documentation = DocumentationParser.Parse(context, line, state.Documentation, $"Command '{state.CommandName}'", state.DirectiveLocations);
 
+    static void ParseApproveDirective(ParserContext context, SourceLine line, CommandBodyState state)
+    {
+        var approval = ApprovalPattern().Match(line.Content);
+        if (!approval.Success || context.TryPeekChild(line.Indent, out _))
+        {
+            context.Error(DiagnosticCodes.InvalidCommandApproval, "Expected 'approve by <Policy or Persona>' without a body.", line.Location);
+            context.SkipBlock(line.Indent);
+        }
+        else if (state.Approve is not null)
+        {
+            context.Error(DiagnosticCodes.DuplicateCommandApproval, $"Command '{state.CommandName}' declares more than one 'approve by' clause.", line.Location);
+        }
+        else
+        {
+            state.Approve = new(approval.Groups[1].Value, line.Location);
+        }
+    }
+
+    [GeneratedRegex(@"^approve\s+by\s+([A-Za-z_]\w*)$", RegexOptions.NonBacktracking)]
+    private static partial Regex ApprovalPattern();
+
     static void ParseAuthorizeDirective(ParserContext context, SourceLine line, CommandBodyState state)
     {
         var next = AuthorizeParser.Parse(context, line);
@@ -254,6 +277,8 @@ internal static partial class CommandParser
         public List<(SourceLine Line, PropertySyntax? Candidate, CommandResponseSyntax? Response)> Responses { get; } = [];
 
         public AuthorizeSyntax? Authorize { get; set; }
+
+        public ApproveSyntax? Approve { get; set; }
 
         public bool AuthorizationDepthExceeded { get; set; }
 

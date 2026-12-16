@@ -73,7 +73,7 @@ function rejectChildren(context: ParserContext, parent: SourceLine): void {
 function rejectDirective(context: ParserContext, line: SourceLine, operation: boolean): void {
     const keyword = firstWord(line.content);
     const code = keyword === 'approval' ? DiagnosticCodes.AgentApprovalNotSupported : keyword === 'scope' && !operation ? DiagnosticCodes.GlobalAgentScope : DiagnosticCodes.InvalidAgentsDeclaration;
-    const message = keyword === 'approval' ? 'Agent approval is not supported' : keyword === 'scope' && !operation ? 'Declare scope on each exposed operation, not on the agents block' : `Unexpected '${line.content}' in agents ${operation ? 'operation' : 'block'}`;
+    const message = keyword === 'approval' ? "Approval cannot be declared in agents; use the operation-level 'approve by' clause on the command (preview, #1166)." : keyword === 'scope' && !operation ? 'Declare scope on each exposed operation, not on the agents block' : `Unexpected '${line.content}' in agents ${operation ? 'operation' : 'block'}`;
     context.error(code, message, locationOf(line));
     context.skipBlock(line.indent);
 }

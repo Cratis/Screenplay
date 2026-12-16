@@ -1251,12 +1251,16 @@ RequiredTypeRef = QualifiedName, [ "[]" ] ;
 
 CommandDecl    = "command", Ident, NL,
                  INDENT,
-                   { DescriptionDecl | DocumentationDecl | PropertyLine | ReadsDecl | AvailableDecl | AuthorizeDecl
+                   { DescriptionDecl | DocumentationDecl | PropertyLine | ReadsDecl | AvailableDecl | AuthorizeDecl | ApproveDecl
                    | ValidateDecl | ProducesDecl | HandlerDecl | ConcurrencyDecl | CommandResponse | CommandStreamDecl | CommandCalendarDecl },
                  DEDENT ;
 
 (* A command cannot have both produces and handler. At most one concurrency
    block; repeated authorize lines combine with and in authored order. *)
+
+ApproveDecl = "approve", "by", Ident, NL ;
+(* At most once per command. Names a policy requiring a role, or a persona with such a policy.
+   Syntax only: executable binding refuses the clause (PLAY1256). *)
 
 CommandCalendarDecl = "calendar", ( StringLiteral | "from", "$context.", QualifiedName ), NL ;
 (* At most once per command (ESM v37). "from" names $context.timeZone or a declared member.

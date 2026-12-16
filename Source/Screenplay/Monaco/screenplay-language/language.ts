@@ -135,6 +135,7 @@ export const clauseKeywords = [
     'claim',
     'subject',
     'authorize',
+    'approve',
     'validate',
     'produces',
     'reads', // A clause in command bodies and reaction trigger bodies; @reads remains a value.
