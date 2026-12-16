@@ -1798,6 +1798,7 @@ SpecificationGiven = OperationFailureFixture
                | "given", "caller", "as", Ident, NL
                | "given", "caller", NL,
                  [ INDENT, { "authenticated", NL | "role", StringLiteral, NL | "claim", StringLiteral, "=", StringLiteral, NL }, DEDENT ]
+               | "given", "identity", NL, INDENT, SpecificationIdentityMember, { SpecificationIdentityMember }, DEDENT
                | "given", "readmodel", QualifiedName, [ InlineFixtureAssignment ], NL,
                  [ INDENT, { PropertyMapping }, DEDENT ]
                | "given", "graph", Ident, NL,
@@ -1808,6 +1809,11 @@ SpecificationGiven = OperationFailureFixture
                  [ INDENT, { PropertyMapping }, DEDENT ]
                | "given", QualifiedName, [ InlineFixtureAssignment ], NL,
                  [ INDENT, { SpecificationEventSource | SpecificationStream | PropertyMapping }, DEDENT ] ;
+
+SpecificationIdentityMember = ( "subject" | "name" | "userName" ), StringLiteral, NL ;
+(* At most one given identity per specification, separate from given caller.
+   At least one member; each may appear once and in any order. Omitted values
+   become empty strings. ESM v85. *)
 
 (* "given clock" states the ISO 8601 instant the scenario happens at - the
    occurrence time of everything it does. "given capture" states an earlier record

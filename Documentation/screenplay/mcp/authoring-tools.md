@@ -802,7 +802,7 @@ its workspace and catalog revisions.
    get handles for its steps. `syntax-schema` describes their typed members.
 2. Use `propose-ast` add/replace/remove operations at those handles. The
    specification's `given` and `givenReadModels` hold prior facts and state;
-   `givenCaller`, `givenCallerPersona`, `givenClock` and `givenCaptures` hold
+   `givenCaller`, `givenCallerPersona`, `givenIdentity`, `givenClock` and `givenCaptures` hold
    other preconditions. `when`, `whenAppended`, `whenQuery`, `whenClock`,
    `whenTrigger`, `whenCapture` and `whenRedelivered` describe the action.
    Expectations live in `thenEvents`, `thenErrors`, `thenReadModels`,
@@ -816,6 +816,10 @@ its workspace and catalog revisions.
    For one value, replace its `PropertyMappingSyntax` with
    `formatting: "PreserveTrivia"` to splice only the changed expression. For
    structural edits, use the formatting mode the transaction supports.
+   For an explicit audit fixture, `add` a `SpecificationIdentitySyntax` node to
+   the specification's singular `givenIdentity` member (no index). Supply at least one
+   of `subject`, `name` and `userName` as a string. Use the fixture's own handle to
+   `replace` or `remove` it. This member does not modify the authorization caller.
 3. When removing an assigned specification, include its semantic address in
    `retiredSemanticAddresses`; include every assigned derived case address for
    a table. Removing source does not silently retire its catalog identities.

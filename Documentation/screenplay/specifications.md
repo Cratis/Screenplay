@@ -93,6 +93,10 @@ specification <Name>
     authenticated
     role "<role>"
     claim "<type>" = "<value>"
+  given identity
+    subject "<audit subject>"
+    name "<audit display name>"
+    userName "<audit user name>"
   given clock "<ISO 8601 instant>"
   given capture <Capture>
     <field> = <value>
@@ -135,6 +139,7 @@ specification <Name>
 - `given <EventType>` — zero or more. Establishes prior state by replaying events onto the slice's event source before the command runs. Without `for`, the event belongs to the event source the specification acts on; see [Givens without an event source](#givens-without-an-event-source).
 - `given readmodel <ReadModelType>` — zero or more. Establishes prior read model state directly, for scenarios where expressing the state as events would be noise.
 - `given caller` or `given caller as <Persona>` — zero or one, never both. The explicit block states authentication, roles, and repeatable claim values. For caller-sourced query keys use `id "subject"` or, from ESM v83, `userName "alice"`. A user name is distinct from the caller id and from claims. Use `claim "groups" = "FinanceTeam"` to supply [group membership](groups.md). The persona form has no body and expands into an authenticated deterministic witness satisfying every persona policy; see [persona synthesis](personas.md#persona-callers-in-specifications). Either form satisfies the caller requirement for an authorized scenario (`PLAY0389`). It supplies no actor to reaction invocations.
+- [`given identity`](#given-identity) — zero or one. Supplies synthetic audit values for the action, independently of the caller.
 - `when <CommandType>` or `when append <EventType>` — at most one action. Append directly establishes an event occurrence, checks append-time constraints, projects it, then checks read models and queries; it does not run a command. Without `when`, provide at least one `then readmodel`, `then no readmodel`, or `then query`; `then` events require an action (`PLAY0352`). Errors also require an action except for one queried call asserting a Validation rejection from ESM v18.
 - `when redelivered <EventType> to <Reaction>` — selects exactly one given event occurrence for one compatible event-trigger reaction. It participates in the same one-action rule and selects ESM v17. See [Redelivery specifications](#redelivery-specifications).
 - `then <EventType>` — zero or more. Compares the complete set of new facts, in authored order by default. From ESM v6, `when append` excludes the action's appended fact: asserted events compare the facts its reactions appended. Omit them to check only projected state or queries, or use `then no events` to assert explicitly that nothing followed.
@@ -353,6 +358,60 @@ An authorized scenario must declare an explicit `given caller` block. A read-onl
 To assert a localized rule's rejection, quote the key in the specification: `then error "$strings.invoices.validation.reasonRequired"`. Unlike a validation rule's `message` operand, the `then error` grammar accepts only quoted messages (or a bare `then error`), not `then error $strings.invoices.validation.reasonRequired`. The reference runner compares the symbolic key and requires the rejection's `MessageIsStringKey` marker; it never loads translated text. A realization resolves the key against the active locale's paired `.strings` file before displaying it. See [Internationalization](internationalization.md#executable-semantic-model-and-rejections).
 
 Write the bare form rather than `then error ""`. An empty string reads as a reason someone left blank; the bare form says one was never stated. Choose either the bare or the quoted form for a specification: the executable model accepts exactly one rejection and no success outcomes. Both forms round-trip through the [printer](printing.md) unchanged — which is what keeps generated documents diffable.
+
+## Given identity
+
+Use `given identity` when a specification needs to prove who registered an invoice, appended an event,
+or performed another audited action. It can sit alongside `given caller as` and `given clock`:
+
+```screenplay
+policy CanRegisterAccounts
+  require role "BillingClerk"
+
+persona BillingClerk
+  policy CanRegisterAccounts
+
+module Billing
+  feature Accounts
+    slice StateChange Registration
+      command RegisterAccount
+        accountNumber String identifier
+        authorize CanRegisterAccounts
+        produces AccountRegistered
+          for accountNumber
+          accountNumber = accountNumber
+          registeredBy = $context.identity.name
+
+      event AccountRegistered
+        accountNumber String
+        registeredBy String
+
+      specification RegisteringRecordsTheClerk
+        given caller as BillingClerk
+        given identity
+          subject "clerk-1"
+          name "Ada Clerk"
+          userName "ada"
+        given clock "2026-01-05T09:00:00Z"
+        when RegisterAccount
+          accountNumber = "A-100"
+        then AccountRegistered
+          accountNumber = "A-100"
+          registeredBy = "Ada Clerk"
+```
+
+The fixture may appear once, with at least one of `subject`, `name` or `userName` in any order. Each field is a
+quoted string literal and may appear once. Expressions and case references are not allowed. An
+omitted field supplies an empty string, not a default from the process or environment.
+
+The audit fixture is not a caller. It never authenticates a scenario or changes authorization;
+an unauthenticated scenario can declare it too. Neither the caller's claims nor a persona supply
+it. Without the fixture, a clock alone leaves audit reads `Unsupported`; with neither fixture,
+the request still has no occurrence data. A clock read still needs a clock.
+
+The identity belongs to the command or `when append` and goes on those facts as `causedBy`. It
+is not attached to `given` history and is not an authorization caller for reaction-invoked commands.
+The fixture selects [ESM v85](esm/esm-v85.schema.json). See [context paths](context.md#reaching-the-context-declaratively).
 
 ## A specification states its own slice only
 
@@ -617,7 +676,7 @@ These forms, and the automation and translate slices whose reactions and capture
 
 - **A specification runs its own slice only.** After a command, an append, a clock tick, a trigger or a capture record, each new fact runs the reactions, captures and outbound publications that the specification's own slice declares, and what those append runs them again, until nothing is left to react to. Other slices' reactions, captures and publications do not run. A command another slice owns is decided when this slice's reaction invokes it, so refusals and `on refused` branches behave as declared, but its events are that slice's and are not kept; state the hand-over with [`then invokes`](#invocation-expectations). `then` events compare every new fact of the slice, the action's and its reactions' ([decision 0115](https://github.com/Cratis/Screenplay/blob/main/decisions/0115-a-specification-runs-its-own-slice-only.md)).
 - **An appended event is the action itself.** After `when append`, `then` events are what followed it - what reactions and captures appended - the way a command's `then` events are what it produced.
-- **`given clock` fixes when the scenario happens.** Every command, append and reaction occurs at that instant; an occurrence a clock tick sets off occurs at the instant it fell due. A specification with `when clock` states `given clock` too, the instant the clock moves from. The clock states a time, not a caller, so a mapping from `$context.causedBy` is unsupported in a scenario that states one.
+- **`given clock` fixes when the scenario happens.** Every command, append and reaction occurs at that instant; an occurrence a clock tick sets off occurs at the instant it fell due. A specification with `when clock` states `given clock` too, the instant the clock moves from. The clock states a time, not an audit identity. Command and append scenarios can state a separate [`given identity`](#given-identity).
 - **The clock is UTC and exact.** Each `every` or `at` occurrence due after `given clock` and at or before `when clock` fires exactly once, in time order. An interval counts from the Unix epoch; a schedule's time of day is UTC.
 - **Captures compare records.** `given capture` is the record a capture last saw for a key, and `when capture` the record it sees now. Numeric and text keys remain distinct. Nested objects and lists of objects in a record are a capture's `nested` record and `children`. Child identities must be present and unique in each collection; reordering does not create additions or removals.
 
