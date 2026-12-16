@@ -393,6 +393,7 @@ export const triggerItems: CompletionEntry[] = [
 ];
 
 export const specificationItems: CompletionEntry[] = [
+    completionEntry('given identity', 'Synthetic audit identity for this action, separate from the authorization caller (ESM v85).', 'given identity\n    name "${1:Ada Clerk}"'),
     completionEntry('given time zone', 'ESM v37 deterministic scenario zone. Pair with given clock; overrides execution-context zone and application default, not a command calendar.', 'given time zone "${1:Europe/Oslo}"'),
     completionEntry('given clock', 'Explicit UTC instant required for a clock-using specification. Pair with given time zone (ESM v37).', 'given clock "${1:2026-10-02T09:00:00Z}"'),
     completionEntry('parameter', 'One typed value, supplied exactly once by every case.', 'parameter ${1:name} ${2:Type}'),
@@ -438,7 +439,8 @@ export const specificationStepItems: Record<'given' | 'when' | 'then', Completio
         completionEntry('clock', 'The instant the scenario happens at - the occurrence time of everything it does.', 'clock "${1:2026-10-05T08:00:00Z}"'),
         completionEntry('capture', 'A record the capture\'s source held before. Repeat it for several records.', 'capture ${1:Capture}\n    ${2:field} = ${3:value}'),
         completionEntry('readmodel', 'Establishes prior read model state directly.', 'readmodel ${1:ReadModelType}\n    ${2:property} = ${3:value}'),
-        completionEntry('caller', 'The identity the scenario runs as.', 'caller\n    ${1:authenticated}'),
+        completionEntry('caller', 'The authorization caller the scenario runs as.', 'caller\n    ${1:authenticated}'),
+        completionEntry('identity', 'Synthetic audit identity for this action (ESM v85).', 'identity\n    name "${1:Ada Clerk}"'),
     ],
     when: [
         completionEntry('redelivered', 'Selects exactly one given event occurrence and delivers it again to one named reaction; the event is not appended again. Executable from ESM v17.', 'redelivered ${1:Event} to ${2:Reaction}\n    for ${3:value}'),

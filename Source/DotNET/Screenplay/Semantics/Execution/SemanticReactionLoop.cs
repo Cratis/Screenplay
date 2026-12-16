@@ -237,6 +237,21 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         return failure ?? await SettleAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    static bool IsCompletedAnswer(SemanticPendingAbilityInvocation pending, SemanticAbilityAnswer answer) =>
+        answer.Kind != SemanticAbilityAnswerKind.Pending && answer.System == pending.System && answer.Ability == pending.Ability &&
+        pending.Identity.TriggerIndex == pending.TriggerIndex && pending.Identity.Index == pending.InvocationIndex;
+
+    static SemanticInvocation LocatePendingInvocation(SemanticReaction reaction, SemanticPendingAbilityInvocation pending)
+    {
+        var trigger = reaction.Triggers.ElementAtOrDefault(pending.TriggerIndex);
+        if (trigger?.Kind != SemanticReactionTriggerKind.Event || trigger.Source != pending.Cause.EventContract)
+        {
+            throw new InvalidSemanticContract("The pending invocation's trigger is not in the execution plan.");
+        }
+        return trigger.Invokes.ElementAtOrDefault(pending.InvocationIndex)
+            ?? throw new InvalidSemanticContract("The pending invocation is not in the execution plan.");
+    }
+
     SemanticUnsupported? Observe(IEnumerable<SemanticFact> facts, DateTimeOffset? occurred, bool isAction)
     {
         var observed = facts.ToArray();
@@ -254,21 +269,6 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         }
 
         return null;
-    }
-
-    static bool IsCompletedAnswer(SemanticPendingAbilityInvocation pending, SemanticAbilityAnswer answer) =>
-        answer.Kind != SemanticAbilityAnswerKind.Pending && answer.System == pending.System && answer.Ability == pending.Ability &&
-        pending.Identity.TriggerIndex == pending.TriggerIndex && pending.Identity.Index == pending.InvocationIndex;
-
-    static SemanticInvocation LocatePendingInvocation(SemanticReaction reaction, SemanticPendingAbilityInvocation pending)
-    {
-        var trigger = reaction.Triggers.ElementAtOrDefault(pending.TriggerIndex);
-        if (trigger?.Kind != SemanticReactionTriggerKind.Event || trigger.Source != pending.Cause.EventContract)
-        {
-            throw new InvalidSemanticContract("The pending invocation's trigger is not in the execution plan.");
-        }
-        return trigger.Invokes.ElementAtOrDefault(pending.InvocationIndex)
-            ?? throw new InvalidSemanticContract("The pending invocation is not in the execution plan.");
     }
 
     async ValueTask<SemanticExecutionResult?> ReactAsync((SemanticFact Fact, DateTimeOffset? Occurred, long Sequence) item, CancellationToken cancellationToken)
