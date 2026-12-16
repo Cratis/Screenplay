@@ -11,8 +11,8 @@ slice StateChange CloseEngagement
     authorize IsEngagementManager
 
     validate
-      reason not empty  message "A closing reason is required"
-      reason max 280    message "Keep the closing reason under 280 characters"
+      reason not empty message "A closing reason is required"
+      reason max 280   message "Keep the closing reason under 280 characters"
 
     produces EngagementClosed
       for engagementId

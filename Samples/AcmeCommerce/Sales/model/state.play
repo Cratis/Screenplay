@@ -18,7 +18,7 @@ module Orders
 
       readmodel OrderStateEntry
         description "Where an order stands, with what the later decisions need"
-        id     OrderId key
+        id          OrderId key
         customerId  CustomerId
         market      Market
         status      OrderStatus
@@ -59,9 +59,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -78,6 +78,6 @@ module Orders
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
         then readmodel OrderStateEntry
-          id     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          id          = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           status      = "approved"
           quotedTotal = 98

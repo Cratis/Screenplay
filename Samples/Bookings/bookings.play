@@ -14,7 +14,7 @@ domain Cratis.Bookings
 
 command reads protected
 
-concept BookingId : Uuid
+concept BookingId  : Uuid
 concept ResourceId : Uuid
 
 concept BookingStatus : Enum
@@ -25,8 +25,8 @@ concept BookingStatus : Enum
   cancelled = 4
 
 concept ResourceStatus : Enum
-  available = 0
-  booked = 1
+  available   = 0
+  booked      = 1
   maintenance = 2
 
 policy IsEmployee
@@ -92,33 +92,33 @@ module Bookings
       description "Registers a booking"
 
       command RegisterBooking
-        bookingId BookingId identifier
-        reference    String
+        bookingId     BookingId identifier
+        reference     String
         resourceValue String
-        bookedBy     String
-        dateValue    Date
-        fromValue    String
-        untilValue   String
-        status       BookingStatus
+        bookedBy      String
+        dateValue     Date
+        fromValue     String
+        untilValue    String
+        status        BookingStatus
 
         produces BookingRegistered
           for bookingId
-          reference    = reference
+          reference     = reference
           resourceValue = resourceValue
-          bookedBy     = bookedBy
-          dateValue    = dateValue
-          fromValue    = fromValue
-          untilValue   = untilValue
-          status       = status
+          bookedBy      = bookedBy
+          dateValue     = dateValue
+          fromValue     = fromValue
+          untilValue    = untilValue
+          status        = status
 
       event BookingRegistered
-        reference    String
+        reference     String
         resourceValue String
-        bookedBy     String
-        dateValue    Date
-        fromValue    String
-        untilValue   String
-        status       BookingStatus
+        bookedBy      String
+        dateValue     Date
+        fromValue     String
+        untilValue    String
+        status        BookingStatus
 
       screen QuickNewBooking
         template blueprint Cratis.Blueprint.Bookings BookingsQuickCreateBooking version "^1.0"
@@ -130,36 +130,36 @@ module Bookings
           authenticated
           role "Employee"
         when RegisterBooking
-          bookingId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          reference    = "BK-4410"
+          bookingId     = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          reference     = "BK-4410"
           resourceValue = "Fjord meeting room"
-          bookedBy     = "Grace Hopper"
-          dateValue    = "2026-10-15"
-          fromValue    = "09:00"
-          untilValue   = "11:00"
-          status       = "checkedIn"
+          bookedBy      = "Grace Hopper"
+          dateValue     = "2026-10-15"
+          fromValue     = "09:00"
+          untilValue    = "11:00"
+          status        = "checkedIn"
         then BookingRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          reference    = "BK-4410"
+          reference     = "BK-4410"
           resourceValue = "Fjord meeting room"
-          bookedBy     = "Grace Hopper"
-          dateValue    = "2026-10-15"
-          fromValue    = "09:00"
-          untilValue   = "11:00"
-          status       = "checkedIn"
+          bookedBy      = "Grace Hopper"
+          dateValue     = "2026-10-15"
+          fromValue     = "09:00"
+          untilValue    = "11:00"
+          status        = "checkedIn"
 
     slice StateView BookingsList
       description "Every booking with its resource, time and status."
 
       readmodel Bookings
-        bookingId BookingId
-        reference    String
+        bookingId     BookingId
+        reference     String
         resourceValue String
-        bookedBy     String
-        dateValue    Date
-        fromValue    String
-        untilValue   String
-        status       BookingStatus
+        bookedBy      String
+        dateValue     Date
+        fromValue     String
+        untilValue    String
+        status        BookingStatus
 
       query AllBookings => observable Bookings[]
         authorize IsEmployee
@@ -170,14 +170,14 @@ module Bookings
 
       projection BookingsProjection => Bookings
         from BookingRegistered
-          bookingId = $eventSourceId
-          reference = reference
+          bookingId     = $eventSourceId
+          reference     = reference
           resourceValue = resourceValue
-          bookedBy = bookedBy
-          dateValue = dateValue
-          fromValue = fromValue
-          untilValue = untilValue
-          status = status
+          bookedBy      = bookedBy
+          dateValue     = dateValue
+          fromValue     = fromValue
+          untilValue    = untilValue
+          status        = status
 
       screen Bookings
         template blueprint Cratis.Blueprint.Bookings BookingsList version "^1.0"
@@ -191,17 +191,16 @@ module Bookings
           role "Employee"
         given BookingRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          reference    = "BK-4410"
+          reference     = "BK-4410"
           resourceValue = "Fjord meeting room"
-          bookedBy     = "Grace Hopper"
-          dateValue    = "2026-10-15"
-          fromValue    = "09:00"
-          untilValue   = "11:00"
-          status       = "checkedIn"
+          bookedBy      = "Grace Hopper"
+          dateValue     = "2026-10-15"
+          fromValue     = "09:00"
+          untilValue    = "11:00"
+          status        = "checkedIn"
         then readmodel Bookings
-          bookingId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          reference    = "BK-4410"
-
+          bookingId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          reference = "BK-4410"
 
   feature Resources
     description "What can be booked"
@@ -211,26 +210,26 @@ module Bookings
 
       command RegisterResource
         resourceId ResourceId identifier
-        name         String
-        typeValue    String
-        capacity     Int
-        location     String
-        status       ResourceStatus
+        name       String
+        typeValue  String
+        capacity   Int
+        location   String
+        status     ResourceStatus
 
         produces ResourceRegistered
           for resourceId
-          name         = name
-          typeValue    = typeValue
-          capacity     = capacity
-          location     = location
-          status       = status
+          name      = name
+          typeValue = typeValue
+          capacity  = capacity
+          location  = location
+          status    = status
 
       event ResourceRegistered
-        name         String
-        typeValue    String
-        capacity     Int
-        location     String
-        status       ResourceStatus
+        name      String
+        typeValue String
+        capacity  Int
+        location  String
+        status    ResourceStatus
 
       screen RegisterResource
         template blueprint Cratis.Blueprint.Bookings ResourcesList version "^1.0"
@@ -242,30 +241,30 @@ module Bookings
           authenticated
           role "Employee"
         when RegisterResource
-          resourceId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name         = "Fjord meeting room"
-          typeValue    = "Room"
-          capacity     = 12
-          location     = "Floor 2"
-          status       = "booked"
+          resourceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
+          name       = "Fjord meeting room"
+          typeValue  = "Room"
+          capacity   = 12
+          location   = "Floor 2"
+          status     = "booked"
         then ResourceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name         = "Fjord meeting room"
-          typeValue    = "Room"
-          capacity     = 12
-          location     = "Floor 2"
-          status       = "booked"
+          name      = "Fjord meeting room"
+          typeValue = "Room"
+          capacity  = 12
+          location  = "Floor 2"
+          status    = "booked"
 
     slice StateView ResourcesList
       description "The rooms, equipment and vehicles that can be booked."
 
       readmodel Resources
         resourceId ResourceId
-        name         String
-        typeValue    String
-        capacity     Int
-        location     String
-        status       ResourceStatus
+        name       String
+        typeValue  String
+        capacity   Int
+        location   String
+        status     ResourceStatus
 
       query AllResources => observable Resources[]
         authorize IsEmployee
@@ -277,11 +276,11 @@ module Bookings
       projection ResourcesProjection => Resources
         from ResourceRegistered
           resourceId = $eventSourceId
-          name = name
-          typeValue = typeValue
-          capacity = capacity
-          location = location
-          status = status
+          name       = name
+          typeValue  = typeValue
+          capacity   = capacity
+          location   = location
+          status     = status
 
       screen Resources
         template blueprint Cratis.Blueprint.Bookings ResourcesList version "^1.0"
@@ -292,15 +291,14 @@ module Bookings
           role "Employee"
         given ResourceRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name         = "Fjord meeting room"
-          typeValue    = "Room"
-          capacity     = 12
-          location     = "Floor 2"
-          status       = "booked"
+          name      = "Fjord meeting room"
+          typeValue = "Room"
+          capacity  = 12
+          location  = "Floor 2"
+          status    = "booked"
         then readmodel Resources
-          resourceId   = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
-          name         = "Fjord meeting room"
-
+          resourceId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0021"
+          name       = "Fjord meeting room"
 
   feature Calendar
     description "Every booking on a calendar: who has what, and when"
@@ -309,22 +307,22 @@ module Bookings
       description "Who has what, and when"
 
       readmodel CalendarItems
-        bookingId BookingId
-        reference    String
+        bookingId     BookingId
+        reference     String
         resourceValue String
-        bookedBy     String
-        dateValue    Date
+        bookedBy      String
+        dateValue     Date
 
       query AllCalendarItems => observable CalendarItems[]
         authorize IsEmployee
 
       projection CalendarItemsProjection => CalendarItems
         from BookingRegistered
-          bookingId = $eventSourceId
-          reference = reference
+          bookingId     = $eventSourceId
+          reference     = reference
           resourceValue = resourceValue
-          bookedBy = bookedBy
-          dateValue = dateValue
+          bookedBy      = bookedBy
+          dateValue     = dateValue
 
       screen Calendar
         template blueprint Cratis.Blueprint.Bookings BookingsCalendar version "^1.0"
@@ -335,17 +333,16 @@ module Bookings
           role "Employee"
         given BookingRegistered
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          reference    = "BK-4410"
+          reference     = "BK-4410"
           resourceValue = "Fjord meeting room"
-          bookedBy     = "Grace Hopper"
-          dateValue    = "2026-10-15"
-          fromValue    = "09:00"
-          untilValue   = "11:00"
-          status       = "checkedIn"
+          bookedBy      = "Grace Hopper"
+          dateValue     = "2026-10-15"
+          fromValue     = "09:00"
+          untilValue    = "11:00"
+          status        = "checkedIn"
         then readmodel CalendarItems
-          bookingId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
-          reference    = "BK-4410"
-
+          bookingId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0011"
+          reference = "BK-4410"
 
   feature NewBooking
     description "Book a room, equipment or a vehicle in four short steps"
@@ -354,33 +351,33 @@ module Bookings
       description "Requests a booking in a few steps"
 
       command RequestBooking
-        bookingId BookingId identifier
-        reference    String
+        bookingId     BookingId identifier
+        reference     String
         resourceValue String
-        bookedBy     String
-        dateValue    Date
-        fromValue    String
-        untilValue   String
-        status       BookingStatus
+        bookedBy      String
+        dateValue     Date
+        fromValue     String
+        untilValue    String
+        status        BookingStatus
 
         produces BookingRequested
           for bookingId
-          reference    = reference
+          reference     = reference
           resourceValue = resourceValue
-          bookedBy     = bookedBy
-          dateValue    = dateValue
-          fromValue    = fromValue
-          untilValue   = untilValue
-          status       = status
+          bookedBy      = bookedBy
+          dateValue     = dateValue
+          fromValue     = fromValue
+          untilValue    = untilValue
+          status        = status
 
       event BookingRequested
-        reference    String
+        reference     String
         resourceValue String
-        bookedBy     String
-        dateValue    Date
-        fromValue    String
-        untilValue   String
-        status       BookingStatus
+        bookedBy      String
+        dateValue     Date
+        fromValue     String
+        untilValue    String
+        status        BookingStatus
 
       screen NewBooking
         template blueprint Cratis.Blueprint.Bookings NewBookingWizard version "^1.0"
@@ -392,23 +389,23 @@ module Bookings
           authenticated
           role "Employee"
         when RequestBooking
-          bookingId    = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0012"
-          reference    = "BK-4410"
+          bookingId     = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0012"
+          reference     = "BK-4410"
           resourceValue = "Fjord meeting room"
-          bookedBy     = "Grace Hopper"
-          dateValue    = "2026-10-15"
-          fromValue    = "09:00"
-          untilValue   = "11:00"
-          status       = "checkedIn"
+          bookedBy      = "Grace Hopper"
+          dateValue     = "2026-10-15"
+          fromValue     = "09:00"
+          untilValue    = "11:00"
+          status        = "checkedIn"
         then BookingRequested
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0012"
-          reference    = "BK-4410"
+          reference     = "BK-4410"
           resourceValue = "Fjord meeting room"
-          bookedBy     = "Grace Hopper"
-          dateValue    = "2026-10-15"
-          fromValue    = "09:00"
-          untilValue   = "11:00"
-          status       = "checkedIn"
+          bookedBy      = "Grace Hopper"
+          dateValue     = "2026-10-15"
+          fromValue     = "09:00"
+          untilValue    = "11:00"
+          status        = "checkedIn"
 
 // The thinking around the personas, on the personas canvas: context in blue, pain in pink, success in green, questions in yellow.
 // The personas are laid out by the canvas; the notes sit below them. Authoring metadata only - none of this reaches the running application.

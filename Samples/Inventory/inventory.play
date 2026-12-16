@@ -19,32 +19,32 @@ domain Cratis.Inventory
 
 command reads protected
 
-concept ItemId       : Uuid
-concept MovementId   : Uuid
-concept SupplierId   : Uuid
-concept LocationId   : Uuid
+concept ItemId     : Uuid
+concept MovementId : Uuid
+concept SupplierId : Uuid
+concept LocationId : Uuid
 
-concept ItemSku : String
-concept ItemName : String
+concept ItemSku      : String
+concept ItemName     : String
 concept CategoryName : String
 concept LocationName : String
 concept LocationPath : String
 concept SupplierName : String
-concept PersonName : String
+concept PersonName   : String
 concept EmailAddress : String
-concept PhoneNumber : String
-concept Quantity : Int
-concept Money : Decimal
+concept PhoneNumber  : String
+concept Quantity     : Int
+concept Money        : Decimal
 
 concept ItemStatus : Enum
-  inStock = 0
-  lowStock = 1
+  inStock    = 0
+  lowStock   = 1
   outOfStock = 2
 
 concept MovementType : Enum
-  checkIn = 0
-  checkOut = 1
-  transfer = 2
+  checkIn    = 0
+  checkOut   = 1
+  transfer   = 2
   adjustment = 3
 
 concept SupplierStatus : Enum
@@ -117,7 +117,7 @@ module Inventory
       description "Adds an item to the warehouse"
 
       command RegisterItem
-        itemId ItemId identifier
+        itemId       ItemId identifier
         sku          ItemSku
         name         ItemName
         category     CategoryName
@@ -187,7 +187,7 @@ module Inventory
       description "Corrects the stock of an item after a count"
 
       command AdjustStock
-        itemId ItemId identifier
+        itemId   ItemId identifier
         quantity Quantity
         status   ItemStatus
 
@@ -253,19 +253,19 @@ module Inventory
 
       projection ItemsProjection => Items
         from ItemRegistered
-          itemId = $eventSourceId
-          sku = sku
-          name = name
-          category = category
-          location = location
-          quantity = quantity
+          itemId       = $eventSourceId
+          sku          = sku
+          name         = name
+          category     = category
+          location     = location
+          quantity     = quantity
           reorderLevel = reorderLevel
-          unitCost = unitCost
-          status = status
-          supplier = supplier
+          unitCost     = unitCost
+          status       = status
+          supplier     = supplier
         from StockAdjusted
           quantity = quantity
-          status = status
+          status   = status
 
       screen Items
         template blueprint Cratis.Blueprint.Inventory InventoryItemList version "^1.0"
@@ -310,14 +310,14 @@ module Inventory
 
         projection ItemCardsProjection => ItemCards
           from ItemRegistered
-            itemId = $eventSourceId
-            sku = sku
-            name = name
+            itemId   = $eventSourceId
+            sku      = sku
+            name     = name
             quantity = quantity
-            status = status
+            status   = status
           from StockAdjusted
             quantity = quantity
-            status = status
+            status   = status
 
         screen Gallery
           template blueprint Cratis.Blueprint.Inventory InventoryItemGallery version "^1.0"
@@ -349,8 +349,8 @@ module Inventory
 
       command RegisterLocation
         locationId LocationId identifier
-        name LocationName
-        path LocationPath
+        name       LocationName
+        path       LocationPath
 
         produces LocationRegistered
           for locationId
@@ -399,8 +399,8 @@ module Inventory
       projection LocationsProjection => Locations
         from LocationRegistered
           locationId = $eventSourceId
-          name = name
-          path = path
+          name       = name
+          path       = path
 
       screen Locations
         template blueprint Cratis.Blueprint.Inventory InventoryLocations version "^1.0"
@@ -424,7 +424,7 @@ module Inventory
       description "Records that stock came in, went out or moved"
 
       command RegisterMovement
-        movementId MovementId identifier
+        movementId   MovementId identifier
         moved        Date
         item         ItemName
         movementType MovementType
@@ -496,13 +496,13 @@ module Inventory
 
       projection MovementsProjection => Movements
         from MovementRegistered
-          movementId = $eventSourceId
-          moved = moved
-          item = item
+          movementId   = $eventSourceId
+          moved        = moved
+          item         = item
           movementType = movementType
-          quantity = quantity
-          location = location
-          handledBy = handledBy
+          quantity     = quantity
+          location     = location
+          handledBy    = handledBy
 
       screen Movements
         template blueprint Cratis.Blueprint.Inventory InventoryMovementList version "^1.0"
@@ -531,11 +531,11 @@ module Inventory
 
       command RegisterSupplier
         supplierId SupplierId identifier
-        name    SupplierName
-        contact PersonName
-        email   EmailAddress
-        phone   PhoneNumber
-        status  SupplierStatus
+        name       SupplierName
+        contact    PersonName
+        email      EmailAddress
+        phone      PhoneNumber
+        status     SupplierStatus
 
         produces SupplierRegistered
           for supplierId
@@ -597,11 +597,11 @@ module Inventory
       projection SuppliersProjection => Suppliers
         from SupplierRegistered
           supplierId = $eventSourceId
-          name = name
-          contact = contact
-          email = email
-          phone = phone
-          status = status
+          name       = name
+          contact    = contact
+          email      = email
+          phone      = phone
+          status     = status
 
       screen Suppliers
         template blueprint Cratis.Blueprint.Inventory InventorySupplierList version "^1.0"

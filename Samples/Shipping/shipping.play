@@ -6,10 +6,10 @@ domain Acme.Shipping
 command reads protected
 reaction batches atomic
 
-concept ParcelId : Uuid
+concept ParcelId       : Uuid
 concept TrackingNumber : String
-concept ChannelName : String
-concept MessageText : String
+concept ChannelName    : String
+concept MessageText    : String
 
 // A system names what the model can ask of the world outside it. The carrier is reached over REST.
 // Booking a pickup is idempotent: asking again with the same parcel has the pickup once. The carrier
@@ -19,7 +19,7 @@ system Carrier
   ability BookPickup idempotent
     description "Books a pickup for one parcel"
     parcelId ParcelId
-    address String
+    address  String
     returns
       trackingNumber TrackingNumber
     outcome NoCapacity
@@ -32,7 +32,7 @@ system Chat
   ability Post
     description "Posts a message to one channel"
     channel ChannelName
-    text MessageText
+    text    MessageText
 
 policy Dispatchers
   require authenticated
@@ -64,7 +64,7 @@ statemachine ParcelFlow
     description "No capacity on the first try puts the parcel in Unbookable, which starts the Pickup workflow"
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
-      parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+      parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
       shippingAddress = "1 Main Street"
     when append PickupUnavailable
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -75,7 +75,7 @@ statemachine ParcelFlow
     description "A booking that arrives while the parcel waits for a pickup moves it to Booked"
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
-      parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+      parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
       shippingAddress = "1 Main Street"
     given PickupUnavailable
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -88,7 +88,7 @@ statemachine ParcelFlow
     description "Booked allows no way to Delivered, so a delivery reported before the carrier collected the parcel is ignored"
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
-      parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+      parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
       shippingAddress = "1 Main Street"
     given PickupBooked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -101,7 +101,7 @@ statemachine ParcelFlow
   specification ADeliveryEndsTheParcelsLife
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
-      parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+      parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
       shippingAddress = "1 Main Street"
     given PickupBooked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -136,7 +136,7 @@ workflow Pickup
     description "The carrier books the second request within the hour, so nobody is bothered"
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
-      parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+      parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
       shippingAddress = "1 Main Street"
     given PickupUnavailable
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -150,7 +150,7 @@ workflow Pickup
     description "The carrier never books it: after the hour a dispatcher is asked to take over"
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
-      parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+      parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
       shippingAddress = "1 Main Street"
     given PickupBookingFailed
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -168,7 +168,7 @@ module Shipping
       description "Books a pickup with the carrier once a parcel is packed"
 
       event OrderPacked
-        parcelId ParcelId
+        parcelId        ParcelId
         shippingAddress String
 
       event PickupBooked
@@ -190,7 +190,7 @@ module Shipping
           shippingAddress
           invokes Carrier.BookPickup
             parcelId = parcelId
-            address = shippingAddress
+            address  = shippingAddress
             on returned
               produces PickupBooked
                 trackingNumber = $result.trackingNumber
@@ -207,20 +207,20 @@ module Shipping
           trackingNumber = "TRK-1"
         when append OrderPacked
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         then PickupBooked
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           trackingNumber = "TRK-1"
         then invokes Carrier.BookPickup
           parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          address = "1 Main Street"
+          address  = "1 Main Street"
 
       specification TheCarrierHasNoCapacity
         given Carrier.BookPickup answers NoCapacity
         when append OrderPacked
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         then PickupUnavailable
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -230,7 +230,7 @@ module Shipping
         given Carrier.BookPickup fails "carrier unavailable"
         when append OrderPacked
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         then PickupBookingFailed
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -238,14 +238,14 @@ module Shipping
     slice StateChange RequestPickup
       description "A dispatcher, or the Pickup workflow, asks for a pickup to be booked again"
       command RequestPickup
-        parcelId ParcelId identifier
+        parcelId        ParcelId identifier
         shippingAddress String
         produces PickupRequested
           for parcelId
-          parcelId = parcelId
+          parcelId        = parcelId
           shippingAddress = shippingAddress
       event PickupRequested
-        parcelId ParcelId
+        parcelId        ParcelId
         shippingAddress String
       screen RequestPickupDialog
         title "Ask for the pickup"
@@ -255,11 +255,11 @@ module Shipping
         given caller
           authenticated
         when RequestPickup
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         then PickupRequested
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
     slice StateChange EscalatePickup
       description "A pickup nobody could book is raised with a dispatcher"
@@ -292,7 +292,7 @@ module Shipping
           shippingAddress
           invokes Carrier.BookPickup
             parcelId = parcelId
-            address = shippingAddress
+            address  = shippingAddress
             on returned
               produces PickupBooked
                 trackingNumber = $result.trackingNumber
@@ -307,19 +307,19 @@ module Shipping
           trackingNumber = "TRK-2"
         when append PickupRequested
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         then PickupBooked
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           trackingNumber = "TRK-2"
         then invokes Carrier.BookPickup
           parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          address = "1 Main Street"
+          address  = "1 Main Street"
       specification TheCarrierIsStillFull
         given Carrier.BookPickup answers NoCapacity
         when append PickupRequested
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         then PickupUnavailable
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -333,14 +333,14 @@ module Shipping
           parcelId
           invokes Chat.Post
             channel = "#escalations"
-            text = "No pickup could be booked"
+            text    = "No pickup could be booked"
       specification AnEscalationIsPosted
         when append PickupEscalated
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
         then invokes Chat.Post
           channel = "#escalations"
-          text = "No pickup could be booked"
+          text    = "No pickup could be booked"
   feature Tracking
     slice StateChange MarkCollected
       description "A dispatcher records that the carrier collected the parcel"
@@ -393,14 +393,14 @@ module Shipping
       description "A dispatcher records that the carrier sent the parcel back"
       command ReturnParcel
         parcelId ParcelId identifier
-        reason String
+        reason   String
         produces ParcelReturned
           for parcelId
           parcelId = parcelId
-          reason = reason
+          reason   = reason
       event ParcelReturned
         parcelId ParcelId
-        reason String
+        reason   String
       screen ReturnParcelDialog
         title "Return to sender"
         action ReturnParcel
@@ -410,17 +410,17 @@ module Shipping
           authenticated
         when ReturnParcel
           parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          reason = "Nobody home on three attempts"
+          reason   = "Nobody home on three attempts"
         then ParcelReturned
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          reason = "Nobody home on three attempts"
+          reason   = "Nobody home on three attempts"
     slice StateView ParcelBoard
       description "Every parcel and where it stands, from packed to delivered"
       readmodel ParcelView
-        parcelId ParcelId key
+        parcelId        ParcelId key
         shippingAddress String optional
-        status String
+        status          String
       query AllParcels => observable ParcelView[]
         description "Every parcel, kept current as the carrier reports"
       query ParcelById => ParcelView optional
@@ -455,17 +455,17 @@ module Shipping
           authenticated
         when append OrderPacked
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         then readmodel ParcelView
           parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          status = "packed"
+          status   = "packed"
       specification ADeliveredParcelIsMarkedDelivered
         given caller
           authenticated
         given OrderPacked
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
           shippingAddress = "1 Main Street"
         when append ParcelDelivered
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -473,4 +473,4 @@ module Shipping
           signedBy = "A. Receiver"
         then readmodel ParcelView
           parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          status = "delivered"
+          status   = "delivered"

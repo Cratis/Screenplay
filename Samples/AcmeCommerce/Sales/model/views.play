@@ -165,9 +165,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -200,17 +200,17 @@ module Orders
 
       readmodel OrderDetail
         description "The order as the record page shows it"
-        orderId        OrderId key
-        customerId     CustomerId
-        email          EmailAddress
-        market         Market
-        status         OrderStatus
-        quotedTotal    Money
-        deliveryCity   String
+        orderId            OrderId key
+        customerId         CustomerId
+        email              EmailAddress
+        market             Market
+        status             OrderStatus
+        quotedTotal        Money
+        deliveryCity       String
         deliveryPostalCode String
-        discount       DiscountPercent optional
-        carrier        Carrier optional
-        trackingNumber TrackingNumber optional
+        discount           DiscountPercent optional
+        carrier            Carrier optional
+        trackingNumber     TrackingNumber optional
 
       // The timeline is one row of steps reached, shown on the order page as a summary.
       // (The reference evaluator carries no occurrence time on facts, so the steps are flags; a timestamped timeline needs $eventContext.)
@@ -236,11 +236,11 @@ module Orders
       projection OrderDetailProjection => OrderDetail
         no automap
         from OrderReceived
-          customerId  = customerId
-          email       = email
-          market      = market
-          status      = "received"
-          quotedTotal = quotedTotal
+          customerId         = customerId
+          email              = email
+          market             = market
+          status             = "received"
+          quotedTotal        = quotedTotal
           deliveryCity       = shipTo.city
           deliveryPostalCode = shipTo.postalCode
         from OrderApproved
@@ -348,9 +348,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -445,9 +445,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -519,9 +519,9 @@ module Orders
           role "SalesRep"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b09"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -590,9 +590,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
-          email       = "grace@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b02"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c02"
+          email      = "grace@example.com"
           lines
             item
               sku       = "ACM-2000"
@@ -658,9 +658,9 @@ module Orders
           role "SalesManager"
         given OrderReceived
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          customerId  = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          email       = "ada@example.com"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          customerId = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          email      = "ada@example.com"
           lines
             item
               sku       = "ACM-1000"
@@ -675,7 +675,7 @@ module Orders
           quotedTotal = 98
         given OrderConfirmationIssued
           for "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          orderId     = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          orderId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
           lines
             item
               sku       = "ACM-1000"

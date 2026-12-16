@@ -69,9 +69,9 @@ module Merchandising
       specification TheCatalogShowsADraft
         given ProductDrafted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          sku         = "ACM-1000"
-          name        = "Acme mug"
-          category    = "Kitchen"
+          sku      = "ACM-1000"
+          name     = "Acme mug"
+          category = "Kitchen"
         then readmodel ProductRow
           productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
           sku       = "ACM-1000"
@@ -80,13 +80,13 @@ module Merchandising
       specification ThePriceAppearsWhenSet
         given ProductDrafted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          sku         = "ACM-1000"
-          name        = "Acme mug"
-          category    = "Kitchen"
+          sku      = "ACM-1000"
+          name     = "Acme mug"
+          category = "Kitchen"
         given ProductPriceSet
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          price    = 49
-          currency = "NOK"
+          price         = 49
+          currency      = "NOK"
           effectiveFrom = "2026-03-01"
         then readmodel ProductRow
           productId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
@@ -167,9 +167,9 @@ module Merchandising
       specification TheProductPageCollectsEverything
         given ProductDrafted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          sku         = "ACM-1000"
-          name        = "Acme mug"
-          category    = "Kitchen"
+          sku      = "ACM-1000"
+          name     = "Acme mug"
+          category = "Kitchen"
         given ProductDescribed
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
           details  = "A sturdy mug for the morning"
@@ -222,20 +222,20 @@ module Merchandising
     slice StateChange DraftProduct
       description "A merchandiser starts a new product with its SKU, name and category"
       command DraftProduct
-        productId   ProductId generated identifier
-        sku         Sku
-        name        ProductName
-        category    String
+        productId ProductId generated identifier
+        sku       Sku
+        name      ProductName
+        category  String
         produces ProductDrafted
           for productId
-          sku         = sku
-          name        = name
-          category    = category
+          sku      = sku
+          name     = name
+          category = category
 
       event ProductDrafted
-        sku         Sku
-        name        ProductName
-        category    String
+        sku      Sku
+        name     ProductName
+        category String
 
       // A SKU, once drafted, is taken: no other product may be drafted with it
       constraint UniqueSku
@@ -243,9 +243,9 @@ module Merchandising
         message "That SKU is already in the catalogue"
 
       example Mug : DraftProduct
-        sku         = "ACM-1000"
-        name        = "Acme mug"
-        category    = "Kitchen"
+        sku      = "ACM-1000"
+        name     = "Acme mug"
+        category = "Kitchen"
 
       specification DraftingAProduct
         given caller
@@ -255,9 +255,9 @@ module Merchandising
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
         then ProductDrafted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
-          sku         = "ACM-1000"
-          name        = "Acme mug"
-          category    = "Kitchen"
+          sku      = "ACM-1000"
+          name     = "Acme mug"
+          category = "Kitchen"
 
       specification RejectingASkuWithoutThePrefix
         given caller
@@ -273,9 +273,9 @@ module Merchandising
           role "Merchandiser"
         given ProductDrafted
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1002"
-          sku         = "ACM-1000"
-          name        = "Acme plate"
-          category    = "Kitchen"
+          sku      = "ACM-1000"
+          name     = "Acme plate"
+          category = "Kitchen"
         when Mug
           for "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e1001"
         then error "That SKU is already in the catalogue"

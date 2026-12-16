@@ -111,20 +111,20 @@ concept TenantId      : Uuid
 concept InvoiceNumber : String
   validate
     starts with "INV-" message "Invoice numbers start with INV-"
-concept CurrencyCode  : String
+concept CurrencyCode : String
   validate
     length == 3 message "A currency code has three characters"
-concept ProductName   : String
+concept ProductName : String
   validate
     not contains "\n" message "Product names stay on one line"
-concept InvoiceTag    : String
-concept Money         : Decimal
-concept ExchangeRate  : Decimal
-concept Quantity      : Int
-concept DaysOverdue   : Int
-concept IsProForma    : Bool
-concept InvoiceDate   : Date
-concept OccurredAt    : DateTime
+concept InvoiceTag   : String
+concept Money        : Decimal
+concept ExchangeRate : Decimal
+concept Quantity     : Int
+concept DaysOverdue  : Int
+concept IsProForma   : Bool
+concept InvoiceDate  : Date
+concept OccurredAt   : DateTime
 
 // Payment facts use one source and two differently keyed streams.
 eventsource Payment
@@ -153,10 +153,10 @@ concept BankAccount : String pii secret
 concept EmailAddress : String pii
   pii reason "The billing contact address identifies the customer's contact."
   validate
-    not empty                                 message "Email is required"
-    matches email                             message "Must be a valid email address"
-    contains "@"                              message "A billing address includes its domain"
-    ends with ".test"                         message "This sample billing portal accepts test-domain contacts"
+    not empty                                   message "Email is required"
+    matches email                               message "Must be a valid email address"
+    contains "@"                                message "A billing address includes its domain"
+    ends with ".test"                           message "This sample billing portal accepts test-domain contacts"
     rule BeFromAnAllowedDomain severity warning message "Email domain is not allowed"
       ```csharp
       string email = context.Value;
@@ -177,32 +177,32 @@ concept FraudConvictionNote : String pii
 
 concept DiscountPercentage : Decimal
   validate
-    >= 0    message "A discount cannot be negative"
-    <= 100  message "A discount cannot exceed 100 percent"
+    >= 0   message "A discount cannot be negative"
+    <= 100 message "A discount cannot exceed 100 percent"
 
 // Pin stored enum identities before reordering or inserting members.
 concept InvoiceStatus : Enum
-  draft = 0
-  sent = 1
-  paid = 2
-  overdue = 3
+  draft     = 0
+  sent      = 1
+  paid      = 2
+  overdue   = 3
   cancelled = 4
 
 concept PaymentTerms : Enum
-  net30 = 0
-  net60 = 1
+  net30     = 0
+  net60     = 1
   immediate = 2
 
 concept PaymentMethod : Enum
-  card = 0
+  card     = 0
   transfer = 1
-  cash = 2
+  cash     = 2
 
 // Sparse numbers preserve an external aging contract; binding refuses these pins (PLAY0268, #643).
 concept AgingBucket : Enum
   current = 0
-  late = 30
-  severe = 90
+  late    = 30
+  severe  = 90
 
 // ------------------------------------------------------------
 // Composite value types
@@ -258,9 +258,9 @@ system PaymentGateway
   ability CapturePayment idempotent
     description "Captures the payment for one invoice"
     invoiceId InvoiceId
-    amount Money
+    amount    Money
     returns
-      paymentId PaymentId
+      paymentId  PaymentId
       capturedAt DateTime
     outcome CardDeclined
       description "The card issuer declined the charge"
@@ -278,7 +278,7 @@ system PaymentGateway
   ability SendReceipt
     description "Mails the receipt through the existing mail adapter"
     invoiceId InvoiceId
-    email EmailAddress
+    email     EmailAddress
     implementation
       hint "Use the existing mail adapter"
       file Adapters/SendReceipt.cs
@@ -513,7 +513,7 @@ onboarding
 identity
   description "What billing knows about whoever is calling"
   department String optional from claim "department"
-  isPartner Bool
+  isPartner  Bool
     ```csharp
     return context.Identity.HasRole("Partner");
     ```
@@ -685,7 +685,7 @@ instance CollectionsBoard
   items "board:toolbar".actions
     item refresh
       label = "Refresh"
-      icon = "refresh"
+      icon  = "refresh"
 
 ui profile Desktop
   target platform web
@@ -743,32 +743,32 @@ sample data NordicDemo
   locale nb-NO
   shape Invoice
     row
-      invoiceId = "0192b6a0-7c1e-7b3a-9d0e-4f6a1c2b3d4e"
-      customerId = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-      invoiceNumber = "INV-1001"
-      currency = "NOK"
-      status = "sent"
-      lineCount = 3
-      dueDate = "2026-11-14"
-      channel = "Peppol"
-      touched = true
+      invoiceId      = "0192b6a0-7c1e-7b3a-9d0e-4f6a1c2b3d4e"
+      customerId     = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      invoiceNumber  = "INV-1001"
+      currency       = "NOK"
+      status         = "sent"
+      lineCount      = 3
+      dueDate        = "2026-11-14"
+      channel        = "Peppol"
+      touched        = true
       lastActivityAt = "2026-10-15T08:30:00Z"
     row
-      invoiceId = "0192b6a0-7c1e-7b3a-9d0e-4f6a1c2b3d4f"
-      customerId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-      invoiceNumber = "INV-1002"
-      currency = "NOK"
-      status = "overdue"
-      lineCount = 1
-      dueDate = "2026-09-30"
-      channel = "Email"
-      touched = null
+      invoiceId      = "0192b6a0-7c1e-7b3a-9d0e-4f6a1c2b3d4f"
+      customerId     = "9c858901-8a57-4791-81fe-4c455b099bc9"
+      invoiceNumber  = "INV-1002"
+      currency       = "NOK"
+      status         = "overdue"
+      lineCount      = 1
+      dueDate        = "2026-09-30"
+      channel        = "Email"
+      touched        = null
       lastActivityAt = null
   // A shape may also name a declared 'shape': its rows are checked against that contract.
   shape InvoiceSummary
     row
-      number = "INV-1001"
-      status = "sent"
+      number  = "INV-1001"
+      status  = "sent"
       dueDate = "2026-11-14"
 
 // ------------------------------------------------------------
@@ -887,7 +887,7 @@ workflow CollectOverdue
   // A workflow action asks a system for an ability; an edge per declared outcome says where each answer goes.
   action ChargeCard invokes PaymentGateway.CapturePayment
     invoiceId = invoiceId
-    amount = 100
+    amount    = 100
     next -> AwaitPayment
     CardDeclined -> ApproveWriteOff
     failed -> ApproveWriteOff
@@ -927,13 +927,13 @@ workflow CollectOverdue
     given InvoiceLineItemAdded
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
       lineNumber = 1
-      quantity = 1
-      unitPrice = 100
+      quantity   = 1
+      unitPrice  = 100
     given InvoiceLineItemAdded
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
       lineNumber = 2
-      quantity = 1
-      unitPrice = 100
+      quantity   = 1
+      unitPrice  = 100
     when append InvoiceMarkedOverdue
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
       overdueAt = "2026-10-02T09:00:00Z"
@@ -999,9 +999,9 @@ workflow CollectOverdue
 // what the screen reads. The slice that adopts the screen supplies the data from one of its queries.
 shape InvoiceSummary
   description "What the overview screens read of one invoice"
-  number InvoiceNumber
-  status InvoiceStatus
-  dueDate Date
+  number   InvoiceNumber
+  status   InvoiceStatus
+  dueDate  Date
   dueState String
 
 // A screen at the top of the document belongs to no module and no slice. 'data <Shape>[]' without a
@@ -1299,26 +1299,26 @@ module Invoicing
           ```markdown
           The server creates identities and references; callers supply only the customer.
           ```
-        invoiceId InvoiceId generated identifier
-        receiptId InvoiceReceiptId generated
-        reference InvoiceRef generated
-        ticket TicketNumber generated
+        invoiceId     InvoiceId generated identifier
+        receiptId     InvoiceReceiptId generated
+        reference     InvoiceRef generated
+        ticket        TicketNumber generated
         tenantOrderId TenantOrderId generated
-        customerId CustomerId
+        customerId    CustomerId
         authorize CanManageInvoice
 
         produces event InvoiceDraftStarted
-          customerId CustomerId subject = customerId
-          receiptId InvoiceReceiptId = receiptId
-          reference InvoiceRef = reference
-          ticket TicketNumber = ticket
+          customerId    CustomerId subject = customerId
+          receiptId     InvoiceReceiptId = receiptId
+          reference     InvoiceRef = reference
+          ticket        TicketNumber = ticket
           tenantOrderId TenantOrderId = tenantOrderId
 
         returns
           invoiceId = invoiceId
-          receiptId InvoiceReceiptId = receiptId
-          reference InvoiceRef = reference
-          ticket TicketNumber = ticket
+          receiptId     InvoiceReceiptId = receiptId
+          reference     InvoiceRef = reference
+          ticket        TicketNumber = ticket
           tenantOrderId TenantOrderId = tenantOrderId
 
       constraint UniqueDraftReference
@@ -1344,16 +1344,16 @@ module Invoicing
           customerId = "33333333-3333-3333-3333-333333333333"
         then InvoiceDraftStarted
           for "00112233-4455-7677-8899-aabbccddeeff"
-          customerId = "33333333-3333-3333-3333-333333333333"
-          receiptId = "ABCDEFGHIJKLMNOPQRSTU"
-          reference = "INV-202610-00000004"
-          ticket = 100001
+          customerId    = "33333333-3333-3333-3333-333333333333"
+          receiptId     = "ABCDEFGHIJKLMNOPQRSTU"
+          reference     = "INV-202610-00000004"
+          ticket        = 100001
           tenantOrderId = "tenant_order_fixture"
         then returns
-          invoiceId = "00112233-4455-7677-8899-aabbccddeeff"
-          receiptId = "ABCDEFGHIJKLMNOPQRSTU"
-          reference = "INV-202610-00000004"
-          ticket = 100001
+          invoiceId     = "00112233-4455-7677-8899-aabbccddeeff"
+          receiptId     = "ABCDEFGHIJKLMNOPQRSTU"
+          reference     = "INV-202610-00000004"
+          ticket        = 100001
           tenantOrderId = "tenant_order_fixture"
 
       specification StartingDraftsForCustomers
@@ -1371,10 +1371,10 @@ module Invoicing
           customerId = case.customer
         then InvoiceDraftStarted
           for "00112233-4455-7677-8899-aabbccddeeff"
-          customerId = case.customer
-          receiptId = "ABCDEFGHIJKLMNOPQRSTU"
-          reference = "INV-202610-00000004"
-          ticket = 100001
+          customerId    = case.customer
+          receiptId     = "ABCDEFGHIJKLMNOPQRSTU"
+          reference     = "INV-202610-00000004"
+          ticket        = 100001
           tenantOrderId = "tenant_order_fixture"
 
     slice StateChange RegisterInvoice
@@ -1383,16 +1383,16 @@ module Invoicing
 
       command RegisterInvoice
         description "Registers a new invoice with its lines and payment terms"
-        invoiceId      InvoiceId identifier
-        customerId     CustomerId
-        invoiceNumber  InvoiceNumber
-        lines          InvoiceLine[]
-        billingContact BillingContact
-        currency       CurrencyCode
-        paymentTerms   PaymentTerms
+        invoiceId          InvoiceId identifier
+        customerId         CustomerId
+        invoiceNumber      InvoiceNumber
+        lines              InvoiceLine[]
+        billingContact     BillingContact
+        currency           CurrencyCode
+        paymentTerms       PaymentTerms
         minimumPaymentDays Int
-        dueDate        Date
-        isProForma     Bool
+        dueDate            Date
+        isProForma         Bool
 
         // The form's successful submit can navigate using this returned identity.
         returns invoiceId
@@ -1400,16 +1400,16 @@ module Invoicing
         authorize CanManageInvoice
 
         validate
-          invoiceNumber not empty                  message "Invoice number is required"
-          invoiceNumber matches "^INV-[0-9]{6}$"   message "Invoice number must match INV-000000"
-          lines not empty                          message "An invoice must have at least one line"
-          lines.quantity all > 0                   message "All line quantities must be positive"
-          lines.unitPrice all >= 0                 message "Line prices cannot be negative"
-          currency length == 3                     message "Currency must be a 3-letter ISO code"
-          currency != "XXX"                        message "XXX is not a billable currency"
+          invoiceNumber not empty                message "Invoice number is required"
+          invoiceNumber matches "^INV-[0-9]{6}$" message "Invoice number must match INV-000000"
+          lines not empty                        message "An invoice must have at least one line"
+          lines.quantity all > 0                 message "All line quantities must be positive"
+          lines.unitPrice all >= 0               message "Line prices cannot be negative"
+          currency length == 3                   message "Currency must be a 3-letter ISO code"
+          currency != "XXX"                      message "XXX is not a billable currency"
           // The ledger opened in 2020; imported invoices cannot predate it.
-          dueDate >= "2020-01-01"                  message "Due date must not predate the invoicing ledger"
-          dueDate > today                          message "Due date must be in the future"
+          dueDate >= "2020-01-01" message "Due date must not predate the invoicing ledger"
+          dueDate > today         message "Due date must be in the future"
           require dueDate >= today + minimumPaymentDays days
             message "The due date must allow the stated payment window"
           // A customer is a real identity, never the nil Uuid.
@@ -1479,11 +1479,11 @@ module Invoicing
       // numbered consecutively from 1 in the slice that owns it.
       event InvoiceRegistered
         tag invoicing
-        customerId     CustomerId
-        invoiceNumber  InvoiceNumber
-        lines          InvoiceLine[]
-        currency       CurrencyCode
-        dueDate        Date
+        customerId    CustomerId
+        invoiceNumber InvoiceNumber
+        lines         InvoiceLine[]
+        currency      CurrencyCode
+        dueDate       Date
 
       event InvoiceRegistered generation 2
         file Invoicing/RegisterInvoice/InvoiceRegistered.cs
@@ -1544,9 +1544,9 @@ module Invoicing
 
       // Reuse one typed input; the pro forma scenario states only its differences.
       example AcmeInvoice : RegisterInvoice
-        invoiceId      = "9c858901-8a57-4791-81fe-4c455b099bc9"
-        customerId     = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-        invoiceNumber  = "INV-000123"
+        invoiceId     = "9c858901-8a57-4791-81fe-4c455b099bc9"
+        customerId    = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        invoiceNumber = "INV-000123"
         lines
           item
             lineNumber  = 1
@@ -1556,11 +1556,11 @@ module Invoicing
         billingContact
           name  = "Ada Lovelace"
           email = "ada@acme.test"
-        currency       = "NOK"
-        paymentTerms   = "net30"
+        currency           = "NOK"
+        paymentTerms       = "net30"
         minimumPaymentDays = 30
-        dueDate        = "2026-12-31"
-        isProForma     = false
+        dueDate            = "2026-12-31"
+        isProForma         = false
 
       specification RegisteringADraftInvoice
         file Specs/RegisteringADraftInvoice.cs
@@ -1600,8 +1600,8 @@ module Invoicing
               productName = "License"
               quantity    = 1
               unitPrice   = 500
-          currency      = "USD"
-          paymentTerms  = "immediate"
+          currency           = "USD"
+          paymentTerms       = "immediate"
           minimumPaymentDays = 0
         then InvoiceRegistered
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
@@ -1672,9 +1672,9 @@ module Invoicing
         authorize CanManageInvoice
 
         validate
-          reason not empty  message $strings.invoices.validation.reasonRequired
-          reason min 3      message "A reason must be at least 3 characters"
-          reason max 500    message "Reason must be 500 characters or fewer"
+          reason not empty message $strings.invoices.validation.reasonRequired
+          reason min 3     message "A reason must be at least 3 characters"
+          reason max 500   message "Reason must be 500 characters or fewer"
           require refund == false or refundAccount != ""
             message "A refund needs an account to pay it to"
 
@@ -1764,7 +1764,7 @@ module Invoicing
       description "Calculate a late fee for an overdue invoice"
 
       command ApplyLateFee
-        invoiceId InvoiceId identifier
+        invoiceId   InvoiceId identifier
         daysOverdue DaysOverdue
         authorize IsAccountant
         validate
@@ -1791,7 +1791,7 @@ module Invoicing
           authenticated
           role "InvoiceManager"
         when ApplyLateFee
-          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          invoiceId   = "9c858901-8a57-4791-81fe-4c455b099bc9"
           daysOverdue = 3
         then denied
 
@@ -1801,7 +1801,7 @@ module Invoicing
           authenticated
           role "Accountant"
         when ApplyLateFee
-          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          invoiceId   = "9c858901-8a57-4791-81fe-4c455b099bc9"
           daysOverdue = 3
         then LateFeeApplied
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -1817,8 +1817,8 @@ module Invoicing
         authorize CanManageInvoice
 
         validate
-          tag not empty  message "A tag cannot be empty"
-          tag max 32     severity warning message "Keep tags short"
+          tag not empty                                message "A tag cannot be empty"
+          tag max 32     severity warning              message "Keep tags short"
           tag matches "^[a-z-]+$" severity information message "Tags are usually lower case"
 
         // In a mapping block and an event body 'tag' is reserved, so a field of
@@ -1872,8 +1872,8 @@ module Invoicing
         authorize IsAccountant
 
         validate
-          status not empty     message "Status is required"
-          status != cancelled  message "Cancel an invoice with Cancel invoice"
+          status not empty    message "Status is required"
+          status != cancelled message "Cancel an invoice with Cancel invoice"
 
         produces when status == "sent"
           InvoiceSent
@@ -1977,8 +1977,8 @@ module Invoicing
         authorize IsAccountant
 
         validate
-          invoiceIds not empty                        message "Batch must contain at least one invoice"
-          action not empty                            message "Action is required"
+          invoiceIds not empty message "Batch must contain at least one invoice"
+          action not empty     message "Action is required"
           require action == "send" or action == "cancel"
             severity error
             message "Action must be send or cancel"
@@ -2027,10 +2027,10 @@ module Invoicing
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           invoiceNumber = "INV-000123"
         when ProcessInvoiceBatch
-          batchId    = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          batchId = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
           invoiceIds
             item "9c858901-8a57-4791-81fe-4c455b099bc9"
-          action     = "send"
+          action = "send"
         then InvoiceBatchProcessingStarted
           for "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
           count = 1
@@ -2045,10 +2045,10 @@ module Invoicing
           authenticated
           role "Accountant"
         when ProcessInvoiceBatch
-          batchId    = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          batchId = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
           invoiceIds
             item "9c858901-8a57-4791-81fe-4c455b099bc9"
-          action     = "archive"
+          action = "archive"
         then error "Action must be send or cancel"
 
     slice StateChange ArchiveOldInvoices
@@ -2060,7 +2060,7 @@ module Invoicing
         authorize IsAccountant
 
         validate
-          olderThan < today  message "Can only archive invoices dated before today"
+          olderThan < today message "Can only archive invoices dated before today"
 
         handler
           implementation
@@ -2110,7 +2110,7 @@ module Invoicing
         authorize CanManageInvoice
 
         validate
-          billingContact.email matches email  message "Must be a valid email address"
+          billingContact.email matches email message "Must be a valid email address"
 
         produces BillingContactUpdated
           for invoiceId
@@ -2135,7 +2135,7 @@ module Invoicing
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           invoiceNumber = "INV-000123"
         when UpdateBillingContact
-          invoiceId      = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
           billingContact
             name  = "Grace Hopper"
             email = "grace@acme.test"
@@ -2148,7 +2148,7 @@ module Invoicing
           authenticated
           role "InvoiceManager"
         when UpdateBillingContact
-          invoiceId      = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
           billingContact
             name  = "Grace Hopper"
             email = "not-an-email"
@@ -2279,11 +2279,11 @@ module Invoicing
           role "Accountant"
         given readmodel InvoiceListReadModel
           invoiceId = "018f0000-0000-7000-8000-000000000001"
-          dueDate = "2026-11-14"
+          dueDate   = "2026-11-14"
         then query ListInvoices
           result
-            invoiceId = "018f0000-0000-7000-8000-000000000001"
-            dueState = "Due today"
+            invoiceId    = "018f0000-0000-7000-8000-000000000001"
+            dueState     = "Due today"
             dueStateTone = "warning"
 
       specification ReclassifyAnInvoiceAtLocalMidnight
@@ -2294,11 +2294,11 @@ module Invoicing
           role "Accountant"
         given readmodel InvoiceListReadModel
           invoiceId = "018f0000-0000-7000-8000-000000000001"
-          dueDate = "2026-11-14"
+          dueDate   = "2026-11-14"
         then query ListInvoices
           result
-            invoiceId = "018f0000-0000-7000-8000-000000000001"
-            dueState = "Overdue"
+            invoiceId    = "018f0000-0000-7000-8000-000000000001"
+            dueState     = "Overdue"
             dueStateTone = "danger"
 
       specification InvoiceBecomesOverdueAtLocalMidnight
@@ -2309,8 +2309,8 @@ module Invoicing
           role "Accountant"
         given readmodel InvoiceListReadModel
           invoiceId = "018f0000-0000-7000-8000-000000000001"
-          dueDate = "2026-11-14"
-          status = "sent"
+          dueDate   = "2026-11-14"
+          status    = "sent"
         when query ListOverdueInvoices
         then result
           invoiceId = "018f0000-0000-7000-8000-000000000001"
@@ -2322,15 +2322,15 @@ module Invoicing
           authenticated
           role "Accountant"
         given readmodel InvoiceListReadModel
-          invoiceId = "018f0000-0000-7000-8000-000000000001"
-          dueDate = "2026-11-14"
-          status = "sent"
-          customerId = "customer-100"
-          invoiceNumber = "2026-0102"
-          currency = "NOK"
-          lineCount = 1
-          channel = "online"
-          touched = true
+          invoiceId      = "018f0000-0000-7000-8000-000000000001"
+          dueDate        = "2026-11-14"
+          status         = "sent"
+          customerId     = "customer-100"
+          invoiceNumber  = "2026-0102"
+          currency       = "NOK"
+          lineCount      = 1
+          channel        = "online"
+          touched        = true
           lastActivityAt = "2026-05-31T10:00:00Z"
         when query ListOverdueInvoices
         then result
@@ -2342,7 +2342,7 @@ module Invoicing
           authenticated
           role "Accountant"
         given readmodel InvoiceListReadModel
-          invoiceId = "018f0000-0000-7000-8000-000000000001"
+          invoiceId      = "018f0000-0000-7000-8000-000000000001"
           lastActivityAt = "2026-10-15T23:30:00Z"
         when query ListDormantInvoices
         then result
@@ -2353,12 +2353,12 @@ module Invoicing
           authenticated
           role "Accountant"
         given readmodel InvoiceListReadModel
-          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceId     = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
           invoiceNumber = "INV-MIX-1042"
         when query ListInvoices
           search = "mIx"
         then result
-          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceId     = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
           invoiceNumber = "INV-MIX-1042"
 
       specification ListInvoicesWithEmptySearch
@@ -2366,12 +2366,12 @@ module Invoicing
           authenticated
           role "Accountant"
         given readmodel InvoiceListReadModel
-          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceId     = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
           invoiceNumber = "INV-MIX-1042"
         when query ListInvoices
           search = ""
         then result
-          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceId     = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
           invoiceNumber = "INV-MIX-1042"
 
       specification ExcludeInvoicesThatDoNotMatch
@@ -2379,7 +2379,7 @@ module Invoicing
           authenticated
           role "Accountant"
         given readmodel InvoiceListReadModel
-          invoiceId = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
+          invoiceId     = "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
           invoiceNumber = "INV-MIX-1042"
         when query ListInvoices
           search = "zzz"
@@ -3019,16 +3019,16 @@ module Invoicing
           authorize IsAccountant
 
           validate
-            reason min 5  message "Give a reason of at least 5 characters"
+            reason min 5 message "Give a reason of at least 5 characters"
             require reason starts with "Agreed" or requiresReview == true
               severity warning
               message "Undocumented discounts must be reviewed"
 
           produces DiscountApplied
             for invoiceId
-            percentage = percentage
-            reason     = $context.command.reason
-            appliedAt  = $context.occurred
+            percentage          = percentage
+            reason              = $context.command.reason
+            appliedAt           = $context.occurred
             appliedByDepartment = $identity.department
 
           produces when ( percentage >= 50 ) or requiresReview == true
@@ -3041,9 +3041,9 @@ module Invoicing
               for invoiceId
 
         event DiscountApplied
-          percentage DiscountPercentage
-          reason     String
-          appliedAt  DateTime
+          percentage          DiscountPercentage
+          reason              String
+          appliedAt           DateTime
           appliedByDepartment String optional
 
         event DiscountReviewRequested
@@ -3086,7 +3086,7 @@ module Invoicing
             requiresReview = false
           then DiscountApplied
             for "9c858901-8a57-4791-81fe-4c455b099bc9"
-            percentage = 60
+            percentage          = 60
             appliedByDepartment = "Finance"
           then DiscountReviewRequested
             for "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -3115,10 +3115,10 @@ module Invoicing
           authorize CanWriteOff
 
           validate
-            amount min 1                message "Write-off amount must be at least 1"
-            amount < 1000000            message "Write-offs of 1,000,000 or more need board approval"
-            reason not empty            message "A reason is required"
-            confirmation == "WRITEOFF"  message "Type WRITEOFF to confirm"
+            amount min 1               message "Write-off amount must be at least 1"
+            amount < 1000000           message "Write-offs of 1,000,000 or more need board approval"
+            reason not empty           message "A reason is required"
+            confirmation == "WRITEOFF" message "Type WRITEOFF to confirm"
 
           produces InvoiceWrittenOff
             for invoiceId
@@ -3227,14 +3227,14 @@ module Invoicing
         reads InvoicePaymentMethodTotals as methodTotals
           by
             invoiceId = invoiceId
-            method = method
+            method    = method
         stream Payment.Transactions
           streamId = invoiceId
 
         authorize IsAccountant
 
         validate
-          amount > 0  message "A payment must be positive"
+          amount > 0 message "A payment must be positive"
           require balance.outstanding - amount >= 0
             message "A payment cannot exceed what is outstanding"
 
@@ -3259,7 +3259,7 @@ module Invoicing
       command ReversePayment
         paymentId PaymentId identifier
         invoiceId InvoiceId
-        reason String
+        reason    String
         reads RecordedPayment
           stream Payment.Transactions
             streamId = invoiceId
@@ -3273,24 +3273,24 @@ module Invoicing
       readmodel RecordedPayment
         stream Payment.Transactions
         paymentId PaymentId
-        amount Money
+        amount    Money
 
       projection RecordedPayments => RecordedPayment
         from PaymentRecorded
           paymentId = $eventSourceId
-          amount = amount
+          amount    = amount
         remove with PaymentReversed
 
       readmodel InvoicePaymentMethodTotals
         invoiceId InvoiceId key
-        method PaymentMethod key
-        total Money
+        method    PaymentMethod key
+        total     Money
 
       projection InvoicePaymentMethodTotals => InvoicePaymentMethodTotals
         from PaymentRecorded
           key
             invoiceId = invoiceId
-            method = method
+            method    = method
           add total by amount
 
       query ListInvoicePaymentMethodTotals => InvoicePaymentMethodTotals[]
@@ -3299,8 +3299,8 @@ module Invoicing
           file Queries/InvoicePaymentMethodTotals.cs
 
       readmodel PaymentAuditReadModel
-        paymentId PaymentId key
-        receivedBy String
+        paymentId       PaymentId key
+        receivedBy      String
         requiresReceipt Bool
 
       reducer PaymentAudit => PaymentAuditReadModel
@@ -3346,14 +3346,14 @@ module Invoicing
           for "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
           stream Payment.Transactions
             streamId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          amount = 50
-          method = "card"
+          invoiceId  = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          amount     = 50
+          method     = "card"
           receivedAt = "2026-10-05T09:00:00Z"
         when ReversePayment
           paymentId = "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          reason = "Duplicate bank transfer"
+          reason    = "Duplicate bank transfer"
         then PaymentReversed
           for "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
           stream Payment.Transactions
@@ -3363,24 +3363,24 @@ module Invoicing
       specification KeepingPaymentMethodsSeparate
         given readmodel InvoicePaymentMethodTotals
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          method = "card"
-          total = 100
+          method    = "card"
+          total     = 100
         when append PaymentRecorded
           for "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
           stream Payment.Transactions
             streamId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          amount = 50
-          method = "cash"
+          invoiceId  = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          amount     = 50
+          method     = "cash"
           receivedAt = "2026-10-05T09:00:00Z"
         then readmodel InvoicePaymentMethodTotals
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          method = "card"
-          total = 100
+          method    = "card"
+          total     = 100
         then readmodel InvoicePaymentMethodTotals
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          method = "cash"
-          total = 50
+          method    = "cash"
+          total     = 50
 
       specification RecordingACardPayment
         given caller
@@ -3411,26 +3411,26 @@ module Invoicing
           claim "name" = "Ada"
         given clock "2026-10-05T09:00:00Z"
         given readmodel InvoiceBalanceReadModel
-          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          total = 100
-          paid = 0
+          invoiceId   = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          total       = 100
+          paid        = 0
           outstanding = 100
         given readmodel InvoicePaymentMethodTotals
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          method = "cash"
-          total = 0
+          method    = "cash"
+          total     = 0
         when RecordPayment
           paymentId = "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-          amount = 100
-          method = "cash"
+          amount    = 100
+          method    = "cash"
         then CashPaymentRecorded
           for "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
           stream Payment.Audit
             streamId
               invoice = "9c858901-8a57-4791-81fe-4c455b099bc9"
               payment = "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
-          receivedBy = "Ada"
+          receivedBy      = "Ada"
           requiresReceipt = true
 
       specification RejectingAnOverpayment
@@ -3589,21 +3589,21 @@ module Invoicing
 
     slice StateChange ScheduleCollectionCall
       command ScheduleCollectionCall
-        bookingId Uuid identifier
-        callAt DateTime
+        bookingId       Uuid identifier
+        callAt          DateTime
         durationMinutes Int
-        accountantId String
+        accountantId    String
         authorize IsAccountant
         produces CollectionCallScheduled
           for bookingId
-          callAt = callAt
+          callAt          = callAt
           durationMinutes = durationMinutes
-          accountantId = accountantId
+          accountantId    = accountantId
 
       event CollectionCallScheduled
-        callAt DateTime
+        callAt          DateTime
         durationMinutes Int
-        accountantId String
+        accountantId    String
 
       event CollectionCallCancelled
 
@@ -3632,14 +3632,14 @@ module Invoicing
           role "Accountant"
         given CollectionCallScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when ScheduleCollectionCall
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:15:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then error "The accountant is already booked at that time"
 
       specification AllowsAdjacency
@@ -3648,19 +3648,19 @@ module Invoicing
           role "Accountant"
         given CollectionCallScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when ScheduleCollectionCall
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:30:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:30:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then CollectionCallScheduled
           for "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:30:00.0000000+00:00"
+          callAt          = "2026-10-15T10:30:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
 
       specification ReschedulesSameBooking
         given caller
@@ -3668,19 +3668,19 @@ module Invoicing
           role "Accountant"
         given CollectionCallScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when ScheduleCollectionCall
-          bookingId = "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          bookingId       = "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
+          callAt          = "2026-10-15T10:15:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then CollectionCallScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          callAt          = "2026-10-15T10:15:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
 
       specification ReleasesCancelledBooking
         given caller
@@ -3688,21 +3688,21 @@ module Invoicing
           role "Accountant"
         given CollectionCallScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         given CollectionCallCancelled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
         when ScheduleCollectionCall
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:15:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then CollectionCallScheduled
           for "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          callAt          = "2026-10-15T10:15:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
 
       specification AllowsAnotherResource
         given caller
@@ -3710,37 +3710,37 @@ module Invoicing
           role "Accountant"
         given CollectionCallScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when ScheduleCollectionCall
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:15:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "south"
+          accountantId    = "south"
         then CollectionCallScheduled
           for "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:15:00.0000000+00:00"
+          callAt          = "2026-10-15T10:15:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "south"
+          accountantId    = "south"
 
     slice StateChange ScheduleRecordedReview
       command ScheduleRecordedReview
-        bookingId Uuid identifier
-        callAt DateTime
+        bookingId       Uuid identifier
+        callAt          DateTime
         durationMinutes Int
-        accountantId String
+        accountantId    String
         authorize IsAccountant
         produces RecordedReviewScheduled
           for bookingId
-          callAt = callAt
+          callAt          = callAt
           durationMinutes = durationMinutes
-          accountantId = accountantId
+          accountantId    = accountantId
 
       event RecordedReviewScheduled
-        callAt DateTime
+        callAt          DateTime
         durationMinutes Int
-        accountantId String
+        accountantId    String
 
       constraint ScheduleRecordedReviewAvailability
         no overlap callAt for durationMinutes minutes on RecordedReviewScheduled per accountantId
@@ -3759,19 +3759,19 @@ module Invoicing
           role "Accountant"
         given RecordedReviewScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when ScheduleRecordedReview
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:45:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:45:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then RecordedReviewScheduled
           for "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:45:00.0000000+00:00"
+          callAt          = "2026-10-15T10:45:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
 
       specification RefusesInsideAfterEdge
         given caller
@@ -3779,33 +3779,33 @@ module Invoicing
           role "Accountant"
         given RecordedReviewScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when ScheduleRecordedReview
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:44:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:44:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then error
 
     slice StateChange SchedulePreparedReview
       command SchedulePreparedReview
-        bookingId Uuid identifier
-        callAt DateTime
+        bookingId       Uuid identifier
+        callAt          DateTime
         durationMinutes Int
-        accountantId String
+        accountantId    String
         authorize IsAccountant
         produces PreparedReviewScheduled
           for bookingId
-          callAt = callAt
+          callAt          = callAt
           durationMinutes = durationMinutes
-          accountantId = accountantId
+          accountantId    = accountantId
 
       event PreparedReviewScheduled
-        callAt DateTime
+        callAt          DateTime
         durationMinutes Int
-        accountantId String
+        accountantId    String
 
       constraint SchedulePreparedReviewAvailability
         no overlap callAt for durationMinutes minutes on PreparedReviewScheduled per accountantId
@@ -3824,19 +3824,19 @@ module Invoicing
           role "Accountant"
         given PreparedReviewScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:40:00.0000000+00:00"
+          callAt          = "2026-10-15T10:40:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when SchedulePreparedReview
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then PreparedReviewScheduled
           for "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:00:00.0000000+00:00"
+          callAt          = "2026-10-15T10:00:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
 
       specification RefusesInsideBeforeEdge
         given caller
@@ -3844,32 +3844,32 @@ module Invoicing
           role "Accountant"
         given PreparedReviewScheduled
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          callAt = "2026-10-15T10:40:00.0000000+00:00"
+          callAt          = "2026-10-15T10:40:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         when SchedulePreparedReview
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          callAt = "2026-10-15T10:01:00.0000000+00:00"
+          bookingId       = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          callAt          = "2026-10-15T10:01:00.0000000+00:00"
           durationMinutes = 30
-          accountantId = "north"
+          accountantId    = "north"
         then error
 
     slice StateChange OpenReviewPeriod
       command OpenReviewPeriod
-        bookingId Uuid identifier
-        periodStart Date
-        periodEnd Date
+        bookingId    Uuid identifier
+        periodStart  Date
+        periodEnd    Date
         accountantId String
         authorize IsAccountant
         produces ReviewPeriodOpened
           for bookingId
-          periodStart = periodStart
-          periodEnd = periodEnd
+          periodStart  = periodStart
+          periodEnd    = periodEnd
           accountantId = accountantId
 
       event ReviewPeriodOpened
-        periodStart Date
-        periodEnd Date
+        periodStart  Date
+        periodEnd    Date
         accountantId String
 
       constraint OpenReviewPeriodAvailability
@@ -3888,18 +3888,18 @@ module Invoicing
           role "Accountant"
         given ReviewPeriodOpened
           for "2beffd5e-495c-4a11-9d7f-a7123cb06f2e"
-          periodStart = "2026-10-01"
-          periodEnd = "2026-11-01"
+          periodStart  = "2026-10-01"
+          periodEnd    = "2026-11-01"
           accountantId = "north"
         when OpenReviewPeriod
-          bookingId = "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          periodStart = "2026-11-01"
-          periodEnd = "2026-12-01"
+          bookingId    = "b4d5be68-c3bc-46fa-a131-ec4486985412"
+          periodStart  = "2026-11-01"
+          periodEnd    = "2026-12-01"
           accountantId = "north"
         then ReviewPeriodOpened
           for "b4d5be68-c3bc-46fa-a131-ec4486985412"
-          periodStart = "2026-11-01"
-          periodEnd = "2026-12-01"
+          periodStart  = "2026-11-01"
+          periodEnd    = "2026-12-01"
           accountantId = "north"
 
     slice StateView CollectionsBoard
@@ -4127,8 +4127,8 @@ module Invoicing
 
       event PaymentReconciliationRefused
         invoiceId InvoiceId
-        reason String
-        message String
+        reason    String
+        message   String
 
       reaction PaymentReconciler
         documentation
@@ -4151,8 +4151,8 @@ module Invoicing
               produces PaymentReconciliationRefused
                 for invoiceId
                 invoiceId = invoiceId
-                reason = $refusal.reason
-                message = $refusal.message
+                reason    = $refusal.reason
+                message   = $refusal.message
         where amount > 0
 
       specification ClosingOutAFullyPaidInvoice
@@ -4313,7 +4313,7 @@ module Invoicing
         then InvoiceReminderSent
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           reminderNumber = 1
-          sentAt = "2026-10-02T09:00:00Z"
+          sentAt         = "2026-10-02T09:00:00Z"
 
       // The clock is an action of its own: it reaches Monday 07:30, so the weekly
       // digest is due.
@@ -4419,11 +4419,11 @@ module Invoicing
         plan      InstallmentPlan
 
         authorize OwnsInvoice and IsAdultCustomer
-                  and IsWithinCreditLimit
+          and IsWithinCreditLimit
 
         validate
-          plan.installments min 2   message "A plan has at least two installments"
-          plan.installments max 12  message "A plan has at most twelve installments"
+          plan.installments min 2  message "A plan has at least two installments"
+          plan.installments max 12 message "A plan has at most twelve installments"
 
         produces PaymentPlanRequested
           for invoiceId
@@ -4478,7 +4478,7 @@ module Invoicing
 
       readmodel CustomerProfileReadModel
         userName EmailAddress key
-        email EmailAddress
+        email    EmailAddress
 
       query GetMyBillingProfile => CustomerProfileReadModel optional
         by userName EmailAddress from $identity.userName
@@ -4499,7 +4499,7 @@ module Invoicing
           userName "alice@example.com"
         given readmodel CustomerProfileReadModel
           userName = "alice@example.com"
-          email = "alice@example.com"
+          email    = "alice@example.com"
         when query GetMyBillingProfile
         then result
           email = "alice@example.com"
@@ -4687,12 +4687,12 @@ module Invoicing
             billingContact
             invoiceNumber
             produces InvoiceNotificationSent
-              channel  = "email"
+              channel = "email"
               channels
                 item "email"
                 item "portal"
-              subject  = $strings.notifications.invoiceRegistered
-              sentAt   = $context.occurred
+              subject = $strings.notifications.invoiceRegistered
+              sentAt  = $context.occurred
             file Reactions/NotifyCustomerReaction.cs
 
         event InvoiceNotificationSent
@@ -4707,7 +4707,7 @@ module Invoicing
             name = "Acme Corp"
           when append InvoiceRegistered
             for "9c858901-8a57-4791-81fe-4c455b099bc9"
-            invoiceNumber  = "INV-000123"
+            invoiceNumber = "INV-000123"
             billingContact
               name  = "Ada Lovelace"
               email = "ada@acme.test"
@@ -4957,7 +4957,7 @@ module Invoicing
 
     slice StateChange ReserveInvoiceNumber
       command ReserveInvoiceNumber
-        invoiceId InvoiceId identifier
+        invoiceId     InvoiceId identifier
         invoiceNumber InvoiceNumber
         reads InvoiceReservationState as reservation by invoiceId message $strings.invoices.validation.notRegistered
         validate
@@ -4974,12 +4974,12 @@ module Invoicing
       // Replayed for the command, with no query or screen data surface.
       readmodel InvoiceReservationState
         passive
-        invoiceId InvoiceId key
+        invoiceId  InvoiceId key
         isReserved Bool
 
       projection InvoiceReservations => InvoiceReservationState
         from InvoiceRegistered
-          invoiceId = $eventSourceId
+          invoiceId  = $eventSourceId
           isReserved = false
         from InvoiceNumberReserved
           isReserved = true
@@ -5002,7 +5002,7 @@ module Invoicing
           for "0f8fad5b-d9cb-469f-a165-70867728950e"
           invoiceNumber = "INV-2026-000"
         when ReserveInvoiceNumber
-          invoiceId = "0f8fad5b-d9cb-469f-a165-70867728950e"
+          invoiceId     = "0f8fad5b-d9cb-469f-a165-70867728950e"
           invoiceNumber = "INV-2026-001"
         then InvoiceNumberReserved
           for "0f8fad5b-d9cb-469f-a165-70867728950e"
@@ -5105,7 +5105,6 @@ sticky note on seeddata
   colour blue
   position 1000 150
   size 260 170
-
 
 storyline GetPaid "An invoice from draft to payment"
   description "The path a manager and an accountant walk to turn a draft into money in the bank"
