@@ -1,16 +1,18 @@
 ---
 title: "Storylines"
-description: "Name an ordered path through a Screenplay model, such as a user journey across modules, features and slices, to review it, show it on a board and walk it."
+description: "Name an ordered path through a Screenplay model, such as a user journey across modules, features and slices, to review it and walk it step by step in tools such as Cratis Studio."
 ---
 
 # Storylines
 
 A user journey, such as "a customer returns an item", usually crosses several modules, features and slices. A
-`storyline` gives that path a name and keeps it with the model, so it can be reviewed, shown on a board and walked
+`storyline` gives that path a name and keeps it with the model, so it can be reviewed and walked
 step by step. Each step names one element by its kind and its name.
 
 A storyline is authoring metadata. It never changes what the model executes: the executable model, the semantic
 revision and every generated artifact are the same with or without it.
+
+The [event model board](see-your-event-model.md) in VS Code and in the MCP App does not draw storylines. Cratis Studio's Flow view lists them and walks their steps, and the [`list-storylines`](mcp/reference.md) MCP tool reads them.
 
 ## Syntax
 
@@ -20,7 +22,7 @@ storyline <Name> ["<title>"]
   <kind> <reference> ["<note>"]*
 ```
 
-- `<Name>` is unique among the application's storylines. The optional title is what a board shows; the name
+- `<Name>` is unique among the application's storylines. The optional title is what tools such as Cratis Studio show; the name
   stands in when there is none.
 - Each step is one line. `<kind>` is `module`, `feature`, `slice`, `command`, `event`, `readmodel`, `query`,
   `screen` or `reaction`. The order of the lines is the order of the path.

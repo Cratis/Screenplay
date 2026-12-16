@@ -473,7 +473,7 @@ The formatter changes only whitespace, in place. It keeps declaration order, com
 
 To enforce formatting in CI, run `screenplay format --check` from the model's root. It lists the paths that would change without writing anything. It exits `0` when all files are already formatted and `1` when any would change or was refused.
 
-Formatting uses the C# parser. The VS Code extension and Monaco do not format `.play` files yet.
+Use **Format Document** in the VS Code extension or in a Monaco editor with the Screenplay language service to format the current `.play` file. Use the CLI to format or check a folder.
 
 ## Check structural completeness
 

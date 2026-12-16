@@ -31,6 +31,10 @@ monaco.editor.create(element, {
 - **Hover** — keyword documentation, concept definitions (primitive + attributes), policy require expressions, and event property lists.
 - **Diagnostics** — unknown slice types, unknown primitive types, references to undeclared policies and events, tab indentation, and unclosed code fences. Every one of them carries the compiler's own `PLAY` code (`diagnosticCodes`), so a squiggle and a CLI diagnostic for the same condition are the same code.
 
+## Format `.play` files
+
+Use Monaco’s **Format Document** action to apply the same layout as `screenplay format`. If the formatter cannot verify that its edit preserves tokens and syntax, it leaves the document unchanged and shows the reason in an informational marker. A Monaco host can invoke the action before saving to implement format on save.
+
 ## Quick fixes
 
 The registered code-action provider offers verified edits against the current buffer:

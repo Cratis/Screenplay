@@ -31,7 +31,7 @@ var source = printer.Print(application);
 
 The result uses two spaces per indentation level. Within a run of sibling field declarations or `name = value` assignments, the printer pads the names so the types or `=` signs start in the same column, one space past the widest name. A blank line, a standalone comment, a different kind of line or a change of indent starts a new run. This alignment does not change the contents of strings or fenced code blocks.
 
-To format existing files, use [`screenplay format`](tool.md#format-play-files). It shares the printer's column alignment rule, but changes only whitespace in the source: unlike printing a syntax tree, it keeps authored declaration order. The VS Code extension and Monaco do not format yet.
+To format existing files, use [`screenplay format`](tool.md#format-play-files). It shares the printer's column alignment rule, but changes only whitespace in the source: unlike printing a syntax tree, it keeps authored declaration order. In the VS Code extension and the Monaco language service, **Format Document** applies the same layout to the current file.
 
 ## Round-tripping
 

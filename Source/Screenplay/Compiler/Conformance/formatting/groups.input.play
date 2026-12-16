@@ -1,0 +1,19 @@
+concept Id : Uuid
+concept Longer : String
+
+
+concept Name : String
+type Record
+    id Id  
+    longer Longer
+    // A separate group
+    a Name
+    fullName Name
+
+policy IsAllowed
+  ```csharp
+   // Keep this code and the following whitespace exactly.   
+
+
+   return  true;  
+  ```

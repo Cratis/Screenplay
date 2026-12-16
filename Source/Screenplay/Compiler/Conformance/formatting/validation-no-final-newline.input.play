@@ -1,0 +1,4 @@
+concept Name : String
+    validate
+          not empty message "Required"
+          matches "^a  message b$" message "Wrong format"
