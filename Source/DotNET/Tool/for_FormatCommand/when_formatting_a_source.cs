@@ -144,4 +144,40 @@ public class when_formatting_a_source : Specification
         output.ToString().ShouldBeEmpty();
         error.ToString().ShouldContain("unsafe.play");
     }
+
+    [Fact]
+    void should_refuse_a_named_file_the_folder_scan_does_not_find_under_that_name()
+    {
+        const string source = "type Record\n  a String\n  longer String\n";
+        var path = Path.Combine(_root, "record.play");
+        File.WriteAllText(path, source);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exit = ToolCommands.Run(["format", Path.Combine(_root, "RECORD.play"), "--check"], output, error);
+
+        exit.ShouldEqual(1);
+        File.ReadAllText(path).ShouldEqual(source);
+        error.ToString().ShouldContain("RECORD.play");
+    }
+
+    [Fact]
+    void should_refuse_to_replace_a_symbolic_link()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        const string source = "type Record\n  a String\n  longer String\n";
+        var target = Path.Combine(_root, "target.txt");
+        File.WriteAllText(target, source);
+        var link = Path.Combine(_root, "link.play");
+        File.CreateSymbolicLink(link, target);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exit = ToolCommands.Run(["format", link], output, error);
+
+        exit.ShouldEqual(1);
+        new FileInfo(link).LinkTarget.ShouldEqual(target);
+        File.ReadAllText(target).ShouldEqual(source);
+        error.ToString().ShouldContain("symbolic link");
+    }
 }

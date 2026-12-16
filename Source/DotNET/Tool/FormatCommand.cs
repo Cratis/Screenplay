@@ -85,6 +85,14 @@ static class FormatCommand
                     FormatFile(path, document, snapshots[document.Path]);
                 }
             }
+
+            // A named file the scan never reached (for example a different letter case on a case-insensitive disk)
+            // must not pass --check silently.
+            if (only is not null && !_seen.Contains(only))
+            {
+                _seen.Add(only);
+                Refuse(only, "The folder scan did not find the file under that exact name; check its letter case and whether its folder is ignored.");
+            }
         }
 
         Dictionary<string, Snapshot> ReadFolder(string root, string? only)
@@ -98,7 +106,7 @@ static class FormatCommand
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
-                    if (IsRequested(file.Path, only)) Refuse(file.Path, exception.Message);
+                    if (IsRequested(file.Path, only) && _seen.Add(file.Path)) Refuse(file.Path, exception.Message);
                 }
             }
 
@@ -119,6 +127,13 @@ static class FormatCommand
                 if (formatted is null || formatted == snapshot.Text) return;
                 if (!check)
                 {
+                    // Replacing a link would turn it into a regular file and leave its target unformatted.
+                    if (new FileInfo(path).LinkTarget is not null)
+                    {
+                        Refuse(path, "The file is a symbolic link; format its target instead.");
+                        return;
+                    }
+
                     ArtifactFile.Replace(path, snapshot.Encode(formatted), snapshot.Revision, "format command");
                 }
 
