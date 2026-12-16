@@ -13,6 +13,8 @@ yarn dev
 
 The editor starts on <http://localhost:9200>.
 
+Use **Format Document** in the editor’s context menu to apply Screenplay’s canonical layout without changing the document’s tokens or syntax.
+
 ## Toolbar
 
 - **New** — clears the buffer (with confirmation).

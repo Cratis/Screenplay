@@ -1,0 +1,3 @@
+# These fixtures exercise trimming and must retain their authored line endings.
+*.play whitespace=-blank-at-eol
+crlf.*.play -text

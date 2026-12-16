@@ -1,0 +1,6 @@
+concept Status : Enum
+    a = 0
+    longer = 1
+    // Keep  two spaces
+    b = 2
+    last = 3

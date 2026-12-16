@@ -5,6 +5,10 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { ParserContext } from './ParserContext';
 import { locationOf, SourceLine } from './SourceLine';
 
+export function isClosingFence(line: SourceLine): boolean {
+    return line.raw.trim() === '```';
+}
+
 // Reads the body of a fenced block that follows a directive, the way the C# CodeBlockParser does: the
 // opening fence is either on the directive's own line or the next deeper line, and the body runs to a line
 // holding only the closing fence. Body lines lose up to the opening fence's indent.
@@ -30,7 +34,7 @@ export function parseFencedText(context: ParserContext, opener: string, tagLine:
             context.error(DiagnosticCodes.UnclosedCodeBlock, 'Unclosed inline code block - expected a closing ``` line', locationOf(open));
             break;
         }
-        if (line.raw.trim() === '```') {
+        if (isClosingFence(line)) {
             break;
         }
         let strip = 0;

@@ -67,6 +67,8 @@ Run `screenplay environment ./specifications` to list the keys a model needs fro
 
 Run `screenplay format [<file|folder>...]` to align and indent `.play` files without changing their tokens or declaration order. Folders are searched recursively; with no paths the command searches the current directory. Use `screenplay format --check` in CI to list files that would change without rewriting them. The check exits `1` if a file needs formatting or cannot be formatted safely, and `0` otherwise.
 
+To format the current file in VS Code or Monaco, use **Format Document**.
+
 ## Export, compare and rename from scripts
 
 - `screenplay export ./specifications --output model.esm.json` writes the canonical executable model; `--scope Billing.Invoices` keeps one module, feature or slice; `--screens` admits the screens as ESM v42.
