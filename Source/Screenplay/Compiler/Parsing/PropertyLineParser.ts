@@ -4,26 +4,37 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
-import { pattern } from '../Text/patterns';
+import { dotNetWhitespace, pattern } from '../Text/patterns';
 import { ParserContext } from './ParserContext';
 import { unescapeIdentifier } from './LineText';
 import { locationOf, SourceLine } from './SourceLine';
 
-const propertyPattern = pattern('^(@?[a-z_]\\w*)\\s+([\\w.]+(?:\\[\\])?(?:\\?|\\s+optional)?)(?:\\s+(generated))?(?:\\s+(identifier))?(?:\\s+(subject))?(?:\\s+(key))?$');
-const invalidGeneratedModifiers = pattern('^@?[a-z_]\\w*\\s+[\\w.]+(?:\\[\\])?\\??\\s+((?:optional|generated|identifier|subject|key)(?:\\s+(?:optional|generated|identifier|subject|key))*)$');
-const reversedModifiers = pattern('^@?[a-z_]\\w*\\s+[\\w.]+(?:\\[\\])?\\s+identifier\\s+optional(?:\\s*=.*)?$');
+function propertyGrammar(space: string) {
+    return {
+        property: pattern(`^(@?[a-z_]\\w*)${space}+([\\w.]+(?:\\[\\])?(?:\\?|${space}+optional)?)(?:${space}+(generated))?(?:${space}+(identifier))?(?:${space}+(subject))?(?:${space}+(key))?$`),
+        invalidGeneratedModifiers: pattern(`^@?[a-z_]\\w*${space}+[\\w.]+(?:\\[\\])?\\??${space}+((?:optional|generated|identifier|subject|key)(?:${space}+(?:optional|generated|identifier|subject|key))*)$`),
+        reversedModifiers: pattern(`^@?[a-z_]\\w*${space}+[\\w.]+(?:\\[\\])?${space}+identifier${space}+optional(?:${space}*=.*)?$`),
+        separator: pattern(`${space}+`),
+    };
+}
+
+const legacyGrammar = propertyGrammar('\\s');
+const nativeGrammar = propertyGrammar(dotNetWhitespace);
 
 // A '<name> <Type>[[]][?] [identifier]' line, or undefined when the line does not have that shape.
-export function tryParseProperty(line: SourceLine): PropertySyntax | undefined {
-    const match = propertyPattern.exec(line.content);
+export function tryParseProperty(line: SourceLine, nativeWhitespace = false): PropertySyntax | undefined {
+    const content = nativeWhitespace ? line.nativeContent ?? line.content : line.content;
+    const match = (nativeWhitespace ? nativeGrammar : legacyGrammar).property.exec(content);
     if (match === null) {
         return undefined;
     }
     const location = locationOf(line);
+    // U+0085 is the only native separator that the legacy type-reference parser does not recognize.
+    const type = nativeWhitespace ? match[2].replaceAll('\u0085', ' ') : match[2];
     return {
         kind: 'PropertySyntax',
         name: unescapeIdentifier(match[1]),
-        type: parseTypeRef(match[2], { ...location, column: location.column + line.content.indexOf(match[2], match[1].length) }),
+        type: parseTypeRef(type, { ...location, column: location.column + content.indexOf(match[2], match[1].length) }),
         isGenerated: match[3] !== undefined,
         nameWasEscaped: match[1].startsWith('@'),
         isIdentifier: match[4] !== undefined,
@@ -71,26 +82,25 @@ export function reportLegacyOptionalSuffix(context: ParserContext, type: TypeRef
     }
 }
 
-export function reportInvalidModifierOrder(context: ParserContext, line: SourceLine): boolean {
-    const keyModifiers = invalidGeneratedModifiers.exec(line.content);
-    if (keyModifiers !== null && keyModifiers[1].split(/\s+/).includes('key')) {
+export function reportInvalidModifierOrder(context: ParserContext, line: SourceLine, nativeWhitespace = false): boolean {
+    const content = nativeWhitespace ? line.nativeContent ?? line.content : line.content;
+    const grammar = nativeWhitespace ? nativeGrammar : legacyGrammar;
+    const modifiers = grammar.invalidGeneratedModifiers.exec(content)?.[1].split(grammar.separator) ?? [];
+    if (modifiers.includes('key')) {
         context.error(DiagnosticCodes.InvalidReadModelKey, "Write 'key' once, without other modifiers: '<name> <Type> key'.", locationOf(line));
         return true;
     }
-    const subjectModifiers = invalidGeneratedModifiers.exec(line.content);
-    if (subjectModifiers !== null && subjectModifiers[1].split(/\s+/).includes('subject')) {
+    if (modifiers.includes('subject')) {
         context.error(DiagnosticCodes.InvalidSubjectModifierOrder, "Write each modifier once in order: '<name> <Type> optional generated identifier subject'.", locationOf(line));
         return true;
     }
-    if (reversedModifiers.test(line.content)) {
+    if (grammar.reversedModifiers.test(content)) {
         context.error(DiagnosticCodes.InvalidOptionalModifierOrder, "Write 'optional' before 'identifier': '<name> <Type> optional identifier'.", locationOf(line));
         return true;
-    } else {
-        const modifiers = invalidGeneratedModifiers.exec(line.content);
-        if (modifiers !== null && modifiers[1].split(/\s+/).some(modifier => modifier === 'generated' || modifier === 'identifier')) {
-            context.error(DiagnosticCodes.InvalidGeneratedModifierOrder, "Write each modifier once in order: '<name> <Type> optional generated identifier'.", locationOf(line));
-            return true;
-        }
+    }
+    if (modifiers.includes('generated') || modifiers.includes('identifier')) {
+        context.error(DiagnosticCodes.InvalidGeneratedModifierOrder, "Write each modifier once in order: '<name> <Type> optional generated identifier'.", locationOf(line));
+        return true;
     }
     return false;
 }

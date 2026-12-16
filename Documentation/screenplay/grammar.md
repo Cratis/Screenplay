@@ -2451,7 +2451,7 @@ The escape works wherever a name of your choosing meets a reserved first word - 
 
 | Block | Reserved first words |
 |---|---|
-| `command` body | `authorize`, `approve`, `produces`, `reads` (`description`, `validate`, `handler` and `concurrency` resolve by shape) |
+| `command` body | `authorize`, `produces`, `reads` (`approve`, `description`, `validate`, `handler` and `concurrency` resolve by shape) |
 | `event` body | `tag` (`id`, `description`, and `documentation` resolve by shape) |
 | inline `produces event` body | `tag`, `for`, `generation`, `origin`, `namespace`, `sequence`, `correlation`, `causation`, `causedBy`, `occurred`; metadata names resolve by shape |
 | reaction trigger body | `description`, `file`, `produces`, `invokes`, `reads` (use `@reads` for a value named `reads`) |

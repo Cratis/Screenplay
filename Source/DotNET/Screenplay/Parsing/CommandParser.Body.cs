@@ -20,8 +20,8 @@ internal static partial class CommandParser
 
         // The bare directives below cannot take a type reference, so a line that has property shape
         // is a property no matter which keyword it starts with - 'description String' declares a
-        // property called description. Reserved directives such as 'authorize', 'approve' and
-        // 'produces' take precedence, and a property with one of those names uses the '@' escape.
+        // property called description. Approval takes precedence only when the line matches
+        // 'approve by <approver>'; malformed attempts that are not properties are still diagnosed.
         new(["calendar"], (line, _) => CommandCalendarParser.IsDeclaration(line.Content), ParseCalendarDirective),
         new(["available"], (line, _) => AvailabilityParser.IsGate(line.Content), (context, line, state) => AvailabilityParser.AddGate(context, line, state.Available)),
         new(["description", "documentation", "handler", "concurrency"], (line, _) => PropertyLineParser.TryParse(line) is not null, AddPropertyDirective),
@@ -31,13 +31,20 @@ internal static partial class CommandParser
         new(["description"], null, ParseDescriptionDirective),
         new(["documentation"], null, ParseDocumentationDirective),
         new(["authorize"], null, ParseAuthorizeDirective),
-        new(["approve"], null, ParseApproveDirective),
+        new(["approve"], (line, _) => IsApprovalClause(line.Content) || PropertyLineParser.TryParse(line) is null, ParseApproveDirective),
         new(["concurrency"], null, (context, line, state) => state.Concurrency = ParseConcurrency(context, line, state.Concurrency, state.CommandName)),
         new(["validate"], null, ParseValidateDirective),
         new(["produces"], null, ParseProducesDirective),
         new(["reads"], null, ParseReadsDirective),
         new(["handler"], null, ParseHandlerDirective)
     ];
+
+    /// <summary>
+    /// Determines whether the line spells a complete command approval clause.
+    /// </summary>
+    /// <param name="content">The command body line, without indentation or comments.</param>
+    /// <returns>Whether the line matches the approval clause.</returns>
+    internal static bool IsApprovalClause(string content) => ApprovalPattern().IsMatch(content);
 
     static void DispatchDirective(ParserContext context, SourceLine line, CommandBodyState state)
     {

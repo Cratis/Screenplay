@@ -47,6 +47,7 @@ const header = pattern('^command\\s+([A-Za-z_]\\w*)$');
 const routeHeader = sourceStreamPattern('^stream\\s+[A-Za-z_]\\w*\\.[A-Za-z_]\\w*$');
 const calendarPrefix = pattern('^calendar\\s+(?:"|from\\s+\\$context\\.)');
 const approvalKeyword = nativePattern(`^approve(?:${dotNetWhitespace}|$)`);
+const approvalPropertyName = nativePattern(`^@?approve(?:${dotNetWhitespace}|\\uFEFF|$)`);
 const approvalPattern = nativePattern(`^approve${dotNetWhitespace}+by${dotNetWhitespace}+([A-Za-z_]\\w*)$`);
 const severityPattern = pattern('\\bseverity\\s+(\\S+)$');
 const messagePattern = pattern(`\\bmessage\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\S*))$`);
@@ -161,7 +162,7 @@ const commandDirectiveRules: readonly CommandDirectiveRule[] = [
     { matches: isDirective('description'), parse: (context, line, state) => { state.description = parseDescription(context, line, state.description, `Command '${state.name}'`); } },
     { matches: isDirective('documentation'), parse: (context, line, state) => { state.documentation = parseDocumentation(context, line, state.documentation, `Command '${state.name}'`); } },
     { matches: isDirective('authorize'), parse: parseAuthorizeDirective },
-    { matches: (_keyword, line) => approvalKeyword.test(line.nativeContent ?? line.content), parse: parseApproveDirective },
+    { matches: (_keyword, line, property) => isApprovalDirective(line, property), parse: parseApproveDirective },
     { matches: (keyword, line) => keyword === 'available' && isAvailabilityGate(line.content), parse: (context, line, state) => { addAvailabilityGate(context, line, state.available); } },
     { matches: isDirective('validate'), parse: parseValidateDirective },
     { matches: isDirective('produces'), parse: parseProducesDirective },
@@ -171,14 +172,16 @@ const commandDirectiveRules: readonly CommandDirectiveRule[] = [
 
 function dispatchCommandDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
     const keyword = firstWord(child.content);
-    const asProperty = tryParseProperty(child);
+    // Match the same whitespace on both sides of the approval/property ambiguity.
+    const nativeWhitespace = approvalPropertyName.test(child.nativeContent ?? child.content);
+    const asProperty = tryParseProperty(child, nativeWhitespace);
     const rule = commandDirectiveRules.find(candidate => candidate.matches(keyword, child, asProperty, context));
     if (rule !== undefined) {
         rule.parse(context, child, state, asProperty);
     } else if (asProperty !== undefined) {
         state.identifier = addProperty(context, state.properties, asProperty, state.name, child, state.identifier);
     } else {
-        reportInvalidModifierOrder(context, child);
+        reportInvalidModifierOrder(context, child, nativeWhitespace);
         context.error(DiagnosticCodes.UnknownCommandDirective, `Unexpected '${child.content}' in command body${misplacedRuleHintForCommand(child.content)}`, locationOf(child));
         context.skipBlock(child.indent);
     }
@@ -228,6 +231,12 @@ function parseStreamDirective(context: ParserContext, child: SourceLine, state: 
     if (state.stream !== null || state.streamCandidates.length > 0) context.error(DiagnosticCodes.InvalidCommandStream, 'A command declares at most one stream route.', locationOf(child));
     if (ambiguous || state.stream !== null) state.streamCandidates.push(route);
     else state.stream = route;
+}
+
+function isApprovalDirective(line: SourceLine, property: PropertySyntax | undefined): boolean {
+    const content = line.nativeContent ?? line.content;
+    // Only a complete clause beats a property. Other approval attempts keep their syntax diagnostic.
+    return approvalKeyword.test(content) && (property === undefined || approvalPattern.test(content));
 }
 
 function parseApproveDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
