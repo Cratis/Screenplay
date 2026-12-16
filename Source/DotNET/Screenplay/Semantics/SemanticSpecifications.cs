@@ -173,6 +173,9 @@ public sealed record SemanticSpecification(
     /// <summary>Gets the explicit caller fixture, or null when no identity context was given.</summary>
     public SemanticCaller? GivenCaller { get; init; }
 
+    /// <summary>Gets the explicit synthetic audit identity, independent of the authorization caller.</summary>
+    public SemanticSpecificationIdentity? GivenIdentity { get; init; }
+
     /// <summary>
     /// Gets the response expectation, or null when no return assertion was authored.
     /// </summary>

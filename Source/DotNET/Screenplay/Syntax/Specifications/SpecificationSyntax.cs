@@ -86,6 +86,9 @@ public record SpecificationSyntax(
     /// </summary>
     public SpecificationCallerPersonaSyntax? GivenCallerPersona { get; init; }
 
+    /// <summary>Gets the explicit synthetic audit identity, if supplied.</summary>
+    public SpecificationIdentitySyntax? GivenIdentity { get; init; }
+
     /// <summary>Gets whether this scenario explicitly expects an authorization denial.</summary>
     public SpecificationDeniedSyntax? ThenDenied { get; init; }
 

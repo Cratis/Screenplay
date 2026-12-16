@@ -25,7 +25,7 @@ internal sealed partial class SemanticCommandExecution
                 }
                 else
                 {
-                    mapped.Add(new(mapping.TargetProperty, Evaluate(mapping.Source, request.Occurrence)));
+                    mapped.Add(new(mapping.TargetProperty, Evaluate(mapping.Source, useOccurrence: true)));
                 }
             }
         }

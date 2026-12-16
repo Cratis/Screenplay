@@ -24,6 +24,11 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1244: {"hint": "Bind each key of the target screen once, using its data or provision by name."},
     PLAY1245: {"example": "open dialog screen InvoiceDetails\n  with invoiceId from item.invoiceId"},
     PLAY1246: {"hint": "Remove on result. Only a dialog template can return a result."},
+    PLAY1247: {"hint": "Add at least one subject, name or userName string literal."},
+    PLAY1248: {"hint": "Keep one given identity block per specification."},
+    PLAY1249: {"hint": "State each subject, name and userName at most once."},
+    PLAY1250: {"hint": "Use a bare given identity header and put quoted string literals on the indented field lines."},
+    PLAY1251: {"hint": "Use only subject, name and userName in given identity."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

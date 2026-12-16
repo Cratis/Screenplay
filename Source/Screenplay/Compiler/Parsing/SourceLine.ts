@@ -10,6 +10,8 @@ export interface SourceLine {
     readonly raw: string;
     readonly indent: number;
     readonly content: string;
+    // Retain the .NET-trimmed body only when it differs from the legacy spelling.
+    readonly nativeContent?: string;
     readonly contentOffset?: number;
     readonly path?: string;
     readonly startOffset: number;

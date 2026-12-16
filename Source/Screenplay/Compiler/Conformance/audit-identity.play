@@ -1,0 +1,22 @@
+module Billing
+  feature Accounts
+    slice StateChange Registration
+      event Registered
+      command Register
+        produces Registered
+      specification Registers
+        given caller
+          authenticated
+          id "caller-11"
+        given identity
+          userName "ada"
+          name "Ada \"Audit\" Clerk"
+          subject "clerk-1"
+        when Register
+        then Registered
+      specification RegistersAnonymously
+        given caller
+        given identity
+          name ""
+        when Register
+        then Registered

@@ -23,4 +23,8 @@ public sealed record SemanticReactionContext(
     SemanticBodyIdentity? CausedBy,
     SemanticValue? Causation,
     DateTimeOffset? Occurred,
-    SemanticReactionIdentity? RunsAs);
+    SemanticReactionIdentity? RunsAs)
+{
+    /// <summary>Gets the triggering fact's explicit audit identity, independent of authorization.</summary>
+    public Contexts.CausedBy? AuditIdentity { get; init; }
+}
