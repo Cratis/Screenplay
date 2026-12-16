@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { parseGivenIdentity } from './SpecificationIdentityParser';
 import { parseRouteParts } from './EventSourceParser';
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
@@ -27,7 +28,7 @@ import { SourceLocation, sourceLocation } from '../Diagnostics/SourceLocation';
 import { LifecycleExpectationKind, LifecycleExpectationSyntax, LifecycleOutcomeSyntax, LifecycleSpecificationSyntax } from '../Syntax/Lifecycles';
 import { givenGraphPrefix, GraphStepHelpers, parseGraphStep, thenGraphPrefix } from './SpecificationGraphParser';
 import { SpecificationGraphSyntax } from '../Syntax/Graphs';
-import { SpecificationAbsentReadModelSyntax, SpecificationCallerClaimSyntax, SpecificationCallerSyntax, SpecificationInvocationSyntax, SpecificationQuerySyntax } from '../Syntax/Specifications';
+import { SpecificationAbsentReadModelSyntax, SpecificationCallerClaimSyntax, SpecificationCallerSyntax, SpecificationIdentitySyntax, SpecificationInvocationSyntax, SpecificationQuerySyntax } from '../Syntax/Specifications';
 import { TagSyntax } from '../Syntax/Declarations';
 import { TagExpectationParser } from './TagExpectationParser';
 import { parseStructuredValue, StructuredMarker, tryParseStructuredMapping } from './StructuredBlockParser';
@@ -115,6 +116,7 @@ interface SpecificationBody {
     thenDenied: SpecificationDeniedSyntax | null;
     givenCaller: SpecificationCallerSyntax | null;
     givenCallerPersona?: SpecificationCallerPersonaSyntax;
+    givenIdentity?: SpecificationIdentitySyntax;
     thenReturns: SpecificationReturnSyntax | null;
     givenOperationFailures: SpecificationOperationFailureSyntax[];
     thenOperations: SpecificationOperationSyntax[];
@@ -264,7 +266,7 @@ function parseOperationExpectation(context: ParserContext, line: SourceLine, ope
 }
 
 // The Given state the rules read and write: a narrow view of the specification body, so null versus undefined and lazy initialization stay the body's own.
-type GivenState = Pick<SpecificationBody, 'given' | 'givenReadModels' | 'givenGraphs' | 'givenClock' | 'givenTimeZone' | 'givenCaptures' | 'givenGenerated' | 'givenAbilityAnswers' | 'givenCaller' | 'givenCallerPersona'>;
+type GivenState = Pick<SpecificationBody, 'given' | 'givenReadModels' | 'givenGraphs' | 'givenClock' | 'givenTimeZone' | 'givenCaptures' | 'givenGenerated' | 'givenAbilityAnswers' | 'givenCaller' | 'givenCallerPersona' | 'givenIdentity'>;
 
 interface GivenRule {
     readonly matches: (line: SourceLine) => boolean;
@@ -272,6 +274,7 @@ interface GivenRule {
 }
 
 // Tried in order; the first match handles the line. The event rule matches everything, so a malformed Given keeps the event parser's diagnostics and recovery.
+const givenIdentityPrefix = pattern(`^given${dotNetWhitespace}+identity\\b`);
 const givenRules: readonly GivenRule[] = [
     { matches: line => givenClockPrefix.test(line.content), parse: parseGivenClock },
     { matches: line => givenTimeZonePrefix.test(line.content), parse: parseGivenTimeZone },
@@ -279,6 +282,9 @@ const givenRules: readonly GivenRule[] = [
     { matches: line => givenAbilityAnswerPrefix.test(line.content), parse: parseGivenAbilityAnswer },
     { matches: line => givenCapturePrefix.test(line.content), parse: parseGivenCapture },
     { matches: line => line.content.startsWith('given caller'), parse: parseGivenCaller },
+    { matches: line => givenIdentityPrefix.test(line.nativeContent ?? line.content), parse: (context, line, state) => {
+        state.givenIdentity = parseGivenIdentity(context, line, state.givenIdentity);
+    } },
     { matches: line => givenGraphPrefix.test(line.content), parse: parseGivenGraph },
     { matches: line => readModelPrefix.test(line.content), parse: parseGivenReadModel },
     { matches: () => true, parse: parseGivenEvent },

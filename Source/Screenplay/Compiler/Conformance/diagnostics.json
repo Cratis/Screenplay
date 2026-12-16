@@ -2,6 +2,61 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "Audit identity: Empty",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity"],
+            "diagnostics": ["PLAY1247@5"]
+        },
+        {
+            "name": "Audit identity: Duplicate fixture",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          subject \"a\"", "        given identity", "          name \"A\""],
+            "diagnostics": ["PLAY1248@7"]
+        },
+        {
+            "name": "Audit identity: Duplicate field",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          userName \"a\"", "          userName \"b\""],
+            "diagnostics": ["PLAY1249@7"]
+        },
+        {
+            "name": "Audit identity: Computed member",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          subject $identity.id"],
+            "diagnostics": ["PLAY1250@6"]
+        },
+        {
+            "name": "Audit identity: Trading a literal for an expression",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          name \"first\" + \"second\""],
+            "diagnostics": ["PLAY1250@6"]
+        },
+        {
+            "name": "Audit identity: Inline header value",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity \"clerk-1\""],
+            "diagnostics": ["PLAY1250@5"]
+        },
+        {
+            "name": "Audit identity: U+0085 is trailing whitespace",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          subject \"a\"\u0085 // comment"],
+            "diagnostics": []
+        },
+        {
+            "name": "Audit identity: U+FEFF is not trailing whitespace",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          subject \"a\"\ufeff // comment"],
+            "diagnostics": ["PLAY1250@6"]
+        },
+        {
+            "name": "Audit identity: U+0085 contributes to child indentation",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "        \u0085subject \"a\""],
+            "diagnostics": []
+        },
+        {
+            "name": "Audit identity: U+FEFF is not child indentation",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          \ufeffsubject \"a\""],
+            "diagnostics": ["PLAY1251@6"]
+        },
+        {
+            "name": "Audit identity: Unknown child",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          role \"staff\""],
+            "diagnostics": ["PLAY1251@6"]
+        },
+        {
             "name": "A screen dialog cannot return a payload",
             "source": ["behavior Browse", "  on click", "    open dialog screen InvoiceDetails", "      on result", "        close dialog"],
             "diagnostics": ["PLAY1246@4"]

@@ -15,9 +15,9 @@ slice StateChange RegisterProduct
     authorize IsMerchandiser
 
     validate
-      name not empty  message "A product needs a name"
-      price > 0       message "A product needs a price"
-      weight > 0      message "A product needs a shipping weight"
+      name not empty message "A product needs a name"
+      price > 0      message "A product needs a price"
+      weight > 0     message "A product needs a shipping weight"
 
     // 'for' says which event source the fact lands on; the id is never payload.
     produces ProductRegistered

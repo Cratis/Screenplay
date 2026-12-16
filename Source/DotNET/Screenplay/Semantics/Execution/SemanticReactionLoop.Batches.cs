@@ -13,7 +13,7 @@ internal sealed partial class SemanticReactionLoop
         Dictionary<SemanticId, SemanticValue> values,
         SemanticExpressionRootKind root,
         SemanticFact? cause,
-        SemanticCommandOccurrence? occurrence,
+        ReactionOccurrence occurrence,
         SemanticInvocationRefusalEvaluation? refusal = null)
     {
         if (plan.Model.Application.ReactionProductionMode is null)
@@ -34,7 +34,7 @@ internal sealed partial class SemanticReactionLoop
         }
 
         var result = PrepareBatch(candidates.ToImmutable());
-        return result is SemanticAccepted accepted ? AcceptCommand(accepted, occurrence?.Occurred) : result;
+        return result is SemanticAccepted accepted ? AcceptCommand(accepted, occurrence.Occurred) : result;
     }
 
     SemanticExecutionResult PrepareBatch(ImmutableArray<SemanticFact> facts)

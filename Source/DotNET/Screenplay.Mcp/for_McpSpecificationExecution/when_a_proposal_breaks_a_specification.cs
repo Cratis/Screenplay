@@ -49,10 +49,11 @@ public class when_a_proposal_breaks_a_specification : given.a_proposal_model
     // Change only the read-model expectation of the Wrong specification, wherever canonical printing put it.
     static string WithUnexpectedReadModelExpectation(string source)
     {
-        const string expected = "name = \"First\"";
+        const string expected = "\"First\"";
         var specification = source.IndexOf("specification Wrong", StringComparison.Ordinal);
-        var end = source.IndexOf("slice StateView", specification, StringComparison.Ordinal);
-        var at = source.LastIndexOf(expected, end, StringComparison.Ordinal);
-        return $"{source[..at]}name = \"Unexpected\"{source[(at + expected.Length)..]}";
+        var readModel = source.IndexOf("then readmodel Summary", specification, StringComparison.Ordinal);
+        var end = source.IndexOf("slice StateView", readModel, StringComparison.Ordinal);
+        var at = source.IndexOf(expected, readModel, end - readModel, StringComparison.Ordinal);
+        return $"{source[..at]}\"Unexpected\"{source[(at + expected.Length)..]}";
     }
 }

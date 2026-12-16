@@ -109,7 +109,7 @@ module Organization
         authorize IsAdministrator
 
         validate
-          name not empty  message "A person needs a name"
+          name not empty message "A person needs a name"
 
         produces PersonRegistered
           for personId
@@ -185,7 +185,7 @@ module Organization
         authorize IsAdministrator
 
         validate
-          name not empty  message "A group needs a name"
+          name not empty message "A group needs a name"
 
         produces GroupCreated
           for groupId
@@ -325,7 +325,7 @@ module Organization
         authorize IsAdministrator
 
         validate
-          role not empty  message "A role needs a name"
+          role not empty message "A role needs a name"
 
         produces RoleAssigned
           for personId

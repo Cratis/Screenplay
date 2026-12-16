@@ -45,6 +45,7 @@ export abstract class SpecificationSyntaxWalker extends ValueSyntaxWalker {
 
     private walkSpecificationGiven(syntax: SpecificationSyntax): void {
         if (syntax.givenCallerPersona != null) this.visitNode(syntax.givenCallerPersona);
+        if (syntax.givenIdentity != null) this.visitNode(syntax.givenIdentity);
         if (syntax.givenCaller != null) {
             this.visitNode(syntax.givenCaller);
             syntax.givenCaller.claims.forEach(node => this.visitNode(node));

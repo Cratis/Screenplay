@@ -20,9 +20,9 @@ domain Cratis.Ticketing
 
 command reads protected
 
-concept TicketId  : Uuid
+concept TicketId   : Uuid
 concept CustomerId : Uuid
-concept ArticleId : Uuid
+concept ArticleId  : Uuid
 
 concept Subject      : String
 concept PersonName   : String
@@ -35,20 +35,20 @@ concept TeamName     : String
 
 concept Priority : Enum
   urgent = 0
-  high = 1
+  high   = 1
   normal = 2
-  low = 3
+  low    = 3
 
 concept TicketStatus : Enum
-  new = 0
-  open = 1
-  pending = 2
+  new      = 0
+  open     = 1
+  pending  = 2
   resolved = 3
 
 concept Plan : Enum
-  free = 0
-  team = 1
-  business = 2
+  free       = 0
+  team       = 1
+  business   = 2
   enterprise = 3
 
 policy IsAgent
@@ -629,8 +629,8 @@ module Support
       description "Which tickets are open, counted by the dashboard"
 
       readmodel SupportFigures
-        ticketId    TicketId
-        subject     String
+        ticketId TicketId
+        subject  String
 
       query CurrentFigures => observable SupportFigures[]
         authorize IsAgent

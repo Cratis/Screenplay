@@ -253,10 +253,16 @@ internal sealed partial class SemanticCommandExecution(
             ? null : Contract(SemanticStreamIdFormatter.FailureMessage(failure));
     }
 
-    SemanticValue Evaluate(SemanticExpression expression, SemanticCommandOccurrence? occurrence = null) =>
+    SemanticValue Evaluate(SemanticExpression expression, bool useOccurrence = false) =>
         expression is SemanticReadPathExpression read
             ? _reads[read.Read].GetValueOrDefault(read.PropertyId, SemanticValue.Null)
-            : SemanticEvaluator.Evaluate(expression, SemanticExpressionRootKind.Command, _commandValues, occurrence, clock: _clock);
+            : SemanticEvaluator.Evaluate(
+                expression,
+                SemanticExpressionRootKind.Command,
+                _commandValues,
+                useOccurrence ? request.Occurrence : null,
+                clock: _clock,
+                auditIdentity: useOccurrence ? request.AuditIdentity : null);
 
     bool IsSkipped(SemanticProducedEvent produced) =>
         (produced.When is not null && !SemanticConditionEvaluator.Evaluate(produced.When, new(_commandValues, _dateTypes, Clock: _clock))) ||
@@ -308,7 +314,7 @@ internal sealed partial class SemanticCommandExecution(
         try
         {
             values = handlerValues ?? [.. produced.Mappings
-                .Select(mapping => new SemanticPropertyValue(mapping.TargetProperty, Evaluate(mapping.Source, request.Occurrence)))];
+                .Select(mapping => new SemanticPropertyValue(mapping.TargetProperty, Evaluate(mapping.Source, useOccurrence: true)))];
         }
         catch (ArgumentOutOfRangeException) when (produced.Mappings.Any(mapping => mapping.Source is SemanticClockExpression))
         {
@@ -321,12 +327,13 @@ internal sealed partial class SemanticCommandExecution(
     SemanticExecutionResult? RefuseOccurrence(SemanticProducedEvent produced)
     {
         if (command.Handler is not null) return null;
-        if (request.Occurrence is null && HasContextMapping(produced))
+        if (request.Occurrence is null &&
+            (request.AuditIdentity is null ? HasContextMapping(produced) : produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.Occurred })))
         {
             return Contract(NeedsOccurrenceMessage);
         }
 
-        return request.Occurrence is { IsTimeOnly: true } && NeedsCallerIdentity(produced)
+        return request.EffectiveAuditIdentity is null && request.Occurrence is { IsTimeOnly: true } && NeedsCallerIdentity(produced)
             ? new SemanticUnsupported(world, SemanticExecutionCapability.Command, "The occurrence supplies time only; $context.causedBy needs a caller audit identity the reference does not model.")
             : null;
     }
@@ -366,7 +373,7 @@ internal sealed partial class SemanticCommandExecution(
                 : null,
             Tags = plan.Events[produced.EventContract].Tags.AddRange(produced.Tags),
             Occurred = request.Occurrence?.Occurred,
-            CausedBy = request.Occurrence?.CausedBy,
+            CausedBy = request.AuditIdentity ?? request.Occurrence?.CausedBy,
             ReactionOrigin = request.ReactionOrigin,
             Route = (produced.Route ?? command.Route) is { } effectiveRoute ? _routes[effectiveRoute] : null
         };

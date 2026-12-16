@@ -37,6 +37,9 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
 
     SemanticAbilityAnswer? _abilityAnswer;
 
+    // Only facts in the initiating action's committed range receive the fixture in their reaction context.
+    (long First, long End) _actionFacts;
+
     /// <summary>
     /// Gets the world as the loop has left it.
     /// </summary>
@@ -72,6 +75,9 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// </summary>
     public ImmutableArray<SemanticRecordedInvocation> Invocations => [.. _invocations];
 
+    // The scenario action's authored audit identity, not an authorization caller.
+    internal SemanticCausedBy? ActionIdentity { get; init; }
+
     /// <summary>
     /// Pins the values the commands that reactions invoke receive for their generated properties, each invocation taking the
     /// next one pinned for its command and property.
@@ -93,31 +99,16 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// <param name="facts">The appended facts.</param>
     /// <param name="occurred">When they occurred, or <see langword="null"/> when the scenario states no clock.</param>
     /// <returns>An unsupported result when the scenario appends too many facts; otherwise <see langword="null"/>.</returns>
-    public SemanticExecutionResult? Observe(IEnumerable<SemanticFact> facts, DateTimeOffset? occurred)
-    {
-        var observed = facts.ToArray();
-        var sequence = World.Facts.Length - observed.Length;
-        foreach (var fact in observed)
-        {
-            if (_facts.Count >= MaximumFacts)
-            {
-                return new SemanticUnsupported(World, SemanticExecutionCapability.Reaction, $"The scenario appends more than {MaximumFacts} facts; its reactions do not settle.");
-            }
-
-            _facts.Add(fact);
-            _pending.Enqueue((fact, occurred, sequence++));
-        }
-
-        return null;
-    }
+    public SemanticExecutionResult? Observe(IEnumerable<SemanticFact> facts, DateTimeOffset? occurred) => Observe(facts, occurred, isAction: false);
 
     /// <summary>
     /// Adopts a complete accepted command transaction only when it fits the remaining scenario fact budget.
     /// </summary>
     /// <param name="accepted">The tentative accepted command transaction.</param>
     /// <param name="occurred">When its facts occurred.</param>
+    /// <param name="isAction">Whether this is the initiating specification action, rather than a reaction.</param>
     /// <returns>An unsupported result retaining the prior world when the batch exceeds the budget; otherwise <see langword="null"/>.</returns>
-    public SemanticExecutionResult? AcceptCommand(SemanticAccepted accepted, DateTimeOffset? occurred)
+    public SemanticExecutionResult? AcceptCommand(SemanticAccepted accepted, DateTimeOffset? occurred, bool isAction = false)
     {
         if (_facts.Count + accepted.Facts.Length > MaximumFacts)
         {
@@ -125,7 +116,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         }
 
         World = accepted.World;
-        return Observe(accepted.Facts, occurred);
+        return Observe(accepted.Facts, occurred, isAction);
     }
 
     /// <summary>
@@ -133,8 +124,9 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     /// </summary>
     /// <param name="fact">The fact.</param>
     /// <param name="occurred">When it occurred, or <see langword="null"/> when the scenario states no clock.</param>
+    /// <param name="isAction">Whether this is the initiating specification action, rather than a reaction.</param>
     /// <returns>The rejected or unsupported result, or <see langword="null"/> when the fact was appended.</returns>
-    public SemanticExecutionResult? Append(SemanticFact fact, DateTimeOffset? occurred)
+    public SemanticExecutionResult? Append(SemanticFact fact, DateTimeOffset? occurred, bool isAction = false)
     {
         if (_facts.Count >= MaximumFacts)
         {
@@ -149,7 +141,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
 
         // What the append published (an outbound translation's public event) is observed with it.
         World = accepted.World;
-        return Observe(accepted.Facts, occurred);
+        return Observe(accepted.Facts, occurred, isAction);
     }
 
     /// <summary>
@@ -260,6 +252,25 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
             ?? throw new InvalidSemanticContract("The pending invocation is not in the execution plan.");
     }
 
+    SemanticUnsupported? Observe(IEnumerable<SemanticFact> facts, DateTimeOffset? occurred, bool isAction)
+    {
+        var observed = facts.ToArray();
+        var sequence = World.Facts.Length - observed.Length;
+        if (isAction) _actionFacts = (sequence, World.Facts.Length);
+        foreach (var fact in observed)
+        {
+            if (_facts.Count >= MaximumFacts)
+            {
+                return new SemanticUnsupported(World, SemanticExecutionCapability.Reaction, $"The scenario appends more than {MaximumFacts} facts; its reactions do not settle.");
+            }
+
+            _facts.Add(fact);
+            _pending.Enqueue((fact, occurred, sequence++));
+        }
+
+        return null;
+    }
+
     async ValueTask<SemanticExecutionResult?> ReactAsync((SemanticFact Fact, DateTimeOffset? Occurred, long Sequence) item, CancellationToken cancellationToken)
     {
         var values = item.Fact.Values.ToDictionary(value => value.TargetProperty, value => value.Value);
@@ -290,7 +301,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
             return null;
         }
 
-        var occurrence = Occurrence(cause, occurred);
+        var occurrence = Occurrence(cause, occurred, causeSequence);
         if (trigger.RequirementId is not null)
         {
             return FireBody(reaction, trigger, cause, occurrence);
@@ -349,8 +360,8 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
 
     SemanticAbilityInvocationContext AbilityContext(ReactionEvaluation evaluation, SemanticInvocation invocation)
     {
-        var inputs = invocation.Inputs.Select(input => new SemanticAbilityFieldValue(input.Input, SemanticEvaluator.Evaluate(input.Source, evaluation.Root, evaluation.Values, evaluation.Occurrence, evaluation.Cause))).ToImmutableArray();
-        return new(invocation.System, invocation.Ability!, inputs, evaluation.Reaction.Id, evaluation.Cause!, evaluation.Occurrence?.Occurred, new(evaluation.Reaction.Id, evaluation.CauseSequence, evaluation.TriggerIndex, evaluation.InvocationIndex));
+        var inputs = invocation.Inputs.Select(input => new SemanticAbilityFieldValue(input.Input, SemanticEvaluator.Evaluate(input.Source, evaluation.Root, evaluation.Values, evaluation.Occurrence.Time, evaluation.Cause, auditIdentity: evaluation.Occurrence.AuditIdentity))).ToImmutableArray();
+        return new(invocation.System, invocation.Ability!, inputs, evaluation.Reaction.Id, evaluation.Cause!, evaluation.Occurrence.Occurred, new(evaluation.Reaction.Id, evaluation.CauseSequence, evaluation.TriggerIndex, evaluation.InvocationIndex));
     }
 
     // An ability runs outside the model: the specification supplies its answer ('given <System>.<Ability> returns|answers|fails');
@@ -404,7 +415,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         var values = pending.Cause.Values.ToDictionary(value => value.TargetProperty, value => value.Value);
         var invocation = LocatePendingInvocation(reaction, pending);
         if (invocation.System != pending.System || invocation.Ability != pending.Ability) throw new InvalidSemanticContract("The pending invocation does not match the execution plan.");
-        var evaluation = new ReactionEvaluation(reaction, values, SemanticExpressionRootKind.Event, pending.Cause, Occurrence(pending.Cause, pending.Occurred), pending.Identity.CauseSequence, pending.TriggerIndex, pending.InvocationIndex);
+        var evaluation = new ReactionEvaluation(reaction, values, SemanticExpressionRootKind.Event, pending.Cause, Occurrence(pending.Cause, pending.Occurred, pending.Identity.CauseSequence), pending.Identity.CauseSequence, pending.TriggerIndex, pending.InvocationIndex);
         return ProduceAbilityAnswer(evaluation, invocation, answer);
     });
 
@@ -421,10 +432,11 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     }
 
     // A reaction-invoked command reads the triggering instant when the model uses the clock (decision 0107); other models keep the scenario clock.
-    SemanticCommandOccurrence? Occurrence(SemanticFact? cause, DateTimeOffset? occurred)
+    ReactionOccurrence Occurrence(SemanticFact? cause, DateTimeOffset? occurred, long causeSequence)
     {
         var instant = SemanticClockUsage.Uses(plan.Model.Application) ? cause?.Occurred ?? occurred : occurred;
-        return instant is { } at ? new SemanticCommandOccurrence(at, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null;
+        var identity = cause is not null && causeSequence >= _actionFacts.First && causeSequence < _actionFacts.End ? ActionIdentity : null;
+        return new(SemanticCommandOccurrence.FromFixture(instant), identity);
     }
 
     SemanticExecutionResult? Produce(
@@ -433,11 +445,11 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         Dictionary<SemanticId, SemanticValue> values,
         SemanticExpressionRootKind root,
         SemanticFact? cause,
-        SemanticCommandOccurrence? occurrence,
+        ReactionOccurrence occurrence,
         SemanticInvocationRefusalEvaluation? refusal = null)
     {
         if (Materialize(reaction, produced, values, root, cause, occurrence, refusal, out var fact) is { } failure) return failure;
-        return Append(fact!, occurrence?.Occurred);
+        return Append(fact!, occurrence.Occurred);
     }
 
     SemanticExecutionResult? Materialize(
@@ -446,17 +458,17 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         Dictionary<SemanticId, SemanticValue> values,
         SemanticExpressionRootKind root,
         SemanticFact? cause,
-        SemanticCommandOccurrence? occurrence,
+        ReactionOccurrence occurrence,
         SemanticInvocationRefusalEvaluation? refusal,
         out SemanticFact? fact)
     {
         fact = null;
-        if (RequiresAuditIdentity(reaction, produced.Mappings) is { } unsupported)
+        if (RequiresAuditIdentity(reaction, produced.Mappings, occurrence) is { } unsupported)
         {
             return unsupported;
         }
 
-        if (occurrence is null && produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: not SemanticEventContextValueKind.EventSourceIdentity }))
+        if (occurrence.Occurred is null && produced.Mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.Occurred }))
         {
             return new SemanticRejected(World, SemanticRejectionCategory.Contract, null, $"Reaction '{reaction.Name}' uses $context, which needs the scenario's 'given clock'.");
         }
@@ -467,7 +479,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
             {
                 SemanticRefusalExpression expression when refusal is not null => refusal.ValueOf(expression.Member),
                 SemanticInvocationValueExpression invocationValue when _abilityAnswer is not null => AbilityValue(invocationValue),
-                _ => SemanticEvaluator.Evaluate(mapping.Source, root, values, occurrence, cause)
+                _ => SemanticEvaluator.Evaluate(mapping.Source, root, values, occurrence.Time, cause, auditIdentity: occurrence.AuditIdentity)
             }))
             .ToImmutableArray();
         var properties = eventContract.Properties.ToDictionary(property => property.Id);
@@ -494,7 +506,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         {
             Context = context,
             Tags = eventContract.Tags.AddRange(produced.Tags),
-            Occurred = occurrence?.Occurred,
+            Occurred = occurrence.Occurred,
             ReactionOrigin = reaction.Id
         };
         return null;
@@ -506,11 +518,11 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         Dictionary<SemanticId, SemanticValue> values,
         SemanticExpressionRootKind root,
         SemanticFact? cause,
-        SemanticCommandOccurrence? occurrence,
+        ReactionOccurrence occurrence,
         out bool handled)
     {
         handled = false;
-        if (RequiresAuditIdentity(reaction, invocation.Mappings) is { } unsupported)
+        if (RequiresAuditIdentity(reaction, invocation.Mappings, occurrence) is { } unsupported)
         {
             return unsupported;
         }
@@ -521,11 +533,11 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
             .Where(property => !property.IsGenerated)
             .Select(property => new SemanticPropertyValue(
                 property.Id,
-                mappings.TryGetValue(property.Id, out var mapping) ? SemanticEvaluator.Evaluate(mapping.Source, root, values, occurrence, cause) : SemanticValue.Null))
+                mappings.TryGetValue(property.Id, out var mapping) ? SemanticEvaluator.Evaluate(mapping.Source, root, values, occurrence.Time, cause, auditIdentity: occurrence.AuditIdentity) : SemanticValue.Null))
             .ToImmutableArray();
         var request = SemanticExecutionRequest.Create(command.Id, commandValues, []) with
         {
-            Occurrence = occurrence,
+            Occurrence = occurrence.Time,
             ContextTimeZone = GivenTimeZone,
             ContextTimeZones = SemanticCalendar.Given(plan, GivenTimeZone),
             ScenarioTimeZone = GivenTimeZone,
@@ -548,7 +560,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         // An invoked response is computed by the evaluator, but is not the initiating command's response.
         // A value the specification pinned with 'given generated' reaches generation; an unpinned one reports IdentityAllocation.
         // A command another slice owns is that slice's behavior: in an isolated run its outcome decides the reaction, its facts are not adopted.
-        return plan.Runs(command.Id) ? AcceptCommand(accepted, occurrence?.Occurred) : null;
+        return plan.Runs(command.Id) ? AcceptCommand(accepted, occurrence.Occurred) : null;
     }
 
     SemanticExecutionResult RunInvoked(SemanticReaction reaction, SemanticCommand command, SemanticExecutionRequest request)
@@ -563,8 +575,8 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         return result;
     }
 
-    SemanticUnsupported? RequiresAuditIdentity(SemanticReaction reaction, ImmutableArray<SemanticPropertyMapping> mappings) =>
-        mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.CausedBySubject or SemanticEventContextValueKind.CausedByName or SemanticEventContextValueKind.CausedByUserName })
+    SemanticUnsupported? RequiresAuditIdentity(SemanticReaction reaction, ImmutableArray<SemanticPropertyMapping> mappings, ReactionOccurrence occurrence) =>
+        occurrence.AuditIdentity is null && mappings.Any(mapping => mapping.Source is SemanticEventContextExpression { Value: SemanticEventContextValueKind.CausedBySubject or SemanticEventContextValueKind.CausedByName or SemanticEventContextValueKind.CausedByUserName })
             ? new(World, SemanticExecutionCapability.Reaction, $"Reaction '{reaction.Name}' has no caller audit identity for $context.causedBy.")
             : null;
 
@@ -572,5 +584,10 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         [.. command.Properties.Where(property => property.IsGenerated && _pinned.TryGetValue((command.Id, property.Id), out var queue) && queue.Count > 0)
             .Select(property => new SemanticPropertyValue(property.Id, _pinned[(command.Id, property.Id)].Dequeue()))];
 
-    sealed record ReactionEvaluation(SemanticReaction Reaction, Dictionary<SemanticId, SemanticValue> Values, SemanticExpressionRootKind Root, SemanticFact? Cause, SemanticCommandOccurrence? Occurrence, long CauseSequence, int TriggerIndex, int InvocationIndex = 0);
+    readonly record struct ReactionOccurrence(SemanticCommandOccurrence? Time, SemanticCausedBy? AuditIdentity)
+    {
+        public DateTimeOffset? Occurred => Time?.Occurred;
+    }
+
+    sealed record ReactionEvaluation(SemanticReaction Reaction, Dictionary<SemanticId, SemanticValue> Values, SemanticExpressionRootKind Root, SemanticFact? Cause, ReactionOccurrence Occurrence, long CauseSequence, int TriggerIndex, int InvocationIndex = 0);
 }

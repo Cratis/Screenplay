@@ -3,6 +3,7 @@
     "documents": [
         { "name": "interval-constraints", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/IntervalConstraints/v73/source/module.play" },
         { "name": "interactions", "path": "Source/Screenplay/Compiler/Conformance/interactions.play", "exactGolden": true },
+        { "name": "audit-identity", "path": "Source/Screenplay/Compiler/Conformance/audit-identity.play", "exactGolden": true },
         { "name": "screen-dialog", "path": "Source/Screenplay/Compiler/Conformance/screen-dialog.play", "exactGolden": true },
         { "name": "layouts-templates-contributions", "path": "Source/Screenplay/Compiler/Conformance/layouts-templates-contributions.play", "exactGolden": true },
         { "name": "navigation-screen-targets", "path": "Source/Screenplay/Compiler/Conformance/navigation-screen-targets.play" },

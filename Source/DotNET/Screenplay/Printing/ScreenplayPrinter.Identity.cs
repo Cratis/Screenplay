@@ -19,17 +19,23 @@ public partial class ScreenplayPrinter
             {
                 using var detailAnchor = writer.Anchor(detail);
                 var name = detail.Name == "description" ? "@description" : detail.Name;
-                var declaration = $"{name} {ScreenplaySyntaxText.TypeRef(detail.Type)}";
+                var type = ScreenplaySyntaxText.TypeRef(detail.Type);
                 switch (detail.Source)
                 {
                     case ClaimIdentitySourceSyntax claim:
-                        writer.Line($"{declaration} from claim {StringLiteral.Quote(claim.Claim)}", claim);
+                        using (writer.Anchor(claim))
+                        {
+                            writer.FieldLine(name, $"{type} from claim {StringLiteral.Quote(claim.Claim)}", detail);
+                        }
                         break;
                     case QueryIdentitySourceSyntax query:
-                        writer.Line($"{declaration} from query {query.Query} by {writer.Expression(query.By)}", query);
+                        using (writer.Anchor(query))
+                        {
+                            writer.FieldLine(name, $"{type} from query {query.Query} by {writer.Expression(query.By)}", detail);
+                        }
                         break;
                     case CodeIdentitySourceSyntax code:
-                        writer.Line(declaration);
+                        writer.FieldLine(name, type, detail);
                         using (writer.Indent())
                         {
                             using var sourceAnchor = writer.Anchor(code);
@@ -37,7 +43,7 @@ public partial class ScreenplayPrinter
                         }
                         break;
                     case FileIdentitySourceSyntax file:
-                        writer.Line(declaration);
+                        writer.FieldLine(name, type, detail);
                         using (writer.Indent())
                         {
                             using var sourceAnchor = writer.Anchor(file);

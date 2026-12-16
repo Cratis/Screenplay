@@ -288,7 +288,7 @@ public partial class ScreenplayPrinter
             using var partsIndent = writer.Indent();
             foreach (var part in reads.ByParts)
             {
-                writer.Line($"{part.Property} = {writer.Expression(part.Source)}", part);
+                writer.AssignmentLine(part.Property, writer.Expression(part.Source), part);
             }
         }
         if (reads.Stream is { } stream) WriteCommandStream(writer, stream);
@@ -306,7 +306,7 @@ public partial class ScreenplayPrinter
         using var indent = writer.Indent();
         foreach (var mapping in authorize.Mappings)
         {
-            writer.Line($"{mapping.Input} = {mapping.Property}", mapping);
+            writer.AssignmentLine(mapping.Input, mapping.Property, mapping);
         }
     }
 

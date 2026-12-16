@@ -4994,4 +4994,24 @@ public static class DiagnosticCodes
     /// <summary>A screen dialog cannot have an on result continuation.</summary>
     [DiagnosticHint("Remove on result. Only a dialog template can return a result.")]
     public const string DialogScreenReturnsPayload = "PLAY1246";
+
+    /// <summary>A specification identity contains no fields.</summary>
+    [DiagnosticHint("Add at least one subject, name or userName string literal.")]
+    public const string EmptySpecificationIdentity = "PLAY1247";
+
+    /// <summary>A specification contains more than one audit identity fixture.</summary>
+    [DiagnosticHint("Keep one given identity block per specification.")]
+    public const string DuplicateSpecificationIdentity = "PLAY1248";
+
+    /// <summary>An audit identity field appears more than once.</summary>
+    [DiagnosticHint("State each subject, name and userName at most once.")]
+    public const string DuplicateSpecificationIdentityMember = "PLAY1249";
+
+    /// <summary>An audit identity field is not a string literal, or the header has an inline value.</summary>
+    [DiagnosticHint("Use a bare given identity header and put quoted string literals on the indented field lines.")]
+    public const string InvalidSpecificationIdentityLiteral = "PLAY1250";
+
+    /// <summary>An audit identity block contains an unknown child.</summary>
+    [DiagnosticHint("Use only subject, name and userName in given identity.")]
+    public const string UnknownSpecificationIdentityMember = "PLAY1251";
 }

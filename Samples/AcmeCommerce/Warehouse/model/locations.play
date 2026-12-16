@@ -112,15 +112,15 @@ module Stock
       description "One SKU in full: the numbers, the locations it sits in and its latest count"
 
       readmodel ItemDetail
-        id              Sku key
-        name            ProductName
-        onHand          StockQuantity
-        reserved        StockQuantity
-        available       StockQuantity
-        reorderPoint    StockQuantity
-        blocked         Bool
-        lastCounted     StockQuantity optional
-        locations       ItemLocation[]
+        id           Sku key
+        name         ProductName
+        onHand       StockQuantity
+        reserved     StockQuantity
+        available    StockQuantity
+        reorderPoint StockQuantity
+        blocked      Bool
+        lastCounted  StockQuantity optional
+        locations    ItemLocation[]
 
       query ItemBySku => ItemDetail optional
         by id Sku
@@ -194,11 +194,11 @@ module Stock
       specification TheItemPageShowsNumbersAndShelves
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"

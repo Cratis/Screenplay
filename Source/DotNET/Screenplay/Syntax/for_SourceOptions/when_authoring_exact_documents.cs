@@ -85,7 +85,7 @@ public class when_authoring_exact_documents : Specification
         var restored = (Projections.ProjectionSyntax)SyntaxJson.Deserialize(json);
         var printed = _printer.Print(restored);
         printed.StartsWith("numbers exact\n", StringComparison.Ordinal).ShouldBeTrue();
-        printed.ShouldContain("value = \"1e29\"");
+        printed.ShouldContain("value       = \"1e29\"");
         var reparsed = _compiler.CompileProjection(printed);
         reparsed.Success.ShouldBeTrue();
         SyntaxJson.StructurallyEqual(restored, reparsed.Value!).ShouldBeTrue();

@@ -22,4 +22,7 @@ public sealed record SemanticCommandOccurrence(DateTimeOffset Occurred, string S
     /// caller, so the reference evaluator attributes its facts to the fixed <c>specification</c> identity.
     /// </summary>
     public SemanticCausedBy CausedBy => IsTimeOnly ? SemanticScenario.SpecificationIdentity : new(Subject, Name, UserName);
+
+    internal static SemanticCommandOccurrence? FromFixture(DateTimeOffset? timestamp) =>
+        timestamp is { } at ? new(at, string.Empty, string.Empty, string.Empty) { IsTimeOnly = true } : null;
 }

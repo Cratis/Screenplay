@@ -706,6 +706,16 @@ public static partial class SemanticModelCanonicalJson
         WriteAutomationSpecification(writer, specification);
         if (specification.GivenTimeZone is not null) CanonicalJson.WriteString(writer, "givenTimeZone", specification.GivenTimeZone);
         if (!specification.GivenAbilityAnswers.IsDefaultOrEmpty) WriteArray(writer, "givenAbilityAnswers", specification.GivenAbilityAnswers, WriteAbilityAnswer);
+        if (specification.GivenIdentity is { } identity) WriteSpecificationIdentity(writer, identity);
+        writer.WriteEndObject();
+    }
+
+    static void WriteSpecificationIdentity(Utf8JsonWriter writer, SemanticSpecificationIdentity identity)
+    {
+        writer.WriteStartObject("givenIdentity");
+        CanonicalJson.WriteString(writer, "subject", identity.Subject);
+        CanonicalJson.WriteString(writer, "name", identity.Name);
+        CanonicalJson.WriteString(writer, "userName", identity.UserName);
         writer.WriteEndObject();
     }
 

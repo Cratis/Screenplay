@@ -98,6 +98,28 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
+    static SemanticSpecificationIdentity SpecificationIdentity(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "specification identity");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        string? subject = null;
+        string? name = null;
+        string? userName = null;
+        while (NextProperty(ref reader, seen, "specification identity") is { } property)
+        {
+            switch (property)
+            {
+                case "subject": subject = String(ref reader, property); break;
+                case "name": name = String(ref reader, property); break;
+                case "userName": userName = String(ref reader, property); break;
+                default: throw Unknown(property, "specification identity");
+            }
+        }
+
+        Required(subject is not null && name is not null && userName is not null, "specification identity");
+        return new(subject!, name!, userName!);
+    }
+
     sealed class SpecificationState(uint schemaVersion) : IdentifiedReadState(schemaVersion)
     {
         public static readonly FieldTable<SpecificationState> Fields = TableFor<SpecificationState>("specification")
@@ -120,7 +142,8 @@ internal static partial class SemanticModelRead
             .Add("givenGenerated", 30, (ref Utf8JsonReader reader, SpecificationState state, string property) => state.Automation.Read(ref reader, property))
             .Add("thenInvocations", 34, (ref Utf8JsonReader reader, SpecificationState state, string property) => state.ThenInvocations = Array(ref reader, (ref Utf8JsonReader item) => SpecificationInvocation(ref item, state.SchemaVersion), property))
             .Add("givenTimeZone", LanguageVersion.V37.Major, (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenTimeZone = String(ref reader, property))
-            .Add("givenAbilityAnswers", LanguageVersion.V51.Major, (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenAbilityAnswers = Array(ref reader, AbilityAnswer, property));
+            .Add("givenAbilityAnswers", LanguageVersion.V51.Major, (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenAbilityAnswers = Array(ref reader, AbilityAnswer, property))
+            .Add("givenIdentity", LanguageVersion.V85.Major, (ref Utf8JsonReader reader, SpecificationState state, string property) => state.GivenIdentity = Nested(ref reader, SpecificationIdentity, property));
 
         public ImmutableArray<SemanticSpecificationEvent> GivenEvents { get; set; }
 
@@ -148,6 +171,8 @@ internal static partial class SemanticModelRead
 
         public SemanticCaller? GivenCaller { get; set; }
 
+        public SemanticSpecificationIdentity? GivenIdentity { get; set; }
+
         public bool ThenDenied { get; set; }
 
         public SemanticSpecificationResponse? Returns { get; set; }
@@ -172,6 +197,7 @@ internal static partial class SemanticModelRead
             return new(Id, Name!, GivenEvents, GivenReadModels, When, ThenEvents, ThenReadModels, ThenQueries, ThenErrors)
             {
                 GivenCaller = GivenCaller,
+                GivenIdentity = GivenIdentity,
                 ThenDenied = ThenDenied,
                 ThenReturns = Returns,
                 WhenAppended = WhenAppended,

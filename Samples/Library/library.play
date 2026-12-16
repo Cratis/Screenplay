@@ -24,7 +24,7 @@ concept MemberName : String pii
   pii reason "The member's name, needed to lend books to them; lawful basis: contract performance."
 
 concept LoanStatus : Enum
-  onLoan = 0
+  onLoan   = 0
   returned = 1
 
 policy IsLibrarian
@@ -81,8 +81,8 @@ module Lending
         authorize IsLibrarian
 
         validate
-          isbn matches "^[0-9]{13}$"  message "An ISBN has 13 digits"
-          title not empty             message "A book needs a title"
+          isbn matches "^[0-9]{13}$" message "An ISBN has 13 digits"
+          title not empty            message "A book needs a title"
 
         produces BookAdded
           for bookId
@@ -259,7 +259,7 @@ module Lending
         authorize IsLibrarian
 
         validate
-          name not empty  message "A member needs a name"
+          name not empty message "A member needs a name"
 
         produces MemberRegistered
           for memberId
@@ -332,7 +332,7 @@ module Lending
         authorize IsMember
 
         validate
-          dueDate > today  message "A loan must be due in the future"
+          dueDate > today message "A loan must be due in the future"
           require book.available == true
             message "That book is already on loan"
 

@@ -70,6 +70,17 @@ public partial class ScreenplayPrinter
         {
             WriteGivenCaller(writer, caller);
         }
+
+        if (specification.GivenIdentity is { } identity)
+        {
+            writer.Line("given identity", identity);
+            using (writer.Indent())
+            {
+                if (identity.Subject is { } subject) writer.DirectiveLine($"subject {StringLiteral.Quote(subject)}", identity, "subject");
+                if (identity.Name is { } name) writer.DirectiveLine($"name {StringLiteral.Quote(name)}", identity, "name");
+                if (identity.UserName is { } userName) writer.DirectiveLine($"userName {StringLiteral.Quote(userName)}", identity, "userName");
+            }
+        }
     }
 
     void WriteGivenCaller(ScreenplayWriter writer, SpecificationCallerSyntax caller)
@@ -308,7 +319,7 @@ public partial class ScreenplayPrinter
             writer.Line($"stream {route.EventSource}.{route.Stream}", route);
             using (writer.Indent())
             {
-                if (route.StreamId is { } streamId) writer.Line($"streamId = {writer.Expression(streamId.Source)}", streamId);
+                if (route.StreamId is { } streamId) writer.AssignmentLine("streamId", writer.Expression(streamId.Source), streamId);
                 WriteStreamIdParts(writer, route, route.StreamIdParts);
             }
         }

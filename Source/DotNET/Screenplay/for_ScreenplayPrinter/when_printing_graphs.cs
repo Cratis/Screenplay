@@ -35,7 +35,7 @@ public class when_printing_graphs : Specification
     }
 
     [Fact] void should_print_the_same_text_again() => _reprinted.ShouldEqual(_printed);
-    [Fact] void should_print_the_graph_declaration() => _printed.ShouldContain(GraphDocuments.Indent(GraphDocuments.Graph).TrimEnd('\n'));
+    [Fact] void should_print_the_graph_declaration() => _printed.ShouldContain(GraphDocuments.Indent(GraphDocuments.Graph.Replace("name PersonName", "name     PersonName", StringComparison.Ordinal)).TrimEnd('\n'));
     [Fact] void should_print_the_graph_projection() => _printed.ShouldContain(GraphDocuments.Indent(GraphDocuments.Projection).TrimEnd('\n'));
     [Fact] void should_print_the_graph_steps() => _printed.ShouldContain(GraphDocuments.Indent(Specification).TrimEnd('\n'));
 

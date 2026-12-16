@@ -39,6 +39,7 @@ internal static partial class SyntaxJsonWriter
         ["documentation"] = node => node is not EventSyntax,
         ["description"] = HasOptionalDescription,
         ["givenCallerPersona"] = node => node is Specifications.SpecificationSyntax,
+        ["givenIdentity"] = node => node is Specifications.SpecificationSyntax,
         ["caseValue"] = node => node is Specifications.SpecificationErrorSyntax,
         ["inlineProperty"] = _ => true,
         ["noStream"] = node => node is Specifications.SpecificationExampleSyntax or Specifications.SpecificationRedeliverySyntax,

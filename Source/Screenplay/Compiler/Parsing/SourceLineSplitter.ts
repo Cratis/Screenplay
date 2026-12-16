@@ -6,6 +6,7 @@ import { SourceLine } from './SourceLine';
 
 const dependencyPrefix = new RegExp(`^depends${dotNetWhitespace}+on(?:${dotNetWhitespace}|$)`, 'u');
 const calendarPrefix = new RegExp(`^calendar${dotNetWhitespace}+(?:"|from${dotNetWhitespace}+\\$context\\.)`, 'u');
+const dotNetLeadingWhitespace = new RegExp(`^${dotNetWhitespace}+`, 'u');
 const dotNetTrailingWhitespace = new RegExp(`${dotNetWhitespace}+$`, 'u');
 
 // Splits a document into lines the way the C# SourceLineSplitter does: a line's indent is its leading
@@ -21,13 +22,24 @@ export function splitLines(source: string, hashComments = false, path?: string):
         const indent = line.length - line.trimStart().length;
         const body = stripComment(line.substring(indent), hashComments);
         // Match .NET's trailing whitespace for these declarations without changing legacy line grammars.
-        const content = dependencyPrefix.test(body) || calendarPrefix.test(body) ? body.replace(dotNetTrailingWhitespace, '') : body.trimEnd();
-        result.push(path === undefined
-            ? { number, raw: line, indent, content, startOffset: offset }
-            : { number, raw: line, indent, content, path, startOffset: offset });
+        const nativeContent = body.replace(dotNetTrailingWhitespace, '');
+        const content = dependencyPrefix.test(body) || calendarPrefix.test(body) ? nativeContent : body.trimEnd();
+        const physicalLine = { number, raw: line, indent, content, startOffset: offset,
+            ...(nativeContent === content ? {} : { nativeContent }) };
+        result.push(path === undefined ? physicalLine : { ...physicalLine, path });
         offset += raw.length + 1;
     }
     return result;
+}
+
+// Audit fixture children use .NET whitespace for both the offside rule and their field text.
+// Keep the default view unchanged for the rest of the parser.
+export function withNativeWhitespace(line: SourceLine): SourceLine {
+    const indent = dotNetLeadingWhitespace.exec(line.raw)?.[0].length ?? 0;
+    const content = indent === line.indent
+        ? line.nativeContent ?? line.content
+        : stripComment(line.raw.substring(indent), false).replace(dotNetTrailingWhitespace, '');
+    return indent === line.indent && content === line.content ? line : { ...line, indent, content };
 }
 
 // The index a comment starts at in the text, or -1 when it has none.

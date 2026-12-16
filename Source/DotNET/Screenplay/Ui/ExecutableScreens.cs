@@ -58,7 +58,7 @@ public static class ExecutableScreens
         };
         try
         {
-            var (languageVersion, semanticVersion) = EsmSchemaV84Support.UsesScreenDialogs(application)
+            var (languageVersion, semanticVersion) = !model.SemanticVersion.IsAtLeast(SemanticVersion.V84) && EsmSchemaV84Support.UsesScreenDialogs(application)
                 ? (LanguageVersion.V84, SemanticVersion.V84)
                 : BoundVersions(model, screens, resolver.FreeScreens);
             var admitted = ExecutableSemanticModel.Create(languageVersion, semanticVersion, application, utcAssessmentYear ?? DateTimeOffset.UtcNow.Year);

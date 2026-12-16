@@ -361,6 +361,7 @@ internal static partial class SpecificationParser
             ThenAbsentReadModels = then.AbsentReadModels,
             GivenCaller = given.Caller,
             GivenCallerPersona = given.CallerPersona,
+            GivenIdentity = given.Identity,
             ThenDenied = then.Denied,
             ThenReturns = then.Returns,
             GivenOperationFailures = body.OperationFailures,

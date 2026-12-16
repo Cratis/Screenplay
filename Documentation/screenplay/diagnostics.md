@@ -2308,6 +2308,11 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1244` | Error | A screen-dialog binding names an unknown target key or binds the same key more than once, or the target uses the same key name for arguments of different queries. |
 | `PLAY1245` | Error | A screen-dialog opener does not bind a required target key. |
 | `PLAY1246` | Error | `on result` is not valid on a screen-dialog opener, which returns nothing. |
+| `PLAY1247` | Error | A `given identity` block requires at least one field. |
+| `PLAY1248` | Error | A specification has more than one `given identity` block. |
+| `PLAY1249` | Error | An audit identity field is repeated. |
+| `PLAY1250` | Error | The identity header has an inline value or a field is not a string literal. |
+| `PLAY1251` | Error | An identity block contains a child other than `subject`, `name` or `userName`. |
 
 [Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
 

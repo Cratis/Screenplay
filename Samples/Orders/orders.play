@@ -19,22 +19,22 @@ domain Cratis.Orders
 
 command reads protected
 
-concept OrderId     : Uuid
-concept OrderNumber : String
+concept OrderId      : Uuid
+concept OrderNumber  : String
 concept CustomerName : String
-concept PersonName  : String
-concept Money       : Decimal
+concept PersonName   : String
+concept Money        : Decimal
 
 concept OrderStatus : Enum
-  new = 0
-  picking = 1
-  shipped = 2
+  new       = 0
+  picking   = 1
+  shipped   = 2
   delivered = 3
   cancelled = 4
 
 concept OrderChannel : Enum
-  web = 0
-  phone = 1
+  web     = 0
+  phone   = 1
   partner = 2
 
 policy IsSales
@@ -170,12 +170,12 @@ module Orders
 
       projection OrdersProjection => Orders
         from OrderPlaced
-          orderId = $eventSourceId
-          number = number
+          orderId  = $eventSourceId
+          number   = number
           customer = customer
           delivery = delivery
-          total = total
-          channel = channel
+          total    = total
+          channel  = channel
 
       screen Orders
         template blueprint Cratis.Blueprint.Orders OrdersList version "^1.0"
@@ -255,10 +255,10 @@ module Orders
 
       projection FulfilmentCardsProjection => FulfilmentCards
         from OrderPlaced
-          orderId = $eventSourceId
-          number = number
+          orderId  = $eventSourceId
+          number   = number
           customer = customer
-          status = status
+          status   = status
         from OrderMoved
           status = status
 
@@ -278,8 +278,8 @@ module Orders
           channel  = "web"
           status   = "new"
         then readmodel FulfilmentCards
-          orderId  = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0101"
-          number   = "SO-1042"
+          orderId = "6f1f4a3e-0c0d-4c6a-9a41-3b6a1a0e0101"
+          number  = "SO-1042"
 
   feature Deliveries
     description "When each open order is due to arrive"
@@ -298,8 +298,8 @@ module Orders
 
       projection DeliveryEventsProjection => DeliveryEvents
         from OrderPlaced
-          orderId = $eventSourceId
-          title = number
+          orderId  = $eventSourceId
+          title    = number
           customer = customer
           delivery = delivery
 

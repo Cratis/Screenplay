@@ -5,6 +5,13 @@ namespace Cratis.Screenplay.Semantics;
 
 internal static partial class SemanticModelValidator
 {
+    static void ValidateSpecificationIdentityVersion(SemanticApplication application, SemanticVersion version) => ValidateFeatureVersion(
+        EsmSchemaV85Support.UsesAuditIdentityFixtures(application),
+        version,
+        SemanticVersion.V85,
+        "An ESM v85 model must declare a specification audit identity fixture.",
+        "A specification audit identity fixture requires ESM v85.");
+
     private sealed partial class ValidationContext
     {
         static bool IsActionEvent(SemanticSpecification specification, HashSet<SemanticId>? producedEvents, SemanticSpecificationEvent value) =>
@@ -87,6 +94,11 @@ internal static partial class SemanticModelValidator
             {
                 RequireObjects(caller.Roles, nameof(caller.Roles), "caller role");
                 RequireObjects(caller.Claims, nameof(caller.Claims), "caller claim");
+            }
+
+            if (specification.GivenIdentity is { } identity && (identity.Subject is null || identity.Name is null || identity.UserName is null))
+            {
+                throw new InvalidSemanticContract("A specification audit identity requires subject, name and userName strings.");
             }
 
             ValidateSpecificationOutcomes(specification);

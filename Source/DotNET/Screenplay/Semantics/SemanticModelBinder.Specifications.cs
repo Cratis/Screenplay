@@ -246,6 +246,9 @@ public sealed partial class SemanticModelBinder
             return new(address.Id, specification.Name, givenEvents, givenReadModels, when, thenEvents, thenReadModels, thenQueries, thenErrors)
             {
                 GivenCaller = caller,
+                GivenIdentity = specification.GivenIdentity is { } identity
+                    ? new(identity.Subject ?? string.Empty, identity.Name ?? string.Empty, identity.UserName ?? string.Empty)
+                    : null,
                 ThenDenied = specification.ThenDenied is not null,
                 ThenReturns = BindThenReturns(specification.ThenReturns, command),
                 WhenAppended = specification.WhenAppended is null ? null : BindSpecificationAppend(specification.WhenAppended, commands),

@@ -203,5 +203,6 @@ internal enum EsmBaselineShape
     Group,
     Identity,
     IdentityDetail,
-    IdentitySource
+    IdentitySource,
+    SpecificationIdentity
 }

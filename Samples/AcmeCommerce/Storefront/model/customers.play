@@ -26,8 +26,8 @@ module Shop
           role "Shopper"
         when RegisterCustomer
           for "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          name       = "Ada Lovelace"
-          email      = "ada@example.com"
+          name  = "Ada Lovelace"
+          email = "ada@example.com"
         then CustomerRegistered
           for "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
           name  = "Ada Lovelace"
@@ -43,8 +43,8 @@ module Shop
           email = "ada@example.com"
         when RegisterCustomer
           for "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c09"
-          name       = "Ada Again"
-          email      = "ada@example.com"
+          name  = "Ada Again"
+          email = "ada@example.com"
         then error "That email address is already registered"
 
       specification RejectingAnAddressWithoutAnAt
@@ -53,8 +53,8 @@ module Shop
           role "Shopper"
         when RegisterCustomer
           for "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c09"
-          name       = "Grace Hopper"
-          email      = "grace.example.com"
+          name  = "Grace Hopper"
+          email = "grace.example.com"
         then error "An email address contains @"
 
       screen RegisterCustomerDialog
@@ -92,17 +92,17 @@ module Shop
       description "Who is registered, by customer"
 
       readmodel CustomerAccount
-        id CustomerId key
-        name       PersonName
-        email      EmailAddress
+        id    CustomerId key
+        name  PersonName
+        email EmailAddress
 
       query GetCustomerAccount => CustomerAccount optional
         by id CustomerId
 
       projection CustomerAccountProjection => CustomerAccount
         from CustomerRegistered
-          name       = name
-          email      = email
+          name  = name
+          email = email
         remove with CustomerAccountClosed
 
       specification AccountsFollowRegistrations
@@ -114,9 +114,9 @@ module Shop
           name  = "Ada Lovelace"
           email = "ada@example.com"
         then readmodel CustomerAccount
-          id = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
-          name       = "Ada Lovelace"
-          email      = "ada@example.com"
+          id    = "c2a4e6f8-1b3d-4f5a-9c7e-2d4f6a8b0c01"
+          name  = "Ada Lovelace"
+          email = "ada@example.com"
 
       screen Account
         description "The signed-in customer's account"

@@ -55,13 +55,13 @@ public partial class ScreenplayPrinter
             writer.Line("return");
             using (writer.Indent())
             {
-                foreach (var @return in query.Returns) writer.Line($"{@return.Property} = {@return.Alias}.{@return.Source}", @return);
+                foreach (var @return in query.Returns) writer.AssignmentLine(@return.Property, $"{@return.Alias}.{@return.Source}", @return);
                 foreach (var collect in query.Collects)
                 {
-                    writer.Line($"{collect.Property} = collect {collect.From}{Hop(collect.Hop)}", collect);
+                    writer.AssignmentLine(collect.Property, $"collect {collect.From}{Hop(collect.Hop)}", collect);
                     using (writer.Indent())
                     {
-                        foreach (var @return in collect.Returns) writer.Line($"{@return.Property} = {@return.Alias}.{@return.Source}", @return);
+                        foreach (var @return in collect.Returns) writer.AssignmentLine(@return.Property, $"{@return.Alias}.{@return.Source}", @return);
                     }
                 }
             }

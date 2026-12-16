@@ -268,6 +268,12 @@ public sealed record SemanticExecutionRequest(
     public SemanticCommandOccurrence? Occurrence { get; init; }
 
     /// <summary>
+    /// Gets an explicit audit identity supplied independently of the clock and authorization caller.
+    /// When absent, a timestamped occurrence can still supply the audit identity.
+    /// </summary>
+    public SemanticCausedBy? AuditIdentity { get; init; }
+
+    /// <summary>
     /// Gets the IANA time zone the host supplies as <c>$context.timeZone</c> (the <c>TimeZone</c> runtime token), or null.
     /// </summary>
     public string? ContextTimeZone { get; init; }
@@ -303,6 +309,8 @@ public sealed record SemanticExecutionRequest(
     /// Gets the reaction invoking this command, independently of caller authorization and audit identity.
     /// </summary>
     public SemanticId? ReactionOrigin { get; init; }
+
+    internal SemanticCausedBy? EffectiveAuditIdentity => AuditIdentity ?? (Occurrence is { IsTimeOnly: false } occurrence ? occurrence.CausedBy : null);
 
     internal SemanticReactionIdentity? RunsAs { get; init; }
 

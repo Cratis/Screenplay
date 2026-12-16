@@ -12,7 +12,7 @@ module Stock
       description "Every SKU with what is on hand, what is promised and what is left"
 
       readmodel StockLevel
-        id             Sku key
+        id              Sku key
         name            ProductName
         onHand          StockQuantity
         reserved        StockQuantity
@@ -30,7 +30,7 @@ module Stock
       projection StockLevelProjection => StockLevel
         no automap
         from SkuRegistered
-          id             = $eventSourceId
+          id              = $eventSourceId
           name            = name
           onHand          = 0
           reserved        = 0
@@ -102,34 +102,34 @@ module Stock
       specification TheShelfStartsEmpty
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         then readmodel StockLevel
-          id       = "ACM-1000"
-          name      = "Acme mug"
-          onHand    = 0
-          available = 0
+          id           = "ACM-1000"
+          name         = "Acme mug"
+          onHand       = 0
+          available    = 0
           reorderPoint = 10
 
       specification ReceivingAndReservingMovesTheNumbers
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         given StockReceived
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku             = "ACM-1000"
           purchaseOrderId = "7b2f4a3e-0c0d-4c6a-9a41-3b6a1a0e4001"
           quantity        = 40
           receivedAt      = "2026-10-02T09:00:00Z"
         given ReservationMade
           for "ACM-1000"
-          sku = "ACM-1000"
-          orderId  = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
-          quantity = 3
+          sku        = "ACM-1000"
+          orderId    = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
+          quantity   = 3
           movementId = "0e7d9b1a-3c5f-4a2e-8d6b-7c9e1f2a3b01"
         then readmodel StockLevel
-          id       = "ACM-1000"
+          id        = "ACM-1000"
           onHand    = 40
           reserved  = 3
           available = 37
@@ -198,7 +198,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         when BlockSku
           sku = "ACM-1000"
@@ -237,7 +237,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         when Reorder
         then ReorderPointSet
@@ -280,7 +280,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         when ShelfCount
         then StockCounted
@@ -306,8 +306,8 @@ module Stock
         sku      Sku identifier
         quantity Quantity
         // true adds to the shelf, false takes from it
-        increase Bool
-        reason   StockAdjustmentReason
+        increase   Bool
+        reason     StockAdjustmentReason
         movementId MovementId generated
         reads StockLevel by sku
         validate
@@ -316,29 +316,29 @@ module Stock
         produces when increase == true
           StockIncreased
             for sku
-            sku          = sku
+            sku        = sku
             movementId = movementId
-            quantity     = quantity
-            reason       = reason
+            quantity   = quantity
+            reason     = reason
         produces when increase == false
           StockDecreased
             for sku
-            sku          = sku
+            sku        = sku
             movementId = movementId
-            quantity     = quantity
-            reason       = reason
+            quantity   = quantity
+            reason     = reason
 
       event StockIncreased
-        sku          Sku
+        sku        Sku
         movementId MovementId
-        quantity     Quantity
-        reason       StockAdjustmentReason
+        quantity   Quantity
+        reason     StockAdjustmentReason
 
       event StockDecreased
-        sku          Sku
+        sku        Sku
         movementId MovementId
-        quantity     Quantity
-        reason       StockAdjustmentReason
+        quantity   Quantity
+        reason     StockAdjustmentReason
 
       example FoundMugs : AdjustStock
         sku      = "ACM-1000"
@@ -353,7 +353,7 @@ module Stock
           role "WarehouseClerk"
         given SkuRegistered
           for "ACM-1000"
-          sku = "ACM-1000"
+          sku  = "ACM-1000"
           name = "Acme mug"
         when FoundMugs increase = false
         then error "The shelf holds less than that"

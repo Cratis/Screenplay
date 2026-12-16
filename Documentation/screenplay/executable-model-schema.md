@@ -144,3 +144,11 @@ document, use the [per-slice change summary](model-comparison.md#group-changes-b
 Navigation with `opens: "screen-dialog"` identifies the destination screen by semantic ID. Its optional `parameters` list carries `name`, the target query’s scalar `argument` ID, and `from`, the authored binding evaluated at open time. A keyed destination must bind each of its keys once. These navigation entries do not carry the page-navigation `by` member.
 
 A renderer must open the target over the active screen without leaving it. `close dialog` dismisses only the innermost dialog and returns nothing. If a renderer cannot honor these semantics, it must refuse the model with a typed reason. Models without screen-dialog navigation keep their previous version and canonical bytes.
+
+## Specification audit identity (v85)
+
+An explicit `given identity` selects [ESM v85](esm/esm-v85.schema.json). A
+specification appends an optional `givenIdentity` object containing `subject`,
+`name` and `userName` in that order. Fields omitted in source are empty strings
+in the object. Without the fixture, `givenIdentity` is omitted and the model
+retains its previous version and bytes. `givenCaller` remains independent.

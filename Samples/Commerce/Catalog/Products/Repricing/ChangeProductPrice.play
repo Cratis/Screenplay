@@ -8,7 +8,7 @@ slice StateChange ChangeProductPrice
     authorize IsMerchandiser
 
     validate
-      newPrice > 0  message "A product cannot be given away for free"
+      newPrice > 0 message "A product cannot be given away for free"
 
     produces ProductPriceChanged
       for productId

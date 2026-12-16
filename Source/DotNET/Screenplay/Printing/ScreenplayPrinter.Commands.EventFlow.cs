@@ -28,7 +28,7 @@ public partial class ScreenplayPrinter
         foreach (var property in properties)
         {
             var modifier = PropertyModifiers(property);
-            writer.Line($"{ReservedWords.Escape(property.Name, reserved)} {ScreenplaySyntaxText.TypeRef(property.Type)}{modifier}", property);
+            writer.FieldLine(ReservedWords.Escape(property.Name, reserved), $"{ScreenplaySyntaxText.TypeRef(property.Type)}{modifier}", property);
         }
     }
 
@@ -139,7 +139,8 @@ public partial class ScreenplayPrinter
         foreach (var datum in data)
         {
             var name = ReservedWords.Escape(datum.Name, ReservedWords.TriggerBody);
-            writer.Line(datum.Type is null ? name : $"{name} {ScreenplaySyntaxText.TypeRef(datum.Type)}", datum);
+            if (datum.Type is null) writer.Line(name, datum);
+            else writer.FieldLine(name, ScreenplaySyntaxText.TypeRef(datum.Type), datum);
         }
     }
 
@@ -230,7 +231,8 @@ public partial class ScreenplayPrinter
         foreach (var (property, mapping) in inline.Properties.Zip(produces.Mappings))
         {
             using var propertyAnchor = writer.Anchor(property);
-            writer.Assignment($"{ReservedWords.Escape(property.Name, ReservedWords.InlineEventBody)} {ScreenplaySyntaxText.TypeRef(property.Type)}{(property.IsSubject ? " subject" : string.Empty)}", mapping.Source, mapping);
+            var modifiers = property.IsSubject ? " subject" : string.Empty;
+            writer.TypedAssignment(ReservedWords.Escape(property.Name, ReservedWords.InlineEventBody), ScreenplaySyntaxText.TypeRef(property.Type) + modifiers, mapping.Source, mapping);
         }
     }
 

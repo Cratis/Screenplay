@@ -145,6 +145,12 @@ public static class CliCommandCatalog
     /// <summary>Gets the command that migrates a model from one Screenplay version to another.</summary>
     public static CliCommand Migrate { get; } = new("migrate", "<file.play|folder>", [MigrateFrom, MigrateTo, DryRun, MigrationReport]);
 
+    /// <summary>Gets the option that reports noncanonical files without writing.</summary>
+    public static CliOption CheckFormatting { get; } = new("--check");
+
+    /// <summary>Gets the command that formats source files in the canonical layout.</summary>
+    public static CliCommand FormatSource { get; } = new("format", "[<file|folder>...]", [CheckFormatting]);
+
     /// <summary>Gets the release admission label option.</summary>
     public static CliOption Release { get; } = new("--release", "<label>");
 
@@ -194,7 +200,7 @@ public static class CliCommandCatalog
     /// <summary>
     /// Gets all dispatched commands.
     /// </summary>
-    public static IReadOnlyList<CliCommand> All { get; } = [Check, Test, Mcp, Contract, Report, EnvironmentKeys, Restore, Migrate, BaselineAdmit, BaselineCheck, Export, Diff, Rename, Lineage, Help, Version];
+    public static IReadOnlyList<CliCommand> All { get; } = [Check, Test, Mcp, Contract, Report, EnvironmentKeys, Restore, Migrate, FormatSource, BaselineAdmit, BaselineCheck, Export, Diff, Rename, Lineage, Help, Version];
 
     /// <summary>
     /// Resolves the first argument using the owning definitions.

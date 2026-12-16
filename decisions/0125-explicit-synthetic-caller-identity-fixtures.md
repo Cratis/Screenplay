@@ -54,6 +54,8 @@ applies-to:
 
 ### Delegated-agent technical disposition
 
+Delegated-agent implementation approval (L0, 2026-12-16)
+
 **2026-11-02 — U1 selected under L0's standing delegation (Q203).** This is an agent technical decision, not a user answer or formal human acceptance of this record. Status remains `proposed` and stage remains `none`; no accepting human or acceptance date is asserted.
 
 An unauthenticated caller's audit identity uses explicit synthetic fixture values, independent of caller authentication. There is no implicit target identity constant. Missing fixtures preserve the existing `Unsupported` or contract-error behavior described in item 3. The alternatives and source-backed rationale are retained below.
