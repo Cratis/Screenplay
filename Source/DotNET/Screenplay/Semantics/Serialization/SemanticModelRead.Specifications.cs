@@ -17,28 +17,6 @@ internal static partial class SemanticModelRead
         return state.Build();
     }
 
-    static SemanticSpecificationIdentity SpecificationIdentity(ref Utf8JsonReader reader)
-    {
-        Object(ref reader, "specification identity");
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        string? subject = null;
-        string? name = null;
-        string? userName = null;
-        while (NextProperty(ref reader, seen, "specification identity") is { } property)
-        {
-            switch (property)
-            {
-                case "subject": subject = String(ref reader, property); break;
-                case "name": name = String(ref reader, property); break;
-                case "userName": userName = String(ref reader, property); break;
-                default: throw Unknown(property, "specification identity");
-            }
-        }
-
-        Required(subject is not null && name is not null && userName is not null, "specification identity");
-        return new(subject!, name!, userName!);
-    }
-
     internal static SemanticSpecificationRedelivery SpecificationRedelivery(ref Utf8JsonReader reader)
     {
         Object(ref reader, "specification redelivery");
@@ -118,6 +96,28 @@ internal static partial class SemanticModelRead
         var state = new PropertyValueState();
         PropertyValueState.Fields.Read(ref reader, state);
         return state.Build();
+    }
+
+    static SemanticSpecificationIdentity SpecificationIdentity(ref Utf8JsonReader reader)
+    {
+        Object(ref reader, "specification identity");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        string? subject = null;
+        string? name = null;
+        string? userName = null;
+        while (NextProperty(ref reader, seen, "specification identity") is { } property)
+        {
+            switch (property)
+            {
+                case "subject": subject = String(ref reader, property); break;
+                case "name": name = String(ref reader, property); break;
+                case "userName": userName = String(ref reader, property); break;
+                default: throw Unknown(property, "specification identity");
+            }
+        }
+
+        Required(subject is not null && name is not null && userName is not null, "specification identity");
+        return new(subject!, name!, userName!);
     }
 
     sealed class SpecificationState(uint schemaVersion) : IdentifiedReadState(schemaVersion)
