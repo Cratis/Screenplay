@@ -36,10 +36,64 @@
               "commands": [],
               "constraints": [],
               "description": null,
-              "events": [],
+              "events": [
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "TaskScheduled",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "dueOn",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Date"
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
               "name": "ClockViews",
               "operations": [],
-              "projections": [],
+              "projections": [
+                {
+                  "kind": "ProjectionSyntax",
+                  "autoMap": "Inherit",
+                  "blocks": [
+                    {
+                      "kind": "FromSyntax",
+                      "events": [
+                        {
+                          "kind": "EventSpecSyntax",
+                          "event": "TaskScheduled"
+                        }
+                      ],
+                      "mappings": [
+                        {
+                          "kind": "SetMappingSyntax",
+                          "property": "name"
+                        },
+                        {
+                          "kind": "SetMappingSyntax",
+                          "property": "dueOn"
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "Build",
+                  "readModel": "TaskView",
+                  "sequence": null
+                }
+              ],
               "queries": [
                 {
                   "kind": "QuerySyntax",
@@ -317,6 +371,133 @@
                       ]
                     }
                   ],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [],
+                    "query": "OverdueTasks"
+                  },
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "TaskScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "boundary"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "dueOn",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-14"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-14T23:30:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "givenTimeZone": {
+                    "kind": "SpecificationTimeZoneSyntax",
+                    "id": "Europe/Oslo"
+                  },
+                  "name": "ProjectedAfterBoundary",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [
+                    {
+                      "kind": "SpecificationQueryResultSyntax",
+                      "exactly": false,
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "name",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "boundary"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [],
+                    "query": "OverdueTasks"
+                  },
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "TaskScheduled",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "boundary"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "dueOn",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "2026-11-14"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "givenCaptures": [],
+                  "givenClock": {
+                    "kind": "SpecificationClockSyntax",
+                    "instant": "2026-11-14T22:30:00Z"
+                  },
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "givenTimeZone": {
+                    "kind": "SpecificationTimeZoneSyntax",
+                    "id": "Europe/Oslo"
+                  },
+                  "name": "ProjectedBeforeBoundary",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": {
+                    "kind": "SpecificationNoResultSyntax"
+                  },
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
                   "thenReturns": null,
                   "when": null,
                   "whenAppended": null,
