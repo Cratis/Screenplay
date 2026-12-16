@@ -34,6 +34,10 @@ a board that draws is not proof that every semantic check passes.
 - `.play` files carry the Cratis icon in the explorer and editor tabs.
 - **Strings files** — `.strings` files (the per-locale text a model references with `$strings.<key>`) are highlighted: comments, dotted keys, the quoted value, `{placeholders}` and escapes. They carry the Cratis icon with a quotation badge in the lower right corner, so they are told apart from `.play` files in the explorer.
 
+## Format `.play` files
+
+Use **Format Document** to apply the same layout as `screenplay format`. To format when saving, enable `editor.formatOnSave` for `[screenplay]` in VS Code Settings. If the formatter cannot verify that its edit preserves the file’s tokens and syntax, it leaves the file untouched and shows the reason in the status bar.
+
 ## Board spacing and text size
 
 The event model board starts with **comfortable** spacing and **medium** text. In VS Code's User Settings, choose:

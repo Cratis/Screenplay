@@ -45,6 +45,10 @@ export class Range {
     }
 }
 
+export class TextEdit {
+    static replace(range: Range, newText: string) { return { range, newText }; }
+}
+
 export class Uri {
     readonly scheme = 'file';
 
@@ -289,9 +293,11 @@ export const workspace = {
 export const window = {
     get visibleTextEditors() { return state.visibleTextEditors; },
     onDidChangeVisibleTextEditors: (listener: Listener) => state.changedVisibleTextEditors.event(listener),
+    setStatusBarMessage(_message: string, _timeout: number): Disposable { return { dispose() {} }; },
 };
 
 export const languages = {
+    registerDocumentFormattingEditProvider(_selector: unknown, _provider: unknown): Disposable { return { dispose() {} }; },
     registerDefinitionProvider(selector: unknown, provider: unknown): Disposable {
         state.definitionProviders.push({ selector, provider });
         return { dispose: () => {} };

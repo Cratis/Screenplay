@@ -17,6 +17,7 @@ import { createHoverProvider } from './hover';
 import { createInlayHintsProvider } from './inlay-hints';
 import { eventSourceIdentifier, eventSourceReferenceAt } from './event-source-authoring';
 import { createCodeActionProvider } from './code-actions';
+import { createFormattingProvider } from './formatting';
 import { attachDiagnostics } from './diagnostics';
 import {
     getSubLanguage,
@@ -100,6 +101,7 @@ export function register(monaco: Monaco, options: LanguageServiceOptions = {}): 
     });
     monaco.languages.registerInlayHintsProvider(languageId, createInlayHintsProvider(options));
     monaco.languages.registerCodeActionProvider(languageId, createCodeActionProvider());
+    monaco.languages.registerDocumentFormattingEditProvider(languageId, createFormattingProvider(monaco, options));
     monaco.editor.defineTheme(screenplayDarkThemeName, screenplayDark);
     monaco.editor.defineTheme(screenplayLightThemeName, screenplayLight);
     attachDiagnostics(monaco, options);

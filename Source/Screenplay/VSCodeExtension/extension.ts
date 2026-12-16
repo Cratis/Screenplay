@@ -13,6 +13,7 @@ import { registerDefinitions } from './Definitions';
 import { registerCodeActions } from './CodeActions';
 import { registerDiagnostics } from './Diagnostics';
 import { registerFileLinks } from './FileLinks';
+import { registerFormatting } from './Formatting';
 import { registerEventModelBoard } from './EventModelBoard/registerEventModelBoard';
 import { ApplicationIndex } from './ApplicationIndex';
 import { setLogOutput } from './Log';
@@ -43,6 +44,7 @@ export function activate(context: vscode.ExtensionContext): { readonly repairObs
     registerCodeActions(context, index);
     registerRepairCodeActions(context, index);
     registerFileLinks(context);
+    registerFormatting(context, index);
     registerEventModelBoard(context, index);
     void index.loadInBackground();
     void registerSpellCheckerWords(context);

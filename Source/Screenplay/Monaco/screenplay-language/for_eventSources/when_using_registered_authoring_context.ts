@@ -45,7 +45,7 @@ function registered(source: string, context: DocumentSymbols) {
         registerCompletionItemProvider: (_language: string, value: languages.CompletionItemProvider) => { provider = value; },
         registerInlineCompletionsProvider: () => undefined,
         registerHoverProvider() {}, registerDefinitionProvider() {}, registerDocumentSemanticTokensProvider() {},
-        registerInlayHintsProvider() {}, registerCodeActionProvider() {},
+        registerInlayHintsProvider() {}, registerCodeActionProvider() {}, registerDocumentFormattingEditProvider() {},
     });
     Object.assign(setup.monaco.editor, { defineTheme() {} });
     register(setup.monaco, { application: () => context });
