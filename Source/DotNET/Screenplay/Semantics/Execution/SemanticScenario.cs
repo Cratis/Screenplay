@@ -66,7 +66,7 @@ internal static class SemanticScenario
     {
         actionFacts = 0;
         DateTimeOffset? clock = expected.GivenClock is { } given ? Instant(given) : null;
-        var occurrence = SemanticCommandOccurrence.FromFixture(clock, loop.ActionIdentity);
+        var occurrence = SemanticCommandOccurrence.FromFixture(clock);
 
         loop.Pin(expected.GivenGenerated);
         SemanticExecutionResult? failure;
@@ -82,7 +82,7 @@ internal static class SemanticScenario
             switch (expected)
             {
                 case { When: { } when }:
-                    var executed = evaluator.Execute(plan, world, CommandRequest(when) with { Caller = expected.GivenCaller, Occurrence = occurrence, ContextTimeZone = expected.GivenTimeZone, ContextTimeZones = SemanticCalendar.Given(plan, expected.GivenTimeZone), ScenarioTimeZone = expected.GivenTimeZone });
+                    var executed = evaluator.Execute(plan, world, CommandRequest(when) with { Caller = expected.GivenCaller, Occurrence = occurrence, AuditIdentity = loop.ActionIdentity, ContextTimeZone = expected.GivenTimeZone, ContextTimeZones = SemanticCalendar.Given(plan, expected.GivenTimeZone), ScenarioTimeZone = expected.GivenTimeZone });
                     if (executed is not SemanticAccepted accepted)
                     {
                         return executed;
@@ -90,7 +90,7 @@ internal static class SemanticScenario
 
                     response = accepted.Response;
                     actionFacts = accepted.Facts.Length;
-                    failure = loop.AcceptCommand(accepted, clock);
+                    failure = loop.AcceptCommand(accepted, clock, isAction: true);
                     break;
                 case { WhenAppended: { } appended }:
                     actionFacts = 1;
@@ -103,7 +103,7 @@ internal static class SemanticScenario
                             CausedBy = loop.ActionIdentity,
                             Route = plan.FormatFixtureRoute(appended.Route)
                         }),
-                        clock);
+                        clock, isAction: true);
                     break;
                 default:
                     failure = PerformAutomaticAction(plan, loop, expected, clock);
@@ -223,7 +223,7 @@ internal static class SemanticScenario
             previous,
             presented.Record,
             occurrence,
-            fact => loop.Append(fact, occurrence?.Timestamp) ?? loop.Settle());
+            fact => loop.Append(fact, occurrence?.Occurred) ?? loop.Settle());
         if (evaluated.Unsupported is { } reason)
         {
             return new SemanticUnsupported(loop.World, SemanticExecutionCapability.Specification, reason);

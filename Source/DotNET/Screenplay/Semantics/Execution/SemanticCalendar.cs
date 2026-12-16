@@ -12,7 +12,7 @@ internal static class SemanticCalendar
     internal static SemanticClockContext? Resolve(SemanticApplication application, SemanticCommand command, SemanticExecutionRequest request, out string? failure)
     {
         failure = null;
-        if (request.Occurrence?.Timestamp is not { } occurred)
+        if (request.Occurrence?.Occurred is not { } occurred)
         {
             failure = "A command using a clock operand needs the instant of the command; the execution request supplies no occurrence.";
             return null;

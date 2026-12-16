@@ -43,9 +43,9 @@ internal sealed partial class SemanticCommandExecution
         new([.. _commandValues.Select(value => new SemanticPropertyValue(value.Key, value.Value))]),
         request.Tenant,
         request.Caller is { Roles.IsDefault: false, Claims.IsDefault: false } caller ? SemanticBodyIdentity.From(caller) : null,
-        request.Occurrence is { IsTimeOnly: false } occurrence ? new(occurrence.Subject, occurrence.Name, occurrence.UserName) : null,
+        request.EffectiveAuditIdentity is { } identity ? new(identity.Subject, identity.Name, identity.UserName) : null,
         null,
-        request.Occurrence?.Timestamp);
+        request.Occurrence?.Occurred);
 
     SemanticUnsupported HandlerUnsupported(string requirement, string diagnostic) => new(
         world,

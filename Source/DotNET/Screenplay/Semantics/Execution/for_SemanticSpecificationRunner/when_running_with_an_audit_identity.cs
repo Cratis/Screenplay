@@ -31,6 +31,10 @@ public class when_running_with_an_audit_identity : given.a_v6_scenario
                 authorize SignedIn
                 produces Protected
               event Protected
+              command Add
+                id String identifier
+                produces Added
+                  for id
               event Added
               event Observed
                 actor String
@@ -42,6 +46,11 @@ public class when_running_with_an_audit_identity : given.a_v6_scenario
                 given identity
                   subject "fixture-id"
                 when append Added
+                then Observed actor = "fixture-id"
+              specification AddsAndSettles
+                given identity
+                  subject "fixture-id"
+                when Add id = "entry-1"
                 then Observed actor = "fixture-id"
               specification Named
                 given caller
@@ -101,8 +110,12 @@ public class when_running_with_an_audit_identity : given.a_v6_scenario
     [InlineData("Anonymous", "", "", true)]
     void should_append_the_authored_identity_without_deriving_it_from_the_caller(string specification, string name, string userName, bool hasClock)
     {
-        var run = Run(specification);
+        var evaluator = new ReconstructingEvaluator();
+        var run = Run(_plan, specification, evaluator);
         Assert.True(run.Passed, string.Join("; ", run.Failures));
+        var request = evaluator.Request!;
+        request.AuditIdentity.ShouldEqual(new SemanticCausedBy("fixture-id", name, userName));
+        (request.Occurrence is not null).ShouldEqual(hasClock);
         var fact = ((SemanticAccepted)run.Execution).Facts.Single();
         fact.CausedBy.ShouldEqual(new SemanticCausedBy("fixture-id", name, userName));
         fact.Occurred.HasValue.ShouldEqual(hasClock);
@@ -125,16 +138,38 @@ public class when_running_with_an_audit_identity : given.a_v6_scenario
     [Fact] void should_not_authenticate_an_anonymous_caller() => Run("AuthorizationStillApplies").Passed.ShouldBeTrue();
 
     [Fact]
-    void should_replay_the_same_event_context_from_the_serialized_model()
+    void should_settle_and_replay_the_same_reaction_when_the_evaluator_reconstructs_facts()
     {
         var model = SemanticModelSerializer.Deserialize(SemanticModelSerializer.Serialize(_plan.Model));
         var replay = SemanticExecutionPlan.Compile(model).Plan!;
-        var id = replay.Specifications.Values.Single(specification => specification.Name == "Anonymous").Id;
-        var run = new SemanticSpecificationRunner().Run(replay, id);
-        Assert.True(run.Passed, string.Join("; ", run.Failures));
-        ContextBytes(run).ShouldEqual(ContextBytes(Run("Anonymous")));
+        var original = Run("AddsAndSettles");
+        var reconstructed = Run(replay, "AddsAndSettles", new ReconstructingEvaluator());
+        Assert.True(original.Passed, string.Join("; ", original.Failures));
+        Assert.True(reconstructed.Passed, string.Join("; ", reconstructed.Failures));
+        var facts = ((SemanticAccepted)reconstructed.Execution).Facts;
+        JsonSerializer.SerializeToUtf8Bytes(facts).ShouldEqual(JsonSerializer.SerializeToUtf8Bytes(((SemanticAccepted)original.Execution).Facts));
+        var restored = (SemanticAccepted)new SemanticEvaluator().EstablishWorld(replay, facts);
+        JsonSerializer.SerializeToUtf8Bytes(restored.World.Facts).ShouldEqual(JsonSerializer.SerializeToUtf8Bytes(facts));
     }
 
-    static byte[] ContextBytes(SemanticSpecificationRun run) => JsonSerializer.SerializeToUtf8Bytes(
-        ((SemanticAccepted)run.Execution).Facts.Select(fact => new { fact.Occurred, fact.CausedBy }));
+    static SemanticSpecificationRun Run(SemanticExecutionPlan plan, string name, ISemanticEvaluator evaluator)
+    {
+        var id = plan.Specifications.Values.Single(specification => specification.Name == name).Id;
+        return new SemanticSpecificationRunner(evaluator).Run(plan, id);
+    }
+
+    sealed class ReconstructingEvaluator : ISemanticEvaluator
+    {
+        readonly SemanticEvaluator _inner = new();
+
+        public SemanticExecutionRequest? Request { get; private set; }
+
+        public SemanticExecutionResult Execute(SemanticExecutionPlan plan, SemanticWorld world, SemanticExecutionRequest request)
+        {
+            Request = request;
+            var result = _inner.Execute(plan, world, request);
+            if (result is not SemanticAccepted accepted) return result;
+            return accepted with { Facts = [.. accepted.Facts.Select(fact => fact with { CausedBy = fact.CausedBy is { } identity ? identity with { } : null })] };
+        }
+    }
 }

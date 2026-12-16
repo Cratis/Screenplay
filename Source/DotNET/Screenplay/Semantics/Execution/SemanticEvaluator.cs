@@ -272,22 +272,23 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         Dictionary<SemanticId, SemanticValue> values,
         SemanticCommandOccurrence? occurrence = null,
         SemanticFact? cause = null,
-        SemanticClockContext? clock = null) => expression switch
+        SemanticClockContext? clock = null,
+        SemanticCausedBy? auditIdentity = null) => expression switch
         {
             SemanticClockExpression expressionClock when clock is not null => clock.Value(expressionClock.Operand),
             SemanticEventContextExpression { Value: SemanticEventContextValueKind.EventSourceIdentity } when expectedRoot == SemanticExpressionRootKind.Event && cause is not null => cause.Destination,
-            SemanticEventContextExpression context when occurrence is not null => OccurrenceField(context.Value, occurrence),
+            SemanticEventContextExpression context when occurrence is not null || auditIdentity is not null => OccurrenceField(context.Value, occurrence, auditIdentity),
             SemanticValueExpression literal => literal.Value,
             SemanticResolvedExpression resolved when IsPropertyIn(resolved, expectedRoot) && values.TryGetValue(resolved.Target, out var value) => value,
             _ => throw new InvalidSemanticContract("An execution expression is unresolved in its declared root scope.")
         };
 
-    internal static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence occurrence) => kind switch
+    static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence? occurrence, SemanticCausedBy? auditIdentity) => kind switch
     {
-        SemanticEventContextValueKind.Occurred when occurrence.Timestamp is { } at => OccurredValue(at),
-        SemanticEventContextValueKind.CausedBySubject => SemanticValue.Text(occurrence.Subject),
-        SemanticEventContextValueKind.CausedByName => SemanticValue.Text(occurrence.Name),
-        SemanticEventContextValueKind.CausedByUserName => SemanticValue.Text(occurrence.UserName),
+        SemanticEventContextValueKind.Occurred when occurrence is not null => OccurredValue(occurrence.Occurred),
+        SemanticEventContextValueKind.CausedBySubject => SemanticValue.Text(auditIdentity?.Subject ?? occurrence!.Subject),
+        SemanticEventContextValueKind.CausedByName => SemanticValue.Text(auditIdentity?.Name ?? occurrence!.Name),
+        SemanticEventContextValueKind.CausedByUserName => SemanticValue.Text(auditIdentity?.UserName ?? occurrence!.UserName),
         _ => throw new InvalidSemanticContract("An occurrence field is unsupported.")
     };
 
