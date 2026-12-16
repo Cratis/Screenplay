@@ -32,6 +32,16 @@
             "diagnostics": ["PLAY1250@5"]
         },
         {
+            "name": "Audit identity: U+0085 is trailing whitespace",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          subject \"a\"\u0085 // comment"],
+            "diagnostics": []
+        },
+        {
+            "name": "Audit identity: U+FEFF is not trailing whitespace",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          subject \"a\"\ufeff // comment"],
+            "diagnostics": ["PLAY1250@6"]
+        },
+        {
             "name": "Audit identity: Unknown child",
             "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity", "          role \"staff\""],
             "diagnostics": ["PLAY1251@6"]

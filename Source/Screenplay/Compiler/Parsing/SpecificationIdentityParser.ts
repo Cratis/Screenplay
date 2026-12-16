@@ -8,7 +8,7 @@ import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { ParserContext } from './ParserContext';
 import { locationOf, SourceLine } from './SourceLine';
 
-const header = pattern('^given\\s+identity$');
+const header = pattern(`^given${dotNetWhitespace}+identity$`);
 const member = pattern('^(subject|name|userName)\\b');
 const literal = pattern(`^${dotNetWhitespace}+"(${stringBodyPattern})"$`);
 
@@ -21,7 +21,7 @@ export function parseGivenIdentity(context: ParserContext, line: SourceLine, pre
 
     const values = new Map<string, string>();
     const seen = new Set<string>();
-    if (!header.test(line.content)) {
+    if (!header.test(line.nativeContent ?? line.content)) {
         context.error(DiagnosticCodes.InvalidSpecificationIdentityLiteral, "Expected a bare 'given identity' header.", locationOf(line));
         context.skipBlock(line.indent);
     } else if (context.peekChild(line.indent) === undefined) {
@@ -38,14 +38,15 @@ export function parseGivenIdentity(context: ParserContext, line: SourceLine, pre
 }
 
 function parseMember(context: ParserContext, child: SourceLine, values: Map<string, string>, seen: Set<string>): void {
-    const field = member.exec(child.content)?.[0];
+    const content = child.nativeContent ?? child.content;
+    const field = member.exec(content)?.[0];
     if (field === undefined) {
         context.error(DiagnosticCodes.UnknownSpecificationIdentityMember, "A 'given identity' block only accepts subject, name and userName.", locationOf(child));
     } else if (seen.has(field)) {
         context.error(DiagnosticCodes.DuplicateSpecificationIdentityMember, `Audit identity field '${field}' is repeated.`, locationOf(child));
     } else {
         seen.add(field);
-        const value = literal.exec(child.content.slice(field.length));
+        const value = literal.exec(content.slice(field.length));
         if (value !== null && context.peekChild(child.indent) === undefined) {
             values.set(field, unescapeString(value[1]));
         } else {

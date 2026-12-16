@@ -274,7 +274,7 @@ interface GivenRule {
 }
 
 // Tried in order; the first match handles the line. The event rule matches everything, so a malformed Given keeps the event parser's diagnostics and recovery.
-const givenIdentityPrefix = pattern('^given\\s+identity\\b');
+const givenIdentityPrefix = pattern(`^given${dotNetWhitespace}+identity\\b`);
 const givenRules: readonly GivenRule[] = [
     { matches: line => givenClockPrefix.test(line.content), parse: parseGivenClock },
     { matches: line => givenTimeZonePrefix.test(line.content), parse: parseGivenTimeZone },
@@ -282,7 +282,7 @@ const givenRules: readonly GivenRule[] = [
     { matches: line => givenAbilityAnswerPrefix.test(line.content), parse: parseGivenAbilityAnswer },
     { matches: line => givenCapturePrefix.test(line.content), parse: parseGivenCapture },
     { matches: line => line.content.startsWith('given caller'), parse: parseGivenCaller },
-    { matches: line => givenIdentityPrefix.test(line.content), parse: (context, line, state) => {
+    { matches: line => givenIdentityPrefix.test(line.nativeContent ?? line.content), parse: (context, line, state) => {
         state.givenIdentity = parseGivenIdentity(context, line, state.givenIdentity);
     } },
     { matches: line => givenGraphPrefix.test(line.content), parse: parseGivenGraph },

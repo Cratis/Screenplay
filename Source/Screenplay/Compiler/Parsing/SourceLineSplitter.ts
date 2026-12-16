@@ -21,10 +21,11 @@ export function splitLines(source: string, hashComments = false, path?: string):
         const indent = line.length - line.trimStart().length;
         const body = stripComment(line.substring(indent), hashComments);
         // Match .NET's trailing whitespace for these declarations without changing legacy line grammars.
-        const content = dependencyPrefix.test(body) || calendarPrefix.test(body) ? body.replace(dotNetTrailingWhitespace, '') : body.trimEnd();
-        result.push(path === undefined
-            ? { number, raw: line, indent, content, startOffset: offset }
-            : { number, raw: line, indent, content, path, startOffset: offset });
+        const nativeContent = body.replace(dotNetTrailingWhitespace, '');
+        const content = dependencyPrefix.test(body) || calendarPrefix.test(body) ? nativeContent : body.trimEnd();
+        const physicalLine = { number, raw: line, indent, content, startOffset: offset,
+            ...(nativeContent === content ? {} : { nativeContent }) };
+        result.push(path === undefined ? physicalLine : { ...physicalLine, path });
         offset += raw.length + 1;
     }
     return result;
