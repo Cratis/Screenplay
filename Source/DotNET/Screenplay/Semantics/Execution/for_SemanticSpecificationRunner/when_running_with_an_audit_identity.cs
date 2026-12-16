@@ -31,10 +31,6 @@ public class when_running_with_an_audit_identity : given.a_v6_scenario
                 authorize SignedIn
                 produces Protected
               event Protected
-              command Add
-                id String identifier
-                produces Added
-                  for id
               event Added
               event Observed
                 actor String
@@ -46,10 +42,7 @@ public class when_running_with_an_audit_identity : given.a_v6_scenario
                 given identity
                   subject "fixture-id"
                 when append Added
-                  for "destination"
-                then Observed
-                  for "destination"
-                  actor = "fixture-id"
+                then Observed actor = "fixture-id"
               specification Named
                 given caller
                   authenticated
