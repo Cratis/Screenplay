@@ -40,7 +40,7 @@ function markerProperties(source: string): string {
 export function snapshot(source: string): string {
     const result = parseWithMarker(source);
     const command = findCommand(toSyntaxJson(result.value), 'C');
-    // The shared parser vectors predate declaration validation; keep only diagnostics for the syntax being tested.
+    // The parser vectors use undeclared types to probe property and directive disambiguation.
     const diagnostics = result.diagnostics.filter(diagnostic => diagnostic.code !== DiagnosticCodes.UnknownType);
     return [...diagnostics.map(d => `${d.severity} ${d.code} ${d.location.line}:${d.location.column} ${d.message}`), command === undefined ? 'no command' : JSON.stringify(command)].join('\n');
 }

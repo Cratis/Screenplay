@@ -129450,6 +129450,17 @@
       "hint": "Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035)."
     },
     {
+      "code": "PLAY1258",
+      "name": "AssignableRoleCarriesOperatorOnlyRole",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A role that is not operator only carries an operator-only role.",
+      "reserved": false,
+      "retired": false
+    },
+    {
       "code": "PLAY1259",
       "name": "RehearsalPolicyRequiresCommandOrQuery",
       "severity": "error",

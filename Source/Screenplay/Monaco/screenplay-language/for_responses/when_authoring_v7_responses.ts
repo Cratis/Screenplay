@@ -39,6 +39,18 @@ describe('when authoring ESM v7 responses', () => {
         expect(responseTokens(['command C', '  returns lower'])).toEqual([]);
         expect(responseTokens(['command C', '  generated String'])).toEqual([]);
     });
+    it('should index, highlight and hover the optional approve property when by is declared', () => {
+        const command = ['command Release', '  approve by optional'];
+        const withType = [...command, 'concept by : String'];
+        expect(scanDocument(withType).commands[0].properties.map(property => property.name)).toEqual(['approve']);
+        expect(responseTokens(withType)).toEqual(expect.arrayContaining([
+            expect.objectContaining({ line: 1, column: 2, length: 7, type: 1 }),
+            expect.objectContaining({ line: 1, column: 10, length: 2, type: 2 }),
+        ]));
+        expect(hoverContent(withType, 1, 'approve', 3, 10)).toContain('by optional');
+        expect(scanDocument(command).commands[0].properties).toEqual([]);
+        expect(responseTokens(command)).toEqual([]);
+    });
     it.each(['s', 'return', 'turn', 'returns', 'name', '@s', '@return', '@turn', '@returns', '@name'])('should hover and tokenize scalar operand %s without overlapping the keyword', operand => {
         const property = operand.replace('@', '');
         for (const separator of [' ', ' \u2003\t']) {

@@ -9,5 +9,6 @@ export interface AnalysisCommand {
     readonly name: string;
     readonly location: AnalysisLocation;
     readonly response?: CommandResponseSymbol | null;
+    readonly approve?: { readonly by: string; readonly location: AnalysisLocation } | null;
     readonly properties: readonly { readonly name: string; readonly type: AnalysisType; readonly isIdentifier: boolean; readonly isGenerated?: boolean; readonly location: AnalysisLocation }[];
 }

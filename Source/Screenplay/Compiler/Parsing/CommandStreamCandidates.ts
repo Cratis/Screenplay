@@ -10,7 +10,11 @@ import { SourceLine } from './SourceLine';
 // One noncommitting real parse per immutable document, without stream candidates. Commands retain
 // legacy properties; the parser owns leaf/block/fence rules. Capture never calls itself recursively.
 export class CommandStreamCandidates {
-    private constructor(private readonly sources: ReadonlyMap<string, readonly (readonly string[])[]>, private readonly qualifiedTypes: ReadonlySet<string>) {}
+    private constructor(
+        private readonly sources: ReadonlyMap<string, readonly (readonly string[])[]>,
+        private readonly qualifiedTypes: ReadonlySet<string>,
+        readonly hasByType: boolean
+    ) {}
 
     hasSource(name: string): boolean { return this.sources.has(name); }
     hasPropertyType(name: string): boolean { return this.qualifiedTypes.has(name); }
@@ -24,7 +28,7 @@ export class CommandStreamCandidates {
     get fingerprint(): string {
         const sources = [...this.sources.keys()].sort().map(name => [name,
             this.sources.get(name)!.map(streams => JSON.stringify([...streams].sort())).sort()]);
-        return JSON.stringify([sources, [...this.qualifiedTypes].sort()]);
+        return JSON.stringify([sources, [...this.qualifiedTypes].sort(), this.hasByType]);
     }
 
     static capture(documents: Iterable<readonly SourceLine[]>, placement: PlayPlacement = documentPlacement, languages?: ReadonlySet<string>): CommandStreamCandidates {
@@ -60,6 +64,6 @@ export class CommandStreamCandidates {
             }
         }
         const qualified = new Set([...imports].filter(name => types.has(name.substring(name.lastIndexOf('.') + 1))));
-        return new CommandStreamCandidates(sources, qualified);
+        return new CommandStreamCandidates(sources, qualified, types.has('by'));
     }
 }

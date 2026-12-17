@@ -129,7 +129,7 @@ export async function checkPackage() {
         }
         const smoke = await build({
             stdin: {
-                contents: `import { register, languageId, screenplayDarkThemeName } from '@cratis/screenplay-language'; console.log(register, languageId, screenplayDarkThemeName);`,
+                contents: `import { register, languageId, screenplayDarkThemeName, validateLines } from '@cratis/screenplay-language'; console.log(register, languageId, screenplayDarkThemeName, validateLines);`,
                 resolveDir: consumer,
             },
             absWorkingDir: consumer,
@@ -144,7 +144,7 @@ export async function checkPackage() {
             metafile: true,
         });
         const consumerBytes = smoke.outputFiles.reduce((sum, file) => sum + file.contents.length, 0);
-        console.log(`Monaco consumer smoke: register, languageId, screenplayDarkThemeName; ${consumerBytes} bundled bytes`);
+        console.log(`Monaco consumer smoke: register, languageId, screenplayDarkThemeName, validateLines; ${consumerBytes} bundled bytes`);
         console.log(`Monaco module breakdown: ${modules.length} JavaScript files; largest ${modules[0].path}: ${modules[0].size} bytes`);
         for (const file of modules.slice(0, 10)) console.log(`  ${file.size} bytes ${file.path}`);
         console.log(`Monaco pack: ${entries.length} exports type-checked and bundled; ${runtimeBytes} runtime bytes; ${packed.size} packed bytes`);

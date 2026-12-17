@@ -322,7 +322,7 @@ public sealed partial class SemanticIdentityCatalog
             Semantics.Any(_ => !semanticAddresses.Contains(_.Address)) ||
             EventContracts.Any(_ => !eventAddresses.Contains(_.Address)))
         {
-            throw new InvalidSemanticContract("The identity catalog contains a stale assignment; continuity requires an explicit migration plan.");
+            throw new InvalidSemanticContract("The identity catalog contains a stale assignment; continuity requires an explicit migration plan.") { IsStaleIdentityAssignment = true };
         }
 
         ValidateEffectiveEventContracts(eventAddresses.Select(ResolveEventContract));

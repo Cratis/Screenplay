@@ -78,10 +78,12 @@ export function parseProjection(context: ParserContext, line: SourceLine): Proje
         } else if (keyword === 'sequence') {
             sequence = child.content.substring('sequence'.length).trim();
         } else if (keyword === 'automap') {
-            autoMap = 'Enabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Enabled');
         } else if (child.content === 'no automap') {
-            autoMap = 'Disabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Disabled');
         } else if (keyword === 'key') {
+            context.warning(DiagnosticCodes.UnusedProjectionKey, "A projection-level key does not route events - declare the key on each 'from' (or its events)", locationOf(child));
+            if (key !== null) context.error(DiagnosticCodes.DuplicateProjectionKey, 'Duplicate key directive - a projection can only declare one key', locationOf(child));
             key = parseKey(context, child);
         } else if (keyword === 'variant') {
             blocks.push(parseVariant(context, child));
@@ -179,8 +181,10 @@ function parseFromBody(context: ParserContext, line: SourceLine): Pick<FromSynta
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
         const keyword = firstWord(child.content);
-        if (keyword === 'key') key = parseKey(context, child);
-        else if (keyword === 'parent') parentKey = parseProjectionExpression(child.content.substring('parent'.length), locationOf(child), context);
+        if (keyword === 'key') {
+            if (key !== null) context.error(DiagnosticCodes.DuplicateFromKey, 'Duplicate key directive - a from block can only declare one key', locationOf(child));
+            key = parseKey(context, child);
+        } else if (keyword === 'parent') parentKey = parseProjectionExpression(child.content.substring('parent'.length), locationOf(child), context);
         else pushMapping(context, child, mappings);
     }
     return { key, parentKey, mappings };
@@ -296,11 +300,11 @@ function parseChildBlocks(context: ParserContext, line: SourceLine, orderings?: 
             continue;
         }
         if (child.content === 'automap') {
-            autoMap = 'Enabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Enabled');
             continue;
         }
         if (child.content === 'no automap') {
-            autoMap = 'Disabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Disabled');
             continue;
         }
         const block = parseBlock(context, child, true);
@@ -432,6 +436,11 @@ function parseKey(context: ParserContext, line: SourceLine): KeySyntax {
     return { kind: 'CompositeKeySyntax', type: text.replace(/\{$/, '').trim(), parts, location: locationOf(line) };
 }
 
+function recordAutoMap(context: ParserContext, line: SourceLine, previous: AutoMapMode, next: AutoMapMode): AutoMapMode {
+    if (previous !== 'Inherit') context.warning(DiagnosticCodes.RepeatedProjectionAutoMap, 'Repeated automap directive in one block - the last setting wins', locationOf(line));
+    return next;
+}
+
 // Mapping lines carry no body, so a mapping block is its direct children. The last automap setting wins;
 // a line 'extra' claims is not a mapping.
 function parseMappingBlock(context: ParserContext, line: SourceLine, extra: (child: SourceLine) => boolean = () => false): { autoMap: AutoMapMode; mappings: MappingSyntax[] } {
@@ -440,9 +449,9 @@ function parseMappingBlock(context: ParserContext, line: SourceLine, extra: (chi
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
         if (child.content === 'automap') {
-            autoMap = 'Enabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Enabled');
         } else if (child.content === 'no automap') {
-            autoMap = 'Disabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Disabled');
         } else if (!extra(child)) {
             pushMapping(context, child, mappings);
         }

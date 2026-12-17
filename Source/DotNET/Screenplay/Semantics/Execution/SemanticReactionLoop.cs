@@ -190,7 +190,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
     public SemanticExecutionResult? Redeliver(SemanticReaction reaction, SemanticFact fact, DateTimeOffset? occurred)
     {
         if (reaction.From?.Matches(plan.Model.Application, fact.Route) == false) return null;
-        var values = fact.Values.ToDictionary(value => value.TargetProperty, value => value.Value);
+        var values = SemanticEvaluator.FactInputs(plan, fact);
         foreach (var trigger in reaction.Triggers.Where(trigger => trigger.Kind == SemanticReactionTriggerKind.Event && trigger.Source == fact.EventContract))
         {
             if (Fire(reaction, trigger, values, SemanticExpressionRootKind.Event, fact, occurred) is { } failure) return failure;
@@ -273,7 +273,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
 
     async ValueTask<SemanticExecutionResult?> ReactAsync((SemanticFact Fact, DateTimeOffset? Occurred, long Sequence) item, CancellationToken cancellationToken)
     {
-        var values = item.Fact.Values.ToDictionary(value => value.TargetProperty, value => value.Value);
+        var values = SemanticEvaluator.FactInputs(plan, item.Fact);
         foreach (var reaction in plan.RunningReactions.Where(reaction => reaction.From?.Matches(plan.Model.Application, item.Fact.Route) != false))
         {
             foreach (var (trigger, triggerIndex) in reaction.Triggers.Select((trigger, index) => (trigger, index)).Where(itemTrigger => itemTrigger.trigger.Kind == SemanticReactionTriggerKind.Event && itemTrigger.trigger.Source == item.Fact.EventContract))
@@ -412,7 +412,7 @@ internal sealed partial class SemanticReactionLoop(ISemanticEvaluator evaluator,
         ValidatePendingCause(pending);
         var reaction = plan.RunningReactions.FirstOrDefault(candidate => candidate.Id == pending.Identity.Reaction)
             ?? throw new InvalidSemanticContract("The pending invocation's reaction is not in the execution plan.");
-        var values = pending.Cause.Values.ToDictionary(value => value.TargetProperty, value => value.Value);
+        var values = SemanticEvaluator.FactInputs(plan, pending.Cause);
         var invocation = LocatePendingInvocation(reaction, pending);
         if (invocation.System != pending.System || invocation.Ability != pending.Ability) throw new InvalidSemanticContract("The pending invocation does not match the execution plan.");
         var evaluation = new ReactionEvaluation(reaction, values, SemanticExpressionRootKind.Event, pending.Cause, Occurrence(pending.Cause, pending.Occurred, pending.Identity.CauseSequence), pending.Identity.CauseSequence, pending.TriggerIndex, pending.InvocationIndex);

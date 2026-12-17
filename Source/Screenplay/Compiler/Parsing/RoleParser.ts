@@ -101,11 +101,12 @@ export function validateRoles(application: ApplicationSyntax, context: ParserCon
     }
     const isUndeclared = (name: string): boolean => !declared.has(name) && !isExternalRole(name);
     for (const role of declared.values()) {
-        const path = pathBack(role.name, role.name, declared, new Set());
+        const path = carriedPath(role.name, name => name === role.name, declared, new Set());
         if (path !== null) {
             const cycle = [role.name, ...path].join(' -> ');
             context.error(DiagnosticCodes.RoleCarriesItself, `Role '${role.name}' carries itself (${cycle}) - a role cannot carry itself, directly or through the roles it carries`, role.location);
         }
+        validateOperatorOnlyCarry(role, declared, context);
         for (const carried of role.carries.filter(carried => isUndeclared(carried.role))) {
             context.warning(DiagnosticCodes.UndeclaredRole, `Role '${role.name}' carries role '${carried.role}', which is not declared - declare it with 'role ${carried.role}', or name a role another system owns as 'prefix:name'`, carried.location);
         }
@@ -117,13 +118,22 @@ export function validateRoles(application: ApplicationSyntax, context: ParserCon
     }
 }
 
-function pathBack(current: string, target: string, declared: ReadonlyMap<string, RoleSyntax>, visited: Set<string>): string[] | null {
+function validateOperatorOnlyCarry(role: RoleSyntax, declared: ReadonlyMap<string, RoleSyntax>, context: ParserContext): void {
+    if (role.operatorOnly) return;
+    const path = carriedPath(role.name, name => declared.get(name)?.operatorOnly === true, declared, new Set());
+    if (path !== null) {
+        const target = path[path.length - 1];
+        context.error(DiagnosticCodes.AssignableRoleCarriesOperatorOnlyRole, `Role '${role.name}' carries operator-only role '${target}' - only an operator-only role may carry it, directly or indirectly`, role.location);
+    }
+}
+
+function carriedPath(current: string, matches: (name: string) => boolean, declared: ReadonlyMap<string, RoleSyntax>, visited: Set<string>): string[] | null {
     const role = declared.get(current);
     if (role === undefined || visited.has(current)) return null;
     visited.add(current);
     for (const carried of [...new Set(role.carries.map(carried => carried.role))]) {
-        if (carried === target) return [carried];
-        const rest = pathBack(carried, target, declared, visited);
+        if (matches(carried)) return [carried];
+        const rest = carriedPath(carried, matches, declared, visited);
         if (rest !== null) return [carried, ...rest];
     }
     return null;

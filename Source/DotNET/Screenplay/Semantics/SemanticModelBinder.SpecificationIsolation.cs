@@ -10,7 +10,8 @@ public sealed partial class SemanticModelBinder
     static SemanticDocumentSet BootstrapEventRevisions(
         SemanticDocumentSet documents,
         SemanticApplication application,
-        ImmutableArray<RefusedSpecification> refusals)
+        ImmutableArray<RefusedSpecification> refusals,
+        AdmissibleIdentityRetentions retentions)
     {
         // Only new event addresses bootstrap here; persisted revisions still require an explicit plan.
         var index = SemanticCompilationIndex.Create(application, documents.IdentityCatalog.Application);
@@ -30,8 +31,8 @@ public sealed partial class SemanticModelBinder
             documents.IdentityCatalog,
             documents.IdentityCatalog.Revision,
             [.. documents.Documents.Select(value => value.StableKey)],
-            [.. index.Declarations.Keys.Concat(refusedAddresses).Distinct()],
-            [.. index.Events.Keys],
+            [.. index.Declarations.Keys.Concat(refusedAddresses).Concat(retentions.Semantics).Concat(retentions.Events).Distinct()],
+            [.. index.Events.Keys.Concat(retentions.Events).Distinct()],
             missing).Catalog;
         return SemanticDocumentSet.Create(documents.Documents, catalog, documents.AttachmentContents);
     }

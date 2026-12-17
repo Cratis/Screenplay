@@ -202,14 +202,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
 
         var request = expected.When is null
             ? SemanticExecutionRequest.ForQueries(queries)
-            : SemanticExecutionRequest.Create(expected.When.Command, expected.When.Values, queries) with
-            {
-                AllocatedIdentities = expected.When.EventSource is null
-                    ? ImmutableDictionary.Create<SemanticId, SemanticValue>()
-                    : ImmutableDictionary<SemanticId, SemanticValue>.Empty.Add(expected.When.Command, expected.When.EventSource.Value),
-                AllocatedEventSourceType = expected.When.EventSource?.Type,
-                GeneratedValues = expected.When.GeneratedValues
-            };
+            : SemanticScenario.CommandRequest(plan, expected.When, queries);
 
         // An append is an occurrence, not a command: enforce append constraints, project, then query.
         // Models before ESM v6 have no reactions to run.

@@ -2286,6 +2286,7 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1225` | Error | <a id="play1225"></a>The same role is declared more than once. Role names compare case-sensitively, the way a policy compares the caller's roles. |
 | `PLAY1226` | Error | <a id="play1226"></a>A role carries itself, directly or through the roles it carries. The message names the cycle. |
 | `PLAY1227` | Warning | <a id="play1227"></a>The application declares roles, and a policy's `require role "<Name>"` or a role's `carries <Name>` names a role that is not declared. A role written `prefix:name`, such as `cratis-identity:access-administrator`, belongs to another system and is never reported. Declare the role with `role <Name>`. An application that declares no role is not checked. |
+| `PLAY1258` | Error | <a id="play1258"></a>A role that is not `operator only` carries an `operator only` role, directly or through other roles. Remove the carry, or mark the carrying role `operator only` if only the operator should be able to assign it. |
 
 ## Raw expressions
 

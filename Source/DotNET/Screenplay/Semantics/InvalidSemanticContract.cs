@@ -11,6 +11,8 @@ namespace Cratis.Screenplay.Semantics;
 /// <param name="message">The message describing the invalid contract.</param>
 public class InvalidSemanticContract(string message) : Exception(message)
 {
+    internal bool IsStaleIdentityAssignment { get; init; }
+
     internal ImmutableArray<IdentityMigrationIssue> IdentityMigrationIssues { get; init; } = [];
 
     internal ImmutableArray<string> Members { get; init; } = [];
