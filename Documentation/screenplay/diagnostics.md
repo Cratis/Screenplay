@@ -464,7 +464,7 @@ remove duplicate route headers before export.
 | `PLAY0591` | Error | A subject must be a required scalar String, Uuid or their concepts, or an Int-backed concept. Optional values, collections, composites, bare Int, enums, Decimal, Bool, Date and DateTime are refused. |
 | `PLAY0592` | Error | A subject concept is pii or secret; EventContext.Subject is plaintext. Use a surrogate identity. |
 | `PLAY0593` | Error | The subject modifier belongs only to event properties, not commands, types, operation inputs, trigger or reaction data or response fields (decision 0008). |
-| `PLAY0594` | Error | Read model subjects are not yet supported; #559 covers the mark and Chronicle's reserved _subject, __subject and __subjects names. |
+| `PLAY0594` | Error | Read model subject marks are not yet supported (decision 0208, #559). |
 | `PLAY0595` | Error | Subject is duplicated or out of modifier order. Write each modifier once: Type optional generated identifier subject. |
 
 ### Processing purposes
@@ -917,6 +917,7 @@ The `PLAY0781` message names the reason keyword and quotes its meaning and fix f
 | `PLAY0192` | Error | A document declares the same read model more than once. |
 | `PLAY0398` | Error | A reducer has some `on` rules with transition bodies and others without them. Give every rule an inline or file body. |
 | `PLAY0399` | Error | A reducer observes the same resolved event in more than one `on` rule. |
+| `PLAY1252` | Error | A read-model property is named `_subject`, `__subject` or `__subjects`, which Chronicle reserves for compliance-subject tracking (CHR0035). Rename it; matching is exact and case-sensitive. |
 
 ### Where a produced event lands, and what a reaction sets off
 

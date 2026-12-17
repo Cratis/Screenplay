@@ -5014,4 +5014,8 @@ public static class DiagnosticCodes
     /// <summary>An audit identity block contains an unknown child.</summary>
     [DiagnosticHint("Use only subject, name and userName in given identity.")]
     public const string UnknownSpecificationIdentityMember = "PLAY1251";
+
+    /// <summary>A read-model property uses a name Chronicle reserves for compliance-subject tracking.</summary>
+    [DiagnosticHint("Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035).")]
+    public const string ReservedReadModelSubjectProperty = "PLAY1252";
 }

@@ -8,6 +8,8 @@ namespace Cratis.Screenplay.Parsing;
 
 internal static class EventSubjectValidator
 {
+    static readonly string[] _reservedSubjectNames = ["_subject", "__subject", "__subjects"];
+
     internal static void Validate(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
         foreach (var type in application.Types ?? []) Refuse(type.Properties, "type");
@@ -20,6 +22,7 @@ internal static class EventSubjectValidator
                 {
                     context.Error(DiagnosticCodes.ReadModelSubjectNotSupported, "Read model subject marks are not yet supported. Chronicle resolves read model subjects and reserves _subject, __subject and __subjects; Screenplay support is tracked in #559.", property.Location);
                 }
+                RefuseReservedReadModelSubjectNames(model, context);
             }
             foreach (var @event in EventDeclarations.In(slice))
             {
@@ -68,6 +71,14 @@ internal static class EventSubjectValidator
             {
                 context.Warning(DiagnosticCodes.UnknownType, $"Unknown type shape '{type.Name}' for subject property '{property.Name}'; imported subject identity rules cannot be verified.", property.Location);
             }
+        }
+    }
+
+    static void RefuseReservedReadModelSubjectNames(ReadModelSyntax model, ParserContext context)
+    {
+        foreach (var property in model.Properties.Where(property => _reservedSubjectNames.Contains(property.Name)))
+        {
+            context.Error(DiagnosticCodes.ReservedReadModelSubjectProperty, $"Read model '{model.Name}' declares '{property.Name}', which Chronicle reserves for compliance-subject tracking (CHR0035); rename the property.", property.Location);
         }
     }
 }
