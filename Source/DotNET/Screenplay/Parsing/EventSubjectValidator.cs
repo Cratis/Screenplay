@@ -22,7 +22,7 @@ internal static class EventSubjectValidator
                 {
                     context.Error(DiagnosticCodes.ReadModelSubjectNotSupported, "Read model subject marks are not yet supported. Chronicle resolves read model subjects and reserves _subject, __subject and __subjects; Screenplay support is tracked in #559.", property.Location);
                 }
-                RefuseReservedReadModelSubjectNames(model, declarations, context);
+                RefuseReservedReadModelSubjectNames(model, context);
             }
             foreach (var @event in EventDeclarations.In(slice))
             {
@@ -74,24 +74,11 @@ internal static class EventSubjectValidator
         }
     }
 
-    static void RefuseReservedReadModelSubjectNames(ReadModelSyntax model, ConsistencyDeclarations declarations, ParserContext context)
+    static void RefuseReservedReadModelSubjectNames(ReadModelSyntax model, ParserContext context)
     {
-        var visited = new HashSet<string>(StringComparer.Ordinal);
-        var pending = new Queue<IEnumerable<PropertySyntax>>();
-        pending.Enqueue(model.Properties);
-        while (pending.TryDequeue(out var properties))
+        foreach (var property in model.Properties.Where(property => _reservedSubjectNames.Contains(property.Name)))
         {
-            foreach (var property in properties)
-            {
-                if (_reservedSubjectNames.Contains(property.Name))
-                {
-                    context.Error(DiagnosticCodes.ReservedReadModelSubjectProperty, $"Read model '{model.Name}' declares '{property.Name}', which Chronicle reserves for compliance-subject tracking (CHR0035); rename the property.", property.Location);
-                }
-                if (visited.Add(property.Type.Name) && declarations.TypeProperties(property.Type.Name) is { } nested)
-                {
-                    pending.Enqueue(nested);
-                }
-            }
+            context.Error(DiagnosticCodes.ReservedReadModelSubjectProperty, $"Read model '{model.Name}' declares '{property.Name}', which Chronicle reserves for compliance-subject tracking (CHR0035); rename the property.", property.Location);
         }
     }
 }

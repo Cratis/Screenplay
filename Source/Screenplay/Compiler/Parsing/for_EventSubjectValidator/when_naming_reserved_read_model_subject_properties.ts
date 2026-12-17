@@ -20,21 +20,16 @@ describe('when naming reserved read model subject properties', () => {
         result.diagnostics[0].location.should.include({ line: 5, column: 9 });
     });
 
-    it('should report a reserved name in a reachable composite even with a cycle', () => {
-        const result = parse(prefix + [
-            '        children Child[]', 'type Child', '  details Details', 'type Details',
-            '  parent Child optional', '  __subjects String', 'type Unused', '  _subject String',
-        ].join('\n'));
-        result.success.should.be.false;
-        const diagnostics = result.diagnostics.filter(diagnostic => diagnostic.code === DiagnosticCodes.ReservedReadModelSubjectProperty);
-        diagnostics.should.have.lengthOf(1);
-        diagnostics[0].location.should.include({ line: 10, column: 3 });
-    });
-
     it.each(['subject', '_Subject', '__Subject', '___subject', 'subjects'])('should accept other names ordinally: %s', name => {
         const result = parse(prefix + `        ${name} String`);
         result.success.should.be.true;
         result.diagnostics.should.deep.equal([]);
+    });
+
+    it('should allow reserved names in a composite used by a read model', () => {
+        const result = parse(prefix + '        children Child[]\ntype Child\n  __subject String');
+        result.success.should.be.true;
+        result.diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.ReservedReadModelSubjectProperty).should.be.false;
     });
 
     it('should leave event and command properties alone', () => {

@@ -919,7 +919,7 @@ The `PLAY0781` message names the reason keyword and quotes its meaning and fix f
 | `PLAY0192` | Error | <a id="play0192"></a>A document declares the same read model more than once. |
 | `PLAY0398` | Error | <a id="play0398"></a>A reducer has some `on` rules with transition bodies and others without them. Give every rule an inline or file body. |
 | `PLAY0399` | Error | <a id="play0399"></a>A reducer observes the same resolved event in more than one `on` rule. |
-| `PLAY1257` | Error | <a id="play1257"></a>A read-model property or a field in one of its referenced composite types is named `_subject`, `__subject` or `__subjects`, which Chronicle reserves for compliance-subject tracking (CHR0035). Rename it; matching is exact and case-sensitive. |
+| `PLAY1257` | Error | <a id="play1257"></a>A read-model property is named `_subject`, `__subject` or `__subjects`, which Chronicle reserves for compliance-subject tracking (CHR0035). Rename it; matching is exact and case-sensitive. |
 
 ### Where a produced event lands, and what a reaction sets off
 
