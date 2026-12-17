@@ -11,7 +11,7 @@ import { parseClockOperand } from './ClockOperandParser';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
 import { addAvailabilityGate, isAvailabilityGate } from './AvailabilityParser';
-import { CommandSyntax, ValidateSyntax, ValidationRuleKind, ValidationRuleSyntax, ValidationSeverity } from '../Syntax/Commands';
+import { ApproveSyntax, CommandSyntax, ValidateSyntax, ValidationRuleKind, ValidationRuleSyntax, ValidationSeverity } from '../Syntax/Commands';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { CommandCalendarSyntax } from '../Syntax/Calendar';
 import { parseCalendarDeclaration } from './CalendarDeclarationParser';
@@ -20,7 +20,7 @@ import { parseCommandStream } from './EventSourceParser';
 import { ExpressionSyntax } from '../Syntax/Expressions';
 import { ProducesSyntax } from '../Syntax/Reactions';
 import { CommandResponseSyntax } from '../Syntax/Responses';
-import { pattern } from '../Text/patterns';
+import { dotNetWhitespace, nativePattern, pattern } from '../Text/patterns';
 import { sourceStreamPattern } from '../Text/SourceStreamNames';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { combineAuthorize, parseAuthorize } from './AuthorizeParser';
@@ -41,11 +41,15 @@ import { parseReads } from './ReadsParser';
 import { parseProduces } from './ProducesParser';
 import { reportInvalidModifierOrder, reportLegacyOptionalSuffix, tryParseProperty } from './PropertyLineParser';
 import { locationOf, SourceLine } from './SourceLine';
+import { withNativeWhitespace } from './SourceLineSplitter';
 import { isFileDirectiveAmongProperties } from './FileReferences';
 
 const header = pattern('^command\\s+([A-Za-z_]\\w*)$');
 const routeHeader = sourceStreamPattern('^stream\\s+[A-Za-z_]\\w*\\.[A-Za-z_]\\w*$');
 const calendarPrefix = pattern('^calendar\\s+(?:"|from\\s+\\$context\\.)');
+const approvalKeyword = nativePattern(`^approve(?:${dotNetWhitespace}|$)`);
+const approvalPropertyName = nativePattern(`^@?approve(?:${dotNetWhitespace}|\\uFEFF|$)`);
+const approvalPattern = nativePattern(`^approve${dotNetWhitespace}+by${dotNetWhitespace}+([A-Za-z_]\\w*)$`);
 const severityPattern = pattern('\\bseverity\\s+(\\S+)$');
 const messagePattern = pattern(`\\bmessage\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\S*))$`);
 const rulePattern = pattern('^([\\w.]+)\\s+(.+)$');
@@ -100,9 +104,11 @@ function parseCommandBody(context: ParserContext, line: SourceLine, responseName
         context.error(DiagnosticCodes.InvalidCommandDeclaration, `Invalid command declaration '${line.content}' - expected 'command <Name>'`, locationOf(line));
     }
     const state = createCommandBodyState(name, responseNames);
-    for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
-        context.reader.takeSignificant();
+    let child = context.peekChild(line.indent, withNativeWhitespace);
+    while (child !== undefined) {
+        context.reader.takeSignificant(withNativeWhitespace);
         dispatchCommandDirective(context, child, state);
+        child = context.peekChild(line.indent, withNativeWhitespace);
     }
     return buildCommand(context, line, state, discoveredNames);
 }
@@ -122,6 +128,7 @@ interface CommandBodyState {
     description: string | null;
     documentation: string | null;
     authorize: AuthorizeSyntax | null;
+    approve?: ApproveSyntax;
     readonly available: AvailableSyntax[];
     authorizationDepthExceeded: boolean;
     handler: HandlerSyntax | null;
@@ -158,6 +165,7 @@ const commandDirectiveRules: readonly CommandDirectiveRule[] = [
     { matches: isDirective('description'), parse: (context, line, state) => { state.description = parseDescription(context, line, state.description, `Command '${state.name}'`); } },
     { matches: isDirective('documentation'), parse: (context, line, state) => { state.documentation = parseDocumentation(context, line, state.documentation, `Command '${state.name}'`); } },
     { matches: isDirective('authorize'), parse: parseAuthorizeDirective },
+    { matches: (_keyword, line, property) => isApprovalDirective(line, property), parse: parseApproveDirective },
     { matches: (keyword, line) => keyword === 'available' && isAvailabilityGate(line.content), parse: (context, line, state) => { addAvailabilityGate(context, line, state.available); } },
     { matches: isDirective('validate'), parse: parseValidateDirective },
     { matches: isDirective('produces'), parse: parseProducesDirective },
@@ -167,16 +175,18 @@ const commandDirectiveRules: readonly CommandDirectiveRule[] = [
 
 function dispatchCommandDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
     const keyword = firstWord(child.content);
-    const asProperty = tryParseProperty(child);
+    // Match the same whitespace on both sides of the approval/property ambiguity.
+    const nativeWhitespace = approvalPropertyName.test(child.nativeContent ?? child.content);
+    const asProperty = tryParseProperty(child, nativeWhitespace);
     const rule = commandDirectiveRules.find(candidate => candidate.matches(keyword, child, asProperty, context));
     if (rule !== undefined) {
         rule.parse(context, child, state, asProperty);
     } else if (asProperty !== undefined) {
         state.identifier = addProperty(context, state.properties, asProperty, state.name, child, state.identifier);
     } else {
-        reportInvalidModifierOrder(context, child);
+        reportInvalidModifierOrder(context, child, nativeWhitespace);
         context.error(DiagnosticCodes.UnknownCommandDirective, `Unexpected '${child.content}' in command body${misplacedRuleHintForCommand(child.content)}`, locationOf(child));
-        context.skipBlock(child.indent);
+        context.skipBlock(child.indent, withNativeWhitespace);
     }
 }
 
@@ -224,6 +234,25 @@ function parseStreamDirective(context: ParserContext, child: SourceLine, state: 
     if (state.stream !== null || state.streamCandidates.length > 0) context.error(DiagnosticCodes.InvalidCommandStream, 'A command declares at most one stream route.', locationOf(child));
     if (ambiguous || state.stream !== null) state.streamCandidates.push(route);
     else state.stream = route;
+}
+
+function isApprovalDirective(line: SourceLine, property: PropertySyntax | undefined): boolean {
+    const content = line.nativeContent ?? line.content;
+    // Only a complete clause beats a property. Other approval attempts keep their syntax diagnostic.
+    return approvalKeyword.test(content) && (property === undefined || approvalPattern.test(content));
+}
+
+function parseApproveDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
+    const approval = approvalPattern.exec(child.nativeContent ?? child.content);
+    const location = locationOf(child);
+    if (approval === null || context.peekChild(child.indent, withNativeWhitespace) !== undefined) {
+        context.error(DiagnosticCodes.InvalidCommandApproval, "Expected 'approve by <Policy or Persona>' without a body.", location);
+        context.skipBlock(child.indent, withNativeWhitespace);
+    } else if (state.approve !== undefined) {
+        context.error(DiagnosticCodes.DuplicateCommandApproval, `Command '${state.name}' declares more than one 'approve by' clause.`, location);
+    } else {
+        state.approve = { kind: 'ApproveSyntax', by: approval[1], location };
+    }
 }
 
 function parseAuthorizeDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {
@@ -284,10 +313,10 @@ function resolveResponse(context: ParserContext, state: CommandBodyState, discov
 }
 
 function buildCommand(context: ParserContext, line: SourceLine, state: CommandBodyState, discoveredNames: Set<string> | undefined): CommandSyntax {
-    const { name, properties, validations, produces, reads, referenceReads, concurrency, description, documentation, authorize, available, handler, handlers, stream, streamCandidates, calendar } = state;
+    const { name, properties, validations, produces, reads, referenceReads, concurrency, description, documentation, authorize, approve, available, handler, handlers, stream, streamCandidates, calendar } = state;
     const { response, removed } = resolveResponse(context, state, discoveredNames);
     validateHandlerContracts(handlers, handler, produces.length > 0, context);
-    const syntax: CommandSyntax = { kind: 'CommandSyntax', name, description, documentation, authorize, ...(available.length > 0 ? { available } : {}), properties: properties.filter(property => !removed.has(property)), validations, produces, handler, response, stream, streamCandidates, ...(calendar === null ? {} : { calendar }), location: locationOf(line) };
+    const syntax: CommandSyntax = { kind: 'CommandSyntax', name, description, documentation, authorize, ...(approve === undefined ? {} : { approve }), ...(available.length > 0 ? { available } : {}), properties: properties.filter(property => !removed.has(property)), validations, produces, handler, response, stream, streamCandidates, ...(calendar === null ? {} : { calendar }), location: locationOf(line) };
     if (discoveredNames === undefined) validateArithmeticRequirements(context, syntax, referenceReads);
     commandReadSources.set(syntax, reads);
     dependencySources.set(syntax, { reads: referenceReads, concurrency });

@@ -1,0 +1,130 @@
+{
+  "kind": "ApplicationSyntax",
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [
+    {
+      "kind": "ModuleSyntax",
+      "authorize": null,
+      "description": null,
+      "features": [
+        {
+          "kind": "FeatureSyntax",
+          "authorize": null,
+          "description": null,
+          "features": [],
+          "fileImports": [],
+          "isPlacement": false,
+          "name": "Settlements",
+          "slices": [
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [
+                {
+                  "kind": "CommandSyntax",
+                  "approve": {
+                    "kind": "ApproveSyntax",
+                    "by": "Clerk"
+                  },
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "SignedIn"
+                    }
+                  },
+                  "description": null,
+                  "handler": null,
+                  "name": "Release",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "Released",
+                      "for": null,
+                      "inlineEvent": {
+                        "kind": "EventSyntax",
+                        "description": null,
+                        "documentation": null,
+                        "generation": 1,
+                        "hasGenerationMarker": false,
+                        "id": null,
+                        "name": "Released",
+                        "properties": [],
+                        "tags": []
+                      },
+                      "inlineOperation": null,
+                      "mappings": [],
+                      "tags": [],
+                      "when": null
+                    }
+                  ],
+                  "properties": [],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                }
+              ],
+              "constraints": [],
+              "description": null,
+              "events": [],
+              "name": "Releases",
+              "operations": [],
+              "projections": [],
+              "queries": [],
+              "reactions": [],
+              "readModels": [],
+              "screens": [],
+              "specifications": [],
+              "type": "StateChange"
+            }
+          ]
+        }
+      ],
+      "fileImports": [],
+      "isPlacement": false,
+      "name": "Ledger"
+    }
+  ],
+  "personas": [
+    {
+      "kind": "PersonaSyntax",
+      "description": null,
+      "name": "Clerk",
+      "policies": [
+        "Reviewers"
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "kind": "PolicySyntax",
+      "code": null,
+      "condition": {
+        "kind": "AuthenticatedConditionSyntax"
+      },
+      "file": null,
+      "name": "SignedIn"
+    },
+    {
+      "kind": "PolicySyntax",
+      "code": null,
+      "condition": {
+        "kind": "RoleConditionSyntax",
+        "role": "reviewer"
+      },
+      "file": null,
+      "name": "Reviewers"
+    }
+  ],
+  "seeds": [],
+  "sourceOptions": {
+    "numericMode": "exact"
+  },
+  "systems": [],
+  "types": []
+}

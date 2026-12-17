@@ -263,6 +263,7 @@ export const commandItems: CompletionEntry[] = [
     completionEntry('produces event', 'Declares a slice-owned generation-1 event and maps its properties. An omitted for uses the command identifier.', 'produces event ${1:Name}\n    ${2:property} ${3:Type} = ${4:source}'),
     completionEntry('identifier property', 'Marks the property a runtime resolves the event source id from. At most one per command.', '${1:property} ${2:Type} identifier'),
     completionEntry('authorize', 'References the policies that must pass for the command to execute.', 'authorize ${1:PolicyName}'),
+    completionEntry('approve by', 'Names a role-based approver on the command (syntax preview; executable binding refuses it).', 'approve by ${1:Approver}'),
     completionEntry('reads', 'Declares a view the command consults. Executable binding is not yet supported.', 'reads ${1:View} by ${2:property}'),
     completionEntry('reads message', 'Names the refusal a protected command read returns when no instance exists (ESM v64). Use `$strings.<key>` for a localized message.', 'reads ${1:View} message "${2:message}"'),
     completionEntry('reads as', 'Names one instance of a view; every instance needs a unique alias when reading the same view more than once.', 'reads ${1:View} as ${2:alias} by ${3:property}'),

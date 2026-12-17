@@ -189,6 +189,11 @@ public record CommandSyntax(
     public IEnumerable<AvailableSyntax> Available { get; init; } = [];
 
     /// <summary>
+    /// Gets the optional syntax-only <c>approve by</c> requirement of this command.
+    /// </summary>
+    public ApproveSyntax? Approve { get; init; }
+
+    /// <summary>
     /// Gets the authoring-only markdown explaining this command.
     /// </summary>
     public string? Documentation { get; init; }

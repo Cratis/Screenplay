@@ -32,6 +32,7 @@ public abstract partial class ScreenplaySyntaxWalker
             VisitAuthorize(syntax.Authorize);
         }
 
+        if (syntax.Approve is not null) VisitApprove(syntax.Approve);
         if (syntax.Stream is not null) VisitCommandStream(syntax.Stream);
         if (syntax.Calendar is not null) VisitCommandCalendar(syntax.Calendar);
         foreach (var candidate in syntax.StreamCandidates) VisitCommandStream(candidate);
@@ -67,6 +68,10 @@ public abstract partial class ScreenplaySyntaxWalker
     /// </summary>
     /// <param name="syntax">The <see cref="ConcurrencySyntax"/> to visit.</param>
     public virtual void VisitConcurrency(ConcurrencySyntax syntax) => VisitNode(syntax);
+
+    /// <summary>Visits an <see cref="ApproveSyntax"/> node.</summary>
+    /// <param name="syntax">The approval clause to visit.</param>
+    public virtual void VisitApprove(ApproveSyntax syntax) => VisitNode(syntax);
 
     /// <summary>
     /// Visits a <see cref="ReadsSyntax"/> node.

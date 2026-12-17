@@ -143,6 +143,10 @@ public partial class ScreenplayPrinter
         {
             WriteAuthorize(writer, command.Authorize);
         }
+        if (command.Approve is { } approval)
+        {
+            writer.Line($"approve by {approval.By}", approval);
+        }
 
         foreach (var validation in command.Validations)
         {

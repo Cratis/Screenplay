@@ -29,6 +29,10 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1249: {"hint": "State each subject, name and userName at most once."},
     PLAY1250: {"hint": "Use a bare given identity header and put quoted string literals on the indented field lines."},
     PLAY1251: {"hint": "Use only subject, name and userName in given identity."},
+    PLAY1252: {"hint": "Write approve by followed by one policy or persona name, without an indented body."},
+    PLAY1253: {"hint": "Keep one approve by clause on the command."},
+    PLAY1254: {"hint": "Name a declared policy requiring a role, or a persona with such a policy."},
+    PLAY1255: {"hint": "Use a policy whose requirement is a role, or a persona with such a policy."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

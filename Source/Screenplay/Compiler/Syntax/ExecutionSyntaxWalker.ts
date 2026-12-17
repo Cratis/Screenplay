@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { CommandSyntax } from './Commands';
+import type { ApproveSyntax, CommandSyntax } from './Commands';
 import type { EventSyntax } from './Declarations';
 import type { ConcurrencySyntax, ReducerRuleSyntax, ReducerSyntax, TriggerDataSyntax } from './DependencySources';
 import type { EventSourceSyntax, EventStreamSyntax } from './EventSources';
@@ -33,10 +33,13 @@ export abstract class ExecutionSyntaxWalker extends SpecificationSyntaxWalker {
         syntax.available?.forEach(node => this.visitAvailable(node));
         syntax.properties.forEach(node => this.visitProperty(node));
         if (syntax.authorize !== null) this.visitAuthorize(syntax.authorize);
+        if (syntax.approve !== undefined) this.visitApprove(syntax.approve);
         if (syntax.stream != null) this.visitCommandStream(syntax.stream);
         if (syntax.calendar != null) this.visitCommandCalendar(syntax.calendar);
         syntax.streamCandidates?.forEach(candidate => this.visitCommandStream(candidate));
     }
+
+    visitApprove(syntax: ApproveSyntax): void { this.visitNode(syntax); }
 
     visitEvent(syntax: EventSyntax): void {
         this.visitNode(syntax);

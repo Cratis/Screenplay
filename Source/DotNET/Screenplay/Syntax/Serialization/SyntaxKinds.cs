@@ -28,6 +28,7 @@ internal static class SyntaxKinds
         typeof(AuthenticatedConditionSyntax),
         typeof(AuthenticationProviderSyntax),
         typeof(AuthenticationSyntax),
+        typeof(ApproveSyntax),
         typeof(AuthorizeSyntax),
         typeof(NavigationItemSyntax),
         typeof(NavigationLogoSyntax),
