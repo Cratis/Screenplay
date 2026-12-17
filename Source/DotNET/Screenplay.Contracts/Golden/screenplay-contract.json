@@ -129363,7 +129363,7 @@
       "hint": "Use only subject, name and userName in given identity."
     },
     {
-      "code": "PLAY1252",
+      "code": "PLAY1257",
       "name": "ReservedReadModelSubjectProperty",
       "severity": "error",
       "severities": [

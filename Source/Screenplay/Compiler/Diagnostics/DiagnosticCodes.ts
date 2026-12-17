@@ -873,5 +873,5 @@ export const DiagnosticCodes = {
     DuplicateSpecificationIdentityMember: 'PLAY1249',
     InvalidSpecificationIdentityLiteral: 'PLAY1250',
     UnknownSpecificationIdentityMember: 'PLAY1251',
-    ReservedReadModelSubjectProperty: 'PLAY1252',
+    ReservedReadModelSubjectProperty: 'PLAY1257',
 } as const;

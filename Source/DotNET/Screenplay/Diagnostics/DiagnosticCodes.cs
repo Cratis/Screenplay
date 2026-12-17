@@ -5017,5 +5017,5 @@ public static class DiagnosticCodes
 
     /// <summary>A read-model property uses a name Chronicle reserves for compliance-subject tracking.</summary>
     [DiagnosticHint("Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035).")]
-    public const string ReservedReadModelSubjectProperty = "PLAY1252";
+    public const string ReservedReadModelSubjectProperty = "PLAY1257";
 }

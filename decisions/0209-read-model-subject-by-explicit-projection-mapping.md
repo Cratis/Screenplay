@@ -1,5 +1,5 @@
 ---
-id: 0208
+id: 0209
 title: Read-model subjects come from explicit projection mappings
 status: accepted
 stage: none
@@ -14,7 +14,7 @@ applies-to:
   - Documentation/screenplay/**
 ---
 
-# 0208. Read-model subjects come from explicit projection mappings
+# 0209. Read-model subjects come from explicit projection mappings
 
 ## Context
 
@@ -24,7 +24,7 @@ An event can declare a data subject under [0047](0047-data-subject-mark-on-event
 
 1. A read model may mark one property with the trailing `subject` modifier. Apply 0047's type rules: a required scalar `Uuid` or `String`, a concept over either, or an `Int`-backed concept. `pii` and `secret` concepts are not allowed as subject identifiers.
 2. The marked property gets its value only from mappings written in the projection, such as a `from` mapping or the key. The compiler never fills it in from an event's subject mark or from `$eventContext.subject`. Implicit propagation hides which subject a read model carries.
-3. Chronicle reserves `_subject`, `__subject` and `__subjects` in stored read-model documents (CHR0035). Screenplay refuses these names on top-level read-model properties (`PLAY1252`) using an ordinal match on the unescaped name.
+3. Chronicle reserves `_subject`, `__subject` and `__subjects` in stored read-model documents (CHR0035). Screenplay refuses these names on top-level read-model properties (`PLAY1257`) using an ordinal match on the unescaped name.
 4. Screenplay emits no C#. Stage renders `[Subject]` from the mark ([0137](0137-admit-event-subject-lineage-as-esm-v39.md), item 5; [Cratis/Stage#28](https://github.com/Cratis/Stage/issues/28)). With no mark, Chronicle's `ReadModelSubjectResolver` falls back to `Id`.
 
 ## Options considered
