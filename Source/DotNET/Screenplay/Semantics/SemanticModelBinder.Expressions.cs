@@ -68,6 +68,11 @@ public sealed partial class SemanticModelBinder
                 ? SemanticValue.Number(LowerNumberLiteral(() => (decimal)new BigInteger(value), expression.Location))
                 : BindLiteral(expression);
 
+        /// <summary>
+        /// Gets a value indicating whether a numeric literal fell outside the Decimal range and was replaced by a placeholder.
+        /// </summary>
+        internal bool NumberLiteralOutOfRange { get; private set; }
+
         decimal LowerNumberLiteral(Func<decimal> lower, SourceLocation location)
         {
             try
@@ -76,6 +81,7 @@ public sealed partial class SemanticModelBinder
             }
             catch (OverflowException)
             {
+                NumberLiteralOutOfRange = true;
                 Error(
                     DiagnosticCodes.UnsupportedSemanticSyntax,
                     "A numeric literal must fit in the ESM Decimal range; the default numeric mode reads it as a Double, which rounds values near the limit beyond it.",
