@@ -129361,6 +129361,18 @@
       "reserved": false,
       "retired": false,
       "hint": "Use only subject, name and userName in given identity."
+    },
+    {
+      "code": "PLAY1252",
+      "name": "ReservedReadModelSubjectProperty",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A read-model property uses a name Chronicle reserves for compliance-subject tracking.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035)."
     }
   ],
   "mcpTools": [

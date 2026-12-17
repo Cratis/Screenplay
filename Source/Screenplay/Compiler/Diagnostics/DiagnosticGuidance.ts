@@ -29,6 +29,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1249: {"hint": "State each subject, name and userName at most once."},
     PLAY1250: {"hint": "Use a bare given identity header and put quoted string literals on the indented field lines."},
     PLAY1251: {"hint": "Use only subject, name and userName in given identity."},
+    PLAY1252: {"hint": "Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035)."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };
