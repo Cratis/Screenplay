@@ -2274,6 +2274,7 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | `PLAY1221` | Error | <a id="play1221"></a>A rehearsal's `authorize`, or the `authorize` under its `overrides`, names a policy that is not declared. Declare it with `policy <Name>`. |
 | `PLAY1222` | Error | <a id="play1222"></a>A rehearsal's `authorize` names a policy with inputs or `reads`. Selecting a rehearsal has no command or query to supply them, so name a policy that decides from the caller alone. |
 | `PLAY1223` | Information | <a id="play1223"></a>A rehearsal declares neither `available` nor `authorize`, so nobody may select it outside Development. Add `available for <Audience>`, `authorize <Policy>` or both. |
+| `PLAY1259` | Error | <a id="play1259"></a>A rehearsal's `authorize`, or the `authorize` under its `overrides`, names a policy whose condition needs a subject, a command or query property, or recorded state. This applies even inside `not`, `and` or `or`. Name a policy that decides from the caller alone. |
 
 ## Roles
 

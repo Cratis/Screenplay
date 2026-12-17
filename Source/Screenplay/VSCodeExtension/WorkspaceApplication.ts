@@ -76,6 +76,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.WorkflowWithoutExpiry,
     DiagnosticCodes.WorkflowJoinWithOneBranch,
     DiagnosticCodes.UnknownWorkflowReference,
+    DiagnosticCodes.RehearsalPolicyRequiresCommandOrQuery,
     // Not produced by compileApplication: retain the C# catalogue explicitly rather than implying
     // TypeScript runs semantic binding or opt-in completeness checks.
     // See Documentation/screenplay/editor-diagnostics.md.

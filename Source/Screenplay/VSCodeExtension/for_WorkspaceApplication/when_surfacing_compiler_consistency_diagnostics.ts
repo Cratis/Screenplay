@@ -24,4 +24,17 @@ describe('when surfacing compiler consistency diagnostics across files', () => {
         expect(diagnostics.filter(diagnostic => diagnostic.code === code)).toHaveLength(1);
         expect(validateLines(source, { application: application.symbolsExcept('slice.play'), placement: application.placementOf('slice.play'), path: 'slice.play', compilerDiagnostics: diagnostics }).filter(issue => issue.code === code)).toHaveLength(1);
     });
+
+    it('should report a rehearsal policy that needs a subject when the policy is imported', () => {
+        const source = ['import "policies.play"', 'rehearsal Staging', '  authorize OwnsSubject'];
+        const application = new WorkspaceApplication();
+        application.set('application.play', source.join('\n'));
+        application.set('policies.play', 'policy OwnsSubject\n  require claim "owner" matches subject');
+        const path = 'application.play';
+        const compilerDiagnostics = application.diagnosticsFor(path);
+
+        expect(compilerDiagnostics.filter(diagnostic => diagnostic.code === 'PLAY1259')).toHaveLength(1);
+        expect(validateLines(source, { application: application.symbolsExcept(path), path, compilerDiagnostics })
+            .filter(issue => issue.code === 'PLAY1259').map(issue => [issue.line, issue.severity])).toEqual([[2, 'error']]);
+    });
 });

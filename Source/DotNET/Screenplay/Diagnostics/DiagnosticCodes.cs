@@ -5045,4 +5045,8 @@ public static class DiagnosticCodes
     /// <summary>A read-model property uses a name Chronicle reserves for compliance-subject tracking.</summary>
     [DiagnosticHint("Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035).")]
     public const string ReservedReadModelSubjectProperty = "PLAY1257";
+
+    /// <summary>A rehearsal or its overrides names a policy whose condition needs a subject, artifact or recorded state.</summary>
+    [DiagnosticHint("Name a policy that decides from the caller alone; a rehearsal has no subject, command or query.")]
+    public const string RehearsalPolicyRequiresCommandOrQuery = "PLAY1259";
 }
