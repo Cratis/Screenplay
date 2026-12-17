@@ -1,0 +1,14 @@
+policy PurchaseAccess
+  file "Policies/Purchase Access.cs"
+
+module Orders
+  feature Purchases
+    slice StateChange PlaceOrder
+      command PlaceOrder
+        handler
+          file "Handlers\\PlaceOrder.cs"
+      event OrderPlaced
+        orderNumber String
+        file "Events/OrderPlaced.cs"
+      constraint UniqueOrder
+        file "Constraints/UniqueOrder.cs"
