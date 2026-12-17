@@ -2,6 +2,9 @@
   href: index.mdx
 - name: Getting started
   href: getting-started.md
+  items:
+    - name: Verify your model
+      href: verify-your-model.md
 - name: Samples
   href: samples.md
 - name: See your event model

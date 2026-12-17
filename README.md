@@ -162,6 +162,8 @@ files pleasant:
 
 ## 🛠️ Compile and verify `.play` files
 
+**Start here.** Screenplay is for people who want to describe a feature as a model first and check it before building. It is optional: [Arc](https://www.cratis.io/arc/) and [Chronicle](https://www.cratis.io/chronicle/) work without it. [Write your first model](https://www.cratis.io/screenplay/getting-started/), then [verify it with specifications](https://www.cratis.io/screenplay/verify-your-model/) using the `screenplay` tool.
+
 The compiler ships on NuGet. Install the CLI as a global dotnet tool and run it from the root of any
 project — it finds every file matching `**/*.play`, compiles them, and prints any problems compiler-style
 with the offending line and a caret:

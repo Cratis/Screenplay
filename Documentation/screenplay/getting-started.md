@@ -157,8 +157,8 @@ The `readmodel` declares the view's fields, with `bookId` identifying each insta
 
 ## What you've built
 
-You can now follow the borrowing behavior through two connected slices: a command records an event, and a projection describes the view a screen reads. Authorization and validation sit beside the command. The model is readable by people and AI agents, but editor feedback alone does not establish executable binding or target support.
+You can now follow the borrowing behavior through two connected slices: a command records an event, and a projection describes the view a screen reads. Authorization and validation sit beside the command. The model is readable by people and AI agents, but editor feedback alone does not establish executable binding or target support; running its specifications checks the first.
 
-Use [Modules, features, and slices](slices.md) to decide where the next behavior belongs, then [Specifications](specifications.md) to describe its expected outcomes. The [language overview](overview.md) is the reference map. For the modeling trade-offs, read [Why Screenplay](./why-screenplay.mdx); use the [Glossary](./glossary.md) for unfamiliar terms.
+Next, [verify your model](verify-your-model.md): add specifications and run them with the `screenplay` tool, with no application or services. Use [Modules, features, and slices](slices.md) to decide where the next behavior belongs, then [Specifications](specifications.md) to describe its expected outcomes. The [language overview](overview.md) is the reference map. For the modeling trade-offs, read [Why Screenplay](./why-screenplay.mdx); use the [Glossary](./glossary.md) for unfamiliar terms.
 
-To see a supported model run, follow the separate [Cratis Stage sandbox walkthrough](/stage/docker/), which supplies its own model and prerequisites. Stage is not a production host: state is held in memory and lost on container restart. Check admission diagnostics and bind published ports to `127.0.0.1`.
+To go further and see a supported model run as an application, follow the separate [Cratis Stage sandbox walkthrough](/stage/docker/), which supplies its own model and prerequisites. Stage is not a production host: state is held in memory and lost on container restart. Check admission diagnostics and bind published ports to `127.0.0.1`.
