@@ -11,13 +11,13 @@ import type { ApplicationSyntax } from '../Syntax/Structure';
 const command = (syntax: ApplicationSyntax) => syntax.modules[0].features[0].slices[0].commands[0];
 const source = (name: string, authorizedBy: string) => [
     'numbers exact', 'concept by : String', 'policy SignedIn', '  require authenticated', 'policy Reviewers', '  require role "reviewer"',
-    'policy identifier', '  require role "approver"', 'persona Clerk', '  policy Reviewers',
+    'policy Approver', '  require role "approver"', 'persona Clerk', '  policy Reviewers',
     'module Ledger', '  feature Settlements', '    slice StateChange Releases', '      command Release',
     '        identifier String', '        @approve by identifier', `        authorize ${authorizedBy}`, `        approve by ${name}`, '        produces event Released', ''
 ].join('\n');
 
 describe('command approval', () => {
-    it.each([['Reviewers', 'SignedIn'], ['Clerk', 'SignedIn'], ['identifier', 'Reviewers']])('retains %s while formatting and transporting the command', (name, authorizedBy) => {
+    it.each([['Reviewers', 'SignedIn'], ['Clerk', 'SignedIn'], ['Approver', 'Reviewers']])('retains %s while formatting and transporting the command', (name, authorizedBy) => {
         const formatted = formatSource(source(name, authorizedBy));
         expect(formatted.success).toBe(true);
         if (!formatted.success) return;
@@ -28,6 +28,20 @@ describe('command approval', () => {
         expect(command(transported).authorize).not.toBeNull();
         expect(command(transported).properties.map(property => property.name)).toEqual(['identifier', 'approve']);
         expect(command(transported).properties[1]).toMatchObject({ type: { name: 'by' }, isIdentifier: true });
+    });
+
+    it('keeps an optional property when by is a declared type', () => {
+        const parsed = parse('module M\n  feature F\n    slice StateChange S\n      command Release\n        approve by optional\nconcept by : String');
+        expect(parsed.success).toBe(true);
+        expect(command(parsed.value).approve).toBeUndefined();
+        expect(command(parsed.value).properties).toMatchObject([{ name: 'approve', type: { name: 'by', isOptional: true } }]);
+    });
+
+    it('keeps approval by a modifier-named policy without a declared by type', () => {
+        const parsed = parse('policy optional\n  require role "reviewer"\nmodule M\n  feature F\n    slice StateChange S\n      command Release\n        approve by optional');
+        expect(parsed.success).toBe(true);
+        expect(command(parsed.value).approve?.by).toBe('optional');
+        expect(command(parsed.value).properties).toEqual([]);
     });
 
     it.each([' ', '\u0085'])('keeps the legacy approve property and its wire bytes with separator %j', separator => {

@@ -52,7 +52,7 @@ Declare reusable child shapes with a top-level `type`, then reference that type 
 
 ## Reserved property names
 
-Chronicle reserves `_subject`, `__subject` and `__subjects` for compliance-subject tracking in stored read-model documents (CHR0035). Screenplay reports [`PLAY1257`](diagnostics.md#read-models-and-reducers) for these exact, case-sensitive names on top-level read-model properties. Rename the property; escaping it with `@` does not change its name.
+Chronicle reserves `_subject`, `__subject` and `__subjects` for compliance-subject tracking in stored read-model documents (CHR0035). Screenplay reports [`PLAY1257`](diagnostics.md#read-models-and-reducers) for these exact, case-sensitive names on read-model properties, including fields of composite types reached through nested properties and collections. Rename the property; escaping it with `@` does not change its name.
 
 ## Keys
 

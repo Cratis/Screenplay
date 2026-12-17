@@ -20,8 +20,8 @@ internal static partial class CommandParser
 
         // The bare directives below cannot take a type reference, so a line that has property shape
         // is a property no matter which keyword it starts with - 'description String' declares a
-        // property called description. Approval takes precedence only when the line matches
-        // 'approve by <approver>'; malformed attempts that are not properties are still diagnosed.
+        // property called description. A complete approval clause wins unless it is also a
+        // property of a declared type. Malformed attempts that are not properties are still diagnosed.
         new(["calendar"], (line, _) => CommandCalendarParser.IsDeclaration(line.Content), ParseCalendarDirective),
         new(["available"], (line, _) => AvailabilityParser.IsGate(line.Content), (context, line, state) => AvailabilityParser.AddGate(context, line, state.Available)),
         new(["description", "documentation", "handler", "concurrency"], (line, _) => PropertyLineParser.TryParse(line) is not null, AddPropertyDirective),
@@ -31,7 +31,7 @@ internal static partial class CommandParser
         new(["description"], null, ParseDescriptionDirective),
         new(["documentation"], null, ParseDocumentationDirective),
         new(["authorize"], null, ParseAuthorizeDirective),
-        new(["approve"], (line, _) => IsApprovalClause(line.Content) || PropertyLineParser.TryParse(line) is null, ParseApproveDirective),
+        new(["approve"], IsApprovalDirective, ParseApproveDirective),
         new(["concurrency"], null, (context, line, state) => state.Concurrency = ParseConcurrency(context, line, state.Concurrency, state.CommandName)),
         new(["validate"], null, ParseValidateDirective),
         new(["produces"], null, ParseProducesDirective),
@@ -65,6 +65,9 @@ internal static partial class CommandParser
         RouteRegex().IsMatch(line.Content) &&
         PropertyLineParser.TryParse(line) is { } route &&
         state.StreamCandidates?.HasSource(route.Type.Name.Split('.')[0]) == true;
+
+    static bool IsApprovalDirective(SourceLine line, CommandBodyState state) =>
+        (IsApprovalClause(line.Content) && state.StreamCandidates?.HasByType != true) || PropertyLineParser.TryParse(line) is null;
 
     static void AddPropertyDirective(ParserContext context, SourceLine line, CommandBodyState state) =>
         AddProperty(context, state.Properties, PropertyLineParser.TryParse(line)!, state.CommandName, line);

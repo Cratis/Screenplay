@@ -3,7 +3,7 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
-import { PropertySyntax } from '../Syntax/Declarations';
+import { PropertySyntax, ReadModelSyntax } from '../Syntax/Declarations';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { supportsStreamIdentity } from './EventSourceValidator';
@@ -16,14 +16,17 @@ export function validateEventSubjects(application: ApplicationSyntax, context: P
         for (const property of properties.filter(property => property.isSubject))
             context.error(DiagnosticCodes.InvalidSubjectOwner, `The subject modifier is only valid on event properties, not ${owner} properties (decision 0008: one data subject per event).`, property.location);
     };
-    for (const type of application.types) refuse(type.properties, 'type');
+    const compositeProperties = new Map<string, readonly PropertySyntax[] | undefined>();
+    for (const type of application.types) {
+        refuse(type.properties, 'type');
+        compositeProperties.set(type.name, compositeProperties.has(type.name) ? undefined : type.properties);
+    }
     for (const { slice } of new AuthoringProductionResolver(application).slices) {
         for (const command of slice.commands) refuse(command.properties, 'command');
         for (const model of slice.readModels) {
             for (const property of model.properties.filter(property => property.isSubject))
                 context.error(DiagnosticCodes.ReadModelSubjectNotSupported, 'Read model subject marks are not yet supported. Chronicle resolves read model subjects and reserves _subject, __subject and __subjects; Screenplay support is tracked in #559.', property.location);
-            for (const property of model.properties.filter(property => reservedSubjectNames.includes(property.name)))
-                context.error(DiagnosticCodes.ReservedReadModelSubjectProperty, `Read model '${model.name}' declares '${property.name}', which Chronicle reserves for compliance-subject tracking (CHR0035); rename the property.`, property.location);
+            refuseReservedReadModelSubjectNames(model, compositeProperties, context);
         }
         for (const event of eventDeclarations(slice)) {
             const subjects = event.properties.filter(property => property.isSubject);
@@ -48,6 +51,23 @@ export function validateEventSubjects(application: ApplicationSyntax, context: P
                 if (concepts.some(concept => concept.type === 'Enum') || primitive !== null && !supportsStreamIdentity(type, application))
                     context.error(DiagnosticCodes.InvalidSubjectType, 'Subjects support String, Uuid and their concepts, plus Int-backed concepts; bare Int, enums, Decimal, Bool, Date and DateTime are refused.', property.location);
             }
+        }
+    }
+}
+
+function refuseReservedReadModelSubjectNames(model: ReadModelSyntax, compositeProperties: ReadonlyMap<string, readonly PropertySyntax[] | undefined>, context: ParserContext): void {
+    const visited = new Set<string>();
+    const pending = [model.properties];
+    for (const properties of pending) {
+        for (const property of properties) {
+            if (reservedSubjectNames.includes(property.name)) {
+                context.error(DiagnosticCodes.ReservedReadModelSubjectProperty, `Read model '${model.name}' declares '${property.name}', which Chronicle reserves for compliance-subject tracking (CHR0035); rename the property.`, property.location);
+            }
+            const name = property.type.name;
+            if (visited.has(name)) continue;
+            visited.add(name);
+            const nested = compositeProperties.get(name);
+            if (nested !== undefined) pending.push(nested);
         }
     }
 }

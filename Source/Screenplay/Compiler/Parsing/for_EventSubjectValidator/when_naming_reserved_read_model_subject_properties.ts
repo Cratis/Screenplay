@@ -20,6 +20,17 @@ describe('when naming reserved read model subject properties', () => {
         result.diagnostics[0].location.should.include({ line: 5, column: 9 });
     });
 
+    it('should report a reserved name in a reachable composite even with a cycle', () => {
+        const result = parse(prefix + [
+            '        children Child[]', 'type Child', '  details Details', 'type Details',
+            '  parent Child optional', '  __subjects String', 'type Unused', '  _subject String',
+        ].join('\n'));
+        result.success.should.be.false;
+        const diagnostics = result.diagnostics.filter(diagnostic => diagnostic.code === DiagnosticCodes.ReservedReadModelSubjectProperty);
+        diagnostics.should.have.lengthOf(1);
+        diagnostics[0].location.should.include({ line: 10, column: 3 });
+    });
+
     it.each(['subject', '_Subject', '__Subject', '___subject', 'subjects'])('should accept other names ordinally: %s', name => {
         const result = parse(prefix + `        ${name} String`);
         result.success.should.be.true;

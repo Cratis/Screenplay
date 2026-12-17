@@ -124,7 +124,7 @@ export const keywordDocs: Record<string, string> = {
     invokes: 'A command handed on to run: `then invokes <Command>` in a reaction, `action <Node> invokes <Command>` in a workflow, `entering invokes <Command>` in a state machine and `then invokes <Command>` in a lifecycle specification. A command is asked for, not produced — it may still be refused; a workflow action takes its `refused` outlet then. Replaces `sends` and `entering send`.',
     screen: 'A UI declaration. Supports intent, structure, and layout-with-code levels, or a full file reference.',
     constraint: 'A server-side rule that can refuse an append. Chronicle enforces uniqueness; a runner must check interval overlap before a concurrency-scoped append.',
-    approve: '`approve by <Policy or Persona>` names a role-based approver on a command. Syntax only; executable binding refuses it (PLAY1256, #1166).',
+    approve: '`approve by <Policy or Persona>` names a role-based approver on a command. A valid property such as `approve by optional` takes precedence if `by` is a declared type. Syntax only; executable binding refuses approval (PLAY1256, #1166).',
     authorize: 'References the policies that must all pass for the construct to execute. On a `rehearsal` or its `overrides`, names the one declared policy a caller has to satisfy to select the rehearsal or override availability in it.',
     validate: 'Declarative validation rules, or `validate` followed by a ```csharp fence or `file <path>` for imperative rules — on commands and concepts.',
     checksum: 'String-concept validation: exact trailing luhn/mod11 digit or two mod97 digits over preceding ASCII digits. Also applies to supplied and stored values; generation does not silently add validation.',

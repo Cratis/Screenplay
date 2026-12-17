@@ -143,7 +143,7 @@ Operations are not admitted by any supported executable model (ESM) version yet 
 
 ## Command approval preview
 
-In a command body, completion and hover describe [`approve by`](commands.md#approval-by-role-preview). Source diagnostics flag invalid approvers; executable validation refuses even a valid clause (`PLAY1256`).
+In a command body, completion and hover describe [`approve by`](commands.md#approval-by-role-preview). When the line declares a property instead, semantic highlighting and hover show the property. Source diagnostics flag invalid approvers; executable validation refuses even a valid clause (`PLAY1256`).
 
 ## Handler implementation intent
 

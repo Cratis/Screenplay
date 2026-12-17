@@ -25,6 +25,25 @@ public class when_naming_reserved_read_model_subject_properties : given.a_compil
         diagnostic.Location.Column.ShouldEqual(9);
     }
 
+    [Fact]
+    void should_report_a_reserved_name_in_a_reachable_composite_even_with_a_cycle()
+    {
+        var result = _compiler.Compile(Prefix + """
+                    children Child[]
+            type Child
+              details Details
+            type Details
+              parent Child optional
+              __subjects String
+            type Unused
+              _subject String
+            """);
+        result.Success.ShouldBeFalse();
+        var diagnostic = result.Diagnostics.Single(diagnostic => diagnostic.Code == DiagnosticCodes.ReservedReadModelSubjectProperty);
+        diagnostic.Location.Line.ShouldEqual(10);
+        diagnostic.Location.Column.ShouldEqual(3);
+    }
+
     [Theory]
     [InlineData("subject")]
     [InlineData("_Subject")]
