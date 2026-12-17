@@ -192,6 +192,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A slice is declared with a type the language does not have.
     /// </summary>
+    [DiagnosticHint("Use StateChange, StateView, Automation or Translate as the slice type.")]
     public const string UnknownSliceType = "PLAY0028";
 
     /// <summary>
@@ -792,6 +793,7 @@ public static class DiagnosticCodes
     /// A validation rule is not one the language can read.
     /// </summary>
     [DiagnosticExample("name not empty message \"Name is required\"\nquantity > 0 message \"Quantity must be positive\"")]
+    [DiagnosticHint("Use 'not empty', 'min', 'max', a comparison (==, !=, >, >=, < or <=), 'length ==', 'matches', 'contains', 'not contains', 'starts with', 'ends with', 'decimals <=', 'all >', 'all >=', 'checksum' or 'rule <Name>'.")]
     public const string InvalidValidationRule = "PLAY0141";
 
     /// <summary>
@@ -1473,6 +1475,7 @@ public static class DiagnosticCodes
     /// Source syntax carries portable behavior that ESM v1 cannot represent.
     /// </summary>
     [DiagnosticArgumentDefinitions("subject:declaration?;The innermost declaration that contains the refused construct; absent for document-level refusals.", "issue:text?;The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one.", AttachedByBinder = true)]
+    [DiagnosticHint("The executable model cannot run this form yet. If source compilation succeeds, you can still visualize the model. Follow the issue if one is cited, or check the diagnostics reference for a supported alternative.")]
     public const string UnsupportedSemanticSyntax = "PLAY0268";
 
     /// <summary>
@@ -3741,15 +3744,19 @@ public static class DiagnosticCodes
     public const string InvalidStateMachineDeclaration = "PLAY0834";
 
     /// <summary>A state machine has no <c>initial</c> state, or more than one.</summary>
+    [DiagnosticHint("Mark exactly one state 'initial'.")]
     public const string StateMachineInitialState = "PLAY0835";
 
     /// <summary>A state can never be reached from the initial state.</summary>
+    [DiagnosticHint("Add a transition into this state from a reachable state, or remove it.")]
     public const string UnreachableState = "PLAY0836";
 
     /// <summary>A state that is not <c>final</c> has no transition out.</summary>
+    [DiagnosticHint("Add a transition out of this state, or mark it 'final' if it ends the lifecycle.")]
     public const string StateWithNoWayOut = "PLAY0837";
 
     /// <summary>A <c>final</c> state declares transitions out.</summary>
+    [DiagnosticHint("Remove the outgoing transitions, or remove 'final' if the lifecycle should continue from this state.")]
     public const string FinalStateWithTransitions = "PLAY0838";
 
     /// <summary>A transition, or a workflow trigger that names a state machine state, targets a state the state machine does not declare.</summary>

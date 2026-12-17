@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
+import { diagnosticCodeValue } from '../DiagnosticCode';
 import { RepairFailure } from '../RepairClient';
 import { registerVerdicts, Verdicts, VerdictConnection, verdictsCommand } from '../RegisterVerdicts';
 import { editor, FakeDocument } from './given/an_editor';
@@ -34,13 +35,13 @@ describe('when running the C# checks', () => {
     it('publishes the findings of the bridge into the separate collection', async () => {
         serve([finding({ code: 'PLAY0535', path: 'a.play' }), finding({ code: 'PLAY0100', path: 'a.play' })]);
         await run();
-        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => marker.code)).toEqual(['PLAY0535']);
+        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => diagnosticCodeValue(marker.code))).toEqual(['PLAY0535']);
         expect(editor.warnings).toEqual([]);
     });
     it('publishes the binder verdict into the same collection', async () => {
         serve([finding({ code: 'PLAY0535', path: 'a.play' })], { binder: [finding({ code: 'PLAY0546', path: 'a.play' })] });
         await run();
-        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => marker.code)).toEqual(['PLAY0535', 'PLAY0546']);
+        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => diagnosticCodeValue(marker.code))).toEqual(['PLAY0535', 'PLAY0546']);
         expect([...editor.collections.keys()]).toEqual([collection]);
     });
     it('clears everything when the binder read finds the source changed', async () => {
@@ -58,14 +59,14 @@ describe('when running the C# checks', () => {
             return served.call(tool, args);
         } });
         await run();
-        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => marker.code)).toEqual(['PLAY0535']);
+        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => diagnosticCodeValue(marker.code))).toEqual(['PLAY0535']);
         expect(editor.warnings).toEqual([]);
     });
     it('still runs when connecting replaces a dead server and clears the old verdicts', async () => {
         serve([finding({ code: 'PLAY0535', path: 'a.play' })]);
         connect.mockImplementationOnce(async () => { verdicts.clear(); return { root: '/model', call: (tool, args) => served.call(tool, args) }; });
         await run();
-        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => marker.code)).toEqual(['PLAY0535']);
+        expect(editor.diagnosticsOf(collection, file('a.play')).map(marker => diagnosticCodeValue(marker.code))).toEqual(['PLAY0535']);
     });
     it('tells the user when the server died mid-run', async () => {
         connect.mockResolvedValue({ root: '/model', call: async () => { throw new RepairFailure('ProcessClosed', 'Repair server exited.'); } });
