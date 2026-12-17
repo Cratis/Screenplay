@@ -74,6 +74,11 @@ public static class CliCommandCatalog
     public static CliCommand Check { get; } = new(string.Empty, "[<file.play|folder>]", [Scope, Checks, OpenQuestions, WarnAsError, NoColor, Format, PrintGate, NoGateFile]);
 
     /// <summary>
+    /// Gets the command that initializes a new model folder.
+    /// </summary>
+    public static CliCommand Init { get; } = new("init", "[<folder>]", []);
+
+    /// <summary>
     /// Gets the reference-evaluator command.
     /// </summary>
     public static CliCommand Test { get; } = new("specs", "[<file.play|folder>]", [Filter, Format, Verbose], ["test"]);
@@ -200,7 +205,7 @@ public static class CliCommandCatalog
     /// <summary>
     /// Gets all dispatched commands.
     /// </summary>
-    public static IReadOnlyList<CliCommand> All { get; } = [Check, Test, Mcp, Contract, Report, EnvironmentKeys, Restore, Migrate, FormatSource, BaselineAdmit, BaselineCheck, Export, Diff, Rename, Lineage, Help, Version];
+    public static IReadOnlyList<CliCommand> All { get; } = [Check, Init, Test, Mcp, Contract, Report, EnvironmentKeys, Restore, Migrate, FormatSource, BaselineAdmit, BaselineCheck, Export, Diff, Rename, Lineage, Help, Version];
 
     /// <summary>
     /// Resolves the first argument using the owning definitions.

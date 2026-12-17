@@ -41,6 +41,19 @@ Use its [`propose-move`](mcp/edit.md#move-a-slice-or-feature-to-another-parent) 
 for identity-preserving slice, feature and single-declaration moves across logical parents. This is an
 MCP proposal, reviewed and applied through `apply`, not a CLI move command.
 
+## Start a new model
+
+```bash
+screenplay init my-model
+screenplay --warnaserror my-model
+```
+
+`init` creates the folder if needed and writes `application.play` with the
+recommended `reaction batches atomic` and `command reads protected` preamble.
+Omit the folder to use the current directory. If the folder or any subfolder
+already contains a `.play` file, `init` names the file it found and writes nothing.
+The second command checks that the new model compiles without warnings.
+
 ## Verify your files
 
 Save your editor changes first: the CLI reads files from disk. Run it at the

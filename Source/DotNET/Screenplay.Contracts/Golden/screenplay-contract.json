@@ -135895,6 +135895,12 @@
       "aliases": []
     },
     {
+      "name": "init",
+      "usage": "screenplay init [\u003Cfolder\u003E]",
+      "options": [],
+      "aliases": []
+    },
+    {
       "name": "specs",
       "usage": "screenplay specs [\u003Cfile.play|folder\u003E] [--filter \u003Cspecification-address\u003E] [--format text|json] [--verbose]",
       "options": [
