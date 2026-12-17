@@ -59,14 +59,33 @@ public sealed partial class SemanticModelBinder
             null => SemanticValue.Null,
             string value => SemanticValue.Text(value),
             bool value => SemanticValue.Boolean(value),
-            double value => SemanticValue.Number(BindNumber(value)),
+            double value => SemanticValue.Number(LowerNumberLiteral(() => BindNumber(value), expression.Location)),
             _ => throw new InvalidSemanticContract($"Literal value type '{expression.Value.GetType().Name}' is unsupported during semantic binding.")
         };
 
         SemanticValue BindRouteLiteral(LiteralExpressionSyntax expression) => expression.Value is double value &&
             double.IsFinite(value) && Math.Truncate(value) == value
-                ? SemanticValue.Number((decimal)new BigInteger(value))
+                ? SemanticValue.Number(LowerNumberLiteral(() => (decimal)new BigInteger(value), expression.Location))
                 : BindLiteral(expression);
+
+        decimal LowerNumberLiteral(Func<decimal> lower, SourceLocation location)
+        {
+            try
+            {
+                return lower();
+            }
+            catch (OverflowException)
+            {
+                Error(
+                    DiagnosticCodes.UnsupportedSemanticSyntax,
+                    "A numeric literal must fit in the ESM Decimal range; the default numeric mode reads it as a Double, which rounds values near the limit beyond it.",
+                    location,
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#285"));
+
+                // Never emitted: the error refuses the specification or the whole compilation.
+                return 0m;
+            }
+        }
 
         SemanticExpression? UnsupportedExpression(ExpressionSyntax expression, string description)
         {
