@@ -43,7 +43,7 @@ describe('when validating named interaction attachments', () => {
         ]);
     });
     it('should resolve command arguments independently in every attachment scope', () => {
-        const source = ['behavior Shared', '  on click', '    when item.id == null', '      execute Retry', '        with id from item.id', 'module M', '  feature F', '    slice StateView First', '      readmodel Item', '        id Uuid', '      query Details => Item', '      command Retry', '        id Uuid', '      screen Details', '        data Item via query Details', '        uses Shared', '    slice StateView Second', '      readmodel Item', '        id Uuid', '      query Details => Item', '      command Retry', '        other Uuid', '      screen Details', '        data Item via query Details', '        uses Shared'];
+        const source = ['behavior Shared', '  on click', '    when item.id == null', '      execute Retry', '        with id from item.id', 'module M', '  feature F', '    slice StateView First', '      readmodel Item', '        id Uuid', '      query Details => Item', '      command Retry', '        id Uuid', '      screen Details', '        data Item via query Details', '        uses Shared', '    slice StateView Second', '      readmodel OtherItem', '        id Uuid', '      query Details => OtherItem', '      command Retry', '        other Uuid', '      screen Details', '        data OtherItem via query Details', '        uses Shared'];
         parse(source.join('\n')).diagnostics.map(diagnostic => [diagnostic.code, diagnostic.message]).should.deep.equal([['PLAY0348', "Command 'Retry' has no argument property 'id'"]]);
     });
     it('should not choose between duplicate named declarations including an empty behavior', () => {

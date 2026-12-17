@@ -22,8 +22,8 @@ export class RefusalDeclarations {
     private readonly knownTypes: Set<string>;
     private readonly scalarTypes: Set<string>;
 
-    constructor(readonly application: ApplicationSyntax) {
-        this.slices = new AuthoringProductionResolver(application).slices;
+    constructor(readonly application: ApplicationSyntax, productions = new AuthoringProductionResolver(application)) {
+        this.slices = productions.slices;
         this.scopes = new Map(this.slices.map(entry => [entry.slice, entry.scope]));
         this.types = uniqueByName(application.types);
         this.concepts = uniqueByName(application.concepts);

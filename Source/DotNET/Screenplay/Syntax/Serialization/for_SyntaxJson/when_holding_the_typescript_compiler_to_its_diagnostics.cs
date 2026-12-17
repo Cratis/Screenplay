@@ -17,50 +17,61 @@ public class when_holding_the_typescript_compiler_to_its_diagnostics : Specifica
 {
     static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
     readonly List<string> _mismatches = [];
-    List<(string Name, string Source, string[] Expected, bool Validate, string[] RegisteredTriggers, string[]? Messages, DiagnosticArguments[]? Arguments, bool Bind, Dictionary<string, string[]>? Files, string[]? Roots, string[]? Locations, string[]? Severities)> _vectors;
+    List<(string Name, string Source, string[] Expected, bool Validate, string[] RegisteredTriggers, string[]? Messages, DiagnosticArguments[]? Arguments, bool Bind, Dictionary<string, string[]>? Files, string[]? Roots, string[]? Locations, string[]? Severities, string SourceFamily)> _vectors;
 
     void Establish() => _vectors = [.. Vectors()];
 
     void Because()
     {
-        foreach (var (name, source, expected, validate, registeredTriggers, messages, arguments, bind, files, roots, locations, severities) in _vectors)
+        foreach (var (name, source, expected, validate, registeredTriggers, messages, arguments, bind, files, roots, locations, severities, sourceFamily) in _vectors)
         {
             var compiler = new ScreenplayCompiler(new ScreenplayLanguageRegistry(triggers: registeredTriggers.Select(triggerName => new TriggerDefinition(triggerName))));
-            CompilationResult<ApplicationSyntax> result;
-            if (files is null)
-            {
-                result = validate ? compiler.Compile(source) : compiler.Parse(source);
-            }
-            else
-            {
-                result = PlayApplicationAssembly.Compile(
-                    compiler,
-                    roots ?? [.. files.Keys.Order(StringComparer.Ordinal)],
-                    new InMemoryPlayDocumentSource(files.ToDictionary(file => file.Key, file => string.Join('\n', file.Value), StringComparer.Ordinal))).Result;
-            }
-            if (bind) result = result with { Diagnostics = [.. result.Diagnostics, .. BinderDiagnostics(result.Value, source)] };
-            var reported = result.Diagnostics.Select(diagnostic => $"{diagnostic.Code}@{diagnostic.Location.Line}").ToArray();
-            if (!reported.SequenceEqual(expected, StringComparer.Ordinal))
-            {
-                _mismatches.Add($"{name}: expected [{string.Join(", ", expected)}], C# reports [{string.Join(", ", reported)}]");
-            }
+            Compare(name, expected, messages, arguments, locations, severities, ReportedDiagnostics(compiler, source, validate, bind, files, roots, sourceFamily));
+        }
+    }
 
-            if (locations is not null && !result.Diagnostics.Select(diagnostic => $"{diagnostic.Location.Path}:{diagnostic.Location.Line}:{diagnostic.Location.Column}").SequenceEqual(locations, StringComparer.Ordinal))
-            {
-                _mismatches.Add($"{name}: diagnostic locations differ");
-            }
+    static IEnumerable<Diagnostic> ReportedDiagnostics(ScreenplayCompiler compiler, string source, bool validate, bool bind, Dictionary<string, string[]>? files, string[]? roots, string sourceFamily)
+    {
+        switch (sourceFamily)
+        {
+            case "projection": return compiler.CompileProjection(source).Diagnostics;
+            case "capture": return compiler.CompileCapture(source).Diagnostics;
+            case "specification": return compiler.CompileSpecification(source).Diagnostics;
+        }
 
-            _mismatches.AddRange(SeverityMismatches(name, result.Diagnostics, severities));
+        var result = files is null
+            ? (validate ? compiler.Compile(source) : compiler.Parse(source))
+            : PlayApplicationAssembly.Compile(
+                compiler,
+                roots ?? [.. files.Keys.Order(StringComparer.Ordinal)],
+                new InMemoryPlayDocumentSource(files.ToDictionary(file => file.Key, file => string.Join('\n', file.Value), StringComparer.Ordinal))).Result;
+        return bind ? result.Diagnostics.Concat(BinderDiagnostics(result.Value, source)) : result.Diagnostics;
+    }
 
-            if (arguments is not null && !result.Diagnostics.Select(diagnostic => diagnostic.Arguments).SequenceEqual(arguments))
-            {
-                _mismatches.Add($"{name}: diagnostic arguments differ: {JsonSerializer.Serialize(result.Diagnostics.Select(diagnostic => diagnostic.Arguments), _options)}");
-            }
+    void Compare(string name, string[] expected, string[]? messages, DiagnosticArguments[]? arguments, string[]? locations, string[]? severities, IEnumerable<Diagnostic> diagnostics)
+    {
+        var actual = diagnostics.ToArray();
+        var reported = actual.Select(diagnostic => $"{diagnostic.Code}@{diagnostic.Location.Line}").ToArray();
+        if (!reported.SequenceEqual(expected, StringComparer.Ordinal))
+        {
+            _mismatches.Add($"{name}: expected [{string.Join(", ", expected)}], C# reports [{string.Join(", ", reported)}]");
+        }
 
-            if (messages is not null && !result.Diagnostics.Select(diagnostic => diagnostic.Message).SequenceEqual(messages, StringComparer.Ordinal))
-            {
-                _mismatches.Add($"{name}: expected messages [{string.Join(", ", messages)}], C# reports [{string.Join(", ", result.Diagnostics.Select(diagnostic => diagnostic.Message))}]");
-            }
+        if (locations is not null && !actual.Select(diagnostic => $"{diagnostic.Location.Path}:{diagnostic.Location.Line}:{diagnostic.Location.Column}").SequenceEqual(locations, StringComparer.Ordinal))
+        {
+            _mismatches.Add($"{name}: diagnostic locations differ");
+        }
+
+        _mismatches.AddRange(SeverityMismatches(name, actual, severities));
+
+        if (arguments is not null && !actual.Select(diagnostic => diagnostic.Arguments).SequenceEqual(arguments))
+        {
+            _mismatches.Add($"{name}: diagnostic arguments differ: {JsonSerializer.Serialize(actual.Select(diagnostic => diagnostic.Arguments), _options)}");
+        }
+
+        if (messages is not null && !actual.Select(diagnostic => diagnostic.Message).SequenceEqual(messages, StringComparer.Ordinal))
+        {
+            _mismatches.Add($"{name}: expected messages [{string.Join(", ", messages)}], C# reports [{string.Join(", ", actual.Select(diagnostic => diagnostic.Message))}]");
         }
     }
 
@@ -102,7 +113,7 @@ public class when_holding_the_typescript_compiler_to_its_diagnostics : Specifica
         ? [.. severities.EnumerateArray().Select(severity => severity.GetString())]
         : null;
 
-    static IEnumerable<(string Name, string Source, string[] Expected, bool Validate, string[] RegisteredTriggers, string[]? Messages, DiagnosticArguments[]? Arguments, bool Bind, Dictionary<string, string[]>? Files, string[]? Roots, string[]? Locations, string[]? Severities)> Vectors()
+    static IEnumerable<(string Name, string Source, string[] Expected, bool Validate, string[] RegisteredTriggers, string[]? Messages, DiagnosticArguments[]? Arguments, bool Bind, Dictionary<string, string[]>? Files, string[]? Roots, string[]? Locations, string[]? Severities, string SourceFamily)> Vectors()
     {
         var file = Path.Combine(Root(), "Source", "Screenplay", "Compiler", "Conformance", "diagnostics.json");
         using var document = JsonDocument.Parse(File.ReadAllText(file));
@@ -118,6 +129,7 @@ public class when_holding_the_typescript_compiler_to_its_diagnostics : Specifica
             vector.TryGetProperty("files", out var files) ? JsonSerializer.Deserialize<Dictionary<string, string[]>>(files.GetRawText(), _options) : null,
             vector.TryGetProperty("roots", out var roots) ? roots.EnumerateArray().Select(root => root.GetString()!).ToArray() : null,
             vector.TryGetProperty("locations", out var locations) ? locations.EnumerateArray().Select(location => location.GetString()!).ToArray() : null,
-            Severities(vector)))];
+            Severities(vector),
+            vector.TryGetProperty("sourceFamily", out var family) ? family.GetString()! : string.Empty))];
     }
 }

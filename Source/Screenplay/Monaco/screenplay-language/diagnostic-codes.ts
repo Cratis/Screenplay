@@ -10,6 +10,22 @@
 // and those stay codeless deliberately: minting a PLAY number for something no compiler run can emit
 // would make the catalogue describe two different tools.
 export const diagnosticCodes = {
+    expectedProjection: 'PLAY0054',
+    duplicateProjectionKey: 'PLAY0059',
+    duplicateFromKey: 'PLAY0060',
+    expectedCapture: 'PLAY0076',
+    expectedSpecification: 'PLAY0092',
+    readModelBuiltMoreThanOnce: 'PLAY0191',
+    duplicateReadModel: 'PLAY0192',
+    unpopulatedProjectionField: 'PLAY0284',
+    unknownEventField: 'PLAY0287',
+    unusedProjectionKey: 'PLAY0381',
+    globalHandlerPropertyNotOnVariant: 'PLAY0383',
+    duplicateEventGeneration: 'PLAY0447',
+    missingEventGeneration: 'PLAY0448',
+    repeatedProjectionAutoMap: 'PLAY0452',
+    passiveReadModelObserved: 'PLAY0859',
+    passiveReadModelNotRead: 'PLAY0860',
     invalidStateMachineDeclaration: 'PLAY0834',
     stateMachineInitialState: 'PLAY0835',
     unreachableState: 'PLAY0836',

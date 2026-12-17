@@ -2,11 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { describe, expect, it } from 'vitest';
-import { parse } from '../../ScreenplayCompiler';
+import { parseForAuthoring } from '../../ScreenplayCompiler';
 import { AuthoringProductionResolver } from '../../Syntax/AuthoringProductionResolver';
 import { projectionShapes } from '../ProjectionShapes';
 
-const compilation = parse(`concept Label : String
+const compilation = parseForAuthoring(`concept Label : String
 type Details
   value String
 type Wrapper
@@ -21,7 +21,7 @@ module Reporting
   feature Reports
     slice StateView Summary
       readmodel Row
-        report Decimal`);
+        report Decimal`, undefined, undefined, false);
 const application = compilation.value;
 const slices = new AuthoringProductionResolver(application).slices;
 const shapes = projectionShapes(application, slices);
@@ -31,7 +31,7 @@ const inventory = slices.find(entry => entry.slice.name === 'Listing')!.slice.re
 const report = slices.find(entry => entry.slice.name === 'Summary')!.slice.readModels[0].properties;
 
 describe('when resolving projection property paths', () => {
-    it('should use valid declarations', () => compilation.success.should.be.true);
+    it('should read the declarations when validation is disabled', () => compilation.success.should.be.true);
 
     it('should resolve a nested composite property', () =>
         shapes.property(wrapper, 'details.value').should.deep.equal({ value: details[0], missing: false }));
