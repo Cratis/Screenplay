@@ -893,4 +893,5 @@ export const DiagnosticCodes = {
     CommandApproverRequiresRole: 'PLAY1255',
     CommandApprovalNotAdmitted: 'PLAY1256',
     ReservedReadModelSubjectProperty: 'PLAY1257',
+    AssignableRoleCarriesOperatorOnlyRole: 'PLAY1258',
 } as const;

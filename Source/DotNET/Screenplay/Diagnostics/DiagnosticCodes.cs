@@ -5045,4 +5045,7 @@ public static class DiagnosticCodes
     /// <summary>A read-model property uses a name Chronicle reserves for compliance-subject tracking.</summary>
     [DiagnosticHint("Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035).")]
     public const string ReservedReadModelSubjectProperty = "PLAY1257";
+
+    /// <summary>A role that is not operator only carries an operator-only role.</summary>
+    public const string AssignableRoleCarriesOperatorOnlyRole = "PLAY1258";
 }

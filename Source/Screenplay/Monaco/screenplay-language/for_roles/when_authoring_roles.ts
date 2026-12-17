@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { planCompletions } from '../completion-planner';
 import { scanDocument } from '../symbols';
 import { declarationHeaders } from '../declarations';
+import { diagnosticCodes } from '../diagnostic-codes';
+import { validateLines } from '../validation';
 
 const source = [
     'role Member',
@@ -30,4 +32,8 @@ describe('when authoring roles', () => {
         expect(offered.kind === 'entries' ? offered.entries.map(entry => entry.label) : []).toEqual(['description', 'carries', 'operator only']);
     });
     it('should offer the declared roles after carries', () => expect(plan(6, '    carries ').kind).toEqual('roles'));
+    it('should surface the role carry error on the carrying declaration', () => {
+        const issues = validateLines(['role Reader', '  carries Operator', 'role Operator', '  operator only']);
+        expect(issues.filter(issue => issue.code === diagnosticCodes.assignableRoleCarriesOperatorOnlyRole)).toMatchObject([{ line: 0, severity: 'error' }]);
+    });
 });

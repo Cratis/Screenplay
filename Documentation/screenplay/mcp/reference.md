@@ -468,6 +468,10 @@ Every page repeats a summary computed over the whole trace: `hopCount`, `complet
 
 Ordinary `diagnostics` includes [`PLAY0690`](../diagnostics.md#reducer-instance-identity) as a Warning, with the query or reducer's source location. It compares statically known nominal producer destinations after observer filtering. It does not bind the executable model, read reducer attachment contents or execute opaque code. Unknown provenance suppresses the conclusion that depends on it. Severity summaries, scope/document selection and paging use the same rules as other source diagnostics; no `checks` option is needed.
 
+### Role diagnostics
+
+Ordinary `diagnostics` reports [`PLAY1258`](../diagnostics.md#roles) as an error on an assignable role that carries an `operator only` role, directly or through other roles.
+
 ### Completeness diagnostics
 
 `diagnostics` accepts `checks: "data-bindings,input-surfaces,field-origins,query-keys,event-consumers,navigation"`, `"enum-pinning"` (or `"PLAY0671"`) or `"all"`. Unknown names are invalid parameters. Selected findings are warnings and information merged into the ordinary severity summary and paged, source-revision-bound response, including scope and document filtering. Checks run only without whole-application source errors; `completenessStatus` otherwise reports `completeness checks skipped: the model has N error(s)`. `completenessCoverage` is `structure only; a finding is a prompt to look`. See [Completeness checks](../completeness.md) for exact rules and exemptions. No executable admission or code analysis is implied.
