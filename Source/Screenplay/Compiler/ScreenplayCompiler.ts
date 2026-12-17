@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateCommandConsistency, validateCommandDeclarations } from './Parsing/CommandConsistencyValidator';
 import { validateEventFields, validateEventGenerations } from './Parsing/EventConsistencyValidator';
 import { validatePassiveReadModels, validateReadModelDeclarations } from './Parsing/ReadModelDeclarationValidator';
 import { validateProjectionCompleteness, validateProjectionVariants } from './Parsing/ProjectionShapeValidator';
@@ -160,6 +161,8 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateEventGenerations(declarations.slices, context);
     validateResponses(effective, context);
     validateEventSources(value, context);
+    validateCommandDeclarations(effective, declarations, context);
+    validateCommandConsistency(declarations, shapes, context);
     validateEventFields(declarations, shapes, productions, context);
     validateProjectionCompleteness(declarations, shapes, context);
     validateProjectionVariants(declarations, shapes, context);
