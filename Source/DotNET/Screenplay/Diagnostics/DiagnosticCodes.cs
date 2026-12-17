@@ -5041,4 +5041,8 @@ public static class DiagnosticCodes
     /// <summary>Command approval is not admitted by any supported executable model version.</summary>
     [DiagnosticArgumentDefinitions("issue:text;The tracking issue for command approval.")]
     public const string CommandApprovalNotAdmitted = "PLAY1256";
+
+    /// <summary>A read-model property uses a name Chronicle reserves for compliance-subject tracking.</summary>
+    [DiagnosticHint("Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035).")]
+    public const string ReservedReadModelSubjectProperty = "PLAY1257";
 }

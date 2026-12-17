@@ -52,7 +52,7 @@ describe('when reading workflows', () => {
     });
     it('should refuse a malformed declaration and skip its body', () => {
         const result = read('workflow', '  for R', '  trigger manual');
-        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0843']);
+        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0843', 'PLAY0844']);
         expect(result.value.workflows![0].nodes).toEqual([]);
     });
     it('should refuse a malformed subject', () => expect(read('workflow W', '  for', '  trigger manual').diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`)).toContain('PLAY0843@2'));

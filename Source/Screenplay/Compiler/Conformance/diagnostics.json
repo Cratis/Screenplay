@@ -2,6 +2,333 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "Lifecycle declarations are reported before their states and nodes",
+            "validate": true,
+            "source": [
+                "import External.Invoice",
+                "statemachine InvoiceState",
+                "  follows Invoice",
+                "  state Open initial final",
+                "statemachine InvoiceState",
+                "  follows MissingModel",
+                "  state Pending",
+                "workflow Collect",
+                "  for Invoice",
+                "  trigger Start manual",
+                "workflow Collect",
+                "  for MissingModel",
+                "  wait Delay for 1 day"
+            ],
+            "diagnostics": [
+                "PLAY0834@5",
+                "PLAY0843@11",
+                "PLAY0840@6",
+                "PLAY0835@5",
+                "PLAY0837@7",
+                "PLAY0851@12",
+                "PLAY0844@11",
+                "PLAY0845@13"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "error",
+                "error",
+                "warning",
+                "error",
+                "error",
+                "warning"
+            ],
+            "messages": [
+                "State machine 'InvoiceState' is declared more than once.",
+                "Workflow 'Collect' is declared more than once.",
+                "State machine 'InvoiceState' follows read model 'MissingModel', which is not declared.",
+                "State machine 'InvoiceState' must declare exactly one initial state; it declares 0.",
+                "State 'Pending' of 'InvoiceState' is not final and has no transition out.",
+                "Workflow 'Collect' is for read model 'MissingModel', which is not declared.",
+                "Workflow 'Collect' has no trigger, so nothing starts a run.",
+                "Node 'Delay' of workflow 'Collect' can never be reached from a trigger."
+            ]
+        },
+        {
+            "name": "State transitions retain reference, guard and reachability findings in source order",
+            "validate": true,
+            "source": [],
+            "files": {
+                "lifecycle.play": [
+                    "statemachine InvoiceState",
+                    "  follows Invoice",
+                    "  state Draft initial",
+                    "    entering invokes MissingCommand",
+                    "    entering starts MissingWorkflow",
+                    "    on Changed -> Closed",
+                    "    on Changed when absent == other.value and absent == true -> Closed",
+                    "    on Changed -> MissingState",
+                    "  state Closed final",
+                    "    on MissingEvent -> Closed",
+                    "  state Isolated final"
+                ],
+                "model.play": [
+                    "import External.Changed",
+                    "module M",
+                    "  feature F",
+                    "    slice StateView View",
+                    "      readmodel Invoice",
+                    "        id String key",
+                    "        status String"
+                ]
+            },
+            "diagnostics": [
+                "PLAY0840@4",
+                "PLAY0840@5",
+                "PLAY0841@7",
+                "PLAY0841@7",
+                "PLAY0839@8",
+                "PLAY0842@8",
+                "PLAY0838@10",
+                "PLAY0840@10",
+                "PLAY0836@11"
+            ],
+            "locations": [
+                "lifecycle.play:4:5",
+                "lifecycle.play:5:5",
+                "lifecycle.play:7:5",
+                "lifecycle.play:7:5",
+                "lifecycle.play:8:5",
+                "lifecycle.play:8:5",
+                "lifecycle.play:10:5",
+                "lifecycle.play:10:5",
+                "lifecycle.play:11:3"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "warning"
+            ],
+            "messages": [
+                "State 'Draft' enters command 'MissingCommand', which is not declared.",
+                "State 'Draft' enters workflow 'MissingWorkflow', which is not declared.",
+                "Condition reads 'absent', which read model 'Invoice' does not have.",
+                "Condition reads 'other', which read model 'Invoice' does not have.",
+                "Transition on 'Changed' leads to state 'MissingState', which 'InvoiceState' does not declare.",
+                "State 'Draft' has two unguarded transitions on 'Changed'; the second can never be taken.",
+                "Final state 'Closed' of 'InvoiceState' cannot have transitions out.",
+                "Transition of state 'Closed' is on event 'MissingEvent', which is not declared.",
+                "State 'Isolated' of 'InvoiceState' can never be reached from the initial state."
+            ]
+        },
+        {
+            "name": "Workflow outlets report edge findings before node and graph findings",
+            "validate": true,
+            "source": [],
+            "files": {
+                "lifecycle.play": [
+                    "workflow Collect",
+                    "  for Invoice",
+                    "  trigger Start manual",
+                    "    invalid -> Missing",
+                    "    next -> Merge",
+                    "    next -> Start",
+                    "  decide Choose when missing == true",
+                    "    next",
+                    "  join Merge all",
+                    "    next",
+                    "  approval Review by MissingReviewer",
+                    "  wait Await for Changed",
+                    "  foreach Each over lines",
+                    "  foreach EachStatus over status"
+                ],
+                "model.play": [
+                    "import External.Changed",
+                    "module M",
+                    "  feature F",
+                    "    slice StateView View",
+                    "      readmodel Invoice",
+                    "        id String key",
+                    "        status String"
+                ]
+            },
+            "diagnostics": [
+                "PLAY0847@4",
+                "PLAY0846@4",
+                "PLAY0843@6",
+                "PLAY0843@6",
+                "PLAY0841@7",
+                "PLAY0847@8",
+                "PLAY0848@8",
+                "PLAY0848@7",
+                "PLAY0843@10",
+                "PLAY0851@11",
+                "PLAY0849@11",
+                "PLAY0849@12",
+                "PLAY0841@13",
+                "PLAY0851@14",
+                "PLAY0845@7",
+                "PLAY0845@11",
+                "PLAY0845@12",
+                "PLAY0845@13",
+                "PLAY0845@14",
+                "PLAY0850@9"
+            ],
+            "locations": [
+                "lifecycle.play:4:5",
+                "lifecycle.play:4:5",
+                "lifecycle.play:6:5",
+                "lifecycle.play:6:5",
+                "lifecycle.play:7:3",
+                "lifecycle.play:8:5",
+                "lifecycle.play:8:5",
+                "lifecycle.play:7:3",
+                "lifecycle.play:10:5",
+                "lifecycle.play:11:3",
+                "lifecycle.play:11:3",
+                "lifecycle.play:12:3",
+                "lifecycle.play:13:3",
+                "lifecycle.play:14:3",
+                "lifecycle.play:7:3",
+                "lifecycle.play:11:3",
+                "lifecycle.play:12:3",
+                "lifecycle.play:13:3",
+                "lifecycle.play:14:3",
+                "lifecycle.play:9:3"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "error",
+                "warning",
+                "warning",
+                "error",
+                "error",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "information"
+            ],
+            "messages": [
+                "A trigger node has no outlet 'invalid'; its outlets are next.",
+                "Outlet 'invalid' of node 'Start' leads to 'Missing', which workflow 'Collect' does not declare.",
+                "Node 'Start' leaves by outlet 'next' more than once.",
+                "Trigger 'Start' starts a run; no edge can lead to it.",
+                "Condition reads 'missing', which read model 'Invoice' does not have.",
+                "Outlet 'next' is reserved for other node kinds; a decide node names its own outlets.",
+                "Outlet 'next' of decide node 'Choose' leads nowhere.",
+                "Decide node 'Choose' needs exactly two outlets: the first is taken when the condition holds, the second when it does not.",
+                "Outlet 'next' of node 'Merge' needs a target: 'next -> <Node>'.",
+                "Node 'Review' of workflow 'Collect' names persona or policy 'MissingReviewer', which is not declared.",
+                "Approval 'Review' has no 'expires after', so a run can wait forever.",
+                "Wait 'Await' has no 'expires after', so a run can wait forever.",
+                "Foreach 'Each' iterates 'lines', which read model 'Invoice' does not have.",
+                "Foreach 'EachStatus' iterates 'status', which is not a collection.",
+                "Node 'Choose' of workflow 'Collect' can never be reached from a trigger.",
+                "Node 'Review' of workflow 'Collect' can never be reached from a trigger.",
+                "Node 'Await' of workflow 'Collect' can never be reached from a trigger.",
+                "Node 'Each' of workflow 'Collect' can never be reached from a trigger.",
+                "Node 'EachStatus' of workflow 'Collect' can never be reached from a trigger.",
+                "Join 'Merge' has a single incoming branch, so it joins nothing."
+            ]
+        },
+        {
+            "name": "Workflow triggers resolve the first state machine declared across files",
+            "validate": true,
+            "source": [],
+            "files": {
+                "lifecycle.play": [
+                    "workflow Collect",
+                    "  for Other",
+                    "  trigger InvalidState when InvoiceState enters Missing",
+                    "  trigger WrongModel when InvoiceState enters Open",
+                    "  trigger UnknownMachine when Unknown enters Open",
+                    "  trigger UnknownEvent on NotDeclared"
+                ],
+                "model.play": [
+                    "import External.Invoice",
+                    "import External.Other",
+                    "statemachine InvoiceState",
+                    "  follows Invoice",
+                    "  state Open initial final"
+                ]
+            },
+            "diagnostics": [
+                "PLAY0839@3",
+                "PLAY0851@4",
+                "PLAY0851@5",
+                "PLAY0851@6"
+            ],
+            "locations": [
+                "lifecycle.play:3:3",
+                "lifecycle.play:4:3",
+                "lifecycle.play:5:3",
+                "lifecycle.play:6:3"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "error",
+                "error"
+            ],
+            "messages": [
+                "Trigger 'InvalidState' waits for state 'Missing', which state machine 'InvoiceState' does not declare.",
+                "Trigger 'WrongModel' uses state machine 'InvoiceState', which follows 'Invoice', but workflow 'Collect' is for 'Other'.",
+                "Node 'UnknownMachine' of workflow 'Collect' names state machine 'Unknown', which is not declared.",
+                "Node 'UnknownEvent' of workflow 'Collect' names event 'NotDeclared', which is not declared."
+            ]
+        },
+        {
+            "name": "Lifecycle declarations in different files collide at composition",
+            "validate": true,
+            "source": [],
+            "files": {
+                "base.play": [
+                    "import External.Invoice",
+                    "statemachine InvoiceState",
+                    "  follows Invoice",
+                    "  state Open initial final",
+                    "workflow Collect",
+                    "  for Invoice",
+                    "  trigger Start manual"
+                ],
+                "lifecycle.play": [
+                    "statemachine InvoiceState",
+                    "  follows Missing",
+                    "  state Open final",
+                    "workflow Collect",
+                    "  for Missing"
+                ]
+            },
+            "diagnostics": [
+                "PLAY0173@1",
+                "PLAY0173@4"
+            ],
+            "locations": [
+                "lifecycle.play:1:1",
+                "lifecycle.play:4:1"
+            ],
+            "severities": [
+                "error",
+                "error"
+            ],
+            "messages": [
+                "Duplicate state machine 'InvoiceState' - already declared in 'base.play'",
+                "Duplicate workflow 'Collect' - already declared in 'base.play'"
+            ]
+        },
+        {
             "name": "Command approval: Malformed named approver",
             "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by \"Reviewer\""],
             "diagnostics": ["PLAY1252@6"]
@@ -1255,6 +1582,7 @@
         { "name": "Command subjects refused", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        key String subject"], "diagnostics": ["PLAY0593@5"] },
         { "name": "Type subjects refused", "validate": true, "source": ["type T", "  key String subject"], "diagnostics": ["PLAY0593@2"] },
         { "name": "Read model subjects not yet supported", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      readmodel R", "        key String subject"], "diagnostics": ["PLAY0594@5"] },
+        { "name": "Read model reserved subject names refused", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      readmodel R", "        _subject String"], "diagnostics": ["PLAY1257@5"] },
         { "name": "Response subjects refused", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        key String", "        returns", "          key String subject = key"], "diagnostics": ["PLAY0593@7", "PLAY0486@6"] },
         { "name": "Event capture key is required on every event", "validate": true, "source": ["module M", "  feature F", "    slice Translate Receive", "      direction inbound", "      event Arrived from \"store\"", "        other String", "      capture Feed", "        source events", "          from Arrived", "        key id"], "diagnostics": ["PLAY0700@7"] },
         { "name": "Event source capture key is refused outside source events", "validate": true, "source": ["module M", "  feature F", "    slice Translate Receive", "      capture Feed", "        source webhook", "          path /feed", "        key id is event source"], "diagnostics": ["PLAY0809@4"] },

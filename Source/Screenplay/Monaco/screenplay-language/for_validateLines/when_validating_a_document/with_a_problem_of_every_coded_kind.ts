@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, beforeEach, it } from 'vitest';
-import { completenessDiagnostics, parse } from '@cratis/screenplay-compiler';
+import { compileApplication, completenessDiagnostics, parse } from '@cratis/screenplay-compiler';
 import { diagnosticCodes } from '../../diagnostic-codes';
 import { mergeSymbols, scanDocument } from '../../symbols';
 import { ValidationIssue, validateLines } from '../../validation';
@@ -168,7 +168,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         ];
         issues.push(...sources.flatMap(lines => validateLines(lines)));
         const vectors = JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] };
-        const authoring = ['PLAY1168', 'PLAY1169', 'PLAY1170', 'PLAY1149', 'PLAY1150', 'PLAY0890', 'PLAY0892', 'PLAY0854', 'PLAY0855', 'PLAY0856', 'PLAY0857', 'PLAY0273', 'PLAY0698', 'PLAY0694', 'PLAY0700', 'PLAY0701', 'PLAY0687', 'PLAY0685', 'PLAY0672', 'PLAY0673', 'PLAY0674', 'PLAY0675', 'PLAY0676', 'PLAY0677', 'PLAY0678', 'PLAY0679', 'PLAY0680', 'PLAY0681', 'PLAY0667', 'PLAY0668', 'PLAY0669', 'PLAY0670', 'PLAY0633', 'PLAY0634', 'PLAY0635', 'PLAY0636', 'PLAY0637', 'PLAY0638', 'PLAY0639', 'PLAY0640', 'PLAY0641', 'PLAY0642', 'PLAY0643', 'PLAY0644', 'PLAY0645', 'PLAY0646', 'PLAY0647', 'PLAY0648', 'PLAY0649', 'PLAY0596', 'PLAY0597', 'PLAY0598', 'PLAY0599', 'PLAY0600', 'PLAY0601', 'PLAY0010', 'PLAY0012', 'PLAY0013', 'PLAY0560', 'PLAY0561', 'PLAY0562', 'PLAY0563', 'PLAY0564', 'PLAY0565', 'PLAY0653', 'PLAY0566', 'PLAY0567', 'PLAY0568', 'PLAY0569', 'PLAY0570', 'PLAY0571', 'PLAY0572', 'PLAY0577', 'PLAY0581', 'PLAY0582', 'PLAY0583', 'PLAY0584', 'PLAY0586', 'PLAY0587', 'PLAY0590', 'PLAY0591', 'PLAY0592', 'PLAY0593', 'PLAY0594', 'PLAY0595', 'PLAY0558', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0538', 'PLAY0539', 'PLAY0543', 'PLAY0545', 'PLAY0801', 'PLAY0802', 'PLAY0803']
+        const authoring = ['PLAY1168', 'PLAY1169', 'PLAY1170', 'PLAY1149', 'PLAY1150', 'PLAY0890', 'PLAY0892', 'PLAY0854', 'PLAY0855', 'PLAY0856', 'PLAY0857', 'PLAY0273', 'PLAY0698', 'PLAY0694', 'PLAY0700', 'PLAY0701', 'PLAY0687', 'PLAY0685', 'PLAY0672', 'PLAY0673', 'PLAY0674', 'PLAY0675', 'PLAY0676', 'PLAY0677', 'PLAY0678', 'PLAY0679', 'PLAY0680', 'PLAY0681', 'PLAY0667', 'PLAY0668', 'PLAY0669', 'PLAY0670', 'PLAY0633', 'PLAY0634', 'PLAY0635', 'PLAY0636', 'PLAY0637', 'PLAY0638', 'PLAY0639', 'PLAY0640', 'PLAY0641', 'PLAY0642', 'PLAY0643', 'PLAY0644', 'PLAY0645', 'PLAY0646', 'PLAY0647', 'PLAY0648', 'PLAY0649', 'PLAY0596', 'PLAY0597', 'PLAY0598', 'PLAY0599', 'PLAY0600', 'PLAY0601', 'PLAY0010', 'PLAY0012', 'PLAY0013', 'PLAY0560', 'PLAY0561', 'PLAY0562', 'PLAY0563', 'PLAY0564', 'PLAY0565', 'PLAY0653', 'PLAY0566', 'PLAY0567', 'PLAY0568', 'PLAY0569', 'PLAY0570', 'PLAY0571', 'PLAY0572', 'PLAY0577', 'PLAY0581', 'PLAY0582', 'PLAY0583', 'PLAY0584', 'PLAY0586', 'PLAY0587', 'PLAY0590', 'PLAY0591', 'PLAY0592', 'PLAY0593', 'PLAY0594', 'PLAY0595', 'PLAY1257', 'PLAY0558', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0538', 'PLAY0539', 'PLAY0543', 'PLAY0545', 'PLAY0801', 'PLAY0802', 'PLAY0803']
             .map(code => vectors.cases.find(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@')))!.source);
         issues.push(...authoring.flatMap(lines => validateLines(lines)));
         const hostLanguage = vectors.cases.find(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(`${diagnosticCodes.hostLanguageExpression}@`)))!.source;
@@ -277,10 +277,21 @@ describe('when validating a document with a problem of every coded kind', () => 
             '      screen Review', '        image', '        image Screens/review.pdf'];
         issues.push(...validateLines(visuals, { compilerDiagnostics: parse(visuals.join('\n')).diagnostics }));
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
-        // Condition operands, graph query collects and query calendars share diagnostics with both compilers.
-        const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
-            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
-        issues.push(...compilerVectors.flatMap(vector => validateLines(vector.source)));
+        // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
+        const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
+            cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
+        for (const vector of compilerVectors) {
+            if (vector.files === undefined) {
+                issues.push(...validateLines(vector.source));
+                continue;
+            }
+            const files = Object.entries(vector.files);
+            const result = compileApplication(new Map(files.map(([path, lines]) => [path, lines.join('\n')])));
+            for (const [path, lines] of files) {
+                issues.push(...validateLines(lines, { path, compilerDiagnostics: result.diagnostics.filter(diagnostic => diagnostic.location.path === path) }));
+            }
+        }
         // Assembled compiler diagnostics must pass the editor gate without dropping an agents code.
         for (const [name, code] of Object.entries(diagnosticCodes).filter(([name]) => /agent/i.test(name))) {
             issues.push(...validateLines(['agents'], { compilerDiagnostics: [{ code, severity: 'error', message: name, location: { line: 1, column: 1 } }] }));
