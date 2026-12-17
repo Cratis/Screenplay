@@ -5034,4 +5034,7 @@ public static class DiagnosticCodes
     /// <summary>Command approval is not admitted by any supported executable model version.</summary>
     [DiagnosticArgumentDefinitions("issue:text;The tracking issue for command approval.")]
     public const string CommandApprovalNotAdmitted = "PLAY1256";
+
+    /// <summary>A role that is not operator only carries an operator-only role.</summary>
+    public const string AssignableRoleCarriesOperatorOnlyRole = "PLAY1258";
 }

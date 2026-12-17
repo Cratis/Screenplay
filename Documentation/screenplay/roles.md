@@ -33,7 +33,7 @@ policy Maintainers
 - **The name** starts with a letter or underscore, followed by letters, digits, `_`, `.`, `:` or `-`. It is the text a policy requires and a caller holds, compared case-sensitively, so `Maintainer` and `maintainer` are different roles. Each role is declared once (`PLAY1225`).
 - **`description "<text>"`** says what holding the role means. It is shown to the people who assign it.
 - **`carries <Role>`** gives whoever holds the role the carried role too. Write one line per carried role. A carried role is a declared role or a role another system owns (see below). A role cannot carry itself, directly or through the roles it carries (`PLAY1226`).
-- **`operator only`** says that only the operator of the application may assign the role, never an access administrator inside a tenant. Use it for roles that reach across tenants or run the service itself.
+- **`operator only`** says that only the operator of the application may assign the role, never an access administrator inside a tenant. Use it for roles that reach across tenants or run the service itself. Only an `operator only` role may carry another `operator only` role, directly or through any chain of carried roles. This restriction also applies when loading an executable model.
 
 A malformed declaration - a header without a name, another line in the body, a `carries` line without a role - reports `PLAY1224`.
 
@@ -78,5 +78,6 @@ The declarations are contract metadata for the hosts that realize the model. A m
 | `PLAY1225` | Error | A role is declared more than once. |
 | `PLAY1226` | Error | A role carries itself, directly or through other roles. |
 | `PLAY1227` | Warning | A policy requires, or a role carries, a role that is not declared, while the application declares roles. |
+| [`PLAY1258`](diagnostics.md#play1258) | Error | A role that is not `operator only` carries an `operator only` role, directly or through other roles. |
 
 See [diagnostics](diagnostics.md#roles) for the full descriptions.

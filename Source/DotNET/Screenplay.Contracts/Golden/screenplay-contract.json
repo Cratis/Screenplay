@@ -129429,6 +129429,17 @@
           "meaning": "The tracking issue for command approval."
         }
       ]
+    },
+    {
+      "code": "PLAY1258",
+      "name": "AssignableRoleCarriesOperatorOnlyRole",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A role that is not operator only carries an operator-only role.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [

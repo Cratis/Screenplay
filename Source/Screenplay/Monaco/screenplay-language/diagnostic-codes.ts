@@ -202,6 +202,7 @@ export const diagnosticCodes = {
     duplicateRole: 'PLAY1225',
     roleCarriesItself: 'PLAY1226',
     undeclaredRole: 'PLAY1227',
+    assignableRoleCarriesOperatorOnlyRole: 'PLAY1258',
     expectedGroupName: 'PLAY1233',
     invalidGroupDeclaration: 'PLAY1234',
     duplicateGroup: 'PLAY1235',

@@ -141,7 +141,7 @@ export const keywordDocs: Record<string, string> = {
     authenticated: 'Requires an authenticated caller.',
     anonymous: 'Admits every caller, including one without an identity (ESM v31). Stands alone in `require` and is the whole authorization of what it gates; its specifications may omit `given caller`.',
     role: 'In a policy, `require role "Name"` requires the caller to have the given role. At the top level, `role <Name>` declares a role the application owns, with a `description`, the roles it `carries` and `operator only` when only the operator may assign it. Once any role is declared, a policy that requires an undeclared role that is not `prefix:name` is a warning (PLAY1227).',
-    carries: 'Inside a `role`, `carries <Role>`: whoever holds the role holds the carried role too - a declared role, or a role another system owns, written `prefix:name` (`carries cratis-identity:access-administrator`). A role cannot carry itself, directly or through other roles (PLAY1226).',
+    carries: 'Inside a `role`, `carries <Role>`: whoever holds the role holds the carried role too - a declared role, or a role another system owns, written `prefix:name` (`carries cratis-identity:access-administrator`). A role cannot carry itself (PLAY1226), and only an `operator only` role may carry another `operator only` role (PLAY1258). Both rules apply directly and through other roles.',
     claim: 'Requires a claim on the caller to match a subject or value.',
     subject: 'In policy `matches subject`, the identifier of the thing acted on, not the caller. The caller is `$context.causedBy.subject`.',
     data: 'Binds a read model to a screen through a query.',
