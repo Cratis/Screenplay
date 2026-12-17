@@ -172,10 +172,12 @@ describe('when validating a document with a problem of every coded kind', () => 
             .map(code => vectors.cases.find(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@')))!.source);
         issues.push(...authoring.flatMap(lines => validateLines(lines)));
         const sourceParsers = { projection: parseProjectionSource, capture: parseCaptureSource, specification: parseSpecificationSource };
-        const projectionAndEventCodes = new Set(['PLAY0054', 'PLAY0059', 'PLAY0060', 'PLAY0076', 'PLAY0092', 'PLAY0191', 'PLAY0192', 'PLAY0284', 'PLAY0287',
-            'PLAY0381', 'PLAY0383', 'PLAY0447', 'PLAY0448', 'PLAY0452', 'PLAY0859', 'PLAY0860']);
+        const declarationCodes = new Set(['PLAY0054', 'PLAY0059', 'PLAY0060', 'PLAY0076', 'PLAY0092', 'PLAY0191', 'PLAY0192', 'PLAY0284', 'PLAY0287',
+            'PLAY0381', 'PLAY0383', 'PLAY0447', 'PLAY0448', 'PLAY0452', 'PLAY0859', 'PLAY0860',
+            'PLAY0037', 'PLAY0038', 'PLAY0039', 'PLAY0040', 'PLAY0041', 'PLAY0142', 'PLAY0171', 'PLAY0175', 'PLAY0177',
+            'PLAY0178', 'PLAY0179', 'PLAY0180', 'PLAY0282', 'PLAY0283', 'PLAY0369', 'PLAY0410', 'PLAY0411', 'PLAY0412']);
         for (const vector of vectors.cases as (typeof vectors.cases[number] & { sourceFamily?: keyof typeof sourceParsers })[]) {
-            if (!vector.diagnostics.some(diagnostic => projectionAndEventCodes.has(diagnostic.split('@')[0]))) continue;
+            if (!vector.diagnostics.some(diagnostic => declarationCodes.has(diagnostic.split('@')[0]))) continue;
             const compilerDiagnostics = vector.sourceFamily === undefined ? undefined : sourceParsers[vector.sourceFamily](vector.source.join('\n')).diagnostics;
             issues.push(...validateLines(vector.source, { compilerDiagnostics }));
         }

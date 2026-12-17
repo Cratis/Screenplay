@@ -5,7 +5,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { PropertyMappingSyntax } from '../Syntax/Expressions';
 import { ReadsSyntax } from '../Syntax/ReadsSyntax';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
-import { pattern } from '../Text/patterns';
+import { dotNetWhitespace, nativePattern, pattern } from '../Text/patterns';
 import { captureReads } from './DependencySourceParser';
 import { parseQualifiedRoute } from './EventSourceParser';
 import { parseMappingSource } from './ExpressionParser';
@@ -16,13 +16,17 @@ import { locationOf, SourceLine } from './SourceLine';
 const messageTextPattern = pattern(`^(?:"(${stringBodyPattern})"|(\\$strings\\.\\S+))$`);
 const partPattern = pattern('^([a-z_]\\w*)\\s*=\\s*(.+)$');
 
+const optionalReads = nativePattern(`^reads${dotNetWhitespace}+[A-Z]\\w*${dotNetWhitespace}+optional(?:${dotNetWhitespace}|$)`);
+
 export function parseReads(context: ParserContext, line: SourceLine, canRefuse = false): ReadsSyntax | undefined {
-    const clause: { text?: string } = {};
+    const clause: { text?: string; reservedAlias?: string } = {};
     const read = captureReads(line, clause);
     if (read === undefined) {
-        context.skipOpaqueBlock(line.indent);
+        if (canRefuse) reportInvalidCommandRead(context, line, clause.reservedAlias);
+        else context.skipOpaqueBlock(line.indent);
         return undefined;
     }
+    let message = canRefuse && clause.text !== undefined ? parseMessage(context, line, clause.text, true) : undefined;
     const parts: PropertyMappingSyntax[] = [];
     let hasBlock = false;
     let scope: Pick<ReadsSyntax, 'stream' | 'allStreams'> | undefined;
@@ -54,8 +58,22 @@ export function parseReads(context: ParserContext, line: SourceLine, canRefuse =
     if (hasBlock && (parts.length < 2 || new Set(parts.map(part => part.property)).size !== parts.length)) {
         context.error(DiagnosticCodes.InvalidReadModelKeyLookup, 'A reads by block requires at least two distinct named key parts.', locationOf(line));
     }
-    const message = clause.text === undefined ? undefined : parseMessage(context, line, clause.text, canRefuse);
+    if (!canRefuse && clause.text !== undefined) message = parseMessage(context, line, clause.text, false);
     return { ...read, ...(hasBlock ? { byParts: parts } : {}), ...(message === undefined ? {} : { message }), ...scope };
+}
+
+function reportInvalidCommandRead(context: ParserContext, line: SourceLine, reservedAlias: string | undefined): void {
+    const child = context.peekChild(line.indent);
+    if (child !== undefined) {
+        context.error(DiagnosticCodes.ReadsWithChildren, 'A reads line allows only one by child block, without a single by value.', locationOf(child));
+        context.skipBlock(line.indent);
+    }
+    if (optionalReads.test(line.content)) {
+        context.error(DiagnosticCodes.OptionalReadsNotSupported, 'Optional reads are not yet supported (see #308).', locationOf(line));
+        return;
+    }
+    const expected = reservedAlias === undefined ? "expected 'reads <ReadModel> [as <alias>] [by <value>]'" : `'${reservedAlias}' cannot be used as a reads alias`;
+    context.error(DiagnosticCodes.InvalidReadsDeclaration, `Invalid reads declaration '${line.content}' - ${expected}`, locationOf(line));
 }
 
 function parseReadScope(context: ParserContext, line: SourceLine, previous: Pick<ReadsSyntax, 'stream' | 'allStreams'> | undefined): Pick<ReadsSyntax, 'stream' | 'allStreams'> {

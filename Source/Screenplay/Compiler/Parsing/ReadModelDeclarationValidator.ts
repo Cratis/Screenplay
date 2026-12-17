@@ -10,7 +10,7 @@ import { screenDirectives } from './OutletInventory';
 import { ParserContext } from './ParserContext';
 import { RefusalDeclarations } from './RefusalDeclarations';
 
-function builtViews(projection: ProjectionSyntax): readonly string[] {
+export function builtViews(projection: ProjectionSyntax): readonly string[] {
     const variants = projection.blocks.filter(block => block.kind === 'ProjectionVariantSyntax');
     return variants.length === 0 ? [projection.readModel ?? projection.name] : variants.map(variant => variant.name);
 }
