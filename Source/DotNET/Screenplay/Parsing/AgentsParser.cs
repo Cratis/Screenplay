@@ -11,6 +11,8 @@ namespace Cratis.Screenplay.Parsing;
 /// <summary>Parses the application-root agent allowlist without inferring any permissions.</summary>
 internal static partial class AgentsParser
 {
+    const string ApprovalRefusal = "Approval cannot be declared in agents; use the operation-level 'approve by' clause on the command (preview, #1166).";
+
     public static AgentsSyntax Parse(ParserContext context, SourceLine header, AgentsSyntax? existing)
     {
         ValidateHeader(context, header);
@@ -31,6 +33,10 @@ internal static partial class AgentsParser
                     break;
                 case "scope":
                     context.Error(DiagnosticCodes.GlobalAgentScope, "An agents block has no global scope - declare scope on each query or command", line.Location);
+                    RejectChildren(context, line);
+                    break;
+                case "approval":
+                    context.Error(DiagnosticCodes.AgentApprovalNotSupported, ApprovalRefusal, line.Location);
                     RejectChildren(context, line);
                     break;
                 default:
@@ -97,7 +103,7 @@ internal static partial class AgentsParser
                     description = ParseDescription(context, line, description);
                     break;
                 case "approval":
-                    context.Error(DiagnosticCodes.AgentApprovalNotSupported, "Agent approval is not supported - token scope and model authorization must both permit the call", line.Location);
+                    context.Error(DiagnosticCodes.AgentApprovalNotSupported, ApprovalRefusal, line.Location);
                     break;
                 default:
                     context.Error(DiagnosticCodes.InvalidAgentsDeclaration, $"Unexpected agent operation declaration '{line.Content}'", line.Location);

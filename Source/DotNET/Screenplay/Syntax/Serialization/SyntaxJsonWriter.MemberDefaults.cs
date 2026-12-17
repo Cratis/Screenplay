@@ -35,6 +35,7 @@ internal static partial class SyntaxJsonWriter
         ["userName"] = node => node is Specifications.SpecificationCallerSyntax,
         ["inputs"] = node => node is PolicySyntax,
         ["mappings"] = node => node is AuthorizeSyntax,
+        ["approve"] = node => node is CommandSyntax,
         ["reads"] = node => node is PolicySyntax,
         ["documentation"] = node => node is not EventSyntax,
         ["description"] = HasOptionalDescription,

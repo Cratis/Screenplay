@@ -5015,6 +5015,26 @@ public static class DiagnosticCodes
     [DiagnosticHint("Use only subject, name and userName in given identity.")]
     public const string UnknownSpecificationIdentityMember = "PLAY1251";
 
+    /// <summary>A command approval clause is malformed or has a body.</summary>
+    [DiagnosticHint("Write approve by followed by one policy or persona name, without an indented body.")]
+    public const string InvalidCommandApproval = "PLAY1252";
+
+    /// <summary>A command declares more than one approval clause.</summary>
+    [DiagnosticHint("Keep one approve by clause on the command.")]
+    public const string DuplicateCommandApproval = "PLAY1253";
+
+    /// <summary>A command approval names an undeclared policy or persona.</summary>
+    [DiagnosticHint("Name a declared policy requiring a role, or a persona with such a policy.")]
+    public const string UnknownCommandApprover = "PLAY1254";
+
+    /// <summary>A command approver does not resolve to one role-based policy or persona.</summary>
+    [DiagnosticHint("Use a policy whose requirement is a role, or a persona with such a policy.")]
+    public const string CommandApproverRequiresRole = "PLAY1255";
+
+    /// <summary>Command approval is not admitted by any supported executable model version.</summary>
+    [DiagnosticArgumentDefinitions("issue:text;The tracking issue for command approval.")]
+    public const string CommandApprovalNotAdmitted = "PLAY1256";
+
     /// <summary>A read-model property uses a name Chronicle reserves for compliance-subject tracking.</summary>
     [DiagnosticHint("Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035).")]
     public const string ReservedReadModelSubjectProperty = "PLAY1257";

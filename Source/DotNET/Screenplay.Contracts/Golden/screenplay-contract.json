@@ -24,6 +24,7 @@
     "append",
     "application",
     "approval",
+    "approve",
     "approved",
     "archiving",
     "arguments",
@@ -129363,6 +129364,73 @@
       "hint": "Use only subject, name and userName in given identity."
     },
     {
+      "code": "PLAY1252",
+      "name": "InvalidCommandApproval",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A command approval clause is malformed or has a body.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Write approve by followed by one policy or persona name, without an indented body."
+    },
+    {
+      "code": "PLAY1253",
+      "name": "DuplicateCommandApproval",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A command declares more than one approval clause.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Keep one approve by clause on the command."
+    },
+    {
+      "code": "PLAY1254",
+      "name": "UnknownCommandApprover",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A command approval names an undeclared policy or persona.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Name a declared policy requiring a role, or a persona with such a policy."
+    },
+    {
+      "code": "PLAY1255",
+      "name": "CommandApproverRequiresRole",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A command approver does not resolve to one role-based policy or persona.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Use a policy whose requirement is a role, or a persona with such a policy."
+    },
+    {
+      "code": "PLAY1256",
+      "name": "CommandApprovalNotAdmitted",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "Command approval is not admitted by any supported executable model version.",
+      "reserved": false,
+      "retired": false,
+      "arguments": [
+        {
+          "name": "issue",
+          "kind": "text",
+          "optional": false,
+          "meaning": "The tracking issue for command approval."
+        }
+      ]
+    },
+    {
       "code": "PLAY1257",
       "name": "ReservedReadModelSubjectProperty",
       "severity": "error",
@@ -135904,6 +135972,12 @@
         "--scope",
         "--warnaserror"
       ],
+      "aliases": []
+    },
+    {
+      "name": "init",
+      "usage": "screenplay init [\u003Cfolder\u003E]",
+      "options": [],
       "aliases": []
     },
     {

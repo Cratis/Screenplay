@@ -873,5 +873,10 @@ export const DiagnosticCodes = {
     DuplicateSpecificationIdentityMember: 'PLAY1249',
     InvalidSpecificationIdentityLiteral: 'PLAY1250',
     UnknownSpecificationIdentityMember: 'PLAY1251',
+    InvalidCommandApproval: 'PLAY1252',
+    DuplicateCommandApproval: 'PLAY1253',
+    UnknownCommandApprover: 'PLAY1254',
+    CommandApproverRequiresRole: 'PLAY1255',
+    CommandApprovalNotAdmitted: 'PLAY1256',
     ReservedReadModelSubjectProperty: 'PLAY1257',
 } as const;

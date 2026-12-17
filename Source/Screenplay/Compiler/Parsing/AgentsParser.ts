@@ -72,8 +72,19 @@ function rejectChildren(context: ParserContext, parent: SourceLine): void {
 
 function rejectDirective(context: ParserContext, line: SourceLine, operation: boolean): void {
     const keyword = firstWord(line.content);
-    const code = keyword === 'approval' ? DiagnosticCodes.AgentApprovalNotSupported : keyword === 'scope' && !operation ? DiagnosticCodes.GlobalAgentScope : DiagnosticCodes.InvalidAgentsDeclaration;
-    const message = keyword === 'approval' ? 'Agent approval is not supported' : keyword === 'scope' && !operation ? 'Declare scope on each exposed operation, not on the agents block' : `Unexpected '${line.content}' in agents ${operation ? 'operation' : 'block'}`;
-    context.error(code, message, locationOf(line));
+    if (keyword === 'approval') {
+        rejectApproval(context, line, operation);
+    } else if (keyword === 'scope' && !operation) {
+        context.error(DiagnosticCodes.GlobalAgentScope, 'Declare scope on each exposed operation, not on the agents block', locationOf(line));
+    } else {
+        context.error(DiagnosticCodes.InvalidAgentsDeclaration, `Unexpected '${line.content}' in agents ${operation ? 'operation' : 'block'}`, locationOf(line));
+    }
     context.skipBlock(line.indent);
+}
+
+function rejectApproval(context: ParserContext, line: SourceLine, operation: boolean): void {
+    context.error(DiagnosticCodes.AgentApprovalNotSupported, "Approval cannot be declared in agents; use the operation-level 'approve by' clause on the command (preview, #1166).", locationOf(line));
+    if (operation) return;
+    const child = context.peekChild(line.indent);
+    if (child !== undefined) context.error(DiagnosticCodes.InvalidAgentsDeclaration, 'Agent fields cannot have children', locationOf(child));
 }

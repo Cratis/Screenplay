@@ -86,6 +86,15 @@ public sealed partial class SemanticModelBinder
                     DiagnosticArguments.ForIssue("Cratis/Screenplay#462")));
             }
 
+            if (node is ApproveSyntax approval)
+            {
+                Diagnostics.Add(Diagnostic.Error(
+                    DiagnosticCodes.CommandApprovalNotAdmitted,
+                    "Command approval operations are not admitted by any supported executable model (ESM) version yet (Cratis/Screenplay#1166; blocked by Cratis/Arc#3717).",
+                    approval.Location,
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#1166")));
+            }
+
             // A model that declares an ability admits its systems (ESM v50, #1250); operations stay syntax-only until their own admission.
             if ((node is SystemSyntax && !abilitiesAdmitted) || node is OperationSyntax or OperationPhaseSyntax or SpecificationOperationFailureSyntax or SpecificationOperationSyntax or SpecificationCompensatedSyntax)
             {

@@ -13,6 +13,7 @@ static class CommandLineInformation
 
         Usage:
           {CliCommandCatalog.Check.Usage}
+          {CliCommandCatalog.Init.Usage}
           {CliCommandCatalog.Test.Usage}
           {CliCommandCatalog.Mcp.Usage}
           {CliCommandCatalog.Contract.Usage}
@@ -27,6 +28,7 @@ static class CommandLineInformation
           screenplay {CliCommandCatalog.Version.Aliases[0]}
 
         A folder of .play files describes one application.
+        init writes application.play with the recommended preamble and refuses folders that already contain .play files.
         Start new models with command reads protected. Stream-scoped and reducer protected reads require ESM v75.
         --scope reports the named scope and its direct dependent declarations after whole-application binding.
         --check selects opt-in structural completeness warnings; repeat it to combine selections.
