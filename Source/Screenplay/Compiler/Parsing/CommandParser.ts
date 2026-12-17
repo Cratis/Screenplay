@@ -162,7 +162,7 @@ const commandDirectiveRules: readonly CommandDirectiveRule[] = [
     { matches: isDirective('description'), parse: (context, line, state) => { state.description = parseDescription(context, line, state.description, `Command '${state.name}'`); } },
     { matches: isDirective('documentation'), parse: (context, line, state) => { state.documentation = parseDocumentation(context, line, state.documentation, `Command '${state.name}'`); } },
     { matches: isDirective('authorize'), parse: parseAuthorizeDirective },
-    { matches: (_keyword, line, property) => isApprovalDirective(line, property), parse: parseApproveDirective },
+    { matches: (_keyword, line, property, context) => isApprovalDirective(line, property, context), parse: parseApproveDirective },
     { matches: (keyword, line) => keyword === 'available' && isAvailabilityGate(line.content), parse: (context, line, state) => { addAvailabilityGate(context, line, state.available); } },
     { matches: isDirective('validate'), parse: parseValidateDirective },
     { matches: isDirective('produces'), parse: parseProducesDirective },
@@ -234,10 +234,11 @@ function parseStreamDirective(context: ParserContext, child: SourceLine, state: 
     else state.stream = route;
 }
 
-function isApprovalDirective(line: SourceLine, property: PropertySyntax | undefined): boolean {
+function isApprovalDirective(line: SourceLine, property: PropertySyntax | undefined, context: ParserContext): boolean {
     const content = line.nativeContent ?? line.content;
-    // Only a complete clause beats a property. Other approval attempts keep their syntax diagnostic.
-    return approvalKeyword.test(content) && (property === undefined || approvalPattern.test(content));
+    // A complete clause beats a property only when its type is not declared.
+    return approvalKeyword.test(content) && (property === undefined ||
+        (approvalPattern.test(content) && context.streamCandidates?.hasByType !== true));
 }
 
 function parseApproveDirective(context: ParserContext, child: SourceLine, state: CommandBodyState): void {

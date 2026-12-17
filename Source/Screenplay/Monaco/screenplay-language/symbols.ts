@@ -128,7 +128,7 @@ const propertyPattern = /^\s*(@?[a-z_]\w*)\s+([\w.]+(?:\[\])?(?:\?|\s+optional)?
 const attributeReasonPattern = /^([a-z_]\w*)\s+reason\s+"((?:[^"\\]|\\.)*)"\s*$/;
 const readPattern = /^\s*reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([a-z_]\w*))?\s*$/;
 const commandReserved = ['authorize', 'produces', 'reads'];
-const commandNonProperty = /^(?:validate csharp|approve\p{White_Space}+by\p{White_Space}+[A-Za-z_][\p{L}\p{Mn}\p{Nd}\p{Pc}]*)$/u;
+const commandLeaf = /^(?:description(?:\s|$)|approve\p{White_Space}+by\p{White_Space}+[A-Za-z_][\p{L}\p{Mn}\p{Nd}\p{Pc}]*$)/u;
 // AuthorizeParser's continuation pattern, including the compiler's Unicode word characters.
 const authorizationContinuation = /^(?:(?:or|and)\s+)?[A-Za-z_(][\p{L}\p{Mn}\p{Nd}\p{Pc}\s()]*$/u;
 // Use the compiler's contextual inventory, not the global completion vocabulary.
@@ -194,9 +194,9 @@ export function directBody(lines: string[], fences: boolean[], start: number, in
         // Unlike opaque blocks, a nonmatching line returns control to CommandParser.
         if (blockIndent !== undefined && childIndent > blockIndent &&
             (!authorization || authorizationContinuation.test(text))) return false;
-        const property = !commandNonProperty.test(text) && propertiesIn(lines, [index], commandReserved).length > 0;
-        // Description consumes only a quoted value or a fence (already excluded above).
-        const leaf = property || /^description(?:\s|$)/.test(text);
+        const property = text !== 'validate csharp' && propertiesIn(lines, [index], commandReserved).length > 0;
+        // Description consumes a value or fence (excluded above); approval never owns a block, even when it's a property.
+        const leaf = property || commandLeaf.test(text);
         blockIndent = leaf ? undefined : childIndent;
         authorization = /^authorize(?:\s|$)/.test(text);
         return true;
