@@ -26,6 +26,7 @@ import { validateProjectionTemplates } from '../Parsing/ProjectionTemplateValida
 import { validateReadModelKeys } from '../Parsing/ReadModelKeyValidator';
 import { validateGraphs } from '../Parsing/GraphValidator';
 import { resolveSinks, validateSinks } from '../Parsing/Sinks';
+import { validateLifecycles } from '../Parsing/LifecycleValidator';
 import { validateReadModelMemberTypes } from '../Parsing/ReadModelMemberTypeValidator';
 import { validateReactionRefusals } from '../Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from '../Parsing/SpecificationRedeliveryValidator';
@@ -139,6 +140,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateEventSubjects(merged.value, context);
     validateSecretProjections(merged.value, context);
     validateReadModelKeys(merged.value, context);
+    validateLifecycles(effective, context);
     validateReadModelMemberTypes(merged.value, context);
     validateGraphs(merged.value, context);
     validateSinks(merged.value, context);

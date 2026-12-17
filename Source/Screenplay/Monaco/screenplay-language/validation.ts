@@ -229,7 +229,15 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, DiagnosticCodes.LiteralTemplateInterpolationOpener,
     ]);
     const interactionCodes = new Set<string>([DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, individuallyForwardedCodes];
+    const lifecycleCodes = new Set<string>([
+        DiagnosticCodes.InvalidStateMachineDeclaration, DiagnosticCodes.StateMachineInitialState, DiagnosticCodes.UnreachableState,
+        DiagnosticCodes.StateWithNoWayOut, DiagnosticCodes.FinalStateWithTransitions, DiagnosticCodes.UnknownState,
+        DiagnosticCodes.UnknownStateMachineReference, DiagnosticCodes.UnknownConditionProperty, DiagnosticCodes.AmbiguousStateTransitions,
+        DiagnosticCodes.InvalidWorkflowDeclaration, DiagnosticCodes.WorkflowWithoutTrigger, DiagnosticCodes.UnreachableWorkflowNode,
+        DiagnosticCodes.UnknownWorkflowNode, DiagnosticCodes.UnknownWorkflowOutlet, DiagnosticCodes.WorkflowDecisionOutletWithoutTarget,
+        DiagnosticCodes.WorkflowWithoutExpiry, DiagnosticCodes.WorkflowJoinWithOneBranch, DiagnosticCodes.UnknownWorkflowReference,
+    ]);
+    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {
