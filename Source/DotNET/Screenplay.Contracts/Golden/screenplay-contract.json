@@ -117109,7 +117109,8 @@
       ],
       "title": "A slice is declared with a type the language does not have.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use StateChange, StateView, Automation or Translate as the slice type."
     },
     {
       "code": "PLAY0029",
@@ -118379,7 +118380,8 @@
       "title": "A validation rule is not one the language can read.",
       "reserved": false,
       "retired": false,
-      "example": "name not empty message \u0022Name is required\u0022\nquantity \u003E 0 message \u0022Quantity must be positive\u0022"
+      "example": "name not empty message \u0022Name is required\u0022\nquantity \u003E 0 message \u0022Quantity must be positive\u0022",
+      "hint": "Use \u0027not empty\u0027, \u0027min\u0027, \u0027max\u0027, a comparison (==, !=, \u003E, \u003E=, \u003C or \u003C=), \u0027length ==\u0027, \u0027matches\u0027, \u0027contains\u0027, \u0027not contains\u0027, \u0027starts with\u0027, \u0027ends with\u0027, \u0027decimals \u003C=\u0027, \u0027all \u003E\u0027, \u0027all \u003E=\u0027, \u0027checksum\u0027 or \u0027rule \u003CName\u003E\u0027."
     },
     {
       "code": "PLAY0142",
@@ -119795,7 +119797,8 @@
           "optional": true,
           "meaning": "The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one."
         }
-      ]
+      ],
+      "hint": "The executable model cannot run this form yet. If source compilation succeeds, you can still visualize the model. Follow the issue if one is cited, or check the diagnostics reference for a supported alternative."
     },
     {
       "code": "PLAY0269",
@@ -125573,7 +125576,8 @@
       ],
       "title": "A state machine has no initial state, or more than one.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Mark exactly one state \u0027initial\u0027."
     },
     {
       "code": "PLAY0836",
@@ -125584,7 +125588,8 @@
       ],
       "title": "A state can never be reached from the initial state.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add a transition into this state from a reachable state, or remove it."
     },
     {
       "code": "PLAY0837",
@@ -125595,7 +125600,8 @@
       ],
       "title": "A state that is not final has no transition out.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add a transition out of this state, or mark it \u0027final\u0027 if it ends the lifecycle."
     },
     {
       "code": "PLAY0838",
@@ -125606,7 +125612,8 @@
       ],
       "title": "A final state declares transitions out.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the outgoing transitions, or remove \u0027final\u0027 if the lifecycle should continue from this state."
     },
     {
       "code": "PLAY0839",

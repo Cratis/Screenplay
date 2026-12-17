@@ -19,7 +19,11 @@ describe('when holding diagnostic guidance to the catalog', () => {
         expect(guidanceFor('toString')).toBeUndefined();
     });
 
-    it.each(['PLAY0158', 'PLAY0268', 'PLAY0273'])('should have no universal form for %s', code => {
+    it.each(['PLAY0158', 'PLAY0273'])('should have no universal guidance for %s', code => {
         expect(withGuidance('Diagnostic', guidanceFor(code))).toBe('Diagnostic');
+    });
+
+    it('should not suggest one universal executable form for PLAY0268', () => {
+        expect(guidanceFor('PLAY0268')?.example).toBeUndefined();
     });
 });

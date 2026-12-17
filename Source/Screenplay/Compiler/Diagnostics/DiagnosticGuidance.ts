@@ -8,12 +8,18 @@ export interface DiagnosticGuidance {
 }
 
 export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = {
+    PLAY0028: {"hint": "Use StateChange, StateView, Automation or Translate as the slice type."},
     PLAY0101: {"example": "name = \"Ada Lovelace\"\nquantity = 3"},
     PLAY0104: {"example": "data LoanView[] via query ListLoans\ndata LoanView via query GetLoan by loanId"},
-    PLAY0141: {"example": "name not empty message \"Name is required\"\nquantity > 0 message \"Quantity must be positive\""},
+    PLAY0141: {"example": "name not empty message \"Name is required\"\nquantity > 0 message \"Quantity must be positive\"", "hint": "Use 'not empty', 'min', 'max', a comparison (==, !=, >, >=, < or <=), 'length ==', 'matches', 'contains', 'not contains', 'starts with', 'ends with', 'decimals <=', 'all >', 'all >=', 'checksum' or 'rule <Name>'."},
+    PLAY0268: {"hint": "The executable model cannot run this form yet. If source compilation succeeds, you can still visualize the model. Follow the issue if one is cited, or check the diagnostics reference for a supported alternative."},
     PLAY0351: {"example": "then readmodel LoanView\n  loanId = \"9c858901-8a57-4791-81fe-4c455b099bc9\""},
     PLAY0483: {"example": "loanId LoanId generated identifier", "hint": "A generated property needs a Uuid concept or a concept with a 'generate' strategy; take dates and computed values as command properties."},
     PLAY0523: {"example": "example AdaLoan : LendBook\n  name = \"Ada Lovelace\""},
+    PLAY0835: {"hint": "Mark exactly one state 'initial'."},
+    PLAY0836: {"hint": "Add a transition into this state from a reachable state, or remove it."},
+    PLAY0837: {"hint": "Add a transition out of this state, or mark it 'final' if it ends the lifecycle."},
+    PLAY0838: {"hint": "Remove the outgoing transitions, or remove 'final' if the lifecycle should continue from this state."},
     PLAY1237: {"hint": "Use a token claim instead of an identity detail to decide access."},
     PLAY1238: {"hint": "Use one event and put its payload key in the from header; remove any key or parent child."},
     PLAY1239: {"hint": "Move the update-only from handler directly into the projection body."},
