@@ -28,7 +28,7 @@ describe('when parsing passive read models', () => {
     it('should retain passivity while warning on repeats', () => {
         const result = parse(prefix + '        passive\n        id String\n        passive');
         result.value.modules[0].features[0].slices[0].readModels[0].isPassive!.should.equal(true);
-        result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`).should.deep.equal(['PLAY0858@7']);
+        result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`).should.deep.equal(['PLAY0858@7', 'PLAY0860@5']);
         result.diagnostics[0].severity.should.equal('warning');
     });
 

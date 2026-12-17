@@ -237,7 +237,15 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.UnknownWorkflowNode, DiagnosticCodes.UnknownWorkflowOutlet, DiagnosticCodes.WorkflowDecisionOutletWithoutTarget,
         DiagnosticCodes.WorkflowWithoutExpiry, DiagnosticCodes.WorkflowJoinWithOneBranch, DiagnosticCodes.UnknownWorkflowReference,
     ]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, individuallyForwardedCodes];
+    const projectionDeclarationCodes = new Set<string>([
+        DiagnosticCodes.ExpectedProjection, DiagnosticCodes.DuplicateProjectionKey, DiagnosticCodes.DuplicateFromKey,
+        DiagnosticCodes.ExpectedCapture, DiagnosticCodes.ExpectedSpecification, DiagnosticCodes.ReadModelBuiltMoreThanOnce,
+        DiagnosticCodes.DuplicateReadModel, DiagnosticCodes.UnpopulatedProjectionField, DiagnosticCodes.UnknownEventField,
+        DiagnosticCodes.UnusedProjectionKey, DiagnosticCodes.GlobalHandlerPropertyNotOnVariant, DiagnosticCodes.DuplicateEventGeneration,
+        DiagnosticCodes.MissingEventGeneration, DiagnosticCodes.RepeatedProjectionAutoMap, DiagnosticCodes.PassiveReadModelObserved,
+        DiagnosticCodes.PassiveReadModelNotRead,
+    ]);
+    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, projectionDeclarationCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {
