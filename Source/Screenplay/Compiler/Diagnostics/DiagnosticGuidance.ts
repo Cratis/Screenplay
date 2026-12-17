@@ -33,6 +33,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1253: {"hint": "Keep one approve by clause on the command."},
     PLAY1254: {"hint": "Name a declared policy requiring a role, or a persona with such a policy."},
     PLAY1255: {"hint": "Use a policy whose requirement is a role, or a persona with such a policy."},
+    PLAY1257: {"hint": "Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035)."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

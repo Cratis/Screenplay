@@ -129429,6 +129429,18 @@
           "meaning": "The tracking issue for command approval."
         }
       ]
+    },
+    {
+      "code": "PLAY1257",
+      "name": "ReservedReadModelSubjectProperty",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A read-model property uses a name Chronicle reserves for compliance-subject tracking.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035)."
     }
   ],
   "mcpTools": [
