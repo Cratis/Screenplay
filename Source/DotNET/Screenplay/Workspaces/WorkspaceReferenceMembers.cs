@@ -146,9 +146,15 @@ static class WorkspaceReferenceMembers
         if (IsCaptureSourceEvent(entry.Node, parent?.Node))
             return [("value", WorkspaceReferenceDomain.Event)];
 
-        if (entry.Node is WorkflowNodeSyntax { By: { } by })
+        var approver = entry.Node switch
         {
-            var domain = index.Entries.Any(candidate => candidate.Node is PersonaSyntax persona && persona.Name == by) ? WorkspaceReferenceDomain.Persona : WorkspaceReferenceDomain.Policy;
+            WorkflowNodeSyntax workflow => workflow.By,
+            ApproveSyntax approval => approval.By,
+            _ => null
+        };
+        if (approver is not null)
+        {
+            var domain = index.Entries.Any(candidate => candidate.Node is PersonaSyntax persona && persona.Name == approver) ? WorkspaceReferenceDomain.Persona : WorkspaceReferenceDomain.Policy;
             return EventMembers(entry.Node).Concat(OtherMembers(entry, index)).Append(("by", domain));
         }
 

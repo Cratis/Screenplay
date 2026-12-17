@@ -304,6 +304,8 @@ Ambiguous route/property syntax remains blocking; readiness never selects a rout
 | `syntax-schema` | Optional concrete `kind`; otherwise `offset` / `limit` | Paged names or a summary and typed schema fragment for one kind |
 | `semantic-diff` | Each of `before`/`after` selects active workspace, path or export; legacy `beforeWorkspaceJson`/`afterWorkspaceJson` supported; optional offset/limit/expectedSourceRevision/includeAgentExposure | Paged authoring-structure comparison (or opt-in agent-exposure-diff/1) without rebinding the workspace |
 
+The `syntax-schema` tool exposes [`approve by`](../commands.md#approval-by-role-preview) for source authoring. Executable validation refuses it with `PLAY1256`.
+
 Names and kinds are case-sensitive. Logical address example:
 `Projects.Registration.RegisterProject.RegisterProject`, kind `Command`.
 Modules/features combine physical fragments; all contributing locations remain

@@ -43,3 +43,17 @@ describe('when TextMate tokenizes literal text validation', () => {
         result.tokens.find(token => token.startIndex <= column && token.endIndex > column)!.scopes.should.contain('string.quoted.double.screenplay');
     });
 });
+
+describe('when TextMate tokenizes command approval', () => {
+    it('should highlight the approval keywords but not the approver name', () => {
+        const line = '        approve by Reviewers';
+        const { tokens } = grammar.tokenizeLine(line, INITIAL);
+        const isKeyword = (word: string) => {
+            const column = line.indexOf(word);
+            return tokens.find(token => token.startIndex <= column && token.endIndex > column)!.scopes.includes('keyword.other.screenplay');
+        };
+        isKeyword('approve').should.be.true;
+        isKeyword('by').should.be.true;
+        isKeyword('Reviewers').should.be.false;
+    });
+});

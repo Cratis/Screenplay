@@ -11,9 +11,6 @@ internal sealed partial class LifecycleValidator
     bool UnknownLocalCommand(string command) =>
         !command.Contains('.', StringComparison.Ordinal) && !_names.Commands.Contains(command) && !_names.Commands.Contains(Short(command));
 
-    bool UnknownPersonaOrPolicy(string name) =>
-        !(_application.Personas ?? []).Any(persona => persona.Name == name) && !_names.Policies.Contains(name);
-
     void ValidateReferences(WorkflowSyntax workflow, WorkflowNodeSyntax node)
     {
         if (node.Event is { } @event && !KnownEvent(@event))
@@ -31,7 +28,7 @@ internal sealed partial class LifecycleValidator
             ValidateStateMachineReference(workflow, node, machineName);
         }
 
-        if (node.By is { } by && UnknownPersonaOrPolicy(by))
+        if (node.By is { } by && PersonaOrPolicyReference.Resolve(_application, by) is (null, null))
         {
             UnknownReference(workflow, node, "persona or policy", by);
         }

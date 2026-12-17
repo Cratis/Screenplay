@@ -2,6 +2,81 @@
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
         {
+            "name": "Command approval: Malformed named approver",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by \"Reviewer\""],
+            "diagnostics": ["PLAY1252@6"]
+        },
+        {
+            "name": "Command approval: Next-line whitespace separates approval tokens",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve\u0085by\u0085Missing"],
+            "diagnostics": ["PLAY1254@6"]
+        },
+        {
+            "name": "Command approval: A byte-order mark does not separate the approver",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by\uFEFFReviewer"],
+            "diagnostics": ["PLAY1252@6"]
+        },
+        {
+            "name": "Command approval: A byte-order mark does not separate a property type",
+            "validate": true,
+            "source": ["concept by : String", "module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve\uFEFFby identifier"],
+            "diagnostics": ["PLAY0034@7"]
+        },
+        {
+            "name": "Command approval: A byte-order mark is not command indentation",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        \uFEFFapprove by Reviewer", "        \uFEFFapprove String", "        produces event Released"],
+            "diagnostics": ["PLAY0034@5", "PLAY0034@6"]
+        },
+        {
+            "name": "Command approval: A supplementary letter is not a property type word character",
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve X𐐀"],
+            "diagnostics": ["PLAY1252@6"]
+        },
+        {
+            "name": "Command approval: Nested approval body",
+            "source": ["policy Reviewer", "  require role \"reviewer\"", "module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by Reviewer", "          description \"Not a body\""],
+            "diagnostics": ["PLAY1252@8"]
+        },
+        {
+            "name": "Command approval: Duplicate clauses",
+            "source": ["policy Reviewer", "  require role \"reviewer\"", "module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by Reviewer", "        approve by Reviewer"],
+            "diagnostics": ["PLAY1253@9"]
+        },
+        {
+            "name": "Command approval: Unknown approver",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by Missing"],
+            "diagnostics": ["PLAY1254@6"]
+        },
+        {
+            "name": "Command approval: Authenticated policy is not an approval role",
+            "validate": true,
+            "source": ["policy SignedIn", "  require authenticated", "module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by SignedIn"],
+            "diagnostics": ["PLAY1255@8"]
+        },
+        {
+            "name": "Command approval: Authenticated persona is not an approval role",
+            "validate": true,
+            "source": ["policy SignedIn", "  require authenticated", "persona Machine", "  policy SignedIn", "module M", "  feature F", "    slice StateChange S", "      command Release", "        produces event Released", "        approve by Machine"],
+            "diagnostics": ["PLAY1255@10"]
+        },
+        {
+            "name": "Command approval: No global agent approval",
+            "source": ["agents", "  tokens personal", "  approval by Reviewer"],
+            "diagnostics": ["PLAY0974@3"]
+        },
+        {
+            "name": "Command approval: No body for global agent approval",
+            "source": ["agents", "  tokens personal", "  approval by Reviewer", "    reason \"Stop the release\"", "    scope write"],
+            "diagnostics": ["PLAY0974@3", "PLAY0964@4"]
+        },
+        {
+            "name": "Command approval: No approval inside an exposed command",
+            "source": ["agents", "  tokens personal", "  command M.F.S.Release", "    scope write", "    description \"Release\"", "    approval by Reviewer"],
+            "diagnostics": ["PLAY0974@6"]
+        },
+        {
             "name": "Audit identity: Empty",
             "source": ["module M", "  feature F", "    slice StateChange S", "      specification Checking", "        given identity"],
             "diagnostics": ["PLAY1247@5"]

@@ -9,6 +9,10 @@ The syntax tree is a public API. Every consumer that compiles Screenplay to some
 
 This page states those promises. It is deliberately narrow: a guarantee you cannot rely on is worse than one that was never made.
 
+## Command approval addition
+
+`CommandSyntax.Approve` is an optional `ApproveSyntax` node with one `by` name. Syntax JSON omits `approve` when there is no clause, preserving prior syntax bytes. The member has no executable-model representation; binding refuses it with `PLAY1256`.
+
 ## Agent allowlist additions
 
 `ApplicationSyntax.Agents` is nullable and init-only. Both syntax writers omit it when absent, preserving legacy syntax bytes. An explicit block contains ordered `AgentOperationSyntax` entries and an `AgentTokensSyntax` declaration under `AgentsSyntax`; operation kind is carried as `syntaxKind`, separately from the node's `kind`. Scope and description remain authored fields, not inferred permissions. These three node kinds are registered in the native schema and generated TypeScript contracts. An explicit block, including an empty one, selects ESM v42; absence retains the model's earlier executable version. See [Agents](agents.md).

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Serialization;
 using Cratis.Screenplay.Text;
@@ -10,6 +11,7 @@ namespace Cratis.Screenplay.Printing;
 public sealed partial class ScreenplayPrinter
 {
     static readonly IReadOnlySet<string> _streamPropertyWords = ReservedWords.CommandBody.Append("stream").ToHashSet(StringComparer.Ordinal);
+    static readonly IReadOnlySet<string> _approvalPropertyWords = ReservedWords.CommandBody.Append("approve").ToHashSet(StringComparer.Ordinal);
 
     internal static void ValidateEventSourceExport(ApplicationSyntax application)
     {
@@ -24,18 +26,25 @@ public sealed partial class ScreenplayPrinter
         }
     }
 
+    static IReadOnlySet<string> CommandPropertyReservedWords(PropertySyntax property) => property.Name switch
+    {
+        "approve" when CommandParser.IsApprovalClause($"approve {ScreenplaySyntaxText.TypeRef(property.Type)}{PropertyModifiers(property)}") => _approvalPropertyWords,
+        "stream" when IsStreamRouteShapedProperty(property) => _streamPropertyWords,
+        _ => ReservedWords.CommandBody
+    };
+
+    // A fragment may omit declarations, and syntax JSON deliberately omits source escapes.
+    // Preserve the typed property meaning independently of either. Invalid candidates are
+    // owned separately and refused before printing; no property can select their meaning.
+    static bool IsStreamRouteShapedProperty(PropertySyntax property) =>
+        !property.Type.IsOptional && !property.Type.IsCollection && !property.IsGenerated && !property.IsIdentifier &&
+        property.Type.Name.Contains('.', StringComparison.Ordinal);
+
     void WriteCommandProperties(ScreenplayWriter writer, CommandSyntax command)
     {
         foreach (var property in command.Properties)
         {
-            var parts = property.Type.Name.Split('.');
-
-            // A fragment may omit declarations, and syntax JSON deliberately omits source escapes.
-            // Preserve the typed property meaning independently of either. Invalid candidates are
-            // owned separately and refused before printing; no property can select their meaning.
-            var needsEscape = property.Name == "stream" && !property.Type.IsOptional && !property.Type.IsCollection && !property.IsGenerated && !property.IsIdentifier &&
-                parts.Length > 1;
-            WriteProperties(writer, [property], needsEscape ? _streamPropertyWords : ReservedWords.CommandBody);
+            WriteProperties(writer, [property], CommandPropertyReservedWords(property));
         }
     }
 
