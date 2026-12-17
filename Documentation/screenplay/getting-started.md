@@ -71,6 +71,7 @@ command reads protected
 
 concept BookId : Uuid
 concept MemberId : Uuid
+concept LoanId : Uuid
 
 module Library
 
@@ -79,21 +80,21 @@ module Library
     slice StateChange BorrowBook
 ```
 
-After `slice`, completions offer `StateChange`, `StateView`, `Automation`, and `Translate`. Choose `StateChange` here because borrowing a book accepts a command and records what happened. The `BookId` and `MemberId` concepts give those identifiers distinct types based on `Uuid`.
+After `slice`, completions offer `StateChange`, `StateView`, `Automation`, and `Translate`. Choose `StateChange` here because borrowing a book accepts a command and records what happened. The `BookId`, `MemberId` and `LoanId` concepts give those identifiers distinct types based on `Uuid`.
 
 ## Add the command and the event
 
-Replace the empty `BorrowBook` slice with the declarations below, keeping the module and feature above it. The command takes a book and member identifier; the event records the borrowing and when it happened.
+Replace the empty `BorrowBook` slice with the declarations below, keeping the module and feature above it. The command takes a book and member identifier; the event records the borrowing and when it happened. Each borrowing is a loan with its own identifier, which the system generates, and a small screen lets a member issue the command.
 
 ```screenplay
     slice StateChange BorrowBook
       command BorrowBook
+        loanId     LoanId generated identifier
         bookId     BookId
         borrowedBy MemberId
         authorize  IsMember
-        validate
-          bookId not empty  message "A book is required"
         produces BookBorrowed
+          for loanId
           bookId       = bookId
           borrowedBy   = borrowedBy
           borrowedAt   = $context.occurred
@@ -102,9 +103,20 @@ Replace the empty `BorrowBook` slice with the declarations below, keeping the mo
         bookId     BookId
         borrowedBy MemberId
         borrowedAt DateTime
+
+      screen BorrowBook
+        action BorrowBook for screen
 ```
 
-Read the command from top to bottom: `authorize` names who may call it, `validate` states the input rule, and `produces` maps values into the event. `$context.occurred` supplies the occurrence time. The event-source identity belongs to the surrounding context rather than being an identity declared by the event payload.
+Read the command from top to bottom: `authorize` names who may call it, and `produces` maps values into the event. `$context.occurred` supplies the occurrence time.
+
+Three lines make the model complete enough to check with the command-line tool:
+
+- `loanId LoanId generated identifier` declares an identifier that the system generates for each call. The caller does not supply it.
+- `for loanId` makes that identifier the event's source: the loan that the `BookBorrowed` event belongs to. The event payload does not repeat it.
+- The `BorrowBook` screen has one action that issues the command. Without it, the compiler warns that no screen or other part of the model can issue `BorrowBook`.
+
+This command has no `validate` rule. A rule such as `bookId not empty` does not apply, because `not empty` checks text or collections and `BookId` is a `Uuid`. [Commands and events](commands.md) covers the validation rules that fit each type.
 
 ## Watch a mistake get caught
 
