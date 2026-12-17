@@ -260,33 +260,33 @@ For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder 
 
 | Code | Argument | Kind | Optional | Meaning | Keyword values |
 |---|---|---|---|---|---|
-| `PLAY0044` | `text` | <a id="play0044"></a>text | no | The authored mapping line that could not be read. | — |
-| `PLAY0075` | `text` | <a id="play0075"></a>text | no | The authored projection mapping line that could not be read. | — |
+| `PLAY0044` | `text` | text | no | The authored mapping line that could not be read. | — |
+| `PLAY0075` | `text` | text | no | The authored projection mapping line that could not be read. | — |
 | `PLAY0101` | `text` | text | no | The authored mapping line or concrete value that could not be read. | — |
 | `PLAY0268` | `subject` | declaration | yes | The innermost declaration that contains the refused construct; absent for document-level refusals. | — |
 | `PLAY0268` | `issue` | text | yes | The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one. | — |
 | `PLAY0351` | `readmodel` | text | no | The read model named by the fixture. | — |
 | `PLAY0351` | `property` | text | no | The missing identifier or key-part property. | — |
-| `PLAY0367` | `subject` | <a id="play0367"></a>declaration | no | The command or concept that owns the match rule. | — |
+| `PLAY0367` | `subject` | declaration | no | The command or concept that owns the match rule. | — |
 | `PLAY0367` | `property` | text | yes | The constrained command property; absent for a concept's own value. | — |
 | `PLAY0367` | `pattern` | text | no | The decoded match pattern. | — |
 | `PLAY0367` | `offset` | index | no | The zero-based UTF-16 offset in the pattern where the problem starts. | — |
-| `PLAY0468` | `query` | <a id="play0468"></a>text | yes | The query reference when known at the reporting site. | — |
+| `PLAY0468` | `query` | text | yes | The query reference when known at the reporting site. | — |
 | `PLAY0468` | `argument` | text | no | The unknown, repeated or missing argument name. | — |
-| `PLAY0514` | `property` | <a id="play0514"></a>text | no | The authored projection target path. | — |
-| `PLAY0518` | `text` | <a id="play0518"></a>text | no | The authored example declaration line. | — |
-| `PLAY0519` | `property` | <a id="play0519"></a>text | no | The property assigned more than once. | — |
-| `PLAY0520` | `example` | <a id="play0520"></a>text | no | The example declaration name or authored example reference. | — |
+| `PLAY0514` | `property` | text | no | The authored projection target path. | — |
+| `PLAY0518` | `text` | text | no | The authored example declaration line. | — |
+| `PLAY0519` | `property` | text | no | The property assigned more than once. | — |
+| `PLAY0520` | `example` | text | no | The example declaration name or authored example reference. | — |
 | `PLAY0520` | `type` | text | yes | The example's authored type reference when resolving its declaration. | — |
 | `PLAY0520` | `kind` | keyword | yes | The resolved but unsupported declaration kind. | event, command, readmodel, concept, type, example |
-| `PLAY0521` | `example` | <a id="play0521"></a>text | no | The colliding example name. | — |
-| `PLAY0522` | `example` | <a id="play0522"></a>text | no | The authored example reference. | — |
+| `PLAY0521` | `example` | text | no | The colliding example name. | — |
+| `PLAY0522` | `example` | text | no | The authored example reference. | — |
 | `PLAY0522` | `kind` | keyword | no | The example's actual declaration kind. | event, command, readmodel |
 | `PLAY0522` | `expectedKind` | keyword | no | The declaration kind required by the step. | event, command, readmodel |
 | `PLAY0523` | `example` | text | no | The example declaration name. | — |
 | `PLAY0523` | `type` | text | no | The example's authored type reference. | — |
 | `PLAY0523` | `property` | text | yes | The invalid property when the failure concerns a property. | — |
-| `PLAY0524` | `specification` | <a id="play0524"></a>declaration | no | The authored specification declaration, before case expansion. | — |
+| `PLAY0524` | `specification` | declaration | no | The authored specification declaration, before case expansion. | — |
 | `PLAY0524` | `step` | keyword | no | The step's language keyword spelling. | given, given readmodel, when, when append, then |
 | `PLAY0524` | `stepIndex` | index | no | The zero-based position among all authored step clauses in source order. | — |
 | `PLAY0524` | `property` | text | no | The required property missing from the effective fixture. | — |
@@ -294,98 +294,98 @@ For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder 
 | `PLAY0524` | `example` | text | yes | The example used by the step. | — |
 | `PLAY0524` | `case` | text | yes | The named case supplying this expanded specification. | — |
 | `PLAY0524` | `parameter` | text | yes | The case parameter supplying the failing value when known. | — |
-| `PLAY0525` | `example` | <a id="play0525"></a>text | no | The example whose value or destination cannot be admitted. | — |
-| `PLAY0526` | `example` | <a id="play0526"></a>text | no | The non-event example declaring a route. | — |
-| `PLAY0583` | `case` | <a id="play0583"></a>text | yes | The named case when known at the reporting site. | — |
+| `PLAY0525` | `example` | text | no | The example whose value or destination cannot be admitted. | — |
+| `PLAY0526` | `example` | text | no | The non-event example declaring a route. | — |
+| `PLAY0583` | `case` | text | yes | The named case when known at the reporting site. | — |
 | `PLAY0583` | `parameter` | text | yes | The parameter assigned by the case when known. | — |
 | `PLAY0583` | `type` | text | yes | The declared parameter type when available. | — |
 | `PLAY0583` | `text` | text | yes | The authored value or nested line that could not be read. | — |
-| `PLAY0699` | `subject` | <a id="play0699"></a>declaration | no | The command or concept that owns the match rule. | — |
+| `PLAY0699` | `subject` | declaration | no | The command or concept that owns the match rule. | — |
 | `PLAY0699` | `property` | text | yes | The constrained command property; absent for a concept's own value. | — |
 | `PLAY0699` | `pattern` | text | no | The decoded match pattern. | — |
 | `PLAY0699` | `offset` | index | no | The zero-based UTF-16 offset in the pattern where the problem starts. | — |
-| `PLAY0803` | `subject` | <a id="play0803"></a>declaration | no | The command or concept that owns the match rule. | — |
+| `PLAY0803` | `subject` | declaration | no | The command or concept that owns the match rule. | — |
 | `PLAY0803` | `property` | text | yes | The constrained command property; absent for a concept's own value. | — |
 | `PLAY0803` | `pattern` | text | no | The decoded match pattern. | — |
 | `PLAY0803` | `offset` | index | no | The zero-based UTF-16 offset of the ambiguous subexpression. | — |
-| `PLAY0781` | `command` | <a id="play0781"></a>declaration | no | The command declaring the read. | — |
+| `PLAY0781` | `command` | declaration | no | The command declaring the read. | — |
 | `PLAY0781` | `read` | text | no | The read model name or alias as the command reads it. | — |
 | `PLAY0781` | `readModel` | declaration | no | The read model declaration that cannot be protected. | — |
 | `PLAY0781` | `reason` | keyword | no | The closed refusal reason, the name of the decision-read refusal. | reducer, join, children, open-subscription, payload-key, by-parts, no-removal, empty-handled-set, named-source-or-stream, singleton, key-type, generated-key, optional-key, collection-key, stream-scope-required, all-streams, stream-id-required, stream-scope-mismatch, reducer-dependencies, reducer-filters, stream-reducer |
-| `PLAY0782` | `command` | <a id="play0782"></a>declaration | no | The command declaring the read. | — |
+| `PLAY0782` | `command` | declaration | no | The command declaring the read. | — |
 | `PLAY0782` | `read` | text | no | The read model name or alias as the command reads it. | — |
-| `PLAY0783` | `command` | <a id="play0783"></a>declaration | no | The command declaring both reads and concurrency. | — |
-| `PLAY0784` | `path` | <a id="play0784"></a>text | no | The authored read path that resolves to no declared read and view property. | — |
+| `PLAY0783` | `command` | declaration | no | The command declaring both reads and concurrency. | — |
+| `PLAY0784` | `path` | text | no | The authored read path that resolves to no declared read and view property. | — |
 | `PLAY0784` | `read` | text | no | The first path segment, the read name or alias that resolves to no declared read. | — |
 | `PLAY0784` | `command` | declaration | no | The command whose read path is unknown. | — |
-| `PLAY0785` | `path` | <a id="play0785"></a>text | no | The authored read path that names a repeated read model. | — |
+| `PLAY0785` | `path` | text | no | The authored read path that names a repeated read model. | — |
 | `PLAY0785` | `read` | text | no | The read model name read more than once. | — |
 | `PLAY0785` | `command` | declaration | no | The command whose read path is ambiguous. | — |
-| `PLAY0787` | `subject` | <a id="play0787"></a>declaration | no | The command or concept that owns the match rule. | — |
+| `PLAY0787` | `subject` | declaration | no | The command or concept that owns the match rule. | — |
 | `PLAY0787` | `property` | text | yes | The constrained command property; absent for a concept's own value. | — |
 | `PLAY0787` | `pattern` | text | no | The decoded match pattern. | — |
-| `PLAY0790` | `profile` | <a id="play0790"></a>text | no | The ui profile that names the template. | — |
+| `PLAY0790` | `profile` | text | no | The ui profile that names the template. | — |
 | `PLAY0790` | `template` | text | no | The template name that nothing declares, or the blueprint does not ship. | — |
 | `PLAY0790` | `blueprint` | text | yes | The blueprint a template was expected from. | — |
-| `PLAY0791` | `profile` | <a id="play0791"></a>text | no | The ui profile that uses the legacy `layout` line. | — |
+| `PLAY0791` | `profile` | text | no | The ui profile that uses the legacy `layout` line. | — |
 | `PLAY0791` | `template` | text | no | The layout name the line selects. | — |
-| `PLAY0792` | `profile` | <a id="play0792"></a>text | no | The ui profile that names the blueprint. | — |
+| `PLAY0792` | `profile` | text | no | The ui profile that names the blueprint. | — |
 | `PLAY0792` | `template` | text | no | The template that was taken from the blueprint. | — |
 | `PLAY0792` | `blueprint` | text | no | The blueprint the profile does not list or the host has not installed. | — |
-| `PLAY0793` | `profile` | <a id="play0793"></a>text | no | The ui profile that names the root template. | — |
+| `PLAY0793` | `profile` | text | no | The ui profile that names the root template. | — |
 | `PLAY0793` | `template` | text | no | The root template. | — |
 | `PLAY0793` | `blueprint` | text | no | The blueprint whose installed version does not satisfy the pin. | — |
 | `PLAY0793` | `version` | text | no | The version range that is pinned, or the default `^` pin of the installed version. | — |
-| `PLAY0794` | `profile` | <a id="play0794"></a>text | no | The ui profile that names the root template. | — |
+| `PLAY0794` | `profile` | text | no | The ui profile that names the root template. | — |
 | `PLAY0794` | `template` | text | no | The template that cannot be the application's shell. | — |
 | `PLAY0794` | `blueprint` | text | yes | The blueprint the template comes from. | — |
-| `PLAY0795` | `profile` | <a id="play0795"></a>text | no | The ui profile that names the root template. | — |
+| `PLAY0795` | `profile` | text | no | The ui profile that names the root template. | — |
 | `PLAY0795` | `template` | text | no | The root template that has no content slot. | — |
 | `PLAY0795` | `blueprint` | text | yes | The blueprint the template comes from. | — |
 | `PLAY0795` | `slot` | text | no | The slot the screens' content is placed in. | — |
-| `PLAY0796` | `profile` | <a id="play0796"></a>text | no | The ui profile that sets the option. | — |
+| `PLAY0796` | `profile` | text | no | The ui profile that sets the option. | — |
 | `PLAY0796` | `template` | text | no | The root template that does not expose the option. | — |
 | `PLAY0796` | `blueprint` | text | yes | The blueprint the template comes from. | — |
 | `PLAY0796` | `option` | text | no | The option name. | — |
-| `PLAY0797` | `profile` | <a id="play0797"></a>text | no | The ui profile whose appearance is invalid. | — |
+| `PLAY0797` | `profile` | text | no | The ui profile whose appearance is invalid. | — |
 | `PLAY0797` | `value` | text | no | The color scheme, accent, corners or identity value as authored. | — |
-| `PLAY0799` | `profile` | <a id="play0799"></a>text | no | The ui profile that names the template. | — |
+| `PLAY0799` | `profile` | text | no | The ui profile that names the template. | — |
 | `PLAY0799` | `template` | text | no | The template that cannot start a screen in a feature. | — |
 | `PLAY0799` | `blueprint` | text | yes | The blueprint the template comes from. | — |
-| `PLAY0800` | `subject` | <a id="play0800"></a>declaration | no | The command whose handler requires a constrained implementation attachment. | — |
-| `PLAY0810` | `query` | <a id="play0810"></a>text | no | The performer query that declares the argument. | — |
+| `PLAY0800` | `subject` | declaration | no | The command whose handler requires a constrained implementation attachment. | — |
+| `PLAY0810` | `query` | text | no | The performer query that declares the argument. | — |
 | `PLAY0810` | `argument` | text | no | The context-sourced argument that cannot be supplied to the performer. | — |
-| `PLAY1167` | `count` | <a id="play1167"></a>text | no | The number of distinct resolved exposed operations, in decimal. | — |
+| `PLAY1167` | `count` | text | no | The number of distinct resolved exposed operations, in decimal. | — |
 | `PLAY1167` | `recommendedMaximum` | text | no | The recommended maximum number of exposed operations, in decimal. | — |
-| `PLAY1181` | `property` | <a id="play1181"></a>text | no | The mapped event property. | — |
+| `PLAY1181` | `property` | text | no | The mapped event property. | — |
 | `PLAY1181` | `clock` | text | no | The authored clock form. | — |
 | `PLAY1181` | `expected` | text | no | The required scalar primitive. | — |
-| `PLAY1187` | `key` | <a id="play1187"></a>text | no | The key the catalog lacks. | — |
+| `PLAY1187` | `key` | text | no | The key the catalog lacks. | — |
 | `PLAY1187` | `locale` | text | no | The locale of the catalog that lacks the key. | — |
 | `PLAY1187` | `definedIn` | text | no | The locale of the first catalog in the family, in ordinal locale order, that defines the key. | — |
-| `PLAY1188` | `key` | <a id="play1188"></a>text | no | The translated key. | — |
+| `PLAY1188` | `key` | text | no | The translated key. | — |
 | `PLAY1188` | `locale` | text | no | The locale whose value differs. | — |
 | `PLAY1188` | `reference` | text | no | The locale the placeholders are compared with. | — |
 | `PLAY1188` | `missing` | text | yes | Comma-separated placeholder names the reference uses and this value does not. | — |
 | `PLAY1188` | `extra` | text | yes | Comma-separated placeholder names this value uses and the reference does not. | — |
-| `PLAY1189` | `key` | <a id="play1189"></a>text | no | The key whose value is invalid. | — |
+| `PLAY1189` | `key` | text | no | The key whose value is invalid. | — |
 | `PLAY1189` | `locale` | text | yes | The catalog's locale, when its file name has one. | — |
 | `PLAY1189` | `offset` | index | no | The zero-based UTF-16 offset in the value where the problem starts. | — |
 | `PLAY1189` | `reason` | text | no | What is wrong at that offset. | — |
-| `PLAY1190` | `locale` | <a id="play1190"></a>text | yes | The catalog's locale, when its file name has one. | — |
+| `PLAY1190` | `locale` | text | yes | The catalog's locale, when its file name has one. | — |
 | `PLAY1190` | `key` | text | yes | The key the line starts with, when it starts with a key and '='. | — |
 | `PLAY1190` | `text` | text | no | The trimmed line. | — |
-| `PLAY1202` | `subject` | <a id="play1202"></a>declaration | yes | The projection that contains the template. | — |
-| `PLAY1203` | `subject` | <a id="play1203"></a>declaration | yes | The projection that contains the template. | — |
-| `PLAY1204` | `subject` | <a id="play1204"></a>declaration | yes | The projection that contains the template. | — |
-| `PLAY1205` | `subject` | <a id="play1205"></a>declaration | yes | The projection that contains the template. | — |
-| `PLAY1206` | `subject` | <a id="play1206"></a>declaration | yes | The projection that contains the template. | — |
-| `PLAY1237` | `detail` | <a id="play1237"></a>text | no | The declared identity detail. | — |
+| `PLAY1202` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1203` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1204` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1205` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1206` | `subject` | declaration | yes | The projection that contains the template. | — |
+| `PLAY1237` | `detail` | text | no | The declared identity detail. | — |
 | `PLAY1237` | `position` | text | no | The authorization or availability position. | — |
-| `PLAY1240` | `query` | <a id="play1240"></a>text | no | The query name. | — |
+| `PLAY1240` | `query` | text | no | The query name. | — |
 | `PLAY1240` | `part` | text | no | The query key part. | — |
 | `PLAY1240` | `source` | text | no | The authored value source. | — |
-| `PLAY1241` | `query` | <a id="play1241"></a>text | no | The query name. | — |
+| `PLAY1241` | `query` | text | no | The query name. | — |
 | `PLAY1241` | `part` | text | no | The query key part. | — |
 | `PLAY1241` | `type` | text | no | The authored part type. | — |
 
@@ -535,7 +535,7 @@ These are structural findings, not legal verdicts. See [Processing purposes](pur
 | `PLAY0033` | Error | <a id="play0033"></a>A `command` line is not `command <Name>`. |
 | `PLAY0034` | Error | <a id="play0034"></a>A line in a command body opens with a word a command declares nothing by. |
 | `PLAY0035` | Retired | <a id="play0035"></a>No longer reported. Pending and attached command handlers may declare unconditional `produces` as result contract v1. This code remains reserved forever. |
-| `PLAY0800` | Error | A file/inline command handler lacks a constrained result contract or resolved nonempty language-tagged body. Unconditional `produces` (result contract v1) or a handler `may produce` set (result contract v2, ESM v35) plus a resolved attachment binds without this diagnostic. The `subject` argument identifies the command; hosts switch on this code rather than matching message text. The message names the failed condition when the command declares a `produces` (a conditional `produces ... when`, or an empty, unresolved or hinted body); the fix is an unconditional `produces <Event>` or a handler `may produce` set beside a resolved handler body, or separate commands for conditional outcomes. A command with no `produces` and no `may produce` keeps the short message. See [what a handler body can and cannot do](commands.md#what-a-handler-body-can-and-cannot-do). |
+| `PLAY0800` | Error | <a id="play0800"></a>A file/inline command handler lacks a constrained result contract or resolved nonempty language-tagged body. Unconditional `produces` (result contract v1) or a handler `may produce` set (result contract v2, ESM v35) plus a resolved attachment binds without this diagnostic. The `subject` argument identifies the command; hosts switch on this code rather than matching message text. The message names the failed condition when the command declares a `produces` (a conditional `produces ... when`, or an empty, unresolved or hinted body); the fix is an unconditional `produces <Event>` or a handler `may produce` set beside a resolved handler body, or separate commands for conditional outcomes. A command with no `produces` and no `may produce` keeps the short message. See [what a handler body can and cannot do](commands.md#what-a-handler-body-can-and-cannot-do). |
 | `PLAY0695` | Information | <a id="play0695"></a>A described command is admitted in ESM v23 but its pending payload implementation needs a target. The message names the command and RequirementId. |
 | `PLAY0696` | Error | <a id="play0696"></a>A pending command handler has no productions, including response-only commands. Source remains valid; executable binding requires at least one production. |
 | `PLAY0697` | Error | <a id="play0697"></a>A pending command handler has conditional productions (`produces when`). Result contract v1 requires unconditional productions. |
@@ -548,7 +548,7 @@ These are structural findings, not legal verdicts. See [Processing purposes](pur
 | `PLAY0041` | Error | <a id="play0041"></a>A concurrency block states one dimension more than once. |
 | `PLAY0042` | Error | <a id="play0042"></a>A `produces` line is neither `produces <EventType>` nor `produces when <condition>`. |
 | `PLAY0043` | Error | <a id="play0043"></a>A `produces when` condition is followed by no event to produce. |
-| `PLAY0044` | Error | A mapping line is not `<property> = <source>`. |
+| `PLAY0044` | Error | <a id="play0044"></a>A mapping line is not `<property> = <source>`. |
 | `PLAY0045` | Error | <a id="play0045"></a>A handler names neither a `file`, an inline code block nor an explicit `implementation` wrapper. |
 | `PLAY0046` | Error | <a id="play0046"></a>A line in a handler body opens with a word a handler declares nothing by. |
 
@@ -563,7 +563,7 @@ These are structural findings, not legal verdicts. See [Processing purposes](pur
 | `PLAY0051` | Error | <a id="play0051"></a>A query declares more than one performer, and a query has at most one. |
 | `PLAY0052` | Error | <a id="play0052"></a>A performer names neither a `file` nor an inline code block. |
 | `PLAY0053` | Error | <a id="play0053"></a>A line in a performer body opens with a word a performer declares nothing by. |
-| `PLAY0810` | Error | A performer query declares a `by` or `filter` argument sourced from `$context`. The message and arguments name the query and argument. Context-sourced performer arguments are not supported; use a caller-supplied argument instead. C# binding only. |
+| `PLAY0810` | Error | <a id="play0810"></a>A performer query declares a `by` or `filter` argument sourced from `$context`. The message and arguments name the query and argument. Context-sourced performer arguments are not supported; use a caller-supplied argument instead. C# binding only. |
 
 ### Projections
 
@@ -590,9 +590,9 @@ These are structural findings, not legal verdicts. See [Processing purposes](pur
 | `PLAY0072` | Error | <a id="play0072"></a>A part of a composite key is not `<property> = <expression>`. |
 | `PLAY0073` | Error | <a id="play0073"></a>A composite key part is a template expression, which a key cannot be. |
 | `PLAY0074` | Error | <a id="play0074"></a>A composite key declares no parts. |
-| `PLAY0075` | Error | A mapping line in a projection is not one the language can read. |
+| `PLAY0075` | Error | <a id="play0075"></a>A mapping line in a projection is not one the language can read. |
 | `PLAY0452` | Warning | <a id="play0452"></a>More than one `automap` or `no automap` appears in the same projection scope. The last setting wins; printing preserves the authored settings and their individual comments. |
-| `PLAY0514` | Warning | A projection mapping, `children`, or `nested` target is absent from the declared read-model or element shape. Unknown or imported shapes are not guessed. |
+| `PLAY0514` | Warning | <a id="play0514"></a>A projection mapping, `children`, or `nested` target is absent from the declared read-model or element shape. Unknown or imported shapes are not guessed. |
 | `PLAY1142` | Warning | <a id="play1142"></a>A projection or reducer copies a value whose concept is marked `secret` (including `pii secret`) into a read-model property, so the value becomes part of the read model and its query results. Reported for an explicit mapping whose target or source event property has a secret concept, for a property AutoMap fills from a same-named secret event property, and for a reducer that builds a read-model property with a secret concept. Metadata, literal and aggregate sources are not reported. The message names the projection or reducer, the concept and the read-model property path. There is no automatic repair: decide whether the read model needs the value at all. |
 | `PLAY1143` | Warning | <a id="play1143"></a>Opt-in `personas` check: every command and query a screen binds is definitely denied to every declared persona's synthesized caller, so the screen offers them nothing. |
 
@@ -673,15 +673,15 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0100` | Error | <a id="play0100"></a>A `given` or `then` line does not name an event type. |
 | `PLAY0101` | Error | A value a specification step states is not `<property> = <value>`. |
 | `PLAY0453` | Error | <a id="play0453"></a>A `then no readmodel` line lacks a view or key, uses `exactly`, or has child mappings. |
-| `PLAY0518` | Error | An example declaration is not `example <Name> : <EventOrCommandOrReadModel>`. |
-| `PLAY0519` | Error | A fixture assigns the same property more than once, including across a step's inline assignment and indented body. Assign it once; overriding a value from an example is a separate operation. |
-| `PLAY0520` | Error | An example's type or reference is unknown, ambiguous, or not an event, command, or read model. Qualify the declaration; example inheritance is not supported. |
-| `PLAY0521` | Error | An example name collides with a type name or repeats in the same scope. Choose a distinct example name. |
-| `PLAY0522` | Error | A step references an example of another kind. Use the corrected step spelling suggested by the diagnostic. |
+| `PLAY0518` | Error | <a id="play0518"></a>An example declaration is not `example <Name> : <EventOrCommandOrReadModel>`. |
+| `PLAY0519` | Error | <a id="play0519"></a>A fixture assigns the same property more than once, including across a step's inline assignment and indented body. Assign it once; overriding a value from an example is a separate operation. |
+| `PLAY0520` | Error | <a id="play0520"></a>An example's type or reference is unknown, ambiguous, or not an event, command, or read model. Qualify the declaration; example inheritance is not supported. |
+| `PLAY0521` | Error | <a id="play0521"></a>An example name collides with a type name or repeats in the same scope. Choose a distinct example name. |
+| `PLAY0522` | Error | <a id="play0522"></a>A step references an example of another kind. Use the corrected step spelling suggested by the diagnostic. |
 | `PLAY0523` | Error | An example supplies an undeclared current-generation property, an invalid generated fixture, or `for` on a read model. Use only the current type's allowed fixture lines. |
-| `PLAY0524` | Error | Binding an exact-shape specification step found a missing required property after expansion. The diagnostic names the step, property, and example when used. Supply the property in the example or step; no defaults are assumed. |
-| `PLAY0525` | Error | Semantic admission found a stated example value incompatible with its type, or `for` without one unambiguous required scalar destination type. Fix the value or its destination contract, even if the example is unused or that value is overridden. Partial top-level examples remain allowed. Ordinary fixture diagnostics also apply to null, nonconcrete, structured and generated values. |
-| `PLAY0526` | Error | A command or read-model example states a route. Only event examples carry routes; a command's route comes from its declaration, and read models have none. Top-level `streamId = value` is payload, not route metadata. |
+| `PLAY0524` | Error | <a id="play0524"></a>Binding an exact-shape specification step found a missing required property after expansion. The diagnostic names the step, property, and example when used. Supply the property in the example or step; no defaults are assumed. |
+| `PLAY0525` | Error | <a id="play0525"></a>Semantic admission found a stated example value incompatible with its type, or `for` without one unambiguous required scalar destination type. Fix the value or its destination contract, even if the example is unused or that value is overridden. Partial top-level examples remain allowed. Ordinary fixture diagnostics also apply to null, nonconcrete, structured and generated values. |
+| `PLAY0526` | Error | <a id="play0526"></a>A command or read-model example states a route. Only event examples carry routes; a command's route comes from its declaration, and read models have none. Top-level `streamId = value` is payload, not route metadata. |
 
 ### Screens
 
@@ -846,11 +846,11 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | Code | Severity | Reported when |
 |---|---|---|
 | `PLAY0780` | Error | <a id="play0780"></a>A `command reads` preamble is duplicate, conflicting or outside the application root; declare `command reads protected` once for the composed application. |
-| `PLAY0781` | Error | The binder refuses a decision read whose view shape or lookup key cannot be protected, naming the closed refusal reason. |
-| `PLAY0782` | Error | The binder finds a protected read with no `by` property and no declared command identifier to use as its key. |
-| `PLAY0783` | Error | The binder finds both `reads` and `concurrency` on a command, leaving its consistency boundary ambiguous. |
-| `PLAY0784` | Error | The binder finds a read path that names no declared read or alias. |
-| `PLAY0785` | Error | The binder finds a read path naming a view read more than once instead of a distinguishing alias. |
+| `PLAY0781` | Error | <a id="play0781"></a>The binder refuses a decision read whose view shape or lookup key cannot be protected, naming the closed refusal reason. |
+| `PLAY0782` | Error | <a id="play0782"></a>The binder finds a protected read with no `by` property and no declared command identifier to use as its key. |
+| `PLAY0783` | Error | <a id="play0783"></a>The binder finds both `reads` and `concurrency` on a command, leaving its consistency boundary ambiguous. |
+| `PLAY0784` | Error | <a id="play0784"></a>The binder finds a read path that names no declared read or alias. |
+| `PLAY0785` | Error | <a id="play0785"></a>The binder finds a read path naming a view read more than once instead of a distinguishing alias. |
 | `PLAY0786` | Information | <a id="play0786"></a>The binder identifies an eligible legacy model at its first command `reads`; the typed repair adds the preamble to the application root (domain document) or sole document after preview, revision checks and explicit acceptance. It requires individual review, not fix-all. |
 
 The `PLAY0781` reasons are listed below. Both `every` and `all` map to `open-subscription`. There is no derivative construct or reserved derivative reason. `reads … via query` retains its parser refusal, `PLAY0175`; it has no binder refusal enum value.
@@ -1021,15 +1021,15 @@ Sample data is design and preview time only: it has no repair, and binding repor
 | `PLAY0788` | Error | <a id="play0788"></a>A `root template` or `new screens use template` line is not `[blueprint <Blueprint>] <Name> [version "<range>"]` (a version range on an own template is reported here), has a block under a `new screens use template`, a line under `root template` is not `option <name> <value>`, an option is set twice, or a profile declares `new screens use template` more than once. |
 | `PLAY0789` | Error | <a id="play0789"></a>A line in a `ui profile` `identity` or `appearance` block is not one the block accepts (`color scheme <word>`, `accent "<colour>"`, `corners <word>`, `font <id>`, `name "<text>"`, `logo initials|icon|image <value>`, `show name <true|false>`), a line is repeated, or a profile declares more than one `identity` or `appearance` block. |
 | `PLAY0798` | Error | <a id="play0798"></a>A `ui profile` declares more than one `root template`. |
-| `PLAY0790` | Error | A `ui profile`'s `root template` or `new screens use template` names an own template the document does not declare - or, checked against the installed catalog, a template its blueprint does not ship. |
-| `PLAY0791` | Warning | A `ui profile` selects its shell with the legacy `layout <Name>` line. Write `root template <Name>`; the quick fix rewrites it. When a `root template` is also present the `layout` line is ignored. |
-| `PLAY0792` | Error | The root template (or the new screens default) comes from a blueprint the profile does not list in `packages` - or, checked against the installed catalog, one that is not installed. |
-| `PLAY0793` | Warning | The `version` range the root template pins is not satisfied by the installed blueprint. Reported only against the installed catalog. |
-| `PLAY0794` | Error | The root template cannot be the application's shell: it is a dialog template, a screen template that does not declare `scopes application`, a screen template that fits a slot, a layout whose `scopes` leave out `application`, or a layout of a content `type`. |
-| `PLAY0795` | Error | The root template declares no `content` slot, so no screen can be placed in it. |
-| `PLAY0796` | Warning | A `root template` sets an `option` the shell does not expose. An own shell exposes the properties of its `exposure for <Shell>`; a shell that exposes nothing has no options. A blueprint's options are checked against the installed catalog. |
-| `PLAY0797` | Error | The `appearance` `color scheme` is not `light`, `dark` or `system`, the `accent` is not a `#RGB`, `#RRGGBB` or `#RRGGBBAA` colour, the `corners` are not `sharp`, `default` or `round`, or an `identity` value is outside Scene's rules (a blank name, a logo of initials longer than two characters, an unknown logo icon, or an image that is not a PNG, JPG, SVG or WebP data URI of at most 400 KB). |
-| `PLAY0799` | Error | The `new screens use template` default cannot start a screen in a feature: it is a layout, an application-scope root template, or a template (a dialog template included) whose `scopes` leave out `feature`. |
+| `PLAY0790` | Error | <a id="play0790"></a>A `ui profile`'s `root template` or `new screens use template` names an own template the document does not declare - or, checked against the installed catalog, a template its blueprint does not ship. |
+| `PLAY0791` | Warning | <a id="play0791"></a>A `ui profile` selects its shell with the legacy `layout <Name>` line. Write `root template <Name>`; the quick fix rewrites it. When a `root template` is also present the `layout` line is ignored. |
+| `PLAY0792` | Error | <a id="play0792"></a>The root template (or the new screens default) comes from a blueprint the profile does not list in `packages` - or, checked against the installed catalog, one that is not installed. |
+| `PLAY0793` | Warning | <a id="play0793"></a>The `version` range the root template pins is not satisfied by the installed blueprint. Reported only against the installed catalog. |
+| `PLAY0794` | Error | <a id="play0794"></a>The root template cannot be the application's shell: it is a dialog template, a screen template that does not declare `scopes application`, a screen template that fits a slot, a layout whose `scopes` leave out `application`, or a layout of a content `type`. |
+| `PLAY0795` | Error | <a id="play0795"></a>The root template declares no `content` slot, so no screen can be placed in it. |
+| `PLAY0796` | Warning | <a id="play0796"></a>A `root template` sets an `option` the shell does not expose. An own shell exposes the properties of its `exposure for <Shell>`; a shell that exposes nothing has no options. A blueprint's options are checked against the installed catalog. |
+| `PLAY0797` | Error | <a id="play0797"></a>The `appearance` `color scheme` is not `light`, `dark` or `system`, the `accent` is not a `#RGB`, `#RRGGBB` or `#RRGGBBAA` colour, the `corners` are not `sharp`, `default` or `round`, or an `identity` value is outside Scene's rules (a blank name, a logo of initials longer than two characters, an unknown logo icon, or an image that is not a PNG, JPG, SVG or WebP data URI of at most 400 KB). |
+| `PLAY0799` | Error | <a id="play0799"></a>The `new screens use template` default cannot start a screen in a feature: it is a layout, an application-scope root template, or a template (a dialog template included) whose `scopes` leave out `feature`. |
 
 A `version` range that is not one Scene understands is `PLAY0721`, as for any template reference. Whether the root template exists, can be the shell and exposes its options is checked by the validator (`PLAY0790` to `PLAY0799`); what a blueprint ships is checked by `UiProfileShellBinder.Bind` against the host's installed catalog.
 
@@ -1460,9 +1460,9 @@ An inline `on` block is an anonymous behavior, so it has no name to report again
 | Code | Severity | Reported when |
 |---|---|---|
 | `PLAY0366` | Error | <a id="play0366"></a>A bare named `matches` pattern is not defined; only `email` is defined. Use a quoted portable pattern for custom matching. |
-| `PLAY0367` | Error | A quoted `matches` operand has invalid regular expression syntax. |
-| `PLAY0699` | Error | A `matches` pattern uses a construct outside the [portable match dialect](commands.md#portable-match-dialect), exceeds 1,000 source code units or exceeds 3,000 expanded nodes (including optional, loop and alternative choice points). Names the construct and suggests an equivalent where one exists; both compilers report it. |
-| `PLAY0787` | Warning | An exact Studio v1/v2 lookaround text-rule shape is deprecated. Binding preserves the syntax but stores its equivalent first-class ordinal rule. Use the literal text rule or `==`/`!=` instead. Other lookarounds still report `PLAY0699`. |
+| `PLAY0367` | Error | <a id="play0367"></a>A quoted `matches` operand has invalid regular expression syntax. |
+| `PLAY0699` | Error | <a id="play0699"></a>A `matches` pattern uses a construct outside the [portable match dialect](commands.md#portable-match-dialect), exceeds 1,000 source code units or exceeds 3,000 expanded nodes (including optional, loop and alternative choice points). Names the construct and suggests an equivalent where one exists; both compilers report it. |
+| `PLAY0787` | Warning | <a id="play0787"></a>An exact Studio v1/v2 lookaround text-rule shape is deprecated. Binding preserves the syntax but stores its equivalent first-class ordinal rule. Use the literal text rule or `==`/`!=` instead. Other lookarounds still report `PLAY0699`. |
 | `PLAY0368` | Error | <a id="play0368"></a>A validation rule names a severity other than `information`, `warning` or `error`. |
 | `PLAY0369` | Error | <a id="play0369"></a>A `require` body has an invalid or repeated `severity` directive. |
 
@@ -1476,7 +1476,7 @@ An inline `on` block is an anonymous behavior, so it has no name to report again
 | `PLAY0383` | Error | <a id="play0383"></a>A projection-level shared handler maps a property absent from a variant's known read-model shape. Unknown shapes remain undecided. |
 | `PLAY0801` | Error | <a id="play0801"></a>An event is used more than once at one projection level across `from`, `remove with`, `remove via join` and `clear with`, or more than once in that level's separate join set. Each children, nested and variant block starts fresh sets. One event cannot update two rows of the same level; see [from-event](projections/from-event.md). |
 | `PLAY0802` | Error | <a id="play0802"></a>An event source's stored name is exactly `Default`, or an event stream's stored name is exactly `All`. The stored name is the `id` pin when present, otherwise the declaration name. Choose a nonreserved stored name; comparison is ordinal. See [event sources](event-sources.md). |
-| `PLAY0803` | Warning | An admitted `matches` pattern has exponential ambiguity in browser backtracking. Names the repeated subexpression and suggests a simple equivalent where available. Both compilers check up to 256 expanded positions and 500,000 construction/edge-pair steps; exceeding either cap silently skips analysis. Polynomial ambiguity is not checked. See [portable match dialect](commands.md#portable-match-dialect). |
+| `PLAY0803` | Warning | <a id="play0803"></a>An admitted `matches` pattern has exponential ambiguity in browser backtracking. Names the repeated subexpression and suggests a simple equivalent where available. Both compilers check up to 256 expanded positions and 500,000 construction/edge-pair steps; exceeding either cap silently skips analysis. Polynomial ambiguity is not checked. See [portable match dialect](commands.md#portable-match-dialect). |
 | `PLAY0384` | Error | <a id="play0384"></a>Two variants in one projection have the same name. |
 | `PLAY0385` | Error | <a id="play0385"></a>An entering event is claimed more than once in one projection. |
 | `PLAY0386` | Error | <a id="play0386"></a>A `given caller` line is not `authenticated`, `role "<name>"`, or `claim "<type>" = "<value>"`. |
@@ -1598,7 +1598,7 @@ See [Specifications](specifications.md#clocks-triggers-and-captures).
 | `PLAY0465` | Error | <a id="play0465"></a>A query result is asserted without `when query`, a performed query asserts no outcome, results conflict with no result, or a query error is combined with an action, multiple calls/errors, a result, `then no result`, denial or another outcome. Both compilers share the query-error shape checks; executable v18 admission and Validation comparison remain C# checks. |
 | `PLAY0466` | Warning | <a id="play0466"></a>A `when trigger` names a trigger nothing declares or registers, or a value its declaration does not carry. |
 | `PLAY0467` | Warning | <a id="play0467"></a>A `given capture` or `when capture` names a capture the application does not declare. |
-| `PLAY0468` | Error | A `when query` or `then query … arguments` argument is unknown or repeated, or a required `by` or filter argument is missing. |
+| `PLAY0468` | Error | <a id="play0468"></a>A `when query` or `then query … arguments` argument is unknown or repeated, or a required `by` or filter argument is missing. |
 
 ### Inline event declarations and metadata
 
@@ -1930,7 +1930,7 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY0980` | Warning | <a id="play0980"></a>An exposed operation has no effective module, feature or operation authorization gate. Any token holder satisfying the scope can call it. Add an appropriate `authorize` clause. |
 | `PLAY0981` | Error | <a id="play0981"></a>An exposed query is scoped to `global`. Global queries cannot be exposed to agents. |
 | `PLAY0982` | Retired | <a id="play0982"></a>No longer reported. ESM v79 gives performed and graph queries operation identities, so an agent allowlist can expose them. The number stays reserved forever. |
-| `PLAY1167` | Warning | An otherwise valid agents block exposes more than 20 distinct resolved queries and commands. Expose at most 20 focused operations to keep agent tool selection effective. The warning is attached to the block after imported references are resolved; it does not change compilation success, authorization or exported capabilities. Named text arguments `count` and `recommendedMaximum` give the decimal counts. |
+| `PLAY1167` | Warning | <a id="play1167"></a>An otherwise valid agents block exposes more than 20 distinct resolved queries and commands. Expose at most 20 focused operations to keep agent tool selection effective. The warning is attached to the block after imported references are resolved; it does not change compilation success, authorization or exported capabilities. Named text arguments `count` and `recommendedMaximum` give the decimal counts. |
 
 ## Ability diagnostics
 
@@ -2064,11 +2064,11 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1202` | Error | Assign a scalar text property with `set` or `set once`. Templates cannot assign non-text, a collection, or an arithmetic operand. |
-| `PLAY1203` | Error | A key or parent key cannot use a template. Store the derived identity on the event and use that property as the key. |
-| `PLAY1204` | Error | A graph projection cannot map a template. Store the derived text on the event and map the property. |
-| `PLAY1205` | Error | `every` and `all` cannot map a template. Move the assignment to a `from` or `join` block. |
-| `PLAY1206` | Error | A template part must be literal text without backticks or interpolation openers, or read an admitted scalar event or context value. Date-times are not admitted, including DateTime-based concepts and `$eventContext.occurred`. Map the date-time separately or read a property that already contains the intended display text. |
+| `PLAY1202` | Error | <a id="play1202"></a>Assign a scalar text property with `set` or `set once`. Templates cannot assign non-text, a collection, or an arithmetic operand. |
+| `PLAY1203` | Error | <a id="play1203"></a>A key or parent key cannot use a template. Store the derived identity on the event and use that property as the key. |
+| `PLAY1204` | Error | <a id="play1204"></a>A graph projection cannot map a template. Store the derived text on the event and map the property. |
+| `PLAY1205` | Error | <a id="play1205"></a>`every` and `all` cannot map a template. Move the assignment to a `from` or `join` block. |
+| `PLAY1206` | Error | <a id="play1206"></a>A template part must be literal text without backticks or interpolation openers, or read an admitted scalar event or context value. Date-times are not admitted, including DateTime-based concepts and `$eventContext.occurred`. Map the date-time separately or read a property that already contains the intended display text. |
 | `PLAY1207` | Error | <a id="play1207"></a>A template cannot contain a literal `${` or escape a hole with `\${`. Assign a plain string or read the literal text from a source property. |
 | `PLAY1208` | Error | <a id="play1208"></a>Invalid fixed query row filter. Use a scalar field and a supported comparison on an unkeyed declarative collection query. |
 
@@ -2122,7 +2122,7 @@ query SearchBooks => Book[]
 | `PLAY1178` | Error | <a id="play1178"></a>Table search must name a text matching filter, not an equality filter, a membership-only filter, or a missing parameter. For example, `search sets ListTasks.label` cannot use `filter label LabelTitle optional matching labels.label contains label`. |
 | `PLAY1179` | Warning | <a id="play1179"></a>The search binding names a different query from the one supplying the table's rows. |
 | `PLAY1180` | Error | <a id="play1180"></a>A table can declare only one search binding. |
-| `PLAY1181` | Error | A clock mapping requires a compatible scalar `Date` or `DateTime` event property. A bare name may instead refer to a command property. |
+| `PLAY1181` | Error | <a id="play1181"></a>A clock mapping requires a compatible scalar `Date` or `DateTime` event property. A bare name may instead refer to a command property. |
 
 ## Query row tones
 
@@ -2138,10 +2138,10 @@ These diagnostics come from `StringsCatalogValidator.Validate` in .NET. Compilin
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1187` | Warning | `StringsCatalogValidator.Validate` found a key missing from one locale of the catalog family. |
-| `PLAY1188` | Error | `StringsCatalogValidator.Validate` found a value with different placeholder names than its reference value. |
-| `PLAY1189` | Error | `StringsCatalogValidator.Validate` found invalid message syntax in a value. |
-| `PLAY1190` | Error | `StringsCatalogValidator.Validate` found a line that is not a valid assignment, a full-line comment or blank. |
+| `PLAY1187` | Warning | <a id="play1187"></a>`StringsCatalogValidator.Validate` found a key missing from one locale of the catalog family. |
+| `PLAY1188` | Error | <a id="play1188"></a>`StringsCatalogValidator.Validate` found a value with different placeholder names than its reference value. |
+| `PLAY1189` | Error | <a id="play1189"></a>`StringsCatalogValidator.Validate` found invalid message syntax in a value. |
+| `PLAY1190` | Error | <a id="play1190"></a>`StringsCatalogValidator.Validate` found a line that is not a valid assignment, a full-line comment or blank. |
 | `PLAY1191` | Error | <a id="play1191"></a>A `reads` message is empty, unquoted or not a `$strings.<key>` reference. |
 | `PLAY1192` | Error | <a id="play1192"></a>A `reads` message is where no refusal can show it: a reaction or policy `reads`, or a command read outside `command reads protected`. |
 | `PLAY1193` | Error | <a id="play1193"></a>A bound title does not name exactly one of the screen's own data sources. |
@@ -2184,7 +2184,7 @@ Decision 0132 adds the [application-root `context` block](context.md#application
 | `PLAY0580` | Error | <a id="play0580"></a>A case name is repeated within a table. |
 | `PLAY0581` | Error | <a id="play0581"></a>Tables require parameters and at least one case. |
 | `PLAY0582` | Error | <a id="play0582"></a>A case omits, repeats or invents a parameter assignment. |
-| `PLAY0583` | Error | A case value is not concrete or cannot be normalized to its declared parameter type. |
+| `PLAY0583` | Error | <a id="play0583"></a>A case value is not concrete or cannot be normalized to its declared parameter type. |
 | `PLAY0584` | Error | <a id="play0584"></a>A case reference names no declared table parameter or occurs in an excluded position. |
 | `PLAY0585` | Error | <a id="play0585"></a>An optional parameter feeds a required target. |
 | `PLAY0586` | Error | <a id="play0586"></a>A derived specification name collides in its scope. |
@@ -2299,11 +2299,11 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1234` | Error | <a id="play1234"></a>A group declaration has a malformed header or body. Write `group <Name>` with at most one `description "<text>"` line. |
 | `PLAY1235` | Error | <a id="play1235"></a>A group is declared more than once. Names compare case-sensitively. |
 | `PLAY1236` | Error | <a id="play1236"></a>A policy names an undeclared local group. Declare it or use `prefix:name` if another system owns it. |
-| `PLAY1237` | Error | A policy condition, row filter, availability gate or provide source reads a declared detail through `$identity` or `$context.identity`. Use a token claim to decide access. `authorize` itself takes policy names, and its input mappings take property names, not expressions. |
+| `PLAY1237` | Error | <a id="play1237"></a>A policy condition, row filter, availability gate or provide source reads a declared detail through `$identity` or `$context.identity`. Use a token claim to decide access. `authorize` itself takes policy names, and its input mappings take property names, not expressions. |
 | `PLAY1238` | Error | <a id="play1238"></a>An update-only handler does not have exactly one event with an inline payload key, or declares a block key or parent. A composite read-model identifier is not supported. |
 | `PLAY1239` | Error | <a id="play1239"></a>An update-only handler is outside the root projection body. |
-| `PLAY1240` | Error | A query key uses an unsupported source, or a graph query key declares a source. Use `$identity.id` or `$identity.userName` on a declarative read-model query. |
-| `PLAY1241` | Error | A caller-sourced key part is not `String` or a concept based on `String`. |
+| `PLAY1240` | Error | <a id="play1240"></a>A query key uses an unsupported source, or a graph query key declares a source. Use `$identity.id` or `$identity.userName` on a declarative read-model query. |
+| `PLAY1241` | Error | <a id="play1241"></a>A caller-sourced key part is not `String` or a concept based on `String`. |
 | `PLAY1242` | Warning | <a id="play1242"></a>A screen-dialog target is unknown or ambiguous. Name or qualify the target screen. |
 | `PLAY1243` | Error | <a id="play1243"></a>The screen-dialog target has a `fits` list that does not include `dialog`. |
 | `PLAY1244` | Error | <a id="play1244"></a>A screen-dialog binding names an unknown target key or binds the same key more than once, or the target uses the same key name for arguments of different queries. |
