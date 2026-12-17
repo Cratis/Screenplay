@@ -51,15 +51,19 @@ yarn dev
 Open [http://localhost:9200](http://localhost:9200) after `yarn dev` starts the editor. It loads an invoicing sample. You can inspect its highlighting, including embedded C#, TypeScript, and React blocks, before replacing it with your own model.
 
 > [!TIP]
-> To work in VS Code instead, open this repository and press **F5**. The Extension Development Host opens with `.play` highlighting, completions, hover documentation, and diagnostics. Use a new `.play` file there for the model below.
+> To work in VS Code instead, open this repository and press **F5**. The Extension Development Host opens with `.play` highlighting, completions, hover documentation, and diagnostics. Use the `application.play` file created below.
 
 ## Model a slice
 
-Clear the standalone editor's sample, or start a new file in VS Code. The `Library` module will contain a `Lending` feature, with a slice for borrowing a book. A slice groups declarations for one behavior.
+With the [CLI installed](tool.md#install-the-cli), start a new model:
 
-Begin the root file with two execution choices: `command reads protected` selects [protected command reads](commands.md#what-reads-guarantees), and `reaction batches atomic` selects [atomic production batches](reactions.md#atomic-production-batches). These determine how reads and reaction effects are handled. They require executable semantic model (ESM) v25 or later; any target you later choose must admit that version. Existing models keep their mode unless you opt in.
+```bash
+screenplay init my-library
+```
 
-Indentation defines the structure: each declaration owns what is indented beneath it. Type this outline:
+Open `my-library/application.play` in VS Code, or paste its contents over the standalone editor's sample. The generated preamble makes two execution choices: `command reads protected` selects [protected command reads](commands.md#what-reads-guarantees), and `reaction batches atomic` selects [atomic production batches](reactions.md#atomic-production-batches). They require executable semantic model (ESM) v25 or later; any target you later choose must admit that version.
+
+Keep the two preamble lines and replace the starter comment with the `concept` and `module` declarations shown below. The `Library` module contains a `Lending` feature, with a slice for borrowing a book. A slice groups declarations for one behavior. Indentation defines the structure: each declaration owns what is indented beneath it.
 
 ```screenplay
 reaction batches atomic
