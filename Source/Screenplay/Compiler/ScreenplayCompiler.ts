@@ -36,6 +36,7 @@ import { validateInlineEvents } from './Parsing/InlineEventValidator';
 import { validateClockMappings } from './Parsing/ClockMappingValidator';
 import { validateOperations } from './Parsing/OperationValidator';
 import { validateInvocations } from './Parsing/InvocationValidator';
+import { validateLifecycles } from './Parsing/LifecycleValidator';
 import { validateInvocationMappings } from './Parsing/InvocationMappingValidator';
 import { validateSystemConfiguration } from './Parsing/SystemConfigurationValidator';
 import { CommandStreamCandidates } from './Parsing/CommandStreamCandidates';
@@ -154,6 +155,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateEventSubjects(value, context);
     validateSecretProjections(value, context);
     validateReadModelKeys(value, context);
+    validateLifecycles(effective, context);
     validateReadModelMemberTypes(value, context);
     validateGraphs(value, context);
     validateSinks(value, context);

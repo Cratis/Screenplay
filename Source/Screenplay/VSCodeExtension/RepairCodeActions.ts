@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ApplicationIndex } from './ApplicationIndex';
+import { diagnosticCodeValue, linkedDiagnosticCode } from './DiagnosticCode';
 import { RepairFailure, RepairLaunch, extractInlineEvent } from './RepairClient';
 import { renameNameError } from './RepairAdvertisedChoices';
 import { describeEventRename } from './EventRenameReport';
@@ -254,9 +255,9 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
             const line = issue.location.line - 1, column = issue.location.column - 1;
             const range = new vscode.Range(line, column, line, Math.max(column + 1, document && line < document.lineCount ? document.lineAt(line).text.length : column + 1));
             // Keep the local collection untouched, especially for dirty buffers. Avoid equivalent duplicate markers.
-            if (vscode.languages.getDiagnostics(uri).some(existing => existing.source !== 'screenplay-csharp' && existing.code === issue.code && existing.range.start.line === line && existing.range.start.character === column && existing.message === issue.message)) continue;
+            if (vscode.languages.getDiagnostics(uri).some(existing => existing.source !== 'screenplay-csharp' && diagnosticCodeValue(existing.code) === issue.code && existing.range.start.line === line && existing.range.start.character === column && existing.message === issue.message)) continue;
             const marker = new vscode.Diagnostic(range, issue.message, issue.severity === 'Error' ? vscode.DiagnosticSeverity.Error : issue.severity === 'Warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information);
-            marker.code = issue.code; marker.source = 'screenplay-csharp';
+            marker.code = linkedDiagnosticCode(issue.code); marker.source = 'screenplay-csharp';
             const key = uri.toString();
             grouped.set(key, [...(grouped.get(key) ?? []), marker]);
         }

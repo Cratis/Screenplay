@@ -470,7 +470,7 @@ Ordinary `diagnostics` includes [`PLAY0690`](../diagnostics.md#reducer-instance-
 
 ### Role diagnostics
 
-Ordinary `diagnostics` reports [`PLAY1258`](../diagnostics.md#play1258) as an error on an assignable role that carries an `operator only` role, directly or through other roles.
+Ordinary `diagnostics` reports [`PLAY1258`](../diagnostics.md#roles) as an error on an assignable role that carries an `operator only` role, directly or through other roles.
 
 ### Completeness diagnostics
 

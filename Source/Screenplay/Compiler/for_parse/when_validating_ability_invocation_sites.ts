@@ -107,7 +107,7 @@ describe('when validating compute nodes, approvals and typed mappings', () => {
 describe('when reading result branches and entering bodies', () => {
     it('should refuse a branch that does not produce', () => expect(reactionCodes(book.replace('              produces Booked\n                trackingNumber = $result.trackingNumber', '              nonsense'))).toContain('PLAY0539'));
     it('should refuse an empty branch', () => expect(reactionCodes(book.replace('            on returned\n              produces Booked\n                trackingNumber = $result.trackingNumber\n', '            on returned\n'))).toContain('PLAY0539'));
-    const entering = (body: string) => machineCodes(`statemachine M\n  follows ParcelView\n  state A initial\n    entering\n${body}`);
+    const entering = (body: string) => machineCodes(`statemachine M\n  follows ParcelView\n  state A initial final\n    entering\n${body}`);
     it('should accept an entering file body', () => expect(entering('      file Handlers/Enter.cs\n')).toEqual([]));
     it('should refuse an entering body with two sources', () => expect(entering('      file Handlers/Enter.cs\n      file Handlers/Other.cs\n')).toContain('PLAY0494'));
     it('should refuse an entering body that names something else', () => expect(entering('      nonsense\n')).toContain('PLAY0834'));

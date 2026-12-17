@@ -78,6 +78,6 @@ The declarations are contract metadata for the hosts that realize the model. A m
 | `PLAY1225` | Error | A role is declared more than once. |
 | `PLAY1226` | Error | A role carries itself, directly or through other roles. |
 | `PLAY1227` | Warning | A policy requires, or a role carries, a role that is not declared, while the application declares roles. |
-| [`PLAY1258`](diagnostics.md#play1258) | Error | A role that is not `operator only` carries an `operator only` role, directly or through other roles. |
+| [`PLAY1258`](diagnostics.md#roles) | Error | A role that is not `operator only` carries an `operator only` role, directly or through other roles. |
 
 See [diagnostics](diagnostics.md#roles) for the full descriptions.

@@ -10,6 +10,24 @@
 // and those stay codeless deliberately: minting a PLAY number for something no compiler run can emit
 // would make the catalogue describe two different tools.
 export const diagnosticCodes = {
+    invalidStateMachineDeclaration: 'PLAY0834',
+    stateMachineInitialState: 'PLAY0835',
+    unreachableState: 'PLAY0836',
+    stateWithNoWayOut: 'PLAY0837',
+    finalStateWithTransitions: 'PLAY0838',
+    unknownState: 'PLAY0839',
+    unknownStateMachineReference: 'PLAY0840',
+    unknownConditionProperty: 'PLAY0841',
+    ambiguousStateTransitions: 'PLAY0842',
+    invalidWorkflowDeclaration: 'PLAY0843',
+    workflowWithoutTrigger: 'PLAY0844',
+    unreachableWorkflowNode: 'PLAY0845',
+    unknownWorkflowNode: 'PLAY0846',
+    unknownWorkflowOutlet: 'PLAY0847',
+    workflowDecisionOutletWithoutTarget: 'PLAY0848',
+    workflowWithoutExpiry: 'PLAY0849',
+    workflowJoinWithOneBranch: 'PLAY0850',
+    unknownWorkflowReference: 'PLAY0851',
     invalidAgentsDeclaration: 'PLAY0964',
     duplicateAgentsDeclaration: 'PLAY0965',
     unknownAgentOperation: 'PLAY0966',
@@ -180,6 +198,7 @@ export const diagnosticCodes = {
     invalidSubjectOwner: 'PLAY0593',
     readModelSubjectNotSupported: 'PLAY0594',
     invalidSubjectModifierOrder: 'PLAY0595',
+    reservedReadModelSubjectProperty: 'PLAY1257',
     // Supplied compiler diagnostics are preserved, even for checks only the C# tool can run.
     // See Documentation/screenplay/editor-diagnostics.md for the validation boundary.
     clockMappingTypeMismatch: 'PLAY1181',

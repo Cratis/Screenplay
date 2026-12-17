@@ -28,7 +28,7 @@ describe('when reading state machines', () => {
     });
     it('should refuse a malformed declaration and skip its body', () => {
         const result = read('statemachine', '  follows Invoice', '  state A initial');
-        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0834']);
+        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0834', 'PLAY0835']);
         expect(result.value.stateMachines![0].states).toEqual([]);
     });
     it('should refuse a malformed follows', () => expect(codes('statemachine L', '  follows', '  state A initial')).toEqual(['PLAY0834@2', 'PLAY0834@1']));
