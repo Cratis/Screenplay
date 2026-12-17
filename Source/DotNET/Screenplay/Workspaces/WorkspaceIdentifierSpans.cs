@@ -122,6 +122,7 @@ internal static partial class WorkspaceIdentifierSpans
 
     static string? ReferenceKeyword((SyntaxNode Node, string Member) reference) => reference switch
     {
+        (ApproveSyntax, "by") => "approve",
         (SpecificationExampleSyntax, "name" or "type") => "example",
         (PersonaSyntax, var member) when member.StartsWith("audiences/", StringComparison.Ordinal) => "audience",
         (RehearsalGrantSyntax, "audience") => "grants",
@@ -190,6 +191,7 @@ internal static partial class WorkspaceIdentifierSpans
     {
         var header = (node, search.Member) switch
         {
+            (ApproveSyntax, "by") => CommandApproverRegex(),
             (EventSyntax, "name") => EventHeaderRegex(),
             (ScreenSyntax, "name") => ScreenDeclarationRegex(),
             (UsesScreenSyntax, "screen") => ScreenAdoptionRegex(),
@@ -203,6 +205,9 @@ internal static partial class WorkspaceIdentifierSpans
         };
         return header is null ? FindFilterReference(node, search) : FindHeaderGroup(header, search);
     }
+
+    [GeneratedRegex(@"^approve\s+by\s+(?<by>[A-Za-z_]\w*)(?:\s|$)", RegexOptions.NonBacktracking)]
+    private static partial Regex CommandApproverRegex();
 
     [GeneratedRegex(@"^screen\s+(?<name>[A-Za-z_]\w*)", RegexOptions.NonBacktracking)]
     private static partial Regex ScreenDeclarationRegex();

@@ -388,6 +388,7 @@ For `PLAY0268` and `PLAY1202`–`PLAY1206`, `subject` is attached by the binder 
 | `PLAY1241` | `query` | text | no | The query name. | — |
 | `PLAY1241` | `part` | text | no | The query key part. | — |
 | `PLAY1241` | `type` | text | no | The authored part type. | — |
+| `PLAY1256` | `issue` | text | no | The tracking issue for command approval. | — |
 
 ## The catalogue
 
@@ -1921,7 +1922,7 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY0971` | Error | <a id="play0971"></a>An exposed command does not require `scope write`. Commands cannot use `scope read`. |
 | `PLAY0972` | Error | <a id="play0972"></a>The agents block is missing its token declaration or repeats it. Declare exactly one `tokens personal`. |
 | `PLAY0973` | Error | <a id="play0973"></a>An unsupported token kind is declared. Only `tokens personal` is supported; `tokens oauth` is refused. |
-| `PLAY0974` | Error | <a id="play0974"></a>An exposed operation declares approval. Approval is not supported; token scope and model authorization must both permit the call. |
+| `PLAY0974` | Error | <a id="play0974"></a>An `agents` block or exposed operation declares approval. Use the operation-level `approve by` command clause for syntax-only authoring; token scope and model authorization still govern the call. |
 | `PLAY0975` | Error | <a id="play0975"></a>The agents block declares a global scope. Move the scope to each exposed operation. |
 | `PLAY0976` | Information | <a id="play0976"></a>The block leaves queries or commands unexposed. The diagnostic reports an aggregate count and up to ten names; unlisted operations remain unavailable to agents. |
 | `PLAY0977` | Warning | <a id="play0977"></a>The agents block explicitly exposes no operations. An empty block with `tokens personal` is valid. |
@@ -2316,6 +2317,18 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1251` | Error | <a id="play1251"></a>An identity block contains a child other than `subject`, `name` or `userName`. |
 
 [Groups](groups.md) select [ESM v80](esm/esm-v80.schema.json) when declared or required by a policy. A model without either form keeps its earlier version.
+
+## Command approval preview
+
+Both compilers report syntax and validation errors. Executable binding alone reports `PLAY1256`. See [Commands](commands.md#approval-by-role-preview).
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1252` | Error | <a id="play1252"></a>A command approval clause is malformed or has a body. Write `approve by` followed by one policy or persona name, without a body. |
+| `PLAY1253` | Error | <a id="play1253"></a>A command declares more than one `approve by` clause. |
+| `PLAY1254` | Error | <a id="play1254"></a>A command approval names no declared policy or persona. |
+| `PLAY1255` | Error | <a id="play1255"></a>A command approver does not resolve to one role-based policy or persona. |
+| `PLAY1256` | Error | <a id="play1256"></a>Command approval is not admitted by any executable model version yet (#1166; blocked by Cratis/Arc#3717). |
 
 ## Retired codes
 

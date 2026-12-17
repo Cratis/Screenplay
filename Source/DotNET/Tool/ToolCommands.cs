@@ -11,6 +11,7 @@ static class ToolCommands
     internal static readonly IReadOnlyDictionary<CliCommand, Func<string[], TextWriter, TextWriter, int>> Dispatch = new Dictionary<CliCommand, Func<string[], TextWriter, TextWriter, int>>
     {
         [CliCommandCatalog.Check] = (args, output, error) => ModelCheck.Run(args, output, error, !Console.IsOutputRedirected && Environment.GetEnvironmentVariable("NO_COLOR") is null),
+        [CliCommandCatalog.Init] = (args, output, error) => InitCommand.Run(args[1..], output, error),
         [CliCommandCatalog.Test] = (args, output, error) => ModelTest.Run(args[1..], output, error),
         [CliCommandCatalog.Mcp] = (args, _, _) => McpCommand.Run(args),
         [CliCommandCatalog.Contract] = (args, output, error) => ContractCommand.Run(args[1..], output, error),
