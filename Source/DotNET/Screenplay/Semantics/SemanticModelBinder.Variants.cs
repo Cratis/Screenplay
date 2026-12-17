@@ -59,7 +59,7 @@ public sealed partial class SemanticModelBinder
                     continue;
                 }
 
-                var variantProjectionName = $"{projection.Name.Length}:{projection.Name}:{variant.Name}";
+                var variantProjectionName = SemanticAddress.ProjectionVariantName(projection.Name, variant.Name);
                 var address = SemanticAddress.ForProjection(slice, variantProjectionName);
                 var id = Resolve(address, variant.Location);
                 var level = new ProjectionLevel(variant.Name, readModel.Properties, projection.AutoMap != AutoMapMode.Disabled, true, false, identifier.Name);

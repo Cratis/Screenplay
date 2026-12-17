@@ -39,11 +39,17 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
     public CompilationResult<SemanticCompilation> Bind(
         string applicationName,
         ApplicationSyntax syntax,
-        SemanticDocumentSet documents)
+        SemanticDocumentSet documents) => Bind(applicationName, syntax, documents, AdmissibleIdentityRetentions.None);
+
+    internal CompilationResult<SemanticCompilation> Bind(
+        string applicationName,
+        ApplicationSyntax syntax,
+        SemanticDocumentSet documents,
+        AdmissibleIdentityRetentions retentions)
     {
         var resolution = ExtensionContractResolver.Current.Resolve(syntax, documents.Documents.Select(document => document.DisplayPath));
         var effective = resolution.Apply(syntax);
-        var result = BindCore(applicationName, effective, documents);
+        var result = BindCore(applicationName, effective, documents, retentions);
         var extensionDiagnostics = resolution.Diagnostics.AddRange(new ExtensionUseSites(resolution).Check(syntax)).AddRange(resolution.CheckSettings(syntax));
         var diagnostics = DiagnosticSubjects.Attach(syntax, [.. extensionDiagnostics, .. result.Diagnostics]);
         var partial = extensionDiagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) ? null : result.SpecificationRefusedValue;
@@ -180,10 +186,10 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
     static SemanticCompilation AssembleCompilation(BindingContext context, ApplicationSyntax syntax, SemanticDocumentSet documents, ExecutableSemanticModel model)
     {
         var compiledDocuments = context.UsesV4
-            ? BootstrapEventRevisions(documents, model.Application, context.RefusedSpecifications)
+            ? BootstrapEventRevisions(documents, model.Application, context.RefusedSpecifications, context.Retentions)
             : documents;
         var sourceMap = SemanticSourceMap.Create(context.SourceMapEntries, compiledDocuments.Documents);
-        return SemanticCompilation.Create(model, compiledDocuments, sourceMap, context.RefusedSpecifications)
+        return SemanticCompilation.Create(model, compiledDocuments, sourceMap, context.RefusedSpecifications, context.Retentions)
             .WithSpecificationOrigins(context.SpecificationOrigins)
             .WithEnvironment(EnvironmentRequirements.For(syntax))
             .WithPassiveReadModels(context.PassiveReadModels)
@@ -191,7 +197,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             .WithSystemConfigurations(context.SystemConfigurations, context.Secrets);
     }
 
-    CompilationResult<SemanticCompilation> BindCore(string applicationName, ApplicationSyntax syntax, SemanticDocumentSet documents)
+    CompilationResult<SemanticCompilation> BindCore(string applicationName, ApplicationSyntax syntax, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions)
     {
         if (RefuseUnsupportedSyntax(syntax) is { } refusal)
         {
@@ -204,10 +210,10 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             return CompilationResult<SemanticCompilation>.Failed(expansion.Diagnostics);
         }
 
-        return BindExpandedApplication(applicationName, expansion, documents);
+        return BindExpandedApplication(applicationName, expansion, documents, retentions);
     }
 
-    CompilationResult<SemanticCompilation> BindExpandedApplication(string applicationName, EffectiveSpecificationApplication expansion, SemanticDocumentSet documents)
+    CompilationResult<SemanticCompilation> BindExpandedApplication(string applicationName, EffectiveSpecificationApplication expansion, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions)
     {
         var syntax = expansion.Application;
         var steps = new Dictionary<SyntaxNode, EffectiveSpecificationStep>(ReferenceEqualityComparer.Instance);
@@ -216,14 +222,14 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             steps.TryAdd(step.Effective, step);
         }
 
-        var context = new BindingContext(applicationName, syntax, documents, steps, expansion, _utcAssessmentYear ?? DateTimeOffset.UtcNow.Year);
+        var context = new BindingContext(applicationName, syntax, documents, steps, expansion, _utcAssessmentYear ?? DateTimeOffset.UtcNow.Year) { Retentions = retentions };
         try
         {
             return CompileBoundApplication(context, syntax, documents);
         }
         catch (InvalidSemanticContract exception)
         {
-            context.Error(DiagnosticCodes.InvalidSemanticBinding, exception.Message, syntax.Location);
+            context.ReportContractFailure(exception, syntax.Location);
             return CompilationResult<SemanticCompilation>.Failed(context.Diagnostics) with { ImplementationRequirements = context.ImplementationRequirements };
         }
     }
@@ -278,6 +284,8 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         internal ImmutableDictionary<SemanticId, string> ReadModelSinks => _readModelSinks.ToImmutableDictionary();
 
         internal ImmutableDictionary<string, string> GraphSinks => _graphSinks.ToImmutableDictionary(StringComparer.Ordinal);
+
+        internal AdmissibleIdentityRetentions Retentions { get; init; } = AdmissibleIdentityRetentions.None;
 
         internal int UtcAssessmentYear => utcAssessmentYear;
 
@@ -339,6 +347,9 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             var triggers = RegisterDeclarations();
             return FinalizeApplication(BindApplicationBody(applicationId, timeZone, triggers));
         }
+
+        internal void ReportContractFailure(InvalidSemanticContract exception, SourceLocation location) =>
+            AddError(Diagnostic.Error(DiagnosticCodes.InvalidSemanticBinding, exception.Message, location) with { IsStaleIdentityAssignment = exception.IsStaleIdentityAssignment });
 
         internal void Error(string code, string message, SourceLocation location, DiagnosticArguments? arguments = null) =>
             AddError(Diagnostic.Error(code, message, location, arguments ?? DiagnosticArguments.Empty));

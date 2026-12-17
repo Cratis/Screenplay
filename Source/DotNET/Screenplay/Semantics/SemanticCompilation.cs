@@ -109,7 +109,8 @@ public sealed class SemanticCompilation
         ExecutableSemanticModel model,
         SemanticDocumentSet documents,
         SemanticSourceMap sourceMap,
-        ImmutableArray<RefusedSpecification> refusals)
+        ImmutableArray<RefusedSpecification> refusals,
+        AdmissibleIdentityRetentions? retentions = null)
     {
         if (model is null || documents is null || sourceMap is null)
         {
@@ -120,8 +121,9 @@ public sealed class SemanticCompilation
         var documentKeys = documents.Documents.Select(_ => _.StableKey).ToImmutableArray();
         var refusedIds = refusals.SelectMany(refusal => refusal.DeclarationIds.Prepend(refusal.Id)).ToHashSet();
         var refusedAddresses = documents.IdentityCatalog.Semantics.Where(assignment => refusedIds.Contains(assignment.Id)).Select(assignment => assignment.Address);
-        var addresses = index.Declarations.Keys.Concat(refusedAddresses).Distinct().ToImmutableArray();
-        var eventAddresses = index.Events.Keys.ToImmutableArray();
+        retentions ??= AdmissibleIdentityRetentions.None;
+        var addresses = index.Declarations.Keys.Concat(refusedAddresses).Concat(retentions.Semantics).Concat(retentions.Events).Distinct().ToImmutableArray();
+        var eventAddresses = index.Events.Keys.Concat(retentions.Events).Distinct().ToImmutableArray();
         documents.IdentityCatalog.VerifyAgainst(documentKeys, addresses, eventAddresses);
 
         foreach (var declaration in index.Declarations)
