@@ -26,7 +26,7 @@ describe('when publishing verdicts', () => {
         const [marker] = editor.diagnosticsOf(collection, file('app.play'));
         expect(marker.source).toBe(verdictSource);
         expect(verdictSource).toContain('C#');
-        expect(marker.code).toBe('PLAY0532');
+        expect(marker.code).toEqual({ value: 'PLAY0532', target: vscode.Uri.parse('https://www.cratis.io/screenplay/diagnostics/#play0532') });
         expect(marker.severity).toBe(vscode.DiagnosticSeverity.Warning);
         expect(marker.range).toMatchObject({ start: { line: 2, character: 4 } });
         expect([...editor.collections.keys()]).toEqual([collection]);
@@ -61,7 +61,7 @@ describe('when publishing an application-level verdict', () => {
         fs.writeFileSync(path.join(root, 'b.play'), ''); fs.writeFileSync(path.join(root, 'a.play'), ''); fs.writeFileSync(path.join(root, 'sub', 'c.play'), '');
         new VerdictCollection().publish(root, [applicationLevel()]);
         const [marker] = editor.diagnosticsOf(collection, vscode.Uri.file(path.join(root, 'a.play')));
-        expect(marker.code).toBe('PLAY0537');
+        expect(marker.code).toMatchObject({ value: 'PLAY0537' });
         expect(marker.range).toMatchObject({ start: { line: 0, character: 0 } });
         expect(editor.count(collection)).toBe(1);
     });

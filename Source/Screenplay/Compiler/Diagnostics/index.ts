@@ -7,4 +7,5 @@ export * from './DiagnosticArgument';
 export * from './DiagnosticArgumentKind';
 export * from './DiagnosticCodes';
 export * from './DiagnosticGuidance';
+export * from './diagnosticDocumentationUrl';
 export * from './NameSuggestions';

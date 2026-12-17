@@ -4,6 +4,7 @@
 import { beforeEach, describe, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { ApplicationIndex } from '../ApplicationIndex';
+import { diagnosticCodeValue } from '../DiagnosticCode';
 import { registerDiagnostics } from '../Diagnostics';
 import { WorkspaceApplication } from '../WorkspaceApplication';
 
@@ -14,7 +15,7 @@ vi.mock('vscode', async importOriginal => ({
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
     DiagnosticTag: { Deprecated: 2 },
     Diagnostic: class {
-        code?: string | number;
+        code?: vscode.Diagnostic['code'];
         constructor(readonly range: vscode.Range, readonly message: string, readonly severity: number) {}
     },
     languages: {
@@ -50,22 +51,22 @@ describe('when validating read-model member types in VS Code', () => {
     it('should expose the native local error at the member', () => {
         refresh(source);
         const diagnostics = editor.diagnostics.filter(diagnostic => diagnostic.range.start.line === 4);
-        diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity, diagnostic.message, diagnostic.range.start.character]).should.deep.equal([
+        diagnostics.map(diagnostic => [diagnosticCodeValue(diagnostic.code), diagnostic.severity, diagnostic.message, diagnostic.range.start.character]).should.deep.equal([
             ['PLAY0273', vscode.DiagnosticSeverity.Error, message, 14],
         ]);
     });
     it('should not reject an undeclared member type', () => {
         refresh(source.split('\n').slice(0, 5).join('\n'));
-        editor.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0273').should.be.empty;
+        editor.diagnostics.filter(diagnostic => diagnosticCodeValue(diagnostic.code) === 'PLAY0273').should.be.empty;
     });
     it('should not reject a member referencing a skipped slice-local type locally or after assembly', () => {
         const text = source.replace('readmodel Child', 'type Child');
         refresh(text);
-        editor.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0273').should.be.empty;
+        editor.diagnostics.filter(diagnostic => diagnosticCodeValue(diagnostic.code) === 'PLAY0273').should.be.empty;
         const application = new WorkspaceApplication();
         application.set('model.play', text);
         refresh(text, application);
-        editor.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0273').should.be.empty;
+        editor.diagnostics.filter(diagnostic => diagnosticCodeValue(diagnostic.code) === 'PLAY0273').should.be.empty;
     });
     it('should deduplicate the same assembled compiler and language diagnostic', () => {
         const application = new WorkspaceApplication();
@@ -74,13 +75,13 @@ describe('when validating read-model member types in VS Code', () => {
             ['PLAY0273', 'error', message, { line: 5, column: 15, path: 'model.play' }],
         ]);
         refresh(source, application);
-        editor.diagnostics.filter(diagnostic => diagnostic.range.start.line === 4).map(diagnostic => [diagnostic.code, diagnostic.message]).should.deep.equal([['PLAY0273', message]]);
+        editor.diagnostics.filter(diagnostic => diagnostic.range.start.line === 4).map(diagnostic => [diagnosticCodeValue(diagnostic.code), diagnostic.message]).should.deep.equal([['PLAY0273', message]]);
     });
     it('should resolve reusable types from the assembled workspace', () => {
         const application = new WorkspaceApplication();
         application.set('values.play', 'type Child\n  value String');
         application.set('model.play', source);
         refresh(source, application);
-        editor.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0273' || diagnostic.code === 'PLAY0165').should.be.empty;
+        editor.diagnostics.filter(diagnostic => diagnosticCodeValue(diagnostic.code) === 'PLAY0273' || diagnosticCodeValue(diagnostic.code) === 'PLAY0165').should.be.empty;
     });
 });

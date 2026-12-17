@@ -3,7 +3,7 @@
 
 import type * as vscode from 'vscode';
 
-export interface FakeDiagnostic { range: unknown; message: string; severity: number; code?: unknown; source?: string }
+export interface FakeDiagnostic { range: unknown; message: string; severity: number; code?: vscode.Diagnostic['code']; source?: string }
 export interface FakeDocument { uri: vscode.Uri; languageId: string; isDirty: boolean; lineCount: number; lineAt(line: number): { text: string } }
 
 // The editor as the verdict specs need it: collections that remember what was set, commands, messages and events.
@@ -29,7 +29,7 @@ export function createVscode(original: typeof import('../../vscode.stub')): unkn
     return {
         ...original,
         DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
-        Diagnostic: class { code?: unknown; source?: string; constructor(readonly range: unknown, readonly message: string, readonly severity: number) {} },
+        Diagnostic: class { code?: vscode.Diagnostic['code']; source?: string; constructor(readonly range: unknown, readonly message: string, readonly severity: number) {} },
         languages: {
             createDiagnosticCollection: (name: string) => {
                 const entries = new Map<string, FakeDiagnostic[]>();
