@@ -262,13 +262,13 @@ export const rootDirectiveCases: readonly Case[] = [
         name: 'statemachine',
         scope: [],
         source: 'statemachine Life',
-        expected: 'error PLAY0834 1:1 State machine \'Life\' must follow a read model: \'follows <ReadModel>\'.\ncommandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:0,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:1,workflows:0,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
+        expected: 'error PLAY0834 1:1 State machine \'Life\' must follow a read model: \'follows <ReadModel>\'.\nerror PLAY0835 1:1 State machine \'Life\' must declare exactly one initial state; it declares 0.\ncommandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:0,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:1,workflows:0,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
     },
     {
         name: 'workflow',
         scope: [],
         source: 'workflow Flow',
-        expected: 'error PLAY0843 1:1 Workflow \'Flow\' must name its subject: \'for <ReadModel>\'.\ncommandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:0,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:0,workflows:1,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
+        expected: 'error PLAY0843 1:1 Workflow \'Flow\' must name its subject: \'for <ReadModel>\'.\nerror PLAY0844 1:1 Workflow \'Flow\' has no trigger, so nothing starts a run.\ncommandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:0,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:0,workflows:1,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
     },
     {
         name: 'seed',

@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, beforeEach, it } from 'vitest';
-import { completenessDiagnostics, parse } from '@cratis/screenplay-compiler';
+import { compileApplication, completenessDiagnostics, parse } from '@cratis/screenplay-compiler';
 import { diagnosticCodes } from '../../diagnostic-codes';
 import { mergeSymbols, scanDocument } from '../../symbols';
 import { ValidationIssue, validateLines } from '../../validation';
@@ -277,10 +277,21 @@ describe('when validating a document with a problem of every coded kind', () => 
             '      screen Review', '        image', '        image Screens/review.pdf'];
         issues.push(...validateLines(visuals, { compilerDiagnostics: parse(visuals.join('\n')).diagnostics }));
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
-        // Condition operands, graph query collects and query calendars share diagnostics with both compilers.
-        const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
-            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
-        issues.push(...compilerVectors.flatMap(vector => validateLines(vector.source)));
+        // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
+        const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
+            cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
+        for (const vector of compilerVectors) {
+            if (vector.files === undefined) {
+                issues.push(...validateLines(vector.source));
+                continue;
+            }
+            const files = Object.entries(vector.files);
+            const result = compileApplication(new Map(files.map(([path, lines]) => [path, lines.join('\n')])));
+            for (const [path, lines] of files) {
+                issues.push(...validateLines(lines, { path, compilerDiagnostics: result.diagnostics.filter(diagnostic => diagnostic.location.path === path) }));
+            }
+        }
         // Assembled compiler diagnostics must pass the editor gate without dropping an agents code.
         for (const [name, code] of Object.entries(diagnosticCodes).filter(([name]) => /agent/i.test(name))) {
             issues.push(...validateLines(['agents'], { compilerDiagnostics: [{ code, severity: 'error', message: name, location: { line: 1, column: 1 } }] }));
