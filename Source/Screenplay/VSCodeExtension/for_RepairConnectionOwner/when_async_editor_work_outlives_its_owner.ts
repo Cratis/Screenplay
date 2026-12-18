@@ -59,7 +59,7 @@ vi.mock('vscode', () => ({
         showWarningMessage: (...args: unknown[]) => host.warnings(...args), showInformationMessage: (...args: unknown[]) => host.information(...args),
         withProgress: (_options: unknown, run: (progress: object, cancellation: { onCancellationRequested(): { dispose(): void } }) => Promise<unknown>) => run({}, { onCancellationRequested: () => ({ dispose() {} }) }),
     },
-    languages: { createDiagnosticCollection: (name: string) => name === 'screenplay-csharp-verdicts' ? { clear() {}, delete() {}, set() {}, dispose() {} } : ({ clear: () => { if (host.diagnosticsDisposed) throw new Error('diagnostics already disposed'); host.clear(); }, dispose() { host.diagnosticsDisposed = true; } }), registerCodeActionsProvider: (_selector: unknown, provider: vscode.CodeActionProvider) => { host.provider = provider; return { dispose() {} }; } },
+    languages: { createDiagnosticCollection: (name: string) => name === 'screenplay-csharp-verdicts' ? { clear() {}, delete() {}, set() {}, dispose() {} } : ({ clear: () => { if (host.diagnosticsDisposed) throw new Error('diagnostics already disposed'); host.clear(); }, dispose() { host.diagnosticsDisposed = true; } }), registerCodeActionsProvider: (_selector: unknown, provider: vscode.CodeActionProvider) => { host.provider = provider; return { dispose() {} }; }, registerReferenceProvider: () => ({ dispose() {} }), registerRenameProvider: () => ({ dispose() {} }) },
     commands: { executeCommand: vi.fn(), registerCommand: (name: string, callback: (...args: unknown[]) => unknown) => { host.commands.set(name, callback); return { dispose() {} }; } },
     CodeActionKind: { QuickFix: {}, Refactor: { append: () => ({}) } },
     Range: class {},
