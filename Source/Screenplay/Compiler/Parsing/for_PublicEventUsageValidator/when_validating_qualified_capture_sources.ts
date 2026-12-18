@@ -39,23 +39,23 @@ for (const name of ['Wrong.ProductPublished', 'Domain.Model.Products.Catalog.Fac
     });
 }
 
-for (const [name, text] of [
+for (const [name, text, expectedDiagnostics = []] of [
     ['full path', source('Products.Catalog.Facts.ProductPublished')],
     ['feature suffix', source('Catalog.Facts.ProductPublished')],
     ['slice suffix', source('Facts.ProductPublished')],
     ['bare name', source('ProductPublished')],
-    ['local declaration import', 'import Products.Catalog.Facts.ProductPublished\n' + source('ProductPublished')],
+    ['local declaration import', 'import Products.Catalog.Facts.ProductPublished\n' + source('ProductPublished'), [[DiagnosticCodes.RedundantImport, 'warning']]],
     ['nested feature', source('Catalog.Nested.Facts.ProductPublished').replaceAll('\n    ', '\n      ').replace('  feature Catalog', '  feature Catalog\n    feature Nested')],
     ['repeated generations', source('Facts.ProductPublished').replace('      event ProductPublished from', '      event ProductPublished generation 1 from "catalog"\n        productId ProductId\n      event ProductPublished generation 2 from')],
-    ['explicit external import', 'import Outside.ProductPublished from "catalog"\n' + source('Outside.ProductPublished')],
-    ['opaque legacy import', 'import Outside.ProductPublished\n' + source('Outside.ProductPublished')],
-]) {
+    ['explicit external import', 'import Outside.ProductPublished from "catalog"\n' + source('Outside.ProductPublished'), [[DiagnosticCodes.RedundantImport, 'warning']]],
+    ['opaque legacy import', 'import Outside.ProductPublished\n' + source('Outside.ProductPublished'), [[DiagnosticCodes.RedundantImport, 'warning']]],
+] as const) {
     describe(`when validating a capture source resolved through ${name}`, () => {
         let result: ReturnType<typeof parse>;
         beforeEach(() => { result = parse(text); });
         it('should compile successfully', () => result.success.should.equal(true));
-        it('should have no diagnostics', () => {
-            result.diagnostics.should.be.empty;
+        it('should report only the expected diagnostics', () => {
+            result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity]).should.deep.equal(expectedDiagnostics);
         });
     });
 }

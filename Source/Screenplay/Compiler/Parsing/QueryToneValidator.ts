@@ -6,6 +6,7 @@ import type { ConditionSyntax, ComparisonConditionSyntax } from '../Syntax/Condi
 import type { PropertySyntax, ReadModelSyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import type { ExpressionSyntax } from '../Syntax/Expressions';
 import type { QuerySyntax } from '../Syntax/Queries';
+import type { QueryToneSyntax } from '../Syntax/QueryTones';
 import type { ScreenDataSyntax, ScreenTableSyntax } from '../Syntax/Screens';
 import type { ParserContext } from './ParserContext';
 import type { SliceSyntax } from '../Syntax/Structure';
@@ -19,9 +20,12 @@ export function queryResultProperties(subject: ScreenDataSyntax, slice: SliceSyn
     const query = declarations.resolve(subject.query, slice, owner => owner.queries)?.node;
     const tone = query?.returnType.name === subject.type.name ? query.tones?.[0] : undefined;
     if (tone === undefined) return row;
+    return [...row, ...queryToneFields(tone)];
+}
+
+export function queryToneFields(tone: QueryToneSyntax): readonly PropertySyntax[] {
     const type: TypeRefSyntax = { kind: 'TypeRefSyntax', name: 'String', isCollection: false, isOptional: tone.otherwise === null, location: tone.location };
-    const derived: PropertySyntax[] = [tone.field, `${tone.field}Tone`].map(name => ({ kind: 'PropertySyntax', name, type, isIdentifier: false, location: tone.location }));
-    return [...row, ...derived];
+    return [tone.field, `${tone.field}Tone`].map(name => ({ kind: 'PropertySyntax', name, type, isIdentifier: false, location: tone.location }));
 }
 
 export function validateQueryTone(query: QuerySyntax, model: ReadModelSyntax | undefined, primitiveOf: (type: string) => string, context: ParserContext): void {

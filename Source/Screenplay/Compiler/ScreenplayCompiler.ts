@@ -62,6 +62,9 @@ import { validateReadModelMemberTypes } from './Parsing/ReadModelMemberTypeValid
 import { validateReactionRefusals } from './Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from './Parsing/SpecificationRedeliveryValidator';
 import { validateScreenInteractions } from './Parsing/InteractionReferenceValidator';
+import { validateImports } from './Parsing/ImportValidator';
+import { validateScreenAdoption } from './Parsing/ScreenAdoptionValidator';
+import { validateUsers } from './Parsing/UserValidator';
 import { validatePersonaCallers } from './Parsing/PersonaCallerValidator';
 import { validatePurposes } from './Parsing/PurposeValidator';
 import { parseApplication } from './Parsing/ScreenplayParser';
@@ -181,7 +184,10 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateSpecificationConsistency(declarations, shapes, context, true);
     validateReactionRefusals(value, context);
     validateSpecificationRedelivery(value, context);
-    validateScreenInteractions(value, declarations.slices, context);
+    validateUsers(value, context);
+    validateImports(value, declarations.slices, context);
+    validateScreenAdoption(declarations, context);
+    validateScreenInteractions(value, declarations, context);
     validatePersonaCallers(value, context);
     validateAgents(value, context, true);
     validateCommandApprovals(value, context, true);

@@ -7776,6 +7776,358 @@
             "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "storyline Journey", "  screen Home", "storyline Other", "  screen Home"],
             "validate": true,
             "diagnostics": []
+        },
+        {
+            "name": "A shape is declared once",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "shape Book", "  title String"],
+            "diagnostics": ["PLAY1151@13"],
+            "messages": ["Duplicate shape 'Book' - a shape is declared once"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A shape is declared once — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "shape Author", "  name String"],
+            "diagnostics": []
+        },
+        {
+            "name": "Free screens must be unique in their own scope",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "screen Books"],
+            "diagnostics": ["PLAY1152@13", "PLAY0198@11", "PLAY1164@3", "PLAY1164@13"],
+            "messages": ["Duplicate screen 'Books' - a screen is declared once in a scope", "Ambiguous screen 'Books' - it matches 2 declarations equally well (, ); qualify it to say which", "Screen 'Books' is not adopted by any slice - it is design-only until a slice adds 'uses screen Books'", "Screen 'Books' is not adopted by any slice - it is design-only until a slice adds 'uses screen Books'"],
+            "severities": ["error", "warning", "information", "information"]
+        },
+        {
+            "name": "Free screens must be unique in their own scope — near miss",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    screen Books", "    slice StateView Browse", "      uses screen Books", "  feature Archive", "    screen Books", "    slice StateView Historic", "      uses screen Books"],
+            "diagnostics": []
+        },
+        {
+            "name": "Repeating a need requires distinct aliases",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": ["PLAY1153@5"],
+            "messages": ["Screen 'Books' needs 'Book' more than once - tell the needs apart with 'data Book[] as <alias>'"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Repeating a need requires distinct aliases — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "  data Book[] as recent", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "        data recent via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "The same slice must not adopt a screen twice",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "      uses screen Books"],
+            "diagnostics": ["PLAY1154@13"],
+            "messages": ["Slice 'Browse' adopts screen 'Books' more than once - adopt it once and put every provision under that line"],
+            "severities": ["error"]
+        },
+        {
+            "name": "The same slice must not adopt a screen twice — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "An adopted need must be provided",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books"],
+            "diagnostics": ["PLAY1155@11"],
+            "messages": ["Screen 'Books' needs 'Book' and slice 'Browse' does not provide it - add 'data Book via query <Query>' under 'uses screen Books'"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "An adopted need must be provided — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision names a need on its adopted screen",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "        data Unknown via query ListBooks"],
+            "diagnostics": ["PLAY1156@13"],
+            "messages": ["Screen 'Books' does not need 'Unknown' - it needs 'Book'"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A provision names a need on its adopted screen — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision cannot replace data the screen already sources",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Entry[] via query ListBooks", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Entry via query ListBooks"],
+            "diagnostics": ["PLAY1157@12"],
+            "messages": ["Screen 'Books' already sources 'Entry' with its own 'data Entry via query' - a provision never overrides a source the screen resolves"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A provision cannot replace data the screen already sources — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Entry[] via query ListBooks", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision supplies a need only once",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "        data Book via query ListBooks"],
+            "diagnostics": ["PLAY1158@13"],
+            "messages": ["Need 'Book' of screen 'Books' is provided more than once"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A provision supplies a need only once — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "Provision query cardinality must match the need",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": ["PLAY1159@12"],
+            "messages": ["Screen 'Books' needs a single value for 'Book', and query 'ListBooks' returns a list"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Provision query cardinality must match the need — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision must supply every field of the shape",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        caption String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": ["PLAY1160@12"],
+            "messages": ["Read model 'Entry' of query 'ListBooks' has no 'title' to provide 'title' of 'Book' - add 'title from <path>' under the provision if it is named differently"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A provision must supply every field of the shape — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        caption String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "          title from caption"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision field must be compatible with the shape",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title Int", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": ["PLAY1161@12"],
+            "messages": ["'title' of read model 'Entry' is Int, and shape 'Book' declares 'title' as String"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A provision field must be compatible with the shape — near miss",
+            "validate": true,
+            "source": ["concept BookTitle : String", "shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title BookTitle", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision can only bind a declared query parameter",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks by unknown"],
+            "diagnostics": ["PLAY1162@12"],
+            "messages": ["Query 'ListBooks' has no parameter 'unknown' to supply with 'by unknown'"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A provision can only bind a declared query parameter — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision mapping must supply a field the screen reads",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "          caption from title"],
+            "diagnostics": ["PLAY1163@13"],
+            "messages": ["Screen 'Books' does not read 'caption' of 'Book', so there is nothing to map it to - it reads 'title'"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A provision mapping must supply a field the screen reads — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks", "          title from title"],
+            "diagnostics": []
+        },
+        {
+            "name": "An unadopted free screen is design-only",
+            "validate": true,
+            "source": ["screen Books"],
+            "diagnostics": ["PLAY1164@1"],
+            "messages": ["Screen 'Books' is not adopted by any slice - it is design-only until a slice adds 'uses screen Books'"],
+            "severities": ["information"]
+        },
+        {
+            "name": "An unadopted free screen is design-only — near miss",
+            "validate": true,
+            "source": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"],
+            "diagnostics": []
+        },
+        {
+            "name": "A dialog target must resolve to exactly one screen",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        toolbar rows", "          item details dialog screen Missing", "      screen Book", "        fits dialog", "        data Entry via query FindBook by id"],
+            "diagnostics": ["PLAY1242@11"],
+            "messages": ["Dialog target 'Missing' does not resolve to exactly one screen - name or qualify the target screen"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "A dialog target must resolve to exactly one screen — near miss",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        toolbar rows", "          item details dialog screen Book", "            parameter id from item.id", "      screen Book", "        fits dialog", "        data Entry via query FindBook by id"],
+            "diagnostics": []
+        },
+        {
+            "name": "An explicitly fitted screen must allow dialogs",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        toolbar rows", "          item details dialog screen Book", "            parameter id from item.id", "      screen Book", "        fits page", "        data Entry via query FindBook by id"],
+            "diagnostics": ["PLAY1243@11"],
+            "messages": ["Screen 'Book' does not fit dialog"],
+            "severities": ["error"]
+        },
+        {
+            "name": "An explicitly fitted screen must allow dialogs — near miss",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        toolbar rows", "          item details dialog screen Book", "            parameter id from item.id", "      screen Book", "        fits dialog", "        data Entry via query FindBook by id"],
+            "diagnostics": []
+        },
+        {
+            "name": "A dialog key cannot be bound twice",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        toolbar rows", "          item details dialog screen Book", "            parameter id from item.id", "            parameter id from item.id", "      screen Book", "        fits dialog", "        data Entry via query FindBook by id"],
+            "diagnostics": ["PLAY1244@13"],
+            "messages": ["Screen dialog parameter 'id' is bound more than once"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A dialog key cannot be bound twice — near miss",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        toolbar rows", "          item details dialog screen Book", "            parameter id from item.id", "      screen Book", "        fits dialog", "        data Entry via query FindBook by id"],
+            "diagnostics": []
+        },
+        {
+            "name": "An interaction opening a keyed screen must supply the key",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        on click", "          open dialog screen Book", "      screen Book", "        fits dialog", "        data Entry via query FindBook by id"],
+            "diagnostics": ["PLAY1245@11"],
+            "messages": ["Opening screen 'Book' as a dialog requires a binding for 'id'"],
+            "severities": ["error"]
+        },
+        {
+            "name": "An interaction opening a keyed screen must supply the key — near miss",
+            "validate": true,
+            "source": ["module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query FindBook => Entry optional", "        by id Uuid", "      screen Books", "        on click", "          open dialog screen Book", "            with id from item.id", "      screen Book", "        fits dialog", "        data Entry via query FindBook by id"],
+            "diagnostics": []
+        },
+        {
+            "name": "Users can only name declared personas",
+            "validate": true,
+            "source": ["persona Clerk", "user reader as Visitor, Visitor"],
+            "diagnostics": ["PLAY0888@2"],
+            "messages": ["Unknown persona 'Visitor' for user 'reader' - declare it with 'persona Visitor'"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Users can only name declared personas — near miss",
+            "validate": true,
+            "source": ["persona Clerk", "persona Visitor", "user reader as Clerk, Visitor"],
+            "diagnostics": []
+        },
+        {
+            "name": "User names are unique",
+            "validate": true,
+            "source": ["user reader", "user reader"],
+            "diagnostics": ["PLAY0889@2"],
+            "messages": ["User 'reader' is declared more than once"],
+            "severities": ["error"]
+        },
+        {
+            "name": "User names are unique — near miss",
+            "validate": true,
+            "source": ["user reader", "user writer"],
+            "diagnostics": []
+        },
+        {
+            "name": "Imports that name local declarations have no effect",
+            "source": ["import Library.Catalog.Entry"],
+            "files": {"main.play": ["import Library.Catalog.Entry", "import \"catalog.play\""], "catalog.play": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel Entry", "        title String", "      query ListBooks => Entry[]", "      uses screen Books", "        data Book via query ListBooks"]},
+            "roots": ["main.play"],
+            "diagnostics": ["PLAY0290@1"],
+            "messages": ["Import 'Library.Catalog.Entry' names 'Entry', which this application declares - the import has no effect"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Imports that name local declarations have no effect — near miss",
+            "source": ["import External.Catalog.Entry"],
+            "files": {"main.play": ["import External.Catalog.Entry", "import \"catalog.play\""], "catalog.play": ["shape Book", "  title String", "screen Books", "  data Book[]", "module Library", "  feature Catalog", "    slice StateView Browse", "      readmodel LocalEntry", "        title String", "      query ListBooks => LocalEntry[]", "      uses screen Books", "        data Book via query ListBooks"]},
+            "roots": ["main.play"],
+            "diagnostics": []
+        },
+        {
+            "name": "A dialog key identifies one query even across multiple provisions",
+            "validate": true,
+            "source": ["shape Row", "  title String", "screen Details", "  fits dialog", "  data Row as first", "  data Row as second", "module M", "  feature F", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query Find => Entry optional", "        by id Uuid", "      query FindOther => Entry optional", "        by id Uuid", "      uses screen Details", "        data first via query Find by id", "        data second via query FindOther by id", "      screen Results", "        on click", "          open dialog screen Details", "            with id from item.id"],
+            "diagnostics": ["PLAY1244@22"],
+            "messages": ["Dialog target 'Details' uses key 'id' for more than one query - each dialog key must identify one query argument"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A dialog key identifies one query even across multiple provisions — near miss",
+            "validate": true,
+            "source": ["shape Row", "  title String", "screen Details", "  fits dialog", "  data Row as first", "  data Row as second", "module M", "  feature F", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        title String", "      query Find => Entry optional", "        by id Uuid", "      query FindOther => Entry optional", "        by id Uuid", "      uses screen Details", "        data first via query Find by id", "        data second via query M.F.Browse.Find by id", "      screen Results", "        on click", "          open dialog screen Details", "            with id from item.id"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision can supply fields read by component context and properties",
+            "validate": true,
+            "source": ["type Details", "  title String", "screen Browse", "  data Card[] as row", "  component App.Card current", "    property title from data row.title", "    context from data row.details", "module M", "  feature F", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        details Details", "      query List => Entry[]", "        filter term String optional", "      uses screen Browse", "        data row via query List by term", "          title from details.title"],
+            "diagnostics": []
+        },
+        {
+            "name": "A provision field cannot read through a scalar property",
+            "validate": true,
+            "source": ["type Details", "  title String", "screen Browse", "  data Card[] as row", "  component App.Card current", "    property title from data row.title", "    context from data row.details", "module M", "  feature F", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        details Details", "      query List => Entry[]", "        filter term String optional", "      uses screen Browse", "        data row via query List by term", "          title from id.title"],
+            "diagnostics": ["PLAY1160@18"],
+            "messages": ["Read model 'Entry' of query 'List' has no 'id.title' to provide 'title' of 'row'"],
+            "severities": ["error"]
+        },
+        {
+            "name": "A screen provision cannot reference a query that does not resolve",
+            "validate": true,
+            "source": ["type Details", "  title String", "screen Browse", "  data Card[] as row", "  component App.Card current", "    property title from data row.title", "    context from data row.details", "module M", "  feature F", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        details Details", "      query List => Entry[]", "        filter term String optional", "      uses screen Browse", "        data row via query Absent", "          title from details.title"],
+            "diagnostics": ["PLAY0196@17"],
+            "messages": ["Unknown query 'Absent' - nothing in scope declares it"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "A provision does not infer missing fields from an unresolved return type",
+            "validate": true,
+            "source": ["type Details", "  title String", "screen Browse", "  data Card[] as row", "  component App.Card current", "    property title from data row.title", "    context from data row.details", "module M", "  feature F", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        details Details", "      query List => Missing[]", "        filter term String optional", "      uses screen Browse", "        data row via query List by term", "          title from details.title"],
+            "diagnostics": []
+        },
+        {
+            "name": "Free-screen dialog openers can bind a key from a query shared by adopters",
+            "validate": true,
+            "source": ["screen Home", "  toolbar rows", "    item open dialog screen Details", "      parameter id from item.id", "  on click", "    open dialog screen Details", "      with id from item.id", "screen Details", "  fits dialog", "  data Card", "module M", "  feature F", "    slice StateView A", "      readmodel Entry", "        id Uuid key", "      query Find => Entry optional", "        by id Uuid", "      uses screen Home", "      uses screen Details", "        data Card via query Find by id", "    slice StateView B", "      uses screen Details", "        data Card via query M.F.A.Find by id"],
+            "diagnostics": []
+        },
+        {
+            "name": "A free-screen dialog opener cannot supply an undeclared key",
+            "validate": true,
+            "source": ["screen Home", "  toolbar rows", "    item open dialog screen Details", "      parameter id from item.id", "  on click", "    open dialog screen Details", "      with id from item.id", "      with extra from item.id", "screen Details", "  fits dialog", "  data Card", "module M", "  feature F", "    slice StateView A", "      readmodel Entry", "        id Uuid key", "      query Find => Entry optional", "        by id Uuid", "      uses screen Home", "      uses screen Details", "        data Card via query Find by id", "    slice StateView B", "      uses screen Details", "        data Card via query M.F.A.Find by id"],
+            "diagnostics": ["PLAY1244@8"],
+            "messages": ["Screen 'Details' is not keyed by 'extra'"],
+            "severities": ["error"]
         }
     ]
 }

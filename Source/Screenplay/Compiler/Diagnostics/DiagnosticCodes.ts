@@ -334,6 +334,7 @@ export const DiagnosticCodes = {
     UnreachableSpecificationOutcome: 'PLAY0285',
     UnknownSpecificationEnumMember: 'PLAY0286',
     UnknownEventField: 'PLAY0287',
+    RedundantImport: 'PLAY0290',
     InvalidStructuredValue: 'PLAY0291',
     UnknownStructuredValueMember: 'PLAY0292',
     IncompatibleStructuredValue: 'PLAY0293',
@@ -933,10 +934,10 @@ export const DiagnosticCodes = {
     UpdateOnlyOutsideProjectionRoot: 'PLAY1239',
     UnsupportedCallerSourcedQueryPart: 'PLAY1240',
     CallerSourcedQueryPartType: 'PLAY1241',
-    UnknownDialogScreen: 'PLAY1242', // C# only: scoped screen resolution.
-    DialogScreenNotFitted: 'PLAY1243', // C# only: scoped screen resolution.
-    UnknownDialogScreenParameter: 'PLAY1244', // C# only: scoped screen resolution.
-    MissingDialogScreenParameter: 'PLAY1245', // C# only: scoped screen resolution.
+    UnknownDialogScreen: 'PLAY1242',
+    DialogScreenNotFitted: 'PLAY1243',
+    UnknownDialogScreenParameter: 'PLAY1244',
+    MissingDialogScreenParameter: 'PLAY1245',
     DialogScreenReturnsPayload: 'PLAY1246',
     EmptySpecificationIdentity: 'PLAY1247',
     DuplicateSpecificationIdentity: 'PLAY1248',

@@ -2,29 +2,20 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import type { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import type { BehaviorSyntax, InteractionActionSyntax, UsesBehaviorSyntax } from '../Syntax/Interactions';
-import type { ScreenDirectiveSyntax } from '../Syntax/Screens';
+import type { ScreenComponentSyntax, ScreenDirectiveSyntax } from '../Syntax/Screens';
 import type { ApplicationSyntax } from '../Syntax/Structure';
 import type { ParserContext } from './ParserContext';
 import { validateGuardedActions } from './GuardedActionValidator';
+import type { RefusalDeclarations } from './RefusalDeclarations';
+import { ScreenDialogTargetValidator } from './ScreenDialogTargetValidator';
 import { validateStorylines } from './StorylineValidator';
-import { freeScreens, reportScopedReference, type ScopedName } from './ScreenReferenceDeclarations';
+import { freeScreens, reportScopedReference, scopedScreens, screenDirectives, type ScopedName } from './ScreenReferenceDeclarations';
 
-export function validateScreenInteractions(application: ApplicationSyntax, slices: AuthoringProductionResolver['slices'], context: ParserContext): void {
-    validateStorylines(application, slices, context);
-    new InteractionReferences(application, slices, context).validate();
-}
-
-function* directives(members: readonly ScreenDirectiveSyntax[]): Generator<ScreenDirectiveSyntax> {
-    for (const directive of members) {
-        yield directive;
-        if (directive.kind === 'ScreenSectionSyntax') yield* directives(directive.directives);
-        if (directive.kind === 'ScreenTemplateReferenceSyntax') {
-            for (const slot of directive.slots) yield* directives(slot.directives);
-        }
-    }
+export function validateScreenInteractions(application: ApplicationSyntax, declarations: RefusalDeclarations, context: ParserContext): void {
+    validateStorylines(application, declarations.slices, context);
+    new InteractionReferences(application, declarations, context).validate();
 }
 
 class InteractionReferences {
@@ -37,9 +28,15 @@ class InteractionReferences {
     private readonly behaviors: ReadonlyMap<string | null, BehaviorSyntax>;
     private readonly extensions: ReadonlySet<string>;
 
-    constructor(private readonly application: ApplicationSyntax, private readonly slices: AuthoringProductionResolver['slices'], private readonly context: ParserContext) {
-        this.screens = [...[...freeScreens(application)].map(({ screen, scope }) => ({ name: screen.name, scope })),
-            ...slices.flatMap(({ slice, scope }) => slice.screens.map(({ name }) => ({ name, scope })))];
+    private readonly dialogs: ScreenDialogTargetValidator;
+    private readonly slices: RefusalDeclarations['slices'];
+
+    constructor(private readonly application: ApplicationSyntax, declarations: RefusalDeclarations, private readonly context: ParserContext) {
+        const { slices } = declarations;
+        this.slices = slices;
+        const screens = scopedScreens(application, slices);
+        this.screens = screens;
+        this.dialogs = new ScreenDialogTargetValidator(screens, declarations, context);
         this.commands = slices.flatMap(({ slice, scope }) => slice.commands.map(({ name }) => ({ name, scope })));
         this.queries = slices.flatMap(({ slice, scope }) => slice.queries.map(({ name }) => ({ name, scope })));
         this.dialogTemplates = new Set(application.modules.flatMap(module => (module.dialogTemplates ?? []).map(template => template.name)));
@@ -52,7 +49,7 @@ class InteractionReferences {
     validate(): void {
         const sliceScreens = this.slices.flatMap(({ slice, scope }) => slice.screens.map(screen => ({ screen, scope })));
         for (const { screen, scope } of [...sliceScreens, ...freeScreens(this.application)]) {
-            for (const directive of directives(screen.directives)) this.validateScreenCommand(directive, scope);
+            for (const directive of screenDirectives(screen.directives)) this.validateScreenCommand(directive, scope);
         }
         validateGuardedActions(this.application, this.context);
         for (const behavior of this.behaviors.values()) this.validateBehavior(behavior, []);
@@ -61,8 +58,9 @@ class InteractionReferences {
             for (const template of [...(module.screenTemplates ?? []), ...(module.dialogTemplates ?? [])]) this.validateAttachments(template, [module.name]);
         }
         for (const { screen, scope } of sliceScreens) {
-            for (const directive of directives(screen.directives)) this.validateDirective(directive, scope);
+            for (const directive of screenDirectives(screen.directives)) this.validateDirective(directive, scope);
         }
+        this.dialogs.validateFreeScreens();
     }
 
     private validateScreenCommand(directive: ScreenDirectiveSyntax, scope: readonly string[]): void {
@@ -79,18 +77,22 @@ class InteractionReferences {
         switch (directive.kind) {
             case 'ScreenBehaviorSyntax': this.validateBehavior(directive.behavior, scope); break;
             case 'ScreenUsesBehaviorSyntax': this.validateUses(directive.uses); break;
+            case 'ScreenToolbarSyntax': this.dialogs.validateToolbar(directive, scope); break;
             case 'ScreenTableSyntax': this.validateAttachments(directive, scope); break;
-            case 'ScreenComponentSyntax': {
-                const extensionComponent = this.isExtensionMember(directive.component);
-                // C# validates full interaction references on guarded component bindings only.
-                for (const behavior of directive.behaviors ?? []) {
-                    this.validateBehavior({ ...behavior, bindings: behavior.bindings.filter(binding => binding.alternatives.length > 0) }, scope, extensionComponent);
-                }
-                for (const uses of directive.usedBehaviors ?? []) {
-                    if (this.behaviors.get(uses.behavior)?.bindings.some(binding => binding.alternatives.length > 0)) this.validateUses(uses);
-                }
-                break;
-            }
+            case 'ScreenComponentSyntax': this.validateComponent(directive, scope); break;
+        }
+    }
+
+    private validateComponent(component: ScreenComponentSyntax, scope: readonly string[]): void {
+        const extensionComponent = this.isExtensionMember(component.component);
+        // C# validates full interaction references on guarded component bindings only.
+        for (const behavior of component.behaviors ?? []) {
+            const plain = behavior.bindings.filter(binding => binding.alternatives.length === 0);
+            this.dialogs.validateActions(plain.flatMap(binding => binding.actions), scope);
+            this.validateBehavior({ ...behavior, bindings: behavior.bindings.filter(binding => binding.alternatives.length > 0) }, scope, extensionComponent);
+        }
+        for (const uses of component.usedBehaviors ?? []) {
+            if (this.behaviors.get(uses.behavior)?.bindings.some(binding => binding.alternatives.length > 0)) this.validateUses(uses);
         }
     }
 
@@ -162,6 +164,9 @@ class InteractionReferences {
             case 'RefreshQueryActionSyntax':
                 if (!parameters.has(action.query)) reportScopedReference({ reference: action.query, scope, location },
                     { declarations: this.queries, code: DiagnosticCodes.UnknownActionQuery, kind: 'query' }, this.context);
+                break;
+            case 'OpenScreenDialogActionSyntax':
+                if (!parameters.has(action.screen)) this.dialogs.validateOpen(action, scope);
                 break;
             case 'OpenDialogActionSyntax':
                 if (!parameters.has(action.dialogTemplate) && !this.dialogTemplates.has(action.dialogTemplate)) {

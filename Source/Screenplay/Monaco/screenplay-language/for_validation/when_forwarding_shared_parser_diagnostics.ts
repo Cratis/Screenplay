@@ -20,6 +20,17 @@ describe('when forwarding shared parser diagnostics', () => {
     });
 });
 
+describe('when surfacing shared screen diagnostics', () => {
+    it.each([
+        ['An unadopted free screen is design-only', diagnosticCodes.designOnlyScreen, 'information'],
+        ['A dialog target must resolve to exactly one screen', diagnosticCodes.unknownDialogScreen, 'warning'],
+        ['A provision must supply every field of the shape', diagnosticCodes.provisionFieldMissing, 'error'],
+    ])('should preserve the compiler severity for %s', (name, code, severity) => {
+        const vector = vectors.cases.find(candidate => candidate.name === name)!;
+        validateLines(vector.source).filter(issue => issue.code === code).map(issue => issue.severity).should.deep.equal([severity]);
+    });
+});
+
 const nativeOnly = ['PLAY0530', 'PLAY0531', 'PLAY0532', 'PLAY0533', 'PLAY0534', 'PLAY0535', 'PLAY0536', 'PLAY0537',
     'PLAY0345', 'PLAY0346', 'PLAY0347', 'PLAY0348', 'PLAY0540', 'PLAY0541', 'PLAY0542', 'PLAY0544', 'PLAY0546', 'PLAY0666', 'PLAY0690', 'PLAY1211', 'PLAY1212'];
 

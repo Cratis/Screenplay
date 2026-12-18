@@ -54,7 +54,11 @@ describe('when compiling imported example types', () => {
     });
 
     it('should compile the assembled application without resolution errors', () => {
-        result.diagnostics.should.deep.equal([]);
+        result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity, diagnostic.location]).should.deep.equal([
+            ['PLAY0290', 'warning', { path: 'application.play', line: 1, column: 1 }],
+            ['PLAY0290', 'warning', { path: 'application.play', line: 2, column: 1 }],
+            ['PLAY0290', 'warning', { path: 'application.play', line: 3, column: 1 }],
+        ]);
     });
 
     it('should expand the imported event', () => {

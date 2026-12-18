@@ -289,9 +289,9 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(visuals, { compilerDiagnostics: parse(visuals.join('\n')).diagnostics }));
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
         // Exercise shared compiler diagnostics with the same inputs held to both compilers.
-        const sharedCodes = /^PLAY(?:01[68][12]|0195|03(?:0[0-68-9]|1[0-8]|2[135]|3[0-9])|083[4-9]|084[0-9]|085[01]|094[23]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/;
+        const sharedCodes = /^PLAY(?:01[68][12]|0195|0290|03(?:0[0-68-9]|1[0-8]|2[135]|3[0-9])|083[4-9]|084[0-9]|085[01]|088[89]|094[23]|114[4-7]|115[1-9]|116[0-4]|118[4-6]|119[3-9]|120[09]|1210|1237|124[2-5])@/;
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
-            cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
+            cases: { source: string[]; files?: Record<string, string[]>; roots?: string[]; diagnostics: string[] }[];
         }).cases.filter(vector => vector.diagnostics.some(diagnostic => sharedCodes.test(diagnostic)));
         for (const vector of compilerVectors) {
             if (vector.files === undefined) {
@@ -299,7 +299,7 @@ describe('when validating a document with a problem of every coded kind', () => 
                 continue;
             }
             const files = Object.entries(vector.files);
-            const result = compileApplication(new Map(files.map(([path, lines]) => [path, lines.join('\n')])));
+            const result = compileApplication(new Map(files.map(([path, lines]) => [path, lines.join('\n')])), vector.roots);
             for (const [path, lines] of files) {
                 issues.push(...validateLines(lines, { path, compilerDiagnostics: result.diagnostics.filter(diagnostic => diagnostic.location.path === path) }));
             }

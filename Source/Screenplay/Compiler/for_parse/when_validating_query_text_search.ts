@@ -29,14 +29,14 @@ describe('when parsing query text search', () => {
         {
             name: 'an incomplete matching condition',
             source: catalog('title contains'),
-            code: DiagnosticCodes.MatchingFilterComparisonUnsupported,
+            diagnostics: [DiagnosticCodes.MatchingFilterComparisonUnsupported],
         },
         {
             name: 'a search binding without a filter name',
             source: [...catalog('title contains search'), ...screen('search sets SearchBooks')],
-            code: DiagnosticCodes.UnknownTableDirective,
+            diagnostics: [DiagnosticCodes.UnknownTableDirective, DiagnosticCodes.DesignOnlyScreen],
         },
-    ])('with $name', ({ source, code }) => {
+    ])('with $name', ({ source, diagnostics }) => {
         let result: ReturnType<typeof a_parsed_document>;
 
         beforeEach(() => {
@@ -44,7 +44,7 @@ describe('when parsing query text search', () => {
         });
 
         it('should diagnose the malformed search syntax', () => {
-            result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([code]);
+            result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(diagnostics);
         });
     });
 });
@@ -71,8 +71,8 @@ describe('when resolving a table search binding', () => {
             );
         });
 
-        it('should report only the applicable search binding diagnostic', () => {
-            result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(diagnostics);
+        it('should report the applicable search binding diagnostics alongside the design-only screen note', () => {
+            result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([...diagnostics, DiagnosticCodes.DesignOnlyScreen]);
         });
     });
 });
