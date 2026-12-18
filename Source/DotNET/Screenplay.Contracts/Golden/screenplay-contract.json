@@ -117283,7 +117283,7 @@
       "title": "A produces when condition is followed by no event to produce.",
       "reserved": false,
       "retired": false,
-      "hint": "Write the event name on the line after \u0027produces when \u003Ccondition\u003E\u0027."
+      "hint": "Indent the event name on the line below \u0027produces when \u003Ccondition\u003E\u0027."
     },
     {
       "code": "PLAY0044",
@@ -118637,7 +118637,7 @@
       "title": "A construct opening an inline code block is followed by no fence.",
       "reserved": false,
       "retired": false,
-      "hint": "Open the block on the next line with a tagged fence such as \u0060\u0060\u0060csharp or \u0060\u0060\u0060java."
+      "hint": "Use the fence the block requires: \u0060\u0060\u0060text for a description, or the expected registered language for inline code."
     },
     {
       "code": "PLAY0164",
@@ -119033,7 +119033,7 @@
       "title": "A bare name matches more than one declaration at the same depth, so which one it means is undecided.",
       "reserved": false,
       "retired": false,
-      "hint": "Qualify the name with its module or feature so only one declaration matches."
+      "hint": "Qualify the reference where supported, give colliding declarations distinct names, or correct the unresolved key member."
     },
     {
       "code": "PLAY0199",
@@ -120589,7 +120589,7 @@
       "title": "A guarded action child is not an alternative, fallback or navigation.",
       "reserved": false,
       "retired": false,
-      "hint": "Inside a guarded action write only \u0027when\u0027 alternatives, one \u0027navigate to\u0027 and one final \u0027otherwise\u0027, and no label or command arguments the header already supplies."
+      "hint": "Use \u0027when \u003Ccondition\u003E execute \u003CCommand\u003E\u0027 alternatives, at most one \u0027navigate to\u0027, and at most one \u0027otherwise hidden\u0027 or \u0027otherwise execute \u003CCommand\u003E\u0027; put command arguments under the executing branch."
     },
     {
       "code": "PLAY0342",
@@ -120613,7 +120613,7 @@
       "title": "A guarded action repeats its fallback or declares an alternative after it.",
       "reserved": false,
       "retired": false,
-      "hint": "Put every \u0027when\u0027 alternative before a single final \u0027otherwise\u0027."
+      "hint": "Put all \u0027when\u0027 alternatives before the optional single \u0027otherwise\u0027; in an interaction, write \u0027otherwise\u0027 on its own line above an indented action list."
     },
     {
       "code": "PLAY0344",
@@ -120997,7 +120997,7 @@
       "title": "A unique \u003Cproperty\u003E on \u003CEvent\u003E constraint names a property the event does not declare.",
       "reserved": false,
       "retired": false,
-      "hint": "Name only properties the event declares in the unique constraint, or add the property to the event."
+      "hint": "Use properties the event declares in the constraint, or declare the missing property on the event."
     },
     {
       "code": "PLAY0392",
@@ -121317,7 +121317,7 @@
       "title": "An absent read-model assertion is malformed or has child mappings.",
       "reserved": false,
       "retired": false,
-      "hint": "Write \u0027then no readmodel \u003CReadModelType\u003E for \u003Ckey\u003E\u0027 with exactly one concrete key value and no child mappings."
+      "hint": "Write \u0027then no readmodel \u003CReadModelType\u003E for \u003Ckey\u003E\u0027 with one concrete inline key and no children, or end the line at \u0027for\u0027 and indent the composite key members."
     },
     {
       "code": "PLAY0454",
@@ -121456,7 +121456,7 @@
       "title": "A query result lacks a performed query, a query asserts no outcome, or query rejection expectations conflict with an action, multiple calls or errors, results, no result, denial or another outcome.",
       "reserved": false,
       "retired": false,
-      "hint": "Perform \u0027when query \u003CQuery\u003E\u0027 before asserting its result, and follow it with \u0027then result\u0027, \u0027then no result\u0027 or \u0027then denied\u0027."
+      "hint": "Pair \u0027when query\u0027 with \u0027then result\u0027, \u0027then no result\u0027, \u0027then denied\u0027 or one \u0027then error\u0027; for a query error assert exactly one query and one \u0027then error\u0027, with no other action or outcome."
     },
     {
       "code": "PLAY0466",
@@ -121550,7 +121550,7 @@
       "title": "An event identity pin is malformed or duplicated.",
       "reserved": false,
       "retired": false,
-      "hint": "Give an event one nonempty \u0027id \u0022\u003Cstored name\u003E\u0022\u0027 without surrounding whitespace, shared by its generations and unused by any other event."
+      "hint": "If pinning the stored name, use one \u0027id\u0027 with a valid event-name identifier, keep the effective name the same across generations, and ensure no other event uses it."
     },
     {
       "code": "PLAY0473",
@@ -121586,7 +121586,7 @@
       "title": "An inline event declares a generation instead of being extracted first.",
       "reserved": false,
       "retired": false,
-      "hint": "Extract the inline event into an ordinary event before giving it a generation or an origin."
+      "hint": "Remove the explicit generation from the inline event, or extract it into an ordinary event before declaring generations."
     },
     {
       "code": "PLAY0476",
@@ -121598,7 +121598,7 @@
       "title": "A production supplies system-assigned metadata or an inline origin.",
       "reserved": false,
       "retired": false,
-      "hint": "Remove the system-assigned metadata; the platform supplies it when the event is produced."
+      "hint": "Remove system-assigned metadata from the production, and do not declare \u0027origin\u0027 on an inline event."
     },
     {
       "code": "PLAY0477",
@@ -121656,7 +121656,7 @@
       "title": "An optional read requests absence semantics that are not yet supported.",
       "reserved": false,
       "retired": false,
-      "hint": "Remove the optional read; absence semantics for reads are not supported yet (#308)."
+      "hint": "Remove \u0027optional\u0027 from the \u0027reads\u0027 declaration if a required read is intended; otherwise remodel the lookup, because optional reads are not supported (#308)."
     },
     {
       "code": "PLAY0482",
@@ -121753,7 +121753,7 @@
       "title": "A response has an unsupported shape or mismatched explicit type.",
       "reserved": false,
       "retired": false,
-      "hint": "Return a single property or a record of fields, and make any explicit field type match its source\u0027s type, collection shape and optionality."
+      "hint": "Return a non-collection value or a record of non-collection fields, not whole read models, and match each explicit field type and optionality to its source."
     },
     {
       "code": "PLAY0490",
@@ -121835,7 +121835,7 @@
       "title": "An operation declaration is malformed.",
       "reserved": false,
       "retired": false,
-      "hint": "Declare each operation input once as a plain property, and keep event routing and metadata out of the operation."
+      "hint": "Use \u0027operation \u003CName\u003E\u0027 or \u0027produces operation \u003CName\u003E\u0027, declare plain inputs, keep event metadata out, and write each \u0027execute\u0027 or \u0027compensate\u0027 phase at most once using supported phase directives."
     },
     {
       "code": "PLAY0497",
@@ -121883,7 +121883,7 @@
       "title": "An operation\u0027s system reference is missing, repeated or unknown.",
       "reserved": false,
       "retired": false,
-      "hint": "Give the operation exactly one \u0027uses \u003CSystem\u003E\u0027 naming a declared system."
+      "hint": "Write exactly one \u0027uses \u003CSystem\u003E\u0027 that resolves to a declared system, with no indented children."
     },
     {
       "code": "PLAY0501",
@@ -121895,7 +121895,7 @@
       "title": "An operation input mapping is invalid.",
       "reserved": false,
       "retired": false,
-      "hint": "Map each input the operation declares once, with a value compatible with its type and a source the command declares."
+      "hint": "Supply every required operation input with a compatible value, without duplicate or overlapping whole-input and member mappings."
     },
     {
       "code": "PLAY0502",
@@ -121907,7 +121907,7 @@
       "title": "An operation specification step is invalid.",
       "reserved": false,
       "retired": false,
-      "hint": "Write \u0027given operation \u003CName\u003E fails\u0027, \u0027then operation \u003CName\u003E\u0027 or \u0027then compensated \u003CName\u003E\u0027 for an operation the command produces, once each, after a command action."
+      "hint": "Put \u0027given operation \u003CName\u003E fails\u0027 before \u0027when \u003CCommand\u003E\u0027 and operation assertions after it; use each step once per operation, supply only concrete assertion values, and assert compensation only for an operation with a \u0027compensate\u0027 phase."
     },
     {
       "code": "PLAY0503",
@@ -122474,7 +122474,7 @@
       "title": "A refusal branch does not contain either acknowledge alone or event productions.",
       "reserved": false,
       "retired": false,
-      "hint": "Make the refusal branch acknowledge or write \u0027produces \u003CEvent\u003E\u0027 under it."
+      "hint": "In a refusal branch use \u0027acknowledge\u0027 alone without children, or one or more \u0027produces \u003CEvent\u003E\u0027 blocks; other outcome branches require production."
     },
     {
       "code": "PLAY0540",
@@ -122521,7 +122521,7 @@
       "title": "A redelivery action is malformed or does not identify exactly one given event occurrence.",
       "reserved": false,
       "retired": false,
-      "hint": "Write \u0027when redelivered \u003CEvent\u003E to \u003CReaction\u003E\u0027 and add \u0027for\u0027, values, \u0027stream\u0027 or \u0027no stream\u0027 so exactly one given occurrence matches."
+      "hint": "Provide a matching \u0027given \u003CEvent\u003E\u0027 and use concrete identity, values or route selectors so \u0027when redelivered \u003CEvent\u003E to \u003CReaction\u003E\u0027 matches exactly one occurrence."
     },
     {
       "code": "PLAY0544",
@@ -122545,7 +122545,7 @@
       "title": "A no-event assertion is malformed or conflicts with another outcome or an append action.",
       "reserved": false,
       "retired": false,
-      "hint": "Write one \u0027then no events\u0027 without child mappings and without other outcomes."
+      "hint": "Write one childless \u0027then no events\u0027, without event, event-order, error or denial expectations."
     },
     {
       "code": "PLAY0546",
@@ -122580,7 +122580,7 @@
       "title": "A command occurrence cannot declare its own route.",
       "reserved": false,
       "retired": false,
-      "hint": "Remove the route from the command and assert it on a \u0027then event\u0027."
+      "hint": "Remove the route from the command fixture and put it under \u0027then \u003CEventType\u003E\u0027."
     },
     {
       "code": "PLAY0549",
@@ -123416,7 +123416,7 @@
       "title": "A source events block does not consist of one or more from \u003CEvent\u003E lines.",
       "reserved": false,
       "retired": false,
-      "hint": "Give \u0027source events\u0027 one or more distinct \u0027from \u003CEvent\u003E\u0027 lines, each naming a public event."
+      "hint": "Give \u0027source events\u0027 one or more distinct \u0027from \u003CEvent\u003E\u0027 lines naming foreign public events from the same origin."
     },
     {
       "code": "PLAY0621",
@@ -124294,7 +124294,7 @@
       "title": "A capture over events requires its key as a required property on every source event.",
       "reserved": false,
       "retired": false,
-      "hint": "Declare the capture key as a required property on every source event."
+      "hint": "Use \u0027key \u003Cproperty\u003E\u0027 with a required payload property present on every source event, not a \u0027$\u0027 context key."
     },
     {
       "code": "PLAY0701",
@@ -125476,7 +125476,7 @@
       "title": "Malformed, duplicate or inapplicable action subject clause.",
       "reserved": false,
       "retired": false,
-      "hint": "Write exactly one \u0027for item\u0027 or \u0027for screen\u0027 before the label of the action."
+      "hint": "Remove the subject clause from non-actions; on an action, use at most one \u0027for item\u0027 or \u0027for screen\u0027 before any inline \u0027label\u0027."
     },
     {
       "code": "PLAY0818",
@@ -125821,7 +125821,7 @@
       "title": "A workflow edge leaves a node by an outlet its node kind does not have.",
       "reserved": false,
       "retired": false,
-      "hint": "Leave the node by one of the outlets its node kind has, or by a name the decide node itself declares."
+      "hint": "Use an outlet supported by the node kind, or choose a non-reserved name for a \u0027decide\u0027 outlet."
     },
     {
       "code": "PLAY0848",
@@ -125867,7 +125867,7 @@
       "title": "A workflow names a command, event, role, state machine, state, read model or property that is not declared.",
       "reserved": false,
       "retired": false,
-      "hint": "Declare the command, event, role, state machine, state or read model the node names, or correct the name."
+      "hint": "Correct the named reference, use a persona or policy for \u0027by\u0027, and ensure a referenced state machine follows the workflow subject and \u0027foreach\u0027 names a collection on that subject."
     },
     {
       "code": "PLAY0852",
