@@ -40,6 +40,17 @@ interface ChoiceCompletionAnalysis {
 const revisionLimit = 64;
 const revisions = new Map<string, { sources: readonly (string | AuthoringDocument)[]; analysis: ReturnType<typeof analyze> }>();
 const documentCache = new PlacedDocumentCache();
+const sourceWordLimit = 512;
+const sourceWords = new Map<string, ReadonlySet<string>>();
+
+function wordsIn(source: string): ReadonlySet<string> {
+    const cached = sourceWords.get(source);
+    if (cached !== undefined) sourceWords.delete(source);
+    const words = cached ?? new Set(source.match(/\w+/g) ?? []);
+    sourceWords.set(source, words);
+    if (sourceWords.size > sourceWordLimit) sourceWords.delete(sourceWords.keys().next().value!);
+    return words;
+}
 
 function authoringSource(lines: string[], headers: readonly string[]) {
     const fences = fenceMap(lines);
@@ -70,10 +81,11 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
     // per fragment. This retains all commands for normal (including ambiguous) scope resolution,
     // without combining source texts or renaming real declarations/explicit placements. Reserve
     // source/placement names once so even a real Editor.Authoring.Fragment cannot collide.
-    const names = new Set(documents.flatMap(document => [...document.source.matchAll(/\w+/g)].map(match => match[0]).concat(document.placement ?? [])));
+    const names = new Set(documents.flatMap(document => document.placement ?? []));
+    const words = documents.map(document => wordsIn(document.source));
     const fresh = (prefix: string): string => {
         let name = prefix;
-        for (let suffix = 1; names.has(name); suffix++) name = `${prefix}${suffix}`;
+        for (let suffix = 1; names.has(name) || words.some(source => source.has(name)); suffix++) name = `${prefix}${suffix}`;
         names.add(name);
         return name;
     };
