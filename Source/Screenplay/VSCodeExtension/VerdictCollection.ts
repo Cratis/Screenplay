@@ -4,6 +4,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { linkedDiagnosticCode } from './DiagnosticCode';
 import { ServerDiagnostic } from './ServerDiagnostic';
 
 const maximumScanned = 500;
@@ -50,7 +51,7 @@ export class VerdictCollection implements vscode.Disposable {
             const end = Math.max(column + 1, document && line < document.lineCount ? document.lineAt(line).text.length : column + 1);
             const severity = verdict.severity === 'Error' ? vscode.DiagnosticSeverity.Error : verdict.severity === 'Warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information;
             const marker = new vscode.Diagnostic(new vscode.Range(line, column, line, end), verdict.message, severity);
-            marker.code = verdict.code;
+            marker.code = linkedDiagnosticCode(verdict.code);
             marker.source = verdictSource;
             const key = uri.toString();
             const entry = grouped.get(key) ?? { uri, markers: [] };

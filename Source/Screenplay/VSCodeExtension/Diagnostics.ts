@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { Diagnostic as CompilerDiagnostic, DiagnosticCodes, guidanceFor, legacyOptionalTypeLength, withGuidance } from '@cratis/screenplay-compiler';
 import { languageId, validateLines, ValidationIssue } from '@cratis/screenplay-language';
 import { ApplicationIndex } from './ApplicationIndex';
+import { diagnosticCodeValue, linkedDiagnosticCode } from './DiagnosticCode';
 
 const validationDelay = 300;
 
@@ -24,7 +25,7 @@ function toDiagnostic(issue: ValidationIssue): vscode.Diagnostic {
     const diagnostic = new vscode.Diagnostic(range, withGuidance(issue.message, issue.code === undefined ? undefined : guidanceFor(issue.code)), severity);
     diagnostic.source = languageId;
     if (issue.code) {
-        diagnostic.code = issue.code;
+        diagnostic.code = linkedDiagnosticCode(issue.code);
     }
     if (issue.code === DiagnosticCodes.LegacyOptionalSuffix || issue.code === DiagnosticCodes.LegacyComplianceMarker) diagnostic.tags = [vscode.DiagnosticTag.Deprecated];
 
@@ -39,7 +40,7 @@ function fromCompiler(document: vscode.TextDocument, compiled: CompilerDiagnosti
     const severity = compiled.severity === 'error' ? vscode.DiagnosticSeverity.Error : compiled.severity === 'information' ? vscode.DiagnosticSeverity.Information : vscode.DiagnosticSeverity.Warning;
     const diagnostic = new vscode.Diagnostic(range, withGuidance(compiled.message, compiled.guidance), severity);
     diagnostic.source = languageId;
-    diagnostic.code = compiled.code;
+    diagnostic.code = linkedDiagnosticCode(compiled.code);
     if (compiled.code === DiagnosticCodes.LegacyOptionalSuffix || compiled.code === DiagnosticCodes.LegacyComplianceMarker) diagnostic.tags = [vscode.DiagnosticTag.Deprecated];
     return diagnostic;
 }
@@ -70,8 +71,9 @@ export function registerDiagnostics(context: vscode.ExtensionContext, index: App
         const compilerDiagnostics = file?.application.diagnosticsFor(file.path);
         const issues = validateLines(lines, { application: file?.application.symbolsExcept(file.path), placement: file?.application.placementOf(file.path), path: file?.path, compilerDiagnostics }).map(toDiagnostic);
         const compiled = compilerDiagnostics?.map(diagnostic => fromCompiler(document, diagnostic)) ?? [];
-        const reported = new Set(issues.map(issue => `${issue.code}:${issue.range.start.line}`));
-        collection.set(document.uri, [...issues, ...compiled.filter(diagnostic => !reported.has(`${diagnostic.code}:${diagnostic.range.start.line}`))]);
+        const diagnosticKey = (diagnostic: vscode.Diagnostic) => `${diagnosticCodeValue(diagnostic.code)}:${diagnostic.range.start.line}`;
+        const reported = new Set(issues.map(diagnosticKey));
+        collection.set(document.uri, [...issues, ...compiled.filter(diagnostic => !reported.has(diagnosticKey(diagnostic)))]);
     };
     const scheduleRefresh = (document: vscode.TextDocument) => {
         if (disposed || document.languageId !== languageId) return;

@@ -276,6 +276,7 @@ export const diagnosticCodes = {
     invalidSubjectOwner: 'PLAY0593',
     readModelSubjectNotSupported: 'PLAY0594',
     invalidSubjectModifierOrder: 'PLAY0595',
+    reservedReadModelSubjectProperty: 'PLAY1257',
     // Supplied compiler diagnostics are preserved, even for checks only the C# tool can run.
     // See Documentation/screenplay/editor-diagnostics.md for the validation boundary.
     clockMappingTypeMismatch: 'PLAY1181',

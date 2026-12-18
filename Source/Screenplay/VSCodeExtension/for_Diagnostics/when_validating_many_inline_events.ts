@@ -7,6 +7,7 @@ import { completenessDiagnostics, parse } from '@cratis/screenplay-compiler';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { ApplicationIndex } from '../ApplicationIndex';
+import { diagnosticCodeValue } from '../DiagnosticCode';
 import { registerDiagnostics } from '../Diagnostics';
 import { WorkspaceApplication } from '../WorkspaceApplication';
 
@@ -26,10 +27,10 @@ vi.mock('vscode', async importOriginal => {
         DiagnosticTag: { Deprecated: 2 },
         Diagnostic: class {
             source?: string;
-            #code: string | number | undefined;
+            #code: vscode.Diagnostic['code'];
             constructor(readonly range: vscode.Range, readonly message: string, readonly severity: number) {}
             get code() { editor.codeReads++; return this.#code; }
-            set code(value: string | number | undefined) { this.#code = value; }
+            set code(value: vscode.Diagnostic['code']) { this.#code = value; }
         },
         languages: {
             createDiagnosticCollection: () => ({
@@ -92,7 +93,7 @@ describe('when validating many inline events in the workspace', () => {
                 searches.mockRestore();
             }
             expect(editor.diagnostics).toHaveLength(count);
-            expect(editor.diagnostics.every(diagnostic => diagnostic.code === 'PLAY0469' && diagnostic.severity === vscode.DiagnosticSeverity.Warning)).toBe(true);
+            expect(editor.diagnostics.every(diagnostic => diagnosticCodeValue(diagnostic.code) === 'PLAY0469' && diagnostic.severity === vscode.DiagnosticSeverity.Warning)).toBe(true);
             expect(new Set(editor.diagnostics.map(diagnostic => diagnostic.range.start.line)).size).toBe(count);
             return { collectionWork, codeReads };
         };
@@ -110,7 +111,7 @@ describe('when validating many inline events in the workspace', () => {
         application.set('model.play', source);
         refresh(application, source);
         expect(editor.diagnostics).toHaveLength(1);
-        expect(editor.diagnostics[0].code).toBe('PLAY0479');
+        expect(editor.diagnostics[0].code).toEqual({ value: 'PLAY0479', target: vscode.Uri.parse('https://www.cratis.io/screenplay/diagnostics/#play0479') });
         expect(editor.diagnostics[0].tags).toEqual([vscode.DiagnosticTag.Deprecated]);
         expect(editor.diagnostics[0].severity).toBe(vscode.DiagnosticSeverity.Information);
         expect(editor.diagnostics[0].range.start).toEqual(new vscode.Position(1, 7));
@@ -130,7 +131,7 @@ describe('when validating many inline events in the workspace', () => {
         const application = new WorkspaceApplication();
         application.set('model.play', source);
         expect(() => refresh(application, source)).not.toThrow();
-        const diagnostic = editor.diagnostics.find(item => item.code === 'PLAY0165');
+        const diagnostic = editor.diagnostics.find(item => diagnosticCodeValue(item.code) === 'PLAY0165');
         expect(diagnostic).toBeDefined();
         expect(diagnostic?.range.start).toEqual(new vscode.Position(header.split('\n').length, line.indexOf(spelling)));
         expect(diagnostic?.range.end).toEqual(new vscode.Position(header.split('\n').length, line.indexOf(spelling) + spelling.length));
@@ -146,14 +147,14 @@ describe('when validating many inline events in the workspace', () => {
         const application = new WorkspaceApplication();
         application.set('model.play', source);
         refresh(application, source);
-        expect(editor.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0530' || diagnostic.code === 'PLAY0531')).toEqual([]);
+        expect(editor.diagnostics.filter(diagnostic => diagnosticCodeValue(diagnostic.code) === 'PLAY0530' || diagnosticCodeValue(diagnostic.code) === 'PLAY0531')).toEqual([]);
         const ordinary = application.diagnosticsFor('model.play');
         const findings = completenessDiagnostics(parse(source, 'model.play'), ['data-bindings']);
         expect(findings.map(diagnostic => diagnostic.code)).toEqual(['PLAY0530', 'PLAY0531']);
         vi.spyOn(application, 'diagnosticsFor').mockReturnValue([...ordinary, ...findings]);
         refresh(application, source);
-        const supplied = editor.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0530' || diagnostic.code === 'PLAY0531');
-        expect(supplied.map(diagnostic => ({ code: diagnostic.code, message: diagnostic.message, severity: diagnostic.severity, start: diagnostic.range.start }))).toEqual(
+        const supplied = editor.diagnostics.filter(diagnostic => diagnosticCodeValue(diagnostic.code) === 'PLAY0530' || diagnosticCodeValue(diagnostic.code) === 'PLAY0531');
+        expect(supplied.map(diagnostic => ({ code: diagnosticCodeValue(diagnostic.code), message: diagnostic.message, severity: diagnostic.severity, start: diagnostic.range.start }))).toEqual(
             findings.map(diagnostic => ({ code: diagnostic.code, message: diagnostic.message, severity: vscode.DiagnosticSeverity.Warning,
                 start: new vscode.Position(diagnostic.location.line - 1, diagnostic.location.column - 1) })),
         );
@@ -168,13 +169,13 @@ describe('when validating many inline events in the workspace', () => {
                 const application = new WorkspaceApplication();
                 application.set('model.play', source);
                 refresh(application, source);
-                expect(editor.diagnostics.filter(diagnostic => codes.has(String(diagnostic.code)))).toEqual([]);
+                expect(editor.diagnostics.filter(diagnostic => codes.has(String(diagnosticCodeValue(diagnostic.code))))).toEqual([]);
                 const ordinary = application.diagnosticsFor('model.play');
                 const findings = completenessDiagnostics(parse(source, 'model.play'), [selection]);
                 vi.spyOn(application, 'diagnosticsFor').mockReturnValue([...ordinary, ...findings]);
                 refresh(application, source);
-                const supplied = editor.diagnostics.filter(diagnostic => codes.has(String(diagnostic.code)));
-                expect(supplied.map(diagnostic => ({ code: diagnostic.code, message: diagnostic.message, severity: diagnostic.severity, start: diagnostic.range.start }))).toEqual(
+                const supplied = editor.diagnostics.filter(diagnostic => codes.has(String(diagnosticCodeValue(diagnostic.code))));
+                expect(supplied.map(diagnostic => ({ code: diagnosticCodeValue(diagnostic.code), message: diagnostic.message, severity: diagnostic.severity, start: diagnostic.range.start }))).toEqual(
                     findings.map(diagnostic => ({ code: diagnostic.code, message: diagnostic.message,
                         severity: diagnostic.severity === 'information' ? vscode.DiagnosticSeverity.Information : vscode.DiagnosticSeverity.Warning,
                         start: new vscode.Position(diagnostic.location.line - 1, diagnostic.location.column - 1) })),
@@ -195,10 +196,11 @@ describe('when validating many inline events in the workspace', () => {
             { ...compiled[0], location: { ...compiled[0].location, line: 5 }, message: 'The same code on another line' },
         ]);
         refresh(application, source);
-        expect(editor.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.range.start.line}`)).toEqual([
+        expect(editor.diagnostics.map(diagnostic => `${diagnosticCodeValue(diagnostic.code)}@${diagnostic.range.start.line}`)).toEqual([
             'PLAY0469@8', 'PLAY0469@13', 'PLAY0473@8', 'PLAY0469@4',
         ]);
         expect(editor.diagnostics[0].message).toContain('The payload copies');
         expect(editor.diagnostics[2].severity).toBe(vscode.DiagnosticSeverity.Error);
+        expect(editor.diagnostics[2].code).toEqual({ value: 'PLAY0473', target: vscode.Uri.parse('https://www.cratis.io/screenplay/diagnostics/#play0473') });
     });
 });

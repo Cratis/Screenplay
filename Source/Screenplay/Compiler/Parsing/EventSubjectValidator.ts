@@ -9,6 +9,8 @@ import { ApplicationSyntax } from '../Syntax/Structure';
 import { supportsStreamIdentity } from './EventSourceValidator';
 import { ParserContext } from './ParserContext';
 
+const reservedSubjectNames = ['_subject', '__subject', '__subjects'];
+
 export function validateEventSubjects(application: ApplicationSyntax, context: ParserContext): void {
     const refuse = (properties: readonly PropertySyntax[], owner: string): void => {
         for (const property of properties.filter(property => property.isSubject))
@@ -17,8 +19,12 @@ export function validateEventSubjects(application: ApplicationSyntax, context: P
     for (const type of application.types) refuse(type.properties, 'type');
     for (const { slice } of new AuthoringProductionResolver(application).slices) {
         for (const command of slice.commands) refuse(command.properties, 'command');
-        for (const model of slice.readModels) for (const property of model.properties.filter(property => property.isSubject))
-            context.error(DiagnosticCodes.ReadModelSubjectNotSupported, 'Read model subject marks are not yet supported. Chronicle resolves read model subjects and reserves _subject, __subject and __subjects; Screenplay support is tracked in #559.', property.location);
+        for (const model of slice.readModels) {
+            for (const property of model.properties.filter(property => property.isSubject))
+                context.error(DiagnosticCodes.ReadModelSubjectNotSupported, 'Read model subject marks are not yet supported. Chronicle resolves read model subjects and reserves _subject, __subject and __subjects; Screenplay support is tracked in #559.', property.location);
+            for (const property of model.properties.filter(property => reservedSubjectNames.includes(property.name)))
+                context.error(DiagnosticCodes.ReservedReadModelSubjectProperty, `Read model '${model.name}' declares '${property.name}', which Chronicle reserves for compliance-subject tracking (CHR0035); rename the property.`, property.location);
+        }
         for (const event of eventDeclarations(slice)) {
             const subjects = event.properties.filter(property => property.isSubject);
             for (const extra of subjects.slice(1))

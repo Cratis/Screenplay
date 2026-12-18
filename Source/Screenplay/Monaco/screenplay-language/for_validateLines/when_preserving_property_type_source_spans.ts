@@ -41,11 +41,12 @@ describe('when preserving property type source spans', () => {
         } as unknown as editor.ITextModel;
         const monaco = {
             MarkerSeverity: { Error: 8, Warning: 4, Info: 2 }, MarkerTag: { Deprecated: 2 },
+            Uri: { parse: (value: string) => new URL(value) },
             editor: { getModels: () => [model], setModelMarkers: markers, onDidCreateModel: vi.fn() },
         } as unknown as Monaco;
         expect(() => attachDiagnostics(monaco)).not.toThrow();
         expect(markers.mock.calls[0][2]).toEqual(expect.arrayContaining([expect.objectContaining({
-            code: diagnostic?.code, startColumn: diagnostic?.startColumn, endColumn: diagnostic?.endColumn,
+            code: expect.objectContaining({ value: diagnostic?.code }), startColumn: diagnostic?.startColumn, endColumn: diagnostic?.endColumn,
         })]));
     });
 

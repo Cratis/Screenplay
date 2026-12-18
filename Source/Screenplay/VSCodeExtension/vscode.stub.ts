@@ -50,12 +50,15 @@ export class TextEdit {
 }
 
 export class Uri {
-    readonly scheme = 'file';
-
-    private constructor(readonly fsPath: string) {}
+    private constructor(readonly fsPath: string, readonly scheme = 'file', private readonly serialized = `file://${fsPath}`) {}
 
     static file(path: string): Uri {
         return new Uri(path);
+    }
+
+    static parse(value: string): Uri {
+        const url = new URL(value);
+        return new Uri(url.pathname, url.protocol.slice(0, -1), value);
     }
 
     static joinPath(base: Uri, ...parts: string[]): Uri {
@@ -63,7 +66,7 @@ export class Uri {
     }
 
     toString(): string {
-        return `file://${this.fsPath}`;
+        return this.serialized;
     }
 }
 
