@@ -13,7 +13,7 @@ A message is written for a person and gets reworded whenever a clearer wording i
 
 Some diagnostics include a form you can adapt to your declarations, an explanatory hint, or both. The examples below are excerpts: names such as `LoanView` and `LoanId` refer to declarations in the surrounding model. When a diagnostic says “did you mean”, the editors can offer the type replacement as a quick fix.
 
-Every error code the editors surface has a hint or is on a pinned list of codes that still need one; the list only shrinks, so new guidance is added with the code and never removed.
+Every error code the editors surface has a hint or an example; a specification fails when a surfaced error has neither.
 
 ### PLAY0101
 

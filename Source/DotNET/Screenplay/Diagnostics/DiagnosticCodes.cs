@@ -27,6 +27,7 @@ namespace Cratis.Screenplay.Diagnostics;
 public static class DiagnosticCodes
 {
     /// <summary>Malformed, duplicate or inapplicable action subject clause.</summary>
+    [DiagnosticHint("Write exactly one 'for item' or 'for screen' before the label of the action.")]
     public const string InvalidActionSubjectClause = "PLAY0817";
 
     /// <summary>The inferred subject of an action without an authored clause.</summary>
@@ -279,6 +280,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>produces when</c> condition is followed by no event to produce.
     /// </summary>
+    [DiagnosticHint("Write the event name on the line after 'produces when <condition>'.")]
     public const string ProducesWhenWithoutEvent = "PLAY0043";
 
     /// <summary>
@@ -824,16 +826,19 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>description</c> line is not <c>description "&lt;text&gt;"</c>.
     /// </summary>
+    [DiagnosticHint("Write 'description \"<text>\"', or a description block holding text.")]
     public const string InvalidDescription = "PLAY0145";
 
     /// <summary>
     /// A fenced description holds no text.
     /// </summary>
+    [DiagnosticHint("Put text inside the fenced description block, or remove the block.")]
     public const string EmptyDescription = "PLAY0146";
 
     /// <summary>
     /// Something is described more than once, and a description is given once.
     /// </summary>
+    [DiagnosticHint("Keep one description for each declaration and remove the other.")]
     public const string DuplicateDescription = "PLAY0147";
 
     /// <summary>
@@ -920,6 +925,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A construct opening an inline code block is followed by no fence.
     /// </summary>
+    [DiagnosticHint("Open the block on the next line with a tagged fence such as ```csharp or ```java.")]
     public const string ExpectedCodeFence = "PLAY0163";
 
     /// <summary>
@@ -1119,6 +1125,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A bare name matches more than one declaration at the same depth, so which one it means is undecided.
     /// </summary>
+    [DiagnosticHint("Qualify the name with its module or feature so only one declaration matches.")]
     public const string AmbiguousReference = "PLAY0198";
 
     // What a query's results are narrowed to.
@@ -1853,21 +1860,25 @@ public static class DiagnosticCodes
     /// <summary>
     /// A guarded action child is not an alternative, fallback or navigation.
     /// </summary>
+    [DiagnosticHint("Inside a guarded action write only 'when' alternatives, one 'navigate to' and one final 'otherwise', and no label or command arguments the header already supplies.")]
     public const string InvalidActionAlternative = "PLAY0341";
 
     /// <summary>
     /// A guarded action declares no condition alternatives.
     /// </summary>
+    [DiagnosticHint("Add at least one 'when <condition>' alternative to the guarded action.")]
     public const string GuardedActionWithoutAlternatives = "PLAY0342";
 
     /// <summary>
     /// A guarded action repeats its fallback or declares an alternative after it.
     /// </summary>
+    [DiagnosticHint("Put every 'when' alternative before a single final 'otherwise'.")]
     public const string MisplacedActionOtherwise = "PLAY0343";
 
     /// <summary>
     /// A guarded action condition uses an unsupported operand or operator value type.
     /// </summary>
+    [DiagnosticHint("Compare 'item.<field>' with a literal, using ordering operators only on numbers and text operators only on strings.")]
     public const string UnsupportedActionConditionOperand = "PLAY0344";
 
     /// <summary>
@@ -2030,6 +2041,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>unique &lt;property&gt; on &lt;Event&gt;</c> constraint names a property the event does not declare.
     /// </summary>
+    [DiagnosticHint("Name only properties the event declares in the unique constraint, or add the property to the event.")]
     public const string UnknownConstraintProperty = "PLAY0391";
 
     /// <summary>
@@ -2156,6 +2168,7 @@ public static class DiagnosticCodes
     public const string RepeatedProjectionAutoMap = "PLAY0452";
 
     /// <summary>An absent read-model assertion is malformed or has child mappings.</summary>
+    [DiagnosticHint("Write 'then no readmodel <ReadModelType> for <key>' with exactly one concrete key value and no child mappings.")]
     public const string InvalidAbsentReadModelStep = "PLAY0453";
 
     /// <summary>An <c>import</c> inside a module or feature does not name files as <c>import "&lt;path or glob&gt;"</c>.</summary>
@@ -2201,6 +2214,7 @@ public static class DiagnosticCodes
     /// A query result lacks a performed query, a query asserts no outcome, or query rejection expectations conflict
     /// with an action, multiple calls or errors, results, no result, denial or another outcome.
     /// </summary>
+    [DiagnosticHint("Perform 'when query <Query>' before asserting its result, and follow it with 'then result', 'then no result' or 'then denied'.")]
     public const string MismatchedSpecificationQueryResult = "PLAY0465";
 
     /// <summary>A <c>when trigger</c> names a trigger nothing declares or registers, or a value its declaration does not carry.</summary>
@@ -2234,31 +2248,37 @@ public static class DiagnosticCodes
     /// <summary>
     /// An event identity pin is malformed or duplicated.
     /// </summary>
+    [DiagnosticHint("Give an event one nonempty 'id \"<stored name>\"' without surrounding whitespace, shared by its generations and unused by any other event.")]
     public const string InvalidEventId = "PLAY0472";
 
     /// <summary>
     /// An inline event collides with another declaration or import.
     /// </summary>
+    [DiagnosticHint("Rename the inline event so no declared or imported event has the same name.")]
     public const string InlineEventCollision = "PLAY0473";
 
     /// <summary>
     /// An inline event is declared outside a command.
     /// </summary>
+    [DiagnosticHint("Declare the event inside the command that produces it, or declare it as an ordinary event.")]
     public const string InlineEventOutsideCommand = "PLAY0474";
 
     /// <summary>
     /// An inline event declares a generation instead of being extracted first.
     /// </summary>
+    [DiagnosticHint("Extract the inline event into an ordinary event before giving it a generation or an origin.")]
     public const string InlineEventGeneration = "PLAY0475";
 
     /// <summary>
     /// A production supplies system-assigned metadata or an inline origin.
     /// </summary>
+    [DiagnosticHint("Remove the system-assigned metadata; the platform supplies it when the event is produced.")]
     public const string ReservedProductionMetadata = "PLAY0476";
 
     /// <summary>
     /// Event documentation is not a single nonempty fenced Markdown block.
     /// </summary>
+    [DiagnosticHint("Write the event documentation as one nonempty fenced Markdown block.")]
     public const string InvalidEventDocumentation = "PLAY0477";
 
     /// <summary>A plain production omits its destination although the command has an identifier.</summary>
@@ -2272,16 +2292,19 @@ public static class DiagnosticCodes
     /// <summary>
     /// The optional modifier follows identifier instead of the type.
     /// </summary>
+    [DiagnosticHint("Write 'optional' before 'identifier': '<name> <Type> optional identifier'.")]
     public const string InvalidOptionalModifierOrder = "PLAY0480";
 
     /// <summary>
     /// An optional read requests absence semantics that are not yet supported.
     /// </summary>
+    [DiagnosticHint("Remove the optional read; absence semantics for reads are not supported yet (#308).")]
     public const string OptionalReadsNotSupported = "PLAY0481";
 
     /// <summary>
     /// A generated property is declared outside a command.
     /// </summary>
+    [DiagnosticHint("Declare the generated property on the command, not on an event, trigger or reaction.")]
     public const string GeneratedPropertyOutsideCommand = "PLAY0482";
 
     /// <summary>
@@ -2294,11 +2317,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// Property modifiers are repeated or out of order.
     /// </summary>
+    [DiagnosticHint("Write each modifier once in order: '<name> <Type> optional generated identifier'.")]
     public const string InvalidGeneratedModifierOrder = "PLAY0484";
 
     /// <summary>
     /// A generated property is supplied as request or form input.
     /// </summary>
+    [DiagnosticHint("Do not supply a generated property as input; use 'for' for its generated identifier or 'generated' for another generated value in specifications.")]
     public const string GeneratedPropertySuppliedAsInput = "PLAY0485";
 
     /// <summary>
@@ -2310,16 +2335,19 @@ public static class DiagnosticCodes
     /// <summary>
     /// A response source is unknown or is not a direct command property.
     /// </summary>
+    [DiagnosticHint("Point the response source at one direct property of the command.")]
     public const string InvalidResponseSource = "PLAY0487";
 
     /// <summary>
     /// A record response repeats a field name.
     /// </summary>
+    [DiagnosticHint("Give each field of the record response a distinct name.")]
     public const string DuplicateResponseField = "PLAY0488";
 
     /// <summary>
     /// A response has an unsupported shape or mismatched explicit type.
     /// </summary>
+    [DiagnosticHint("Return a single property or a record of fields, and make any explicit field type match its source's type, collection shape and optionality.")]
     public const string InvalidResponseShape = "PLAY0489";
 
     /// <summary>
@@ -2359,36 +2387,43 @@ public static class DiagnosticCodes
     /// <summary>
     /// An operation declaration is malformed.
     /// </summary>
+    [DiagnosticHint("Declare each operation input once as a plain property, and keep event routing and metadata out of the operation.")]
     public const string InvalidOperationDeclaration = "PLAY0496";
 
     /// <summary>
     /// A production reference is unresolved, ambiguous or qualifies an event.
     /// </summary>
+    [DiagnosticHint("Name an event or declared operation that resolves to exactly one declaration, and qualify a production only for an explicitly declared operation.")]
     public const string InvalidProductionReference = "PLAY0497";
 
     /// <summary>
     /// Event and operation declarations collide in a slice.
     /// </summary>
+    [DiagnosticHint("Give each operation a name no event or other operation in the slice uses.")]
     public const string ProductionDeclarationCollision = "PLAY0498";
 
     /// <summary>
     /// An operation production appears outside a command.
     /// </summary>
+    [DiagnosticHint("Produce an operation only from a command.")]
     public const string OperationOutsideCommand = "PLAY0499";
 
     /// <summary>
     /// An operation's system reference is missing, repeated or unknown.
     /// </summary>
+    [DiagnosticHint("Give the operation exactly one 'uses <System>' naming a declared system.")]
     public const string InvalidSystemReference = "PLAY0500";
 
     /// <summary>
     /// An operation input mapping is invalid.
     /// </summary>
+    [DiagnosticHint("Map each input the operation declares once, with a value compatible with its type and a source the command declares.")]
     public const string InvalidOperationMapping = "PLAY0501";
 
     /// <summary>
     /// An operation specification step is invalid.
     /// </summary>
+    [DiagnosticHint("Write 'given operation <Name> fails', 'then operation <Name>' or 'then compensated <Name>' for an operation the command produces, once each, after a command action.")]
     public const string InvalidOperationSpecification = "PLAY0502";
 
     /// <summary>
@@ -2437,12 +2472,14 @@ public static class DiagnosticCodes
     /// A typed specification example declaration is malformed.
     /// </summary>
     [DiagnosticArgumentDefinitions("text:text;The authored example declaration line.")]
+    [DiagnosticHint("Write 'example <Name> : <EventOrCommandOrReadModel>' followed by the example's values.")]
     public const string InvalidSpecificationExample = "PLAY0518";
 
     /// <summary>
     /// A specification fixture assigns the same property more than once.
     /// </summary>
     [DiagnosticArgumentDefinitions("property:text;The property assigned more than once.")]
+    [DiagnosticHint("Assign each property once in the fixture, inline or indented.")]
     public const string DuplicateSpecificationAssignment = "PLAY0519";
 
     /// <summary>
@@ -2497,6 +2534,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A command occurrence cannot declare its own route.
     /// </summary>
+    [DiagnosticHint("Remove the route from the command and assert it on a 'then event'.")]
     public const string SpecificationStreamOnCommand = "PLAY0548";
 
     /// <summary>
@@ -2514,6 +2552,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// An exclusive producer contradicts its expected occurrence route.
     /// </summary>
+    [DiagnosticHint("Expect the route the command under test actually produces, or remove the route.")]
     public const string SpecificationStreamContradictsCommand = "PLAY0551";
 
     /// <summary>An event source or stream declaration is invalid or ambiguous.</summary>
@@ -2529,6 +2568,7 @@ public static class DiagnosticCodes
     public const string AmbiguousCommandStream = "PLAY0505";
 
     /// <summary>A stream id type is neither text/UUID (or their concepts) nor an integer-backed concept.</summary>
+    [DiagnosticHint("Use a String or Uuid stream id, a concept over one of them, or an integer-backed concept.")]
     public const string UnsupportedStreamIdType = "PLAY0506";
 
     /// <summary>A rename pin repeats a source or stream's current name.</summary>
@@ -2547,16 +2587,19 @@ public static class DiagnosticCodes
     /// <summary>
     /// A no-event assertion is malformed or conflicts with another outcome or an append action.
     /// </summary>
+    [DiagnosticHint("Write one 'then no events' without child mappings and without other outcomes.")]
     public const string InvalidNoEventsExpectation = "PLAY0545";
 
     /// <summary>
     /// A refusal branch header is malformed or appears outside a command invocation.
     /// </summary>
+    [DiagnosticHint("Write 'on refused', optionally 'by validation', 'by constraint [<Name>]' or 'by authorization', inside 'invokes <Command>'.")]
     public const string InvalidRefusalBranch = "PLAY0538";
 
     /// <summary>
     /// A refusal branch does not contain either acknowledge alone or event productions.
     /// </summary>
+    [DiagnosticHint("Make the refusal branch acknowledge or write 'produces <Event>' under it.")]
     public const string InvalidRefusalBranchBody = "PLAY0539";
 
     /// <summary>
@@ -2567,21 +2610,25 @@ public static class DiagnosticCodes
     /// <summary>
     /// A refusal value has an invalid member, scope or target type.
     /// </summary>
+    [DiagnosticHint("Use '$refusal.<member>' only in a refusal branch's event mapping, map it to a String target, and use 'by constraint' for the constraint member.")]
     public const string InvalidRefusalValue = "PLAY0541";
 
     /// <summary>
     /// A named refusal constraint is not declared.
     /// </summary>
+    [DiagnosticHint("Name a declared constraint that matches exactly one declaration.")]
     public const string UnknownRefusalConstraint = "PLAY0542";
 
     /// <summary>
     /// A redelivery action is malformed or does not identify exactly one given event occurrence.
     /// </summary>
+    [DiagnosticHint("Write 'when redelivered <Event> to <Reaction>' and add 'for', values, 'stream' or 'no stream' so exactly one given occurrence matches.")]
     public const string UnmatchedRedeliveredOccurrence = "PLAY0543";
 
     /// <summary>
     /// A redelivery reaction is unknown, ambiguous or does not observe the stated event.
     /// </summary>
+    [DiagnosticHint("Name a declared reaction that observes the redelivered event.")]
     public const string UnknownRedeliveryReaction = "PLAY0544";
 
     /// <summary>
@@ -2908,16 +2955,19 @@ public static class DiagnosticCodes
     /// <summary>
     /// A command produces a public event.
     /// </summary>
+    [DiagnosticHint("Produce a private event from the command and publish it through an outbound Translate slice.")]
     public const string CommandProducesPublicEvent = "PLAY0607";
 
     /// <summary>
     /// A local public event is produced outside an explicit outbound translation.
     /// </summary>
+    [DiagnosticHint("Produce a local public event only from a Translate slice declared 'direction outbound'.")]
     public const string PublicEventRequiresOutboundTranslation = "PLAY0608";
 
     /// <summary>
     /// An outbound translation does not produce exactly one local public event type.
     /// </summary>
+    [DiagnosticHint("Make the outbound Translate slice produce exactly one local public event type.")]
     public const string OutboundPublicEventCount = "PLAY0609";
 
     /// <summary>
@@ -2929,51 +2979,61 @@ public static class DiagnosticCodes
     /// <summary>
     /// An outbound translation consumes an event that is not private and local.
     /// </summary>
+    [DiagnosticHint("Have the outbound Translate slice consume private local events only.")]
     public const string OutboundTranslationInput = "PLAY0611";
 
     /// <summary>
     /// An inbound translation produces an event that is not private and local.
     /// </summary>
+    [DiagnosticHint("Have the inbound Translate slice produce private local events only.")]
     public const string InboundTranslationOutput = "PLAY0612";
 
     /// <summary>
     /// A foreign public event is produced locally.
     /// </summary>
+    [DiagnosticHint("Translate the foreign public event into a private local event instead of producing it.")]
     public const string ForeignPublicEventProduced = "PLAY0613";
 
     /// <summary>
     /// A translation using public events omits explicit direction.
     /// </summary>
+    [DiagnosticHint("Add 'direction inbound' or 'direction outbound' once inside the Translate slice.")]
     public const string PublicTranslationRequiresDirection = "PLAY0614";
 
     /// <summary>
     /// A translation construct does not fit its direction.
     /// </summary>
+    [DiagnosticHint("Move the external-data capture to a Translate slice declared 'direction inbound'.")]
     public const string TranslationConstructDirection = "PLAY0615";
 
     /// <summary>
     /// An explicitly inbound translation consumes an event that is not public and foreign.
     /// </summary>
+    [DiagnosticHint("Have the inbound Translate slice consume foreign public events only.")]
     public const string InboundTranslationInput = "PLAY0616";
 
     /// <summary>
     /// An outbound translation produces a private event.
     /// </summary>
+    [DiagnosticHint("Produce the one local public event from the outbound Translate slice, not a private event.")]
     public const string OutboundTranslationOutput = "PLAY0617";
 
     /// <summary>
     /// A projection or reducer targets an event outside an explicitly outbound Translate slice.
     /// </summary>
+    [DiagnosticHint("Target an event from a projection or reducer only inside a Translate slice declared 'direction outbound'.")]
     public const string EventTargetOutsideOutboundTranslation = "PLAY0618";
 
     /// <summary>
     /// A capture reads <c>source events</c> outside an explicitly inbound Translate slice.
     /// </summary>
+    [DiagnosticHint("Move 'source events' into a Translate slice declared 'direction inbound'.")]
     public const string EventsSourceOutsideInboundTranslation = "PLAY0619";
 
     /// <summary>
     /// A <c>source events</c> block does not consist of one or more <c>from &lt;Event&gt;</c> lines.
     /// </summary>
+    [DiagnosticHint("Give 'source events' one or more distinct 'from <Event>' lines, each naming a public event.")]
     public const string InvalidCaptureEventsSource = "PLAY0620";
 
     /// <summary>
@@ -3297,6 +3357,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A capture's source events originate from several event stores.
     /// </summary>
+    [DiagnosticHint("Split the capture into one capture per event store its source events come from.")]
     public const string CaptureEventsFromSeveralOrigins = "PLAY0687";
 
     /// <summary>
@@ -3397,11 +3458,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A capture over events requires its key as a required property on every source event.
     /// </summary>
+    [DiagnosticHint("Declare the capture key as a required property on every source event.")]
     public const string CaptureEventsKeyNotRequired = "PLAY0700";
 
     /// <summary>
     /// A capture over events must be presented with event fixtures, not capture records.
     /// </summary>
+    [DiagnosticHint("Present the capture with 'given <Event>' or 'when append <Event>' instead of a capture record.")]
     public const string CaptureEventsRecordFixture = "PLAY0701";
 
     /// <summary>
@@ -3801,12 +3864,15 @@ public static class DiagnosticCodes
     public const string UnknownState = "PLAY0839";
 
     /// <summary>A state machine names an event, read model, command or workflow that is not declared.</summary>
+    [DiagnosticHint("Declare the read model, event, command or workflow the state machine names, or correct its name.")]
     public const string UnknownStateMachineReference = "PLAY0840";
 
     /// <summary>A state machine or workflow condition reads a property the subject read model does not have.</summary>
+    [DiagnosticHint("Read only properties the subject read model has, and iterate only a collection property.")]
     public const string UnknownConditionProperty = "PLAY0841";
 
     /// <summary>Two unguarded transitions on the same event leave one state, so the second can never be taken.</summary>
+    [DiagnosticHint("Guard one of the transitions on the same event, or remove the duplicate.")]
     public const string AmbiguousStateTransitions = "PLAY0842";
 
     /// <summary>A <c>workflow</c> declaration is malformed: a bad header or node line, a missing <c>for</c>, a repeated node name or an unreadable duration.</summary>
@@ -3814,18 +3880,22 @@ public static class DiagnosticCodes
     public const string InvalidWorkflowDeclaration = "PLAY0843";
 
     /// <summary>A workflow declares no <c>trigger</c> node.</summary>
+    [DiagnosticHint("Add a trigger node so something starts a run.")]
     public const string WorkflowWithoutTrigger = "PLAY0844";
 
     /// <summary>A workflow node can never be reached from a trigger.</summary>
     public const string UnreachableWorkflowNode = "PLAY0845";
 
     /// <summary>A workflow edge points at a node the workflow does not declare.</summary>
+    [DiagnosticHint("Point the edge at a node the workflow declares, or declare the node.")]
     public const string UnknownWorkflowNode = "PLAY0846";
 
     /// <summary>A workflow edge leaves a node by an outlet its node kind does not have.</summary>
+    [DiagnosticHint("Leave the node by one of the outlets its node kind has, or by a name the decide node itself declares.")]
     public const string UnknownWorkflowOutlet = "PLAY0847";
 
     /// <summary>A <c>decide</c> node does not name exactly two outlets, or an outlet leads nowhere.</summary>
+    [DiagnosticHint("Give the decide node exactly two outlets, the first for when the condition holds, and point each at a node.")]
     public const string WorkflowDecisionOutletWithoutTarget = "PLAY0848";
 
     /// <summary>A <c>wait</c> for an event or an <c>approval</c> has no expiry, so a run can wait forever.</summary>
@@ -3835,6 +3905,7 @@ public static class DiagnosticCodes
     public const string WorkflowJoinWithOneBranch = "PLAY0850";
 
     /// <summary>A workflow names a command, event, role, state machine, state, read model or property that is not declared.</summary>
+    [DiagnosticHint("Declare the command, event, role, state machine, state or read model the node names, or correct the name.")]
     public const string UnknownWorkflowReference = "PLAY0851";
 
     /// <summary>
