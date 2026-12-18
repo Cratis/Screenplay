@@ -38,7 +38,7 @@ interface ChoiceCompletionAnalysis {
 }
 
 const revisionLimit = 64;
-const revisions = new Map<string, ReturnType<typeof analyze>>();
+const revisions = new Map<string, { sources: readonly (string | AuthoringDocument)[]; analysis: ReturnType<typeof analyze> }>();
 const documentCache = new PlacedDocumentCache();
 
 function authoringSource(lines: string[], headers: readonly string[]) {
@@ -363,13 +363,41 @@ function choiceDeclarations<T extends { scope: readonly string[] }>(declarations
     return (uniqueLocal ? local.length === 1 : local.length > 0) ? local : matches;
 }
 
-export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
-    const key = JSON.stringify([lines, otherSources, placement, path, isPlacementResolved]);
-    let analysis = revisions.get(key);
-    if (analysis === undefined) {
-        analysis = analyze(lines, otherSources, placement, path, isPlacementResolved);
-        if (revisions.size >= revisionLimit) revisions.delete(revisions.keys().next().value!);
-        revisions.set(key, analysis);
+// The VS Code workspace filters a fresh document array per request, and legacy Monaco sources can
+// also be freshly filtered. Mix lengths and a few characters without reading every source in full.
+function sourceFingerprint(sources: readonly (string | AuthoringDocument)[]): number {
+    let hash = sources.length;
+    for (const document of sources) {
+        if (document === undefined) continue;
+        const source = typeof document === 'string' ? document : document.source;
+        hash = Math.imul(hash ^ source.length ^ source.charCodeAt(0), 16777619);
+        hash = Math.imul(hash ^ source.charCodeAt(source.length >>> 1) ^ source.charCodeAt(source.length - 1), 16777619);
     }
+    return hash;
+}
+
+function sameSources(previous: readonly (string | AuthoringDocument)[], current: readonly (string | AuthoringDocument)[]): boolean {
+    for (let index = 0; index < previous.length; index++) {
+        const before = previous[index];
+        const after = current[index];
+        if (before === after) continue;
+        if (typeof before !== 'object' || typeof after !== 'object') return false;
+        if (before.path !== after.path || before.source !== after.source || before.isPlacementResolved !== after.isPlacementResolved ||
+            before.placement?.length !== after.placement?.length ||
+            before.placement?.some((part, index) => part !== after.placement?.[index])) return false;
+    }
+    return true;
+}
+
+export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
+    const key = JSON.stringify([lines, placement, path, isPlacementResolved, otherSources.length, sourceFingerprint(otherSources)]);
+    const revision = revisions.get(key);
+    // Check the exact values against a snapshot: a sampled fingerprint can collide, and the caller
+    // can update an array, document or placement in place without changing its identity.
+    if (revision && sameSources(revision.sources, otherSources)) return revision.analysis;
+    const sources = otherSources.map(document => typeof document === 'string' ? document : { ...document, placement: document.placement?.slice() });
+    const analysis = analyze(lines.slice(), sources, placement?.slice(), path, isPlacementResolved);
+    if (revisions.size >= revisionLimit && !revisions.has(key)) revisions.delete(revisions.keys().next().value!);
+    revisions.set(key, { sources, analysis });
     return analysis;
 }
