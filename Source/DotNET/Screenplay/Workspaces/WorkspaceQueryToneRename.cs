@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 
@@ -8,7 +9,7 @@ namespace Cratis.Screenplay.Workspaces;
 
 internal static class WorkspaceQueryToneRename
 {
-    internal static WorkspaceAuthoringResult Propose(ScreenplayWorkspace workspace, WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, WorkspaceRenameRequest request)
+    internal static ImmutableArray<ReplaceWorkspaceSyntaxDocument> Plan(ScreenplayWorkspace workspace, WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, WorkspaceRenameRequest request)
     {
         var tone = (QueryToneSyntax)target.Node;
         var owner = RequireOwner(index, target, tone, request);
@@ -26,15 +27,7 @@ internal static class WorkspaceQueryToneRename
             if (ColumnsQuery(index, entry, tone) is { } query && query.Handle == owner.Handle) Replace(entry, "property", renamed);
         }
 
-        return new WorkspaceAuthoringTransaction(workspace, new Dictionary<SemanticAddress, SemanticAddress>(), touched).Propose(new()
-        {
-            ExpectedRevision = request.ExpectedRevision,
-            ExpectedCatalogRevision = request.ExpectedCatalogRevision,
-            ReleaseBaseline = request.ReleaseBaseline,
-            Formatting = request.Formatting,
-            Validation = request.Validation,
-            Documents = [.. touched.Select(document => new ReplaceWorkspaceSyntaxDocument(document, WorkspaceSyntaxMutation.Syntax(roots[document])))]
-        });
+        return [.. touched.Select(document => new ReplaceWorkspaceSyntaxDocument(document, WorkspaceSyntaxMutation.Syntax(roots[document])))];
 
         void Replace(WorkspaceSyntaxEntry entry, string member, string value)
         {

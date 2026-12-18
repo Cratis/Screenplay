@@ -622,8 +622,14 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     WorkspaceAuthoringResult RenameCore(WorkspaceRenameRequest request)
     {
         var index = WorkspaceSyntaxIndex.Create(workspace);
+        var (plan, refusal) = PlanRename(index, request);
+        return refusal ?? ProposeRename(request, plan!);
+    }
+
+    (RenamePlan? Plan, WorkspaceAuthoringResult? Refusal) PlanRename(WorkspaceSyntaxIndex index, WorkspaceRenameRequest request)
+    {
         var selected = request.Target is null ? null : index.Find(request.Target);
-        if (selected?.Node is QueryToneSyntax) return WorkspaceQueryToneRename.Propose(workspace, index, selected, request);
+        if (selected?.Node is QueryToneSyntax) return (new(WorkspaceQueryToneRename.Plan(workspace, index, selected, request), new([], [], [])), null);
         if (selected?.Node is SystemSyntax or AbilitySyntax) RefuseAbilityRename(index, selected);
         RejectSelectedScreenRename(index, selected);
         var propertyOwner = CompositePropertyOwner(index, selected);
@@ -637,8 +643,8 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         var rename = new DeclarationRename(target, request);
         RejectQueryParameterCollision(index, rename);
         return target.Node is ProvideSyntax
-            ? WorkspaceProvideRefactorings.Rename(workspace, index, target, request)
-            : RenameDeclaration(index, rename, propertyOwner, screenBindings);
+            ? (new(WorkspaceProvideRefactorings.Plan(workspace, index, target, request), new([], [], [])), null)
+            : PlanDeclarationRename(index, rename, propertyOwner, screenBindings);
     }
 
     void RequireDeclarationRename(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner)
@@ -694,7 +700,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
     }
 
-    WorkspaceAuthoringResult RenameDeclaration(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner, WorkspaceReferenceBindings? screenBindings)
+    (RenamePlan? Plan, WorkspaceAuthoringResult? Refusal) PlanDeclarationRename(WorkspaceSyntaxIndex index, DeclarationRename rename, TypeSyntax? propertyOwner, WorkspaceReferenceBindings? screenBindings)
     {
         RequireDeclarationRename(index, rename, propertyOwner);
         var bindings = BindRename(index, rename, propertyOwner, screenBindings);
@@ -702,7 +708,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         var declarations = index.Entries.Where(entry => IsRenameTarget(target, entry)).ToArray();
         var generations = ConsistentGenerations(declarations.Select(entry => entry.Node).OfType<EventSyntax>());
         var (mutability, refusal) = EventRenameMutability(request, target, generations);
-        if (refusal is not null) return refusal;
+        if (refusal is not null) return (null, refusal);
 
         var plannedEventIds = PlanEventIds(generations, request, mutability);
         var edits = CreateRenameEdits(index);
@@ -711,19 +717,23 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         RewriteMembershipUses(edits, bindings.MembershipUses, request.NewName);
         RewriteAbsenceMembers(edits, bindings.Absence, target, request.NewName);
 
-        var (result, referenceRenames) = ProposeRenameChanges(index, rename, edits);
-        if (!result.Accepted) return result;
-        if (insertsEventPin) result = WorkspaceRepairVerification.RequireComments(result);
-        if (!result.Accepted) return result;
+        var (documents, migrations) = PlanRenameChanges(index, rename, edits);
+        return (new(documents, migrations, Verify), null);
 
-        var candidateIndex = WorkspaceSyntaxIndex.Create(result.Workspace!);
-        var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true, includeScreenRenameReferences: screenBindings is not null);
-        var targetKeys = declarations.Select(WorkspaceReferenceBindings.Key).ToHashSet(StringComparer.Ordinal);
-        candidateBindings.RequireNoCollisions(entry => targetKeys.Contains(WorkspaceReferenceBindings.Key(entry)));
-        WorkspaceReferenceSafety.RequireRenameContinuity(bindings.References, candidateBindings);
-        RequireAbsenceContinuity(bindings.Absence, new WorkspaceAbsenceKeyBindings(candidateIndex, candidateBindings), referenceRenames, target.Address, request.NewName);
+        WorkspaceAuthoringResult Verify(WorkspaceAuthoringResult result)
+        {
+            if (insertsEventPin) result = WorkspaceRepairVerification.RequireComments(result);
+            if (!result.Accepted) return result;
 
-        return result with { EventRenameReport = EventRenameReport(mutability, insertsEventPin) };
+            var candidateIndex = WorkspaceSyntaxIndex.Create(result.Workspace!);
+            var candidateBindings = new WorkspaceReferenceBindings(candidateIndex, includeStreamIdParts: true, includeScreenRenameReferences: screenBindings is not null);
+            var targetKeys = declarations.Select(WorkspaceReferenceBindings.Key).ToHashSet(StringComparer.Ordinal);
+            candidateBindings.RequireNoCollisions(entry => targetKeys.Contains(WorkspaceReferenceBindings.Key(entry)));
+            WorkspaceReferenceSafety.RequireRenameContinuity(bindings.References, candidateBindings);
+            RequireAbsenceContinuity(bindings.Absence, new WorkspaceAbsenceKeyBindings(candidateIndex, candidateBindings), migrations.References, target.Address, request.NewName);
+
+            return result with { EventRenameReport = EventRenameReport(mutability, insertsEventPin) };
+        }
     }
 
     void CollectDialogScreenMigration(WorkspaceSyntaxIndex index, DeclarationRename rename, RenameMigrations migrations)
@@ -750,13 +760,12 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
     }
 
-    (WorkspaceAuthoringResult Result, Dictionary<SemanticAddress, SemanticAddress> ReferenceRenames) ProposeRenameChanges(
+    (ImmutableArray<ReplaceWorkspaceSyntaxDocument> Documents, RenameMigrations Migrations) PlanRenameChanges(
         WorkspaceSyntaxIndex index, DeclarationRename rename, RenameEdits edits)
     {
-        var (_, request) = rename;
         var migrations = new RenameMigrations([], [], []);
         CollectDialogScreenMigration(index, rename, migrations);
-        var documents = ImmutableArray.CreateBuilder<WorkspaceOperation>();
+        var documents = ImmutableArray.CreateBuilder<ReplaceWorkspaceSyntaxDocument>();
         foreach (var document in edits.Touched)
         {
             var intended = WorkspaceSyntaxMutation.Syntax(edits.Roots[document]);
@@ -765,22 +774,33 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
             documents.Add(new ReplaceWorkspaceSyntaxDocument(document, intended));
         }
 
-        var operations = documents.ToImmutable();
-        var result = new WorkspaceAuthoringTransaction(workspace, migrations.References, edits.Touched).Propose(new()
+        return (documents.ToImmutable(), migrations);
+    }
+
+    WorkspaceAuthoringResult ProposeRename(WorkspaceRenameRequest request, RenamePlan plan)
+    {
+        var migrations = plan.Migrations;
+        var touched = plan.Documents.Select(operation => operation.Document).ToHashSet();
+        var result = new WorkspaceAuthoringTransaction(workspace, migrations.References, touched).Propose(new()
         {
             ExpectedRevision = request.ExpectedRevision,
             ExpectedCatalogRevision = request.ExpectedCatalogRevision,
             ReleaseBaseline = request.ReleaseBaseline,
             Formatting = request.Formatting,
             Validation = request.Validation,
-            Documents = operations,
+            Documents = ImmutableArray<WorkspaceOperation>.CastUp(plan.Documents),
             SemanticRenames = [.. migrations.Semantics.Select(pair => new SemanticIdentityRename(pair.Key, pair.Value))],
             EventRenames = [.. migrations.Events.Select(pair => new EventContractIdentityRename(pair.Key, pair.Value))]
         });
-        return (result, migrations.References);
+        return result.Accepted && plan.Verify is not null ? plan.Verify(result) : result;
     }
 
     readonly record struct DeclarationRename(WorkspaceSyntaxEntry Target, WorkspaceRenameRequest Request);
+
+    sealed record RenamePlan(
+        ImmutableArray<ReplaceWorkspaceSyntaxDocument> Documents,
+        RenameMigrations Migrations,
+        Func<WorkspaceAuthoringResult, WorkspaceAuthoringResult>? Verify = null);
 
     sealed record RenameBindings(WorkspaceReferenceBindings References, WorkspaceSyntaxEntry[] MembershipUses, WorkspaceAbsenceKeyBindings Absence);
 
