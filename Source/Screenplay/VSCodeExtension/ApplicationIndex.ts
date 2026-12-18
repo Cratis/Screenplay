@@ -89,6 +89,7 @@ export class ApplicationIndex implements vscode.Disposable {
             await readFolder(folder, applications, store);
         }
         if (generation !== this.#generation) return;
+        replayOpenDocuments(applications);
         this.#applications = applications;
         this.#changed.fire();
         await store?.save();
@@ -178,6 +179,16 @@ async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<stri
         const owner = applicationFileOf(file, applications);
         owner?.application.set(owner.path, texts[index], store?.scan);
     });
+}
+
+// An edit accepted while the load was reading is held by the map being replaced, so the latest text of every
+// open document the load already read is put into the new one before it is published.
+function replayOpenDocuments(applications: Map<string, WorkspaceApplication>): void {
+    for (const document of vscode.workspace.textDocuments) {
+        if (document.languageId !== languageId) continue;
+        const file = applicationFileOf(document.uri, applications);
+        if (file?.application.paths.includes(file.path)) file.application.set(file.path, document.getText());
+    }
 }
 
 function applicationFileOf(uri: vscode.Uri, applications: ReadonlyMap<string, WorkspaceApplication>): ApplicationFile | undefined {
