@@ -2066,7 +2066,7 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1202` | Error | <a id="play1202"></a>Assign a scalar text property with `set` or `set once`. Templates cannot assign non-text, a collection, or an arithmetic operand. |
+| `PLAY1202` | Error | <a id="play1202"></a>Assign a scalar text property with `set` or `set once`. Templates cannot assign an enum, a non-text property, a collection, or an arithmetic operand. To assign an enum property, assign a declared value directly. |
 | `PLAY1203` | Error | <a id="play1203"></a>A key or parent key cannot use a template. Store the derived identity on the event and use that property as the key. |
 | `PLAY1204` | Error | <a id="play1204"></a>A graph projection cannot map a template. Store the derived text on the event and map the property. |
 | `PLAY1205` | Error | <a id="play1205"></a>`every` and `all` cannot map a template. Move the assignment to a `from` or `join` block. |
