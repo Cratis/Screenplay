@@ -31,6 +31,8 @@ vi.mock('vscode', async importOriginal => {
             onDidChangeTextDocument: host.changed.event,
             onDidOpenTextDocument: subscribe,
             onDidCloseTextDocument: subscribe,
+            getConfiguration: () => ({ get: () => undefined }),
+            onDidChangeConfiguration: subscribe,
             onDidChangeWorkspaceFolders: subscribe,
         },
     };
