@@ -129,7 +129,7 @@ export async function checkPackage() {
         }
         const smoke = await build({
             stdin: {
-                contents: `import { register, languageId, screenplayDarkThemeName, validateLines, diagnosticCodes } from '@cratis/screenplay-language'; console.log(register, languageId, screenplayDarkThemeName, validateLines, diagnosticCodes.unreachableSpecificationOutcome);`,
+                contents: `import { register, languageId, screenplayDarkThemeName, validateLines, diagnosticCodes } from '@cratis/screenplay-language'; console.log(register, languageId, screenplayDarkThemeName, validateLines, diagnosticCodes.unreachableSpecificationOutcome, diagnosticCodes.unknownStorylineElement);`,
                 resolveDir: consumer,
             },
             absWorkingDir: consumer,

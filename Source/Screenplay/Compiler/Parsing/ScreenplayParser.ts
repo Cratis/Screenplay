@@ -418,9 +418,17 @@ function parseRootTrigger(context: ParserContext, line: SourceLine, state: RootS
     if (name !== undefined) state.declaredTriggers.push({ name, data, untypedValues });
 }
 
+function addBehavior(context: ParserContext, behavior: BehaviorSyntax, declarations: BehaviorSyntax[]): void {
+    if (declarations.some(declared => declared.name === behavior.name)) {
+        context.error(DiagnosticCodes.DuplicateBehavior, `A behavior named '${behavior.name}' is already declared - behavior names must be unique`, behavior.location);
+        return;
+    }
+    declarations.push(behavior);
+}
+
 function parseRootOpaque(context: ParserContext, line: SourceLine, state: RootState): void {
     const keyword = firstWord(line.content);
-    if (keyword === 'behavior') state.behaviors.push(parseBehavior(context, line));
+    if (keyword === 'behavior') addBehavior(context, parseBehavior(context, line), state.behaviors);
     else if (keyword === 'ui') {
         const profile = parseUiProfile(context, line);
         if (profile !== undefined) state.designProfiles.push(profile);

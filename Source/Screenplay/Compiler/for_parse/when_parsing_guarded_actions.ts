@@ -11,7 +11,12 @@ import { ApplicationSyntax } from '../Syntax/Structure';
 import { a_parsed_document as parseDocument } from './given/a_parsed_document';
 
 // Syntax fixtures leave the external subject shape unknown; validation has its own conformance cases.
-const a_parsed_document = (...lines: string[]) => parseDocument(...lines, '        data ExternalItem via query ExternalDetails');
+const a_parsed_document = (...lines: string[]) => parseDocument(...lines, '        data ExternalItem via query ExternalDetails',
+    '    slice StateChange Commands',
+    '      command Release', '        id Uuid',
+    '      command Retry', '        id Uuid', '        note String',
+    '      command Start', '        id Uuid', '        note String',
+    '      command Close', '      command Continue');
 
 class RecordingWalker extends ScreenplaySyntaxWalker {
     readonly kinds: string[] = [];

@@ -228,7 +228,20 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.ProjectionTemplateTargetNotText, DiagnosticCodes.ProjectionTemplateInKey, DiagnosticCodes.ProjectionTemplateInGraphMapping,
         DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, DiagnosticCodes.LiteralTemplateInterpolationOpener,
     ]);
-    const interactionCodes = new Set<string>([DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep]);
+    const interactionCodes = new Set<string>([DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep,
+        DiagnosticCodes.UnknownCommand, DiagnosticCodes.InvalidBehaviorDeclaration, DiagnosticCodes.DuplicateBehavior,
+        DiagnosticCodes.UnknownBehaviorDirective, DiagnosticCodes.InvalidBehaviorParameter, DiagnosticCodes.DuplicateBehaviorParameter,
+        DiagnosticCodes.InvalidBehaviorOrder, DiagnosticCodes.BehaviorWithoutBindings, DiagnosticCodes.InteractionBindingWithoutActions,
+        DiagnosticCodes.RepeatedInteractionCondition, DiagnosticCodes.UnknownInteractionAction, DiagnosticCodes.InvalidExecuteAction,
+        DiagnosticCodes.InvalidNavigateAction, DiagnosticCodes.InvalidOpenDialogAction, DiagnosticCodes.InvalidRefreshAction,
+        DiagnosticCodes.InvalidSetAction, DiagnosticCodes.InvalidNotifyAction, DiagnosticCodes.InvalidConfirmAction,
+        DiagnosticCodes.InvalidRaiseAction, DiagnosticCodes.ResultContinuationOnNonDialogAction, DiagnosticCodes.InvalidBehaviorArgument,
+        DiagnosticCodes.IntervalBelowFloor, DiagnosticCodes.UnknownActionCommand, DiagnosticCodes.UnknownActionScreen,
+        DiagnosticCodes.UnknownActionQuery, DiagnosticCodes.UnknownActionDialogTemplate, DiagnosticCodes.UnknownActionTrigger,
+        DiagnosticCodes.UnknownInteractionEvent, DiagnosticCodes.UnknownUsedBehavior, DiagnosticCodes.UnknownBehaviorArgument,
+        DiagnosticCodes.MissingBehaviorArgument, DiagnosticCodes.UnreachableInteractionContinuation, DiagnosticCodes.DuplicateStoryline,
+        DiagnosticCodes.UnknownStorylineElement,
+    ]);
     const lifecycleCodes = new Set<string>([
         DiagnosticCodes.InvalidStateMachineDeclaration, DiagnosticCodes.StateMachineInitialState, DiagnosticCodes.UnreachableState,
         DiagnosticCodes.StateWithNoWayOut, DiagnosticCodes.FinalStateWithTransitions, DiagnosticCodes.UnknownState,

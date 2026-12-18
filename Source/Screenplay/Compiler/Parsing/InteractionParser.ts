@@ -6,7 +6,7 @@ import { BehaviorParameterSyntax, BehaviorSyntax, InteractionActionSyntax, Inter
 import { dotNetWhitespace, pattern } from '../Text/patterns';
 import { parseCondition } from './ConditionParser';
 import { parseDescription } from './DescriptionParser';
-import { parseFile } from './ImplementationParser';
+import { isFile, parseFile } from './ImplementationParser';
 import { collectInputUseFacts } from './InputUses';
 import { parseInteractionAction, parseInteractionActionList } from './InteractionActions';
 import { inlineInteractionAlternative, usesBehaviorHeader, validateInteractionBodies } from './InteractionAlternatives';
@@ -23,6 +23,13 @@ const intervalTrigger = pattern(`^interval${dotNetWhitespace}+(\\d+)${dotNetWhit
 const applicationTrigger = pattern('^[A-Z]\\w*(?:\\.[A-Z]\\w*)?$');
 const signalTrigger = pattern('^[a-z]\\w*$');
 const maximumIntervalAmount = 2_147_483_647;
+const intervalSeconds = { Seconds: 1, Minutes: 60, Hours: 3600, Days: 86400 } as const;
+const intervalFloor = 5;
+const behaviorHeader = pattern(`^behavior${dotNetWhitespace}+([A-Za-z_]\\w*)$`);
+const behaviorParameter = pattern(`^parameter${dotNetWhitespace}+([A-Za-z_]\\w*)(?:${dotNetWhitespace}+([\\w.]+(?:\\[\\])?))?$`);
+const behaviorArgument = pattern(`^([A-Za-z_]\\w*)${dotNetWhitespace}+([^\\n]+)$`);
+const behaviorOrder = pattern(`^order${dotNetWhitespace}+(-?\\d+)$`);
+const bindingGuard = pattern(`^where${dotNetWhitespace}+([^\\n]+)$`);
 
 // Lookahead collects authoring facts without consuming the committed reader.
 function collectInteractionFacts(context: ParserContext, header: SourceLine, isBinding: (line: SourceLine) => boolean): readonly SourceLine[] {
@@ -48,11 +55,13 @@ export function interactionAttachments(behaviors: readonly BehaviorSyntax[], use
 }
 
 export function parseBehavior(context: ParserContext, header: SourceLine): BehaviorSyntax {
+    const name = behaviorHeader.exec(header.content)?.[1] ?? '';
+    if (name === '') context.error(DiagnosticCodes.InvalidBehaviorDeclaration, `Invalid behavior declaration '${header.content}' - expected 'behavior <Name>'`, locationOf(header));
     collectInteractionFacts(context, header, line => {
         const trigger = parseInteractionTrigger(line, false);
         return trigger !== null && trigger !== 'InvalidInterval';
     });
-    return parseBehaviorBody(context, header);
+    return parseBehaviorBody(context, header, name);
 }
 
 function anonymousBehavior(header: SourceLine, bindings: readonly InteractionBindingSyntax[]): BehaviorSyntax {
@@ -77,45 +86,62 @@ export function parseUsesBehavior(context: ParserContext, header: SourceLine): U
     const arguments_: UsesBehaviorSyntax['arguments'][number][] = [];
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
-        const argument = /^([A-Za-z_]\w*)\s+(.+)$/.exec(child.content);
+        const argument = behaviorArgument.exec(child.content);
         if (argument !== null) arguments_.push({ kind: 'BehaviorArgumentSyntax', name: argument[1], value: argument[2].trim(), location: locationOf(child) });
+        else context.error(DiagnosticCodes.InvalidBehaviorArgument, `Invalid argument '${child.content}' for behavior '${match[1]}' - expected '<parameter> <value>'`, locationOf(child));
     }
     return { kind: 'UsesBehaviorSyntax', behavior: match[1], arguments: arguments_, location: locationOf(header) };
 }
 
-function parseBehaviorBody(context: ParserContext, header: SourceLine): BehaviorSyntax {
+function parseBehaviorBody(context: ParserContext, header: SourceLine, name: string): BehaviorSyntax {
     const parameters: BehaviorParameterSyntax[] = [];
     const bindings: InteractionBindingSyntax[] = [];
     const metadata: { description: string | null; order: number | null; file: BehaviorSyntax['file'] } = { description: null, order: null, file: null };
     const syntax = syntaxContext(context);
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
+        if (isFile(child)) {
+            metadata.file = parseFile(syntax, child);
+            continue;
+        }
         switch (firstWord(child.content)) {
-            case 'parameter': readParameter(child, parameters); break;
-            case 'description': metadata.description = parseDescription(syntax, child, metadata.description, `behavior '${header.content.substring('behavior'.length).trim()}'`); break;
-            case 'order': metadata.order = readOrder(child) ?? metadata.order; break;
-            case 'file': metadata.file = parseFile(syntax, child); break;
+            case 'parameter': readParameter(context, child, parameters); break;
+            case 'description': metadata.description = parseDescription(syntax, child, metadata.description, `behavior '${name}'`); break;
+            case 'order': metadata.order = readOrder(context, child) ?? metadata.order; break;
             case 'on': {
                 const trigger = readInteractionTrigger(context, child, false);
                 if (trigger !== null) bindings.push(parseBinding(context, child, trigger));
                 break;
             }
-            default: context.skipBlock(child.indent); break;
+            default:
+                context.error(DiagnosticCodes.UnknownBehaviorDirective, `Unexpected '${child.content}' in behavior body - expected description, parameter, order or 'on <trigger>'`, locationOf(child));
+                context.skipBlock(child.indent);
+                break;
         }
     }
-    return { ...anonymousBehavior(header, bindings), ...metadata, name: /^behavior\s+([A-Za-z_]\w*)$/.exec(header.content)?.[1] ?? '', parameters };
+    if (bindings.length === 0) context.warning(DiagnosticCodes.BehaviorWithoutBindings, `Behavior '${name}' declares no bindings - nothing it is attached to will ever run anything`, locationOf(header));
+    return { ...anonymousBehavior(header, bindings), ...metadata, name, parameters };
 }
 
-function readParameter(line: SourceLine, parameters: BehaviorParameterSyntax[]): void {
-    const match = /^parameter\s+([A-Za-z_]\w*)(?:\s+([\w.]+(?:\[\])?))?$/.exec(line.content);
-    if (match === null || parameters.some(parameter => parameter.name === match[1])) return;
+function readParameter(context: ParserContext, line: SourceLine, parameters: BehaviorParameterSyntax[]): void {
+    const match = behaviorParameter.exec(line.content);
+    if (match === null) {
+        context.error(DiagnosticCodes.InvalidBehaviorParameter, `Invalid parameter declaration '${line.content}' - expected 'parameter <name> [<Type>]'`, locationOf(line));
+        return;
+    }
+    if (parameters.some(parameter => parameter.name === match[1])) {
+        context.error(DiagnosticCodes.DuplicateBehaviorParameter, `A parameter named '${match[1]}' is already declared - parameter names must be unique within a behavior`, locationOf(line));
+        return;
+    }
     parameters.push({ kind: 'BehaviorParameterSyntax', name: match[1], type: match[2] === undefined ? null : parseTypeRef(match[2], locationOf(line)), location: locationOf(line) });
 }
 
-function readOrder(line: SourceLine): number | null {
-    const match = /^order\s+(-?\d+)$/.exec(line.content);
+function readOrder(context: ParserContext, line: SourceLine): number | null {
+    const match = behaviorOrder.exec(line.content);
     const value = match === null ? NaN : Number(match[1]);
-    return Number.isInteger(value) && value >= -2147483648 && value <= 2147483647 ? value : null;
+    if (Number.isInteger(value) && value >= -2147483648 && value <= maximumIntervalAmount) return value;
+    context.error(DiagnosticCodes.InvalidBehaviorOrder, `Invalid order '${line.content}' - expected 'order <number>'`, locationOf(line));
+    return null;
 }
 
 function parseBinding(context: ParserContext, header: SourceLine, trigger: InteractionTriggerSyntax): InteractionBindingSyntax {
@@ -123,18 +149,27 @@ function parseBinding(context: ParserContext, header: SourceLine, trigger: Inter
     const alternatives: InteractionAlternativeSyntax[] = [];
     let condition: string | null = null;
     let otherwise: InteractionOtherwiseSyntax | null = null;
+    let sawAlternative = false;
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
         const keyword = firstWord(child.content);
+        const guard = bindingGuard.exec(child.content);
         if (keyword === 'when') {
+            sawAlternative = true;
             const alternative = readAlternative(context, child);
             if (alternative !== null) alternatives.push(alternative);
         } else if (keyword === 'otherwise') otherwise = { kind: 'InteractionOtherwiseSyntax', actions: parseInteractionActionList(context, child), location: locationOf(child) };
-        else if (/^where\s+(.+)$/.test(child.content)) condition ??= child.content.replace(/^where\s+/, '').trim();
+        else if (guard !== null) {
+            if (condition === null) condition = guard[1].trim();
+            else context.error(DiagnosticCodes.RepeatedInteractionCondition, "The binding already declares a 'where' guard - a binding has at most one", locationOf(child));
+        }
         else {
             const action = parseInteractionAction(context, child);
             if (action !== null) actions.push(action);
         }
+    }
+    if (!sawAlternative && otherwise === null && actions.length === 0) {
+        context.error(DiagnosticCodes.InteractionBindingWithoutActions, `'${header.content}' declares no actions - a trigger with nothing to do is never what was meant`, locationOf(header));
     }
     return { kind: 'InteractionBindingSyntax', trigger, condition, actions, alternatives, otherwise, location: locationOf(header) };
 }
@@ -154,7 +189,14 @@ function inlineAction(context: ParserContext, header: SourceLine, command: strin
 
 function readInteractionTrigger(context: ParserContext, line: SourceLine, acceptsSignals: boolean): InteractionTriggerSyntax | null {
     const trigger = parseInteractionTrigger(line, acceptsSignals);
-    if (trigger !== null && trigger !== 'InvalidInterval') return trigger;
+    if (trigger !== null && trigger !== 'InvalidInterval') {
+        if (trigger.kind === 'IntervalInteractionTriggerSyntax' && Math.imul(trigger.amount, intervalSeconds[trigger.unit]) < intervalFloor) {
+            // The diagnostic uses the authored unit, including its singular or plural spelling.
+            const unit = intervalTrigger.exec(onHeader.exec(line.content)![1].trim())![2];
+            context.warning(DiagnosticCodes.IntervalBelowFloor, `An interval of ${trigger.amount} ${unit} is below the ${intervalFloor} second floor - a client cannot usefully honour it`, locationOf(line));
+        }
+        return trigger;
+    }
     const text = onHeader.exec(line.content)?.[1].trim();
     const names = Object.keys(builtIns);
     const message = trigger === 'InvalidInterval'

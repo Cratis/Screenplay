@@ -7,7 +7,7 @@ import { parseForAuthoring } from '../../ScreenplayCompiler';
 import { InteractionActionSyntax } from '../../Syntax/Interactions';
 
 function named(body: string) {
-    return parseForAuthoring(`numbers exact\nbehavior Recovery\n${body}\n  on leave\n    navigate back\nscreen Sibling\n  title "Still here"\n`);
+    return parseForAuthoring(`numbers exact\nbehavior Recovery\n${body}\n  on leave\n    navigate back\nscreen Sibling\n  title "Still here"\nmodule M\n  feature F\n    slice StateChange Save\n      command Save\n`);
 }
 
 function actions(body: string) { return named(body).value.behaviors![0].bindings[0].actions; }

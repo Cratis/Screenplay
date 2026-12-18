@@ -16,7 +16,7 @@ interface ActionBody {
     readonly onResult: InteractionActionSyntax[];
 }
 
-type ActionHead =
+type ActionHead = { readonly description: string } & (
     | { kind: 'ExecuteCommandActionSyntax'; command: string }
     | { kind: 'NavigateActionSyntax'; screen: string }
     | { kind: 'NavigateBackActionSyntax' }
@@ -27,21 +27,36 @@ type ActionHead =
     | { kind: 'SetStateActionSyntax'; target: string; value: string }
     | { kind: 'NotifyActionSyntax'; level: 'Info' | 'Warning' | 'Error'; message: string; messageIsLiteral: boolean }
     | { kind: 'ConfirmActionSyntax'; message: string; messageIsLiteral: boolean }
-    | { kind: 'RaiseTriggerActionSyntax'; trigger: string };
+    | { kind: 'RaiseTriggerActionSyntax'; trigger: string });
 
 const target = '([A-Za-z_]\\w*(?:\\.\\w+)*)';
 const openScreenDialog = pattern(`^open${dotNetWhitespace}+dialog${dotNetWhitespace}+screen${dotNetWhitespace}+${target}$`);
-const notification = new RegExp(`^notify\\s+(info|warning|error)\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*)|([A-Za-z_][\\w.]*))$`);
-const confirmation = new RegExp(`^confirm\\s+(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*)|([A-Za-z_][\\w.]*))$`);
+const notification = pattern(`^notify${dotNetWhitespace}+(info|warning|error)${dotNetWhitespace}+(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*)|([A-Za-z_][\\w.]*))$`);
+const confirmation = pattern(`^confirm${dotNetWhitespace}+(?:"(${stringBodyPattern})"|(\\$strings\\.\\w+(?:\\.\\w+)*)|([A-Za-z_][\\w.]*))$`);
+const state = pattern(`^set${dotNetWhitespace}+([\\w.]+)${dotNetWhitespace}+to${dotNetWhitespace}+([^\\n]+)$`);
+const navigateBack = pattern(`^navigate${dotNetWhitespace}+back$`);
+const closeDialog = pattern(`^close${dotNetWhitespace}+dialog$`);
 const levels = { info: 'Info', warning: 'Warning', error: 'Error' } as const;
 const continuationMembers = { success: 'onSuccess', failure: 'onFailure', result: 'onResult' } as const;
 interface TargetAction { readonly pattern: RegExp; readonly build: (value: string) => ActionHead }
 const targetedActions: Readonly<Record<string, TargetAction>> = {
-    execute: { pattern: pattern(`^execute${dotNetWhitespace}+${target}$`), build: command => ({ kind: 'ExecuteCommandActionSyntax', command }) },
-    navigate: { pattern: new RegExp(`^navigate\\s+to\\s+${target}$`), build: screen => ({ kind: 'NavigateActionSyntax', screen }) },
-    open: { pattern: new RegExp(`^open\\s+dialog\\s+${target}$`), build: dialogTemplate => ({ kind: 'OpenDialogActionSyntax', dialogTemplate }) },
-    refresh: { pattern: new RegExp(`^refresh\\s+${target}$`), build: query => ({ kind: 'RefreshQueryActionSyntax', query }) },
-    raise: { pattern: new RegExp(`^raise\\s+${target}$`), build: trigger => ({ kind: 'RaiseTriggerActionSyntax', trigger }) },
+    execute: { pattern: pattern(`^execute${dotNetWhitespace}+${target}$`), build: command => ({ kind: 'ExecuteCommandActionSyntax', description: `execute ${command}`, command }) },
+    navigate: { pattern: pattern(`^navigate${dotNetWhitespace}+to${dotNetWhitespace}+${target}$`), build: screen => ({ kind: 'NavigateActionSyntax', description: `navigate to ${screen}`, screen }) },
+    open: { pattern: pattern(`^open${dotNetWhitespace}+dialog${dotNetWhitespace}+${target}$`), build: dialogTemplate => ({ kind: 'OpenDialogActionSyntax', description: `open dialog ${dialogTemplate}`, dialogTemplate }) },
+    refresh: { pattern: pattern(`^refresh${dotNetWhitespace}+${target}$`), build: query => ({ kind: 'RefreshQueryActionSyntax', description: `refresh ${query}`, query }) },
+    raise: { pattern: pattern(`^raise${dotNetWhitespace}+${target}$`), build: trigger => ({ kind: 'RaiseTriggerActionSyntax', description: `raise ${trigger}`, trigger }) },
+};
+
+const malformedActions: Readonly<Record<string, readonly [string, string, string]>> = {
+    execute: [DiagnosticCodes.InvalidExecuteAction, 'execute action', "'execute <Command>'"],
+    navigate: [DiagnosticCodes.InvalidNavigateAction, 'navigate action', "'navigate to <Screen>' or 'navigate back'"],
+    open: [DiagnosticCodes.InvalidOpenDialogAction, 'open dialog action', "'open dialog <DialogTemplate>' or 'open dialog screen <Screen>'"],
+    close: [DiagnosticCodes.InvalidOpenDialogAction, 'close action', "'close dialog'"],
+    refresh: [DiagnosticCodes.InvalidRefreshAction, 'refresh action', "'refresh <Query>'"],
+    set: [DiagnosticCodes.InvalidSetAction, 'set action', "'set <target> to <value>'"],
+    notify: [DiagnosticCodes.InvalidNotifyAction, 'notify action', "'notify <info|warning|error> \"<text>\"'"],
+    confirm: [DiagnosticCodes.InvalidConfirmAction, 'confirm action', "'confirm \"<text>\"'"],
+    raise: [DiagnosticCodes.InvalidRaiseAction, 'raise action', "'raise <ApplicationTrigger>'"],
 };
 
 const maximumActionDepth = 16;
@@ -60,10 +75,18 @@ export function parseInteractionAction(context: ParserContext, line: SourceLine,
     }
     const head = actionHead(line.content);
     if (head === null) {
+        const keyword = firstWord(line.content);
+        if (Object.hasOwn(malformedActions, keyword)) {
+            const [code, kind, expected] = malformedActions[keyword];
+            context.error(code, `Invalid ${kind} '${line.content}' - expected ${expected}`, locationOf(line));
+        } else {
+            context.error(DiagnosticCodes.UnknownInteractionAction, `Unexpected '${line.content}' where an action was expected - expected execute, navigate, open dialog, close dialog, refresh, set, notify, confirm or raise`, locationOf(line));
+        }
         context.skipBlock(line.indent);
         return null;
     }
-    return { ...head, ...parseActionBody(context, line, head, depth), location: locationOf(line) };
+    const { description: _description, ...action } = head;
+    return { ...action, ...parseActionBody(context, line, head, depth), location: locationOf(line) };
 }
 
 export function parseInteractionActionList(context: ParserContext, header: SourceLine, depth = 1): InteractionActionSyntax[] {
@@ -90,19 +113,24 @@ function parseActionBody(context: ParserContext, header: SourceLine, head: Actio
             const member = continuationMembers[continuation[1] as keyof typeof continuationMembers];
             body[member].push(...parseInteractionActionList(context, child, depth + 1));
         } else {
-            if (continuation !== null && head.kind === 'OpenScreenDialogActionSyntax') refuseScreenDialogContinuation(context, child, head.screen, continuation[1]);
+            if (continuation !== null) refuseContinuation(context, child, head, continuation[1]);
+            else if (firstWord(child.content) !== 'with') {
+                context.error(DiagnosticCodes.UnknownInteractionAction, `Unexpected '${child.content}' in '${header.content}' - expected 'with <name> from <binding>', 'on success', 'on failure' or 'on result'`, locationOf(child));
+            }
             context.skipBlock(child.indent);
         }
     }
     return body;
 }
 
-function refuseScreenDialogContinuation(context: ParserContext, line: SourceLine, screen: string, keyword: string): void {
-    const action = `'open dialog screen ${screen}'`;
-    if (keyword === 'result') {
+function refuseContinuation(context: ParserContext, line: SourceLine, head: ActionHead, keyword: string): void {
+    const action = `'${head.description}'`;
+    if (keyword !== 'result') {
+        context.error(DiagnosticCodes.ContinuationOnNonFailableAction, `'on ${keyword}' is not valid on ${action} - it has no outcome to branch on, so the continuation could never run`, locationOf(line));
+    } else if (head.kind === 'OpenScreenDialogActionSyntax') {
         context.error(DiagnosticCodes.DialogScreenReturnsPayload, `'on result' is not valid on ${action} - a screen opened as a dialog returns nothing`, locationOf(line));
     } else {
-        context.error(DiagnosticCodes.ContinuationOnNonFailableAction, `'on ${keyword}' is not valid on ${action} - it has no outcome to branch on, so the continuation could never run`, locationOf(line));
+        context.error(DiagnosticCodes.ResultContinuationOnNonDialogAction, `'on result' is only valid on 'open dialog' - ${action} produces no result`, locationOf(line));
     }
 }
 
@@ -112,12 +140,12 @@ function acceptsContinuation(kind: ActionHead['kind'], continuation: string): bo
 }
 
 function actionHead(text: string): ActionHead | null {
-    if (/^navigate\s+back$/.test(text)) return { kind: 'NavigateBackActionSyntax' };
-    if (/^close\s+dialog$/.test(text)) return { kind: 'CloseDialogActionSyntax' };
+    if (navigateBack.test(text)) return { kind: 'NavigateBackActionSyntax', description: 'navigate back' };
+    if (closeDialog.test(text)) return { kind: 'CloseDialogActionSyntax', description: 'close dialog' };
     const keyword = firstWord(text);
     if (keyword === 'open') {
         const dialog = openScreenDialog.exec(text);
-        if (dialog !== null) return { kind: 'OpenScreenDialogActionSyntax', screen: dialog[1] };
+        if (dialog !== null) return { kind: 'OpenScreenDialogActionSyntax', description: `open dialog screen ${dialog[1]}`, screen: dialog[1] };
     }
     if (Object.hasOwn(targetedActions, keyword)) return targeted(text, targetedActions[keyword]);
     switch (keyword) {
@@ -134,18 +162,18 @@ function targeted(text: string, action: TargetAction): ActionHead | null {
 }
 
 function stateAction(text: string): ActionHead | null {
-    const match = /^set\s+([\w.]+)\s+to\s+(.+)$/.exec(text);
-    return match === null ? null : { kind: 'SetStateActionSyntax', target: match[1], value: match[2].trim() };
+    const match = state.exec(text);
+    return match === null ? null : { kind: 'SetStateActionSyntax', description: `set ${match[1]}`, target: match[1], value: match[2].trim() };
 }
 
 function notifyAction(text: string): ActionHead | null {
     const match = notification.exec(text);
-    return match === null ? null : { kind: 'NotifyActionSyntax', level: levels[match[1] as keyof typeof levels], message: message(match, 2), messageIsLiteral: match[2] !== undefined };
+    return match === null ? null : { kind: 'NotifyActionSyntax', description: 'notify', level: levels[match[1] as keyof typeof levels], message: message(match, 2), messageIsLiteral: match[2] !== undefined };
 }
 
 function confirmAction(text: string): ActionHead | null {
     const match = confirmation.exec(text);
-    return match === null ? null : { kind: 'ConfirmActionSyntax', message: message(match, 1), messageIsLiteral: match[1] !== undefined };
+    return match === null ? null : { kind: 'ConfirmActionSyntax', description: 'confirm', message: message(match, 1), messageIsLiteral: match[1] !== undefined };
 }
 
 function message(match: RegExpExecArray, literal: number): string {

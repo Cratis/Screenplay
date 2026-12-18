@@ -47,6 +47,17 @@ describe('when parsing screens', () => {
             '              ```',
             '      event InvoiceListed',
             '        number String',
+            '      readmodel InvoiceRow',
+            '        number String',
+            '      query AllInvoices => InvoiceRow',
+            '    slice StateChange RegisterInvoice',
+            '      command Register',
+            'behavior Highlighting',
+            '  on load',
+            '    notify info "Invoices loaded"',
+            'behavior Confirming',
+            '  on load',
+            '    notify info "Invoices loaded"',
         );
         screens = result.value.modules[0].features[0].slices[0].screens;
     });
@@ -273,7 +284,7 @@ describe('when parsing invalid screen release component declarations', () => {
             '          property title = "Ignored"',
             '        component scene.web.DataGrid invoices',
             '          on change',
-            '            set state selected from data selectedItem',
+            '            set selected to selectedItem',
         );
     });
 

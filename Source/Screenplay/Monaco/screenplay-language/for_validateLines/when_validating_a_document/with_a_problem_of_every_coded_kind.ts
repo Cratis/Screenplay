@@ -288,10 +288,11 @@ describe('when validating a document with a problem of every coded kind', () => 
             '      screen Review', '        image', '        image Screens/review.pdf'];
         issues.push(...validateLines(visuals, { compilerDiagnostics: parse(visuals.join('\n')).diagnostics }));
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
-        // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
+        // Exercise shared compiler diagnostics with the same inputs held to both compilers.
+        const sharedCodes = /^PLAY(?:01[68][12]|0195|03(?:0[0-68-9]|1[0-8]|2[135]|3[0-9])|083[4-9]|084[0-9]|085[01]|094[23]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/;
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
             cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
-        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => sharedCodes.test(diagnostic)));
         for (const vector of compilerVectors) {
             if (vector.files === undefined) {
                 issues.push(...validateLines(vector.source));

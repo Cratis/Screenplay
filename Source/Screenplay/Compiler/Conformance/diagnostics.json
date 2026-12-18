@@ -7251,6 +7251,531 @@
         { "name": "Any compatible query key is enough for an unkeyed view", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      query FindById => Row", "        by id Int", "      query FindByLabel => Row", "        by label String", "      command Change", "        keyValue String", "        reads Row by keyValue"], "diagnostics": [] },
         { "name": "Extra operand after not empty uses the unknown-rule diagnostic", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
         { "name": "An unsupported not empty operand uses the unknown-rule diagnostic with native whitespace", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty\u0085extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
-        { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] }
+        { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] },
+        {
+            "name": "Invalid behavior declaration",
+            "source": ["behavior Demo extra", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0300@1"],
+            "messages": ["Invalid behavior declaration 'behavior Demo extra' - expected 'behavior <Name>'"],
+            "locations": [":1:1"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Invalid behavior declaration - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Duplicate behavior declarations",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\"", "behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0301@4"],
+            "messages": ["A behavior named 'Demo' is already declared - behavior names must be unique"],
+            "locations": [":4:1"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Duplicate behavior declarations - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\"", "behavior Other", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown behavior directive",
+            "source": ["behavior Demo", "  typo value", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0302@2"],
+            "messages": ["Unexpected 'typo value' in behavior body - expected description, parameter, order or 'on <trigger>'"],
+            "locations": [":2:3"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Unknown behavior directive - clean",
+            "source": ["behavior Demo", "  parameter value", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed behavior parameter",
+            "source": ["behavior Demo", "  parameter 1", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0303@2"],
+            "messages": ["Invalid parameter declaration 'parameter 1' - expected 'parameter <name> [<Type>]'"],
+            "locations": [":2:3"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Malformed behavior parameter - clean",
+            "source": ["behavior Demo", "  parameter value", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Duplicate behavior parameter",
+            "source": ["behavior Demo", "  parameter value", "  parameter value", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0304@3"],
+            "messages": ["A parameter named 'value' is already declared - parameter names must be unique within a behavior"],
+            "locations": [":3:3"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Duplicate behavior parameter - clean",
+            "source": ["behavior Demo", "  parameter value", "  parameter other", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Invalid behavior order",
+            "source": ["behavior Demo", "  order 2147483648", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0305@2"],
+            "messages": ["Invalid order 'order 2147483648' - expected 'order <number>'"],
+            "locations": [":2:3"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Invalid behavior order - clean",
+            "source": ["behavior Demo", "  order 2147483647", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Behavior without bindings",
+            "source": ["behavior Demo", "  parameter unused"],
+            "validate": true,
+            "diagnostics": ["PLAY0306@1"],
+            "messages": ["Behavior 'Demo' declares no bindings - nothing it is attached to will ever run anything"],
+            "locations": [":1:1"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Behavior without bindings - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Interaction binding without actions",
+            "source": ["behavior Demo", "  on load"],
+            "validate": true,
+            "diagnostics": ["PLAY0308@2"],
+            "messages": ["'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":2:3"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Interaction binding without actions - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Repeated interaction where condition",
+            "source": ["behavior Demo", "  on load", "    where $form.ready", "    where $form.valid", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0309@4"],
+            "messages": ["The binding already declares a 'where' guard - a binding has at most one"],
+            "locations": [":4:5"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Repeated interaction where condition - clean",
+            "source": ["behavior Demo", "  on load", "    where $form.ready", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown action",
+            "source": ["behavior Demo", "  on load", "    log \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0310@3", "PLAY0308@2"],
+            "messages": ["Unexpected 'log \"Ready\"' where an action was expected - expected execute, navigate, open dialog, close dialog, refresh, set, notify, confirm or raise", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Unknown action - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed execute",
+            "source": ["behavior Demo", "  on load", "    execute"],
+            "validate": true,
+            "diagnostics": ["PLAY0311@3", "PLAY0308@2"],
+            "messages": ["Invalid execute action 'execute' - expected 'execute <Command>'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed execute - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed navigate",
+            "source": ["behavior Demo", "  on load", "    navigate Home"],
+            "validate": true,
+            "diagnostics": ["PLAY0312@3", "PLAY0308@2"],
+            "messages": ["Invalid navigate action 'navigate Home' - expected 'navigate to <Screen>' or 'navigate back'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed navigate - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed open dialog",
+            "source": ["behavior Demo", "  on load", "    open Home"],
+            "validate": true,
+            "diagnostics": ["PLAY0313@3", "PLAY0308@2"],
+            "messages": ["Invalid open dialog action 'open Home' - expected 'open dialog <DialogTemplate>' or 'open dialog screen <Screen>'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed open dialog - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed close dialog",
+            "source": ["behavior Demo", "  on load", "    close Home"],
+            "validate": true,
+            "diagnostics": ["PLAY0313@3", "PLAY0308@2"],
+            "messages": ["Invalid close action 'close Home' - expected 'close dialog'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed close dialog - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed refresh",
+            "source": ["behavior Demo", "  on load", "    refresh All pending"],
+            "validate": true,
+            "diagnostics": ["PLAY0314@3", "PLAY0308@2"],
+            "messages": ["Invalid refresh action 'refresh All pending' - expected 'refresh <Query>'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed refresh - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed set",
+            "source": ["behavior Demo", "  on load", "    set counter 0"],
+            "validate": true,
+            "diagnostics": ["PLAY0315@3", "PLAY0308@2"],
+            "messages": ["Invalid set action 'set counter 0' - expected 'set <target> to <value>'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed set - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed notify",
+            "source": ["behavior Demo", "  on load", "    notify debug \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0316@3", "PLAY0308@2"],
+            "messages": ["Invalid notify action 'notify debug \"Ready\"' - expected 'notify <info|warning|error> \"<text>\"'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed notify - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed confirm",
+            "source": ["behavior Demo", "  on load", "    confirm"],
+            "validate": true,
+            "diagnostics": ["PLAY0317@3", "PLAY0308@2"],
+            "messages": ["Invalid confirm action 'confirm' - expected 'confirm \"<text>\"'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed confirm - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed raise",
+            "source": ["behavior Demo", "  on load", "    raise"],
+            "validate": true,
+            "diagnostics": ["PLAY0318@3", "PLAY0308@2"],
+            "messages": ["Invalid raise action 'raise' - expected 'raise <ApplicationTrigger>'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"],
+            "locations": [":3:5", ":2:3"],
+            "severities": ["error", "error"]
+        },
+        {
+            "name": "Malformed raise - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Result continuation on a non-dialog action",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\"", "      on result", "        notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0321@4"],
+            "messages": ["'on result' is only valid on 'open dialog' - 'notify' produces no result"],
+            "locations": [":4:7"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Result continuation on a non-dialog action - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Interaction interval below floor",
+            "source": ["behavior Demo", "  on interval 4 seconds", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0325@2"],
+            "messages": ["An interval of 4 seconds is below the 5 second floor - a client cannot usefully honour it"],
+            "locations": [":2:3"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Interaction interval below floor - clean",
+            "source": ["behavior Demo", "  on interval 5 seconds", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown Interaction command",
+            "source": ["behavior Demo", "  on load", "    execute PlaceOrder"],
+            "validate": true,
+            "diagnostics": ["PLAY0330@3"],
+            "messages": ["Unknown command 'PlaceOrder' - nothing in scope declares it"],
+            "locations": [":3:5"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown Interaction command - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateChange Place", "      command PlaceOrder", "      screen PlaceOrderForm", "        action PlaceOrder for screen", "behavior Demo", "  on load", "    execute PlaceOrder"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown Interaction screen",
+            "source": ["behavior Demo", "  on load", "    navigate to Home"],
+            "validate": true,
+            "diagnostics": ["PLAY0331@3"],
+            "messages": ["Unknown screen 'Home' - nothing in scope declares it"],
+            "locations": [":3:5"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown Interaction screen - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "behavior Demo", "  on load", "    navigate to Home"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown Interaction query",
+            "source": ["behavior Demo", "  on load", "    refresh Orders"],
+            "validate": true,
+            "diagnostics": ["PLAY0332@3"],
+            "messages": ["Unknown query 'Orders' - nothing in scope declares it"],
+            "locations": [":3:5"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown Interaction query - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      readmodel Order", "        id Uuid", "      query Orders => Order", "behavior Demo", "  on load", "    refresh Orders"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown Interaction dialog template",
+            "source": ["behavior Demo", "  on load", "    open dialog Confirm"],
+            "validate": true,
+            "diagnostics": ["PLAY0333@3"],
+            "messages": ["Unknown dialog template 'Confirm' - no module in the document declares it"],
+            "locations": [":3:5"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown Interaction dialog template - clean",
+            "source": ["module Sales", "  dialog template Confirm", "    category \"Orders\"", "    description \"Check\"", "behavior Demo", "  on load", "    open dialog Confirm"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown Interaction application trigger",
+            "source": ["behavior Demo", "  on load", "    raise Ready"],
+            "validate": true,
+            "diagnostics": ["PLAY0334@3"],
+            "messages": ["Unknown trigger 'Ready' - nothing in the document declares it"],
+            "locations": [":3:5"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown Interaction application trigger - clean",
+            "source": ["trigger Ready", "behavior Demo", "  on load", "    raise Ready"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown interaction event",
+            "source": ["behavior Demo", "  on event Arrived", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0335@2"],
+            "messages": ["Unknown event 'Arrived' - nothing in scope declares it"],
+            "locations": [":2:3"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown interaction event - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateChange Place", "      event Arrived", "behavior Demo", "  on event Arrived", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unreachable interaction continuation",
+            "source": ["behavior Demo", "  on load", "    navigate back", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0339@4"],
+            "messages": ["Actions after an unconditional navigation never run - the screen they were written for is already gone"],
+            "locations": [":4:5"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unreachable interaction continuation - clean",
+            "source": ["behavior Demo", "  on load", "    notify info \"Ready\"", "    navigate back"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown screen action command",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        action Missing for screen"],
+            "validate": true,
+            "diagnostics": ["PLAY0195@5"],
+            "messages": ["Unknown command 'Missing' - nothing in scope declares it"],
+            "locations": [":5:9"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown screen action command - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateChange Place", "      command PlaceOrder", "      screen PlaceOrderForm", "        action PlaceOrder for screen"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Malformed behavior attachment argument",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo", "          123"],
+            "validate": true,
+            "diagnostics": ["PLAY0323@6", "PLAY0336@5"],
+            "messages": ["Invalid argument '123' for behavior 'Demo' - expected '<parameter> <value>'", "Unknown behavior 'Demo' - nothing in the document declares it"],
+            "locations": [":6:11", ":5:9"],
+            "severities": ["error", "warning"]
+        },
+        {
+            "name": "Malformed behavior attachment argument - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo", "behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown used behavior",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo"],
+            "validate": true,
+            "diagnostics": ["PLAY0336@5"],
+            "messages": ["Unknown behavior 'Demo' - nothing in the document declares it"],
+            "locations": [":5:9"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown used behavior - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo", "behavior Demo", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown behavior attachment argument",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo", "          label \"Save\"", "          other \"Cancel\"", "behavior Demo", "  parameter label", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0337@7"],
+            "messages": ["Behavior 'Demo' declares no parameter 'other'"],
+            "locations": [":7:11"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Unknown behavior attachment argument - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo", "          label \"Save\"", "behavior Demo", "  parameter label", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Missing behavior attachment argument",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo", "behavior Demo", "  parameter label", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": ["PLAY0338@5"],
+            "messages": ["Behavior 'Demo' declares a parameter 'label' this attachment supplies no value for"],
+            "locations": [":5:9"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Missing behavior attachment argument - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "        uses Demo", "          label \"Save\"", "behavior Demo", "  parameter label", "  on load", "    notify info \"Ready\""],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Unknown storyline element",
+            "source": ["storyline Journey", "  screen Missing"],
+            "validate": true,
+            "diagnostics": ["PLAY0942@2"],
+            "messages": ["Unknown screen 'Missing' - nothing in scope declares it"],
+            "locations": [":2:3"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Unknown storyline element - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "storyline Journey", "  screen Sales.Orders.List.Home"],
+            "validate": true,
+            "diagnostics": []
+        },
+        {
+            "name": "Duplicate storyline declarations",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "storyline Journey", "  screen Home", "storyline Journey", "  screen Home"],
+            "validate": true,
+            "diagnostics": ["PLAY0943@7"],
+            "messages": ["Storyline 'Journey' is declared more than once"],
+            "locations": [":7:1"],
+            "severities": ["error"]
+        },
+        {
+            "name": "Duplicate storyline declarations - clean",
+            "source": ["module Sales", "  feature Orders", "    slice StateView List", "      screen Home", "storyline Journey", "  screen Home", "storyline Other", "  screen Home"],
+            "validate": true,
+            "diagnostics": []
+        }
     ]
 }

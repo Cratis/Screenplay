@@ -39,7 +39,7 @@ import { validateReadModelMemberTypes } from '../Parsing/ReadModelMemberTypeVali
 import { validateReactionRefusals } from '../Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from '../Parsing/SpecificationRedeliveryValidator';
 import { effectiveStructuralInteractions } from '../Parsing/StructuralInteractionSites';
-import { validateGuardedActions } from '../Parsing/GuardedActionValidator';
+import { validateScreenInteractions } from '../Parsing/InteractionReferenceValidator';
 import { validatePersonaCallers } from '../Parsing/PersonaCallerValidator';
 import { validatePurposes } from '../Parsing/PurposeValidator';
 import { splitLines } from '../Parsing/SourceLineSplitter';
@@ -166,7 +166,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateSpecificationConsistency(declarations, shapes, context, deferImportedExampleTypes);
     validateReactionRefusals(merged.value, context);
     validateSpecificationRedelivery(merged.value, context);
-    validateGuardedActions(merged.value, context);
+    validateScreenInteractions(merged.value, declarations.slices, context);
     validatePersonaCallers(merged.value, context);
     validatePurposes(merged.value, context);
     const value = validateDependencyDeclarations(merged.value, context);

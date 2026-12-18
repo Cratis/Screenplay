@@ -129,6 +129,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
         personas,
         ...presentOnly('users', users),
         ...presentOnly('storylines', storylines),
+        ...presentOnly('behaviors', declaredInOneFile(applications.flatMap(application => application.behaviors ?? []).filter((behavior): behavior is typeof behavior & { name: string } => behavior.name !== null), 'behavior', diagnostics)),
         ...presentOnly('shapes', shapes),
         ...presentOnly('screens', screens),
         ...presentOnly('sinks', applications.flatMap(application => application.sinks ?? [])),
