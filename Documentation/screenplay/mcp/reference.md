@@ -1009,8 +1009,10 @@ Discover `read-occurrences` with `tools/list`; it is not part of v1
 of exact identifier spans. Each span includes `documentId`, `path`, a 1-based
 `line` and UTF-16 `column`, UTF-16 `length`, and `role` (`Declaration` or
 `Reference`). Continue at `page.nextOffset` using the same selection and revision.
-Targets that require canonical formatting are reported as unavailable. The read
-does not validate a replacement name or store a proposal. See
+The read reports targets as unavailable if the rename requires canonical formatting
+or edits beyond identifier replacements and event pins. It returns no partial spans;
+use `propose-rename` to preview those changes. The read does not validate a
+replacement name or store a proposal. See
 [Rename without hand-editing references](authoring-tools.md#rename-without-hand-editing-references).
 
 ## Handler intent inventory

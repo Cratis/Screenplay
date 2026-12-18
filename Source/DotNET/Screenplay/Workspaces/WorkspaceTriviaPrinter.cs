@@ -20,7 +20,7 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
         var documentPlacement = placement ?? PlayPlacement.Document;
         intended = WorkspaceSinks.Resolve(intended, sinks?.Intended);
         var parsed = ParseOriginal(compiler, original, documentPlacement, candidates, sinks);
-        var (printer, patches) = LocatePatches(original, parsed, intended, isRename);
+        var (printer, patches) = LocatePatches(original, parsed, intended, isRename ? PatchPurpose.Rename : PatchPurpose.Authoring);
         var candidate = printer.ApplyPatches(patches);
         if (validatePlacement)
         {
@@ -35,7 +35,7 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
         WorkspaceDocument original, ApplicationSyntax intended, PlayPlacement placement, CommandStreamCandidates candidates, WorkspaceSinks sinks)
     {
         var parsed = ParseOriginal(new ScreenplayCompiler(), original, placement, candidates, sinks);
-        var (_, patches) = LocatePatches(original, parsed, WorkspaceSinks.Resolve(intended, sinks.Intended), isRename: true);
+        var (_, patches) = LocatePatches(original, parsed, WorkspaceSinks.Resolve(intended, sinks.Intended), PatchPurpose.Occurrences);
         return patches.SelectMany(patch => patch.Identifiers ?? []);
     }
 
@@ -80,15 +80,17 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
     static bool ReparsesAsIntended(CompilationResult<ApplicationSyntax> reparsed, ApplicationSyntax intended) =>
         reparsed is { Success: true, Value: { } value } && SyntaxJson.StructurallyEqual(intended, value);
 
-    static (WorkspaceTriviaPrinter Printer, Patch[] Patches) LocatePatches(WorkspaceDocument original, ApplicationSyntax parsed, ApplicationSyntax intended, bool isRename)
+    static (WorkspaceTriviaPrinter Printer, Patch[] Patches) LocatePatches(
+        WorkspaceDocument original, ApplicationSyntax parsed, ApplicationSyntax intended, PatchPurpose purpose)
     {
         var entries = WorkspaceSyntaxIndex.ForSyntax(parsed, SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("trivia")));
-        var changes = new WorkspaceTriviaChanges(entries, isRename).Find(WorkspaceSyntaxMutation.Json(parsed), WorkspaceSyntaxMutation.Json(intended));
+        var changes = new WorkspaceTriviaChanges(entries, isRename: purpose != PatchPurpose.Authoring)
+            .Find(WorkspaceSyntaxMutation.Json(parsed), WorkspaceSyntaxMutation.Json(intended));
         var intendedNodes = changes.Any(change => change.Kind != WorkspaceTriviaChangeKind.Identifier)
             ? WorkspaceSyntaxIndex.ForSyntax(intended, SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("trivia"))).ToDictionary(entry => entry.Handle.Path, entry => entry.Node, StringComparer.Ordinal)
             : [];
         var printer = ForLocations(original, entries);
-        var patches = printer.OrderedPatches(changes, intendedNodes, intended.SourceOptions.NumericMode);
+        var patches = printer.OrderedPatches(changes, intendedNodes, intended.SourceOptions.NumericMode, requireIdentifierSpans: purpose == PatchPurpose.Occurrences);
         printer.CheckOverlaps(patches);
         return (printer, patches);
     }
@@ -123,13 +125,23 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
 
     // An inline event's declaration and production share one authored identifier.
     // Coalesce only byte-identical edits; conflicting or partial overlaps still fail closed.
-    Patch[] OrderedPatches(IEnumerable<WorkspaceTriviaChange> changes, Dictionary<string, SyntaxNode> intendedNodes, NumericMode mode) =>
-        changes.SelectMany(change => change.Kind == WorkspaceTriviaChangeKind.Identifier
-            ? IdentifierPatches(change)
-            : [SpanPatch(change, originals[change.Path], intendedNodes.GetValueOrDefault(change.Path), mode)])
+    Patch[] OrderedPatches(IEnumerable<WorkspaceTriviaChange> changes, Dictionary<string, SyntaxNode> intendedNodes, NumericMode mode, bool requireIdentifierSpans) =>
+        changes.SelectMany(change => PatchesFor(change, intendedNodes, mode, requireIdentifierSpans))
             .GroupBy(patch => (patch.Offset, patch.Length, Convert.ToHexString(patch.Bytes)))
             .Select(group => group.First() with { Identifiers = [.. group.SelectMany(patch => patch.Identifiers ?? [])] })
             .OrderByDescending(patch => patch.Offset).ToArray();
+
+    IEnumerable<Patch> PatchesFor(WorkspaceTriviaChange change, Dictionary<string, SyntaxNode> intendedNodes, NumericMode mode, bool requireIdentifierSpans)
+    {
+        var patches = change.Kind == WorkspaceTriviaChangeKind.Identifier
+            ? IdentifierPatches(change)
+            : [SpanPatch(change, originals[change.Path], intendedNodes.GetValueOrDefault(change.Path), mode)];
+        return requireIdentifierSpans && change.Kind != WorkspaceTriviaChangeKind.EventPin ? patches.Select(RequireIdentifierSpan) : patches;
+    }
+
+    Patch RequireIdentifierSpan(Patch patch) => patch.Identifiers is { Length: > 0 }
+        ? patch
+        : throw new InvalidWorkspaceAuthoring($"Renaming this target changes more than identifiers in '{original.Path}'. Use propose-rename to preview the changes.");
 
     void CheckOverlaps(Patch[] patches)
     {
@@ -224,6 +236,13 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
 
     InvalidWorkspaceAuthoring Unsupported(string path) =>
         new($"No unique supported identifier, literal or mapping span for '{original.Path}:{path}'. Choose explicit CanonicalizeTouchedDocuments; no trivia was discarded.");
+
+    enum PatchPurpose
+    {
+        Authoring,
+        Rename,
+        Occurrences
+    }
 
     readonly record struct Patch(int Offset, int Length, byte[] Bytes, WorkspaceLocatedIdentifier[]? Identifiers = null);
 }

@@ -100,25 +100,27 @@ public class when_listing_rename_occurrences
         AssertExactPatches(workspace, kind, name, replacement);
     }
 
-    [Fact]
-    public void should_report_only_the_provided_name_in_an_aligned_mapping()
+    [Theory]
+    [InlineData("$context.viewer.count")]
+    [InlineData("$context.viewer.count + 1")]
+    public void should_report_only_the_provided_name_in_an_aligned_mapping(string expression)
     {
-        const string source = """
+        var source = $"""
             provide viewer Order optional from query OrderById by $context.arguments.id
             module Orders
               feature Placing
                 slice StateChange Write
                   command Place
                     produces Placed
-                      title    =    $context.viewer.title
+                      count    =    {expression}
                   event Placed
-                    title String
+                    count Int
                 slice StateView Lookup
                   query OrderById => Order optional
                     by id String
                   readmodel Order
                     id String
-                    title String
+                    count Int
             """;
         AssertExactPatches(Workspace(source), "ProvideSyntax", "viewer", "reader");
     }
