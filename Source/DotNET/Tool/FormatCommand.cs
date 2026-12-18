@@ -28,6 +28,17 @@ static class FormatCommand
 
     static string DisplayPath(string path) => Path.GetRelativePath(Directory.GetCurrentDirectory(), path);
 
+    static string ApplicationFolder(string path)
+    {
+        var directory = new FileInfo(path).Directory!;
+        for (var candidate = directory; candidate is not null; candidate = candidate.Parent)
+        {
+            if (File.Exists(Path.Combine(candidate.FullName, "application.play"))) return candidate.FullName;
+        }
+
+        return directory.FullName;
+    }
+
     sealed class Formatter(bool check, TextWriter output, TextWriter error, Func<string, ApplicationSyntax, string> layout)
     {
         readonly ScreenplayCompiler _compiler = new();
@@ -63,7 +74,7 @@ static class FormatCommand
             }
             else if (File.Exists(target) && Path.GetExtension(target).Equals(".play", StringComparison.OrdinalIgnoreCase))
             {
-                FormatFolder(Path.GetDirectoryName(target)!, target);
+                FormatFolder(ApplicationFolder(target), target);
             }
             else
             {
