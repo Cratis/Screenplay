@@ -50,7 +50,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A line at the top level of a document opens with a word nothing at that level is declared by.
     /// </summary>
-    [DiagnosticHint("Declare it inside a module or feature, or start the line with a top-level declaration such as domain, import, concept, type, persona or module.")]
+    [DiagnosticHint("Use the root declaration this compiler entry point expects, or in an application document move the line into a module or feature that accepts it.")]
     public const string UnknownTopLevelConstruct = "PLAY0001";
 
     /// <summary>
@@ -71,7 +71,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// An <c>import</c> line is not <c>import &lt;Qualified.Name&gt;</c>.
     /// </summary>
-    [DiagnosticHint("Write 'import <Qualified.Name>', optionally followed by 'from \"<origin>\"' with a nonblank quoted origin.")]
+    [DiagnosticHint("Write 'import <Qualified.Name>', or for a public contract 'import <Qualified.Name> from \"<origin>\"' with a nonblank origin.")]
     public const string InvalidImportDeclaration = "PLAY0005";
 
     /// <summary>
@@ -143,7 +143,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// An <c>event</c> line is not <c>event &lt;Name&gt;</c>.
     /// </summary>
-    [DiagnosticHint("Write 'event <Name>', optionally prefixed with 'public' and followed by 'generation <N>' or 'from \"<origin>\"'.")]
+    [DiagnosticHint("Write '[public] event <Name> [generation <N>] [from \"<origin>\"]', with a nonblank origin whenever 'from' is present.")]
     public const string InvalidEventDeclaration = "PLAY0018";
 
     /// <summary>
@@ -191,7 +191,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>slice</c> line is not <c>slice &lt;Type&gt; &lt;Name&gt;</c>.
     /// </summary>
-    [DiagnosticHint("Write 'slice <Type> <Name>' with StateChange, StateView, Automation or Translate as the type.")]
+    [DiagnosticHint("Use 'slice <Type> <Name>' with a valid slice type, and keep a 'direction inbound' or 'direction outbound' line only once and only in a Translate slice.")]
     public const string InvalidSliceDeclaration = "PLAY0027";
 
     /// <summary>
@@ -232,7 +232,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A line in a command body opens with a word a command declares nothing by.
     /// </summary>
-    [DiagnosticHint("Use a directive a command declares, such as 'validate', 'produces' or 'authorize'.")]
+    [DiagnosticHint("Correct the property declaration or command directive, and put a misplaced validation predicate under 'validate' as '<property> <predicate>'.")]
     public const string UnknownCommandDirective = "PLAY0034";
 
     /// <summary>
@@ -274,7 +274,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>produces</c> line is neither <c>produces &lt;EventType&gt;</c> nor <c>produces when &lt;condition&gt;</c>.
     /// </summary>
-    [DiagnosticHint("Write 'produces <EventType>' or 'produces when <condition>'.")]
+    [DiagnosticHint("Write 'produces <EventType>', or 'produces when <condition>' with the event name on the next indented line.")]
     public const string InvalidProducesDeclaration = "PLAY0042";
 
     /// <summary>
@@ -287,7 +287,7 @@ public static class DiagnosticCodes
     /// A mapping line is not <c>&lt;property&gt; = &lt;source&gt;</c>.
     /// </summary>
     [DiagnosticArgumentDefinitions("text:text;The authored mapping line that could not be read.")]
-    [DiagnosticHint("Write each mapping under the produces line as '<property> = <source>'.")]
+    [DiagnosticHint("Write '<property> = <source>' in the enclosing mapping block, or '<property> <Type> = <source>' for an inline event field, with a source that block accepts.")]
     public const string InvalidPropertyMapping = "PLAY0044";
 
     /// <summary>
@@ -596,7 +596,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A line in a screen body opens with a word a screen declares nothing by.
     /// </summary>
-    [DiagnosticHint("Use a directive a screen declares, and bind a value with 'from data <path>', 'from query <Query>[.<path>]', 'from component <id>.<path>' or 'from literal <value>'.")]
+    [DiagnosticHint("Correct the screen directive or binding at the reported location, remove unsupported modifiers, and make a toolbar item with 'choose' resolve to a single command.")]
     public const string UnknownScreenDirective = "PLAY0103";
 
     /// <summary>
@@ -938,7 +938,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A property names a type nothing in the document or its imports declares.
     /// </summary>
-    [DiagnosticHint("Declare the type with 'concept <Name> : <Primitive>' or a top-level 'type', or use Uuid, String, Int, Decimal, Bool, Date or DateTime.")]
+    [DiagnosticHint("Correct the reference to a type that position supports, declaring its shape locally when required, such as 'concept <Name> : Uuid' for a subject identity or stream id.")]
     public const string UnknownType = "PLAY0165";
 
     /// <summary>
@@ -955,7 +955,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A concept and a type, or two of either, are declared under one name, or an inline event repeats a payload property name.
     /// </summary>
-    [DiagnosticHint("Give each concept, type and inline event property its own name; rename or remove the duplicate.")]
+    [DiagnosticHint("Rename or remove the duplicate within its declaring scope, keeping one handler per command.")]
     public const string DuplicateDeclaration = "PLAY0168";
 
     /// <summary>
@@ -1097,7 +1097,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>produces</c> declares more than one <c>for</c>, and an event is appended to one event source.
     /// </summary>
-    [DiagnosticHint("Write one 'for <property>' under the produces line; an event is appended to one event source.")]
+    [DiagnosticHint("Remove the extra 'for' line, keeping only the intended explicit destination.")]
     public const string DuplicateProducesTarget = "PLAY0193";
 
     /// <summary>
@@ -2175,11 +2175,11 @@ public static class DiagnosticCodes
     public const string InvalidFileImport = "PLAY0454";
 
     /// <summary>A file import pattern with wildcards matches no <c>.play</c> file.</summary>
-    [DiagnosticHint("Correct the import pattern so it matches at least one .play file, or remove the import.")]
+    [DiagnosticHint("Change the pattern to match at least one other .play file relative to the importer, or remove the import.")]
     public const string FileImportMatchesNothing = "PLAY0455";
 
     /// <summary>A file import names one file, without wildcards, and that file does not exist.</summary>
-    [DiagnosticHint("Correct the path of the imported file, or create the file it names.")]
+    [DiagnosticHint("Point the import at a different .play file relative to the importer, creating the file if needed, or remove the import.")]
     public const string ImportedFileNotFound = "PLAY0456";
 
     /// <summary>Two imports place the same file in scopes where neither lies inside the other.</summary>
@@ -2187,7 +2187,7 @@ public static class DiagnosticCodes
     public const string ConflictingImportPlacement = "PLAY0457";
 
     /// <summary>Imports place a file inside itself, so its placement never settles.</summary>
-    [DiagnosticHint("Remove an import so that no file ends up placing itself.")]
+    [DiagnosticHint("Break the placement cycle, or shorten the import chain so it places files no deeper than 32 levels.")]
     public const string ImportCycle = "PLAY0458";
 
     /// <summary>A file imported into a module or feature declares a module other than the one it is placed in.</summary>
@@ -2195,7 +2195,7 @@ public static class DiagnosticCodes
     public const string ModuleInPlacedFile = "PLAY0459";
 
     /// <summary>The top level of a file imported into a module or feature holds something that scope cannot.</summary>
-    [DiagnosticHint("Keep only what the importing module or feature can hold in this file, and import other declarations at the top level.")]
+    [DiagnosticHint("Move the rejected declaration to a file or scope that accepts it, such as a feature for a 'slice' or the application root for an application-only directive.")]
     public const string UnexpectedInPlacedFile = "PLAY0460";
 
     /// <summary>A <c>given clock</c> or <c>when clock</c> does not state one ISO 8601 instant, or <c>given clock</c> is repeated.</summary>
@@ -2237,7 +2237,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// Mixed event sources require explicit destinations on every production.
     /// </summary>
-    [DiagnosticHint("Add a 'for <property>' line to every 'produces' so each event names the event source it lands in.")]
+    [DiagnosticHint("Give every event production in the command that lacks a destination an explicit 'for <property>' naming its required scalar command property.")]
     public const string ExplicitProducesTargetsRequired = "PLAY0470";
 
     /// <summary>
@@ -2329,7 +2329,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A response is malformed, empty, repeated or conditional.
     /// </summary>
-    [DiagnosticHint("Write 'returns <property>', or a 'returns' block with at least one '<field> [<Type>] = <property>' line.")]
+    [DiagnosticHint("Keep one unconditional response: a childless 'returns <property>', or a 'returns' block of childless '<field> [<Type>] = <property>' lines.")]
     public const string InvalidCommandResponse = "PLAY0486";
 
     /// <summary>
@@ -2353,13 +2353,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A generated fixture is invalid.
     /// </summary>
-    [DiagnosticHint("Write 'given generated <Command>.<property> = <value>' with exactly one concrete value and no child lines.")]
+    [DiagnosticHint("Supply each nonidentifier fixture once with a compatible concrete value in 'given generated <Command>.<property> = <value>', and pin a generated identifier with 'for \"<uuid>\"'.")]
     public const string InvalidGeneratedFixture = "PLAY0490";
 
     /// <summary>
     /// A return expectation is invalid or conflicts with another outcome.
     /// </summary>
-    [DiagnosticHint("Declare at most one return expectation per specification, with a concrete value and no child assertions for a scalar.")]
+    [DiagnosticHint("Assert one 'then returns' only for a command action without an expected error or denial, with a shape and concrete values matching the command's response.")]
     public const string InvalidReturnExpectation = "PLAY0491";
 
     /// <summary>
@@ -2375,13 +2375,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// Wrapped and direct sources conflict, or multiple payloads were supplied.
     /// </summary>
-    [DiagnosticHint("Give an implementation either one file or one tagged code fence, not both and not several.")]
+    [DiagnosticHint("Keep one implementation declaration, wrapped or direct, with at most one file or tagged fence.")]
     public const string ConflictingImplementationSources = "PLAY0494";
 
     /// <summary>
     /// A system declaration is malformed.
     /// </summary>
-    [DiagnosticHint("A system takes only a description, abilities, an extension, settings and an activation; write the last three on one line each.")]
+    [DiagnosticHint("Keep one 'system <Name>' declaration, correct its configuration lines, and fix the reported ability member, including any empty or repeated 'returns'.")]
     public const string InvalidSystemDeclaration = "PLAY0495";
 
     /// <summary>
@@ -2528,7 +2528,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A specification routing directive is malformed, duplicated or misplaced.
     /// </summary>
-    [DiagnosticHint("Give an event occurrence one 'stream Source.Stream' line, or 'no stream' on a then event, and one 'streamId = <literal>' mapping or one streamId part block.")]
+    [DiagnosticHint("Write at most one route per occurrence as 'stream <Source>.<Stream>' with only the id form that stream requires, or a childless 'no stream' on a then event, redelivery or event example.")]
     public const string InvalidSpecificationStream = "PLAY0547";
 
     /// <summary>
@@ -2540,13 +2540,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A specification route or stream id cannot resolve or is incompatible.
     /// </summary>
-    [DiagnosticHint("Give the routed stream one concrete 'streamId = <literal>' compatible with its declared type; an unkeyed stream takes none.")]
+    [DiagnosticHint("Select one declared 'Source.Stream' and give one compatible concrete 'streamId' for a scalar key, a block of all named parts for a composite key, or none for an unkeyed stream.")]
     public const string InvalidSpecificationStreamRoute = "PLAY0549";
 
     /// <summary>
     /// A routed occurrence lacks a concrete compatible source identity.
     /// </summary>
-    [DiagnosticHint("Add 'for <literal>' to the routed event, with a concrete value of the source's identifier type.")]
+    [DiagnosticHint("Declare 'identifier <Type>' on the source when its producers do not give one unambiguous type, then give a compatible concrete 'for' value where required.")]
     public const string InvalidSpecificationStreamEventSource = "PLAY0550";
 
     /// <summary>
@@ -2556,11 +2556,11 @@ public static class DiagnosticCodes
     public const string SpecificationStreamContradictsCommand = "PLAY0551";
 
     /// <summary>An event source or stream declaration is invalid or ambiguous.</summary>
-    [DiagnosticHint("Declare each event source, stream and stream id part once, give a composite stream id at least two named parts and a non-optional scalar type.")]
+    [DiagnosticHint("Write 'eventsource <Name>' and 'stream <Name>' once each, with 'streamId' as one 'streamId <Type>' line or a block of two or more distinct '<part> <Type>' lines of required scalar types.")]
     public const string InvalidEventSourceDeclaration = "PLAY0503";
 
     /// <summary>A command stream reference or mapping is invalid.</summary>
-    [DiagnosticHint("Declare at most one stream route, written 'stream Source.Stream', on a command, production or read.")]
+    [DiagnosticHint("Keep one route that resolves to a declared source and stream with matching identifier types, use 'stream <Source>' on a read model, and map no stream id there.")]
     public const string InvalidCommandStream = "PLAY0504";
 
     /// <summary>A command header has viable property and route interpretations.</summary>
@@ -2581,7 +2581,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A concept marked @pii or @sensitive is used as an event source identifier.
     /// </summary>
-    [DiagnosticHint("Use a surrogate Uuid as the event source identifier and keep the @pii or @sensitive value as an ordinary property.")]
+    [DiagnosticHint("Use a nonprotected surrogate at the flagged identifier, stream id, key part, mapping or event destination, and keep the protected value as ordinary data.")]
     public const string PiiNotSupportedOnIdentifier = "PLAY0515";
 
     /// <summary>
@@ -3104,13 +3104,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A single-instance lookup omits declared read-model key parts.
     /// </summary>
-    [DiagnosticHint("Supply a value for every key part the read model declares, not only some of them.")]
+    [DiagnosticHint("Provide every key part in the lookup or untyped projection key block, and use a single-key query for a screen dialog.")]
     public const string IncompleteReadModelKey = "PLAY0661";
 
     /// <summary>
     /// A read-model lookup has invalid parts, shape or sources.
     /// </summary>
-    [DiagnosticHint("Name at least two distinct key parts in a 'by' block, each as '<part> = <source>', and do not combine the block with a single 'by' line.")]
+    [DiagnosticHint("Keep one key declaration: matching '<part> <Type>' lines in a composite query's 'by' block, or '<part> = <source>' lines in a composite read's 'by' block.")]
     public const string InvalidReadModelKeyLookup = "PLAY0662";
 
     /// <summary>
@@ -3493,7 +3493,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A line in a navigation region is not a well formed <c>item &lt;id&gt; title "..." [icon X] [target Module[.Feature]] [slot name]</c> or <c>logo</c> line.
     /// </summary>
-    [DiagnosticHint("Write 'item <id> title \"...\" [icon X] [target Module[.Feature]] [slot name]', with a quoted or $strings title.")]
+    [DiagnosticHint("Give the item one quoted or $strings title, no repeated options or invalid children, and pair any 'screen <Screen>' with 'target <Module>.<Feature>'.")]
     public const string InvalidNavigationItem = "PLAY0741";
 
     /// <summary>
@@ -3840,7 +3840,7 @@ public static class DiagnosticCodes
     public const string InlineJsonValue = "PLAY0833";
 
     /// <summary>A <c>statemachine</c> declaration is malformed: a bad header or an unexpected line, a missing or repeated <c>follows</c>, or a repeated state.</summary>
-    [DiagnosticHint("Give the state machine one 'follows' line and declare each state once; 'follows' and transition lines take no child lines.")]
+    [DiagnosticHint("Use 'statemachine <Name>' with one 'follows <ReadModel>' and uniquely named states, and correct the reported transition, entering clause or lifecycle specification.")]
     public const string InvalidStateMachineDeclaration = "PLAY0834";
 
     /// <summary>A state machine has no <c>initial</c> state, or more than one.</summary>
@@ -3876,7 +3876,7 @@ public static class DiagnosticCodes
     public const string AmbiguousStateTransitions = "PLAY0842";
 
     /// <summary>A <c>workflow</c> declaration is malformed: a bad header or node line, a missing <c>for</c>, a repeated node name or an unreadable duration.</summary>
-    [DiagnosticHint("Write nodes as 'action <Name> invokes <Command>', 'approval <Name> by <Persona or Policy>' or 'decide <Name> when <condition>'; 'for' and edge lines take no child lines.")]
+    [DiagnosticHint("Use 'workflow <Name>' with one 'for <ReadModel>' and uniquely named nodes, and correct the reported node, duration, edge or lifecycle specification.")]
     public const string InvalidWorkflowDeclaration = "PLAY0843";
 
     /// <summary>A workflow declares no <c>trigger</c> node.</summary>
