@@ -3,10 +3,12 @@
 
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { CommandSyntax } from '../Syntax/Commands';
 import { EventSyntax, PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { EventSourceCatalog } from '../Syntax/EventSourceCatalog';
 import { EventSourceResolutionKind } from '../Syntax/EventSources';
+import { ProducesSyntax } from '../Syntax/Reactions';
 import { SpecificationSyntax } from '../Syntax/Specifications';
 import { commandDestinationType } from './CommandDestinationTypes';
 import { ExpressionSyntax, PropertyMappingSyntax } from '../Syntax/Expressions';
@@ -129,38 +131,78 @@ function uniqueDestinationType(types: readonly TypeRefSyntax[]): TypeRefSyntax |
 // Memoized per validation pass by declaring slice and resolved event; unresolved and ambiguous (undefined) results are cached too.
 function eventDestinationTypes(application: ApplicationSyntax, declarations: RefusalDeclarations): (reference: string, local: SliceSyntax) => TypeRefSyntax | undefined {
     const memo = new Map<SliceSyntax, Map<EventSyntax, TypeRefSyntax | undefined>>();
-    const resolver = new AuthoringProductionResolver(application);
+    let resolve: ReturnType<typeof producedDestinationTypes> | undefined;
     return (reference, local) => {
         const event = declarations.event(reference, local);
         if (event === null) return undefined;
         let events = memo.get(local);
         if (events === undefined) memo.set(local, events = new Map());
-        if (!events.has(event)) events.set(event, producedDestinationType(event, local, application, declarations, resolver));
+        if (!events.has(event)) events.set(event, (resolve ??= producedDestinationTypes(application, declarations))(event, local));
         return events.get(event);
     };
 }
 
-function producedDestinationType(event: EventSyntax, local: SliceSyntax, application: ApplicationSyntax, declarations: RefusalDeclarations, resolver: AuthoringProductionResolver): TypeRefSyntax | undefined {
-    const commandTypes = (event: EventSyntax, owners = declarations.slices): TypeRefSyntax[] => owners.flatMap(({ slice }) => slice.commands.flatMap(command => command.produces
-        .filter(produced => resolver.isEventProduction(produced, slice) && declarations.event(produced.event, slice) === event)
-        .map(produced => commandDestinationType(command, produced, application, { resolver, slice })).filter((type): type is TypeRefSyntax => type !== null)));
+function commandProducers(declarations: RefusalDeclarations, resolver: AuthoringProductionResolver) {
+    const byEvent = new Map<EventSyntax, { command: CommandSyntax; produced: ProducesSyntax; slice: SliceSyntax }[]>();
+    for (const { slice } of declarations.slices) for (const command of slice.commands) for (const produced of command.produces) {
+        if (!resolver.isEventProduction(produced, slice)) continue;
+        const event = declarations.event(produced.event, slice);
+        if (event === null) continue;
+        const producers = byEvent.get(event) ?? [];
+        producers.push({ command, produced, slice });
+        byEvent.set(event, producers);
+    }
+    return byEvent;
+}
+
+function reactionProducers(declarations: RefusalDeclarations) {
+    const bySlice = new Map<SliceSyntax, Map<EventSyntax, { sourceName?: string; source: EventSyntax | null; produced: ProducesSyntax }[]>>();
+    for (const { slice } of declarations.slices) {
+        const byEvent = new Map<EventSyntax, { sourceName?: string; source: EventSyntax | null; produced: ProducesSyntax }[]>();
+        for (const reaction of slice.reactions) for (const trigger of reaction.triggers) {
+            const sourceName = trigger.source.kind === 'NamedTriggerSourceSyntax' ? trigger.source.name : undefined;
+            const source = sourceName === undefined ? null : declarations.event(sourceName, slice);
+            for (const produced of trigger.produces) {
+                const event = declarations.event(produced.event, slice);
+                if (event === null) continue;
+                const producers = byEvent.get(event) ?? [];
+                producers.push({ sourceName, source, produced });
+                byEvent.set(event, producers);
+            }
+        }
+        if (byEvent.size > 0) bySlice.set(slice, byEvent);
+    }
+    return bySlice;
+}
+
+function producedDestinationTypes(application: ApplicationSyntax, declarations: RefusalDeclarations): (event: EventSyntax, local: SliceSyntax) => TypeRefSyntax | undefined {
+    const resolver = new AuthoringProductionResolver(application);
+    const commands = commandProducers(declarations, resolver);
+    let reactions: ReturnType<typeof reactionProducers> | undefined;
+    const commandTypes = (event: EventSyntax, local?: SliceSyntax): TypeRefSyntax[] => {
+        const types: TypeRefSyntax[] = [];
+        for (const { command, produced, slice } of commands.get(event) ?? []) {
+            if (local !== undefined && slice !== local) continue;
+            const type = commandDestinationType(command, produced, application, { resolver, slice });
+            if (type !== null) types.push(type);
+        }
+        return types;
+    };
     const producerTypes = (event: EventSyntax, visited: Set<EventSyntax>): TypeRefSyntax[] => {
         if (visited.has(event)) return [];
         visited.add(event);
         const types = commandTypes(event);
+        const bySlice = reactions ??= reactionProducers(declarations);
+        // Reactions, captures and folded sources must still be considered together in slice order.
         for (const { slice } of declarations.slices) {
-            for (const trigger of slice.reactions.flatMap(reaction => reaction.triggers)) {
-                const sourceName = trigger.source.kind === 'NamedTriggerSourceSyntax' ? trigger.source.name : undefined;
-                const source = sourceName === undefined ? null : declarations.event(sourceName, slice);
-                for (const produced of trigger.produces.filter(produced => declarations.event(produced.event, slice) === event)) {
-                    if (produced.for?.kind === 'PathExpressionSyntax') {
-                        const path = produced.for.path;
-                        const type = declarations.property(source?.properties ?? null, path)?.type ?? (sourceName === undefined ? undefined
-                            : (application.declaredTriggers ?? []).find(declared => declared.name === sourceName)?.data.find(property => property.name === path)?.type);
-                        if (type !== undefined) types.push(type);
-                    } else if (produced.for?.kind === 'LiteralExpressionSyntax') types.push({ kind: 'TypeRefSyntax', name: 'String', isOptional: false, isCollection: false, location: produced.location });
-                    else if (produced.for === null && source !== null) types.push(...producerTypes(source, visited));
-                }
+            for (const { sourceName, source, produced } of bySlice.get(slice)?.get(event) ?? []) {
+                if (produced.for?.kind === 'PathExpressionSyntax') {
+                    const path = produced.for.path;
+                    const type = declarations.property(source?.properties ?? null, path)?.type ?? (sourceName === undefined ? undefined
+                        : (application.declaredTriggers ?? []).find(declared => declared.name === sourceName)?.data.find(property => property.name === path)?.type);
+                    if (type !== undefined) types.push(type);
+                } else if (produced.for?.kind === 'LiteralExpressionSyntax') types.push({ kind: 'TypeRefSyntax', name: 'String', isOptional: false, isCollection: false, location: produced.location });
+                else if (produced.for === null && source !== null) types.push(...producerTypes(source, visited));
             }
             if (slice.captures.flatMap(capture => [...capture.appends, ...capture.children.flatMap(child => child.appends), ...capture.nested.flatMap(nested => nested.appends)]).some(append => declarations.event(append.event, slice) === event))
                 types.push(uniqueDestinationType(commandTypes(event)) ?? { kind: 'TypeRefSyntax', name: 'String', isOptional: false, isCollection: false, location: event.location });
@@ -168,5 +210,5 @@ function producedDestinationType(event: EventSyntax, local: SliceSyntax, applica
         }
         return types;
     };
-    return uniqueDestinationType(commandTypes(event, declarations.slices.filter(owner => owner.slice === local))) ?? uniqueDestinationType(commandTypes(event)) ?? uniqueDestinationType(producerTypes(event, new Set())) ?? projectedEventSourceIdentity(event, declarations);
+    return (event, local) => uniqueDestinationType(commandTypes(event, local)) ?? uniqueDestinationType(commandTypes(event)) ?? uniqueDestinationType(producerTypes(event, new Set())) ?? projectedEventSourceIdentity(event, declarations);
 }
