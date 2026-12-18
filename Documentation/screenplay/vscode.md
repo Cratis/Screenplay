@@ -282,6 +282,8 @@ Inside the quotes of an `import`, completion offers the `.play` paths of the wor
 
 **Go to Definition** works across those files. On any name the model declares - a concept, policy, command, read model, query, screen, screen or dialog template, form, behavior, trigger, event and the rest - it opens the file that declares it, at the declaration. A name that is only referenced (`template ReviewDesk`, `authorize IsSpeaker`, `navigate to TalkList`) leads to its declaration, and a name no file declares leads nowhere.
 
+Use **Outline**, breadcrumbs or **Go to Symbol in Editor** to navigate declarations in the current file. The outline follows indentation: modules contain features, features contain slices, and slices contain declarations such as commands, events and read models. **Go to Symbol in Workspace** searches declarations across indexed `.play` files, including unsaved edits. The Monaco language service also offers **Go to Symbol in Editor** for the current model.
+
 An `authorize` expression is read the way the compiler reads it: `and`, `or` and `not` are operators and parentheses group, so only the policy names are checked against the declared policies.
 
 ## Strings files

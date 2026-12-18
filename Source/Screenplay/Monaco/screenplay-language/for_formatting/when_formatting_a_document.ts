@@ -13,7 +13,7 @@ function registeredProvider(setModelMarkers: (model: editor.ITextModel, owner: s
         languages: {
             register() {}, setLanguageConfiguration() {}, setMonarchTokensProvider() {},
             registerCompletionItemProvider() {}, registerInlineCompletionsProvider() {}, registerHoverProvider() {},
-            registerDefinitionProvider() {}, registerDocumentSemanticTokensProvider() {}, registerInlayHintsProvider() {}, registerCodeActionProvider() {},
+            registerDefinitionProvider() {}, registerDocumentSymbolProvider() {}, registerDocumentSemanticTokensProvider() {}, registerInlayHintsProvider() {}, registerCodeActionProvider() {},
             registerDocumentFormattingEditProvider: (language: string, provider: languages.DocumentFormattingEditProvider) => {
                 if (language === languageId) formatting = provider;
             },

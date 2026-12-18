@@ -3,7 +3,7 @@
 
 import { ApplicationCompilation, compileApplication, Diagnostic, DiagnosticCodes, normalizePlayPath, PlayFileSource, PlayPlacement } from '@cratis/screenplay-compiler';
 import { eventModelPresentationRoot } from '@cratis/screenplay-event-models';
-import { analyzeOperations, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols } from '@cratis/screenplay-language';
+import { analyzeOperations, DeclarationHeader, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols } from '@cratis/screenplay-language';
 import { ScanSymbols, scanText } from './SymbolStore';
 
 // What the compiler says about a file of the application that the editor's own checks cannot: whether its
@@ -158,6 +158,9 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.AmbiguousReference,
 ]);
 
+// Each context contains most of the application; keep the cache bounded even in workspaces with many files.
+const authoringContextLimit = 16;
+
 // The .play files of one workspace folder as one application, keyed by portable path relative to the folder.
 // Each file's names are scanned when its text changes; the application is compiled - imports followed, every
 // file parsed where it is placed - the first time it is asked about after a change, so a burst of edits costs
@@ -165,6 +168,8 @@ const surfacedCodes = new Set<string>([
 export class WorkspaceApplication {
     readonly #texts = new Map<string, string>();
     readonly #symbols = new Map<string, DocumentSymbols>();
+    readonly #headers = new Map<string, readonly DeclarationHeader[]>();
+    readonly #symbolsExcept = new Map<string, DocumentSymbols>();
     readonly #compilations = new Map<string | null | undefined, ApplicationCompilation>();
 
     get paths(): string[] {
@@ -188,6 +193,8 @@ export class WorkspaceApplication {
         if (this.#texts.get(key) === text) return false;
         this.#texts.set(key, text);
         this.#symbols.set(key, scan(text));
+        this.#headers.set(key, declarationHeaders(text.split(/\r?\n/)));
+        this.#symbolsExcept.clear();
         this.#compilations.clear();
         return true;
     }
@@ -197,6 +204,8 @@ export class WorkspaceApplication {
         const key = normalizePlayPath(path);
         if (!this.#texts.delete(key)) return false;
         this.#symbols.delete(key);
+        this.#headers.delete(key);
+        this.#symbolsExcept.clear();
         this.#compilations.clear();
         return true;
     }
@@ -204,8 +213,17 @@ export class WorkspaceApplication {
     // What every other file of the application declares - the file's own names are its own to scan.
     symbolsExcept(path: string): DocumentSymbols {
         const key = normalizePlayPath(path);
+        const cached = this.#symbolsExcept.get(key);
+        if (cached) return cached;
         const symbols = mergeSymbols(...[...this.#symbols].filter(([other]) => other !== key).map(([, symbols]) => symbols));
-        return { ...symbols, authoringDocuments: this.#compiled().documents.filter(document => document.path !== key), authoringPath: key, authoringPlacement: this.placementOf(key), authoringPlacementResolved: this.#compiled().documents.find(document => document.path === key)?.isPlacementResolved };
+        const documents = this.#compiled().documents;
+        const context = { ...symbols, authoringDocuments: documents.filter(document => document.path !== key), authoringPath: key, authoringPlacement: this.placementOf(key), authoringPlacementResolved: documents.find(document => document.path === key)?.isPlacementResolved };
+        if (this.#symbolsExcept.size >= authoringContextLimit) {
+            const oldest = this.#symbolsExcept.keys().next().value;
+            if (oldest !== undefined) this.#symbolsExcept.delete(oldest);
+        }
+        this.#symbolsExcept.set(key, context);
+        return context;
     }
 
     // Inline events are scanned with their slice-owned declarations, so navigation is independent of syntax form.
@@ -216,8 +234,17 @@ export class WorkspaceApplication {
     // Every place the application declares a construct of this name, whatever the construct is: a concept, a policy, a
     // command, a read model, a screen, a template, a behavior. The files are searched in path order.
     declarationsOf(name: string): { path: string; line: number; column: number; keyword: string }[] {
-        return [...this.#texts].sort(([left], [right]) => left.localeCompare(right)).flatMap(([path, text]) =>
-            declarationHeaders(text.split(/\r?\n/)).filter(header => header.name === name).map(header => ({ path, line: header.line, column: header.column, keyword: header.keyword })));
+        return this.findDeclarations(candidate => candidate === name).map(({ path, line, column, keyword }) => ({ path, line, column, keyword }));
+    }
+
+    findDeclarations(matches: (name: string) => boolean): (DeclarationHeader & { path: string })[] {
+        return [...this.#headers].sort(([left], [right]) => left.localeCompare(right)).flatMap(([path, headers]) =>
+            headers.filter(header => matches(header.name)).map(header => ({ ...header, path })));
+    }
+
+    headersFor({ path, source }: PlayFileSource): readonly DeclarationHeader[] | undefined {
+        const key = normalizePlayPath(path);
+        return this.#texts.get(key) === source ? this.#headers.get(key) : undefined;
     }
 
     operationDeclarations(path: string): ReturnType<typeof analyzeOperations> {

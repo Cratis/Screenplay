@@ -3,7 +3,7 @@
 
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { languageId } from '@cratis/screenplay-language';
+import { DeclarationHeader, languageId } from '@cratis/screenplay-language';
 import { applicationFileName } from './EventModelBoard/ApplicationRoot';
 import { logError } from './Log';
 import { SymbolStore } from './SymbolStore';
@@ -70,6 +70,24 @@ export class ApplicationIndex implements vscode.Disposable {
     // The application rooted in a folder, once the workspace has been read - undefined when no application is
     // rooted there.
     async applicationAt(root: vscode.Uri): Promise<WorkspaceApplication | undefined> {
+        await this.#whenLoaded();
+        return this.#applications.get(root.fsPath);
+    }
+
+    async workspaceDeclarations(matches: (name: string) => boolean, token: vscode.CancellationToken): Promise<(DeclarationHeader & { uri: vscode.Uri; path: string })[]> {
+        await this.#whenLoaded();
+        const declarations = [];
+        for (const [folder, application] of this.#applications) {
+            if (token.isCancellationRequested) return [];
+            const root = vscode.Uri.file(folder);
+            for (const declaration of application.findDeclarations(matches)) {
+                declarations.push({ ...declaration, uri: vscode.Uri.joinPath(root, declaration.path) });
+            }
+        }
+        return declarations;
+    }
+
+    async #whenLoaded(): Promise<void> {
         let loading: Promise<void>;
         do {
             loading = this.#loading;
@@ -79,7 +97,6 @@ export class ApplicationIndex implements vscode.Disposable {
                 if (loading === this.#loading) throw error;
             }
         } while (loading !== this.#loading);
-        return this.#applications.get(root.fsPath);
     }
 
     async #load(generation: number): Promise<void> {
