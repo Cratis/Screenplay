@@ -22,7 +22,7 @@ export class RefusalDeclarations {
     private readonly knownTypes: Set<string>;
     private readonly scalarTypes: Set<string>;
 
-    constructor(readonly application: ApplicationSyntax, productions = new AuthoringProductionResolver(application)) {
+    constructor(readonly application: ApplicationSyntax, readonly productions = new AuthoringProductionResolver(application)) {
         this.slices = productions.slices;
         this.scopes = new Map(this.slices.map(entry => [entry.slice, entry.scope]));
         this.types = uniqueByName(application.types);
@@ -36,6 +36,10 @@ export class RefusalDeclarations {
             }
             return [slice, [...latest.values()]];
         }));
+    }
+
+    scopeOf(slice: SliceSyntax): readonly string[] {
+        return this.scopes.get(slice) ?? [];
     }
 
     resolve<T extends { readonly name: string }>(name: string, from: SliceSyntax | undefined, select: (slice: SliceSyntax) => readonly T[]): { node: T; slice: SliceSyntax } | null {

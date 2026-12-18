@@ -12,6 +12,7 @@ import { validateOutletPresentation } from '../Parsing/OutletPresentationValidat
 import { validateTemplateCategories } from '../Parsing/TemplateCategoryValidator';
 import { Diagnostic } from '../Diagnostics/Diagnostic';
 import { validateSpecificationCases } from '../Parsing/SpecificationCaseValidator';
+import { validateSpecificationConsistency } from '../Parsing/SpecificationConsistencyValidator';
 import { expandSpecificationExamples, validateSpecificationExampleTypes } from '../Parsing/SpecificationCommandExamples';
 import { productionDestinationDiagnostics } from '../Diagnostics/ProductionDestinationDiagnostics';
 import { validateConstraintProperties } from '../Parsing/ConstraintPropertyValidator';
@@ -162,6 +163,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateReadModelMemberTypes(merged.value, context);
     validateGraphs(merged.value, context);
     validateSinks(merged.value, context);
+    validateSpecificationConsistency(declarations, shapes, context, deferImportedExampleTypes);
     validateReactionRefusals(merged.value, context);
     validateSpecificationRedelivery(merged.value, context);
     validateGuardedActions(merged.value, context);

@@ -24,6 +24,7 @@ import { validateApplicationHandlers } from './Parsing/CommandHandlerValidator';
 import { recordStructuralInteractions } from './Parsing/StructuralInteractionSites';
 import { Diagnostic } from './Diagnostics/Diagnostic';
 import { validateSpecificationCases } from './Parsing/SpecificationCaseValidator';
+import { validateSpecificationConsistency } from './Parsing/SpecificationConsistencyValidator';
 import { expandSpecificationExamples, validateSpecificationExampleTypes } from './Parsing/SpecificationCommandExamples';
 import { productionDestinationDiagnostics } from './Diagnostics/ProductionDestinationDiagnostics';
 import { validateConstraintProperties } from './Parsing/ConstraintPropertyValidator';
@@ -177,6 +178,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateReadModelMemberTypes(value, context);
     validateGraphs(value, context);
     validateSinks(value, context);
+    validateSpecificationConsistency(declarations, shapes, context, true);
     validateReactionRefusals(value, context);
     validateSpecificationRedelivery(value, context);
     validateGuardedActions(value, context);

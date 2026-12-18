@@ -6,6 +6,7 @@ import { validateLines } from '@cratis/screenplay-language';
 import { WorkspaceApplication } from '../WorkspaceApplication';
 
 const cases = [
+    { code: 'PLAY0466', source: ['slice Automation S', '  specification FiresExternal', '    when trigger External', '      unknown = true', '    then error'] },
     { code: 'PLAY0515', source: ['slice StateChange S', '  command C', '    id SecretId identifier'] },
     { code: 'PLAY0514', source: ['slice StateView S', '  event E', '  readmodel V', '    value String', '  projection P => V', '    from E', '      missing = "recorded"'] },
     { code: 'PLAY0515', source: ['slice Automation S', '  event E', '  reaction R', '    when External', '      produces E', '        for patient'] },

@@ -161,6 +161,11 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace("          appliedByDepartment String optional\n", string.Empty, StringComparison.Ordinal)
                     .Replace("            appliedByDepartment = \"Finance\"\n", string.Empty, StringComparison.Ordinal);
             }
+            if (name == "operations")
+            {
+                // The current vector asserts a reachable event. Keep the original legacy assertion frozen here.
+                source = source.Replace("        then Registered\n          contact.recipient = \"Ada\"", "        then Compensated\n          operation = \"legacy assertion\"", StringComparison.Ordinal);
+            }
             var parsed = compiler.Parse(source).Value;
 
             // New feature vectors have their own full conformance assertions, not a pre-feature baseline.
