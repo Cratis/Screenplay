@@ -4,7 +4,6 @@
 import { beforeAll, describe, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { ApplicationIndex } from '../ApplicationIndex';
-import { Emitter } from '../vscode.stub';
 
 const host = vi.hoisted(() => ({
     document: undefined as unknown as { uri: unknown; languageId: string; text: string; getText(): string },
