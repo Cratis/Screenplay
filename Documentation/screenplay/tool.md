@@ -51,7 +51,8 @@ screenplay --warnaserror my-model
 `init` creates the folder if needed and writes `application.play` with the
 recommended `reaction batches atomic` and `command reads protected` preamble.
 Omit the folder to use the current directory. If the folder or any subfolder
-already contains a `.play` file, `init` names the file it found and writes nothing.
+already contains a `.play` file, `init` names the file it found and writes nothing
+(exit `1`). Invalid arguments exit `2`.
 The second command checks that the new model compiles without warnings.
 
 ## Verify your files
@@ -484,7 +485,7 @@ Pass one or more `.play` files or folders. A folder includes its nested `.play` 
 
 The formatter changes only whitespace, in place. It keeps declaration order, comments, string contents, fenced code, and each file's LF or CRLF style and final newline. It refuses to rewrite a file if it cannot parse it, if the tokens or parsed syntax would change, or if formatting again would change the result. Other files are still checked. A refusal exits `1`.
 
-To enforce formatting in CI, run `screenplay format --check` from the model's root. It lists the paths that would change without writing anything. It exits `0` when all files are already formatted and `1` when any would change or was refused.
+To enforce formatting in CI, run `screenplay format --check` from the model's root. It lists the paths that would change without writing anything. It exits `0` when all files are already formatted and `1` when any would change or was refused. With or without `--check`, `format` exits `2` for invalid arguments or a folder containing no `.play` files.
 
 Use **Format Document** in the VS Code extension or in a Monaco editor with the Screenplay language service to format the current `.play` file. Use the CLI to format or check a folder.
 
