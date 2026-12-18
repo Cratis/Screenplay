@@ -145,12 +145,15 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
             remap(node, node.path, node.line, node.column);
             return;
         }
+        const location = node.location as { path?: string; line: number } | undefined;
+        // Modules and features can combine declarations from different files, but a slice is
+        // kept whole. Only descend into other slices when their source locations need remapping.
+        if (node.kind === 'SliceSyntax' && location?.path !== undefined && location.path !== path && reusablePaths.has(location.path)) return;
         for (const child of Object.values(node)) walk(child);
-        if ((node.location as { path?: string; line: number } | undefined)?.path === path) {
-            if (node.kind === 'CommandSyntax') commands.set((node.location as { line: number }).line - 1, value as CommandSyntax);
-            if (node.kind === 'SpecificationSyntax') specifications.set((node.location as { line: number }).line - 1, value as SpecificationSyntax);
-            if (node.kind === 'CommandCalendarSyntax') calendarReads.set((node.location as { line: number }).line - 1, typeof node.contextMember === 'string' ? node.contextMember : null);
-        }
+        if (location?.path !== path) return;
+        if (node.kind === 'CommandSyntax') commands.set(location.line - 1, value as CommandSyntax);
+        if (node.kind === 'SpecificationSyntax') specifications.set(location.line - 1, value as SpecificationSyntax);
+        if (node.kind === 'CommandCalendarSyntax') calendarReads.set(location.line - 1, typeof node.contextMember === 'string' ? node.contextMember : null);
     };
     walk(parsed.value);
     walk(parsed.physicalEventSources);
