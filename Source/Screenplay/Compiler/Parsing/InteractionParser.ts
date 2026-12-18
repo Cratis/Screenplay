@@ -16,6 +16,10 @@ import { parseTypeRef } from './PropertyLineParser';
 import { SourceLine, locationOf } from './SourceLine';
 
 const builtIns: Readonly<Record<string, InteractionTriggerKind>> = { click: 'Click', 'double click': 'DoubleClick', select: 'Select', submit: 'Submit', change: 'Change', load: 'Load', unload: 'Unload', enter: 'Enter', leave: 'Leave' };
+
+export function isBuiltInTriggerName(name: string): boolean {
+    return Object.hasOwn(builtIns, name);
+}
 const units = { second: 'Seconds', seconds: 'Seconds', minute: 'Minutes', minutes: 'Minutes', hour: 'Hours', hours: 'Hours', day: 'Days', days: 'Days' } as const;
 const onHeader = pattern(`^on${dotNetWhitespace}+([^\\n]+)$`);
 const eventTrigger = pattern(`^event${dotNetWhitespace}+([A-Za-z_]\\w*(?:\\.\\w+)*)$`);
@@ -213,7 +217,7 @@ function parseInteractionTrigger(line: SourceLine, acceptsSignals: boolean): Int
     const text = onHeader.exec(line.content)?.[1].trim();
     const location = locationOf(line);
     if (text === undefined) return null;
-    if (Object.hasOwn(builtIns, text)) return { kind: 'BuiltInInteractionTriggerSyntax', syntaxKind: builtIns[text], location };
+    if (isBuiltInTriggerName(text)) return { kind: 'BuiltInInteractionTriggerSyntax', syntaxKind: builtIns[text], location };
     const event = eventTrigger.exec(text);
     if (event !== null) return { kind: 'EventInteractionTriggerSyntax', eventName: event[1], location };
     const interval = intervalTrigger.exec(text);

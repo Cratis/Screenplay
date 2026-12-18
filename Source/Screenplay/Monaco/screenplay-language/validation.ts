@@ -268,7 +268,13 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.PassiveReadModelNotRead,
     ]);
     const declarationCodes = new Set<string>([DiagnosticCodes.RedundantImport, DiagnosticCodes.UnknownUserPersona, DiagnosticCodes.DuplicateUser]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, declarationCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
+    const reactionReferenceCodes = new Set<string>([
+        DiagnosticCodes.InvalidTriggerDeclaration, DiagnosticCodes.DuplicateTrigger, DiagnosticCodes.UnknownTrigger,
+        DiagnosticCodes.UnknownTriggerData, DiagnosticCodes.DuplicateReactionCondition, DiagnosticCodes.ApplicationTriggerCollidesWithInteractionKind,
+        DiagnosticCodes.UnknownReactionReadsKey, DiagnosticCodes.ClockTriggerReadsKey, DiagnosticCodes.AmbiguousReactionReadsValue,
+        DiagnosticCodes.ClockTriggerValue,
+    ]);
+    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, declarationCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, reactionReferenceCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {

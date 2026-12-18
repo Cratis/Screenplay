@@ -568,6 +568,16 @@ export const DiagnosticCodes = {
     CommandWithProducesAndHandler: 'PLAY0035', // Retired: handlers may declare produces as their result contract. Reserved forever.
     AbsoluteFileReference: 'PLAY0264',
     InvalidTriggerData: 'PLAY0246',
+    InvalidTriggerDeclaration: 'PLAY0245',
+    DuplicateTrigger: 'PLAY0247',
+    UnknownTrigger: 'PLAY0248',
+    UnknownTriggerData: 'PLAY0251',
+    DuplicateReactionCondition: 'PLAY0252',
+    ApplicationTriggerCollidesWithInteractionKind: 'PLAY0326',
+    UnknownReactionReadsKey: 'PLAY0442',
+    ClockTriggerReadsKey: 'PLAY0443',
+    AmbiguousReactionReadsValue: 'PLAY0444',
+    ClockTriggerValue: 'PLAY0450',
     InvalidReadModelKey: 'PLAY0660',
     IncompleteReadModelKey: 'PLAY0661', // C# only: scoped read-model key resolution.
     InvalidReadModelKeyLookup: 'PLAY0662', // Shape checks shared; scoped lookup checks are C# only.

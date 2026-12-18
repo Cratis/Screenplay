@@ -3,7 +3,7 @@
 
 import { StorylineSyntax } from '../Syntax/Storylines';
 import { BehaviorSyntax } from '../Syntax/Interactions';
-import { parseBehavior } from './InteractionParser';
+import { isBuiltInTriggerName, parseBehavior } from './InteractionParser';
 import type { AgentsSyntax } from '../Syntax/Agents';
 import type { AudienceSyntax, AvailabilitySyntax } from '../Syntax/Availability';
 import { audienceLocationKey, parseAudienceDeclaration, parseAvailabilityDeclaration } from './AvailabilityParser';
@@ -411,11 +411,26 @@ function addTheme(context: ParserContext, theme: ThemeSyntax, themes: ThemeSynta
     themes.push(theme);
 }
 
+const triggerHeader = pattern('^trigger\\s+([A-Za-z_]\\w*)$');
+
 function parseRootTrigger(context: ParserContext, line: SourceLine, state: RootState): void {
+    const parsedName = triggerHeader.exec(line.content)?.[1];
+    const name = parsedName ?? firstWord(line.content);
     const untypedValues: string[] = [];
-    const data = parseTriggerDeclaration(context, line, untypedValues);
-    const name = /^trigger\s+([A-Za-z_]\w*)$/.exec(line.content)?.[1];
-    if (name !== undefined) state.declaredTriggers.push({ name, data, untypedValues });
+    let data: ReturnType<typeof parseTriggerDeclaration> = [];
+    if (parsedName === undefined) {
+        context.error(DiagnosticCodes.InvalidTriggerDeclaration, `Invalid trigger declaration '${line.content}' - expected 'trigger <Name>'`, locationOf(line));
+        context.skipBlock(line.indent);
+    } else {
+        data = parseTriggerDeclaration(context, line, untypedValues);
+    }
+    if (state.declaredTriggers.some(trigger => trigger.name === name)) {
+        context.error(DiagnosticCodes.DuplicateTrigger, `A trigger named '${name}' is already declared - trigger names must be unique`, locationOf(line));
+    } else if (isBuiltInTriggerName(name)) {
+        context.error(DiagnosticCodes.ApplicationTriggerCollidesWithInteractionKind, `A trigger named '${name}' collides with the built-in interaction kind of the same name - 'on ${name}' would mean the interaction, never this trigger`, locationOf(line));
+    } else {
+        state.declaredTriggers.push({ name, data, untypedValues });
+    }
 }
 
 function addBehavior(context: ParserContext, behavior: BehaviorSyntax, declarations: BehaviorSyntax[]): void {

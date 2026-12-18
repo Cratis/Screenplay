@@ -61,7 +61,7 @@ describe('when validating personal trigger destinations', () => {
         const source = ['concept PatientId : Uuid pii', ...reaction];
         source.splice(7, 0, '          patient PatientId');
         source.push('        when Other', '          patient Uuid', '          produces Recorded', '            for patient', '      reaction Another', '        when External', '          patient', '          produces Recorded', '            for patient');
-        parse(source.join('\n')).diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`).should.deep.equal(['PLAY0515@10']);
+        parse(source.join('\n')).diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`).should.deep.equal(['PLAY0515@10', 'PLAY0248@7', 'PLAY0248@11', 'PLAY0248@16']);
     });
 
     it.each(['', 'numbers exact\n'])('should keep clause-local data outside the syntax wire projection in %s mode', mode => {
@@ -81,11 +81,11 @@ describe('when validating personal trigger destinations', () => {
         const source = [...reaction];
         source.splice(6, 0, '          patient PatientId');
         const result = parseFolder([{ path: 'types.play', source: 'concept PatientId : Uuid pii' }, { path: 'application.play', source: source.join('\n') }]);
-        result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.path}:${diagnostic.location.line}`).should.deep.equal(['PLAY0515@application.play:9']);
+        result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.path}:${diagnostic.location.line}`).should.deep.equal(['PLAY0515@application.play:9', 'PLAY0248@application.play:6']);
     });
 
     it('should not guess an undeclared trigger or an untyped declared value', () => {
-        expect(parse(reaction.join('\n')).diagnostics).toEqual([]);
+        expect(parse(reaction.join('\n')).diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0248']);
         expect(parse(['trigger External', '  patient', ...reaction].join('\n')).diagnostics).toEqual([]);
     });
 });

@@ -31,6 +31,7 @@ const whenPattern = pattern('^when\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)?)$');
 const everyPattern = pattern('^every\\s+(\\d+)\\s+(seconds?|minutes?|hours?|days?)$');
 const atPattern = pattern('^at\\s+(\\d{2}:\\d{2})(?:\\s+on\\s+(?:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|day\\s+(\\d{1,2})))?$');
 const clauseKeywords = new Set(['when', 'every', 'at']);
+const wherePattern = pattern('^where\\s+(\\S.*)$');
 const invokesPattern = pattern('^invokes\\s+([A-Z]\\w*(?:\\.[A-Z]\\w*)?)$');
 const branchPattern = nativePattern('^on\\s+([A-Za-z_]\\w*)$');
 const mappingPattern = nativePattern('^(@?[\\w.]+)\\s*=(?!=|>)\\s*(.+)$');
@@ -75,7 +76,7 @@ export function parseReaction(context: ParserContext, line: SourceLine): Reactio
             continue;
         }
         if (keyword === 'where') {
-            where = parseCondition(context, child.content.substring('where'.length).trim(), locationOf(child));
+            where = parseReactionCondition(context, child, name, where);
             continue;
         }
         if (refusalPrefix.test(child.content)) {
@@ -110,8 +111,20 @@ export function parseReaction(context: ParserContext, line: SourceLine): Reactio
     return { kind: 'ReactionSyntax', name, description, documentation, from, runsAs, where, triggers, location: locationOf(line) };
 }
 
-// What a trigger does - the events it produces and the commands it invokes - is read by name; its reads,
-// values and code are not modeled. The C# compiler remains the authority on whether what is skipped is valid.
+function parseReactionCondition(context: ParserContext, line: SourceLine, reaction: string, existing: ConditionSyntax | null): ConditionSyntax | null {
+    const condition = wherePattern.exec(line.content)?.[1];
+    if (condition === undefined) {
+        context.error(DiagnosticCodes.ExpectedCondition, `Invalid condition '${line.content}' - expected 'where <condition>'`, locationOf(line));
+        return existing;
+    }
+    if (existing !== null) {
+        context.error(DiagnosticCodes.DuplicateReactionCondition, `Reaction '${reaction}' already declares a condition - write one condition, using 'and' or 'or' to combine`, locationOf(line));
+        return existing;
+    }
+    return parseCondition(context, condition, locationOf(line));
+}
+
+// Reads and values are retained as diagnostic metadata; the implementation body remains opaque.
 function parseTrigger(context: ParserContext, line: SourceLine, source: TriggerSourceSyntax): ReactionTriggerSyntax {
     let description: string | null = null;
     const produces: ProducesSyntax[] = [];
@@ -156,9 +169,8 @@ function parseTrigger(context: ParserContext, line: SourceLine, source: TriggerS
             }
             context.skipOpaqueBlock(child.indent);
         } else {
-            const start = context.triggerData.length;
-            parseTriggerData(context, child);
-            for (const property of context.triggerData.slice(start)) data.push({ kind: 'TriggerDataSyntax', name: property.name, type: property.type, location: property.location });
+            const datum = parseTriggerData(context, child);
+            if (datum !== undefined) data.push(datum);
         }
     }
     const syntax: ReactionTriggerSyntax = { kind: 'ReactionTriggerSyntax', source, description, produces, invokes, location: locationOf(line) };

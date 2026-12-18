@@ -8131,6 +8131,162 @@
             "diagnostics": ["PLAY1244@8"],
             "messages": ["Screen 'Details' is not keyed by 'extra'"],
             "severities": ["error"]
+        },
+        {
+            "name": "Reaction invocation names an undeclared command",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice Automation S", "      reaction R", "        every 1 day", "          invokes Publish"],
+            "diagnostics": ["PLAY0195@6"],
+            "messages": ["Unknown command 'Publish' - declare it with 'command Publish'"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Reaction invocation names a declared command",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice Automation S", "      command Publish", "      reaction R", "        every 1 day", "          invokes Publish"],
+            "diagnostics": []
+        },
+        {
+            "name": "Reaction uses an unknown trigger",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice Automation S", "      reaction R", "        when External"],
+            "diagnostics": ["PLAY0248@5"],
+            "messages": ["Unknown trigger 'External' - declare it with 'event External' or 'trigger External'"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Reaction uses a registered trigger with an opaque shape",
+            "validate": true,
+            "registeredTriggers": ["External"],
+            "source": ["module M", "  feature F", "    slice Automation S", "      reaction R", "        when External", "          item"],
+            "diagnostics": []
+        },
+        {
+            "name": "Known event payload shadows a declared and registered trigger of the same name",
+            "validate": true,
+            "registeredTriggers": ["External"],
+            "source": ["trigger External", "  item", "module M", "  feature F", "    slice Automation S", "      event External", "        other Int", "      reaction R", "        when External", "          item"],
+            "diagnostics": ["PLAY0251@10"],
+            "messages": ["'External' carries no 'item' - a reaction can only take values the occurrence provides"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "An imported event shadows a declared and registered trigger without claiming a shape",
+            "validate": true,
+            "registeredTriggers": ["External"],
+            "source": ["import Outside.External", "trigger External", "  other", "module M", "  feature F", "    slice Automation S", "      reaction R", "        when External", "          item"],
+            "diagnostics": []
+        },
+        {
+            "name": "A reaction can take an untyped value of its declared trigger",
+            "validate": true,
+            "source": ["trigger External", "  item", "module M", "  feature F", "    slice Automation S", "      reaction R", "        when External", "          item"],
+            "diagnostics": []
+        },
+        {
+            "name": "Reaction declares two conditions",
+            "source": ["module M", "  feature F", "    slice Automation S", "      reaction R", "        where true == true", "        where true != false", "        every 1 day"],
+            "diagnostics": ["PLAY0252@6"],
+            "messages": ["Reaction 'R' already declares a condition - write one condition, using 'and' or 'or' to combine"]
+        },
+        {
+            "name": "Reaction combines conditions in one where",
+            "source": ["module M", "  feature F", "    slice Automation S", "      reaction R", "        where true == true and true != false", "        every 1 day"],
+            "diagnostics": []
+        },
+        {
+            "name": "Clock trigger cannot take a value",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice Automation S", "      reaction R", "        every 1 day", "          item"],
+            "diagnostics": ["PLAY0450@6"],
+            "messages": ["Clock triggers take no values; remove 'item'"]
+        },
+        {
+            "name": "Clock trigger without a value",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice Automation S", "      reaction R", "        every 1 day"],
+            "diagnostics": []
+        },
+        {
+            "name": "Reaction reads by a key it does not take",
+            "validate": true,
+            "source": ["trigger External", "  id", "module M", "  feature F", "    slice Automation S", "      readmodel Row", "        id Int", "      reaction R", "        when External", "          reads Row by id"],
+            "diagnostics": ["PLAY0442@10"],
+            "messages": ["Reaction trigger reads 'Row' by 'id', which is not one of its values"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Reaction reads by a key it takes",
+            "validate": true,
+            "source": ["trigger External", "  id", "module M", "  feature F", "    slice Automation S", "      readmodel Row", "        id Int", "      reaction R", "        when External", "          id", "          reads Row by id"],
+            "diagnostics": []
+        },
+        {
+            "name": "Clock reaction reads with a key",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice Automation S", "      readmodel Row", "        id Int", "      reaction R", "        every 1 day", "          reads Row by id"],
+            "diagnostics": ["PLAY0443@8"],
+            "messages": ["Clock trigger reads 'Row' by 'id', but clock triggers take no values"]
+        },
+        {
+            "name": "Clock reaction reads without a key",
+            "validate": true,
+            "source": ["module M", "  feature F", "    slice Automation S", "      readmodel Row", "        id Int", "      reaction R", "        every 1 day", "          reads Row"],
+            "diagnostics": []
+        },
+        {
+            "name": "Reaction reads a primitive type as a view",
+            "validate": true,
+            "source": ["trigger External", "  @reads Int", "module M", "  feature F", "    slice Automation S", "      reaction R", "        when External", "          reads Int"],
+            "diagnostics": ["PLAY0444@8"],
+            "messages": ["Reaction trigger reads 'Int' as a view; for a trigger value named 'reads', write '@reads Int'"],
+            "severities": ["warning"]
+        },
+        {
+            "name": "Reaction escapes the value named reads",
+            "validate": true,
+            "source": ["trigger External", "  @reads Int", "module M", "  feature F", "    slice Automation S", "      reaction R", "        when External", "          @reads Int"],
+            "diagnostics": []
+        },
+        {
+            "name": "Trigger header needs exactly one name",
+            "source": ["trigger External Extra"],
+            "diagnostics": ["PLAY0245@1"],
+            "messages": ["Invalid trigger declaration 'trigger External Extra' - expected 'trigger <Name>'"]
+        },
+        {
+            "name": "Trigger header has one name",
+            "source": ["trigger External"],
+            "diagnostics": []
+        },
+        {
+            "name": "Trigger names are unique",
+            "source": ["trigger External", "trigger External"],
+            "diagnostics": ["PLAY0247@2"],
+            "messages": ["A trigger named 'External' is already declared - trigger names must be unique"]
+        },
+        {
+            "name": "Distinct trigger names",
+            "source": ["trigger External", "trigger Local"],
+            "diagnostics": []
+        },
+        {
+            "name": "Trigger name collides with a built-in interaction kind",
+            "source": ["trigger click"],
+            "diagnostics": ["PLAY0326@1"],
+            "messages": ["A trigger named 'click' collides with the built-in interaction kind of the same name - 'on click' would mean the interaction, never this trigger"]
+        },
+        {
+            "name": "Trigger name is not a built-in interaction kind",
+            "source": ["trigger Click"],
+            "diagnostics": []
+        },
+        {
+            "name": "Assembled reaction finds the imported event before the trigger",
+            "files": {"application.play": ["import Outside.External", "import \"reactions.play\""], "reactions.play": ["trigger External", "  other", "module M", "  feature F", "    slice Automation S", "      reaction R", "        when External", "          item"]},
+            "roots": ["application.play"],
+            "source": ["import Outside.External"],
+            "diagnostics": []
         }
     ]
 }

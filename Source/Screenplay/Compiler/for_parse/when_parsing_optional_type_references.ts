@@ -21,11 +21,12 @@ describe('when parsing optional type references', () => {
         const legacy = parse(source);
         const canonical = parse(source.replaceAll('?', ' optional'));
         expect(legacy.success).toBe(true);
-        expect(canonical.diagnostics).toEqual([]);
+        const expectedReferences = source.includes('when E') ? ['PLAY0248'] : [];
+        expect(canonical.diagnostics.map(diagnostic => diagnostic.code)).toEqual(expectedReferences);
         expect(toSyntaxJson(legacy.value)).toEqual(toSyntaxJson(canonical.value));
-        expect(legacy.diagnostics).toHaveLength(source.split('?').length - 1);
-        for (const diagnostic of legacy.diagnostics) {
-            expect(diagnostic.code).toBe('PLAY0479');
+        const expectedLegacyTypes = Array<string>(source.split('?').length - 1).fill('PLAY0479');
+        expect(legacy.diagnostics.map(diagnostic => diagnostic.code)).toEqual([...expectedLegacyTypes, ...expectedReferences]);
+        for (const diagnostic of legacy.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0479')) {
             expect(diagnostic.severity).toBe('information');
             expect(source.split('\n')[diagnostic.location.line - 1].slice(diagnostic.location.column - 1).split('?')[0]).not.toContain(' ');
         }

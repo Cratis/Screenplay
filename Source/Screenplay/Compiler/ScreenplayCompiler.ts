@@ -59,6 +59,7 @@ import { validateGraphs } from './Parsing/GraphValidator';
 import { validateSinks } from './Parsing/Sinks';
 import { validateSlicePlacements } from './Parsing/SlicePlacementValidator';
 import { validateReadModelMemberTypes } from './Parsing/ReadModelMemberTypeValidator';
+import { validateReactionReferences } from './Parsing/ReactionReferenceValidator';
 import { validateReactionRefusals } from './Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from './Parsing/SpecificationRedeliveryValidator';
 import { validateScreenInteractions } from './Parsing/InteractionReferenceValidator';
@@ -107,7 +108,7 @@ export function parse(source: string, path?: string, placement: PlayPlacement = 
 }
 
 // Additive authoring view: do not widen TypeRefSyntax or the cross-compiler SyntaxJson projection.
-export function parseForAuthoring(source: string, path?: string, placement: PlayPlacement = documentPlacement, validateResponseContracts = true, streamCandidates?: CommandStreamCandidates, languages?: ReadonlySet<string>): CompilationResult<ApplicationSyntax> & { readonly triggerData: readonly PropertySyntax[]; readonly inputUses: readonly InputUse[]; readonly continuationValues: readonly ContinuationValueUse[]; readonly guardedInteractions: readonly GuardedInteractionBinding[]; readonly interactionBehaviors: ParserContext['interactionBehaviors']; readonly interactionUses: ParserContext['interactionUses'] } {
+export function parseForAuthoring(source: string, path?: string, placement: PlayPlacement = documentPlacement, validateResponseContracts = true, streamCandidates?: CommandStreamCandidates, languages?: ReadonlySet<string>, registeredTriggers?: ReadonlySet<string>): CompilationResult<ApplicationSyntax> & { readonly triggerData: readonly PropertySyntax[]; readonly inputUses: readonly InputUse[]; readonly continuationValues: readonly ContinuationValueUse[]; readonly guardedInteractions: readonly GuardedInteractionBinding[]; readonly interactionBehaviors: ParserContext['interactionBehaviors']; readonly interactionUses: ParserContext['interactionUses'] } {
     const lines = splitLines(source, false, path);
     const context = sourceContext(lines, path, languages);
     context.scope = placement;
@@ -116,7 +117,7 @@ export function parseForAuthoring(source: string, path?: string, placement: Play
     let value = parseApplication(context, lines, placement);
     recordStructuralInteractions(value, context);
     // Folder assembly validates declaration-dependent contracts once against the merged inventory.
-    if (validateResponseContracts) value = validateApplicationContracts(value, context);
+    if (validateResponseContracts) value = validateApplicationContracts(value, context, registeredTriggers);
     return {
         value,
         diagnostics: context.diagnostics,
@@ -130,7 +131,7 @@ export function parseForAuthoring(source: string, path?: string, placement: Play
     };
 }
 
-function validateApplicationContracts(value: ApplicationSyntax, context: ParserContext): ApplicationSyntax {
+function validateApplicationContracts(value: ApplicationSyntax, context: ParserContext, registeredTriggers?: ReadonlySet<string>): ApplicationSyntax {
     validateApplicationHandlers(value, context);
     validateIdentity(value, context);
     validateOutletPresentation(value, context);
@@ -182,6 +183,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateGraphs(value, context);
     validateSinks(value, context);
     validateSpecificationConsistency(declarations, shapes, context, true);
+    validateReactionReferences(declarations, context, registeredTriggers);
     validateReactionRefusals(value, context);
     validateSpecificationRedelivery(value, context);
     validateUsers(value, context);

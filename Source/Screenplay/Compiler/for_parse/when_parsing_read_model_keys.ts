@@ -66,7 +66,7 @@ describe('when parsing read-model keys', () => {
     });
     it('should capture trigger reads', () => {
         const result = parse(prefix + '      reaction R\n        when E\n          reads Row\n            by\n              period = month\n              id = id');
-        result.diagnostics.should.be.empty;
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0248']);
         dependencySourcesOf(result.value!.modules[0].features[0].slices[0].reactions[0].triggers[0]).reads![0].byParts!.length.should.equal(2);
     });
     it.each([
