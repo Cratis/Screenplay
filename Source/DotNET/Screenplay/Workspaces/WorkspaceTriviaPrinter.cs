@@ -14,7 +14,7 @@ namespace Cratis.Screenplay.Workspaces;
 
 internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original, Dictionary<string, SyntaxNode> originals, ILookup<int, WorkspaceSourceToken> tokensByLine)
 {
-    internal static WorkspaceDocument Print(WorkspaceDocument original, ApplicationSyntax intended, PlayPlacement? placement = null, bool validatePlacement = true, CommandStreamCandidates? candidates = null, WorkspaceSinks? sinks = null)
+    internal static WorkspaceDocument Print(WorkspaceDocument original, ApplicationSyntax intended, PlayPlacement? placement = null, bool validatePlacement = true, CommandStreamCandidates? candidates = null, WorkspaceSinks? sinks = null, bool isRename = false)
     {
         var compiler = new ScreenplayCompiler();
         var documentPlacement = placement ?? PlayPlacement.Document;
@@ -26,7 +26,7 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
             throw new InvalidWorkspaceAuthoring($"Cannot preserve trivia in unparseable document '{original.Path}'.");
         }
 
-        var candidate = PatchDocument(original, parsed.Value, intended);
+        var candidate = PatchDocument(original, parsed.Value, intended, isRename);
         if (validatePlacement)
         {
             var reparsedUnresolved = Parse(compiler, candidate, documentPlacement, candidates);
@@ -50,10 +50,10 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
     static bool ReparsesAsIntended(CompilationResult<ApplicationSyntax> reparsed, ApplicationSyntax intended) =>
         reparsed is { Success: true, Value: { } value } && SyntaxJson.StructurallyEqual(intended, value);
 
-    static WorkspaceDocument PatchDocument(WorkspaceDocument original, ApplicationSyntax parsed, ApplicationSyntax intended)
+    static WorkspaceDocument PatchDocument(WorkspaceDocument original, ApplicationSyntax parsed, ApplicationSyntax intended, bool isRename)
     {
         var entries = WorkspaceSyntaxIndex.ForSyntax(parsed, SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("trivia")));
-        var changes = new WorkspaceTriviaChanges(entries).Find(WorkspaceSyntaxMutation.Json(parsed), WorkspaceSyntaxMutation.Json(intended));
+        var changes = new WorkspaceTriviaChanges(entries, isRename).Find(WorkspaceSyntaxMutation.Json(parsed), WorkspaceSyntaxMutation.Json(intended));
         var originals = entries.ToDictionary(entry => entry.Handle.Path, entry => entry.Node, StringComparer.Ordinal);
         var intendedNodes = changes.Any(change => change.Kind != WorkspaceTriviaChangeKind.Identifier)
             ? WorkspaceSyntaxIndex.ForSyntax(intended, SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("trivia"))).ToDictionary(entry => entry.Handle.Path, entry => entry.Node, StringComparer.Ordinal)

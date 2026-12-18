@@ -181,6 +181,7 @@ internal sealed partial class WorkspaceTriviaPrinter
         // Composite parts record distinct name and type columns even when both identifiers have the same text.
         // Do not extend that proof to unrelated nodes whose locations may only identify a containing header.
         var parentPath = site.Path[..site.Path.LastIndexOf('/')];
+        if (site is { Member: "property", Node: PropertyMappingSyntax }) return true;
         if (site.Member != "name") return false;
         return site.Node is EventStreamIdPartSyntax || (site.Node is TypeRefSyntax && originals.GetValueOrDefault(parentPath) is EventStreamIdPartSyntax);
     }

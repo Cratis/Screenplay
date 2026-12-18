@@ -788,7 +788,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
             ReleaseBaseline = request.ReleaseBaseline,
             Formatting = request.Formatting,
             Validation = request.Validation,
-            Documents = ImmutableArray<WorkspaceOperation>.CastUp(plan.Documents),
+            Documents = [.. plan.Documents.Select(document => document with { IsRename = true })],
             SemanticRenames = [.. migrations.Semantics.Select(pair => new SemanticIdentityRename(pair.Key, pair.Value))],
             EventRenames = [.. migrations.Events.Select(pair => new EventContractIdentityRename(pair.Key, pair.Value))]
         });
