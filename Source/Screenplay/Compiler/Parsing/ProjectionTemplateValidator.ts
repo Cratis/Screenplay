@@ -3,7 +3,7 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
-import { AuthoringProductionKind, AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
+import { AuthoringProductionKind } from '../Syntax/AuthoringProductionResolver';
 import { EventSyntax } from '../Syntax/Declarations';
 import { MappingSyntax, ProjectionBlockSyntax } from '../Syntax/Projections';
 import { PathExpressionSyntax } from '../Syntax/Expressions';
