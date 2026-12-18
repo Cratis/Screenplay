@@ -18,6 +18,7 @@ import { PreviewFile } from './PreviewFile';
 import { RepairPreview } from './RepairPreview';
 import { RetainedRepair } from './RetainedRepair';
 import { RepairSourceSnapshot } from './RepairSourceSnapshot';
+import type { RepairOccurrenceReport } from './RepairOccurrenceReport';
 export type { SavedVersions } from './SavedVersions';
 export type { ServerDiagnostic } from './ServerDiagnostic';
 export type { RepairPreview } from './RepairPreview';
@@ -60,12 +61,36 @@ function sameVersions(before: SavedVersions, after: SavedVersions): boolean {
     return Object.entries(before).every(([uri, version]) => after[uri] === version);
 }
 
+function occurrenceMetadata(result: Record<string, unknown>, snapshot: RepairSnapshot): Omit<RepairOccurrenceReport, 'occurrences'> {
+    const describe = (value: unknown) => {
+        const item = object(value);
+        return { name: text(item.name), kind: text(item.kind) };
+    };
+    const availability = object(result.rename);
+    const rename = { available: boolean(availability.available), reason: availability.reason === null ? null : text(availability.reason) };
+    const candidates = array(result.candidates).map(describe);
+    if (result.target === null) return { target: null, rename, candidates };
+    const target = object(result.target), handle = object(target.handle);
+    const subject = { revision: text(handle.revision), documentId: text(handle.documentId), path: text(handle.path) };
+    if (subject.revision !== snapshot.revision || !snapshot.documents.has(subject.documentId)) throw new RepairFailure('StaleRevision', 'Occurrence target does not belong to the discovered snapshot.');
+    return { target: { ...describe(target), handle: subject }, rename, candidates };
+}
+
+function readOccurrence(value: unknown, snapshot: RepairSnapshot): RepairOccurrenceReport['occurrences'][number] {
+    const item = object(value), site = location(item), length = integer(item.length), role = item.role;
+    if (!length || !site.path || snapshot.documents.get(text(item.documentId)) !== site.path || (role !== 'Declaration' && role !== 'Reference')) {
+        throw new RepairFailure('MalformedContract', 'Invalid identifier occurrence in the discovered workspace.');
+    }
+    return { ...site, path: site.path, length, role };
+}
+
 // All proposal authority is connection-local. Nothing takes a user-supplied proposal ID, AST or edit.
 export class RepairSession {
     readonly #client: RepairClient;
     #epoch = 0;
     #snapshot?: RepairSnapshot;
     #retained?: RetainedRepair;
+    readonly #occurrenceSnapshots = new WeakMap<RepairOccurrenceReport, RepairSnapshot>();
     #busy = false;
     #applying = false;
     #disposed = false;
@@ -81,6 +106,7 @@ export class RepairSession {
     get applyInFlight(): boolean { return this.#applying; }
     get applyDispatched(): boolean { return this.#retained?.dispatched === true; }
     get renameAdvertised(): boolean { return this.#client.advertised.has(proposeRename); }
+    get occurrencesAvailable(): boolean { return this.#client.occurrencesAvailable; }
 
     #phase = 'idle';
     #proposal?: string;
@@ -249,6 +275,56 @@ export class RepairSession {
             snapshot.renames = renameChoices(nodes, { revision: snapshot.revision, documentId, path: source }, location);
             return snapshot.renames.map(({ token, name, kind, location }) => ({ token, name, kind, location: { ...location } }));
         } finally { this.#busy = false; }
+    }
+
+    async occurrencesAt(file: string, line: number, column: number, signal?: AbortSignal): Promise<RepairOccurrenceReport> {
+        if (!this.occurrencesAvailable) throw new RepairFailure('UnsupportedContract', 'Install a Screenplay C# server with read-occurrences.');
+        const source = relativeFile(file);
+        const saved = this.environment.check();
+        if (!this.#snapshot || !sameVersions(this.#snapshot.versions, saved)) await this.discover(signal);
+        const snapshot = this.#snapshot;
+        if (!snapshot || ![...snapshot.documents.values()].includes(source)) throw new RepairFailure('NoDocument', 'Open a saved Screenplay file in the configured C# model root.');
+        const guard = () => {
+            if (signal?.aborted) throw new RepairFailure('Cancelled', 'Occurrence lookup cancelled.');
+            this.#check(snapshot.epoch, saved);
+            this.#check(snapshot.epoch, snapshot.versions);
+        };
+        // Capture post-discovery buffer versions too: discovery may have been reused
+        // when this file was opened after the snapshot was built.
+        guard();
+        let metadata: Omit<RepairOccurrenceReport, 'occurrences'> | undefined;
+        let envelope: string | undefined;
+        const items = await this.#items(async offset => {
+            const result = await this.#client.tool('read-occurrences', {
+                path: source, line, column, expectedRevision: snapshot.revision, offset, limit: 100,
+            }, signal, guard);
+            guard();
+            const current = revisions(result.workspace);
+            if (current.revision !== snapshot.revision || current.catalog !== snapshot.catalog) throw new RepairFailure('StaleRevision', 'Occurrence snapshot changed.');
+            const pageEnvelope = JSON.stringify([result.target, result.rename, result.candidates]);
+            if (!metadata) {
+                metadata = occurrenceMetadata(result, snapshot);
+                envelope = pageEnvelope;
+            } else if (envelope !== pageEnvelope) throw new RepairFailure('MalformedContract', 'Occurrence selection changed between pages.');
+            return object(result.page);
+        }, snapshot.revision);
+        if (!metadata) throw new RepairFailure('MalformedContract', 'Missing occurrence selection.');
+        const report = { ...metadata, occurrences: items.map(item => readOccurrence(item, snapshot)) };
+        this.#occurrenceSnapshots.set(report, snapshot);
+        return report;
+    }
+
+    adoptRenameTarget(report: RepairOccurrenceReport): string {
+        const snapshot = this.#snapshot;
+        const target = report.target;
+        const declaration = report.occurrences.find(item => item.role === 'Declaration');
+        if (!this.renameAdvertised || !snapshot || this.#occurrenceSnapshots.get(report) !== snapshot || !target || !report.rename.available || !declaration) {
+            throw new RepairFailure('StaleSelection', 'Rediscover the declaration before renaming.');
+        }
+        this.#check(snapshot.epoch, snapshot.versions);
+        const token = randomUUID();
+        (snapshot.renames ??= []).push({ token, code: proposeRename, title: `Rename ${target.name}`, location: declaration, subject: target.handle, name: target.name, kind: target.kind });
+        return token;
     }
 
     #renameSelection(choiceToken: string) {

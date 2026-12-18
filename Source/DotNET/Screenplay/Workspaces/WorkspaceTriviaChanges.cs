@@ -88,6 +88,11 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries, b
             ? new(path, WorkspaceTriviaChangeKind.Identifier, oldText, newText)
             : null;
 
+    static bool IsIdentifierOnlyMappingRename(PropertyMappingSyntax mapping, JsonNode? before, JsonNode? after) =>
+        JsonNode.DeepEquals(before, after) ||
+        (mapping.Source is CaseValueExpressionSyntax && before is JsonObject oldCase && after is JsonObject newCase &&
+         EqualExcept(oldCase, newCase, static member => member == "parameter"));
+
     void Differences(JsonNode? before, JsonNode? after, string path, List<WorkspaceTriviaChange> changes)
     {
         if (JsonNode.DeepEquals(before, after))
@@ -180,11 +185,6 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries, b
             ? null
             : new(path, WorkspaceTriviaChangeKind.MappingSource);
     }
-
-    static bool IsIdentifierOnlyMappingRename(PropertyMappingSyntax mapping, JsonNode? before, JsonNode? after) =>
-        JsonNode.DeepEquals(before, after) ||
-        (mapping.Source is CaseValueExpressionSyntax && before is JsonObject oldCase && after is JsonObject newCase &&
-         EqualExcept(oldCase, newCase, static member => member == "parameter"));
 
     bool IsLiteralValueOnly(string path, JsonNode? before, JsonNode? after) =>
         _spanned.ContainsKey($"{path}/source") && before is JsonObject oldSource && after is JsonObject newSource &&

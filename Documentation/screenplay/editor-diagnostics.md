@@ -72,4 +72,6 @@ These checks are not computed by the TypeScript compiler or by the editors' ordi
 
 The opt-in C# repair bridge is not a general C# validation service. In VS Code it can fetch the completeness verdicts and PLAY0546 for you: see [C# completeness checks in VS Code](vscode.md#c-completeness-checks). Elsewhere, run the CLI or MCP checks for C#-only verdicts. Public-event repair capabilities and ESM, Stage and Chronicle support remain required before the full feature ships.
 
+Browser Monaco does not offer Find All References or rename. It reaches C# repair tools only through its host's repair provider, which does not expose `read-occurrences` or `propose-rename`. Use [VS Code with the C# server](vscode.md#rename-and-find-references) for those commands.
+
 This boundary follows the TypeScript compiler's syntax/authoring scope, not executable admission: a check may be C#-only even when C# reports it before binding. See [Diagnostics](diagnostics.md) for conditions and severities, [guarded actions](screens.md) for their meaning, and [reaction refusals](reactions.md) for their executable admission boundary.

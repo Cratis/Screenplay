@@ -167,7 +167,7 @@ static class McpToolSchemas
         "admission" when tool == "slice-readiness" => McpSliceAdmission.Schema(),
         "descendants" => new() { ["type"] = "boolean", ["default"] = tool != "dependencies" },
         "destinationIntent" when tool == "propose-repair" => McpDestinationIntent.Schema(),
-        "line" when tool is "propose-repair" or "read-occurrences" => new() { ["type"] = "integer", ["minimum"] = 1 },
+        "line" when tool == "propose-repair" || tool == "read-occurrences" => new() { ["type"] = "integer", ["minimum"] = 1 },
         "column" when tool == "read-occurrences" => new() { ["type"] = "integer", ["minimum"] = 1 },
         "offset" => McpAstSchemas.Integer(),
         "eventFanOutThreshold" or "propertyFanInThreshold" when tool == "find-modeling-smells" => new() { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 200, ["default"] = 5 },
