@@ -31,6 +31,7 @@ import { InvalidSyntaxJson } from '../Syntax/InvalidSyntaxJson';
 // "The documents of a folder are one document": modules and features with the same name combine, and a
 // name declared in two files is reported - the port of the C# PlayFolderMerge for what this compiler
 // models. The semantic validation the C# merge runs afterwards is not ported.
+// First-wins rules here are mirrored by the editor's contestedPaths (screenplay-language/application-contests.ts).
 export function mergeDocuments(documents: readonly CompilationResult<ApplicationSyntax>[]): CompilationResult<ApplicationSyntax> {
     const diagnostics: Diagnostic[] = [];
     const applications = documents.map(document => document.value);

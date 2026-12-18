@@ -3,7 +3,7 @@
 
 import { ApplicationCompilation, compileApplication, Diagnostic, DiagnosticCodes, normalizePlayPath, PlayFileSource, PlayPlacement } from '@cratis/screenplay-compiler';
 import { eventModelPresentationRoot } from '@cratis/screenplay-event-models';
-import { analyzeOperations, DeclarationHeader, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols } from '@cratis/screenplay-language';
+import { analyzeOperations, DeclarationHeader, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols, shareAuthoringApplication } from '@cratis/screenplay-language';
 import { ScanSymbols, scanText } from './SymbolStore';
 
 // What the compiler says about a file of the application that the editor's own checks cannot: whether its
@@ -284,6 +284,7 @@ export class WorkspaceApplication {
         let compilation = this.#compilations.get(presentationRoot);
         if (compilation === undefined) {
             compilation = compileApplication(this.#texts, undefined, undefined, presentationRoot);
+            shareAuthoringApplication(compilation.documents);
             this.#compilations.set(presentationRoot, compilation);
         }
         return compilation;
