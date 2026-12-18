@@ -14,6 +14,13 @@ namespace Cratis.Screenplay.Workspaces;
 
 internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original, Dictionary<string, SyntaxNode> originals, ILookup<int, WorkspaceSourceToken> tokensByLine)
 {
+    enum PatchPurpose
+    {
+        Authoring,
+        Rename,
+        Occurrences
+    }
+
     internal static WorkspaceDocument Print(WorkspaceDocument original, ApplicationSyntax intended, PlayPlacement? placement = null, bool validatePlacement = true, CommandStreamCandidates? candidates = null, WorkspaceSinks? sinks = null, bool isRename = false)
     {
         var compiler = new ScreenplayCompiler();
@@ -236,13 +243,6 @@ internal sealed partial class WorkspaceTriviaPrinter(WorkspaceDocument original,
 
     InvalidWorkspaceAuthoring Unsupported(string path) =>
         new($"No unique supported identifier, literal or mapping span for '{original.Path}:{path}'. Choose explicit CanonicalizeTouchedDocuments; no trivia was discarded.");
-
-    enum PatchPurpose
-    {
-        Authoring,
-        Rename,
-        Occurrences
-    }
 
     readonly record struct Patch(int Offset, int Length, byte[] Bytes, WorkspaceLocatedIdentifier[]? Identifiers = null);
 }
