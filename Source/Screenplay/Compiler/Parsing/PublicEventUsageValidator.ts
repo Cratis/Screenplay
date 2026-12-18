@@ -19,7 +19,7 @@ import { validateCaptureEventFixtures, validateEventSourceKeys } from './Capture
 /** Validates public contract boundaries against the complete assembled declaration inventory. */
 export function validatePublicEventUsage(application: ApplicationSyntax, context: ParserContext): void {
     validatePublicEventMetadata(application, context);
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const events = new AuthoringProductionResolver(application, resolver.declarations.filter(declaration => declaration.kind === AuthoringProductionKind.Event));
     for (const { slice, scope } of resolver.slices) {
         validateOwnCaptureReactions(application, slice, scope, events, context);

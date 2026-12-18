@@ -137,7 +137,7 @@ class SecretProjectionMappings {
 export function validateSecretProjections(application: ApplicationSyntax, context: ParserContext): void {
     const secrets = new Set(application.concepts.filter(concept => concept.attributes.some(attribute => attribute.name === 'sensitive')).map(concept => concept.name));
     if (secrets.size === 0) return;
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const shapes = projectionShapes(application, resolver.slices);
     for (const { slice, scope } of resolver.slices) {
         for (const projection of slice.projections) new SecretProjectionMappings(projection, slice, scope, secrets, shapes, resolver, context).validate();

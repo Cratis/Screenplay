@@ -42,7 +42,7 @@ function validateTemplateKey(key: KeySyntax | null | undefined, context: ParserC
 }
 
 export function validateProjectionTargets(application: ApplicationSyntax, context: ParserContext): void {
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const slices = resolver.slices;
     const imported = new Set(application.imports.map(entry => entry.qualifiedName));
     const events = new Set([...slices.flatMap(({ slice }) => eventDeclarations(slice).map(event => event.name)), ...application.imports.map(entry => entry.qualifiedName.split('.').at(-1)!)]);

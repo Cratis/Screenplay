@@ -27,9 +27,10 @@ const readModelsOf = (slice: SliceSyntax) => slice.readModels;
 const queriesOf = (slice: SliceSyntax) => slice.queries;
 
 export function validateSpecificationCases(application: ApplicationSyntax, context: ParserContext, standaloneSpecifications?: readonly SpecificationSyntax[]): void {
-    const declarations = new RefusalDeclarations(application);
+    const resolver = context.productions(application);
+    const declarations = new RefusalDeclarations(application, resolver.slices);
     let catalog: EventSourceCatalog | undefined;
-    const examples = specificationExamples(application), destinationType = eventDestinationTypes(application, declarations);
+    const examples = specificationExamples(application), destinationType = eventDestinationTypes(application, declarations, resolver);
     const knownType = (name: string) => primitives.has(name) || declarations.concepts.has(name) || declarations.types.has(name);
     const composites = new Map([...declarations.types].map(([name, type]) => [name, new Map(type.properties.map(property => [property.name, property]))]));
     const owners = standaloneSpecifications === undefined ? declarations.slices : [{ scope: [], slice: {
@@ -129,7 +130,7 @@ function uniqueDestinationType(types: readonly TypeRefSyntax[]): TypeRefSyntax |
 }
 
 // Memoized per validation pass by declaring slice and resolved event; unresolved and ambiguous (undefined) results are cached too.
-function eventDestinationTypes(application: ApplicationSyntax, declarations: RefusalDeclarations): (reference: string, local: SliceSyntax) => TypeRefSyntax | undefined {
+function eventDestinationTypes(application: ApplicationSyntax, declarations: RefusalDeclarations, resolver: AuthoringProductionResolver): (reference: string, local: SliceSyntax) => TypeRefSyntax | undefined {
     const memo = new Map<SliceSyntax, Map<EventSyntax, TypeRefSyntax | undefined>>();
     let resolve: ReturnType<typeof producedDestinationTypes> | undefined;
     return (reference, local) => {
@@ -137,7 +138,7 @@ function eventDestinationTypes(application: ApplicationSyntax, declarations: Ref
         if (event === null) return undefined;
         let events = memo.get(local);
         if (events === undefined) memo.set(local, events = new Map());
-        if (!events.has(event)) events.set(event, (resolve ??= producedDestinationTypes(application, declarations))(event, local));
+        if (!events.has(event)) events.set(event, (resolve ??= producedDestinationTypes(application, declarations, resolver))(event, local));
         return events.get(event);
     };
 }
@@ -175,8 +176,7 @@ function reactionProducers(declarations: RefusalDeclarations) {
     return bySlice;
 }
 
-function producedDestinationTypes(application: ApplicationSyntax, declarations: RefusalDeclarations): (event: EventSyntax, local: SliceSyntax) => TypeRefSyntax | undefined {
-    const resolver = new AuthoringProductionResolver(application);
+function producedDestinationTypes(application: ApplicationSyntax, declarations: RefusalDeclarations, resolver: AuthoringProductionResolver): (event: EventSyntax, local: SliceSyntax) => TypeRefSyntax | undefined {
     const commands = commandProducers(declarations, resolver);
     let reactions: ReturnType<typeof reactionProducers> | undefined;
     const commandTypes = (event: EventSyntax, local?: SliceSyntax): TypeRefSyntax[] => {

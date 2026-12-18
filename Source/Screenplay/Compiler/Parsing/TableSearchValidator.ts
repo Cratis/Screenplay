@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import type { ComparisonConditionSyntax, ConditionSyntax } from '../Syntax/Conditions';
 import type { PropertySyntax, ReadModelSyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import type { ScreenDataSyntax, ScreenSyntax } from '../Syntax/Screens';
@@ -16,7 +15,7 @@ import { requireToneStatusColumn, validateQueryTone } from './QueryToneValidator
 interface Scoped<T> { readonly node: T; readonly scope: readonly string[] }
 
 export function validateTableSearches(application: ApplicationSyntax, context: ParserContext, mergedOnly = false): void {
-    const { slices } = new AuthoringProductionResolver(application);
+    const { slices } = context.productions(application);
     const queries = slices.flatMap(({ slice, scope }) => slice.queries.map(node => ({ node, scope })));
     const filtered = queries.filter(({ node }) => node.filters.length > 0);
     const models = slices.flatMap(({ slice, scope }) => slice.readModels.map(node => ({ node, scope })));

@@ -11,7 +11,7 @@ import { projectionShapes } from './ProjectionShapes';
 
 // Composite routing is checked by the native compiler; both compilers refuse update-only composite keys.
 export function validateReadModelKeys(application: ApplicationSyntax, context: ParserContext): void {
-    const { slices } = new AuthoringProductionResolver(application);
+    const { slices } = context.productions(application);
     const models = slices.flatMap(({ slice }) => slice.readModels);
     const allowed = new Set(models.flatMap(model => model.properties));
     class KeyOwners extends ScreenplaySyntaxWalker {

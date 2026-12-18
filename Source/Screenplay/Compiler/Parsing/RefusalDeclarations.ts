@@ -11,7 +11,6 @@ const primitives = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 
 
 // The scoped declaration facts used by the C# refusal and redelivery consistency validators.
 export class RefusalDeclarations {
-    readonly slices: AuthoringProductionResolver['slices'];
     readonly types;
     readonly concepts;
     private readonly events;
@@ -22,8 +21,7 @@ export class RefusalDeclarations {
     private readonly knownTypes: Set<string>;
     private readonly scalarTypes: Set<string>;
 
-    constructor(readonly application: ApplicationSyntax) {
-        this.slices = new AuthoringProductionResolver(application).slices;
+    constructor(readonly application: ApplicationSyntax, readonly slices = new AuthoringProductionResolver(application).slices) {
         this.scopes = new Map(this.slices.map(entry => [entry.slice, entry.scope]));
         this.types = uniqueByName(application.types);
         this.concepts = uniqueByName(application.concepts);

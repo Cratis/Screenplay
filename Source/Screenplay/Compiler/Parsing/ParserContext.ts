@@ -6,8 +6,10 @@ import { Diagnostic } from '../Diagnostics/Diagnostic';
 import { guidanceFor } from '../Diagnostics/DiagnosticGuidance';
 import { CommandStreamCandidates } from './CommandStreamCandidates';
 import { SourceLocation, sourceLocation } from '../Diagnostics/SourceLocation';
+import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { legacySourceOptions, SourceOptions } from '../Syntax/SourceOptions';
+import { ApplicationSyntax } from '../Syntax/Structure';
 import { InputUse } from './InputUses';
 import { ContinuationValueUse } from './ContinuationValueUse';
 import { GuardedInteractionBinding, InteractionAncestor } from './InteractionAlternatives';
@@ -20,6 +22,7 @@ import { SourceLine } from './SourceLine';
 // the file the document came from.
 export class ParserContext {
     readonly #diagnostics: Diagnostic[] = [];
+    #productions?: WeakMap<ApplicationSyntax, AuthoringProductionResolver>;
     // Authoring verification needs these committed values even though SyntaxJson omits them.
     readonly triggerData: PropertySyntax[] = [];
     readonly inputUses: InputUse[] = [];
@@ -49,6 +52,17 @@ export class ParserContext {
 
     constructor(readonly reader: LineReader, readonly path?: string, languages: ReadonlySet<string> = new Set(['csharp', 'java', 'typescript', 'react', 'html', 'sql'])) {
         this.languages = languages;
+    }
+
+    // Share the declaration inventory within one validation pass, not with callers that might edit syntax.
+    productions(application: ApplicationSyntax): AuthoringProductionResolver {
+        const productions = this.#productions ??= new WeakMap<ApplicationSyntax, AuthoringProductionResolver>();
+        let resolver = productions.get(application);
+        if (resolver === undefined) {
+            resolver = new AuthoringProductionResolver(application);
+            productions.set(application, resolver);
+        }
+        return resolver;
     }
 
     get start(): SourceLocation {

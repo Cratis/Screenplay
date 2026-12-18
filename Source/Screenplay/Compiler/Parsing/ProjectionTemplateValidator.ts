@@ -42,7 +42,7 @@ function propertyHoles(mappings: readonly MappingSyntax[]): PathExpressionSyntax
 
 export function validateProjectionTemplates(application: ApplicationSyntax, context: ParserContext): void {
     const dateTimeTypes = new Set(['DateTime', ...application.concepts.filter(concept => concept.type === 'DateTime').map(concept => concept.name)]);
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const shapes = projectionShapes(application, resolver.slices);
     for (const { slice } of resolver.slices) {
         for (const { mappings, events } of slice.projections.flatMap(projection => [...handlers(projection.blocks)])) {
