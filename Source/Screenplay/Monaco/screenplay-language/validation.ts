@@ -251,6 +251,8 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.DuplicateReadModel, DiagnosticCodes.UnpopulatedProjectionField, DiagnosticCodes.UnknownEventField,
         DiagnosticCodes.UnusedProjectionKey, DiagnosticCodes.GlobalHandlerPropertyNotOnVariant, DiagnosticCodes.DuplicateEventGeneration,
         DiagnosticCodes.MissingEventGeneration, DiagnosticCodes.RepeatedProjectionAutoMap, DiagnosticCodes.PassiveReadModelObserved,
+        DiagnosticCodes.UnreachableSpecificationOutcome, DiagnosticCodes.UnknownSpecificationEnumMember, DiagnosticCodes.UnknownStructuredValueMember,
+        DiagnosticCodes.IncompatibleStructuredValue, DiagnosticCodes.UnknownSpecificationTrigger, DiagnosticCodes.UnknownSpecificationCapture, DiagnosticCodes.UnreachableSpecificationInvocation,
         DiagnosticCodes.PassiveReadModelNotRead,
     ]);
     const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
