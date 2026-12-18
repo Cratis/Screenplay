@@ -64,7 +64,8 @@ export async function compileForBoard(document: vscode.TextDocument, held?: Held
 // stands for unless it is application.play or stands for nothing narrower.
 async function compileFolderApplication(document: vscode.TextDocument, root: string, held?: HeldApplications): Promise<BoardCompilation> {
     const rootUri = vscode.Uri.file(root);
-    const holding = await held?.applicationAt(rootUri);
+    // An index that could not load has already reported why; the board reads its own folder instead.
+    const holding = await held?.applicationAt(rootUri).catch(() => undefined);
     const sources = holding?.sources ?? await sourcesBeneath(rootUri, rootUri);
     const application = holding?.eventModelCompilation() ?? compileEventModelApplication(sources, applicationFileName);
     const whole = { name: path.basename(root), root: rootUri, files: sources.map(source => source.path), result: application, wholeApplication: application.value };
