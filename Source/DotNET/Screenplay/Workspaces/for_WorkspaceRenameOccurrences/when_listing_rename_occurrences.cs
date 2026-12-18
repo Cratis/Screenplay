@@ -100,6 +100,29 @@ public class when_listing_rename_occurrences
         AssertExactPatches(workspace, kind, name, replacement);
     }
 
+    [Fact]
+    public void should_report_only_the_provided_name_in_an_aligned_mapping()
+    {
+        const string source = """
+            provide viewer Order optional from query OrderById by $context.arguments.id
+            module Orders
+              feature Placing
+                slice StateChange Write
+                  command Place
+                    produces Placed
+                      title    =    $context.viewer.title
+                  event Placed
+                    title String
+                slice StateView Lookup
+                  query OrderById => Order optional
+                    by id String
+                  readmodel Order
+                    id String
+                    title String
+            """;
+        AssertExactPatches(Workspace(source), "ProvideSyntax", "viewer", "reader");
+    }
+
     static void AssertExactPatches(ScreenplayWorkspace workspace, string kind, string name, string replacement, bool removePin = false)
     {
         var target = WorkspaceSyntaxIndex.Create(workspace).Entries.First(entry => entry.Kind == kind && entry.RenameName == name);

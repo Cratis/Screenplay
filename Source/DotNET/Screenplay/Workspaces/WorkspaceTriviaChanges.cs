@@ -88,6 +88,29 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries, b
             ? new(path, WorkspaceTriviaChangeKind.Identifier, oldText, newText)
             : null;
 
+    static bool IsIdentifierOnlySourceRename(ExpressionSyntax source, JsonNode? before, JsonNode? after)
+    {
+        if (before is not JsonObject oldSource || after is not JsonObject newSource) return false;
+
+        return source switch
+        {
+            CaseValueExpressionSyntax => EqualExcept(oldSource, newSource, static member => member == "parameter"),
+            ContextExpressionSyntax context => IsContextRootRename(context, oldSource, newSource),
+            _ => false
+        };
+    }
+
+    static bool IsContextRootRename(ContextExpressionSyntax context, JsonObject before, JsonObject after) =>
+        after["path"] is JsonValue value && value.TryGetValue<string>(out var path) &&
+        ContextSuffix(context.Path).SequenceEqual(ContextSuffix(path)) &&
+        EqualExcept(before, after, static member => member == "path");
+
+    static ReadOnlySpan<char> ContextSuffix(string path)
+    {
+        var separator = path.IndexOf('.');
+        return separator < 0 ? [] : path.AsSpan(separator);
+    }
+
     void Differences(JsonNode? before, JsonNode? after, string path, List<WorkspaceTriviaChange> changes)
     {
         if (JsonNode.DeepEquals(before, after))
@@ -165,7 +188,7 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries, b
             return null;
         }
 
-        if (isRename && IsIdentifierOnlyMappingRename(mapping, oldMapping["source"], newMapping["source"]))
+        if (CanPatchMappingIdentifiers(mapping, oldMapping["source"], newMapping["source"]))
         {
             return null;
         }
@@ -181,10 +204,8 @@ sealed class WorkspaceTriviaChanges(IEnumerable<WorkspaceSyntaxEntry> entries, b
             : new(path, WorkspaceTriviaChangeKind.MappingSource);
     }
 
-    static bool IsIdentifierOnlyMappingRename(PropertyMappingSyntax mapping, JsonNode? before, JsonNode? after) =>
-        JsonNode.DeepEquals(before, after) ||
-        (mapping.Source is CaseValueExpressionSyntax && before is JsonObject oldCase && after is JsonObject newCase &&
-         EqualExcept(oldCase, newCase, static member => member == "parameter"));
+    bool CanPatchMappingIdentifiers(PropertyMappingSyntax mapping, JsonNode? before, JsonNode? after) =>
+        isRename && (JsonNode.DeepEquals(before, after) || IsIdentifierOnlySourceRename(mapping.Source, before, after));
 
     bool IsLiteralValueOnly(string path, JsonNode? before, JsonNode? after) =>
         _spanned.ContainsKey($"{path}/source") && before is JsonObject oldSource && after is JsonObject newSource &&
