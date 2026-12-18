@@ -46,6 +46,12 @@ internal sealed partial class SemanticCommandExecution
     {
         value = SemanticValue.Null;
         if (request.Caller is not { Authenticated: true } caller) return null;
+        if (request.IdentityDetails?.TryGetValue(expression.Detail, out var supplied) == true)
+        {
+            value = supplied ?? SemanticValue.Null;
+            return null;
+        }
+
         if (_identityDetails.TryGetValue(expression.Detail, out var cached))
         {
             value = cached;

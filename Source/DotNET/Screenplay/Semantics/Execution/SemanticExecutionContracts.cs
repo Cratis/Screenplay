@@ -306,6 +306,12 @@ public sealed record SemanticExecutionRequest(
     public SemanticCaller? Caller { get; init; }
 
     /// <summary>
+    /// Gets the identity details the host resolved for this authenticated caller and request, keyed by detail name.
+    /// An entry of <see cref="SemanticValue.Null"/> means the detail is absent; an omitted entry uses normal resolution.
+    /// </summary>
+    public ImmutableDictionary<string, SemanticValue>? IdentityDetails { get; init; }
+
+    /// <summary>
     /// Gets the reaction invoking this command, independently of caller authorization and audit identity.
     /// </summary>
     public SemanticId? ReactionOrigin { get; init; }
