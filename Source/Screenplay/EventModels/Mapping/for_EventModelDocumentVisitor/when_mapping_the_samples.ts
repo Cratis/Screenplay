@@ -3,8 +3,8 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { describe, beforeAll, it } from 'vitest';
-import { compileApplication, type ApplicationSyntax, type FeatureSyntax, type SliceSyntax } from '@cratis/screenplay-compiler';
+import { describe, beforeAll, expect, it } from 'vitest';
+import { compileApplication, eventDeclarations, type ApplicationSyntax, type FeatureSyntax, type SliceSyntax } from '@cratis/screenplay-compiler';
 import { EventModelDocument, FeatureDocument, SliceDocument, SliceType } from '../../Document/EventModelDocument';
 import { userActor } from '../../Prototypes/toUserExperience';
 import { toEventModelDocument } from '../EventModelDocumentVisitor';
@@ -94,10 +94,16 @@ describe('when mapping the samples', () => {
                     // The slice description is joined with reducer lines, so only its start is the authored text.
                     if (slice.description?.trim()) record(where, 'slice description', slice.name, { description: slice.description }, { description: target.description.startsWith(slice.description) ? slice.description : target.description });
                     record(where, 'slice documentation', slice.name, { documentation: proseOf(slice).documentation }, { documentation: target.documentation });
-                    for (const command of slice.commands.filter(candidate => candidate.name === target.command?.name)) record(where, 'command', command.name, proseOf(command), proseOf(target.command));
-                    for (const event of slice.events) {
+                    // The board only shows the first authored command, and only outside a state view.
+                    const primaryCommand = slice.type === 'StateView' ? undefined : slice.commands[0];
+                    if (primaryCommand?.description?.trim() || primaryCommand?.documentation?.trim()) {
+                        expect(target.command?.name, `${where.join('.')}: primary command`).toBe(primaryCommand.name);
+                        record(where, 'command', primaryCommand.name, proseOf(primaryCommand), proseOf(target.command));
+                    }
+                    for (const event of eventDeclarations(slice).filter(candidate => candidate.description?.trim() || candidate.documentation?.trim())) {
                         const item = target.events.find(candidate => candidate.name === event.name);
-                        if (item !== undefined) record(where, 'event', event.name, proseOf(event), proseOf(item));
+                        expect(item, `${where.join('.')}: event ${event.name}`).toBeDefined();
+                        record(where, 'event', event.name, proseOf(event), proseOf(item));
                     }
                     for (const readModel of slice.readModels.filter(candidate => candidate.name === target.readModel?.name)) record(where, 'read model', readModel.name, proseOf(readModel), proseOf(target.readModel));
                     for (const query of slice.queries) record(where, 'query', query.name, { description: proseOf(query).description }, { description: target.queries.find(candidate => candidate.name === query.name)?.description });
