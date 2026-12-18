@@ -29,6 +29,7 @@ vi.mock('vscode', async importOriginal => {
     return {
         ...original,
         CodeActionKind: Kind,
+        CodeActionTriggerKind: { Invoke: 1, Automatic: 2 },
         CodeAction: class { constructor(readonly title: string, readonly kind: Kind) {} },
         WorkspaceEdit: class { replace() {} },
         languages: { registerCodeActionsProvider: (_language: string, provider: vscode.CodeActionProvider) => { editor.provider = provider; return { dispose() {} }; } },
@@ -242,5 +243,23 @@ describe('when migrating optional spelling in VS Code', () => {
         const pending = fixes[0].command!.arguments![0];
         expect(await editor.apply!({ ...pending, fix: { ...pending.fix, edits: [{ start: 0, length: 1, text: 'invalid' }] } })).toBe(false);
         expect(editor.applied).toBe(0);
+    });
+});
+
+describe('when offering the agents suggestion in VS Code', () => {
+    it('should offer a marker-free quick fix and reject it if a sibling gains an agents block', async () => {
+        const text = 'module M\n  feature F\n    slice StateView S\n      readmodel Row\n        id String\n      query ListRows => Row[]\n';
+        await actions({ diagnostics: [] }, text);
+        const application = new WorkspaceApplication();
+        application.set('model.play', text);
+        application.set('exposure.play', '');
+        registerCodeActions({ subscriptions: [] } as unknown as vscode.ExtensionContext, { fileOf: () => ({ application, path: 'model.play' }) } as unknown as ApplicationIndex);
+        const invoke = { diagnostics: [], only: vscode.CodeActionKind.QuickFix, triggerKind: vscode.CodeActionTriggerKind.Invoke };
+        const fixes = await request(invoke, 0);
+        expect(fixes.map(fix => fix.kind?.value)).toEqual(['quickfix']);
+        expect(await editor.apply!(...fixes[0].command!.arguments!)).toBe(true);
+        application.set('exposure.play', 'agents\n  tokens personal\n');
+        expect(await request(invoke, 0)).toEqual([]);
+        expect(await editor.apply!(...fixes[0].command!.arguments!)).toBe(false);
     });
 });
