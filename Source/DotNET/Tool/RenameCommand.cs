@@ -77,13 +77,7 @@ static class RenameCommand
             expectedRevision = workspace.Revision.ToString(),
             expectedCatalogRevision = workspace.IdentityCatalog.Revision.ToString(),
             target = JsonSerializer.SerializeToElement(McpAstHandles.Describe(target.Handle), McpJson.Options),
-            expectedName = target.Node switch
-            {
-                ProvideSyntax provided => provided.Name,
-                SystemSyntax system => system.Name,
-                AbilitySyntax ability => ability.Name,
-                _ => target.Address!.Name
-            },
+            expectedName = target.RenameName,
             newName
         })));
 

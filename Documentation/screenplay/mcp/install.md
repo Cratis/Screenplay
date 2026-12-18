@@ -390,6 +390,7 @@ files behind a prompt while you allow the read-only ones, put rules in
       "mcp__screenplay__find-declaration",
       "mcp__screenplay__declaration-details",
       "mcp__screenplay__find-references",
+      "mcp__screenplay__read-occurrences",
       "mcp__screenplay__dependencies",
       "mcp__screenplay__diagnostics",
       "mcp__screenplay__read-document",

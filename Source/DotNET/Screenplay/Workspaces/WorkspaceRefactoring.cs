@@ -473,7 +473,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         var declaration = binding.Target!;
         var entry = declaration.Entry!;
         var scope = WorkspaceReferenceBindings.Scope(entry, index).Segments.ToArray();
-        var ancestors = Ancestors(entry, index).Where(ancestor => ancestor.Node is ModuleSyntax or FeatureSyntax or SliceSyntax).Reverse().ToArray();
+        var ancestors = RenameQualifiers(entry, index).ToArray();
         for (var position = 0; position < ancestors.Length; position++)
         {
             if (IsRenameTarget(rename.Target, ancestors[position]))

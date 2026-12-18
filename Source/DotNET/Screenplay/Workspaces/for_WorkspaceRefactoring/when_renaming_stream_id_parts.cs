@@ -11,7 +11,7 @@ namespace Cratis.Screenplay.Workspaces.for_WorkspaceRefactoring;
 
 public class when_renaming_stream_id_parts
 {
-    const string Source = """
+    internal const string Source = """
         eventsource Account
           id "StoredAccount"
           identifier String
