@@ -133,21 +133,20 @@ workflow Pickup
     expired -> Escalate
   action Escalate invokes EscalatePickup
   specification ARetryThatBooksEndsTheWorkflow
-    description "The carrier books the second request within the hour, so nobody is bothered"
+    description "No capacity starts the workflow; the carrier books the retry after the wait, so nobody is bothered"
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
       parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
       shippingAddress = "1 Main Street"
-    given PickupUnavailable
+    when append PickupUnavailable
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
       parcelId = "9c858901-8a57-4791-81fe-4c455b099bc9"
-    when start "9c858901-8a57-4791-81fe-4c455b099bc9"
     outcome WaitForCapacity resumed
     outcome AwaitBooking resumed
     then invokes RequestPickup
     then completes
   specification APickupThatIsNeverBookedIsEscalated
-    description "The carrier never books it: after the hour a dispatcher is asked to take over"
+    description "A dispatcher starts the retry by hand; when the carrier still does not book it, the workflow escalates"
     given OrderPacked
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
       parcelId        = "9c858901-8a57-4791-81fe-4c455b099bc9"
@@ -156,7 +155,6 @@ workflow Pickup
       for "9c858901-8a57-4791-81fe-4c455b099bc9"
       reason = "carrier unavailable"
     when start "9c858901-8a57-4791-81fe-4c455b099bc9"
-    outcome WaitForCapacity resumed
     outcome AwaitBooking expired
     then invokes RequestPickup
     then invokes EscalatePickup
