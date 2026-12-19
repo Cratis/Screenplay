@@ -117,6 +117,9 @@ ChildrenBlock   = "children", Ident, "identified", "by", Expr, NL,
                     { ChildBlock },
                   DEDENT ;
 
+ChildrenOrdering = "insert", ( "first" | "last" ), NL
+                 | "sort", "by", Path, [ "ascending" | "descending" ], NL ;
+
 ChildBlock      = ChildEveryBlock
                 | FromEventBlock
                 | JoinBlock
@@ -162,7 +165,9 @@ KeyPart         = Ident, "=", Expr ;
 ParentDecl      = "parent", Expr, NL ;
 
 MappingLine     = Assignment
+                | SetOnceLine
                 | ClearLine
+                | RemoveLine
                 | IncLine
                 | DecLine
                 | CountLine
@@ -172,7 +177,10 @@ MappingLine     = Assignment
 Assignment      = Target, "=", Expr, NL
                 | "set", Target, ( "=" | "to" ), Expr, NL ;
 
+SetOnceLine     = "set", "once", Target, ( "=" | "to" ), Expr, NL ;
+
 ClearLine       = "clear", Target, NL ;
+RemoveLine      = "remove", KeyedTarget, NL ;
 
 IncLine         = "increment", Target, NL ;
 DecLine         = "decrement", Target, NL ;
@@ -182,7 +190,10 @@ AddLine         = "add",      Target, "by", Expr, NL ;
 SubLine         = "subtract", Target, "by", Expr, NL ;
 
 Target          = [ "@" ], Path, [ DynamicKey ] ;
-DynamicKey      = ".", "$eventContext", ".", EventContextPath ;   (* one entry per distinct value *)
+KeyedTarget     = [ "@" ], Path, DynamicKey ;
+DynamicKey      = ".", "$eventContext", ".", EventContextPath   (* one entry per distinct value *)
+                | ".", "$eventContent", ".", Path
+                | ".", "$causedBy", ".", ( "subject" | "name" | "userName" ) ;
 
 Expr            = Template
                 | "literal", Literal
