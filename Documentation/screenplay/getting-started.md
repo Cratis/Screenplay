@@ -11,7 +11,7 @@ This tutorial ends with a readable, language-neutral `.play` model. It does not 
 
 Start reading with the [Library sample](https://github.com/Cratis/Screenplay/blob/main/Samples/Library/README.md), a small lending library in one `.play` file. Open it in either of two ways.
 
-**In VS Code.** Run `code --install-extension cratis.screenplay`, open a folder that contains a `.play` file, open the file, and choose **Show Board** to see the event model board. [See your event model](see-your-event-model.md) walks through the board, and the [VS Code guide](vscode.md) covers the extension.
+**In VS Code.** Run `code --install-extension cratis.screenplay`, open a folder that contains a `.play` file, and open the file. The extension opens it as the event model board by default; choose **Show Source** in the editor title bar to edit the text beside it. [See your event model](see-your-event-model.md) walks through the board, and the [VS Code guide](vscode.md) covers the extension.
 
 **On the command line.** Install the `screenplay` tool as described in [Compiler and CLI](tool.md#install-the-cli), then check the sample from a clone of this repository:
 
