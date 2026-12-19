@@ -56,7 +56,7 @@ command <Name>
 
 Place one `approve by <Policy or Persona>` line alongside `authorize` in the command body. For example, `approve by Reviewers` names a declared policy with `require role "reviewer"`, or a declared persona that references such a policy. A policy that only requires authentication does not qualify. Approval is never inferred from a machine caller, even an authenticated one.
 
-A property such as `approve String` is still a property. Use the `@approve` escape if the declaration would otherwise spell an approval clause, as in `@approve by identifier` for a property of type `by` with the `identifier` modifier. This clause does not replace `authorize` and cannot be declared in an [agents block](agents.md). It is **not admitted yet** ([#1166](https://github.com/Cratis/Screenplay/issues/1166)): executable binding refuses it with `PLAY1256`, and no approval runs. Execution and rendering wait for [Cratis/Arc#3717](https://github.com/Cratis/Arc/issues/3717).
+A property such as `approve String` is still a property. When `approve by <word>` also matches the property grammar, as in `approve by optional`, it declares a property only if `by` is a declared concept or type in scope; otherwise it is an approval clause. Use `@approve` to force the property interpretation. This clause does not replace `authorize` and cannot be declared in an [agents block](agents.md). It is **not admitted yet** ([#1166](https://github.com/Cratis/Screenplay/issues/1166)): executable binding refuses it with `PLAY1256`, and no approval runs. Execution and rendering wait for [Cratis/Arc#3717](https://github.com/Cratis/Arc/issues/3717).
 
 ## Description
 

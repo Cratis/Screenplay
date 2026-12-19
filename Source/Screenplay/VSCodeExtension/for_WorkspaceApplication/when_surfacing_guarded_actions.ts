@@ -8,7 +8,7 @@ import { WorkspaceApplication } from '../WorkspaceApplication';
 
 const guardedCode = (code: string) => /^PLAY034[5-8]$/.test(code);
 // Single-buffer cases only; folder vectors (`files`) are held to both compilers by the conformance runners.
-const cases = vectors.cases.filter(vector => !('files' in vector) && vector.diagnostics.some(diagnostic => guardedCode(diagnostic.split('@')[0])));
+const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; files?: unknown }[] }).cases.filter(vector => !('files' in vector) && vector.diagnostics.some(diagnostic => guardedCode(diagnostic.split('@')[0])));
 
 describe('when surfacing guarded action diagnostics in workspace files', () => {
     it('should cover every guarded action validation code', () => {

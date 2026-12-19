@@ -22,7 +22,7 @@ describe('when validating projection targets', () => {
         const ambiguous = compile('module M', '  feature F', '    slice StateView A', '      readmodel V', '        value String',
             '    slice StateView B', '      readmodel V', '        other String', '    slice StateView C',
             '      event E', '      projection P => V', '        from E', '          missing = "value"');
-        ambiguous.diagnostics.should.deep.equal([]);
+        ambiguous.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0192']);
     });
 
     it('should resolve a qualified read model', () => {

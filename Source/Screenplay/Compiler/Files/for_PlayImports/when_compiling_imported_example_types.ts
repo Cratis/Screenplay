@@ -135,3 +135,26 @@ describe('when an imported example type does not resolve in the assembled compil
         result.success.should.equal(false);
     });
 });
+
+describe('when a specification fires a trigger declared in an imported document', () => {
+    const path = 'application.play';
+    const source = `import "triggers.play"
+module Ingestion
+  feature Recording
+    slice Automation Receive
+      specification HandlesASignal
+        when trigger Signal
+        then error`;
+
+    it('should wait for the imported declaration when validating an editor fragment', () => {
+        const documents = [{ path, source, placement: [] }];
+        parsePlacedDocuments(documents, undefined, true).diagnostics.map(diagnostic => diagnostic.code).should.not.contain('PLAY0466');
+    });
+
+    it('should validate the trigger against the assembled application', () => {
+        const files = new Map([[path, source], ['triggers.play', 'trigger OtherSignal']]);
+        compileApplication(files, [path]).diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0466']);
+        files.set('triggers.play', 'trigger Signal');
+        compileApplication(files, [path]).diagnostics.should.deep.equal([]);
+    });
+});

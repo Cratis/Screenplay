@@ -39,6 +39,7 @@ internal static class RoleValidator
         foreach (var role in declared.Values)
         {
             ValidateCycle(role, declared, context);
+            ValidateOperatorOnlyCarry(role, declared, context);
             foreach (var carried in role.Carries.Where(carried => IsUndeclared(carried.Role, declared)))
             {
                 context.Warning(DiagnosticCodes.UndeclaredRole, $"Role '{role.Name}' carries role '{carried.Role}', which is not declared - declare it with 'role {carried.Role}', or name a role another system owns as 'prefix:name'", carried.Location);
@@ -58,18 +59,25 @@ internal static class RoleValidator
 
     static void ValidateCycle(RoleSyntax role, Dictionary<string, RoleSyntax> declared, ParserContext context)
     {
-        if (PathBack(role.Name, role.Name, declared, new HashSet<string>(StringComparer.Ordinal)) is not { } path) return;
+        if (CarriedPath(role.Name, name => name == role.Name, declared, new HashSet<string>(StringComparer.Ordinal)) is not { } path) return;
         var cycle = string.Join(" -> ", path.Prepend(role.Name));
         context.Error(DiagnosticCodes.RoleCarriesItself, $"Role '{role.Name}' carries itself ({cycle}) - a role cannot carry itself, directly or through the roles it carries", role.Location);
     }
 
-    static List<string>? PathBack(string current, string target, Dictionary<string, RoleSyntax> declared, HashSet<string> visited)
+    static void ValidateOperatorOnlyCarry(RoleSyntax role, Dictionary<string, RoleSyntax> declared, ParserContext context)
+    {
+        if (role.OperatorOnly) return;
+        if (CarriedPath(role.Name, name => declared.TryGetValue(name, out var carried) && carried.OperatorOnly, declared, new HashSet<string>(StringComparer.Ordinal)) is not { } path) return;
+        context.Error(DiagnosticCodes.AssignableRoleCarriesOperatorOnlyRole, $"Role '{role.Name}' carries operator-only role '{path[^1]}' - only an operator-only role may carry it, directly or indirectly", role.Location);
+    }
+
+    static List<string>? CarriedPath(string current, Func<string, bool> matches, Dictionary<string, RoleSyntax> declared, HashSet<string> visited)
     {
         if (!declared.TryGetValue(current, out var role) || !visited.Add(current)) return null;
         foreach (var carried in role.Carries.Select(carried => carried.Role).Distinct(StringComparer.Ordinal))
         {
-            if (carried == target) return [carried];
-            if (PathBack(carried, target, declared, visited) is { } rest) return [carried, .. rest];
+            if (matches(carried)) return [carried];
+            if (CarriedPath(carried, matches, declared, visited) is { } rest) return [carried, .. rest];
         }
 
         return null;

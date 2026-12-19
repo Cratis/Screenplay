@@ -7,6 +7,20 @@ namespace Cratis.Screenplay.Semantics.Execution;
 
 public sealed partial class SemanticEvaluator
 {
+    internal static Dictionary<SemanticId, SemanticValue> FactInputs(SemanticExecutionPlan plan, SemanticFact fact)
+    {
+        var values = fact.Values.ToDictionary(value => value.TargetProperty, value => value.Value);
+        if (plan.Events.TryGetValue(fact.EventContract, out var contract) && values.Count < contract.Properties.Length)
+        {
+            foreach (var property in contract.Properties.Where(property => property.Type.IsOptional))
+            {
+                values.TryAdd(property.Id, SemanticValue.Null);
+            }
+        }
+
+        return values;
+    }
+
     // Specifications also retain legacy given events without an event source; their null destination must not
     // become a fabricated identity. All supplied identities, payloads, tags and projections use the same core.
     internal SemanticExecutionResult EstablishSpecificationWorld(SemanticExecutionPlan plan, ImmutableArray<SemanticFact> facts, CancellationToken cancellationToken) =>
@@ -93,14 +107,12 @@ public sealed partial class SemanticEvaluator
 
     static SemanticRejected? ValidateFact(SemanticExecutionPlan plan, SemanticValueValidator validator, SemanticFact fact, bool publicReplay)
     {
-        if (!plan.Events.TryGetValue(fact.EventContract, out var eventContract) ||
-            fact.Values.Length != eventContract.Properties.Length ||
-            fact.Values.Select(value => value.TargetProperty).Distinct().Count() != fact.Values.Length)
+        if (!plan.Events.TryGetValue(fact.EventContract, out var eventContract) || !HasValidFactShape(fact, eventContract, publicReplay))
         {
             return RejectedHistory($"Fact '{fact.EventContract}' does not match a known event contract and its exact property shape.");
         }
 
-        if (ValidateFactValues(validator, fact, eventContract) is { } rejection)
+        if (ValidateFactValues(validator, fact, eventContract, publicReplay) is { } rejection)
         {
             return rejection;
         }
@@ -115,20 +127,29 @@ public sealed partial class SemanticEvaluator
         return null;
     }
 
-    static SemanticRejected? ValidateFactValues(SemanticValueValidator validator, SemanticFact fact, SemanticEventContract eventContract)
+    static bool HasValidFactShape(SemanticFact fact, SemanticEventContract eventContract, bool publicReplay)
+    {
+        var expectedCount = publicReplay ? eventContract.Properties.Length : eventContract.Properties.Count(property => !property.Type.IsOptional);
+        return fact.Values.Length >= expectedCount && fact.Values.Length <= eventContract.Properties.Length &&
+            fact.Values.Select(value => value.TargetProperty).Distinct().Count() == fact.Values.Length;
+    }
+
+    static SemanticRejected? ValidateFactValues(SemanticValueValidator validator, SemanticFact fact, SemanticEventContract eventContract, bool publicReplay)
     {
         var values = fact.Values.ToDictionary(value => value.TargetProperty);
         foreach (var property in eventContract.Properties)
         {
-            if (!values.TryGetValue(property.Id, out var value))
+            if (values.Remove(property.Id, out var value))
+            {
+                validator.ValidateProperty(value.Value, property, "event");
+            }
+            else if (publicReplay || !property.Type.IsOptional)
             {
                 return RejectedHistory($"Fact '{fact.EventContract}' is missing event property '{property.Name}'.");
             }
-
-            validator.ValidateProperty(value.Value, property, "event");
         }
 
-        return null;
+        return values.Count == 0 ? null : RejectedHistory($"Fact '{fact.EventContract}' does not match a known event contract and its exact property shape.");
     }
 
     // Routed occurrences are typed by their source, independently of event producers. Legacy v1

@@ -65,7 +65,7 @@ rehearsal Staging
 ```
 
 - **`available for|when|with ...`** is written exactly like an [availability gate](availability.md) on a module or slice: audiences combined with `and`, `or`, `not` and parentheses, a condition over `$context`, or named availabilities. Several lines all have to hold. The gates are decided against the caller's production grants - tenant, user and system, including named systems - never against the rehearsal's own preset or audiences granted for the rehearsal only, so a rehearsal cannot make itself available.
-- **`authorize <Policy>`** names one declared [policy](policies.md) (`PLAY1221`). Selecting a rehearsal has no command or query, so the policy decides from the caller alone: a policy with inputs or `reads` is refused (`PLAY1222`).
+- **`authorize <Policy>`** names one declared [policy](policies.md) (`PLAY1221`). Selecting a rehearsal or overriding its availability has no command or query, so the policy decides from the caller alone. A policy with inputs or `reads` is refused (`PLAY1222`), as is a condition that uses `matches subject`, matches a command or query property, or compares recorded state (`PLAY1259`). Wrapping such a condition in `not`, `and` or `or` does not make it valid. A claim matched against literal text is allowed.
 - **Both are optional.** With only one of them, that one decides; `available` alone still requires an authenticated caller. With neither, nobody may select the rehearsal outside Development, which the compiler reports as information (`PLAY1223`).
 - **`overrides narrow|widen for <Audiences>`** says who may override availability per request while in the rehearsal: callers holding the audiences, written with the `available for` grammar, and satisfying the `authorize <Policy>` nested under it when there is one. `narrow` lets them switch parts and audiences off only; `widen` lets them switch them on and off. Suspensions are never overridable. Without `overrides` nobody may override availability in the rehearsal outside Development, and production always runs as declared.
 
@@ -126,6 +126,7 @@ The reference evaluator applies a preset with `SemanticRehearsals.Apply`, which 
 | `PLAY1221` | An `authorize` on a rehearsal or its overrides that names a policy that is not declared |
 | `PLAY1222` | An `authorize` on a rehearsal that names a policy with inputs or reads |
 | `PLAY1223` | A rehearsal with neither `available` nor `authorize`, which nobody may select outside Development (information) |
+| `PLAY1259` | A rehearsal or override policy with a condition that needs a subject, command or query data, or recorded state |
 
 ## See also
 

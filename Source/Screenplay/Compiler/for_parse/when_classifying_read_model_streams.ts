@@ -27,7 +27,7 @@ describe('when classifying read model streams', () => {
 
     it('should refuse an instance id mapping on a read model stream kind', () => {
         const result = parse(source + 'Ledger.Balances\n          streamId = "period"');
-        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0504']);
+        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0504', 'PLAY0860']);
     });
 
     it('should retain both meanings of an ambiguous stream without choosing one', () => {

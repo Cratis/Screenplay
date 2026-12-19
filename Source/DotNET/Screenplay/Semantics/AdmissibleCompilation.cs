@@ -37,26 +37,38 @@ sealed class AdmissibleCompilation(IScreenplayCompiler compiler, ISemanticModelB
 
     AdmissibleCompilationResult BindSubset(string applicationName, CompilationResult<ApplicationSyntax> parsed, SemanticDocumentSet documents)
     {
-        var syntax = parsed.Value!;
+        var retainedSyntax = parsed;
+        Func<ApplicationSyntax, AdmissibleIdentityRetentions>? retentionsFor = null;
+        var retentions = AdmissibleIdentityRetentions.None;
         var exclusions = new List<SemanticExclusion>();
         var causes = new AdmissibleCauses(() => AdmissibleDependencies.For(parsed.Value!, documents.IdentityCatalog));
         CompilationResult<SemanticCompilation>? original = null;
         while (true)
         {
-            var compilation = Bind(applicationName, syntax, documents, parsed.Diagnostics);
+            var compilation = Bind(applicationName, retainedSyntax, documents, retentions);
             original ??= compilation;
             if (compilation.Success) return Result(compilation, exclusions);
+            if (compilation.Diagnostics.FirstOrDefault(diagnostic => diagnostic.IsStaleIdentityAssignment) is { } stale)
+            {
+                // Keep the original failure and surface any catalog defect discovered only on rebind.
+                return new(ReferenceEquals(original, compilation) ? original : original with { Diagnostics = [.. original.Diagnostics, stale] }, []);
+            }
+            var syntax = retainedSyntax.Value!;
             if (ApplicationRefusal(syntax)) return new(original, []);
             if (TryPrune(syntax, documents.IdentityCatalog, compilation.Diagnostics) is not { } pruned) return new(original, []);
-            syntax = pruned.Syntax;
+            retainedSyntax = retainedSyntax with { Value = pruned.Syntax };
+            retentionsFor ??= AdmissibleIdentityRetentions.For(parsed.Value!, documents.IdentityCatalog);
+            retentions = retentionsFor(pruned.Syntax);
             exclusions.AddRange(causes.Classify([.. pruned.Entries]));
         }
     }
 
-    CompilationResult<SemanticCompilation> Bind(string applicationName, ApplicationSyntax syntax, SemanticDocumentSet documents, IEnumerable<Diagnostic> sourceDiagnostics)
+    CompilationResult<SemanticCompilation> Bind(string applicationName, CompilationResult<ApplicationSyntax> parsed, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions)
     {
-        var bound = binder.Bind(applicationName, syntax, documents);
-        IReadOnlyList<Diagnostic> diagnostics = [.. sourceDiagnostics, .. bound.Diagnostics];
+        var bound = binder is SemanticModelBinder semanticBinder
+            ? semanticBinder.Bind(applicationName, parsed.Value!, documents, retentions)
+            : binder.Bind(applicationName, parsed.Value!, documents);
+        IReadOnlyList<Diagnostic> diagnostics = [.. parsed.Diagnostics, .. bound.Diagnostics];
         return (bound.Success ? new CompilationResult<SemanticCompilation>(bound.Value, diagnostics) : CompilationResult<SemanticCompilation>.Failed(diagnostics)) with
         {
             ImplementationRequirements = bound.ImplementationRequirements,

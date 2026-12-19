@@ -17,6 +17,11 @@ const source = (outcomes: string) => `module Billing
       command CloseInvoice
         invoiceId Uuid identifier
         reason String
+      reaction Closer
+        when InvoicePaid
+          invokes CloseInvoice
+            invoiceId = invoiceId
+            reason = "paid"
       specification S
         when append InvoicePaid
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"

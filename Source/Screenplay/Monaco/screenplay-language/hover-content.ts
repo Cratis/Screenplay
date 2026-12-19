@@ -33,6 +33,22 @@ function isUpdateOnlyWord(word: string, line: string, startColumn: number): bool
     return header !== null && startColumn > header[0].length - header[1].length;
 }
 
+function commandApprovalHover(
+    lines: string[],
+    { lineIndex, word, startColumn }: { lineIndex: number; word: string; startColumn: number },
+    { authoringDocuments, authoringSources, authoringPlacement, authoringPath, authoringPlacementResolved }: Partial<DocumentSymbols> = {},
+): string | undefined {
+    if (!/^\s*approve\p{White_Space}+by\p{White_Space}+/u.test(lines[lineIndex])) return undefined;
+    const analysis = responseAnalysis(lines, authoringDocuments ?? authoringSources, authoringPlacement, authoringPath, authoringPlacementResolved);
+    const commands = [...analysis.commands.values()];
+    if (word === 'optional') {
+        const approval = commands.some(command => command.approve?.location.line === lineIndex + 1);
+        return approval ? `**optional** — ${keywordDocs.approve}` : undefined;
+    }
+    const property = commands.flatMap(command => command.properties).find(({ location }) => location.line === lineIndex + 1 && location.column === startColumn);
+    return property?.name === word ? `**${property.name}** — ${typeReferenceText(property.type)}.` : undefined;
+}
+
 // Produces the hover markdown for a word at a position, without any editor
 // dependency — the Monaco service and the VSCode extension share this content.
 // Columns are 1-based, matching both editors' word-at-position APIs.
@@ -73,8 +89,8 @@ export function hoverContent(
         headers.some(header => /^query\s+/.test(header))) {
         return 'The authenticated caller supplies this String key part, not the request. Missing identity is denied. Graph query parts do not support `from` (ESM v83).';
     }
-    const actionSubject = actionSubjectHover(line, word, startColumn);
-    if (actionSubject) return actionSubject;
+    const contextual = actionSubjectHover(line, word, startColumn) ?? commandApprovalHover(lines, { lineIndex, word, startColumn }, application);
+    if (contextual) return contextual;
     const returned = continuationResponseHover(lines, lineIndex, word, startColumn, endColumn, application);
     if (returned) return returned;
     const reaction = reactionReferenceAt(lines, lineIndex, startColumn, endColumn, application);
