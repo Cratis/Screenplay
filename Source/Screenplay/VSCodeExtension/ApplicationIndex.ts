@@ -183,8 +183,7 @@ async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<stri
     for (const file of files) {
         if (path.basename(file.fsPath) === applicationFileName) applications.set(path.dirname(file.fsPath), new WorkspaceApplication());
     }
-    files.filter(file => isOpen(file)).forEach(file => buffers.set(file.toString(), file));
-    const texts = await Promise.all(files.map(file => textOf(file)));
+    const texts = await Promise.all(files.map(file => textOf(file, buffers)));
     files.forEach((file, index) => {
         const owner = applicationFileOf(file, applications);
         owner?.application.set(owner.path, texts[index], store?.scan);
@@ -199,7 +198,9 @@ async function rereadClosedBuffers(applications: Map<string, WorkspaceApplicatio
         const file = applicationFileOf(uri, applications);
         if (file === undefined) continue;
         try {
-            file.application.set(file.path, await textOf(uri));
+            // From disk, not textOf: the document may have been reopened with unsaved edits while an earlier file was
+            // read, and closed again before the snapshot is published, which would publish the discarded text.
+            file.application.set(file.path, await diskTextOf(uri));
         } catch {
             file.application.delete(file.path);
         }
@@ -233,9 +234,17 @@ function applicationFileOf(uri: vscode.Uri, applications: ReadonlyMap<string, Wo
 }
 
 // What is open is what counts, saved or not.
-async function textOf(uri: vscode.Uri): Promise<string> {
+// A load passes the buffers it takes text from, so the files read from a buffer are the ones read again from disk
+// should the buffer be closed before the snapshot is published.
+async function textOf(uri: vscode.Uri, buffers?: Map<string, vscode.Uri>): Promise<string> {
     const open = vscode.workspace.textDocuments.find(document => document.uri.toString() === uri.toString());
-    return open?.getText() ?? new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    if (open === undefined) return diskTextOf(uri);
+    buffers?.set(uri.toString(), uri);
+    return open.getText();
+}
+
+async function diskTextOf(uri: vscode.Uri): Promise<string> {
+    return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
 }
 
 function isWithin(folder: string, container: string): boolean {
