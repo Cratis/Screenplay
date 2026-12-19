@@ -89,9 +89,11 @@ async function compileFolderApplication(document: vscode.TextDocument, root: str
     };
 }
 
+// The .play files beneath a folder, named relative to another. What the workspace excludes is decided from the
+// workspace folder, as the index decides it, then the files are restricted to the folder searched.
 async function sourcesBeneath(folder: vscode.Uri, relativeTo: vscode.Uri): Promise<PlayFileSource[]> {
     const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*.play')))
-        .filter(file => !isExcluded(file, folder.fsPath));
+        .filter(file => !isExcluded(file, vscode.workspace.getWorkspaceFolder(file)?.uri.fsPath ?? folder.fsPath));
     return Promise.all(files.map(file => read(file, relativeTo)));
 }
 

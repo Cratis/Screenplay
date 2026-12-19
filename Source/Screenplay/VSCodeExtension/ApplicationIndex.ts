@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { languageId } from '@cratis/screenplay-language';
@@ -89,9 +90,13 @@ export class ApplicationIndex implements vscode.Disposable {
     async #load(generation: number): Promise<void> {
         const store = await this.symbols?.catch(() => undefined);
         const applications = new Map<string, WorkspaceApplication>();
+        const buffers = new Map<string, vscode.Uri>();
         for (const folder of vscode.workspace.workspaceFolders ?? []) {
-            await readFolder(folder, applications, store);
+            await readFolder(folder, applications, store, buffers);
         }
+        // A buffer read into the snapshot may have been closed, its changes discarded, while the load read on; the
+        // close was applied to the map being replaced, so the file is read from disk again before publishing.
+        while (generation === this.#generation && await rereadClosedBuffers(applications, buffers));
         if (generation !== this.#generation) return;
         replayOpenDocuments(applications);
         this.#applications = applications;
@@ -170,7 +175,7 @@ export class ApplicationIndex implements vscode.Disposable {
     }
 }
 
-async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<string, WorkspaceApplication>, store: SymbolStore | undefined): Promise<void> {
+async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<string, WorkspaceApplication>, store: SymbolStore | undefined, buffers: Map<string, vscode.Uri>): Promise<void> {
     applications.set(folder.uri.fsPath, new WorkspaceApplication());
     // No exclude argument, so the search applies the user's files.exclude.
     const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, playFiles)))
@@ -178,11 +183,32 @@ async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<stri
     for (const file of files) {
         if (path.basename(file.fsPath) === applicationFileName) applications.set(path.dirname(file.fsPath), new WorkspaceApplication());
     }
+    files.filter(file => isOpen(file)).forEach(file => buffers.set(file.toString(), file));
     const texts = await Promise.all(files.map(file => textOf(file)));
     files.forEach((file, index) => {
         const owner = applicationFileOf(file, applications);
         owner?.application.set(owner.path, texts[index], store?.scan);
     });
+}
+
+// Reads again from disk every file the snapshot took from a buffer that is no longer open. Says whether any was read.
+async function rereadClosedBuffers(applications: Map<string, WorkspaceApplication>, buffers: Map<string, vscode.Uri>): Promise<boolean> {
+    const closed = [...buffers].filter(([, uri]) => !isOpen(uri));
+    closed.forEach(([key]) => buffers.delete(key));
+    for (const [, uri] of closed) {
+        const file = applicationFileOf(uri, applications);
+        if (file === undefined) continue;
+        try {
+            file.application.set(file.path, await textOf(uri));
+        } catch {
+            file.application.delete(file.path);
+        }
+    }
+    return closed.length > 0;
+}
+
+function isOpen(uri: vscode.Uri): boolean {
+    return vscode.workspace.textDocuments.some(document => document.uri.toString() === uri.toString());
 }
 
 // An edit accepted while the load was reading is held by the map being replaced, so the latest text of every
@@ -231,5 +257,5 @@ export function isExcluded(uri: vscode.Uri, folder: string | undefined): boolean
     if (segments.some(segment => segment === 'node_modules' || segment.startsWith('.'))) return true;
     if (folder === undefined) return false;
     const exclude = vscode.workspace.getConfiguration('files', vscode.Uri.file(folder)).get<Record<string, unknown>>('exclude');
-    return matchesFilesExclude(relative.split(path.sep).join('/'), exclude);
+    return matchesFilesExclude(relative.split(path.sep).join('/'), exclude, sibling => fs.existsSync(path.join(folder, sibling)));
 }

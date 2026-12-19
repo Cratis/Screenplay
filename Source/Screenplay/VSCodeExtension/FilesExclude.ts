@@ -4,17 +4,38 @@
 
 // Matches a path, relative to a workspace folder, against the globs of VS Code's files.exclude setting. A glob
 // that matches a folder leaves out everything beneath it, as VS Code's own search does. An entry whose value is
-// a condition on sibling files (the object form) is not evaluated here.
-export function matchesFilesExclude(relativePath: string, exclude: Readonly<Record<string, unknown>> | undefined): boolean {
+// a condition on sibling files (the object form, { "when": "$(basename).ts" }) leaves out what it matches only
+// while that sibling exists; siblingExists says whether a path, relative to the same folder, exists. Without it
+// such an entry leaves nothing out.
+export function matchesFilesExclude(
+    relativePath: string,
+    exclude: Readonly<Record<string, unknown>> | undefined,
+    siblingExists?: (relativePath: string) => boolean,
+): boolean {
     if (exclude === undefined) return false;
     const segments = relativePath.split('/');
     const candidates = segments.map((_, index) => segments.slice(0, index + 1).join('/'));
     return Object.entries(exclude)
-        .filter(([, enabled]) => enabled === true)
-        .some(([glob]) => {
+        .filter(([, enabled]) => enabled === true || whenOf(enabled) !== undefined)
+        .some(([glob, enabled]) => {
             const expression = expressionOf(glob);
-            return candidates.some(candidate => expression.test(candidate));
+            const when = enabled === true ? undefined : whenOf(enabled);
+            return candidates.some(candidate => expression.test(candidate) && (when === undefined || hasSibling(candidate, when, siblingExists)));
         });
+}
+
+function whenOf(value: unknown): string | undefined {
+    const when = typeof value === 'object' && value !== null ? (value as { when?: unknown }).when : undefined;
+    return typeof when === 'string' ? when : undefined;
+}
+
+function hasSibling(candidate: string, when: string, siblingExists: ((relativePath: string) => boolean) | undefined): boolean {
+    if (siblingExists === undefined) return false;
+    const slash = candidate.lastIndexOf('/');
+    const name = candidate.slice(slash + 1);
+    const dot = name.lastIndexOf('.');
+    const sibling = when.replace(/\$\(basename\)/g, dot > 0 ? name.slice(0, dot) : name);
+    return siblingExists(slash < 0 ? sibling : `${candidate.slice(0, slash)}/${sibling}`);
 }
 
 const expressions = new Map<string, RegExp>();

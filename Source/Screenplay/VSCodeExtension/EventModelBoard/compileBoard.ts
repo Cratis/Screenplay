@@ -10,7 +10,7 @@ import { BoardProblem, ShowBoardMessage } from '../Webview/BoardMessage';
 export function boardFor(compilation: CompilationResult<ApplicationSyntax>, name: string, wholeApplication: ApplicationSyntax = compilation.value): ShowBoardMessage {
     return {
         type: 'show',
-        document: withSliceAnnotations(toEventModelDocument(compilation.value, name), timelineAnnotations(wholeApplication, compilation.diagnostics)),
+        document: withSliceAnnotations(toEventModelDocument(compilation.value, name, wholeApplication), timelineAnnotations(wholeApplication, compilation.diagnostics)),
         dependencies: dependencyMapFor(wholeApplication),
         overlay: packDependencyOverlay(dependencyOverlayFor(wholeApplication)),
         problems: compilation.diagnostics.map(diagnostic => {
