@@ -189,13 +189,13 @@ internal static partial class ScreenplaySyntaxText
     }
 
     /// <summary>
-    /// Renders a string operand that may reference a localized string - values starting with
-    /// <c>$strings.</c> are emitted unquoted, everything else as a quoted string literal.
+    /// Renders a string operand that may reference a localized string - valid <c>$strings.&lt;key&gt;</c>
+    /// references are emitted unquoted, everything else as a quoted string literal.
     /// </summary>
     /// <param name="value">The value to render.</param>
     /// <returns>The rendered operand text.</returns>
     public static string LocalizableString(string value) =>
-        value.StartsWith("$strings.", StringComparison.Ordinal) ? value : StringLiteral.Quote(value);
+        LocalizationReferenceRegex().IsMatch(value) ? value : StringLiteral.Quote(value);
 
     /// <summary>
     /// Renders the value of a <see cref="TagSyntax"/> to its surface form - bare for identifier-like
@@ -529,4 +529,7 @@ internal static partial class ScreenplaySyntaxText
 
     [GeneratedRegex(@"^[A-Za-z_]\w*$", RegexOptions.NonBacktracking)]
     private static partial Regex IdentifierRegex();
+
+    [GeneratedRegex(@"\A\$strings\.[A-Za-z_]\w*(?:\.\w+)*\z", RegexOptions.NonBacktracking)]
+    private static partial Regex LocalizationReferenceRegex();
 }

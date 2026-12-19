@@ -12,7 +12,8 @@ describe('when leaving nested projection contexts and a join is followed by a pa
         markers = aProjectionValidator().validate(modelFor('projection Orders => Root\n  join children on id\n    events Known\nmissing = value'));
     });
 
-    it('should omit the warning after dedenting pops a schema the join never pushed', () => {
-        markers.should.deep.equal([]);
+    it('should report an unknown parent property after the join', () => {
+        markers.should.have.length(1);
+        markers[0].should.include({ severity: 4, startLineNumber: 4, startColumn: 1, endLineNumber: 4, endColumn: 8 });
     });
 });
