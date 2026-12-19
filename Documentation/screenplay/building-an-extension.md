@@ -136,7 +136,7 @@ scripts/package.sh   # dist/extension
 cratis extension verify .
 ```
 
-`cratis extension verify` runs the checks `contract`, `manifest`, `contents`, `placeholders`, `frontend` and `backend` and lists every one with a status. It exits `0` when none failed and `5` when one did. The `frontend` and `backend` checks have to run your code, which the CLI does not do yet, so they are reported as `skipped`, never as passed. The package's own specifications run the conformance kit, and Stage performs the protocol handshake when it loads the package. See [`cratis extension verify`](https://github.com/Cratis/cli/blob/main/Documentation/reference/extension-verify.md) for the checks, `.extensionignore` and `--strict`.
+`cratis extension verify` runs the checks `contract`, `manifest`, `contents`, `placeholders`, `frontend`, `backend`, `digests` and `compatibility` and lists every one with a status. It exits `0` when none failed and `5` when one did. The `frontend` and `backend` checks have to run your code, so they run only with `--run-frontend` (trusted packages only) and `--backend <ADDRESS>`; without them they are reported as `skipped`, never as passed. The package's own specifications run the conformance kit, and Stage performs the protocol handshake when it loads the package. See [`cratis extension verify`](https://github.com/Cratis/cli/blob/main/Documentation/reference/extension-verify.md) for the checks, `.extensionignore` and `--strict`.
 
 ## 7. Publish
 
