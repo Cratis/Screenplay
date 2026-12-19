@@ -15,11 +15,14 @@ internal sealed class CommandStreamCandidates
     readonly Dictionary<string, List<string[]>> _sources;
     readonly HashSet<string> _qualifiedTypes;
 
-    CommandStreamCandidates(Dictionary<string, List<string[]>> sources, HashSet<string> qualifiedTypes)
+    CommandStreamCandidates(Dictionary<string, List<string[]>> sources, HashSet<string> qualifiedTypes, bool hasByType)
     {
         _sources = sources;
         _qualifiedTypes = qualifiedTypes;
+        HasByType = hasByType;
     }
+
+    internal bool HasByType { get; }
 
     internal static CommandStreamCandidates Capture(IEnumerable<IReadOnlyList<SourceLine>> documents, IScreenplayLanguageRegistry languages, PlayPlacement? placement = null) =>
         Capture(documents.Select(lines => (lines, placement ?? PlayPlacement.Document)), languages);
@@ -48,7 +51,7 @@ internal sealed class CommandStreamCandidates
         // A contract import alone does not reveal its kind. A real concept/composite declaration
         // establishes a viable property interpretation without broadening event/operation namespaces.
         var qualified = imports.Where(import => types.Contains(import[(import.LastIndexOf('.') + 1)..])).ToHashSet(StringComparer.Ordinal);
-        return new(sources, qualified);
+        return new(sources, qualified, types.Contains("by"));
     }
 
     internal bool HasSource(string name) => _sources.ContainsKey(name);

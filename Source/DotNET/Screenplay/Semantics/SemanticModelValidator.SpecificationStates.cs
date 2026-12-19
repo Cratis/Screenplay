@@ -9,6 +9,9 @@ internal static partial class SemanticModelValidator
 {
     private sealed partial class ValidationContext
     {
+        static bool HasUnassignedRequiredProperty(ImmutableArray<SemanticProperty> properties, HashSet<SemanticId> assigned) =>
+            properties.Any(property => !property.Type.IsOptional && !assigned.Contains(property.Id));
+
         void ValidateSpecificationEvent(SemanticSpecificationEvent value, bool then = false)
         {
             if (value.EventSource is not null && _semanticVersion == SemanticVersion.V1)
@@ -222,7 +225,7 @@ internal static partial class SemanticModelValidator
                 ValidateValue(value.Value, target.Type, "property value", routedInputs?.Contains(target.Id) == true);
             }
 
-            if (requireExact && assigned.Count != targets.Count)
+            if (requireExact && HasUnassignedRequiredProperty(targetProperties, assigned))
             {
                 throw new InvalidSemanticContract("A specification property value shape must assign every target exactly once.");
             }

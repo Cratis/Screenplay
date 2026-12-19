@@ -17,6 +17,6 @@ describe('when reading specification source with a registered opaque fence', () 
         { line: 8, column: 1, path: 'custom.play' }, { line: 9, column: 1, path: 'custom.play' },
     ]));
     it('should ignore the directive inside the custom fence', () => result.diagnostics.should.deep.equal([{
-        severity: 'error', code: 'PLAY0001', message: "Expected 'specification', got 'unknown Owner'", location: { line: 3, column: 1, path: 'custom.play' }, arguments: {},
+        severity: 'error', code: 'PLAY0092', message: "Expected 'specification', got 'unknown'", location: { line: 3, column: 1, path: 'custom.play' }, arguments: {},
     }]));
 });

@@ -26,6 +26,12 @@ describe('when naming reserved read model subject properties', () => {
         result.diagnostics.should.deep.equal([]);
     });
 
+    it('should allow reserved names in a composite used by a read model', () => {
+        const result = parse(prefix + '        children Child[]\ntype Child\n  __subject String');
+        result.success.should.be.true;
+        result.diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.ReservedReadModelSubjectProperty).should.be.false;
+    });
+
     it('should leave event and command properties alone', () => {
         const result = parse('module M\n  feature F\n    slice StateChange S\n      event Changed\n        _subject String\n      command Change\n        _subject String');
         result.diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.ReservedReadModelSubjectProperty).should.be.false;

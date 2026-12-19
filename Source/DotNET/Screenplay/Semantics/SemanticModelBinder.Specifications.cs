@@ -359,7 +359,7 @@ public sealed partial class SemanticModelBinder
             IEnumerable<SemanticProperty> properties)
         {
             var supplied = step.Values.Select(value => value.Property).ToHashSet(StringComparer.Ordinal);
-            var missing = properties.Where(property => !supplied.Contains(property.Name)).ToArray();
+            var missing = properties.Where(property => !property.Type.IsOptional && !supplied.Contains(property.Name)).ToArray();
             var origin = steps.GetValueOrDefault(step.Node);
             var example = origin?.Example is { } declaration ? $" using example '{declaration.Name}'" : string.Empty;
             if (missing.Length == 0)

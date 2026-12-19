@@ -14,6 +14,8 @@ describe('when parsing specification actions', () => {
 
     beforeEach(() => {
         result = a_parsed_document(
+            'trigger NightlySync',
+            '  batch Int',
             'module Library',
             '  feature Lending',
             '    slice StateView Hours',
@@ -37,6 +39,15 @@ describe('when parsing specification actions', () => {
             '      specification Empty',
             '        when query OpeningHoursFor',
             '        then no result',
+            '    slice Translate ImportLoans',
+            '      direction inbound',
+            '      event LoanImported',
+            '        title String',
+            '      capture LegacyLoans',
+            '        source file "loans.csv"',
+            '        key title',
+            '        append LoanImported',
+            '          title = $.title',
         );
     });
 

@@ -55,6 +55,26 @@ internal static class SemanticScenario
 
     internal static DateTimeOffset GivenInstant(string value) => Instant(value);
 
+    internal static SemanticExecutionRequest CommandRequest(
+        SemanticExecutionPlan plan,
+        SemanticSpecificationCommand when,
+        ImmutableArray<SemanticQueryRequest> queries)
+    {
+        // Command execution expects a complete request; the specification itself retains only authored values.
+        var supplied = when.Values.Select(value => value.TargetProperty).ToHashSet();
+        var omitted = plan.Commands[when.Command].Properties
+            .Where(property => property.Type.IsOptional && !property.IsGenerated && !supplied.Contains(property.Id))
+            .Select(property => new SemanticPropertyValue(property.Id, SemanticValue.Null));
+        return SemanticExecutionRequest.Create(when.Command, when.Values.AddRange(omitted), queries) with
+        {
+            AllocatedIdentities = when.EventSource is null
+                ? ImmutableDictionary.Create<SemanticId, SemanticValue>()
+                : ImmutableDictionary<SemanticId, SemanticValue>.Empty.Add(when.Command, when.EventSource.Value),
+            AllocatedEventSourceType = when.EventSource?.Type,
+            GeneratedValues = when.GeneratedValues
+        };
+    }
+
     static SemanticExecutionResult Perform(
         SemanticExecutionPlan plan,
         ISemanticEvaluator evaluator,
@@ -82,7 +102,7 @@ internal static class SemanticScenario
             switch (expected)
             {
                 case { When: { } when }:
-                    var executed = evaluator.Execute(plan, world, CommandRequest(when) with { Caller = expected.GivenCaller, Occurrence = occurrence, AuditIdentity = loop.ActionIdentity, ContextTimeZone = expected.GivenTimeZone, ContextTimeZones = SemanticCalendar.Given(plan, expected.GivenTimeZone), ScenarioTimeZone = expected.GivenTimeZone });
+                    var executed = evaluator.Execute(plan, world, CommandRequest(plan, when, []) with { Caller = expected.GivenCaller, Occurrence = occurrence, AuditIdentity = loop.ActionIdentity, ContextTimeZone = expected.GivenTimeZone, ContextTimeZones = SemanticCalendar.Given(plan, expected.GivenTimeZone), ScenarioTimeZone = expected.GivenTimeZone });
                     if (executed is not SemanticAccepted accepted)
                     {
                         return executed;
@@ -151,16 +171,6 @@ internal static class SemanticScenario
                 return null;
         }
     }
-
-    static SemanticExecutionRequest CommandRequest(SemanticSpecificationCommand when) =>
-        SemanticExecutionRequest.Create(when.Command, when.Values, []) with
-        {
-            AllocatedIdentities = when.EventSource is null
-                ? ImmutableDictionary.Create<SemanticId, SemanticValue>()
-                : ImmutableDictionary<SemanticId, SemanticValue>.Empty.Add(when.Command, when.EventSource.Value),
-            AllocatedEventSourceType = when.EventSource?.Type,
-            GeneratedValues = when.GeneratedValues
-        };
 
     static SemanticExecutionResult? Advance(SemanticExecutionPlan plan, SemanticReactionLoop loop, DateTimeOffset from, DateTimeOffset to)
     {

@@ -13,8 +13,8 @@ describe('when reading capture source with an unexpected root', () => {
 
     it('should fail', () => result.success.should.equal(false));
     it('should return no roots', () => result.value.should.deep.equal([]));
-    it('should report the unexpected header verbatim', () => result.diagnostics.should.deep.equal([{
-        severity: 'error', code: 'PLAY0001', message: "Expected 'capture', got 'unexpected Root'",
+    it('should name the unexpected header keyword', () => result.diagnostics.should.deep.equal([{
+        severity: 'error', code: 'PLAY0076', message: "Expected 'capture', got 'unexpected'",
         location: { line: 1, column: 1, path: 'unexpected.play' }, arguments: {},
     }]));
 });

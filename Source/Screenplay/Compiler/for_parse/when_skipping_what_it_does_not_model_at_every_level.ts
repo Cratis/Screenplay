@@ -78,6 +78,7 @@ describe('when skipping what it does not model at every level', () => {
             '        children addresses identified by addressId',
             '          no automap',
             '          from AddressAdded',
+            '            street = street',
             '      reaction Welcome',
             '        where name != "x"',
             '        when Registered',

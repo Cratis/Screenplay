@@ -1,10 +1,18 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateCommandConsistency, validateCommandDeclarations } from '../Parsing/CommandConsistencyValidator';
+import { validateEventFields, validateEventGenerations } from '../Parsing/EventConsistencyValidator';
+import { validatePassiveReadModels, validateReadModelDeclarations } from '../Parsing/ReadModelDeclarationValidator';
+import { validateProjectionCompleteness, validateProjectionVariants } from '../Parsing/ProjectionShapeValidator';
+import { projectionShapes } from '../Parsing/ProjectionShapes';
+import { RefusalDeclarations } from '../Parsing/RefusalDeclarations';
+import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { validateOutletPresentation } from '../Parsing/OutletPresentationValidator';
 import { validateTemplateCategories } from '../Parsing/TemplateCategoryValidator';
 import { Diagnostic } from '../Diagnostics/Diagnostic';
 import { validateSpecificationCases } from '../Parsing/SpecificationCaseValidator';
+import { validateSpecificationConsistency } from '../Parsing/SpecificationConsistencyValidator';
 import { expandSpecificationExamples, validateSpecificationExampleTypes } from '../Parsing/SpecificationCommandExamples';
 import { productionDestinationDiagnostics } from '../Diagnostics/ProductionDestinationDiagnostics';
 import { validateConstraintProperties } from '../Parsing/ConstraintPropertyValidator';
@@ -123,6 +131,11 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateSpecificationCases(merged.value, context);
     validateSpecificationExampleTypes(merged.value, context, deferImportedExampleTypes);
     const effective = expandSpecificationExamples(merged.value);
+    const productions = new AuthoringProductionResolver(effective);
+    const declarations = new RefusalDeclarations(effective, productions);
+    const shapes = projectionShapes(effective, declarations.slices);
+    validateReadModelDeclarations(declarations.slices, context);
+    validateEventGenerations(declarations.slices, context);
     validateEventSources(merged.value, context);
     validateOperations(merged.value, context);
     validateInvocationMappings(merged.value, context);
@@ -134,16 +147,23 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateScreenDataFilters(merged.value, context);
     validateConstraintProperties(merged.value, context);
     validateResponses(effective, context, parsed.flatMap(document => document.inputUses));
+    validateCommandDeclarations(effective, declarations, context);
+    validateCommandConsistency(declarations, shapes, context);
+    validateEventFields(declarations, shapes, productions, context);
+    validateProjectionCompleteness(declarations, shapes, context);
+    validateProjectionVariants(declarations, shapes, context);
     validateProjectionTargets(merged.value, context);
     validateProjectionTemplates(merged.value, context);
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(merged.value, context);
     validateSecretProjections(merged.value, context);
     validateReadModelKeys(merged.value, context);
+    validatePassiveReadModels(declarations, context);
     validateLifecycles(effective, context);
     validateReadModelMemberTypes(merged.value, context);
     validateGraphs(merged.value, context);
     validateSinks(merged.value, context);
+    validateSpecificationConsistency(declarations, shapes, context, deferImportedExampleTypes);
     validateReactionRefusals(merged.value, context);
     validateSpecificationRedelivery(merged.value, context);
     validateGuardedActions(merged.value, context);

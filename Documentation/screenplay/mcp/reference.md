@@ -295,7 +295,7 @@ Ambiguous route/property syntax remains blocking; readiness never selects a rout
 | `slice-readiness` | Optional scope, document, paging, includeExecution, admission, expectedToolVersion, expectedTargetVersion | Six independent evidence steps per slice, pinned to one source revision |
 | `find-modeling-smells` | Optional scope/document, eventFanOutThreshold/propertyFanInThreshold | Information-level modeling questions; no compiler diagnostics |
 | `trace-lineage` | Required property or screen field `address`; optional `direction` (`upstream`, `downstream`, `both`), offset, limit, expectedSourceRevision | Paged hop tree from the subject to where its value goes and where it comes from, with closed roles and break statuses |
-| `diagnostics` | Optional `checks` (comma-separated names, codes, or `all`), `scope`, document | Paged diagnostics, severity counts, scoped declaration counts and affected scopes. [PLAY1220](../diagnostics.md#raw-expressions) is an ordinary warning, not an opt-in check or an automatic repair |
+| `diagnostics` | Optional `checks` (comma-separated names, codes, or `all`), `scope`, document | Paged diagnostics, severity counts, scoped declaration counts and affected scopes. [PLAY1220](../diagnostics.md#raw-expressions) is an ordinary warning, not an opt-in check or an automatic repair. [PLAY1259](../diagnostics.md#rehearsals) is an ordinary error on rehearsal selection and override policies that need command or query data |
 | `read-document` | Required relative `path` | Exact original UTF-8 byte pages |
 | `merged-document` | `view`: source, syntax or both | Canonical merged byte pages or explicitly requested typed AST |
 | `list-storylines` | Optional storyline `name` | Every storyline with its title, description and steps in order; each step has its kind, reference, note and status `resolved` (with the element's kind, address and location), `ambiguous` (with candidates) or `missing`. See [storylines](../storylines.md). |
@@ -467,6 +467,10 @@ Every page repeats a summary computed over the whole trace: `hopCount`, `complet
 ### Reducer identity diagnostics
 
 Ordinary `diagnostics` includes [`PLAY0690`](../diagnostics.md#reducer-instance-identity) as a Warning, with the query or reducer's source location. It compares statically known nominal producer destinations after observer filtering. It does not bind the executable model, read reducer attachment contents or execute opaque code. Unknown provenance suppresses the conclusion that depends on it. Severity summaries, scope/document selection and paging use the same rules as other source diagnostics; no `checks` option is needed.
+
+### Role diagnostics
+
+Ordinary `diagnostics` reports [`PLAY1258`](../diagnostics.md#roles) as an error on an assignable role that carries an `operator only` role, directly or through other roles.
 
 ### Completeness diagnostics
 

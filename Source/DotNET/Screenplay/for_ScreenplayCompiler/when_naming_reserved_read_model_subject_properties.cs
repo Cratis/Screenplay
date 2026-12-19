@@ -39,6 +39,14 @@ public class when_naming_reserved_read_model_subject_properties : given.a_compil
     }
 
     [Fact]
+    void should_allow_reserved_names_in_a_composite_used_by_a_read_model()
+    {
+        var result = _compiler.Compile(Prefix + "        children Child[]\ntype Child\n  __subject String");
+        result.Success.ShouldBeTrue();
+        result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.ReservedReadModelSubjectProperty).ShouldBeFalse();
+    }
+
+    [Fact]
     void should_leave_event_and_command_properties_alone()
     {
         var result = _compiler.Compile("module M\n  feature F\n    slice StateChange S\n      event Changed\n        _subject String\n      command Change\n        _subject String");

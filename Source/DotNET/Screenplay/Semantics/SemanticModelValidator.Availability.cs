@@ -205,7 +205,17 @@ internal static partial class SemanticModelValidator
             ?? throw new InvalidSemanticContract($"Rehearsal '{rehearsal}' authorizes with policy '{policy}', which is not declared.");
         if (!declared.Inputs.IsDefaultOrEmpty || !declared.Reads.IsDefaultOrEmpty)
             throw new InvalidSemanticContract($"Rehearsal '{rehearsal}' authorizes with policy '{policy}', which declares inputs or reads only a command or query can supply.");
+        if (RequiresCommandOrQuery(declared.Condition))
+            throw new InvalidSemanticContract($"Rehearsal '{rehearsal}' authorizes with policy '{policy}', whose condition needs a subject, artifact or recorded state only a command or query can supply.");
     }
+
+    static bool RequiresCommandOrQuery(SemanticPolicyCondition condition) => condition switch
+    {
+        SemanticClaimCondition { TargetKind: SemanticClaimTargetKind.Subject or SemanticClaimTargetKind.Artifact } or SemanticStatePolicyCondition => true,
+        SemanticNotPolicyCondition not => RequiresCommandOrQuery(not.Operand),
+        SemanticLogicalPolicyCondition logical => RequiresCommandOrQuery(logical.Left) || RequiresCommandOrQuery(logical.Right),
+        _ => false
+    };
 
     static void ValidateFeatureAvailability(SemanticFeature feature, Dictionary<string, SemanticAvailability> availabilities, HashSet<SemanticId> queries, HashSet<string> identityDetails)
     {

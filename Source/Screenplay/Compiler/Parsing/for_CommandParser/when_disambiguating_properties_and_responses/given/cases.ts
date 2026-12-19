@@ -314,17 +314,17 @@ export const commandCases: readonly Case[] = [
     {
         name: 'reads',
         source: '        reads X',
-        expected: '{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
+        expected: 'warning PLAY0177 12:9 Unknown read model \'X\' - no projection in the document produces it\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
     },
     {
         name: 'reads with an alias',
         source: '        reads X as x',
-        expected: '{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
+        expected: 'warning PLAY0177 12:9 Unknown read model \'X\' - no projection in the document produces it\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
     },
     {
         name: 'reads with a key',
         source: '        reads X as x by id',
-        expected: '{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
+        expected: 'warning PLAY0177 12:9 Unknown read model \'X\' - no projection in the document produces it\nwarning PLAY0178 12:9 Command \'C\' reads \'X\' by \'id\', which is not one of its properties\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
     },
     {
         name: 'reads optional',
@@ -332,14 +332,14 @@ export const commandCases: readonly Case[] = [
         expected: 'error PLAY0481 12:9 Optional reads are not yet supported (see #308).\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
     },
     {
-        name: 'reads as a property',
+        name: 'reads in the shape of a property',
         source: '        reads String',
-        expected: '{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
+        expected: 'warning PLAY0177 12:9 Unknown read model \'String\' - no projection in the document produces it\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
     },
     {
         name: 'reads with children',
         source: '        reads X as x\n          note String',
-        expected: 'error PLAY0451 13:11 A reads line allows only one by child block, without a single by value.\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
+        expected: 'error PLAY0451 13:11 A reads line allows only one by child block, without a single by value.\nwarning PLAY0177 12:9 Unknown read model \'X\' - no projection in the document produces it\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
     },
     {
         name: 'concurrency',
@@ -349,7 +349,7 @@ export const commandCases: readonly Case[] = [
     {
         name: 'concurrency twice',
         source: '        concurrency\n          eventSource\n        concurrency',
-        expected: '{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
+        expected: 'error PLAY0038 14:9 Command \'C\' already declares a concurrency block - a command can have at most one\n{"kind":"CommandSyntax","authorize":null,"description":null,"handler":null,"name":"C","produces":[],"properties":[],"response":null,"stream":null,"streamCandidates":[],"validations":[]}'
     },
     {
         name: 'concurrency invalid',
@@ -393,7 +393,7 @@ export const commandCases: readonly Case[] = [
     },
     {
         name: 'everything once',
-        source: '        description "d"\n        documentation "doc"\n        calendar "Europe/Oslo"\n        id Uuid identifier\n        name String\n        value String\n        returns value\n        stream Account.Transactions\n        authorize Admin\n        validate name not empty\n        reads X as x\n        concurrency\n          eventSource\n        produces Opened\n        handler\n          implementation',
+        source: '        description "d"\n        documentation "doc"\n        calendar "Europe/Oslo"\n        id Uuid identifier\n        name String\n        value String\n        returns value\n        stream Account.Transactions\n        authorize Admin\n        validate name not empty\n        reads X as x\n        concurrency\n          eventSource\n        produces Opened\n        handler\n          implementation\n      readmodel X\n        id Uuid',
         expected: 'error PLAY0558 13:9 Command \'C\' documentation requires a fenced markdown block\nerror PLAY0140 21:9 Invalid validate declaration \'validate name not empty\' - expected \'validate\' or \'validate csharp\'\nerror PLAY0504 15:9 Command identifier \'id\' does not have the source\'s nominal identifier type \'AccountId\'. The stream does not supply a destination.\ninformation PLAY0478 25:9 Plain \'produces Opened\' omits its destination - use \'for id\' to explicitly select the command\'s identifier.\n{"kind":"CommandSyntax","authorize":{"kind":"AuthorizeSyntax","requirement":{"kind":"PolicyReferenceSyntax","name":"Admin"}},"calendar":{"kind":"CommandCalendarSyntax","contextMember":null,"id":"Europe/Oslo"},"description":"d","handler":{"kind":"HandlerSyntax","code":null,"file":null,"implementation":{"kind":"ImplementationSyntax","hints":[]}},"name":"C","produces":[{"kind":"ProducesSyntax","event":"Opened","for":null,"inlineEvent":null,"inlineOperation":null,"mappings":[],"tags":[]}],"properties":[{"kind":"PropertySyntax","isGenerated":false,"isIdentifier":true,"name":"id","type":{"kind":"TypeRefSyntax","isCollection":false,"isOptional":false,"name":"Uuid"}},{"kind":"PropertySyntax","isGenerated":false,"isIdentifier":false,"name":"name","type":{"kind":"TypeRefSyntax","isCollection":false,"isOptional":false,"name":"String"}},{"kind":"PropertySyntax","isGenerated":false,"isIdentifier":false,"name":"value","type":{"kind":"TypeRefSyntax","isCollection":false,"isOptional":false,"name":"String"}}],"response":{"kind":"ScalarCommandResponseSyntax","source":{"kind":"PropertyResponseSourceSyntax","property":"value"}},"stream":{"kind":"CommandStreamSyntax","eventSource":"Account","propertyCandidate":null,"stream":"Transactions","streamId":null,"streamIdParts":[]},"streamCandidates":[],"validations":[]}'
     }
 ];
