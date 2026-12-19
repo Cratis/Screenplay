@@ -3,6 +3,7 @@
 
 import type { editor } from 'monaco-editor';
 import type { JsonSchema, ReadModelInfo, DraftReadModelInfo } from './index';
+import type { ProjectionValidationScope } from './ProjectionValidationScope';
 import { fenceMap } from '../../document-context';
 import { validateEventContextPaths } from '../../validation';
 
@@ -103,13 +104,7 @@ export class Validator {
     }
 
     private validateBody(lines: string[], root: { activeSchema: JsonSchema | undefined; readModelName: string | null }, markers: editor.IMarkerData[]): void {
-        // These stacks intentionally remain independent: joins do not push a schema.
-        const state = {
-            contextStack: [root.activeSchema],
-            indentStack: [0],
-            lastIndent: 0,
-            eventContextStack: [new Map<string, { lineNumber: number; col: number }>()],
-        };
+        const scopes: ProjectionValidationScope[] = [{ indent: 0, schema: root.activeSchema, events: new Map() }];
 
         // Keep starting at index 1, even when comments precede the header.
         for (let i = 1; i < lines.length; i++) {
@@ -118,31 +113,26 @@ export class Validator {
             if (!trimmed || trimmed.startsWith('#')) continue;
 
             const line = { text, trimmed, lineNumber: i + 1, indent: text.search(/\S/) };
-            this.leaveNestedContexts(line, state);
-            const currentEventContext = state.eventContextStack[state.eventContextStack.length - 1];
+            this.leaveNestedContexts(line.indent, scopes);
+            const currentEventContext = scopes[scopes.length - 1].events;
 
             // These are independent checks in source order, not an exclusive grammar dispatcher.
             this.validateEventReference(line, trimmed.match(/^from\s+([\w-]+)/), currentEventContext, markers);
-            this.enterVariant(line, state, markers);
+            this.enterVariant(line, scopes, markers);
             this.validateEventReference(line, trimmed.match(/^enters\s+on\s+([\w-]+)/), currentEventContext, markers);
             this.validateEventReference(line, trimmed.match(/^events\s+([\w-]+)/), currentEventContext, markers);
             this.validateEventReference(line, trimmed.match(/^remove\s+(?:with|via\s+join\s+on)\s+([\w-]+)/), currentEventContext, markers);
-            this.validatePropertyTargets(line, state.contextStack[state.contextStack.length - 1], markers);
-            this.enterChildren(line, state, markers);
-            this.validateJoin(line, root, state, markers);
+            this.validatePropertyTargets(line, scopes[scopes.length - 1].schema, markers);
+            this.enterChildren(line, scopes, markers);
+            this.validateJoin(line, root, scopes, markers);
             this.validateKey(line, root.activeSchema, markers);
         }
     }
 
-    private leaveNestedContexts(line: { indent: number }, state: { contextStack: (JsonSchema | undefined)[]; indentStack: number[]; lastIndent: number; eventContextStack: Map<string, { lineNumber: number; col: number }>[] }): void {
-        while (line.indent < state.lastIndent && state.indentStack.length > 1) {
-            const poppedIndent = state.indentStack.pop();
-            if (poppedIndent !== undefined && line.indent < poppedIndent) {
-                state.contextStack.pop();
-                state.eventContextStack.pop();
-            }
+    private leaveNestedContexts(indent: number, scopes: ProjectionValidationScope[]): void {
+        while (scopes.length > 1 && indent <= scopes[scopes.length - 1].indent) {
+            scopes.pop();
         }
-        state.lastIndent = line.indent;
     }
 
     private validateEventReference(line: { text: string; lineNumber: number }, match: RegExpMatchArray | null, currentEventContext: Map<string, { lineNumber: number; col: number }>, markers: editor.IMarkerData[]): void {
@@ -161,7 +151,7 @@ export class Validator {
         }
     }
 
-    private enterVariant(line: { text: string; trimmed: string; lineNumber: number; indent: number }, state: { contextStack: (JsonSchema | undefined)[]; indentStack: number[]; eventContextStack: Map<string, { lineNumber: number; col: number }>[] }, markers: editor.IMarkerData[]): void {
+    private enterVariant(line: { text: string; trimmed: string; lineNumber: number; indent: number }, scopes: ProjectionValidationScope[], markers: editor.IMarkerData[]): void {
         const variantMatch = line.trimmed.match(/^variant\s+([\w.]+)\s*$/);
         if (!variantMatch) return;
 
@@ -173,9 +163,7 @@ export class Validator {
         this.validateReadModelReference({ name: variantName, exists: readModelExists, isDraft, location }, markers);
 
         const variantSchema = isDraft ? this.draftReadModel!.schema : this.resolveReadModelInfo(variantName)?.schema;
-        state.contextStack.push(variantSchema);
-        state.indentStack.push(line.indent);
-        state.eventContextStack.push(new Map());
+        scopes.push({ indent: line.indent, schema: variantSchema, events: new Map() });
     }
 
     private validatePropertyTargets(line: { text: string; trimmed: string; lineNumber: number }, schema: JsonSchema | undefined, markers: editor.IMarkerData[]): void {
@@ -195,9 +183,9 @@ export class Validator {
         markers.push(this.createMarker(location, 4, `Property '${propertyName}' not found in ${schemaName}`));
     }
 
-    private enterChildren(line: { text: string; trimmed: string; lineNumber: number; indent: number }, state: { contextStack: (JsonSchema | undefined)[]; indentStack: number[]; eventContextStack: Map<string, { lineNumber: number; col: number }>[] }, markers: editor.IMarkerData[]): void {
+    private enterChildren(line: { text: string; trimmed: string; lineNumber: number; indent: number }, scopes: ProjectionValidationScope[], markers: editor.IMarkerData[]): void {
         const childrenMatch = line.trimmed.match(/^children\s+(\w+)\s+identified\s+by\s+/);
-        const currentSchema = state.contextStack[state.contextStack.length - 1];
+        const currentSchema = scopes[scopes.length - 1].schema;
         if (!childrenMatch || !currentSchema?.properties) return;
 
         const [, propertyName] = childrenMatch;
@@ -216,12 +204,10 @@ export class Validator {
         const childSchema = prop.items;
         if (!childSchema) return;
 
-        state.contextStack.push(childSchema);
-        state.indentStack.push(line.indent);
-        state.eventContextStack.push(new Map());
+        scopes.push({ indent: line.indent, schema: childSchema, events: new Map() });
     }
 
-    private validateJoin(line: { text: string; trimmed: string; lineNumber: number; indent: number }, root: { activeSchema: JsonSchema | undefined; readModelName: string | null }, state: { indentStack: number[]; eventContextStack: Map<string, { lineNumber: number; col: number }>[] }, markers: editor.IMarkerData[]): void {
+    private validateJoin(line: { text: string; trimmed: string; lineNumber: number; indent: number }, root: { activeSchema: JsonSchema | undefined; readModelName: string | null }, scopes: ProjectionValidationScope[], markers: editor.IMarkerData[]): void {
         const joinMatch = line.trimmed.match(/^join\s+(\w+)\s+on\s+(\w+)/);
         const { activeSchema, readModelName } = root;
         if (!joinMatch || !activeSchema?.properties) return;
@@ -236,9 +222,8 @@ export class Validator {
             markers.push(this.createMarker(location, 4, `Property '${joinProperty}' not found in read model '${readModelName}'`));
         }
 
-        // A join pushes an event context and indent, but never a schema context.
-        state.eventContextStack.push(new Map());
-        state.indentStack.push(line.indent);
+        // A join isolates events without changing the active schema.
+        scopes.push({ indent: line.indent, schema: scopes[scopes.length - 1].schema, events: new Map() });
     }
 
     private validateJoinCollection(line: { text: string; lineNumber: number }, collection: { collectionName: string; collectionProp: { type?: string; items?: JsonSchema } | undefined; readModelName: string | null }, markers: editor.IMarkerData[]): void {
