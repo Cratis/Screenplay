@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎬 Screenplay
+# 🎬 Cratis Screenplay
 
 **A business-oriented declarative language for specifying the desired functionality of an information system.**
 
