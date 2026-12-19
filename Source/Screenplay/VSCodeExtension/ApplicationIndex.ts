@@ -15,6 +15,7 @@ import { WorkspaceApplication } from './WorkspaceApplication';
 const settleDelay = 300;
 
 const playFiles = '**/*.play';
+const allFiles = '**/*';
 
 // A file of an application: the application, the folder it is rooted in and the file's portable path within it.
 export interface ApplicationFile {
@@ -41,9 +42,14 @@ export class ApplicationIndex implements vscode.Disposable {
     // symbols, when given, holds what an earlier session scanned; a load reads from it and saves what it scanned.
     constructor(readonly symbols?: Promise<SymbolStore | undefined>) {
         const watcher = vscode.workspace.createFileSystemWatcher(playFiles);
+        // A sibling that a files.exclude condition names decides whether a .play file is part of the model.
+        const siblings = vscode.workspace.createFileSystemWatcher(allFiles);
         this.#subscriptions.push(
             this.#changed,
             watcher,
+            siblings,
+            siblings.onDidCreate(uri => this.#reevaluateSiblings(uri)),
+            siblings.onDidDelete(uri => this.#reevaluateSiblings(uri)),
             watcher.onDidCreate(uri => this.#refreshFile(uri)),
             watcher.onDidChange(uri => this.#refreshFile(uri)),
             watcher.onDidDelete(uri => this.#remove(uri)),
@@ -135,6 +141,25 @@ export class ApplicationIndex implements vscode.Disposable {
         if (document.languageId !== languageId || isExcluded(document.uri, vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath)) return;
         const file = this.fileOf(document.uri);
         if (file?.application.set(file.path, document.getText())) this.#settle();
+    }
+
+    // A file that is not a .play file came or went: the .play files beside it that a `when` exclusion may now
+    // leave out, or bring back, are decided again.
+    #reevaluateSiblings(uri: vscode.Uri): void {
+        const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
+        if (folder === undefined || uri.fsPath.endsWith('.play') || !hasSiblingCondition(folder)) return;
+        void (async () => {
+            for (const entry of await fs.promises.readdir(path.dirname(uri.fsPath)).catch(() => [])) {
+                if (!entry.endsWith('.play')) continue;
+                const play = vscode.Uri.file(path.join(path.dirname(uri.fsPath), entry));
+                const file = this.fileOf(play);
+                if (file !== undefined && isExcluded(play, folder)) {
+                    if (file.application.delete(file.path)) this.#settle();
+                } else {
+                    this.#refreshFile(play);
+                }
+            }
+        })().catch(error => logError(`Could not re-evaluate the files beside ${uri.fsPath}`, error));
     }
 
     #refreshFile(uri: vscode.Uri): void {
@@ -254,6 +279,11 @@ function isWithin(folder: string, container: string): boolean {
 
 function relativePath(folder: string, file: string): string {
     return path.relative(folder, file).split(path.sep).join('/');
+}
+
+function hasSiblingCondition(folder: string): boolean {
+    const exclude = vscode.workspace.getConfiguration('files', vscode.Uri.file(folder)).get<Record<string, unknown>>('exclude');
+    return Object.values(exclude ?? {}).some(value => typeof value === 'object' && value !== null);
 }
 
 // Left out of every application: dependencies and hidden folders such as .git or an agent's scratch .ai-work,
