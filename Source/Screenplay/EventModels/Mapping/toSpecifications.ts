@@ -81,7 +81,7 @@ export function toSpecifications(
         } else {
             const query = performedQuery(specification);
             const action = query === undefined ? actionOf(specification) : undefined;
-            if (query !== undefined) document.whenQuery = { queryItemId: scope.idOf('query', query.query.split('.').at(-1)), name: query.query, arguments: valuesOf(query.arguments) };
+            if (query !== undefined) document.whenQuery = { queryItemId: owners.queryIdFor(query.query, scope.path.split(/[/#]/)) ?? emptyGuid, name: query.query, arguments: valuesOf(query.arguments) };
             else if (action !== undefined) document.when = { id: at('when', 0), ...action };
         }
         return document;

@@ -3,7 +3,7 @@
 
 import { ApplicationCompilation, compileApplication, Diagnostic, DiagnosticCodes, normalizePlayPath, PlayFileSource, PlayPlacement } from '@cratis/screenplay-compiler';
 import { eventModelPresentationRoot } from '@cratis/screenplay-event-models';
-import { analyzeOperations, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols } from '@cratis/screenplay-language';
+import { analyzeOperations, DeclarationHeader, declarationHeaders, DocumentSymbols, importablePaths, mergeSymbols } from '@cratis/screenplay-language';
 import { ScanSymbols, scanText } from './SymbolStore';
 
 // What the compiler says about a file of the application that the editor's own checks cannot: whether its
@@ -207,6 +207,8 @@ const surfacedCodes = new Set<string>([
 export class WorkspaceApplication {
     readonly #texts = new Map<string, string>();
     readonly #symbols = new Map<string, DocumentSymbols>();
+    readonly #headers = new Map<string, DeclarationHeader[]>();
+    readonly #otherSymbols = new Map<string, DocumentSymbols>();
     readonly #compilations = new Map<string | null | undefined, ApplicationCompilation>();
 
     get paths(): string[] {
@@ -230,7 +232,8 @@ export class WorkspaceApplication {
         if (this.#texts.get(key) === text) return false;
         this.#texts.set(key, text);
         this.#symbols.set(key, scan(text));
-        this.#compilations.clear();
+        this.#headers.set(key, declarationHeaders(text.split(/\r?\n/)));
+        this.#clearDerivedState();
         return true;
     }
 
@@ -239,15 +242,28 @@ export class WorkspaceApplication {
         const key = normalizePlayPath(path);
         if (!this.#texts.delete(key)) return false;
         this.#symbols.delete(key);
-        this.#compilations.clear();
+        this.#headers.delete(key);
+        this.#clearDerivedState();
         return true;
     }
 
     // What every other file of the application declares - the file's own names are its own to scan.
     symbolsExcept(path: string): DocumentSymbols {
         const key = normalizePlayPath(path);
+        const cached = this.#otherSymbols.get(key);
+        if (cached !== undefined) return cached;
         const symbols = mergeSymbols(...[...this.#symbols].filter(([other]) => other !== key).map(([, symbols]) => symbols));
-        return { ...symbols, authoringDocuments: this.#compiled().documents.filter(document => document.path !== key), authoringPath: key, authoringPlacement: this.placementOf(key), authoringPlacementResolved: this.#compiled().documents.find(document => document.path === key)?.isPlacementResolved };
+        const documents = this.#compiled().documents;
+        const current = documents.find(document => document.path === key);
+        const context = {
+            ...symbols,
+            authoringDocuments: documents.filter(document => document.path !== key),
+            authoringPath: key,
+            authoringPlacement: current?.placement,
+            authoringPlacementResolved: current?.isPlacementResolved,
+        };
+        this.#otherSymbols.set(key, context);
+        return context;
     }
 
     // Inline events are scanned with their slice-owned declarations, so navigation is independent of syntax form.
@@ -258,8 +274,8 @@ export class WorkspaceApplication {
     // Every place the application declares a construct of this name, whatever the construct is: a concept, a policy, a
     // command, a read model, a screen, a template, a behavior. The files are searched in path order.
     declarationsOf(name: string): { path: string; line: number; column: number; keyword: string }[] {
-        return [...this.#texts].sort(([left], [right]) => left.localeCompare(right)).flatMap(([path, text]) =>
-            declarationHeaders(text.split(/\r?\n/)).filter(header => header.name === name).map(header => ({ path, line: header.line, column: header.column, keyword: header.keyword })));
+        return [...this.#headers].sort(([left], [right]) => left.localeCompare(right)).flatMap(([path, headers]) =>
+            headers.filter(header => header.name === name).map(header => ({ path, line: header.line, column: header.column, keyword: header.keyword })));
     }
 
     operationDeclarations(path: string): ReturnType<typeof analyzeOperations> {
@@ -293,6 +309,11 @@ export class WorkspaceApplication {
     // What an import written in a file can name, relative to the file's folder.
     importablePathsFor(path: string): string[] {
         return importablePaths(normalizePlayPath(path), this.paths);
+    }
+
+    #clearDerivedState(): void {
+        this.#compilations.clear();
+        this.#otherSymbols.clear();
     }
 
     // Every file is a root and the compiler chooses the presentation root. When application.play imports
