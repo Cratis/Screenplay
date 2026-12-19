@@ -7,7 +7,7 @@ description: "Declare rehearsals in a Screenplay model: stages inside the produc
 
 A solution needs one deployment: production. Parts of it are turned on and off with [availability](availability.md). Some work still needs a separate stage to try things out: an integration against a partner's test system with a different address or secret, data that must not mix with real data, or a set of parts switched on together to try them.
 
-A **rehearsal** is that stage inside the production deployment. The application declares it, an authorized caller selects it per request, and a request that selects none runs in production. A rehearsal has three facets:
+A **rehearsal** is that stage inside the production deployment. The application declares it, an authorized caller selects it per request, and a request that selects none runs in production. A rehearsal has four facets:
 
 | Facet | What it means |
 | --- | --- |
