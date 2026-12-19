@@ -271,4 +271,4 @@ A capture without a `key`, or a condition outside the grammar above, does not bi
 
 ## Full CDL grammar
 
-Use the [Capture Declaration Language grammar](captures/grammar.md) to check exact `split`, `nested` and `when` syntax. For the corresponding grammar used to build views from events, continue to the [Projection Declaration Language grammar](projections/grammar.md).
+Use the [Change Data Capture Language grammar](captures/grammar.md) to check exact `split`, `nested` and `when` syntax. For the corresponding grammar used to build views from events, continue to the [Projection Declaration Language grammar](projections/grammar.md).
