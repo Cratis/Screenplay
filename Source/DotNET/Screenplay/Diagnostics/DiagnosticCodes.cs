@@ -5048,6 +5048,7 @@ public static class DiagnosticCodes
 
     /// <summary>A role that is not operator only carries an operator-only role.</summary>
     public const string AssignableRoleCarriesOperatorOnlyRole = "PLAY1258";
+
     /// <summary>A rehearsal or its overrides names a policy whose condition needs a subject, artifact or recorded state.</summary>
     [DiagnosticHint("Name a policy that decides from the caller alone; a rehearsal has no subject, command or query.")]
     public const string RehearsalPolicyRequiresCommandOrQuery = "PLAY1259";
