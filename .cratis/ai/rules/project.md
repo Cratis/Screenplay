@@ -1,3 +1,5 @@
+First, read the shared rules at `.cratis/ai/rules/general.md` from the repository root.
+
 # Screenplay — project context
 
 A business-oriented declarative language for specifying the desired

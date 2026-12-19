@@ -31,11 +31,24 @@ internal static partial class SemanticModelValidator
 
         foreach (var role in application.Roles)
         {
-            if (Carries(role.Name, role.Name, roles, new HashSet<string>(StringComparer.Ordinal))) throw new InvalidSemanticContract($"Role '{role.Name}' carries itself.");
+            if (Carries(role.Name, name => name == role.Name, roles, new HashSet<string>(StringComparer.Ordinal))) throw new InvalidSemanticContract($"Role '{role.Name}' carries itself.");
+        }
+
+        ValidateOperatorOnlyCarries(roles);
+    }
+
+    static void ValidateOperatorOnlyCarries(Dictionary<string, SemanticRole> roles)
+    {
+        foreach (var role in roles.Values.Where(role => !role.OperatorOnly))
+        {
+            if (Carries(role.Name, name => roles.TryGetValue(name, out var carried) && carried.OperatorOnly, roles, new HashSet<string>(StringComparer.Ordinal)))
+            {
+                throw new InvalidSemanticContract($"Role '{role.Name}' is not operator only but carries an operator-only role.");
+            }
         }
     }
 
-    static bool Carries(string current, string target, Dictionary<string, SemanticRole> roles, HashSet<string> visited) =>
+    static bool Carries(string current, Func<string, bool> matches, Dictionary<string, SemanticRole> roles, HashSet<string> visited) =>
         roles.TryGetValue(current, out var role) && visited.Add(current) &&
-        role.Carries.Any(carried => carried == target || Carries(carried, target, roles, visited));
+        role.Carries.Any(carried => matches(carried) || Carries(carried, matches, roles, visited));
 }

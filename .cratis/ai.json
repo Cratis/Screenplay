@@ -11,7 +11,8 @@
   "profiles": [
     "cratis/documentation",
     "cratis/engineering/csharp",
-    "cratis/screenplay"
+    "cratis/screenplay",
+    "cratis/direct"
   ],
   "languages": [
     "csharp",

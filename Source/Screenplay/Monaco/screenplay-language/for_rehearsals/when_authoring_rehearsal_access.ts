@@ -47,4 +47,11 @@ describe('when authoring rehearsal access', () => {
         lines[8] = '    authorize Missing';
         expect(validateLines(lines).map(issue => issue.code)).toContain('PLAY1221');
     });
+
+    it('should flag both rehearsal access clauses that name a policy needing a subject', () => {
+        const lines = [...source];
+        lines[4] = '    require claim "owner" matches subject';
+        expect(validateLines(lines).filter(issue => issue.code === 'PLAY1259').map(issue => [issue.line, issue.severity]))
+            .toEqual([[8, 'error'], [10, 'error']]);
+    });
 });

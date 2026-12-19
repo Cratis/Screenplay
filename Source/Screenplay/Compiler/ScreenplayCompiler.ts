@@ -1,6 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateCommandConsistency, validateCommandDeclarations } from './Parsing/CommandConsistencyValidator';
+import { validateEventFields, validateEventGenerations } from './Parsing/EventConsistencyValidator';
+import { validatePassiveReadModels, validateReadModelDeclarations } from './Parsing/ReadModelDeclarationValidator';
+import { validateProjectionCompleteness, validateProjectionVariants } from './Parsing/ProjectionShapeValidator';
+import { projectionShapes } from './Parsing/ProjectionShapes';
+import { RefusalDeclarations } from './Parsing/RefusalDeclarations';
+import { AuthoringProductionResolver } from './Syntax/AuthoringProductionResolver';
 import { validateRehearsals } from './Parsing/RehearsalParser';
 import { validateRoles } from './Parsing/RoleParser';
 import { validateGroups } from './Parsing/GroupParser';
@@ -17,6 +24,7 @@ import { validateApplicationHandlers } from './Parsing/CommandHandlerValidator';
 import { recordStructuralInteractions } from './Parsing/StructuralInteractionSites';
 import { Diagnostic } from './Diagnostics/Diagnostic';
 import { validateSpecificationCases } from './Parsing/SpecificationCaseValidator';
+import { validateSpecificationConsistency } from './Parsing/SpecificationConsistencyValidator';
 import { expandSpecificationExamples, validateSpecificationExampleTypes } from './Parsing/SpecificationCommandExamples';
 import { productionDestinationDiagnostics } from './Diagnostics/ProductionDestinationDiagnostics';
 import { validateConstraintProperties } from './Parsing/ConstraintPropertyValidator';
@@ -147,18 +155,30 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateSpecificationCases(value, context);
     validateSpecificationExampleTypes(value, context, true);
     const effective = expandSpecificationExamples(value);
+    const productions = new AuthoringProductionResolver(effective);
+    const declarations = new RefusalDeclarations(effective, productions);
+    const shapes = projectionShapes(effective, declarations.slices);
+    validateReadModelDeclarations(declarations.slices, context);
+    validateEventGenerations(declarations.slices, context);
     validateResponses(effective, context);
     validateEventSources(value, context);
+    validateCommandDeclarations(effective, declarations, context);
+    validateCommandConsistency(declarations, shapes, context);
+    validateEventFields(declarations, shapes, productions, context);
+    validateProjectionCompleteness(declarations, shapes, context);
+    validateProjectionVariants(declarations, shapes, context);
     validateProjectionTargets(value, context);
     validateProjectionTemplates(value, context);
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(value, context);
     validateSecretProjections(value, context);
     validateReadModelKeys(value, context);
+    validatePassiveReadModels(declarations, context);
     validateLifecycles(effective, context);
     validateReadModelMemberTypes(value, context);
     validateGraphs(value, context);
     validateSinks(value, context);
+    validateSpecificationConsistency(declarations, shapes, context, true);
     validateReactionRefusals(value, context);
     validateSpecificationRedelivery(value, context);
     validateGuardedActions(value, context);
@@ -242,11 +262,19 @@ function readSourceFamily<T extends SyntaxNode>(context: ParserContext, keyword:
         if (keyword === 'specification' && firstWord(line.content) === 'example') examples.push(parseExample(context, line));
         else if (line.content.startsWith(keyword)) value.push(read(context, line));
         else {
-            context.error(DiagnosticCodes.UnknownTopLevelConstruct, `Expected '${keyword}', got '${line.content}'`, locationOf(line));
+            context.error(expectedSourceFamilyDiagnosticCode(keyword), `Expected '${keyword}', got '${firstWord(line.content)}'`, locationOf(line));
             context.skipOpaqueBlock(line.indent);
         }
     }
     return { value, examples };
+}
+
+function expectedSourceFamilyDiagnosticCode(keyword: string): string {
+    switch (keyword) {
+        case 'projection': return DiagnosticCodes.ExpectedProjection;
+        case 'capture': return DiagnosticCodes.ExpectedCapture;
+        default: return DiagnosticCodes.ExpectedSpecification;
+    }
 }
 
 function emptySourceFamilyDiagnosticCode(keyword: string): string {

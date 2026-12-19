@@ -105,10 +105,11 @@ public sealed partial class SemanticIdentityCatalog
             var retiredEvents = retiredEventAddresses.ToHashSet();
             IdentityMigrationIssue.Reject(
                 "A base catalog assignment is stale and has no explicit one-to-one rename or retirement. Choose a rename to preserve identity or a retirement for a removed declaration.",
-                MissingSemanticAssignments(renamedSemanticSources, retiredSemantics).Concat(MissingEventAssignments(renamedEventSources, retiredEvents)));
+                MissingSemanticAssignments(renamedSemanticSources, retiredSemantics).Concat(MissingEventAssignments(renamedEventSources, retiredEvents)),
+                isStaleIdentityAssignment: true);
             if (previous.Documents.Any(assignment => IsMissingDocumentAssignment(assignment, renamedDocumentSources, retiredDocuments)))
             {
-                throw new InvalidSemanticContract("A base catalog assignment is stale and has no explicit one-to-one rename or retirement.");
+                throw new InvalidSemanticContract("A base catalog assignment is stale and has no explicit one-to-one rename or retirement.") { IsStaleIdentityAssignment = true };
             }
         }
 

@@ -76,5 +76,5 @@ module Notifications
         then operation Welcome
           channel = "email"
         then compensated Welcome
-        then Compensated
-          operation = "legacy assertion"
+        then Registered
+          contact.recipient = "Ada"

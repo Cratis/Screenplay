@@ -79,6 +79,9 @@ describe('when parsing the repository samples', () => {
             ...[142, 144, 147].map(line => `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:${line} PLAY0817 Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action`),
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:150 PLAY0319 Invalid argument 'with itemId' - expected 'with <name> from <binding>'`,
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:152 PLAY0319 Duplicate argument 'name' - supply each input only once`,
+            `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:159 PLAY0192 Duplicate read model 'Row' - a read model is declared once`,
+            // Frozen syntax fixtures include a later generation without its predecessor.
+            `${join(repository, 'Source/Screenplay/Compiler/Conformance/constructs.play')}:73 PLAY0448 Event 'CustomerRegistered' in slice 'Register' is missing generation 1 before generation 2`,
             // This frozen authoring fixture preserves the legacy duplicate for recovery-tree coverage.
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/described-handler.play')}:36 PLAY0168 A command cannot declare more than one handler.`,
             ...[[24, 'help', 'Shop.Orders.PlaceOrder'], [28, 'cancel', 'CancelOrder'], [32, 'archive', 'CancelOrder'], [33, 'place', 'Shop.Orders.PlaceOrder']].map(([line, hook, slice]) => `${join(repository, 'Source/Screenplay/Compiler/Conformance/feature-toolbars.play')}:${line} PLAY0908 Hook '${hook}' opens slice '${slice}', which has no screen to open and cannot run - give the slice a screen - its input 'orderId' needs a form`),
@@ -86,6 +89,7 @@ describe('when parsing the repository samples', () => {
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/navigation-screen-targets.play')}:5 PLAY0903 The module 'Shop' changes outlet 'sidebar', which no layout or template declares - declare it with 'outlet sidebar of <kind>'`,
             // The metadata-only fixture deliberately declares no operational public output.
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/public-events.play')}:6 PLAY0609 Outbound Translate slice 'PublishInvoice' must produce exactly one local public event type; found 0.`,
+            `${join(repository, 'Source/Screenplay/Compiler/Conformance/public-events.play')}:8 PLAY0448 Event 'InvoicePublished' in slice 'PublishInvoice' is missing generation 1 before generation 2`,
             ...[[18, 'place', 'Shop.Orders.PlaceOrder'], [19, 'nav:later', 'Orders.PlaceOrder'], [20, 'secondary', 'PlaceOrder']].map(([line, hook, slice]) => `${join(repository, 'Source/Screenplay/Compiler/Conformance/toolbar-buttons.play')}:${line} PLAY0908 Hook '${hook}' opens slice '${slice}', which has no screen to open and cannot run - give the slice a screen - its input 'orderId' needs a form`),
         ]);
     });
