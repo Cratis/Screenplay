@@ -89,10 +89,15 @@ async function compileFolderApplication(document: vscode.TextDocument, root: str
     };
 }
 
-// The .play files beneath a folder, named relative to another. What the workspace excludes is decided from the
-// workspace folder, as the index decides it, then the files are restricted to the folder searched.
+// The .play files beneath a folder, named relative to another. The search starts at the workspace folder, because
+// VS Code applies files.exclude relative to the folder searched, and the index searches from there too; then what
+// the workspace excludes is left out and the files are restricted to the folder searched.
 async function sourcesBeneath(folder: vscode.Uri, relativeTo: vscode.Uri): Promise<PlayFileSource[]> {
-    const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*.play')))
+    const workspaceFolder = vscode.workspace.getWorkspaceFolder(folder);
+    const within = workspaceFolder === undefined ? '' : path.relative(workspaceFolder.uri.fsPath, folder.fsPath).split(path.sep).join('/');
+    const pattern = within === '' ? '**/*.play' : `${within}/**/*.play`;
+    const base = workspaceFolder ?? folder;
+    const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(base, pattern)))
         .filter(file => !isExcluded(file, vscode.workspace.getWorkspaceFolder(file)?.uri.fsPath ?? folder.fsPath));
     return Promise.all(files.map(file => read(file, relativeTo)));
 }
