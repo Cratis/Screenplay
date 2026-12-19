@@ -33,13 +33,23 @@ describe('when preserving action presentation', () => {
         expect(omitted).toBeDefined();
         expect(toSyntaxJson(old)).toEqual(toSyntaxJson({ ...old, presentation: [] } as ScreenActionSyntax));
     });
-    for (const presentation of [null, {}, 'row-menu', [null], [value('', 'row-menu')], [value('placement', '')], [value('placement', ' ')], [value('placement', null)], [value('placement', 42)], [value('placement', 'row-menu'), value('placement', 'other')]]) {
+    for (const presentation of [null, {}, 'row-menu', [null], [value('', 'row-menu')], [value('\u0085', 'row-menu')], [value('placement', '')], [value('placement', ' ')], [value('placement', '\u0085')], [value('placement', null)], [value('placement', 42)], [value('placement', 'row-menu'), value('placement', 'other')]]) {
         it(`should reject invalid wire shapes: ${JSON.stringify(presentation)}`, () => {
             const invalid = wire();
             invalid.screens[0].directives[0].presentation = presentation;
             expect(() => decodeExactSyntaxJson(JSON.stringify(invalid))).toThrow(InvalidSyntaxJson);
         });
     }
+    it.each([
+        ['\uFEFF', 'row-menu'],
+        ['placement', '\uFEFF'],
+    ])('should round trip nonblank format characters in %j / %j', (name, text) => {
+        const original = wire();
+        const presentation = [value(name, text)];
+        original.screens[0].directives[0].presentation = presentation;
+        const restored = decodeExactSyntaxJson(JSON.stringify(original)) as ApplicationSyntax;
+        expect(toSyntaxJson(actionOf(restored))).toHaveProperty('presentation', presentation);
+    });
     for (const subject of [null, 'Screen']) {
         it(`should serialize but reject reading typed presentation without item scope: ${subject}`, () => {
             const serialized = toSyntaxJson(withAction({ ...action, subject } as ScreenActionSyntax));
