@@ -42,13 +42,25 @@ public class when_preserving_action_presentation : Specification
 
     [Theory]
     [InlineData("name", "\"\"")]
+    [InlineData("name", "\"\\u0085\"")]
     [InlineData("value", "\" \"")]
+    [InlineData("value", "\"\\u0085\"")]
     [InlineData("value", "null")]
     [InlineData("value", "42")]
     void should_reject_invalid_values(string member, string value)
     {
         _wire["presentation"]![0]![member] = JsonNode.Parse(value);
         Catch.Exception(() => SyntaxJson.Deserialize(JsonSerializer.SerializeToElement(_wire))).ShouldBeOfExactType<InvalidSyntaxJson>();
+    }
+
+    [Theory]
+    [InlineData("\uFEFF", "row-menu")]
+    [InlineData("placement", "\uFEFF")]
+    void should_round_trip_nonblank_format_characters(string name, string value)
+    {
+        var action = _action with { Presentation = [new(name, value, SourceLocation.Start)] };
+        var restored = SyntaxJson.Deserialize(SyntaxJson.Serialize(action));
+        SyntaxJson.StructurallyEqual(action, restored).ShouldBeTrue();
     }
 
     [Fact]
