@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { languageId } from '@cratis/screenplay-language';
 import { applicationFileName } from './EventModelBoard/ApplicationRoot';
+import { matchesFilesExclude } from './FilesExclude';
 import { logError } from './Log';
 import { SymbolStore } from './SymbolStore';
 import { WorkspaceApplication } from './WorkspaceApplication';
@@ -49,6 +50,9 @@ export class ApplicationIndex implements vscode.Disposable {
             vscode.workspace.onDidOpenTextDocument(document => this.#hold(document)),
             vscode.workspace.onDidCloseTextDocument(document => this.#refreshFile(document.uri)),
             vscode.workspace.onDidChangeWorkspaceFolders(() => void this.loadInBackground()),
+            vscode.workspace.onDidChangeConfiguration(event => {
+                if (event.affectsConfiguration('files.exclude')) void this.loadInBackground();
+            }),
         );
     }
 
@@ -89,6 +93,7 @@ export class ApplicationIndex implements vscode.Disposable {
             await readFolder(folder, applications, store);
         }
         if (generation !== this.#generation) return;
+        replayOpenDocuments(applications);
         this.#applications = applications;
         this.#changed.fire();
         await store?.save();
@@ -180,6 +185,16 @@ async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<stri
     });
 }
 
+// An edit accepted while the load was reading is held by the map being replaced, so the latest text of every
+// open document the load already read is put into the new one before it is published.
+function replayOpenDocuments(applications: Map<string, WorkspaceApplication>): void {
+    for (const document of vscode.workspace.textDocuments) {
+        if (document.languageId !== languageId) continue;
+        const file = applicationFileOf(document.uri, applications);
+        if (file?.application.paths.includes(file.path)) file.application.set(file.path, document.getText());
+    }
+}
+
 function applicationFileOf(uri: vscode.Uri, applications: ReadonlyMap<string, WorkspaceApplication>): ApplicationFile | undefined {
     const folder = uri.scheme === 'file' ? vscode.workspace.getWorkspaceFolder(uri) : undefined;
     if (folder === undefined) return undefined;
@@ -207,9 +222,14 @@ function relativePath(folder: string, file: string): string {
 }
 
 // Left out of every application: dependencies and hidden folders such as .git or an agent's scratch .ai-work,
-// whose copies of a model would otherwise be compiled as part of it. The watcher sees every .play file, so
-// the same rule keeps them out when they change.
+// whose copies of a model would otherwise be compiled as part of it, and what the workspace folder excludes
+// with files.exclude. The watcher sees every .play file and documents open anywhere, so the same rule keeps
+// them out when they change or open.
 export function isExcluded(uri: vscode.Uri, folder: string | undefined): boolean {
-    const segments = (folder === undefined ? uri.fsPath : path.relative(folder, uri.fsPath)).split(/[\\/]/).slice(0, -1);
-    return segments.some(segment => segment === 'node_modules' || segment.startsWith('.'));
+    const relative = folder === undefined ? uri.fsPath : path.relative(folder, uri.fsPath);
+    const segments = relative.split(/[\\/]/).slice(0, -1);
+    if (segments.some(segment => segment === 'node_modules' || segment.startsWith('.'))) return true;
+    if (folder === undefined) return false;
+    const exclude = vscode.workspace.getConfiguration('files', vscode.Uri.file(folder)).get<Record<string, unknown>>('exclude');
+    return matchesFilesExclude(relative.split(path.sep).join('/'), exclude);
 }
