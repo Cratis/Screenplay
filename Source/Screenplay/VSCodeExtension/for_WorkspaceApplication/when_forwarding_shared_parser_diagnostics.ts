@@ -5,7 +5,7 @@ import { describe, it } from 'vitest';
 import vectors from '../../Compiler/Conformance/diagnostics.json';
 import { WorkspaceApplication } from '../WorkspaceApplication';
 
-const sharedCodes = new Set(['PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0478']);
+const sharedCodes = new Set(['PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0478', 'PLAY0330', 'PLAY0331', 'PLAY0332', 'PLAY0333', 'PLAY0334', 'PLAY0335', 'PLAY0336', 'PLAY0337', 'PLAY0338', 'PLAY0339']);
 const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; files?: unknown }[] }).cases.filter(vector => vector.diagnostics.some(diagnostic => sharedCodes.has(diagnostic.split('@')[0])));
 
 describe('when forwarding shared workspace parser diagnostics', () => {

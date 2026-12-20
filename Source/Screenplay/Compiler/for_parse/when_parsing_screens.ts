@@ -51,7 +51,7 @@ describe('when parsing screens', () => {
         screens = result.value.modules[0].features[0].slices[0].screens;
     });
 
-    it('should explain the omitted action subject', () => result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity]).should.deep.equal([['PLAY0818', 'information']]));
+    it('should explain the omitted action subject and unresolved interaction references', () => result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity]).should.deep.equal([['PLAY0818', 'information'], ['PLAY0336', 'warning'], ['PLAY0332', 'warning'], ['PLAY0336', 'warning']]));
     it('should read both screens', () => screens.map(screen => screen.name).should.deep.equal(['Invoices', 'Details']));
     it('should read the directives in order', () =>
         screens[0].directives.map(directive => directive.kind).should.deep.equal([

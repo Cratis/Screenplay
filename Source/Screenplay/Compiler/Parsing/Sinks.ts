@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { mergeInteractionAttachments, mergeNamedInteractionBehaviors } from './StructuralInteractionAttachments';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PropertySyntax, ReadModelSyntax } from '../Syntax/Declarations';
@@ -86,15 +87,18 @@ export function resolveSinks(application: ApplicationSyntax, context: ParserCont
                 const readModels = slice.readModels.map(readModel);
                 return readModels.every((model, index) => model === slice.readModels[index]) ? slice : { ...slice, readModels };
             });
-            return nested === feature.features && slices.every((slice, index) => slice === feature.slices[index]) ? feature : { ...feature, features: nested, slices };
+            return nested === feature.features && slices.every((slice, index) => slice === feature.slices[index]) ? feature : mergeInteractionAttachments({ ...feature, features: nested, slices }, [feature]);
         });
         return result.every((feature, index) => feature === list[index]) ? list : result;
     };
     const modules = application.modules.map(module => {
         const resolved = features(module.features);
-        return resolved === module.features ? module : { ...module, features: resolved };
+        return resolved === module.features ? module : mergeInteractionAttachments({ ...module, features: resolved }, [module]);
     });
-    return modules.every((module, index) => module === application.modules[index]) ? application : { ...application, modules };
+    if (modules.every((module, index) => module === application.modules[index])) return application;
+    const resolved = { ...application, modules };
+    mergeNamedInteractionBehaviors(resolved, [application]);
+    return resolved;
 }
 
 // Holds the declared sinks to what names them: duplicates ignoring case (PLAY0932), unknown (PLAY0933), kind

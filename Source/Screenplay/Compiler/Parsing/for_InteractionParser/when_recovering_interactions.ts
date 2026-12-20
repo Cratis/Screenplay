@@ -121,7 +121,7 @@ describe('when recovering interactions', () => {
         if (action.kind !== 'ExecuteCommandActionSyntax') throw new Error('Missing execute action');
         action.command.should.equal('Save');
         sibling.actions[0].kind.should.equal('NavigateBackActionSyntax');
-        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([DiagnosticCodes.InlineInteractionAlternative]);
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([DiagnosticCodes.InlineInteractionAlternative, DiagnosticCodes.UnknownActionCommand]);
     });
 
     it('should discard outcome-less and unsupported continuations without consuming following actions', () => {
@@ -138,7 +138,10 @@ describe('when recovering interactions', () => {
         let depth = 0;
         while (retained.length > 0) { depth++; retained = retained[0].onSuccess; }
         depth.should.equal(16);
-        result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.location.line]).should.deep.equal([[DiagnosticCodes.InteractionNestingTooDeep, 36]]);
+        result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.location.line]).should.deep.equal([
+            [DiagnosticCodes.InteractionNestingTooDeep, 36],
+            ...Array.from({ length: 16 }, (_, depth) => [DiagnosticCodes.UnknownActionCommand, 4 + depth * 2]),
+        ]);
         behavior.bindings[1].actions[0].kind.should.equal('NavigateBackActionSyntax');
     });
 

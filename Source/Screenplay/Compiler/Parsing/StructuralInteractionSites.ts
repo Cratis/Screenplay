@@ -8,7 +8,7 @@ import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
 import { InteractionAncestor } from './InteractionAlternatives';
 import { InteractionUse } from './InteractionUse';
 import { ParserContext } from './ParserContext';
-
+import { mergeInteractionAttachments, mergeNamedInteractionBehaviors } from './StructuralInteractionAttachments';
 import { StructuralInteractionOwner } from './StructuralInteractionOwner';
 import { StructuralInteractionSite } from './StructuralInteractionSite';
 
@@ -48,6 +48,8 @@ export function mergeStructuralInteractions<T extends StructuralInteractionOwner
         } else kept.push(site);
     }
     sites.set(merged, kept);
+    if (merged.kind === 'ApplicationSyntax') mergeNamedInteractionBehaviors(merged, parts as readonly ApplicationSyntax[]);
+    else mergeInteractionAttachments(merged, parts as readonly Exclude<StructuralInteractionOwner, ApplicationSyntax>[]);
     return merged;
 }
 

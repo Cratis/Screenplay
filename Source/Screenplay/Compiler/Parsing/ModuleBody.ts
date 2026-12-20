@@ -27,6 +27,7 @@ import type { ScreenSyntax } from '../Syntax/Screens';
 import { addOutletOverride, isNavigationRegion, reportNavigationRegion } from './OutletParser';
 import type { OutletSyntax } from '../Syntax/Outlets';
 import { collectInputUses } from './InputUses';
+import { InteractionAttachment, readInteractionAttachment, recordInteractionAttachments, FormInteractionAttachments, readFormInteractionAttachments } from './StructuralInteractionAttachments';
 import { firstWord } from './LineText';
 import { parseExample } from './SpecificationExampleParser';
 import { ParserContext } from './ParserContext';
@@ -44,6 +45,8 @@ export const moduleBodyExpected = 'description, documentation, depends on <Name>
 // Collects the body of a module - written beneath a 'module' header, or at the top level of a file imported
 // into the module. The port of the C# ModuleBody.
 export class ModuleBody {
+    readonly #attachments: InteractionAttachment[] = [];
+    readonly #forms: FormInteractionAttachments[] = [];
     readonly #features: FeatureSyntax[] = [];
     readonly #screenTemplates: ScreenTemplateSyntax[] = [];
     readonly #dialogTemplates: DialogTemplateSyntax[] = [];
@@ -138,7 +141,14 @@ export class ModuleBody {
                 return true;
             default:
                 if (opaqueModuleMembers.has(keyword)) {
-                    collectInputUses(context, line);
+                    const lines = collectInputUses(context, line);
+                    if (keyword === 'on' || keyword === 'uses') {
+                        const attachment = readInteractionAttachment(context, lines);
+                        if (attachment !== null) this.#attachments.push(attachment);
+                    } else if (keyword === 'form') {
+                        const form = readFormInteractionAttachments(context, lines);
+                        if (form !== null) this.#forms.push(form);
+                    }
                     return true;
                 }
                 return false;
@@ -158,7 +168,7 @@ export class ModuleBody {
 
     // Builds the module, located at its header or, when it only places an imported file, at that file.
     build(location: SourceLocation, isPlacement = false): ModuleSyntax {
-        return {
+        return recordInteractionAttachments({
             kind: 'ModuleSyntax',
             name: this.name,
             description: this.#description,
@@ -178,7 +188,7 @@ export class ModuleBody {
             fileImports: this.#fileImports,
             isPlacement,
             location,
-        };
+        }, this.#attachments, this.#forms);
     }
 }
 
