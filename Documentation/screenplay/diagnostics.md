@@ -13,6 +13,8 @@ A message is written for a person and gets reworded whenever a clearer wording i
 
 Some diagnostics include a form you can adapt to your declarations, an explanatory hint, or both. The examples below are excerpts: names such as `LoanView` and `LoanId` refer to declarations in the surrounding model. For an unknown name, the compiler can suggest a nearby declaration or field. An unrecognized construct in a slice, specification, projection or screen lists the expected keywords and can suggest a spelling correction. When the editor can verify an event name replacement, it prefers that quick fix to declaring a new event.
 
+Every error code the editors surface has a hint or an example; a specification fails when a surfaced error has neither.
+
 ### PLAY0101
 
 ```play
