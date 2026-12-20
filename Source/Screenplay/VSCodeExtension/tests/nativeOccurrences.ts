@@ -10,7 +10,7 @@ import * as vscode from 'vscode';
 
 export async function runNativeOccurrences(root: string, extensionPath: string): Promise<void> {
     const model = path.join(root, 'occurrences');
-    const copy = path.join(root, 'occurrences-cli');
+    const copy = path.join(root, 'cli', 'occurrences');
     const source = path.join(model, 'application.play');
     const server = process.env.SCREENPLAY_REPAIR_SERVER;
     assert.ok(server, 'The native host launcher must provide the C# server');

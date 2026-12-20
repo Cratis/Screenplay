@@ -19,9 +19,9 @@ export function prepareHostFixtures(root: string): void {
     fs.mkdirSync(direct);
     fs.writeFileSync(path.join(direct, 'application.play'), '\uFEFF// 😀 native byte review\r\n' + repairSource.replaceAll('\n', '\r\n'));
     fs.writeFileSync(path.join(direct, 'Handler.cs'), '// attachment\n');
-    for (const name of ['occurrences', 'occurrences-cli']) {
-        const model = path.join(root, name);
-        fs.mkdirSync(model);
+    // Keep the roots separate but use the same basename: it seeds application identity.
+    for (const model of [path.join(root, 'occurrences'), path.join(root, 'cli', 'occurrences')]) {
+        fs.mkdirSync(model, { recursive: true });
         fs.writeFileSync(path.join(model, 'application.play'), `module Oŕders
   feature Placing
     slice StateChange Write
