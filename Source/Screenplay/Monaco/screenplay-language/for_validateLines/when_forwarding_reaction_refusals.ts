@@ -7,7 +7,7 @@ import vectors from '../../../Compiler/Conformance/diagnostics.json';
 import { validateLines } from '../validation';
 
 const refusalCode = (code: string | undefined) => /^PLAY053[89]$|^PLAY054[0-5]$/.test(code ?? '');
-const cases = vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => refusalCode(diagnostic.split('@')[0])));
+const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; files?: unknown }[] }).cases.filter(vector => vector.diagnostics.some(diagnostic => refusalCode(diagnostic.split('@')[0])));
 
 describe('when forwarding reaction refusal compiler diagnostics to Monaco markers', () => {
     it('should exercise all eight codes', () => {
