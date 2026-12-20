@@ -61,18 +61,23 @@ describe('when a sibling refresh finishes after the file is excluded', () => {
         let release!: () => void;
         const wait = new Promise<void>(resolve => { release = resolve; });
         let held = false;
+        let readStarted!: () => void;
+        const started = new Promise<void>(resolve => { readStarted = resolve; });
         host.readFile = async uri => {
-            if (held && uri.fsPath.endsWith('secret.play')) await wait;
+            if (held && uri.fsPath.endsWith('secret.play')) {
+                readStarted();
+                await wait;
+            }
             return new TextEncoder().encode('concept Disk');
         };
         const index = new ApplicationIndex();
         await index.load();
-        const tick = () => new Promise(resolve => setTimeout(resolve, 20));
+        const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
         held = true;
         fs.rmSync(lock);
         host.siblingDeleted.fire(vscode.Uri.file(lock));
-        await tick();
+        await started;
         fs.writeFileSync(lock, '');
         release();
         await tick();
