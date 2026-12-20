@@ -1,32 +1,29 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-// Reads the generated event-context catalog. Every editor surface that describes $eventContext - projection
-// completion and hover, and the host editor's context-variable docs and completions - goes through here, so
-// none of them carries a list of its own.
+import {
+    eventContextMembers as members,
+    eventContextPaths as paths,
+    eventContextTypes,
+    namesEventContextMember as namesMember,
+    resolveEventContextPath as resolvePath,
+} from '@cratis/screenplay-compiler';
 
-import { eventContextPaths, eventContextRootType, eventContextTypes } from './event-context-catalog';
-import type { EventContextMember, EventContextPath } from './event-context-catalog';
-
-export { eventContextPaths };
-export type { EventContextMember, EventContextPath };
-
-/**
- * Whether a written path segment names a member. Mirrors EventContextMember.IsNamedBy in the compiler: a property
- * resolves camelCase or with only its first character uppercased; a function resolves by its exact name, with or
- * without parentheses.
- */
-export function namesEventContextMember(member: EventContextMember, segment: string): boolean {
-    if (member.kind === 'function') {
-        return segment === member.name || segment === `${member.name}()`;
-    }
-
-    const declared = member.name[0].toUpperCase() + member.name.slice(1);
-    return segment === declared || (segment.length > 0 && segment[0].toUpperCase() + segment.slice(1) === declared);
+// Declare the public shapes locally so the packed editor declarations don't depend on the private compiler.
+export interface EventContextMember {
+    readonly name: string;
+    readonly type: string;
+    readonly kind: 'value' | 'composite' | 'collection' | 'function';
+    readonly description: string;
 }
 
-/** The members of the event context itself - the first segment of every path. */
-export const eventContextMembers: readonly EventContextMember[] = eventContextTypes[eventContextRootType];
+export interface EventContextPath extends EventContextMember {
+    readonly path: string;
+}
+
+export const eventContextPaths: readonly EventContextPath[] = paths;
+export const eventContextMembers: readonly EventContextMember[] = members;
+export const namesEventContextMember: (member: EventContextMember, segment: string) => boolean = namesMember;
 
 /**
  * The members that may follow the given segments after `$eventContext.`, or undefined when the segments do not
@@ -67,33 +64,7 @@ export interface EventContextPathResolution {
     readonly expected: readonly EventContextMember[];
 }
 
-/**
- * Resolves a path, as written after `$eventContext.`, the way EventContextCatalog.Resolve in the compiler does, so the
- * editor reports what the compiler reports.
- */
-export function resolveEventContextPath(path: string): EventContextPathResolution {
-    let current: EventContextMember | undefined;
-    let expected = eventContextMembers;
-    for (const segment of path.split('.')) {
-        if (segment.length === 0) {
-            return { status: 'missing', member: current, expected };
-        }
-
-        if (current?.kind === 'collection') {
-            return { status: 'belowCollection', member: current, segment, expected: [] };
-        }
-
-        const next = expected.find((member) => namesEventContextMember(member, segment));
-        if (!next) {
-            return { status: current ? 'unknownSubPath' : 'unknownMember', member: current, segment, expected };
-        }
-
-        current = next;
-        expected = next.kind === 'function' ? [] : eventContextTypes[next.type] ?? [];
-    }
-
-    return { status: 'known', member: current, expected: [] };
-}
+export const resolveEventContextPath: (path: string) => EventContextPathResolution = resolvePath;
 
 /** Markdown describing $eventContext and its members, for hovers. */
 export function describeEventContext(): string {

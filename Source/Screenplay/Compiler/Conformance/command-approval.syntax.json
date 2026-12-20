@@ -1,6 +1,15 @@
 {
   "kind": "ApplicationSyntax",
-  "concepts": [],
+  "concepts": [
+    {
+      "kind": "ConceptSyntax",
+      "attributes": [],
+      "name": "by",
+      "type": "String",
+      "validations": [],
+      "values": []
+    }
+  ],
   "domain": null,
   "eventSources": [],
   "fileImports": [],
@@ -63,6 +72,53 @@
                     }
                   ],
                   "properties": [],
+                  "response": null,
+                  "stream": null,
+                  "streamCandidates": [],
+                  "validations": []
+                },
+                {
+                  "kind": "CommandSyntax",
+                  "authorize": null,
+                  "description": null,
+                  "handler": null,
+                  "name": "RequestRelease",
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "ReleaseRequested",
+                      "for": null,
+                      "inlineEvent": {
+                        "kind": "EventSyntax",
+                        "description": null,
+                        "documentation": null,
+                        "generation": 1,
+                        "hasGenerationMarker": false,
+                        "id": null,
+                        "name": "ReleaseRequested",
+                        "properties": [],
+                        "tags": []
+                      },
+                      "inlineOperation": null,
+                      "mappings": [],
+                      "tags": [],
+                      "when": null
+                    }
+                  ],
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "approve",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": true,
+                        "name": "by"
+                      }
+                    }
+                  ],
                   "response": null,
                   "stream": null,
                   "streamCandidates": [],

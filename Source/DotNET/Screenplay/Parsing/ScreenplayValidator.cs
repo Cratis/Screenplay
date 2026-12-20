@@ -176,7 +176,7 @@ internal static partial class ScreenplayValidator
             return;
         }
 
-        context.Warning(unknownCode, $"Unknown {kind} '{reference}' - nothing in scope declares it", location);
+        context.Warning(unknownCode, $"Unknown {kind} '{reference}' - nothing in scope declares it{NameSuggestions.Suffix(reference, declarations.Select(declaration => declaration.Name))}", location);
     }
 
     static ApplicationSyntax EffectiveApplication(ApplicationSyntax application, EffectiveSpecificationApplication expansion) =>

@@ -16,7 +16,7 @@ public class and_the_first_property_has_an_invalid_enum : given.catalog_argument
     void Because() => _error = Catch.Exception(() => McpToolCatalog.Validate(_tool, _arguments.RootElement, _visual));
 
     [Fact] void should_reject_the_first_property() => _error.ShouldBeOfExactType<McpFailure>();
-    [Fact] void should_report_the_first_enum_before_a_later_type() => Failure.Message.ShouldEqual("Unsupported value for 'view'.");
+    [Fact] void should_report_the_first_enum_before_a_later_type() => Failure.Message.StartsWith("Unsupported value for 'view': ", StringComparison.Ordinal).ShouldBeTrue();
     [Fact] void should_report_invalid_arguments() => Failure.Code.ShouldEqual(-32602);
     [Fact] void should_report_the_failure_kind() => Failure.FailureKind.ShouldEqual("InvalidArguments");
 }

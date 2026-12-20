@@ -1,12 +1,27 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateInteractionReferences } from './Parsing/InteractionReferenceValidator';
+import { RegisteredTriggerShapes, validateReactionTriggers } from './Parsing/ReactionTriggerValidator';
+import { validateRedundantImports } from './Parsing/ReferenceNames';
+import { validateStorylines } from './Parsing/StorylineValidator';
+import { validateUsers } from './Parsing/UserValidator';
+import { validateCommandConsistency, validateCommandDeclarations } from './Parsing/CommandConsistencyValidator';
+import { validateEventFields, validateEventGenerations } from './Parsing/EventConsistencyValidator';
+import { validatePassiveReadModels, validateReadModelDeclarations } from './Parsing/ReadModelDeclarationValidator';
+import { validateProjectionCompleteness, validateProjectionVariants } from './Parsing/ProjectionShapeValidator';
+import { projectionShapes } from './Parsing/ProjectionShapes';
+import { RefusalDeclarations } from './Parsing/RefusalDeclarations';
+import { AuthoringProductionResolver } from './Syntax/AuthoringProductionResolver';
 import { validateRehearsals } from './Parsing/RehearsalParser';
 import { validateRoles } from './Parsing/RoleParser';
 import { validateGroups } from './Parsing/GroupParser';
 import { validateOutletPresentation } from './Parsing/OutletPresentationValidator';
 import { validateTableSearches } from './Parsing/TableSearchValidator';
 import { validateScreenDataFilters } from './Parsing/ScreenDataFilters';
+import { scopedScreens } from './Parsing/ScopedScreens';
+import { validateScreenAdoptions } from './Parsing/ScreenAdoptionValidator';
+import { validateScreenDialogTargets } from './Parsing/ScreenDialogTargetValidator';
 import { validateScreenTitleBindings } from './Parsing/ScreenTitleBinding';
 import { validateTemplateCategories } from './Parsing/TemplateCategoryValidator';
 import { validateIdentity } from './Parsing/IdentityValidator';
@@ -17,6 +32,7 @@ import { validateApplicationHandlers } from './Parsing/CommandHandlerValidator';
 import { recordStructuralInteractions } from './Parsing/StructuralInteractionSites';
 import { Diagnostic } from './Diagnostics/Diagnostic';
 import { validateSpecificationCases } from './Parsing/SpecificationCaseValidator';
+import { validateSpecificationConsistency } from './Parsing/SpecificationConsistencyValidator';
 import { expandSpecificationExamples, validateSpecificationExampleTypes } from './Parsing/SpecificationCommandExamples';
 import { productionDestinationDiagnostics } from './Diagnostics/ProductionDestinationDiagnostics';
 import { validateConstraintProperties } from './Parsing/ConstraintPropertyValidator';
@@ -36,6 +52,7 @@ import { validateInlineEvents } from './Parsing/InlineEventValidator';
 import { validateClockMappings } from './Parsing/ClockMappingValidator';
 import { validateOperations } from './Parsing/OperationValidator';
 import { validateInvocations } from './Parsing/InvocationValidator';
+import { validateLifecycles } from './Parsing/LifecycleValidator';
 import { validateInvocationMappings } from './Parsing/InvocationMappingValidator';
 import { validateSystemConfiguration } from './Parsing/SystemConfigurationValidator';
 import { CommandStreamCandidates } from './Parsing/CommandStreamCandidates';
@@ -95,7 +112,7 @@ export function parse(source: string, path?: string, placement: PlayPlacement = 
 }
 
 // Additive authoring view: do not widen TypeRefSyntax or the cross-compiler SyntaxJson projection.
-export function parseForAuthoring(source: string, path?: string, placement: PlayPlacement = documentPlacement, validateResponseContracts = true, streamCandidates?: CommandStreamCandidates, languages?: ReadonlySet<string>): CompilationResult<ApplicationSyntax> & { readonly triggerData: readonly PropertySyntax[]; readonly inputUses: readonly InputUse[]; readonly continuationValues: readonly ContinuationValueUse[]; readonly guardedInteractions: readonly GuardedInteractionBinding[]; readonly interactionBehaviors: ParserContext['interactionBehaviors']; readonly interactionUses: ParserContext['interactionUses'] } {
+export function parseForAuthoring(source: string, path?: string, placement: PlayPlacement = documentPlacement, validateResponseContracts = true, streamCandidates?: CommandStreamCandidates, languages?: ReadonlySet<string>, registeredTriggers?: RegisteredTriggerShapes): CompilationResult<ApplicationSyntax> & { readonly triggerData: readonly PropertySyntax[]; readonly inputUses: readonly InputUse[]; readonly continuationValues: readonly ContinuationValueUse[]; readonly guardedInteractions: readonly GuardedInteractionBinding[]; readonly interactionBehaviors: ParserContext['interactionBehaviors']; readonly interactionUses: ParserContext['interactionUses'] } {
     const lines = splitLines(source, false, path);
     const context = sourceContext(lines, path, languages);
     context.scope = placement;
@@ -104,7 +121,7 @@ export function parseForAuthoring(source: string, path?: string, placement: Play
     let value = parseApplication(context, lines, placement);
     recordStructuralInteractions(value, context);
     // Folder assembly validates declaration-dependent contracts once against the merged inventory.
-    if (validateResponseContracts) value = validateApplicationContracts(value, context);
+    if (validateResponseContracts) value = validateApplicationContracts(value, context, registeredTriggers);
     return {
         value,
         diagnostics: context.diagnostics,
@@ -118,7 +135,7 @@ export function parseForAuthoring(source: string, path?: string, placement: Play
     };
 }
 
-function validateApplicationContracts(value: ApplicationSyntax, context: ParserContext): ApplicationSyntax {
+function validateApplicationContracts(value: ApplicationSyntax, context: ParserContext, registeredTriggers?: RegisteredTriggerShapes): ApplicationSyntax {
     validateApplicationHandlers(value, context);
     validateIdentity(value, context);
     validateOutletPresentation(value, context);
@@ -131,6 +148,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateRehearsals(value, context);
     validateRoles(value, context);
     validateGroups(value, context);
+    validateUsers(value, context);
     validateAvailabilityInvocations(value, context);
     validateDesignSystem(value, context);
     validatePurposes(value, context);
@@ -146,20 +164,40 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateSpecificationCases(value, context);
     validateSpecificationExampleTypes(value, context, true);
     const effective = expandSpecificationExamples(value);
+    const productions = new AuthoringProductionResolver(effective);
+    const declarations = new RefusalDeclarations(effective, productions);
+    validateStorylines(value, declarations.slices, context);
+    const shapes = projectionShapes(effective, declarations.slices);
+    validateReadModelDeclarations(declarations.slices, context);
+    validateEventGenerations(declarations.slices, context);
+    validateReactionTriggers(value, declarations.slices, context, registeredTriggers);
     validateResponses(effective, context);
     validateEventSources(value, context);
+    validateCommandDeclarations(effective, declarations, context);
+    validateRedundantImports(value, declarations.slices, context);
+    validateCommandConsistency(declarations, shapes, context);
+    validateEventFields(declarations, shapes, productions, context);
+    validateProjectionCompleteness(declarations, shapes, context);
+    validateProjectionVariants(declarations, shapes, context);
     validateProjectionTargets(value, context);
     validateProjectionTemplates(value, context);
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(value, context);
     validateSecretProjections(value, context);
-    validateReadModelKeys(value, context);
+    validateReadModelKeys(effective, declarations, shapes, context);
+    validatePassiveReadModels(declarations, context);
+    validateLifecycles(effective, context);
     validateReadModelMemberTypes(value, context);
     validateGraphs(value, context);
     validateSinks(value, context);
+    validateSpecificationConsistency(declarations, shapes, context, true);
     validateReactionRefusals(value, context);
     validateSpecificationRedelivery(value, context);
+    const screens = scopedScreens(value, declarations.slices);
+    validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(value, context);
+    validateInteractionReferences(value, declarations.slices, context);
+    validateScreenDialogTargets(value, declarations, screens, context);
     validatePersonaCallers(value, context);
     validateAgents(value, context, true);
     validateCommandApprovals(value, context, true);
@@ -240,11 +278,19 @@ function readSourceFamily<T extends SyntaxNode>(context: ParserContext, keyword:
         if (keyword === 'specification' && firstWord(line.content) === 'example') examples.push(parseExample(context, line));
         else if (line.content.startsWith(keyword)) value.push(read(context, line));
         else {
-            context.error(DiagnosticCodes.UnknownTopLevelConstruct, `Expected '${keyword}', got '${line.content}'`, locationOf(line));
+            context.error(expectedSourceFamilyDiagnosticCode(keyword), `Expected '${keyword}', got '${firstWord(line.content)}'`, locationOf(line));
             context.skipOpaqueBlock(line.indent);
         }
     }
     return { value, examples };
+}
+
+function expectedSourceFamilyDiagnosticCode(keyword: string): string {
+    switch (keyword) {
+        case 'projection': return DiagnosticCodes.ExpectedProjection;
+        case 'capture': return DiagnosticCodes.ExpectedCapture;
+        default: return DiagnosticCodes.ExpectedSpecification;
+    }
 }
 
 function emptySourceFamilyDiagnosticCode(keyword: string): string {

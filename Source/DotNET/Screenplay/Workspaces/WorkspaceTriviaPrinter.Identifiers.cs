@@ -20,8 +20,41 @@ internal sealed partial class WorkspaceTriviaPrinter
 
     static bool HasDirectivePrefix(KeyValuePair<string, SourceLocation> entry, string prefix) => entry.Key.StartsWith(prefix, StringComparison.Ordinal);
 
-    static Patch Rename(WorkspaceSourceToken token, int offset, WorkspaceTriviaChange change) =>
-        new(token.Span.ByteOffset + Encoding.UTF8.GetByteCount(token.Text.AsSpan(0, offset)), Encoding.UTF8.GetByteCount(change.Before!), Encoding.UTF8.GetBytes(change.After!));
+    static Patch Rename(WorkspaceSourceToken token, int offset, WorkspaceTriviaChange change)
+    {
+        var before = change.Before!;
+        var after = change.After!;
+        var edit = IdentifierEdit(token, offset, before.Length, change.Path, after);
+        var segments = before.Split('.');
+        var replacements = after.Split('.');
+        if (segments.Length != replacements.Length || segments.Length == 1 || before == after) return edit;
+
+        var sites = new List<WorkspaceLocatedIdentifier>();
+        for (var segment = 0; segment < segments.Length; segment++)
+        {
+            var length = segments[segment].Length;
+            if (segments[segment] != replacements[segment])
+                sites.Add(new(change.Path, IdentifierSpan(token, offset, length)));
+            offset += length + 1;
+        }
+
+        return edit with { Identifiers = [.. sites] };
+    }
+
+    static Patch IdentifierEdit(WorkspaceSourceToken token, int offset, int length, string path, string replacement)
+    {
+        var span = IdentifierSpan(token, offset, length);
+        return new(span.ByteOffset, span.ByteLength, Encoding.UTF8.GetBytes(replacement), [new(path, span)]);
+    }
+
+    static WorkspaceSourceSpan IdentifierSpan(WorkspaceSourceToken token, int offset, int length) => token.Span with
+        {
+            TextOffset = token.Span.TextOffset + offset,
+            TextLength = length,
+            ByteOffset = token.Span.ByteOffset + Encoding.UTF8.GetByteCount(token.Text.AsSpan(0, offset)),
+            ByteLength = Encoding.UTF8.GetByteCount(token.Text.AsSpan(offset, length)),
+            Column = token.Span.Column + offset
+        };
 
     static IEnumerable<(int Offset, int Length)> FindContainsOperands(WorkspaceSourceToken token, string name) =>
         WorkspaceIdentifierSpans.Find(token.Text, name)
@@ -124,7 +157,8 @@ internal sealed partial class WorkspaceTriviaPrinter
         var name = authored.StartsWith('"') ? StringLiteral.Unescape(authored[1..^1]) : LineText.Unescape(authored);
         if (name != change.Before || change.After is null) throw Unsupported(change.Path);
 
-        return new(range.Offset, range.Length, Encoding.UTF8.GetBytes(ScreenplaySyntaxText.MemberName(change.After)));
+        var token = tokensByLine[start.Line].Single();
+        return IdentifierEdit(token, start.Column - token.Span.Column, length, change.Path, ScreenplaySyntaxText.MemberName(change.After));
     }
 
     SourceLocation IdentifierLocation(WorkspaceTriviaChange change, IdentifierSite site, SourceLocation? occurrence) => site.Node switch
@@ -181,6 +215,7 @@ internal sealed partial class WorkspaceTriviaPrinter
         // Composite parts record distinct name and type columns even when both identifiers have the same text.
         // Do not extend that proof to unrelated nodes whose locations may only identify a containing header.
         var parentPath = site.Path[..site.Path.LastIndexOf('/')];
+        if (site.Member == "property" && site.Node is PropertyMappingSyntax) return true;
         if (site.Member != "name") return false;
         return site.Node is EventStreamIdPartSyntax || (site.Node is TypeRefSyntax && originals.GetValueOrDefault(parentPath) is EventStreamIdPartSyntax);
     }

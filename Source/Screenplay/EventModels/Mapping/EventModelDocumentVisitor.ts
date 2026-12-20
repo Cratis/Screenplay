@@ -21,14 +21,17 @@ const collectionPosition = { x: 48, y: 48 };
 // lays modules, features and slices out itself, so nothing else carries a position. Ids are derived from
 // where each element sits, so compiling the same model again yields the same document.
 export class EventModelDocumentVisitor implements ApplicationSyntaxVisitor<EventModelDocument> {
-    constructor(private readonly name: string) {}
+    // whole, when given, is the application the syntax was narrowed from: what slices declare and own is resolved
+    // against it, so a narrowed board links exactly as the whole application's board does.
+    constructor(private readonly name: string, private readonly whole?: ApplicationSyntax) {}
 
     visit(syntax: ApplicationSyntax): EventModelDocument {
         const audience = Audience.of(syntax.personas, syntax.availabilities ?? []);
         const order = authoredOrderOf(syntax);
         // Expand against the whole declaration inventory, but retain the authored order sidecar.
         const effective = withAdoptedScreens(expandSpecificationExamples(syntax));
-        const owners = new EventOwners(effective.modules, new SchemaSynthesizer(effective), new AuthoringProductionResolver(effective), effective.systems ?? []);
+        const resolving = this.whole === undefined || this.whole === syntax ? effective : withAdoptedScreens(expandSpecificationExamples(this.whole));
+        const owners = new EventOwners(resolving.modules, new SchemaSynthesizer(resolving), new AuthoringProductionResolver(resolving), resolving.systems ?? []);
         const modules = ordered(effective.modules, [], order).map((module, index) => toModule(module, index, owners, audience, order));
         return {
             id: guidFor(`event-model:${this.name}`),
@@ -46,8 +49,10 @@ export class EventModelDocumentVisitor implements ApplicationSyntaxVisitor<Event
 }
 
 // Compiles nothing - it takes an application already parsed - and returns the board's document for it.
-export function toEventModelDocument(application: ApplicationSyntax, name: string): EventModelDocument {
-    return new EventModelDocumentVisitor(name).visit(application);
+// When the application is narrowed to part of a larger one, 'whole' is that larger application: queries and
+// events are resolved against it, and only the narrowed part is drawn.
+export function toEventModelDocument(application: ApplicationSyntax, name: string, whole?: ApplicationSyntax): EventModelDocument {
+    return new EventModelDocumentVisitor(name, whole).visit(application);
 }
 
 // Unranked declarations keep their existing order, including standalone syntax and rootless folders.

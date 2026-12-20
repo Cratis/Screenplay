@@ -234,12 +234,13 @@ export interface SpecificationCallerDocument {
     claims: Record<string, string>;
 }
 
-// Every read model a specification states (with exactly), the redelivery action and the explicit no-events expectation.
+// Read model fixtures (with exactly) and actions or expectations not fully represented by board cards.
 export interface SpecificationScreenplayMetadata {
     givenReadModels?: { name: string; values: Record<string, unknown>; exactly: boolean }[];
     thenReadModels?: { name: string; values: Record<string, unknown>; exactly: boolean }[];
     whenRedelivered?: { eventType: string; reaction: string; values: Record<string, unknown>; for?: unknown };
     thenNoEvents?: boolean;
+    thenNoResult?: boolean;
 }
 
 export interface SliceSpecificationDocument {
@@ -255,6 +256,9 @@ export interface SliceSpecificationDocument {
     givenReadModel?: SpecificationReadModelDocument;
     thenEvents: SpecificationStepDocument[];
     thenReadModel?: SpecificationReadModelDocument;
+    thenReadModels?: SpecificationReadModelDocument[];
+    thenNoEvents?: boolean;
+    thenEventsInAnyOrder?: boolean;
     thenErrors: { id: string; name: string; message?: string }[];
     // Screenplay-only metadata, kept beneath one name so it never collides with fields the board reader recognizes.
     screenplay?: SpecificationScreenplayMetadata;

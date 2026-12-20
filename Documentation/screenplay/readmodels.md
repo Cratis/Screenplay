@@ -50,6 +50,10 @@ Declare reusable child shapes with a top-level `type`, then reference that type 
 
 [Children projections](projections/grammar.md#children-block) populate a declared composite collection; `children` does not turn a read-model identity into a value type. See the [top-level child-shape example](types.md#read-model-child-shapes).
 
+## Reserved property names
+
+Chronicle reserves `_subject`, `__subject` and `__subjects` for compliance-subject tracking in stored read-model documents (CHR0035). Screenplay reports [`PLAY1257`](diagnostics.md#read-models-and-reducers) for these exact, case-sensitive names on top-level read-model properties. Rename the property; escaping it with `@` does not change its name.
+
 ## Keys
 
 Mark a top-level property with the trailing `key` modifier to identify an instance. Explicit keys replace inference. Without a mark, executable binding infers the identifier from one unambiguous keyed query or one `*Id` property.

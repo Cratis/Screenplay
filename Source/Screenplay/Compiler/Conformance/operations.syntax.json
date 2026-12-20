@@ -494,15 +494,15 @@
                   "thenEvents": [
                     {
                       "kind": "SpecificationEventSyntax",
-                      "eventType": "Compensated",
+                      "eventType": "Registered",
                       "for": null,
                       "values": [
                         {
                           "kind": "PropertyMappingSyntax",
-                          "property": "operation",
+                          "property": "contact.recipient",
                           "source": {
                             "kind": "LiteralExpressionSyntax",
-                            "value": "legacy assertion"
+                            "value": "Ada"
                           }
                         }
                       ]

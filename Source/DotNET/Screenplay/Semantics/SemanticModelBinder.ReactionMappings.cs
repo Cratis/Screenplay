@@ -52,23 +52,23 @@ public sealed partial class SemanticModelBinder
         }
 
         SemanticExpression? BindOccurrenceSource(
-            ExpressionSyntax source,
+            PropertyMappingSyntax mapping,
             SemanticTypeReference target,
             SemanticExpressionRootKind root,
             Dictionary<string, SemanticProperty> values,
-            string description) => BindOccurrenceSource(source, target, new(root, values, description));
+            string description) => BindOccurrenceSource(mapping, target, new(root, values, description));
 
         SemanticExpression? BindOccurrenceSource(
-            ExpressionSyntax source,
+            PropertyMappingSyntax mapping,
             SemanticTypeReference target,
             OccurrenceReferenceContext scope,
-            bool routeInput = false) => source switch
+            bool routeInput = false) => mapping.Source switch
             {
-                EventSourceIdExpressionSyntax or EventContextExpressionSyntax { Path: "eventSourceId" } => BindReactionEventSource(source, target, scope.Root),
+                EventSourceIdExpressionSyntax or EventContextExpressionSyntax { Path: "eventSourceId" } => BindReactionEventSource(mapping.Source, target, scope.Root),
                 RefusalExpressionSyntax refusal => BindRefusalValue(refusal, target),
-                InvocationValueExpressionSyntax invocationValue => BindInvocationValue(invocationValue, target),
+                InvocationValueExpressionSyntax invocationValue => BindInvocationValue(invocationValue, target, mapping.Property),
                 LiteralExpressionSyntax literal => BindOccurrenceLiteral(literal, target, scope.Description, routeInput),
-                _ => BindOccurrenceReference(source, target, scope)
+                _ => BindOccurrenceReference(mapping.Source, target, scope)
             };
 
         SemanticExpression? BindOccurrenceLiteral(LiteralExpressionSyntax literal, SemanticTypeReference target, string description, bool routeInput) =>

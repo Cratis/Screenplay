@@ -64,7 +64,8 @@ export async function compileForBoard(document: vscode.TextDocument, held?: Held
 // stands for unless it is application.play or stands for nothing narrower.
 async function compileFolderApplication(document: vscode.TextDocument, root: string, held?: HeldApplications): Promise<BoardCompilation> {
     const rootUri = vscode.Uri.file(root);
-    const holding = await held?.applicationAt(rootUri);
+    // An index that could not load has already reported why; the board reads its own folder instead.
+    const holding = await held?.applicationAt(rootUri).catch(() => undefined);
     const sources = holding?.sources ?? await sourcesBeneath(rootUri, rootUri);
     const application = holding?.eventModelCompilation() ?? compileEventModelApplication(sources, applicationFileName);
     const whole = { name: path.basename(root), root: rootUri, files: sources.map(source => source.path), result: application, wholeApplication: application.value };
@@ -88,9 +89,16 @@ async function compileFolderApplication(document: vscode.TextDocument, root: str
     };
 }
 
+// The .play files beneath a folder, named relative to another. The search starts at the workspace folder, because
+// VS Code applies files.exclude relative to the folder searched, and the index searches from there too; then what
+// the workspace excludes is left out and the files are restricted to the folder searched.
 async function sourcesBeneath(folder: vscode.Uri, relativeTo: vscode.Uri): Promise<PlayFileSource[]> {
-    const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*.play')))
-        .filter(file => !isExcluded(file, folder.fsPath));
+    const workspaceFolder = vscode.workspace.getWorkspaceFolder(folder);
+    const within = workspaceFolder === undefined ? '' : path.relative(workspaceFolder.uri.fsPath, folder.fsPath).split(path.sep).join('/');
+    const pattern = within === '' ? '**/*.play' : `${within}/**/*.play`;
+    const base = workspaceFolder ?? folder;
+    const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(base, pattern)))
+        .filter(file => !isExcluded(file, vscode.workspace.getWorkspaceFolder(file)?.uri.fsPath ?? folder.fsPath));
     return Promise.all(files.map(file => read(file, relativeTo)));
 }
 

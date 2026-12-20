@@ -79,7 +79,7 @@ audience Rehearsers
 audience Testers
 
 policy RehearsalUsers
-  require role "Tester"
+  require role "Tester" or claim "access" matches "rehearsal"
 
 policy Developers
   require role "Developer"
@@ -112,4 +112,23 @@ describe('when validating rehearsal access', () => {
     it('should refuse a malformed or repeated overrides', () => expect(codes('audience T\nrehearsal Staging\n  available for T\n  overrides sideways for T\n  overrides narrow for T\n    available for T\n  overrides widen for T\n')).toEqual(['PLAY1213', 'PLAY1213', 'PLAY1213']));
     it('should refuse an undeclared policy', () => expect(codes('audience T\nrehearsal Staging\n  authorize Missing\n  overrides narrow for T\n    authorize AlsoMissing\n')).toEqual(['PLAY1221', 'PLAY1221']));
     it('should refuse a policy only a command or query can supply', () => expect(codes('policy OwnsAsset\n  asset String\n  require authenticated\nrehearsal Staging\n  authorize OwnsAsset\n')).toEqual(['PLAY1222']));
+    it.each([
+        'claim "owner" matches subject',
+        'not claim "owner" matches subject',
+        'authenticated and (claim "owner" matches subject or role "Tester")',
+        'claim "owner" matches asset.owner',
+        'asset.owner == $caller.id',
+    ])('should refuse %s for both selection and overrides', condition => {
+        const result = parseForAuthoring(`audience Testers
+policy OwnsAsset
+  require ${condition}
+rehearsal Staging
+  authorize OwnsAsset
+  overrides narrow for Testers
+    authorize OwnsAsset
+`, undefined, undefined, true);
+
+        expect(result.diagnostics.filter(diagnostic => diagnostic.code === 'PLAY1259').map(diagnostic => [diagnostic.location.line, diagnostic.severity]))
+            .toEqual([[5, 'error'], [7, 'error']]);
+    });
 });

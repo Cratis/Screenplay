@@ -12,7 +12,7 @@ const documentation = (text: string) => `  documentation\n    \`\`\`markdown\n  
 describe('when authoring documentation', () => {
     it('should retain metadata on every supported owner and typed documentation properties', () => {
         const result = parse(source);
-        result.diagnostics.should.deep.equal([]);
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0860']);
         const module = result.value.modules[0];
         const feature = module.features[0];
         const slice = feature.slices[0];

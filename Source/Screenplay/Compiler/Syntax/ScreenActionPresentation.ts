@@ -4,7 +4,9 @@
 import { PresentationValueSyntax, ScreenActionSubjectKind, ScreenActionSyntax } from './Screens';
 import { SyntaxNode } from './SyntaxNode';
 import { InvalidSyntaxJson } from './InvalidSyntaxJson';
+import { dotNetWhitespace } from '../Text/patterns';
 
+const blank = new RegExp(`^${dotNetWhitespace}*$`, 'u');
 const invalidValueMessage = 'Action presentation requires a key and string value.';
 
 // The reader calls this after restoring the schema-validated shape. Writers preserve erroneous
@@ -33,12 +35,12 @@ function invalidValue(value: PresentationValueSyntax, names: Set<string>): strin
     if (names.has(value.name)) return `Duplicate action presentation key '${value.name}'.`;
     names.add(value.name);
     if (value.name !== 'placement') return undefined;
-    return value.value.trim().length === 0 ? 'Action presentation placement must not be empty.' : undefined;
+    return blank.test(value.value) ? 'Action presentation placement must not be empty.' : undefined;
 }
 
 function hasNameAndValue(value: PresentationValueSyntax): boolean {
     if (value == null) return false;
     if (typeof value.name !== 'string') return false;
-    if (value.name.trim().length === 0) return false;
+    if (blank.test(value.name)) return false;
     return typeof value.value === 'string';
 }

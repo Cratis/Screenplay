@@ -11,7 +11,7 @@ export function contains(root: string, file: string): boolean {
 }
 
 // Resolve existing ancestors too: associated untitled files need not exist yet.
-function physicalPath(file: string): string {
+export function physicalPath(file: string): string {
     let ancestor = path.resolve(file);
     const suffix: string[] = [];
     while (!fs.existsSync(ancestor)) {

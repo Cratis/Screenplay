@@ -7,7 +7,7 @@ import { withoutComment } from './document-context';
 
 export const responseTokenTypes = ['keyword', 'property', 'type'] as const;
 
-// Semantic overlays resolve the local returns ambiguity that a line-based grammar cannot.
+// Semantic overlays resolve contextual syntax that a line-based grammar cannot.
 export function responseTokens(lines: string[], symbols?: DocumentSymbols): { line: number; column: number; length: number; type: number }[] {
     const tokens: { line: number; column: number; length: number; type: number }[] = [];
     const add = (line: number, column: number, length: number, type: number) => {
@@ -42,6 +42,10 @@ export function responseTokens(lines: string[], symbols?: DocumentSymbols): { li
     }
     for (const command of analysis.commands.values()) {
         for (const property of command.properties) {
+            if (property.name === 'approve' && property.type.name === 'by') {
+                add(property.location.line, property.location.column, property.name.length, 1);
+                add(property.type.location.line, property.type.location.column, property.type.name.length, 2);
+            }
             if (!property.isGenerated) continue;
             const source = withoutComment(lines[property.location.line - 1] ?? '');
             add(property.location.line, source.lastIndexOf('generated') + 1, 9, 0);

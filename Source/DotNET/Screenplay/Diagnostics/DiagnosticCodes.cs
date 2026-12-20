@@ -192,6 +192,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A slice is declared with a type the language does not have.
     /// </summary>
+    [DiagnosticHint("Use StateChange, StateView, Automation or Translate as the slice type.")]
     public const string UnknownSliceType = "PLAY0028";
 
     /// <summary>
@@ -709,9 +710,9 @@ public static class DiagnosticCodes
     public const string InvalidProviderDeclaration = "PLAY0126";
 
     /// <summary>
-    /// A setting of a provider is not <c>&lt;name&gt; &lt;value&gt;</c>.
+    /// Retired: an authentication provider with a configuration body is reported as PLAY0183.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string InvalidProviderSetting = "PLAY0127";
 
     // Event seeding.
@@ -776,9 +777,9 @@ public static class DiagnosticCodes
     public const string ReactionWithoutTrigger = "PLAY0138";
 
     /// <summary>
-    /// A line in a reaction trigger body opens with a word a trigger declares nothing by.
+    /// Retired: never reported; the number remains reserved.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string UnknownReactionTriggerDirective = "PLAY0139";
 
     // Validation rules.
@@ -792,6 +793,7 @@ public static class DiagnosticCodes
     /// A validation rule is not one the language can read.
     /// </summary>
     [DiagnosticExample("name not empty message \"Name is required\"\nquantity > 0 message \"Quantity must be positive\"")]
+    [DiagnosticHint("Use 'not empty', 'min', 'max', a comparison (==, !=, >, >=, < or <=), 'length ==', 'matches', 'contains', 'not contains', 'starts with', 'ends with', 'decimals <=', 'all >', 'all >=', 'checksum' or 'rule <Name>'.")]
     public const string InvalidValidationRule = "PLAY0141";
 
     /// <summary>
@@ -1473,6 +1475,7 @@ public static class DiagnosticCodes
     /// Source syntax carries portable behavior that ESM v1 cannot represent.
     /// </summary>
     [DiagnosticArgumentDefinitions("subject:declaration?;The innermost declaration that contains the refused construct; absent for document-level refusals.", "issue:text?;The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one.", AttachedByBinder = true)]
+    [DiagnosticHint("The executable model cannot run this form yet. If source compilation succeeds, you can still visualize the model. Follow the issue if one is cited, or check the diagnostics reference for a supported alternative.")]
     public const string UnsupportedSemanticSyntax = "PLAY0268";
 
     /// <summary>
@@ -1491,9 +1494,9 @@ public static class DiagnosticCodes
     public const string PreservedLegacySemanticSyntax = "PLAY0271";
 
     /// <summary>
-    /// Source syntax requires an explicit reviewed semantic migration before binding.
+    /// Retired: never reported; the number remains reserved.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string SemanticMigrationRequired = "PLAY0272";
 
     /// <summary>
@@ -1525,9 +1528,9 @@ public static class DiagnosticCodes
     public const string InvalidProjectionVariantDeclaration = "PLAY0277";
 
     /// <summary>
-    /// A variant declares no <c>enters on</c> event, so nothing ever activates it.
+    /// Retired: a projection variant without an <c>enters on</c> event is reported as PLAY0382.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string ProjectionVariantWithoutEntersOn = "PLAY0278";
 
     /// <summary>
@@ -1541,9 +1544,9 @@ public static class DiagnosticCodes
     public const string NestedProjectionVariantNotAllowed = "PLAY0280";
 
     /// <summary>
-    /// Two variants of the same projection declare the same name.
+    /// Retired: duplicate variant names in one projection are reported as PLAY0384.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string DuplicateProjectionVariantName = "PLAY0281";
 
     /// <summary>
@@ -3741,15 +3744,19 @@ public static class DiagnosticCodes
     public const string InvalidStateMachineDeclaration = "PLAY0834";
 
     /// <summary>A state machine has no <c>initial</c> state, or more than one.</summary>
+    [DiagnosticHint("Mark exactly one state 'initial'.")]
     public const string StateMachineInitialState = "PLAY0835";
 
     /// <summary>A state can never be reached from the initial state.</summary>
+    [DiagnosticHint("Add a transition into this state from a reachable state, or remove it.")]
     public const string UnreachableState = "PLAY0836";
 
     /// <summary>A state that is not <c>final</c> has no transition out.</summary>
+    [DiagnosticHint("Add a transition out of this state, or mark it 'final' if it ends the lifecycle.")]
     public const string StateWithNoWayOut = "PLAY0837";
 
     /// <summary>A <c>final</c> state declares transitions out.</summary>
+    [DiagnosticHint("Remove the outgoing transitions, or remove 'final' if the lifecycle should continue from this state.")]
     public const string FinalStateWithTransitions = "PLAY0838";
 
     /// <summary>A transition, or a workflow trigger that names a state machine state, targets a state the state machine does not declare.</summary>
@@ -5034,4 +5041,15 @@ public static class DiagnosticCodes
     /// <summary>Command approval is not admitted by any supported executable model version.</summary>
     [DiagnosticArgumentDefinitions("issue:text;The tracking issue for command approval.")]
     public const string CommandApprovalNotAdmitted = "PLAY1256";
+
+    /// <summary>A read-model property uses a name Chronicle reserves for compliance-subject tracking.</summary>
+    [DiagnosticHint("Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035).")]
+    public const string ReservedReadModelSubjectProperty = "PLAY1257";
+
+    /// <summary>A role that is not operator only carries an operator-only role.</summary>
+    public const string AssignableRoleCarriesOperatorOnlyRole = "PLAY1258";
+
+    /// <summary>A rehearsal or its overrides names a policy whose condition needs a subject, artifact or recorded state.</summary>
+    [DiagnosticHint("Name a policy that decides from the caller alone; a rehearsal has no subject, command or query.")]
+    public const string RehearsalPolicyRequiresCommandOrQuery = "PLAY1259";
 }

@@ -122,7 +122,7 @@ internal static partial class ScreenplayValidator
             {
                 context.Warning(
                     DiagnosticCodes.UnknownEvent,
-                    $"Unknown event '{produces.Event}' - declare it with 'event {produces.Event}'",
+                    $"Unknown event '{produces.Event}' - declare it with 'event {produces.Event}'{NameSuggestions.Suffix(produces.Event, names.Events)}",
                     produces.Location);
             }
 
@@ -130,7 +130,7 @@ internal static partial class ScreenplayValidator
             {
                 context.Warning(
                     DiagnosticCodes.UnknownCommand,
-                    $"Unknown command '{invokes.Command}' - declare it with 'command {invokes.Command}'",
+                    $"Unknown command '{invokes.Command}' - declare it with 'command {invokes.Command}'{NameSuggestions.Suffix(invokes.Command, names.Commands)}",
                     invokes.Location);
             }
         }

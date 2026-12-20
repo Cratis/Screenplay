@@ -1,7 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { mergeInteractionAttachments, mergeNamedInteractionBehaviors } from './StructuralInteractionAttachments';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { mergeDialogNamedBehaviors, mergeStructuralDialogBindings } from './StructuralDialogBindings';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PropertySyntax, ReadModelSyntax } from '../Syntax/Declarations';
 import { SinkKind, SinkSyntax } from '../Syntax/Sinks';
@@ -86,15 +88,25 @@ export function resolveSinks(application: ApplicationSyntax, context: ParserCont
                 const readModels = slice.readModels.map(readModel);
                 return readModels.every((model, index) => model === slice.readModels[index]) ? slice : { ...slice, readModels };
             });
-            return nested === feature.features && slices.every((slice, index) => slice === feature.slices[index]) ? feature : { ...feature, features: nested, slices };
+            if (nested === feature.features && slices.every((slice, index) => slice === feature.slices[index])) return feature;
+            const owner = { ...feature, features: nested, slices };
+            mergeStructuralDialogBindings(owner, [feature]);
+            return mergeInteractionAttachments(owner, [feature]);
         });
         return result.every((feature, index) => feature === list[index]) ? list : result;
     };
     const modules = application.modules.map(module => {
         const resolved = features(module.features);
-        return resolved === module.features ? module : { ...module, features: resolved };
+        if (resolved === module.features) return module;
+        const owner = { ...module, features: resolved };
+        mergeStructuralDialogBindings(owner, [module]);
+        return mergeInteractionAttachments(owner, [module]);
     });
-    return modules.every((module, index) => module === application.modules[index]) ? application : { ...application, modules };
+    if (modules.every((module, index) => module === application.modules[index])) return application;
+    const owner = { ...application, modules };
+    mergeDialogNamedBehaviors(owner, [application]);
+    mergeNamedInteractionBehaviors(owner, [application]);
+    return owner;
 }
 
 // Holds the declared sinks to what names them: duplicates ignoring case (PLAY0932), unknown (PLAY0933), kind

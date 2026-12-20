@@ -83,8 +83,8 @@ An enum is a concept, not a composite type. Its member names remain the values i
 Keep each type declaration at the top level and refer to it by name to build a nested shape. In this example, `Invoice` contains one `BillingContact` and a list of `InvoiceLine` records:
 
 ```screenplay
-concept PersonName   : String @pii
-concept EmailAddress : String @pii
+concept PersonName   : String pii
+concept EmailAddress : String pii
 
 type BillingContact
   name  PersonName
@@ -117,7 +117,7 @@ Both `lines` and `selectedLine` use `InvoiceLine` as a composite value type. Dec
 
 ## Where types earn their keep — compliance
 
-A nested record can contain personally identifiable information (PII) just as an event's direct properties can. In `BillingContact`, the `PersonName` and `EmailAddress` concepts carry `@pii`, so a reader can follow the record to the personal values it contains.
+A nested record can contain personally identifiable information (PII) just as an event's direct properties can. In `BillingContact`, the `PersonName` and `EmailAddress` concepts carry `pii`, so a reader can follow the record to the personal values it contains.
 
 Declare those concepts and their [reasons for being personal data](concepts.md#why-a-value-is-personal-data) rather than leaving the child shape outside the model. The declaration makes that data visible for review; it does not by itself configure an application's encryption or erasure.
 

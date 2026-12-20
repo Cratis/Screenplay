@@ -7,6 +7,8 @@ concept Whole : Int
         min 9223372036854775808
 policy Café
     require claim "café" matches 9007199254740993
+type ExactFixture
+    nested Decimal[]
 seed
     for "global"
         Addéd
@@ -151,6 +153,7 @@ module Numbers
                     amount = 9007199254740993
             command Changé
                 café Decimal
+                détail ExactFixture optional
                 validate
                     require café == 9007199254740993
                         message "café"
@@ -171,7 +174,8 @@ module Numbers
                 given Addéd
                     café = 9007199254740993
                 when Changé
-                    café
+                    café = 9007199254740993
+                    détail
                         nested
                             item 9007199254740993
                             item 1e-28

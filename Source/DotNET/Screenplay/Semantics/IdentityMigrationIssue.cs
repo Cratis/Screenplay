@@ -17,14 +17,15 @@ sealed record IdentityMigrationIssue(ImmutableArray<string> Arguments, SemanticA
 
     internal object Describe() => new { Arguments, Address = new { Address.Kind, Address.Parts } };
 
-    internal static void Reject(string message, IEnumerable<IdentityMigrationIssue> issues)
+    internal static void Reject(string message, IEnumerable<IdentityMigrationIssue> issues, bool isStaleIdentityAssignment = false)
     {
         var reported = issues.DistinctBy(issue => (string.Join(',', issue.Arguments), issue.Address)).ToImmutableArray();
         if (!reported.IsEmpty)
         {
             throw new InvalidSemanticContract($"{message} Identity migration issues: {JsonSerializer.Serialize(reported.Select(issue => issue.Describe()), _options)}")
             {
-                IdentityMigrationIssues = reported
+                IdentityMigrationIssues = reported,
+                IsStaleIdentityAssignment = isStaleIdentityAssignment
             };
         }
     }

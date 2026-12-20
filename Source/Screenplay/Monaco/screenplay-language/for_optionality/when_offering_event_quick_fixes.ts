@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CancellationToken, editor, languages, Range } from 'monaco-editor';
 import { createCodeActionProvider } from '../code-actions';
+import { validateLines } from '../validation';
 
 const prefix = 'module M\n  feature F\n    slice StateChange S\n';
 const token = { isCancellationRequested: false } as CancellationToken;
@@ -24,6 +25,15 @@ const range = (line: number): Range => ({ startLineNumber: line, startColumn: 1,
 const context = (code: string, line: number, only?: string): languages.CodeActionContext => ({ markers: [{ ...range(line), code: { value: code }, severity: 2, message: code }], trigger: 1, only } as languages.CodeActionContext);
 
 describe('when offering event quick fixes in Monaco', () => {
+    it('should prefer replacing a misspelled event reference to adding a declaration', async () => {
+        const source = prefix + '      event OrderPlaced\n      command PlaceOrder\n        produces OrderPlaecd';
+        const issue = validateLines(source.split('\n')).find(issue => issue.code === 'PLAY0166');
+        expect(issue?.message).toContain("did you mean 'OrderPlaced'?");
+        const line = issue!.line + 1;
+        const result = await createCodeActionProvider().provideCodeActions(model(source), range(line), context(issue!.code!, line, 'quickfix'), token);
+        expect(result?.actions[0]).toMatchObject({ isPreferred: true, edit: { edits: [{ textEdit: { text: 'OrderPlaced' } }] } });
+    });
+
     it('should pin redundant id removal to a buffer version and keep it out of source actions', async () => {
         const code = 'PLAY0471';
         const line = 5;

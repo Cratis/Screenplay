@@ -5,7 +5,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
-import { PolicySyntax } from '../Syntax/Policies';
+import { ClaimConditionSyntax, PolicyConditionSyntax, PolicySyntax } from '../Syntax/Policies';
 import { RehearsalGrantSyntax, RehearsalOverridesSyntax, RehearsalSuspensionSyntax, RehearsalSyntax } from '../Syntax/Rehearsal';
 import { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
 import { pattern } from '../Text/patterns';
@@ -174,7 +174,23 @@ function validatePolicy(rehearsal: string, authorize: AuthorizeSyntax | null, po
         context.error(DiagnosticCodes.UnknownRehearsalPolicy, `Rehearsal '${rehearsal}' authorizes with policy '${reference.name}', which is not declared - declare it with 'policy ${reference.name}'`, reference.location);
     } else if ((policy.inputs ?? []).length > 0 || (policy.reads ?? []).length > 0) {
         context.error(DiagnosticCodes.RehearsalPolicyRequiresArtifact, `Rehearsal '${rehearsal}' authorizes with policy '${reference.name}', which declares inputs or reads that only a command or query can supply - name a policy over the caller alone`, reference.location);
+    } else if (requiresCommandOrQuery(policy.condition)) {
+        context.error(DiagnosticCodes.RehearsalPolicyRequiresCommandOrQuery, `Rehearsal '${rehearsal}' authorizes with policy '${reference.name}', whose condition needs a subject, artifact or recorded state that only a command or query can supply - name a policy over the caller alone`, reference.location);
     }
+}
+
+function requiresCommandOrQuery(condition: PolicyConditionSyntax | null): boolean {
+    switch (condition?.kind) {
+        case 'ClaimConditionSyntax': return claimNeedsArtifact(condition);
+        case 'StateConditionSyntax': return true;
+        case 'NotPolicyConditionSyntax': return requiresCommandOrQuery(condition.operand);
+        case 'LogicalPolicyConditionSyntax': return requiresCommandOrQuery(condition.left) || requiresCommandOrQuery(condition.right);
+        default: return false;
+    }
+}
+
+function claimNeedsArtifact(condition: ClaimConditionSyntax): boolean {
+    return condition.matchesSubject || condition.matches?.kind === 'PathExpressionSyntax';
 }
 
 function validateSettings(application: ApplicationSyntax, declared: ReadonlySet<string>, context: ParserContext): void {

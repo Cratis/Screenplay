@@ -3,6 +3,7 @@
 
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { AuthoringProductionKind, AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax } from '../Syntax/Declarations';
@@ -83,7 +84,7 @@ export function validateProjectionTargets(application: ApplicationSyntax, contex
     const unknownEvent = (name: string, location: SourceLocation, slice: SliceSyntax): void => {
         const resolution = resolver.resolve(name, slice);
         const declared = events.has(name) || imported.has(name) || resolution.declaration?.kind === AuthoringProductionKind.Event || resolution.candidates.some(candidate => candidate.kind === AuthoringProductionKind.Event);
-        if (!declared) context.warning(DiagnosticCodes.UnknownEvent, `Unknown event '${name}' - declare it with 'event ${name}'`, location);
+        if (!declared) context.warning(DiagnosticCodes.UnknownEvent, `Unknown event '${name}' - declare it with 'event ${name}'${nameSuggestionSuffix(name, [...events, ...imported])}`, location);
     };
     const removals = (blocks: readonly ProjectionBlockSyntax[], slice: SliceSyntax): void => {
         for (const block of blocks) {

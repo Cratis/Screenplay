@@ -117110,7 +117110,8 @@
       ],
       "title": "A slice is declared with a type the language does not have.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use StateChange, StateView, Automation or Translate as the slice type."
     },
     {
       "code": "PLAY0029",
@@ -118223,9 +118224,9 @@
       "severities": [
         "error"
       ],
-      "title": "A setting of a provider is not \u003Cname\u003E \u003Cvalue\u003E.",
+      "title": "Retired: an authentication provider with a configuration body is reported as PLAY0183.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0128",
@@ -118355,9 +118356,9 @@
       "severities": [
         "error"
       ],
-      "title": "A line in a reaction trigger body opens with a word a trigger declares nothing by.",
+      "title": "Retired: never reported; the number remains reserved.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0140",
@@ -118380,7 +118381,8 @@
       "title": "A validation rule is not one the language can read.",
       "reserved": false,
       "retired": false,
-      "example": "name not empty message \u0022Name is required\u0022\nquantity \u003E 0 message \u0022Quantity must be positive\u0022"
+      "example": "name not empty message \u0022Name is required\u0022\nquantity \u003E 0 message \u0022Quantity must be positive\u0022",
+      "hint": "Use \u0027not empty\u0027, \u0027min\u0027, \u0027max\u0027, a comparison (==, !=, \u003E, \u003E=, \u003C or \u003C=), \u0027length ==\u0027, \u0027matches\u0027, \u0027contains\u0027, \u0027not contains\u0027, \u0027starts with\u0027, \u0027ends with\u0027, \u0027decimals \u003C=\u0027, \u0027all \u003E\u0027, \u0027all \u003E=\u0027, \u0027checksum\u0027 or \u0027rule \u003CName\u003E\u0027."
     },
     {
       "code": "PLAY0142",
@@ -119796,7 +119798,8 @@
           "optional": true,
           "meaning": "The tracking issue named by the refusal, such as Cratis/Screenplay#600, when it cites one."
         }
-      ]
+      ],
+      "hint": "The executable model cannot run this form yet. If source compilation succeeds, you can still visualize the model. Follow the issue if one is cited, or check the diagnostics reference for a supported alternative."
     },
     {
       "code": "PLAY0269",
@@ -119838,9 +119841,9 @@
       "severities": [
         "error"
       ],
-      "title": "Source syntax requires an explicit reviewed semantic migration before binding.",
+      "title": "Retired: never reported; the number remains reserved.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0273",
@@ -119904,9 +119907,9 @@
       "severities": [
         "error"
       ],
-      "title": "A variant declares no enters on event, so nothing ever activates it.",
+      "title": "Retired: a projection variant without an enters on event is reported as PLAY0382.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0279",
@@ -119937,9 +119940,9 @@
       "severities": [
         "error"
       ],
-      "title": "Two variants of the same projection declare the same name.",
+      "title": "Retired: duplicate variant names in one projection are reported as PLAY0384.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0282",
@@ -125574,7 +125577,8 @@
       ],
       "title": "A state machine has no initial state, or more than one.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Mark exactly one state \u0027initial\u0027."
     },
     {
       "code": "PLAY0836",
@@ -125585,7 +125589,8 @@
       ],
       "title": "A state can never be reached from the initial state.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add a transition into this state from a reachable state, or remove it."
     },
     {
       "code": "PLAY0837",
@@ -125596,7 +125601,8 @@
       ],
       "title": "A state that is not final has no transition out.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add a transition out of this state, or mark it \u0027final\u0027 if it ends the lifecycle."
     },
     {
       "code": "PLAY0838",
@@ -125607,7 +125613,8 @@
       ],
       "title": "A final state declares transitions out.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the outgoing transitions, or remove \u0027final\u0027 if the lifecycle should continue from this state."
     },
     {
       "code": "PLAY0839",
@@ -129429,6 +129436,41 @@
           "meaning": "The tracking issue for command approval."
         }
       ]
+    },
+    {
+      "code": "PLAY1257",
+      "name": "ReservedReadModelSubjectProperty",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A read-model property uses a name Chronicle reserves for compliance-subject tracking.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Rename the property; Chronicle reserves _subject, __subject and __subjects in stored read-model documents (CHR0035)."
+    },
+    {
+      "code": "PLAY1258",
+      "name": "AssignableRoleCarriesOperatorOnlyRole",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A role that is not operator only carries an operator-only role.",
+      "reserved": false,
+      "retired": false
+    },
+    {
+      "code": "PLAY1259",
+      "name": "RehearsalPolicyRequiresCommandOrQuery",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A rehearsal or its overrides names a policy whose condition needs a subject, artifact or recorded state.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Name a policy that decides from the caller alone; a rehearsal has no subject, command or query."
     }
   ],
   "mcpTools": [
@@ -129509,6 +129551,8 @@
               "inputs",
               "phases",
               "values",
+              "generatedValues",
+              "caller",
               "cases",
               "streams",
               "route",
@@ -135054,6 +135098,76 @@
         },
         "required": [
           "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read-occurrences",
+      "requiredParameters": [
+        "expectedRevision"
+      ],
+      "optionalParameters": [
+        "column",
+        "documentId",
+        "limit",
+        "line",
+        "offset",
+        "path",
+        "target"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "revision": {
+                "type": "string"
+              },
+              "documentId": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "revision",
+              "documentId",
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "expectedRevision"
         ],
         "additionalProperties": false
       }

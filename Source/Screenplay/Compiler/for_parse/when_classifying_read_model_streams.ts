@@ -19,7 +19,7 @@ const importedType = (namespace: string) => `import ${namespace}.Balances\ntype 
 describe('when classifying read model streams', () => {
     it('should keep a qualified member when its namespace is not an event source', () => {
         const result = parse(importedType('External') + source + 'External.Balances');
-        expect(result.diagnostics).toEqual([]);
+        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0290']);
         const model = result.value.modules[0].features[0].slices[0].readModels[0];
         expect(model.stream).toBeUndefined();
         expect(model.properties).toContainEqual(expect.objectContaining({ name: 'stream', type: expect.objectContaining({ name: 'External.Balances' }) }));
@@ -27,12 +27,12 @@ describe('when classifying read model streams', () => {
 
     it('should refuse an instance id mapping on a read model stream kind', () => {
         const result = parse(source + 'Ledger.Balances\n          streamId = "period"');
-        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0504']);
+        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0504', 'PLAY0860']);
     });
 
     it('should retain both meanings of an ambiguous stream without choosing one', () => {
         const result = parse(importedType('Ledger') + source + 'Ledger.Balances');
-        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0505']);
+        expect(result.diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0505', 'PLAY0290']);
         const model = result.value.modules[0].features[0].slices[0].readModels[0];
         expect(model.stream).toBeUndefined();
         expect(model.properties.map(property => property.name)).toEqual(['account']);

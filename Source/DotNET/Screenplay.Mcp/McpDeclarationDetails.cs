@@ -11,6 +11,9 @@ namespace Cratis.Screenplay.Mcp;
 
 static class McpDeclarationDetails
 {
+    /// <summary>Every view the tool accepts; each kind offers a subset, listed by <see cref="Views"/>.</summary>
+    internal static readonly string[] ViewNames = ["summary", "properties", "occurrences", "commands", "specifications", "produces", "response", "inputs", "phases", "values", "generatedValues", "caller", "cases", "streams", "route", "dependencies", "syntax"];
+
     internal static object Read(McpSnapshot snapshot, JsonElement arguments)
     {
         var declaration = Target(snapshot, arguments);
@@ -149,7 +152,7 @@ static class McpDeclarationDetails
             "generatedValues" when declaration.Syntax is SpecificationExampleSyntax example => McpPaging.Page(example.GeneratedValues, arguments, snapshot.SourceRevision),
             "caller" when declaration.Syntax is PersonaSyntax persona => PersonaCaller(persona, snapshot),
             "syntax" => declaration.Syntax,
-            _ => throw new McpFailure($"View '{view}' is not available for {declaration.Kind}.", -32602)
+            _ => throw new McpFailure($"View '{view}' is not available for {declaration.Kind}. Use one of: {string.Join(", ", Views(declaration.Syntax))}.", -32602)
         };
         return new
         {

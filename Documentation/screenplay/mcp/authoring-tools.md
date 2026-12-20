@@ -204,7 +204,7 @@ Only `apply` writes the retained source and identity plan. See the [complete pla
 
 An event declared with `produces event` appears as an `Event` in declaration queries at its **slice-owned** address, not beneath the command. `declaration-details` exposes its typed properties and authoring documentation; the command's `produces` view retains `InlineEvent`. Reference queries include `declares` relationships from the command and slice, alongside the command's `produces` relationship. The visualization counts and draws the event like a standalone declaration. Workspace syntax entries assign the event and its properties the same stable addresses and catalog identities as their standalone equivalents in that slice. Event and containing-slice rename proposals preserve those assignments.
 
-The command's optional [`approve by` clause](../commands.md#approval-by-role-preview) is exposed by `syntax-schema` as `CommandSyntax.approve` / `ApproveSyntax`. It is syntax-only: executable validation reports `PLAY1256` (#1166), without adding any ESM version. No automatic repair is offered for `PLAY1252`–`PLAY1256`; selecting a different approver or dropping an approval requirement is a policy decision.
+The command's optional [`approve by` clause](../commands.md#approval-by-role-preview) is exposed by `syntax-schema` as `CommandSyntax.approve` / `ApproveSyntax`. A valid property such as `approve by optional` remains under `CommandSyntax.properties` when `by` is a declared type. The approval clause is syntax-only: executable validation reports `PLAY1256` (#1166), without adding any ESM version. No automatic repair is offered for `PLAY1252`–`PLAY1256`; selecting a different approver or dropping an approval requirement is a policy decision.
 
 The top-level [identity block](../identity.md) selects ESM v81. `syntax-schema` exposes its typed detail/source nodes; `describe-application` declarations and search views include `Identity` and `IdentityDetail`, with query-source references available for navigation. Scalar `$identity.<detail>` reads are ready in command event mappings. Execution-readiness views flag other executable reads; the binder reports `PLAY0268` for unsupported positions, and the compiler reports `PLAY1237` for a detail used to decide access. There is no dedicated detail rename or automatic identity-source repair; propose a reviewed AST edit and update affected caller paths explicitly.
 
@@ -492,6 +492,19 @@ comments. Apply with the existing `apply` tool. Run `expand-layout` separately t
 realign files after the move.
 
 ## Rename without hand-editing references
+
+Call `read-occurrences` before proposing a rename to see the identifier spans it
+would rewrite. Pass `expectedRevision` and either a `target` handle from
+`read-ast`, or `path` (or `documentId`) with `line` and `column`. Lines and
+UTF-16 columns are 1-based. At a qualified reference, select the segment to
+rename. Use `target.handle` and `target.name` as `target` and `expectedName` in
+`propose-rename`. An unavailable rename reports the refusal in `rename.reason`;
+an ambiguous position returns `candidates` instead of spans.
+
+`read-occurrences` does not create a proposal, apply changes or validate a new
+name. It reports identifier spans, not incidental edits such as inserting an
+event pin. Use `find-references` for dependency owners and roles, and review the
+actual rename proposal before applying it.
 
 For a supported declaration, call `propose-rename` with its handle, exact
 `expectedName`, `newName`, and both workspace revisions. The default formatting

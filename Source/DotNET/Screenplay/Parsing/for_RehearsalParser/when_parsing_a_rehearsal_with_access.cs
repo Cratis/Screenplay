@@ -14,7 +14,7 @@ public class when_parsing_a_rehearsal_with_access : Specification
         audience Testers
 
         policy RehearsalUsers
-          require role "Tester" or role "Developer"
+          require role "Tester" or claim "access" matches "rehearsal"
 
         policy Developers
           require role "Developer"

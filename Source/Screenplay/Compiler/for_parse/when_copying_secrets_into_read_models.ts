@@ -19,13 +19,16 @@ const nestedModel = (parentKind: string, innerKind: string, root: string, parent
     `      readmodel Row\n        id String\n        groups Group${parentKind === 'children' ? '[]' : ''}\n` +
     '      event Recorded\n        id String\n        token ApiKey\n      event GroupRecorded\n        id String\n' +
     `      projection Keys => Row\n        ${root}\n` +
-    `        ${parentKind} groups${parentKind === 'children' ? ' identified by id' : ''}\n          ${parent}\n          from GroupRecorded\n` +
+    `        ${parentKind} groups${parentKind === 'children' ? ' identified by id' : ''}\n          ${parent}\n          from GroupRecorded\n            id = id\n` +
     `          ${innerKind} entries${innerKind === 'children' ? ' identified by id' : ''}\n` +
     (inner.length > 0 ? `            ${inner}\n` : '') +
-    '            from Recorded\n';
-const findings = (source: string) => {
+    '            from Recorded\n              id = id\n' +
+    // A constant keeps the field populated without copying the secret in the no-automap cases.
+    (inner === 'no automap' ? '              token = "redacted"\n' : '');
+const findings = (source: string, incomplete = false) => {
     const result = parse(source);
-    result.success.should.be.true;
+    result.diagnostics.filter(diagnostic => diagnostic.severity === 'error').map(diagnostic => diagnostic.code)
+        .should.deep.equal(incomplete ? ['PLAY0284'] : []);
     return result.diagnostics.filter(diagnostic => diagnostic.code === DiagnosticCodes.SecretConceptProjected);
 };
 
@@ -71,7 +74,7 @@ describe('when copying secrets into read models', () => {
                 ['no automap', 'no automap', 'automap', 1],
             ] as const) {
                 it(`should resolve ${parentKind}/${innerKind} with projection '${root}', parent '${parent}', inner '${inner || 'inherit'}'`, () => {
-                    const result = findings(nestedModel(parentKind, innerKind, root, parent, inner));
+                    const result = findings(nestedModel(parentKind, innerKind, root, parent, inner), parent === 'no automap' && inner === '');
                     result.length.should.equal(count);
                     if (count > 0) result[0].message.should.contain("into read model property 'Row.groups.entries.token'");
                 });

@@ -28,12 +28,13 @@ static class WorkspaceAuthoringPrinter
         bool validatePlacement = true,
         CommandStreamCandidates? candidates = null,
         string? sourceWitness = null,
-        WorkspaceSinks? sinks = null)
+        WorkspaceSinks? sinks = null,
+        bool isRename = false)
     {
         ImplementationInvariants.ValidateAuthoring(intended);
         if (formatting == WorkspaceAuthoringFormatting.PreserveTrivia && original is not null)
         {
-            return WorkspaceTriviaPrinter.Print(original, intended, placement, validatePlacement, candidates, sinks);
+            return WorkspaceTriviaPrinter.Print(original, intended, placement, validatePlacement, candidates, sinks, isRename);
         }
 
         if (formatting != WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments && !(formatting == WorkspaceAuthoringFormatting.PreserveExactSource && sourceWitness is not null))
