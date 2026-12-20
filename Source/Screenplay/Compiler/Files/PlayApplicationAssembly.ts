@@ -157,7 +157,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(merged.value, context);
     validateSecretProjections(merged.value, context);
-    validateReadModelKeys(merged.value, context);
+    validateReadModelKeys(effective, declarations, shapes, context);
     validatePassiveReadModels(declarations, context);
     validateLifecycles(effective, context);
     validateReadModelMemberTypes(merged.value, context);

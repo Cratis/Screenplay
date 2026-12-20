@@ -194,6 +194,7 @@ export const diagnosticCodes = {
     refutedGeneratedConceptRule: 'PLAY0688',
     unprovenGeneratedConceptRule: 'PLAY0689',
     invalidReadModelKey: 'PLAY0660',
+    missingSpecificationReadModelIdentifier: 'PLAY0351',
     incompleteReadModelKey: 'PLAY0661',
     invalidReadModelKeyLookup: 'PLAY0662',
     productionRouteOutsideCommand: 'PLAY0663',

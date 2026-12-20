@@ -5,7 +5,7 @@ import { describe, it } from 'vitest';
 import vectors from '../../Compiler/Conformance/diagnostics.json';
 import { WorkspaceApplication } from '../WorkspaceApplication';
 
-const sharedCodes = new Set(['PLAY0151', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0478']);
+const sharedCodes = new Set(['PLAY0151', 'PLAY0351', 'PLAY0661', 'PLAY0662', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0478']);
 const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; sourceFamily?: string }[] }).cases
     .filter(vector => vector.sourceFamily === undefined && vector.diagnostics.some(diagnostic => sharedCodes.has(diagnostic.split('@')[0])));
 

@@ -80,6 +80,7 @@ describe('when parsing the repository samples', () => {
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:150 PLAY0319 Invalid argument 'with itemId' - expected 'with <name> from <binding>'`,
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:152 PLAY0319 Duplicate argument 'name' - supply each input only once`,
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:159 PLAY0192 Duplicate read model 'Row' - a read model is declared once`,
+            `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:44 PLAY0661 Read-model lookup is missing key parts: rowId.`,
             // Frozen syntax fixtures include a later generation without its predecessor.
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/constructs.play')}:73 PLAY0448 Event 'CustomerRegistered' in slice 'Register' is missing generation 1 before generation 2`,
             // This frozen authoring fixture preserves the legacy duplicate for recovery-tree coverage.

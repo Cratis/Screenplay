@@ -172,7 +172,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(value, context);
     validateSecretProjections(value, context);
-    validateReadModelKeys(value, context);
+    validateReadModelKeys(effective, declarations, shapes, context);
     validatePassiveReadModels(declarations, context);
     validateLifecycles(effective, context);
     validateReadModelMemberTypes(value, context);

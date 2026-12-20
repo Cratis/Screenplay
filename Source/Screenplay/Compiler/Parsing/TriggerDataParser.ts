@@ -47,6 +47,6 @@ export function parseTriggerDeclaration(context: ParserContext, header: SourceLi
 }
 
 // Untyped declaration values have a known name but an intentionally unknown shape.
-function untypedDeclarationValues(line: SourceLine): readonly string[] {
+export function untypedDeclarationValues(line: SourceLine): readonly string[] {
     return /^@?[a-z_]\w*$/.test(line.content) ? [line.content.replace(/^@/, '')] : [];
 }

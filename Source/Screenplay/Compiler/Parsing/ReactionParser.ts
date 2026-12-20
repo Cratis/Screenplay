@@ -19,7 +19,7 @@ import { parseDocumentation } from './DocumentationParser';
 import { collectInputUses } from './InputUses';
 import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
-import { parseTriggerData } from './TriggerDataParser';
+import { parseTriggerData, untypedDeclarationValues } from './TriggerDataParser';
 import { dependencySources, ReadsSyntax, TriggerDataSyntax } from '../Syntax/DependencySources';
 import { parseReads } from './ReadsParser';
 import { parseProduces } from './ProducesParser';
@@ -159,6 +159,7 @@ function parseTrigger(context: ParserContext, line: SourceLine, source: TriggerS
             const start = context.triggerData.length;
             parseTriggerData(context, child);
             for (const property of context.triggerData.slice(start)) data.push({ kind: 'TriggerDataSyntax', name: property.name, type: property.type, location: property.location });
+            for (const name of untypedDeclarationValues(child)) data.push({ kind: 'TriggerDataSyntax', name, type: null, location: locationOf(child) });
         }
     }
     const syntax: ReactionTriggerSyntax = { kind: 'ReactionTriggerSyntax', source, description, produces, invokes, location: locationOf(line) };
