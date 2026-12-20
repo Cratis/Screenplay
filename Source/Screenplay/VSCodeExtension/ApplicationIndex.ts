@@ -114,8 +114,14 @@ export class ApplicationIndex implements vscode.Disposable {
         const turn = this.#writer.then(async () => {
             this.#queued--;
             if (this.#disposed) return;
-            write();
-            if (this.#queued === 0 && !this.#disposed) await this.#publish();
+            // A turn that throws must not hold back a reload the queue has otherwise finished.
+            try {
+                write();
+            } catch (error) {
+                logError('Could not update Screenplay applications', error);
+            } finally {
+                if (this.#queued === 0 && !this.#disposed) await this.#publish();
+            }
         });
         this.#writer = turn.catch(error => logError('Could not update Screenplay applications', error));
         return turn;
@@ -195,8 +201,13 @@ export class ApplicationIndex implements vscode.Disposable {
         }
         this.#reload = undefined;
         this.#dirty = false;
+        // The new index is in place: a listener that throws does not undo the load.
         try {
             this.#changed.fire();
+        } catch (error) {
+            logError('A Screenplay applications listener failed', error);
+        }
+        try {
             if (!this.#disposed) await reload.store?.save();
             reload.resolve();
         } catch (error) {
