@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { PropertyMappingSyntax } from '../Syntax/Expressions';
@@ -45,7 +46,7 @@ export function validateEventFields(declarations: RefusalDeclarations, shapes: P
             if (assignments.length === 0) return;
             const properties = declarations.event(event, slice)?.properties ?? null;
             for (const assignment of assignments) if (shapes.property(properties, assignment.property).missing) {
-                context.error(DiagnosticCodes.UnknownEventField, `Event '${event}' declares no field '${assignment.property}'`, assignment.location);
+                context.error(DiagnosticCodes.UnknownEventField, `Event '${event}' declares no field '${assignment.property}'${nameSuggestionSuffix(assignment.property, properties?.map(property => property.name) ?? [])}`, assignment.location);
             }
         };
         const producers = [...slice.commands.flatMap(command => command.produces), ...slice.reactions.flatMap(reaction => reaction.triggers.flatMap(reactionProductions))];

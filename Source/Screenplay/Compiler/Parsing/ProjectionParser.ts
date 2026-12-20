@@ -3,6 +3,7 @@
 
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import {
     AutoMapMode, ChildrenOrderingSyntax, ChildrenSyntax, ClearWithSyntax, CompositeKeySyntax, EventSpecSyntax, FromSyntax, JoinEventSyntax, JoinSyntax, MappingKind, MappingSyntax, NestedSyntax,
@@ -119,9 +120,14 @@ function reportVariantConflicts(context: ParserContext, blocks: readonly Project
     }
 }
 
+const blockDirectives = ['from', 'every', 'all', 'join', 'children', 'nested', 'remove'];
+const rootDirectives = ['description', 'file', 'sequence', 'automap', 'no automap', 'key', 'variant', ...blockDirectives];
+const nestedDirectives = ['automap', 'no automap', 'clear', ...blockDirectives];
+
 function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boolean, rootScope = false): ProjectionBlockSyntax | undefined {
     const location = locationOf(line);
-    switch (firstWord(line.content)) {
+    const keyword = firstWord(line.content);
+    switch (keyword) {
         case 'from':
             return parseFrom(context, line, rootScope);
         case 'every': {
@@ -157,10 +163,12 @@ function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boole
                 context.error(DiagnosticCodes.ClearWithOutsideNestedBlock, '\'clear with\' is only valid inside a nested block', location);
             }
             return parseClearWith(context, line);
-        default:
-            context.error(DiagnosticCodes.UnknownProjectionDirective, `Unexpected '${firstWord(line.content)}' in projection body`, location);
+        default: {
+            const expected = rootScope ? rootDirectives : nestedScope ? nestedDirectives : blockDirectives;
+            context.error(DiagnosticCodes.UnknownProjectionDirective, `Unexpected '${keyword}' in projection body - expected ${expected.join(', ')}${nameSuggestionSuffix(keyword, expected)}`, location);
             context.skipBlock(line.indent);
             return undefined;
+        }
     }
 }
 

@@ -1332,7 +1332,7 @@
         { "name": "Assembled capture input still rejects a wrong qualifier", "validate": true, "source": [], "files": { "capture.play": ["import \"events.play\"", "module Products", "  feature Catalog", "    slice Translate Facts", "      direction inbound", "      event ProductReceived", "        id String", "      capture Feed", "        source events", "          from Wrong.ProductPublished", "        key id", "        append ProductReceived", "          id = $.id"], "events.play": ["module Products", "  feature Catalog", "    slice StateChange Contracts", "      event ProductPublished from \"catalog\"", "        id String"] }, "roots": ["capture.play"], "diagnostics": ["PLAY0166@10"], "severities": ["error"], "locations": ["capture.play:10:11"] },
         { "name": "Read-model collection members cannot name read-model identities", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "      readmodel Child", "        value String"], "diagnostics": ["PLAY0273@5"], "messages": ["Read model 'Parent' member 'child' references unsupported type 'Child'. Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types."] },
         { "name": "Optional scalar read-model members cannot name read-model identities", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child optional", "      readmodel Child", "        value String"], "diagnostics": ["PLAY0273@5"], "messages": ["Read model 'Parent' member 'child' references unsupported type 'Child'. Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types."] },
-        { "name": "Slice-local types remain skipped with only a header warning at compile time", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "      type Child", "        value String"], "diagnostics": ["PLAY0029@6"], "messages": ["Unknown construct 'type' in slice 'View'"] },
+        { "name": "Slice-local types remain skipped with only a header warning at compile time", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "      type Child", "        value String"], "diagnostics": ["PLAY0029@6"], "messages": ["Unknown construct 'type' in slice 'View' - expected description, documentation, file, purpose, available, provide, shows, operation, direction, public, event, command, query, projection, graph, capture, reaction, screen, uses, template, constraint, example, specification, readmodel, reducer"] },
         { "name": "Read-model members accept forward top-level composite types", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "        scalar Child", "type Child", "  value String"], "diagnostics": [] },
         { "name": "Read-model member types resolve after file assembly", "source": [], "files": { "model.play": ["import \"values.play\"", "module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]"], "values.play": ["type Child", "  value String"] }, "roots": ["model.play"], "diagnostics": [] },
         { "name": "Missing assembled read-model member types are not rejected at compile time", "source": [], "files": { "model.play": ["import \"values.play\"", "module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]"], "values.play": ["type Other", "  value String"] }, "roots": ["model.play"], "locations": [], "diagnostics": [], "messages": [] },
@@ -1514,6 +1514,10 @@
         { "name": "Observer filters have no children", "source": ["eventsource Account", "module M", "  feature F", "    slice Automation S", "      event E", "      reaction R", "        from Account", "          streamId = \"period\"", "        when E"], "diagnostics": ["PLAY0665@8"] },
         { "name": "Observer filters refuse clocks", "validate": true, "source": ["eventsource Account", "module M", "  feature F", "    slice Automation S", "      reaction R", "        from Account", "        every 1 day"], "diagnostics": ["PLAY0665@7"] },
         { "name": "Observer filters resolve physical sources", "validate": true, "source": ["module M", "  feature F", "    slice Automation S", "      event E", "      reaction R", "        from Missing", "        when E"], "diagnostics": ["PLAY0665@6"] },
+        { "name": "A reaction filter excludes a different physical source", "validate": true, "source": ["eventsource Account", "  identifier String", "  stream Ledger", "eventsource Other", "  stream Ledger", "module M", "  feature F", "    slice StateChange Write", "      event Recorded", "      command Record", "        id String identifier", "        stream Account.Ledger", "        produces Recorded", "          for id", "    slice Automation Observe", "      reaction R", "        from Other", "        when Recorded"], "diagnostics": ["PLAY0666@17"], "locations": [":17:9"], "severities": ["warning"], "messages": ["The observer filter excludes every statically known producer of 'Recorded'."] },
+        { "name": "A reducer filter excludes an unrouted command", "validate": true, "source": ["eventsource Account", "  stream Ledger", "module M", "  feature F", "    slice StateChange Write", "      event Recorded", "      command Record", "        produces Recorded", "    slice StateView Observe", "      readmodel Row", "        id String", "      reducer Build => Row", "        from Account", "        on Recorded"], "diagnostics": ["PLAY0666@13"], "locations": [":13:9"], "severities": ["warning"], "messages": ["The observer filter excludes every statically known producer of 'Recorded'."] },
+        { "name": "A reaction filter accepts a matching effective production override", "validate": true, "source": ["eventsource Account", "  identifier String", "  stream Ledger", "  stream Receipts", "module M", "  feature F", "    slice StateChange Write", "      event Recorded", "      command Record", "        id String identifier", "        stream Account.Ledger", "        produces Recorded", "          for id", "          stream Account.Receipts", "    slice Automation Observe", "      reaction R", "        from Account.Receipts", "        when Recorded"], "diagnostics": [] },
+        { "name": "A reaction-only producer is excluded by a physical filter", "validate": true, "source": ["eventsource Account", "  stream Ledger", "module M", "  feature F", "    slice Automation S", "      event Started", "      event Recorded", "      reaction Record", "        when Started", "          produces Recorded", "      reaction Observe", "        from Account.Ledger", "        when Recorded"], "diagnostics": ["PLAY0666@12"], "locations": [":12:9"], "severities": ["warning"], "messages": ["The observer filter excludes every statically known producer of 'Recorded'."] },
         { "name": "Production routes can be redundant", "validate": true, "source": ["eventsource Account", "  identifier String", "  stream Transactions", "module M", "  feature F", "    slice StateChange S", "      command C", "        id String identifier", "        stream Account.Transactions", "        produces event E", "          stream Account.Transactions"], "diagnostics": ["PLAY0664@11"] },
         { "name": "Read-model key parts are required", "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String optional key"], "diagnostics": ["PLAY0660@5"] },
         { "name": "Read-model key parts are not collections", "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String[] key"], "diagnostics": ["PLAY0660@5"] },
@@ -1876,7 +1880,7 @@
             "validate": true,
             "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Item", "        status String", "        ready Bool", "      query Details => Item", "      screen Details", "        data Item via query Details", "        on click", "          when item.status == \"open\"", "            notify info \"Open\"", "          when item.status == \"open\" and item.ready == true", "            notify info \"Ready\"", "        unexpected", "behavior Shared", "  on click", "    when item.ready == true", "      notify info \"First\"", "    when item.ready == true", "      notify info \"Second\""],
             "diagnostics": ["PLAY0103@15", "PLAY0347@20", "PLAY0347@13"],
-            "messages": ["Unexpected 'unexpected' in screen body", "This 'when' alternative is shadowed by earlier alternatives in this interaction", "This 'when' alternative is shadowed by earlier alternatives in this interaction"]
+            "messages": ["Unexpected 'unexpected' in screen body - expected description, sketch, mockup, image, available, fits, contribute, outlet, file, data, action, template, section, title, table, summary, component, toolbar, navigate, show, on, uses", "This 'when' alternative is shadowed by earlier alternatives in this interaction", "This 'when' alternative is shadowed by earlier alternatives in this interaction"]
         },
         {
             "name": "Guarded interactions preserve distinct alternatives and cover select and double click",
@@ -5245,7 +5249,7 @@
             ]
         },
         {
-            "name": "invalid when trigger",
+            "name": "invalid reaction trigger name",
             "source": [
                 "module A",
                 "  feature B",
@@ -7313,6 +7317,231 @@
         { "name": "Extra operand after not empty uses the unknown-rule diagnostic", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
         { "name": "An unsupported not empty operand uses the unknown-rule diagnostic with native whitespace", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty\u0085extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
         { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] },
+        {
+            "name": "Reaction trigger declaration diagnostics",
+            "source": [
+                "trigger",
+                "trigger Signal",
+                "trigger Signal",
+                "trigger click"
+            ],
+            "diagnostics": [
+                "PLAY0245@1",
+                "PLAY0247@3",
+                "PLAY0326@4"
+            ],
+            "messages": [
+                "Invalid trigger declaration 'trigger' - expected 'trigger <Name>'",
+                "A trigger named 'Signal' is already declared - trigger names must be unique",
+                "A trigger named 'click' collides with the built-in interaction kind of the same name - 'on click' would mean the interaction, never this trigger"
+            ],
+            "locations": [
+                ":1:1",
+                ":3:1",
+                ":4:1"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "error"
+            ]
+        },
+        {
+            "name": "Duplicate reaction condition",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        where ready == true",
+                "        where open == true",
+                "        when Startup"
+            ],
+            "diagnostics": [
+                "PLAY0252@6"
+            ],
+            "messages": [
+                "Reaction 'Handle' already declares a condition - write one condition, using 'and' or 'or' to combine"
+            ],
+            "locations": [
+                ":6:9"
+            ],
+            "severities": [
+                "error"
+            ]
+        },
+        {
+            "name": "Unknown reaction command and trigger",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Missing",
+                "          invokes Start"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0195@6",
+                "PLAY0248@5"
+            ],
+            "messages": [
+                "Unknown command 'Start' - declare it with 'command Start'",
+                "Unknown trigger 'Missing' - declare it with 'event Missing' or 'trigger Missing'"
+            ],
+            "locations": [
+                ":6:11",
+                ":5:9"
+            ],
+            "severities": [
+                "warning",
+                "warning"
+            ]
+        },
+        {
+            "name": "Unknown trigger value and reaction read key",
+            "source": [
+                "import External.Status",
+                "trigger Signal",
+                "  key Uuid",
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Signal",
+                "          missing",
+                "          reads Status by key",
+                "          reads String"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0442@10",
+                "PLAY0444@11",
+                "PLAY0251@9"
+            ],
+            "messages": [
+                "Reaction trigger reads 'Status' by 'key', which is not one of its values",
+                "Reaction trigger reads 'String' as a view; for a trigger value named 'reads', write '@reads String'",
+                "'Signal' carries no 'missing' - a reaction can only take values the occurrence provides"
+            ],
+            "locations": [
+                ":10:11",
+                ":11:11",
+                ":9:11"
+            ],
+            "severities": [
+                "warning",
+                "warning",
+                "warning"
+            ]
+        },
+        {
+            "name": "Clock trigger reads a key and takes a value",
+            "source": [
+                "import External.Status",
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        every 15 minutes",
+                "          key",
+                "          reads Status by key"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0443@8",
+                "PLAY0450@7"
+            ],
+            "messages": [
+                "Clock trigger reads 'Status' by 'key', but clock triggers take no values",
+                "Clock triggers take no values; remove 'key'"
+            ],
+            "locations": [
+                ":8:11",
+                ":7:11"
+            ],
+            "severities": [
+                "error",
+                "error"
+            ]
+        },
+        {
+            "name": "User and storyline references",
+            "source": [
+                "persona Clerk",
+                "user ola as Clerk",
+                "user ola as Missing",
+                "storyline Orders",
+                "  event Started",
+                "storyline Orders",
+                "  command Start"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0889@3",
+                "PLAY0888@3",
+                "PLAY0942@5",
+                "PLAY0943@6",
+                "PLAY0942@7"
+            ],
+            "messages": [
+                "User 'ola' is declared more than once",
+                "Unknown persona 'Missing' for user 'ola' - declare it with 'persona Missing'",
+                "Unknown event 'Started' - nothing in scope declares it",
+                "Storyline 'Orders' is declared more than once",
+                "Unknown command 'Start' - nothing in scope declares it"
+            ],
+            "locations": [
+                ":3:1",
+                ":3:1",
+                ":5:3",
+                ":6:1",
+                ":7:3"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "warning",
+                "error",
+                "warning"
+            ]
+        },
+        {
+            "name": "Redundant import of a local concept",
+            "source": [
+                "import External.TrackingId",
+                "concept TrackingId : Uuid"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0290@1"
+            ],
+            "messages": [
+                "Import 'External.TrackingId' names 'TrackingId', which this application declares - the import has no effect"
+            ],
+            "locations": [
+                ":1:1"
+            ],
+            "severities": [
+                "warning"
+            ]
+        },
+        {
+            "name": "Registered reaction trigger does not declare a value shape",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Broker",
+                "          payload"
+            ],
+            "validate": true,
+            "registeredTriggers": [
+                "Broker"
+            ],
+            "diagnostics": []
+        },
     {
       "name": "Duplicate design declarations are reported before design-only screens",
       "validate": true,

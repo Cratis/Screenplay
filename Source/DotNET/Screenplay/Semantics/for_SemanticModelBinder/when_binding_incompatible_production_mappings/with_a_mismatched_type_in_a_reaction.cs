@@ -31,7 +31,7 @@ public class with_a_mismatched_type_in_a_reaction : given.a_semantic_binder
 
     [Fact] void should_fail_the_bind() => _result.Success.ShouldBeFalse();
     [Fact] void should_report_one_binding_diagnostic() => _result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidSemanticBinding).ShouldEqual(1);
-    [Fact] void should_name_the_property_and_both_types() => Reported.Message.ShouldEqual("Mapping 'amount' into event 'AlertRaised' assigns a required 'Amount' to the required property 'amount' of type 'String'.");
+    [Fact] void should_name_the_property_and_both_types() => Reported.Message.ShouldEqual("Mapping 'amount' into event 'AlertRaised' assigns a required 'Amount' to the required property 'amount' of type 'String'. Map a value of type 'String' instead.");
     [Fact] void should_locate_the_mapping() => (Reported.Location.Line, Reported.Location.Column).ShouldEqual((13, 13));
     [Fact] void should_not_report_the_application_root() => Reported.Location.Line.ShouldNotEqual(1);
 

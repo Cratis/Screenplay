@@ -15,6 +15,12 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 internal static partial class SliceParser
 {
+    static readonly string[] _directives =
+    [
+        "description", "documentation", "file", "purpose", "available", "provide", "shows", "operation", "direction", "public", "event", "command",
+        "query", "projection", "graph", "capture", "reaction", "screen", "uses", "template", "constraint", "example", "specification", "readmodel", "reducer"
+    ];
+
     /// <summary>
     /// Parses a slice from its already consumed header line.
     /// </summary>
@@ -200,7 +206,8 @@ internal static partial class SliceParser
                     reducers.Add(ReducerParser.Parse(context, line));
                     break;
                 default:
-                    context.Warning(DiagnosticCodes.UnknownSliceDirective, $"Unknown construct '{LineText.FirstWord(line.Content)}' in slice '{name}'", line.Location);
+                    var keyword = LineText.FirstWord(line.Content);
+                    context.Warning(DiagnosticCodes.UnknownSliceDirective, $"Unknown construct '{keyword}' in slice '{name}' - expected {string.Join(", ", _directives)}{NameSuggestions.Suffix(keyword, _directives)}", line.Location);
                     context.SkipBlock(line.Indent);
                     break;
             }

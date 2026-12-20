@@ -26,7 +26,7 @@ internal sealed partial class WorkspaceReferenceBindings
     {
         0 => new(reference, null, "unresolved"),
         1 => new(reference, matches[0], "resolved"),
-        _ => new(reference, null, "ambiguous")
+        _ => new(reference, null, "ambiguous", matches)
     };
 
     static bool DeclaresNameInScope(WorkspaceReferenceDeclaration declaration, WorkspaceReferenceMember reference, DeclarationScope scope) =>
@@ -58,13 +58,14 @@ internal sealed partial class WorkspaceReferenceBindings
         var resolution = ReferenceResolver.Resolve(reference.Text, scope, [.. declarations.Select(declaration => new Declaration(declaration.Name, declaration.Scope))]);
         if (resolution.Resolved is not { } resolved)
         {
-            return new(reference, null, UnresolvedOutcome(reference, resolution.IsUnresolved, declarations.Length > 0));
+            var candidates = declarations.Where(declaration => resolution.Ambiguous.Any(match => MatchesDeclaration(declaration, match))).ToArray();
+            return new(reference, null, UnresolvedOutcome(reference, resolution.IsUnresolved, declarations.Length > 0), candidates);
         }
 
         var matches = declarations.Where(declaration => MatchesDeclaration(declaration, resolved)).ToArray();
         if (matches.Length != 1)
         {
-            return new(reference, null, "ambiguous");
+            return new(reference, null, "ambiguous", matches);
         }
 
         return RequiresUniqueShortName(reference.Domain) && declarations.Count(declaration => declaration.Name == resolved.Name) != 1

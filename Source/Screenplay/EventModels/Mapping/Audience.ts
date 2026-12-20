@@ -85,7 +85,8 @@ export class Audience {
 
     // The personas that satisfy every gate on the slice - empty when nothing gates it or nobody does.
     private permitted(slice: SliceSyntax): PersonaActor[] {
-        const own = (slice.type === 'StateChange' ? slice.commands[0]?.authorize : slice.queries[0]?.authorize) ?? null;
+        const owner = slice.type === 'StateChange' ? slice.commands[0] : slice.queries[0] ?? slice.graphQueries?.[0];
+        const own = owner?.authorize ?? null;
         const gates = own === null ? this.gates : [...this.gates, own.requirement];
         const available = this.availabilityGatesOf(slice);
         const screens = slice.screens.map(screen => (screen.available ?? []).map(gate => gate.requirement));

@@ -103,7 +103,7 @@ public class when_renaming_imported_hierarchies
         Formatting = formatting
     };
 
-    static ScreenplayWorkspace Workspace(string layout)
+    internal static ScreenplayWorkspace Workspace(string layout)
     {
         WorkspaceDocument[] documents = layout switch
         {

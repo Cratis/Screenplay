@@ -53,12 +53,24 @@ beforeEach(async () => {
     eventRenameFields = {};
     vi.spyOn(RepairClient.prototype, 'initialize').mockImplementation(async function (this: RepairClient) {
         this.advertised = advertised;
+        this.occurrencesAvailable = true;
     });
     vi.spyOn(RepairClient.prototype, 'tool').mockImplementation(async (name, args, _signal, guard, writeAttempt) => {
         guard?.(); writeAttempt?.(); calls.push(name);
         const binding = { before: base, after: candidate, repairEvidence: { beforeRevision: pin, candidateRevision: nextPin } };
         if (name === 'open-workspace') return base;
         if (name === 'discard-proposal') return { discarded: true };
+        if (name === 'read-occurrences') {
+            if (malformed === 'staleOccurrenceBuffer') ++version;
+            const occurrence = { ...sourceLocation, role: 'Declaration', documentId: 'document', length: command.name.length };
+            const offset = args.offset as number;
+            return {
+                workspace: malformed === 'staleOccurrenceRevision' ? candidate : base,
+                target: { ...command, handle: command.handle }, rename: { available: true, reason: null }, candidates: [],
+                page: { revision: base.revision, totalCount: 2, offset, nextOffset: offset ? null : 1,
+                    items: [offset ? { ...occurrence, role: 'Reference', line: 3, path: malformed === 'unsafeOccurrencePath' ? '../unapproved.play' : occurrence.path } : occurrence] },
+            };
+        }
         if (name === 'read-workspace') {
             const items = args.view === 'documents' ? sources.map((source, index) => ({ documentId: index === 0 ? 'document' : 'other', path: source })) : args.view === 'diagnostics' ? [issue] : [descriptor];
             if (malformed === 'lateEpoch') { malformed = ''; session.invalidate(); }
@@ -472,6 +484,31 @@ it.each(['', '  ', '1After', 'Two words', 'Before'])('refuses invalid or unchang
     const choice = (await session.discoverRenames('application.play')).find(item => item.name === command.name)!;
     await expect(session.previewRename(choice.token, newName)).rejects.toMatchObject({ kind: 'InvalidRenameName' });
     expect(calls).not.toContain(proposeRename);
+});
+
+it('should read every occurrence page without acquiring Apply authority', async () => {
+    const report = await session.occurrencesAt('application.play', 3, 3);
+    expect(report.occurrences.map(({ path, line, column, length, role }) => [path, line, column, length, role])).toEqual([
+        ['application.play', 2, 3, 6, 'Declaration'], ['application.play', 3, 3, 6, 'Reference'],
+    ]);
+    expect(calls).not.toContain(proposeRename);
+});
+
+it.each([
+    ['staleOccurrenceBuffer', 'StaleBuffer'],
+    ['staleOccurrenceRevision', 'StaleRevision'],
+    ['unsafeOccurrencePath', 'MalformedContract'],
+])('should refuse to return partial or stale locations after %s', async (failure, kind) => {
+    malformed = failure;
+    await expect(session.occurrencesAt('application.play', 3, 3)).rejects.toMatchObject({ kind });
+});
+
+it('should refuse a rename selection from an expired occurrence snapshot', async () => {
+    advertised.add(proposeRename);
+    const report = await session.occurrencesAt('application.play', 3, 3);
+    session.invalidate();
+    await session.discover();
+    expect(() => session.adoptRenameTarget(report)).toThrow();
 });
 
 it('previews and applies a non-event rename against the snapshot that supplied its handle', async () => {

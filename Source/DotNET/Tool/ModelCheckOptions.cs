@@ -106,7 +106,7 @@ sealed class ModelCheckArguments(string[] arguments, TextWriter error)
 
     bool Checks()
     {
-        const string message = "--check requires recognized completeness check names, diagnostic codes, or all.";
+        var message = $"--check requires comma-separated completeness check names from: {string.Join(", ", CompletenessChecks.AcceptedNames.Where(name => !name.StartsWith("PLAY", StringComparison.Ordinal)))}, or their diagnostic codes.";
         if (!TakeValue(out var value)) return Fail(message);
         if (!CompletenessChecks.TryParse(value, out var selected)) return Fail(message);
         _options.Checks = new(_options.Checks.Selected.Union(selected.Selected));

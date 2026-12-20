@@ -24,12 +24,13 @@ a board that draws is not proof that every semantic check passes.
 ## Features
 
 - **The event model board** — a `.play` file opens on the Cratis event model board, the board Cratis Studio draws, and redraws as you edit. A file inside a folder application shows its own share of it, drawn against everything the application declares: a slice file its slices, a feature or module file the slices it imports or that are placed in what it declares, and the folder's `application.play` the whole application. A file with no slice of its own, such as one that only declares concepts or types, shows the whole application. **Show Source** opens the text beside the board, and **Open Event Model Board** goes back.
-- **Syntax highlighting** for all Screenplay constructs, slice types, concept attributes (`@pii`, `@sensitive`), and context variables (`$context.*`, `$env.*`).
-- **Embedded language highlighting** — inline `csharp`, `java`, `typescript`, `react`, and `html` blocks between triple backticks are highlighted with their own grammars.
+- **Syntax highlighting** for all Screenplay constructs, slice types, concept attributes (`pii`, `personal`, `secret`), and context variables (`$context.*`, `$env.*`).
+- **Embedded language highlighting** — inline `csharp`, `java`, `typescript`, `react`, `html`, and `sql` blocks between triple backticks are highlighted with their own grammars.
 - **Sub-language highlighting** for the Projection Declaration Language (PDL) inside `projection` blocks and the Change Data Capture Language (CDL) inside `capture` blocks.
 - **IntelliSense** — context-aware completions for constructs, clauses, and in-scope symbols: policies after `authorize`, events after `on` and `produces`, `file`/`csharp` after `handler`, concepts and primitives in type positions, and resolvable module/feature targets after `depends on`, nearest scope first, excluding targets already declared across workspace files.
 - **Hover documentation** for keywords, concepts, policies, and events.
 - **Go to Definition** for any name a model declares - a concept, policy, command, read model, query, screen, template, behavior or event - in whichever file of the folder application declares it, as well as for reactions, event sources and operations.
+- **Find All References** (Shift+F12) and **Rename Symbol** (F2) — use the configured Screenplay C# server on saved files. Rename opens a review; nothing changes until you choose **Apply Reviewed C# Repair** and confirm.
 - **Diagnostics** — unknown slice types, unknown primitive types, references to undeclared policies and events, tab indentation, and unclosed code blocks.
 - **Quick fixes** — the lightbulb offers reviewed fixes for diagnostics, such as converting inline JSON to the block form, and **Migrate document** (`screenplay.migrate`) applies a migration to the whole file. C# repairs found in saved files are applied or discarded with **Apply Reviewed C# Repair** and **Discard C# Repair**.
 - **MCP server** — the `screenplay` tool also runs an [MCP server](https://www.cratis.io/screenplay/mcp/) that lets an AI assistant explore and edit the same model.

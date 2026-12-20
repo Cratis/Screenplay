@@ -7,13 +7,15 @@ import { WorkspaceApplication } from '../WorkspaceApplication';
 
 const sharedCodes = new Set([
     'PLAY0151', 'PLAY0351', 'PLAY0661', 'PLAY0662',
-    'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0478',
+    'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0478', 'PLAY0666',
+    'PLAY0195', 'PLAY0245', 'PLAY0247', 'PLAY0248', 'PLAY0251', 'PLAY0252', 'PLAY0290', 'PLAY0326', 'PLAY0442', 'PLAY0443', 'PLAY0444', 'PLAY0450', 'PLAY0888', 'PLAY0889', 'PLAY0942', 'PLAY0943',
     'PLAY0330', 'PLAY0331', 'PLAY0332', 'PLAY0333', 'PLAY0334', 'PLAY0335', 'PLAY0336', 'PLAY0337', 'PLAY0338', 'PLAY0339',
     'PLAY1151', 'PLAY1152', 'PLAY1153', 'PLAY1154', 'PLAY1155', 'PLAY1156', 'PLAY1157', 'PLAY1158', 'PLAY1159', 'PLAY1160', 'PLAY1161',
     'PLAY1162', 'PLAY1163', 'PLAY1164', 'PLAY1242', 'PLAY1243', 'PLAY1244', 'PLAY1245',
 ]);
+// The standalone workspace does not register host triggers.
 const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; sourceFamily?: string }[] }).cases
-    .filter(vector => vector.sourceFamily === undefined && vector.diagnostics.some(diagnostic => sharedCodes.has(diagnostic.split('@')[0])));
+    .filter(vector => !('registeredTriggers' in vector) && vector.sourceFamily === undefined && vector.diagnostics.some(diagnostic => sharedCodes.has(diagnostic.split('@')[0])));
 
 describe('when forwarding shared workspace parser diagnostics', () => {
     it.each(cases)('should preserve the shared diagnostics in $name', vector => {

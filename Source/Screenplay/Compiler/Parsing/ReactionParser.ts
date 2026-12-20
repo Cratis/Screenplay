@@ -19,7 +19,7 @@ import { parseDocumentation } from './DocumentationParser';
 import { collectInputUses } from './InputUses';
 import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
-import { parseTriggerData, untypedDeclarationValues } from './TriggerDataParser';
+import { parseTriggerData } from './TriggerDataParser';
 import { dependencySources, ReadsSyntax, TriggerDataSyntax } from '../Syntax/DependencySources';
 import { parseReads } from './ReadsParser';
 import { parseProduces } from './ProducesParser';
@@ -75,7 +75,11 @@ export function parseReaction(context: ParserContext, line: SourceLine): Reactio
             continue;
         }
         if (keyword === 'where') {
-            where = parseCondition(context, child.content.substring('where'.length).trim(), locationOf(child));
+            const location = locationOf(child);
+            const condition = child.content.substring('where'.length).trim();
+            if (condition === '') context.error(DiagnosticCodes.ExpectedCondition, `Invalid condition '${child.content}' - expected 'where <condition>'`, location);
+            else if (where !== null) context.error(DiagnosticCodes.DuplicateReactionCondition, `Reaction '${name}' already declares a condition - write one condition, using 'and' or 'or' to combine`, location);
+            else where = parseCondition(context, condition, location);
             continue;
         }
         if (refusalPrefix.test(child.content)) {
@@ -156,10 +160,8 @@ function parseTrigger(context: ParserContext, line: SourceLine, source: TriggerS
             }
             context.skipOpaqueBlock(child.indent);
         } else {
-            const start = context.triggerData.length;
-            parseTriggerData(context, child);
-            for (const property of context.triggerData.slice(start)) data.push({ kind: 'TriggerDataSyntax', name: property.name, type: property.type, location: property.location });
-            for (const name of untypedDeclarationValues(child)) data.push({ kind: 'TriggerDataSyntax', name, type: null, location: locationOf(child) });
+            const datum = parseTriggerData(context, child);
+            if (datum !== undefined) data.push(datum);
         }
     }
     const syntax: ReactionTriggerSyntax = { kind: 'ReactionTriggerSyntax', source, description, produces, invokes, location: locationOf(line) };

@@ -14,6 +14,9 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 internal static partial class ScreenParser
 {
+    static readonly string[] _directives = ["data", "action", "template", "section", "title", "table", "summary", "component", "toolbar", "navigate", "show", "on", "uses"];
+    static readonly string[] _bodyDirectives = ["description", "sketch", "mockup", "image", "available", "fits", "contribute", "outlet", "file", .. _directives];
+
     static readonly Dictionary<string, Action<ParserContext, SourceLine, ComponentBody>> _componentChildren = new(StringComparer.Ordinal)
     {
         ["context"] = (context, child, body) => body.Context = UiBindingParser.Parse(context, child.Content["context".Length..].Trim(), child.Location),
@@ -272,7 +275,8 @@ internal static partial class ScreenParser
                     return code is null ? null : new ScreenCodeSyntax(code, line.Location);
                 }
 
-                context.Error(DiagnosticCodes.UnknownScreenDirective, $"Unexpected '{line.Content}' in screen body", line.Location);
+                var expected = screenBody ? _bodyDirectives : _directives;
+                context.Error(DiagnosticCodes.UnknownScreenDirective, $"Unexpected '{line.Content}' in screen body - expected {string.Join(", ", expected)}{NameSuggestions.Suffix(LineText.FirstWord(line.Content), expected)}", line.Location);
                 context.SkipBlock(line.Indent);
                 return null;
         }

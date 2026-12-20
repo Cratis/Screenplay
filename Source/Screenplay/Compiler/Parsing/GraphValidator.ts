@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax, ReadModelSyntax, TypeSyntax } from '../Syntax/Declarations';
@@ -132,7 +133,7 @@ function validateIdentity(handler: GraphHandlerSyntax & { identity?: unknown }, 
 function validateHandler(handler: GraphHandlerSyntax, properties: readonly PropertySyntax[], events: Set<string>, context: ParserContext): void {
     const eventName = handler.kind === 'GraphFromSyntax' || handler.kind === 'GraphRemoveSyntax' ? handler.event : undefined;
     if (eventName !== undefined && eventName.length > 0 && !events.has(eventName)) {
-        context.warning(DiagnosticCodes.UnknownEvent, `Unknown event '${eventName}' - declare it with 'event ${eventName}'`, handler.location);
+        context.warning(DiagnosticCodes.UnknownEvent, `Unknown event '${eventName}' - declare it with 'event ${eventName}'${nameSuggestionSuffix(eventName, events)}`, handler.location);
     }
     const mappings = handler.kind === 'GraphFromSyntax' || handler.kind === 'EverySyntax' ? handler.mappings : [];
     for (const mapping of mappings.filter(mapping => !properties.some(property => property.name === mapping.property))) {
