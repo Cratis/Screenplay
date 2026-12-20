@@ -29,7 +29,7 @@ describe('when skipping what it does not model at every level', () => {
             '    region body',
             '  form Details',
             '    field name',
-            '  on save',
+            '  on load',
             '    confirm "Sure?"',
             '  feature Onboarding',
             '    authorize Clerks',

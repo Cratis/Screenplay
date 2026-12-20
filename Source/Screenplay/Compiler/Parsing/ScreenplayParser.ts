@@ -425,12 +425,21 @@ function parseRootTrigger(context: ParserContext, line: SourceLine, state: RootS
 
 function parseRootOpaque(context: ParserContext, line: SourceLine, state: RootState): void {
     const keyword = firstWord(line.content);
-    if (keyword === 'behavior') state.behaviors.push(parseBehavior(context, line));
+    if (keyword === 'behavior') addBehavior(context, state, parseBehavior(context, line));
     else if (keyword === 'ui') {
         const profile = parseUiProfile(context, line);
         if (profile !== undefined) state.designProfiles.push(profile);
     }
     else context.skipOpaqueBlock(line.indent);
+}
+
+function addBehavior(context: ParserContext, state: RootState, behavior: RootState['behaviors'][number]): void {
+    if (state.behaviors.some(existing => existing.name === behavior.name)) {
+        context.error(DiagnosticCodes.DuplicateBehavior, `A behavior named '${behavior.name}' is already declared - behavior names must be unique`, behavior.location);
+        return;
+    }
+    state.behaviors.push(behavior);
+    if (behavior.name !== null && behavior.name !== '') context.interactionBehaviors.push({ name: behavior.name, location: behavior.location });
 }
 
 // A property the syntax only carries when it was declared.

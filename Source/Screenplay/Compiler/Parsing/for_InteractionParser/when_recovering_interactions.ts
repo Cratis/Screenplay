@@ -44,7 +44,9 @@ describe('when recovering interactions', () => {
         const body = '  on click\n    where item.first\n    where item.second\n    navigate back';
         named(body).value.behaviors![0].bindings[0].condition!.should.equal('item.first');
         actions(body)[0].kind.should.equal('NavigateBackActionSyntax');
-        diagnostics(body, DiagnosticCodes.LegacyInteractionWhere).should.equal(2);
+        named(body).diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([
+            DiagnosticCodes.RepeatedInteractionCondition, DiagnosticCodes.LegacyInteractionWhere,
+        ]);
     });
 
     it('should skip unknown actions and malformed action arguments without consuming following actions', () => {
@@ -130,6 +132,18 @@ describe('when recovering interactions', () => {
         const parsed = actions('  on click\n    on success\n      execute Hidden\n    navigate back\n      on failure\n        execute Hidden\n    refresh Items');
         parsed.map(action => action.kind).should.deep.equal(['NavigateBackActionSyntax', 'RefreshQueryActionSyntax']);
         parsed[0].onFailure.should.deep.equal([]);
+    });
+
+    it.each([
+        ['execute Save', 'execute Save'], ['navigate to Details', 'navigate to Details'], ['close dialog', 'close dialog'],
+        ['refresh Items', 'refresh Items'], ['set item.enabled to true', 'set item.enabled'], ['notify info "Ready"', 'notify'],
+        ['confirm "Ready?"', 'confirm'], ['raise Changed', 'raise Changed'],
+    ])('should reject a result continuation on %s', (source, action) => {
+        const result = named(`  on click\n    ${source}\n      on result\n        nonsense action`);
+        result.diagnostics.map(({ code, message, severity, location }) => [code, message, severity, location.line]).should.deep.equal([
+            [DiagnosticCodes.ResultContinuationOnNonDialogAction, `'on result' is only valid on 'open dialog' - '${action}' produces no result`, 'error', 5],
+        ]);
+        result.value.behaviors![0].bindings[0].actions[0].onResult.should.deep.equal([]);
     });
 
     it('should stop recursive action retention at the native limit and preserve the next binding', () => {

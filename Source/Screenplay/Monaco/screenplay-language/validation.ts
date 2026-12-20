@@ -254,6 +254,29 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.UnknownUsedBehavior, DiagnosticCodes.UnknownBehaviorArgument, DiagnosticCodes.MissingBehaviorArgument,
         DiagnosticCodes.UnreachableInteractionContinuation,
     ]);
+    const interactionSyntaxCodes = new Set<string>([
+        DiagnosticCodes.InvalidBehaviorDeclaration,
+        DiagnosticCodes.DuplicateBehavior,
+        DiagnosticCodes.UnknownBehaviorDirective,
+        DiagnosticCodes.InvalidBehaviorParameter,
+        DiagnosticCodes.DuplicateBehaviorParameter,
+        DiagnosticCodes.InvalidBehaviorOrder,
+        DiagnosticCodes.BehaviorWithoutBindings,
+        DiagnosticCodes.InteractionBindingWithoutActions,
+        DiagnosticCodes.RepeatedInteractionCondition,
+        DiagnosticCodes.UnknownInteractionAction,
+        DiagnosticCodes.InvalidExecuteAction,
+        DiagnosticCodes.InvalidNavigateAction,
+        DiagnosticCodes.InvalidOpenDialogAction,
+        DiagnosticCodes.InvalidRefreshAction,
+        DiagnosticCodes.InvalidSetAction,
+        DiagnosticCodes.InvalidNotifyAction,
+        DiagnosticCodes.InvalidConfirmAction,
+        DiagnosticCodes.InvalidRaiseAction,
+        DiagnosticCodes.ResultContinuationOnNonDialogAction,
+        DiagnosticCodes.InvalidBehaviorArgument,
+        DiagnosticCodes.IntervalBelowFloor,
+    ]);
     const lifecycleCodes = new Set<string>([
         DiagnosticCodes.InvalidStateMachineDeclaration, DiagnosticCodes.StateMachineInitialState, DiagnosticCodes.UnreachableState,
         DiagnosticCodes.StateWithNoWayOut, DiagnosticCodes.FinalStateWithTransitions, DiagnosticCodes.UnknownState,
@@ -281,7 +304,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.IncompatibleStructuredValue, DiagnosticCodes.UnknownSpecificationTrigger, DiagnosticCodes.UnknownSpecificationCapture, DiagnosticCodes.UnreachableSpecificationInvocation,
         DiagnosticCodes.PassiveReadModelNotRead,
     ]);
-    const forwardedCodeSets = [reactionAndReferenceCodes, generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, expectedConstructCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
+    const forwardedCodeSets = [reactionAndReferenceCodes, generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, expectedConstructCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, interactionSyntaxCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {
