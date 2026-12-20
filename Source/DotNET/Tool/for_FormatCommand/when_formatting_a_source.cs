@@ -41,6 +41,26 @@ public class when_formatting_a_source : Specification
     }
 
     [Fact]
+    void should_format_an_imported_fragment_without_changing_the_importing_file()
+    {
+        const string application = "module Shop\n    feature Orders\n        import \"slices/list.play\"\n";
+        const string fragment = "slice StateView ListOrders\n    readmodel OrderRow\n        id Uuid\n    query ListOrders => OrderRow[]\n";
+        const string formatted = "slice StateView ListOrders\n  readmodel OrderRow\n    id Uuid\n  query ListOrders => OrderRow[]\n";
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "slices"));
+        var root = Path.Combine(_root, "application.play");
+        var path = Path.Combine(folder.FullName, "list.play");
+        File.WriteAllText(root, application);
+        File.WriteAllText(path, fragment);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        ToolCommands.Run(["format", path], output, error).ShouldEqual(0);
+
+        File.ReadAllText(path).ShouldEqual(formatted);
+        File.ReadAllText(root).ShouldEqual(application);
+    }
+
+    [Fact]
     void should_keep_order_and_authored_groups_while_aligning_columns()
     {
         const string source = """
