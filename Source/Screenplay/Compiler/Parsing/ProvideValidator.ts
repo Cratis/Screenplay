@@ -28,7 +28,7 @@ type Effective = ReadonlyMap<string, ProvideSyntax>;
 // The port of the C# ProvideValidator.
 export function validateProvides(application: ApplicationSyntax, context: ParserContext): void {
     new ContextPathValidator(context).visitApplication(application);
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const known = knownTypes(application, resolver);
     const validation = new Validation(resolver, known, context);
     const root = validation.declare(new Map(), application.provides ?? []);

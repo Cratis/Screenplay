@@ -4,7 +4,6 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { primitiveMemberType } from '../Diagnostics/DiagnosticGuidance';
 import { nameSuggestionSuffix, suggestName } from '../Diagnostics/NameSuggestions';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { dependencySourcesOf } from '../Syntax/DependencySources';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { CommandSyntax } from '../Syntax/Commands';
@@ -21,7 +20,7 @@ export function validateReadModelMemberTypes(application: ApplicationSyntax, con
         ...application.types.map(type => type.name),
         ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!),
     ]);
-    const slices = new AuthoringProductionResolver(application).slices.map(({ slice }) => slice);
+    const slices = context.productions(application).slices.map(({ slice }) => slice);
     const models = slices.flatMap(slice => slice.readModels);
     validateCommandPropertyTypes(slices.flatMap(slice => slice.commands), types, context);
     const readModels = new Set([

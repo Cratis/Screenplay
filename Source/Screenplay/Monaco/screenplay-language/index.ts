@@ -188,6 +188,7 @@ export type { AuthoredSpecificationEvent } from './AuthoredSpecificationEvent';
 export { analyzeOperations, operationCompletions, operationDetails, operationAvailability, operationHover, operationReferenceAt, phaseState } from './operation-authoring';
 export type { OperationAnalysis, OperationDeclaration, OperationInput, OperationPhase, OperationReference, SystemDeclaration } from './OperationAnalysis';
 export { responseAvailability, responseAnalysis } from './response-analysis';
+export { shareAuthoringApplication, contestedAnalysisPaths } from './shared-application-analysis';
 export { hoverContent } from './hover-content';
 export { validateLines } from './validation';
 export { destinationHints, productionDestinations } from './production-destinations';

@@ -7,7 +7,6 @@ import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { AuthorizeSyntax, PolicyRequirementSyntax } from '../Syntax/Authorization';
 import { AvailabilityRequirementSyntax } from '../Syntax/Availability';
 import { ConditionSyntax } from '../Syntax/Conditions';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { TypeRefSyntax } from '../Syntax/Declarations';
 import { dependencySourcesOf } from '../Syntax/DependencySources';
 import { ExpressionSyntax, IdentityExpressionSyntax, LiteralExpressionSyntax } from '../Syntax/Expressions';
@@ -23,7 +22,7 @@ export function validateIdentity(application: ApplicationSyntax, context: Parser
     const details = application.identity?.details ?? [];
     const names = new Set(details.map(detail => detail.name));
     const known = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name), ...application.types.map(type => type.name), ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!) ]);
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     for (const { slice } of resolver.slices) {
         for (const model of slice.readModels) known.add(model.name);
         for (const projection of slice.projections) {
