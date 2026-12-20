@@ -831,6 +831,7 @@ arguments or failed requests, never successful partial batches.
 | `open-workspace` | None | `applicationName`, `path`, `workspaceJson`, `includeContent` |
 | `read-workspace` | `expectedRevision` | view (`source-map` for compiler source locations; `repairs` for typed diagnostic repairs; `implementation-requirements` for code attachment requirements; `executable-model` for canonical ESM bytes), offset, limit, `expectedModelRevision`, `expectedAttachmentManifestRevision`, `screens` |
 | `read-ast` | `expectedRevision` | documentId, path, kind, name, semanticId, view, includeContent, offset, limit |
+| `read-occurrences` | `expectedRevision` and one selection | `target` handle, or one of `path`/`documentId` and both `line`/`column`; `offset`, `limit` (1–200) |
 | `propose` | Expected workspace/catalog revisions, operations | Explicit migrations/retirements, includeContent; legacy single-operation form supported |
 | `propose-ast` | Expected revisions, formatting | operations, documents, validation, referencePolicy, migrations/retirements, includeContent |
 | `propose-source` | `expectedRevision`, `expectedCatalogRevision`, `formatting`, `documents` | validation (`Authoring` default or `Executable`), referencePolicy (`Safe` default or `Draft`), semanticRenames, eventRenames, retiredSemanticAddresses, retiredEventAddresses, includeContent |
@@ -1003,6 +1004,20 @@ formatting, compilation and identity-migration checks still apply. Structural
 edits need explicit canonical formatting consent; trivia preservation never falls
 back silently. Review exact bytes, identities and `view: "semantic-diff"`, then
 use the ordinary journaled `apply`.
+
+## Rename occurrences
+
+Discover `read-occurrences` with `tools/list`; it is not part of v1
+`repair-capabilities`. Results carry workspace revisions, the selected `target`,
+`rename.available` and any `rename.reason`, ambiguous `candidates`, and a `page`
+of exact identifier spans. Each span includes `documentId`, `path`, a 1-based
+`line` and UTF-16 `column`, UTF-16 `length`, and `role` (`Declaration` or
+`Reference`). Continue at `page.nextOffset` using the same selection and revision.
+The read reports targets as unavailable if the rename requires canonical formatting
+or edits beyond identifier replacements and event pins. It returns no partial spans;
+use `propose-rename` to preview those changes. The read does not validate a
+replacement name or store a proposal. See
+[Rename without hand-editing references](authoring-tools.md#rename-without-hand-editing-references).
 
 ## Handler intent inventory
 

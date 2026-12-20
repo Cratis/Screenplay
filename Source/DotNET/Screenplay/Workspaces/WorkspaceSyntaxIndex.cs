@@ -44,6 +44,9 @@ public sealed record WorkspaceSyntaxEntry
     /// </summary>
     public string Kind => Node.GetType().Name;
 
+    /// <summary>Gets the expected rename name when the syntax carries one.</summary>
+    public string? RenameName => WorkspaceReferenceBindings.Name(Node) ?? Address?.Name;
+
     /// <summary>
     /// Gets the original typed syntax, suitable for structural expectations and replacements.
     /// </summary>
