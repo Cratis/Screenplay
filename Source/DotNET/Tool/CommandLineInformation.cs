@@ -59,7 +59,7 @@ static class CommandLineInformation
         MCP proposals do not write files; review them before invoking apply.
         """;
 
-    static string Commands => string.Join("\n", CliCommandCatalog.All
+    static string Commands => string.Join('\n', CliCommandCatalog.All
         .Select(command => command == CliCommandCatalog.Help || command == CliCommandCatalog.Version ? $"screenplay {command.Aliases[0]}" : command.Usage)
         .Select(line => $"  {line}"));
 
