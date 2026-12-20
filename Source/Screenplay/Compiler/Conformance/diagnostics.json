@@ -7571,6 +7571,15 @@
       "messages": ["Screen 'Preview' does not need 'absent' - it needs 'entries', 'pending'", "Screen 'Preview' already sources 'Row' with its own 'data Row via query' - a provision never overrides a source the screen resolves", "Screen 'Preview' needs a list for 'entries', and query 'Find' returns a single value", "Query 'Find' has no parameter 'wrong' to supply with 'by wrong'", "Screen 'Preview' does not read 'extra' of 'entries', so there is nothing to map it to - it reads 'text', 'amount'", "'caption' of read model 'Row' is Int, and shape 'Entry' declares 'text' as String", "Read model 'Row' of query 'Find' has no 'amount' to provide 'amount' of 'entries' - add 'amount from <path>' under the provision if it is named differently", "Need 'entries' of screen 'Preview' is provided more than once", "Slice 'S' adopts screen 'Preview' more than once - adopt it once and put every provision under that line", "Screen 'Preview' needs 'pending' and slice 'S' does not provide it - add 'data pending via query <Query>' under 'uses screen Preview'"]
     },
     {
+      "name": "A screen provision cannot reference a query that does not resolve",
+      "validate": true,
+      "source": ["type Details", "  title String", "screen Browse", "  data Card[] as row", "  component App.Card current", "    property title from data row.title", "    context from data row.details", "module M", "  feature F", "    slice StateView Browse", "      readmodel Entry", "        id Uuid key", "        details Details", "      query List => Entry[]", "        filter term String optional", "      uses screen Browse", "        data row via query Absent", "          title from details.title"],
+      "diagnostics": ["PLAY0196@17"],
+      "severities": ["warning"],
+      "locations": [":17:9"],
+      "messages": ["Unknown query 'Absent' - nothing in scope declares it"]
+    },
+    {
       "name": "Typed adopted needs accept primitive-equivalent concept fields",
       "validate": true,
       "source": ["concept EntryText : String", "shape Entry", "  value String", "screen Preview", "  data Entry[]", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "        caption EntryText", "      query List => Row[]", "      uses screen Preview", "        data Entry via query List", "          value from caption"],
