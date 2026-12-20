@@ -330,6 +330,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
 
         handlerBody: [
             [/^(?!$S2[ \t]+|\s*$)/, { token: '@rematch', next: '@pop' }],
+            [/^(\s*)(may\s+produce)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword']],
             [/^(\s*)(implementation)(?=\s*(?:\/\/.*)?$)/, ['white', { token: 'keyword', next: '@implementationBody.$1' }]],
             { include: '@root' },
         ],

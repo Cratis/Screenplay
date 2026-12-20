@@ -1317,6 +1317,7 @@
             "while": "^(?=\\1[ ]+\\S|[ ]*$)",
             "patterns": [
                 { "include": "#handler-implementation" },
+                { "match": "^\\s*(may\\s+produce)(?=\\s*(?://.*)?$)", "captures": { "1": { "name": "keyword.other.screenplay" } } },
                 { "include": "#fenced-csharp" },
                 { "include": "#fenced-java" },
                 { "include": "#fenced-react" },

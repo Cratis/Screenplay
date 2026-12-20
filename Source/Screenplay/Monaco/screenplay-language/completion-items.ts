@@ -306,6 +306,7 @@ export const implementationItems: CompletionEntry[] = [
 ];
 
 export const handlerItems: CompletionEntry[] = [
+    completionEntry('may produce', 'Declares the events the handler body may produce, in any order or count (ESM v35, handler result contract v2). Cannot be combined with produces.', 'may produce\n    ${1:Event}'),
     completionEntry('implementation', 'Handler-only implementation intent with optional file or tagged fence. With no payload it is pending.', 'implementation\n    hint "${1:implementation guidance}"'),
     completionEntry('file', 'Delegates the command implementation to an external C# file.', 'file ${1:Path}'),
     { label: 'csharp', insertText: fenced('csharp'), documentation: 'Inline C# returning the events to append.' },

@@ -250,6 +250,7 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             if (isTemplate(where.headers.find(candidate => isTemplate(candidate)))) return scope.templateItems;
             // Sections inside a screen expose the screen vocabulary.
             if (chain.includes('screen') || construct === 'section') return items.screenItems;
+            if (chain[1] === 'may' && chain[2] === 'handler') return [productionRouteItem, { label: 'tag', insertText: 'tag ${1:value}', documentation: 'A tag resolved for each emitted event of this entry.' }];
             if (chain.includes('produces')) return chain.includes('command') ? [...items.producesItems, productionRouteItem] : items.producesItems;
             return [];
     }
@@ -546,6 +547,15 @@ export function planCompletions(
 
     const headers = enclosingHeaders(lines, fences, lineIndex, effectiveIndent);
     if (chain[0] === 'for' && chain.includes('seed')) return { kind: 'events' };
+    if (chain[0] === 'may' && chain[1] === 'handler') {
+        if (/^\s*[A-Za-z_]?\w*$/.test(textBefore)) return { kind: 'events' };
+        if (/^\s*[A-Z][\w.]*\s+\w*$/.test(textBefore)) {
+            return { kind: 'entries', entries: [
+                { label: 'for', insertText: 'for ${1:property}', documentation: 'A scalar destination taken from the command.' },
+                { label: 'for one of', insertText: 'for one of ${1:collection}', documentation: 'The body names one element of this command collection as each item\'s destination.' },
+            ] };
+        }
+    }
     const entries = completionEntriesFor(chain, { headers, document: [...lines, ...(symbols?.authoringSources ?? []).flatMap(source => source.split('\n'))] });
     const expansion = chain[0] === 'command' ? structureCompletion(lines, lineIndex, ' '.repeat(effectiveIndent), '', symbols) : null;
     return { kind: 'entries', entries: expansion ? [expansionEntry(expansion.text, effectiveIndent), ...entries] : [...(choiceEntries ?? []), ...entries] };

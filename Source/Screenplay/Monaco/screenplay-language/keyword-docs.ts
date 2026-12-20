@@ -6,6 +6,7 @@ import { eventContextPaths } from './event-context';
 // These words are contextual beneath a handler, never global property keywords.
 export const handlerIntentDocs = {
     implementation: 'Handler-only intent with ordered hints and at most one file or tagged fence. No payload means pending. Handler execution is unsupported; this is not confirmation.',
+    mayProduce: 'Declares the events the handler body may produce, in any order or count (ESM v35, handler result contract v2). Each entry is `<Event> [for <property> | for one of <collection>]` with optional `stream` and `tag` children. Cannot be combined with produces; an empty block is refused.',
     hint: 'One nonblank quoted implementation hint. Order and decoded text are retained; hints do not execute or confirm code.',
 };
 

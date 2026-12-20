@@ -185,7 +185,7 @@ export function hoverContent(
         return `**optional** — ${keywordDocs.optional}`;
     }
 
-    if (word === 'implementation' || word === 'hint') {
+    if (word === 'implementation' || word === 'hint' || word === 'may' || word === 'produce') {
         const chain = enclosingChain(lines, fences, lineIndex, indentOf(line));
         const ruleContext = namedRuleContext(lines, lineIndex, indentOf(line));
         if ((word === 'implementation' && ruleContext === 'rule' && /^\s*implementation\s*$/.test(withoutComment(line))) ||
@@ -194,6 +194,9 @@ export function hoverContent(
         }
         if (word === 'implementation' && chain[0] === 'handler' && /^\s*implementation\s*$/.test(withoutComment(line))) {
             return `**implementation** — ${handlerIntentDocs.implementation}`;
+        }
+        if ((word === 'may' || word === 'produce') && chain[0] === 'handler' && /^\s*may\s+produce\s*$/.test(withoutComment(line))) {
+            return `**may produce** — ${handlerIntentDocs.mayProduce}`;
         }
         if (word === 'hint' && chain[0] === 'implementation' && chain[1] === 'handler' && /^\s*hint\s+"/.test(line)) {
             return `**hint** — ${handlerIntentDocs.hint}`;
