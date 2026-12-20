@@ -18,6 +18,7 @@ import { createInlayHintsProvider } from './inlay-hints';
 import { eventSourceIdentifier, eventSourceReferenceAt } from './event-source-authoring';
 import { createCodeActionProvider } from './code-actions';
 import { createFormattingProvider } from './formatting';
+import { createDocumentSymbolProvider } from './monaco-document-symbols';
 import { attachDiagnostics } from './diagnostics';
 import {
     getSubLanguage,
@@ -102,6 +103,7 @@ export function register(monaco: Monaco, options: LanguageServiceOptions = {}): 
     monaco.languages.registerInlayHintsProvider(languageId, createInlayHintsProvider(options));
     monaco.languages.registerCodeActionProvider(languageId, createCodeActionProvider());
     monaco.languages.registerDocumentFormattingEditProvider(languageId, createFormattingProvider(monaco, options));
+    monaco.languages.registerDocumentSymbolProvider(languageId, createDocumentSymbolProvider(monaco));
     monaco.editor.defineTheme(screenplayDarkThemeName, screenplayDark);
     monaco.editor.defineTheme(screenplayLightThemeName, screenplayLight);
     attachDiagnostics(monaco, options);
@@ -147,6 +149,8 @@ export { fileImportOn, fileImports, importablePaths, isFileImportLine } from './
 export type { FileImport } from './file-imports';
 export type { CompletionOptions } from './completions';
 export { declarationHeaders, type DeclarationHeader } from './declarations';
+export { declarationSymbols, declarationSymbolKind } from './declaration-symbols';
+export type { DeclarationSymbol } from './DeclarationSymbol';
 export { builtInTriggerNames, knownEventNames, knownTriggerNames, knownTypeNames, mergeSymbols, scanDocument, symbolsForBuffer } from './symbols';
 export type {
     CommandSymbol,

@@ -74,6 +74,26 @@ export class Location {
     constructor(readonly uri: Uri, readonly range: Position) {}
 }
 
+export enum SymbolKind {
+    Module = 1,
+    Namespace = 2,
+    Class = 4,
+    Method = 5,
+    Function = 11,
+    Struct = 22,
+    Event = 23,
+}
+
+export class DocumentSymbol {
+    children: DocumentSymbol[] = [];
+
+    constructor(readonly name: string, readonly detail: string, readonly kind: SymbolKind, readonly range: Range, readonly selectionRange: Range) {}
+}
+
+export class SymbolInformation {
+    constructor(readonly name: string, readonly kind: SymbolKind, readonly containerName: string, readonly location: Location) {}
+}
+
 export class DocumentLink {
     tooltip?: string;
 

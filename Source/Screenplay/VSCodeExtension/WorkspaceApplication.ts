@@ -270,6 +270,9 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.AmbiguousReference,
 ]);
 
+// Each context contains most of the application; keep the cache bounded even in workspaces with many files.
+const authoringContextLimit = 16;
+
 // The .play files of one workspace folder as one application, keyed by portable path relative to the folder.
 // Each file's names are scanned when its text changes; the application is compiled - imports followed, every
 // file parsed where it is placed - the first time it is asked about after a change, so a burst of edits costs
@@ -277,7 +280,7 @@ const surfacedCodes = new Set<string>([
 export class WorkspaceApplication {
     readonly #texts = new Map<string, string>();
     readonly #symbols = new Map<string, DocumentSymbols>();
-    readonly #headers = new Map<string, DeclarationHeader[]>();
+    readonly #headers = new Map<string, readonly DeclarationHeader[]>();
     readonly #otherSymbols = new Map<string, DocumentSymbols>();
     readonly #compilations = new Map<string | null | undefined, ApplicationCompilation>();
 
@@ -332,6 +335,10 @@ export class WorkspaceApplication {
             authoringPlacement: current?.placement,
             authoringPlacementResolved: current?.isPlacementResolved,
         };
+        if (this.#otherSymbols.size >= authoringContextLimit) {
+            const oldest = this.#otherSymbols.keys().next().value;
+            if (oldest !== undefined) this.#otherSymbols.delete(oldest);
+        }
         this.#otherSymbols.set(key, context);
         return context;
     }
@@ -344,8 +351,17 @@ export class WorkspaceApplication {
     // Every place the application declares a construct of this name, whatever the construct is: a concept, a policy, a
     // command, a read model, a screen, a template, a behavior. The files are searched in path order.
     declarationsOf(name: string): { path: string; line: number; column: number; keyword: string }[] {
+        return this.findDeclarations(candidate => candidate === name).map(({ path, line, column, keyword }) => ({ path, line, column, keyword }));
+    }
+
+    findDeclarations(matches: (name: string) => boolean): (DeclarationHeader & { path: string })[] {
         return [...this.#headers].sort(([left], [right]) => left.localeCompare(right)).flatMap(([path, headers]) =>
-            headers.filter(header => header.name === name).map(header => ({ path, line: header.line, column: header.column, keyword: header.keyword })));
+            headers.filter(header => matches(header.name)).map(header => ({ ...header, path })));
+    }
+
+    headersFor({ path, source }: PlayFileSource): readonly DeclarationHeader[] | undefined {
+        const key = normalizePlayPath(path);
+        return this.#texts.get(key) === source ? this.#headers.get(key) : undefined;
     }
 
     operationDeclarations(path: string): ReturnType<typeof analyzeOperations> {
