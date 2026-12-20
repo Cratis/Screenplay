@@ -126,12 +126,19 @@ internal static partial class ProjectionParser
                 return null;
             default:
                 var keyword = FirstWord(line.Content);
-                var expected = rootScope ? _rootDirectives : nestedScope ? _nestedDirectives : _blocks;
+                var expected = ExpectedDirectives(rootScope, nestedScope);
                 context.Error(DiagnosticCodes.UnknownProjectionDirective, $"Unexpected '{keyword}' in projection body - expected {string.Join(", ", expected)}{NameSuggestions.Suffix(keyword, expected)}", line.Location);
                 context.SkipBlock(line.Indent);
                 return null;
         }
     }
+
+    static string[] ExpectedDirectives(bool rootScope, bool nestedScope) => (rootScope, nestedScope) switch
+    {
+        (true, _) => _rootDirectives,
+        (_, true) => _nestedDirectives,
+        _ => _blocks
+    };
 
     static FromSyntax ParseFrom(ParserContext context, SourceLine line, bool rootScope)
     {

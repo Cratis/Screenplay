@@ -10,6 +10,8 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        static string Article(SemanticTypeReference type) => type.IsOptional ? "an optional" : "a required";
+
         /// <summary>
         /// Reports a mapping whose property source cannot be assigned to its target at the mapping, with the same rule the
         /// validator enforces on the finished model, so the defect is not left to surface as a root-located contract error.
@@ -41,8 +43,6 @@ public sealed partial class SemanticModelBinder
 
         string InvocationTypeMismatch(string source, SemanticTypeReference sourceType, string target, SemanticTypeReference targetType) =>
             $"'{source}' has {Article(sourceType)} '{DescribeType(sourceType)}' and cannot be assigned to '{target}' of type '{DescribeType(targetType)}' ({(targetType.IsOptional ? "optional" : "required")}). {MappingTypeFix(sourceType, targetType)}";
-
-        static string Article(SemanticTypeReference type) => type.IsOptional ? "an optional" : "a required";
 
         string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(
             type,
