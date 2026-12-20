@@ -320,7 +320,7 @@ export const queryItems: CompletionEntry[] = [
     completionEntry('filter rows', 'Keeps rows matching a fixed predicate (ESM v71); no argument. Use today for Date and now for DateTime.', 'filter ${1:dueOn} < ${2:today}'),
     completionEntry('filter membership', 'Uses exact scalar or direct-member equality in a read-model collection (ESM v67). Use the collection name alone for scalar elements.', 'filter ${1:label} ${2:String} optional matching ${3:labels.label} contains $1'),
     completionEntry('filter matching', 'Matches scalar read-model text without regard to case; an empty argument leaves the collection unfiltered (ESM v61).', 'filter ${1:search} String optional matching ${2:property} contains $1'),
-    completionEntry('filter from context', 'Declares a parameter filled from the query context instead of the caller.', 'filter ${1:param} ${2:Type} from $context.${3|tenant,causedBy.subject,occurred|}'),
+    completionEntry('filter from context', 'Declares a parameter filled from the query context instead of the caller.', 'filter ${1:param} ${2:Type} from \\$context.${3|tenant,causedBy.subject,occurred|}'),
     completionEntry('authorize', 'References the policies that must pass for the query to execute.', 'authorize ${1:PolicyName}'),
     completionEntry('performer', 'The code that performs the query — a file reference or an inline csharp/sql block.', 'performer\n    '),
 ];
@@ -621,6 +621,9 @@ export const clockMappingItems: CompletionEntry[] = clockOperandItems.map(item =
     documentation: `ESM v62 command produces mapping source. Requires a scalar ${item.label.startsWith('now') ? 'DateTime' : 'Date'} target. Reads the command occurrence and calendar, not a command input.`,
 }));
 
+// A snippet reads an unescaped $name as a variable and inserts it as the bare name, so a literal root is escaped.
+const escapeVariableRoots = (entry: CompletionEntry): CompletionEntry => ({ ...entry, insertText: entry.insertText.replace(/(?<!\\)\$(?=[A-Za-z])/g, '\\$') });
+
 export const contextVariableItems: CompletionEntry[] = [
     ...identityProperties.map(property => ({
         label: `$identity.${property}${property === 'claims' ? '.' : ''}`,
@@ -648,7 +651,7 @@ export const contextVariableItems: CompletionEntry[] = [
     ...eventContextPaths
         .filter((path) => path.name !== 'value')
         .map((path) => ({ label: `$eventContext.${path.path}`, insertText: `$eventContext.${path.path}`, documentation: `${path.description} (PDL)` })),
-];
+].map(escapeVariableRoots);
 
 export { moduleScopeItems as moduleItems, featureScopeItems as featureItems } from './scope-items';
 
@@ -657,7 +660,7 @@ const sliceMembers: Record<string, readonly string[]> = {
     StateChange: ['operation', 'file', 'description', 'event', 'event generation', 'command', 'constraint', 'screen', 'specification'],
     StateView: ['file', 'description', 'readmodel', 'graph', 'projection graph', 'query', 'query observable', 'projection', 'reducer', 'screen', 'specification', 'event', 'event generation'],
     Automation: ['operation', 'file', 'description', 'reaction', 'reducer', 'command', 'event', 'event generation', 'readmodel', 'specification'],
-    Translate: ['file', 'description', 'capture', 'event', 'event generation', 'specification'],
+    Translate: ['file', 'description', 'capture', 'projection', 'reducer', 'reaction', 'event', 'event generation', 'specification'],
 };
 
 export function sliceItemsFor(sliceType: string | undefined): CompletionEntry[] {
