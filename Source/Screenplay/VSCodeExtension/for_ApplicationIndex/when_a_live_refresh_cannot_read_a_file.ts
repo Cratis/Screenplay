@@ -2,8 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { beforeAll, describe, it } from 'vitest';
+import { changeFile, gate, givenFiles, sourcesOf } from './given/an_index_host';
 import { setLogOutput } from '../Log';
-import { ApplicationIndex, changeFile, gate, givenFiles, host, sourcesOf, vscode } from './given/an_index_host';
+import { host } from './given/index_host_state';
+import * as vscode from 'vscode';
+import { ApplicationIndex } from '../ApplicationIndex';
 
 describe('when a live refresh cannot read a file', () => {
     let sources: Record<string, string>;

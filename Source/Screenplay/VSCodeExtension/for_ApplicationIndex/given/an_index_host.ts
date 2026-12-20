@@ -3,22 +3,12 @@
 
 import { vi } from 'vitest';
 import * as vscode from 'vscode';
-import { ApplicationIndex } from '../../ApplicationIndex';
-import type { Emitter } from '../../vscode.stub';
-
-export { ApplicationIndex, vscode };
-
-export const host = vi.hoisted(() => ({
-    disk: new Map<string, string>(),
-    exclude: {} as Record<string, boolean>,
-    readFile: vi.fn<(uri: vscode.Uri) => Promise<Uint8Array>>(),
-    findFiles: vi.fn<() => Promise<vscode.Uri[]>>(),
-    created: undefined as unknown as Emitter,
-    changed: undefined as unknown as Emitter,
-}));
+import type { ApplicationIndex } from '../../ApplicationIndex';
+import { host } from './index_host_state';
 
 vi.mock('vscode', async importOriginal => {
     const stub = await importOriginal<typeof import('../../vscode.stub')>();
+    const { host } = await import('./index_host_state');
     const folder = { uri: stub.Uri.file('/repo') };
     const subscribe = () => ({ dispose() {} });
     host.created = new stub.Emitter();

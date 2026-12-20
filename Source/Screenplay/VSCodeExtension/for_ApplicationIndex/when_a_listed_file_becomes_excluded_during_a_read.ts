@@ -2,7 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { beforeAll, describe, it } from 'vitest';
-import { ApplicationIndex, givenFiles, heldRead, host, readDisk, sourcesOf, vscode } from './given/an_index_host';
+import { givenFiles, heldRead, readDisk, sourcesOf } from './given/an_index_host';
+import { host } from './given/index_host_state';
+import * as vscode from 'vscode';
+import { ApplicationIndex } from '../ApplicationIndex';
 
 describe('when a listed file becomes excluded during a read', () => {
     let published: Record<string, string>;

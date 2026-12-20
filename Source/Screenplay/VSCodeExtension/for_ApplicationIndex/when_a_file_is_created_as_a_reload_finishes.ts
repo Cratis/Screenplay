@@ -2,7 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { beforeAll, describe, it } from 'vitest';
-import { ApplicationIndex, changeFile, createFile, givenFiles, heldRead, host, readDisk, sourcesOf, vscode } from './given/an_index_host';
+import { changeFile, createFile, givenFiles, heldRead, readDisk, sourcesOf } from './given/an_index_host';
+import { host } from './given/index_host_state';
+import * as vscode from 'vscode';
+import { ApplicationIndex } from '../ApplicationIndex';
 
 describe('when a file is created as a reload finishes', () => {
     let announced: Record<string, string> | undefined;
