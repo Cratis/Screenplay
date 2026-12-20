@@ -36,7 +36,8 @@ public sealed class McpFailure(string message, int code = 0) : Exception(message
     internal static McpFailure UnsupportedValue(string name, string? value, IEnumerable<string> choices)
     {
         const int shownLength = 64;
-        var shown = value is null ? "null" : value.Length > shownLength ? $"'{value[..shownLength]}...'" : $"'{value}'";
+        var shown = "null";
+        if (value is not null) shown = value.Length > shownLength ? $"'{value[..shownLength]}...'" : $"'{value}'";
         return new($"Unsupported value for '{name}': {shown}. Use one of: {string.Join(", ", choices)}.", -32602);
     }
 }
