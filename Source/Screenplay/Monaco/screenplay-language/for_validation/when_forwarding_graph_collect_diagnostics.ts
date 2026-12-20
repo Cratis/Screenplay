@@ -7,7 +7,7 @@ import { diagnosticCodes } from '../diagnostic-codes';
 import { validateLines } from '../validation';
 
 const collectCodes = new Set([diagnosticCodes.invalidGraphCollect, diagnosticCodes.graphCollectTargetMismatch, diagnosticCodes.nestedGraphCollect, diagnosticCodes.graphCollectQueryShape] as string[]);
-const cases = vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => collectCodes.has(diagnostic.split('@')[0])));
+const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; files?: unknown }[] }).cases.filter(vector => vector.diagnostics.some(diagnostic => collectCodes.has(diagnostic.split('@')[0])));
 
 describe('when forwarding graph collect diagnostics', () => {
     it('should find a vector for every collect code', () => new Set(cases.flatMap(vector => vector.diagnostics.map(diagnostic => diagnostic.split('@')[0]).filter(code => collectCodes.has(code)))).size.should.equal(4));

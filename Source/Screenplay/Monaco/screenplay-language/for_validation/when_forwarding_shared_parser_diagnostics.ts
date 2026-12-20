@@ -9,7 +9,7 @@ import { validateLines } from '../validation';
 
 const sharedCodes = new Set(['PLAY0351', 'PLAY0661', 'PLAY0662', 'PLAY0721', 'PLAY0700', 'PLAY0701', 'PLAY0465', 'PLAY0560', 'PLAY0561', 'PLAY0562', 'PLAY0563', 'PLAY0564', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0478', 'PLAY1206', 'PLAY1207', 'PLAY1209', 'PLAY1210', 'PLAY0666',
     'PLAY0195', 'PLAY0245', 'PLAY0247', 'PLAY0248', 'PLAY0251', 'PLAY0252', 'PLAY0290', 'PLAY0326', 'PLAY0442', 'PLAY0443', 'PLAY0444', 'PLAY0450', 'PLAY0888', 'PLAY0889', 'PLAY0942', 'PLAY0943']);
-const cases = vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => sharedCodes.has(diagnostic.split('@')[0])));
+const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; files?: unknown; registeredTriggers?: string[] }[] }).cases.filter(vector => vector.diagnostics.some(diagnostic => sharedCodes.has(diagnostic.split('@')[0])));
 
 describe('when forwarding shared parser diagnostics', () => {
     it.each(cases)('should preserve the shared diagnostics in $name', vector => {
