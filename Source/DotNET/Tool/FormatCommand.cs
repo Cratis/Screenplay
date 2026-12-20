@@ -19,7 +19,7 @@ static class FormatCommand
         if (arguments?.Positional.Any(string.IsNullOrEmpty) is not false)
         {
             error.WriteLine($"Usage: {CliCommandCatalog.FormatSource.Usage}");
-            return 1;
+            return 2;
         }
 
         var formatter = new Formatter(arguments.Flag(CliCommandCatalog.CheckFormatting), output, error, layout ?? ScreenplaySourceLayout.Format);
@@ -45,6 +45,7 @@ static class FormatCommand
         readonly HashSet<string> _seen = new(StringComparer.Ordinal);
         bool _failed;
         bool _changed;
+        bool _emptyFolder;
 
         internal int Run(IEnumerable<string> targets)
         {
@@ -61,6 +62,7 @@ static class FormatCommand
                 }
             }
 
+            if (_emptyFolder) return 2;
             return _failed || (check && _changed) ? 1 : 0;
         }
 
@@ -70,11 +72,13 @@ static class FormatCommand
         {
             if (Directory.Exists(target))
             {
-                FormatFolder(target, null);
+                FormatDirectory(target);
             }
             else if (File.Exists(target) && Path.GetExtension(target).Equals(".play", StringComparison.OrdinalIgnoreCase))
             {
-                FormatFolder(ApplicationFolder(target), target);
+                if (_seen.Contains(target)) return;
+                var root = ApplicationFolder(target);
+                FormatFolder(root, new PlayFiles().FindIn(root), target);
             }
             else
             {
@@ -82,10 +86,22 @@ static class FormatCommand
             }
         }
 
-        void FormatFolder(string root, string? only)
+        void FormatDirectory(string root)
         {
-            if (only is not null && _seen.Contains(only)) return;
-            var snapshots = ReadFolder(root, only);
+            var files = new PlayFiles().FindIn(root).ToArray();
+            if (files.Length == 0)
+            {
+                _emptyFolder = true;
+                error.WriteLine($"No .play files found beneath '{DisplayPath(root)}'.");
+                return;
+            }
+
+            FormatFolder(root, files, null);
+        }
+
+        void FormatFolder(string root, IEnumerable<PlayFile> files, string? only)
+        {
+            var snapshots = ReadFiles(files, only);
             var source = new InMemoryPlayDocumentSource(snapshots.ToDictionary(pair => pair.Key, pair => pair.Value.Text, StringComparer.Ordinal));
             var (documents, _) = PlayImports.Resolve(snapshots.Keys, source);
             foreach (var document in documents)
@@ -106,10 +122,10 @@ static class FormatCommand
             }
         }
 
-        Dictionary<string, Snapshot> ReadFolder(string root, string? only)
+        Dictionary<string, Snapshot> ReadFiles(IEnumerable<PlayFile> files, string? only)
         {
             var snapshots = new Dictionary<string, Snapshot>(StringComparer.Ordinal);
-            foreach (var file in new PlayFiles().FindIn(root))
+            foreach (var file in files)
             {
                 try
                 {
