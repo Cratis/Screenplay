@@ -5052,4 +5052,16 @@ public static class DiagnosticCodes
     /// <summary>A rehearsal or its overrides names a policy whose condition needs a subject, artifact or recorded state.</summary>
     [DiagnosticHint("Name a policy that decides from the caller alone; a rehearsal has no subject, command or query.")]
     public const string RehearsalPolicyRequiresCommandOrQuery = "PLAY1259";
+
+    /// <summary>A platform declaration is malformed or repeated in the application.</summary>
+    [DiagnosticHint("Declare 'platform standard' once at the application root, without a body.")]
+    public const string InvalidPlatformDeclaration = "PLAY1260";
+
+    /// <summary>The standard platform profile lacks an explicit agents block with personal tokens.</summary>
+    [DiagnosticHint("Declare an explicit agents block with 'tokens personal' or remove the platform marker.")]
+    public const string PlatformRequiresPersonalAgentTokens = "PLAY1261";
+
+    /// <summary>The reserved standard OAuth platform profile is not yet supported.</summary>
+    [DiagnosticHint("Use 'platform standard'; OAuth agent tokens are not supported.")]
+    public const string UnsupportedPlatformPreset = "PLAY1262";
 }

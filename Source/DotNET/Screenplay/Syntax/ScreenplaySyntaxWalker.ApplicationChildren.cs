@@ -24,6 +24,7 @@ public abstract partial class ScreenplaySyntaxWalker
 
         if (syntax.TimeZone is not null) VisitTimeZone(syntax.TimeZone);
         if (syntax.DefaultLocale is not null) VisitDefaultLocale(syntax.DefaultLocale);
+        if (syntax.Platform is not null) VisitPlatform(syntax.Platform);
     }
 
     void VisitApplicationRuntime(ApplicationSyntax syntax)
