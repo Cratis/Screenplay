@@ -118224,9 +118224,9 @@
       "severities": [
         "error"
       ],
-      "title": "A setting of a provider is not \u003Cname\u003E \u003Cvalue\u003E.",
+      "title": "Retired: an authentication provider with a configuration body is reported as PLAY0183.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0128",
@@ -118356,9 +118356,9 @@
       "severities": [
         "error"
       ],
-      "title": "A line in a reaction trigger body opens with a word a trigger declares nothing by.",
+      "title": "Retired: never reported; the number remains reserved.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0140",
@@ -119841,9 +119841,9 @@
       "severities": [
         "error"
       ],
-      "title": "Source syntax requires an explicit reviewed semantic migration before binding.",
+      "title": "Retired: never reported; the number remains reserved.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0273",
@@ -119907,9 +119907,9 @@
       "severities": [
         "error"
       ],
-      "title": "A variant declares no enters on event, so nothing ever activates it.",
+      "title": "Retired: a projection variant without an enters on event is reported as PLAY0382.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0279",
@@ -119940,9 +119940,9 @@
       "severities": [
         "error"
       ],
-      "title": "Two variants of the same projection declare the same name.",
+      "title": "Retired: duplicate variant names in one projection are reported as PLAY0384.",
       "reserved": true,
-      "retired": false
+      "retired": true
     },
     {
       "code": "PLAY0282",
