@@ -3,6 +3,7 @@
 
 using System.Text;
 using System.Text.Json.Nodes;
+using Cratis.Screenplay.Semantics.given;
 using Cratis.Screenplay.Semantics.Serialization.given;
 
 namespace Cratis.Screenplay.Semantics.Serialization.for_CanonicalSemanticModelSerializer;
@@ -54,6 +55,34 @@ public class when_reading_projection_templates : Specification
 
         Catch.Exception(() => ExecutableSemanticModel.Create(model.LanguageVersion, model.SemanticVersion, application))
             .ShouldBeOfExactType<InvalidSemanticContract>();
+    }
+
+    [Fact]
+    void should_reject_a_template_assigning_an_enum_property()
+    {
+        var model = query_filter_source.Compile(
+            """
+            concept ContactLabel : String
+            module Contacts
+              feature Registration
+                slice StateChange Register
+                  event Registered
+                    label String
+                slice StateView Browse
+                  readmodel Contact
+                    id String key
+                    label ContactLabel
+                  projection Contacts => Contact
+                    from Registered
+                      label = `${label}`
+            """).Model;
+        var bytes = SemanticModelSerializer.Serialize(model);
+        StrictSemanticDocument.Read(bytes).CopyBytes().ShouldEqual(bytes);
+        var root = JsonNode.Parse(bytes)!.AsObject();
+        root["application"]!["concepts"]![0]!["values"] = new JsonArray("open", "closed");
+
+        var enumContract = for_UnknownPreservingSemanticModelReader.given.documents.Seal(root);
+        Catch.Exception(() => StrictSemanticDocument.Read(enumContract)).ShouldBeOfExactType<InvalidSemanticContract>();
     }
 
     [Fact]
