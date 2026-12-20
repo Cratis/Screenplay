@@ -92,6 +92,10 @@ Because the ESM revision does not change when a sink changes, a renderer must in
 
 In the syntax tree, `ApplicationSyntax.Sinks` holds the declarations (`SinkSyntax` with `name` and `stores`), and `ReadModelSyntax.Sink` and `GraphSyntax.Sink` hold the chosen name. Syntax JSON omits all three when they are empty, so models without sinks serialize exactly as before. Older tools reject syntax JSON that carries them, because their reader refuses unknown members.
 
+## Stores and event models
+
+A sink places read models and graphs; it never holds events. A Screenplay application is one event store and one event model. A separate document store is a named sink. A separate event store or event model is a separate application, reached through [public events](events.md) declared `from "<store>"`. There is no store declaration, and appending to two event stores from one command cannot be expressed. See [decision 0212](../../decisions/0212-backend-store-scope-is-the-application-boundary.md).
+
 ## Rename a sink
 
 Renaming a sink with `propose-rename` renames its declaration and every `sink` line that names it, in every file of the model, including read models in other files than the declaration. A `sink <Type>` line that names no declared sink is a property and is left alone. `find-references` finds the same lines. A new name that matches another sink ignoring case is refused.

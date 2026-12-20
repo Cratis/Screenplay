@@ -199,3 +199,4 @@
 | [0208](0208-operation-approval-by-role.md) | Operation approval by role | proposed | none | — | — |
 | [0209](0209-read-model-subject-by-explicit-projection-mapping.md) | Read-model subjects come from explicit projection mappings | accepted | none | 2026-10-29 | woksin (Cratis/Screenplay#559) |
 | [0211](0211-rename-occurrences-share-the-rename-plan.md) | Derive rename occurrences from the C# rename plan | proposed | none | — | Cratis/Screenplay#1562 |
+| [0212](0212-backend-store-scope-is-the-application-boundary.md) | Backend store scope is the application boundary | accepted | none | 2026-12-20 | L0 (Cratis/Screenplay#1352) |
