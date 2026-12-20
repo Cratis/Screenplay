@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { mergeInteractionAttachments, mergeNamedInteractionBehaviors } from './StructuralInteractionAttachments';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { mergeDialogNamedBehaviors, mergeStructuralDialogBindings } from './StructuralDialogBindings';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
@@ -90,7 +91,7 @@ export function resolveSinks(application: ApplicationSyntax, context: ParserCont
             if (nested === feature.features && slices.every((slice, index) => slice === feature.slices[index])) return feature;
             const owner = { ...feature, features: nested, slices };
             mergeStructuralDialogBindings(owner, [feature]);
-            return owner;
+            return mergeInteractionAttachments(owner, [feature]);
         });
         return result.every((feature, index) => feature === list[index]) ? list : result;
     };
@@ -99,11 +100,12 @@ export function resolveSinks(application: ApplicationSyntax, context: ParserCont
         if (resolved === module.features) return module;
         const owner = { ...module, features: resolved };
         mergeStructuralDialogBindings(owner, [module]);
-        return owner;
+        return mergeInteractionAttachments(owner, [module]);
     });
     if (modules.every((module, index) => module === application.modules[index])) return application;
     const owner = { ...application, modules };
     mergeDialogNamedBehaviors(owner, [application]);
+    mergeNamedInteractionBehaviors(owner, [application]);
     return owner;
 }
 

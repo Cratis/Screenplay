@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateInteractionReferences } from './Parsing/InteractionReferenceValidator';
 import { validateCommandConsistency, validateCommandDeclarations } from './Parsing/CommandConsistencyValidator';
 import { validateEventFields, validateEventGenerations } from './Parsing/EventConsistencyValidator';
 import { validatePassiveReadModels, validateReadModelDeclarations } from './Parsing/ReadModelDeclarationValidator';
@@ -187,6 +188,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     const screens = scopedScreens(value, declarations.slices);
     validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(value, context);
+    validateInteractionReferences(value, declarations.slices, context);
     validateScreenDialogTargets(value, declarations, screens, context);
     validatePersonaCallers(value, context);
     validateAgents(value, context, true);

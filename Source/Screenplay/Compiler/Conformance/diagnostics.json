@@ -7366,6 +7366,142 @@
       "severities": [],
       "locations": [],
       "messages": []
-    }
+    },
+        {
+            "name": "Interaction references are reported in native traversal order",
+            "validate": true,
+            "source": [
+                "behavior CheckReferences",
+                "  on event MissingEvent",
+                "    execute MissingCommand",
+                "      on success",
+                "        refresh MissingQuery",
+                "      on failure",
+                "        raise MissingSignal",
+                "    open dialog MissingDialog",
+                "      on result",
+                "        navigate back",
+                "    navigate to MissingScreen",
+                "    close dialog",
+                "  on OtherSignal",
+                "    navigate back"
+            ],
+            "diagnostics": [
+                "PLAY0335@2",
+                "PLAY0330@3",
+                "PLAY0332@5",
+                "PLAY0334@7",
+                "PLAY0333@8",
+                "PLAY0331@11",
+                "PLAY0339@12",
+                "PLAY0334@13"
+            ],
+            "messages": [
+                "Unknown event 'MissingEvent' - nothing in scope declares it",
+                "Unknown command 'MissingCommand' - nothing in scope declares it",
+                "Unknown query 'MissingQuery' - nothing in scope declares it",
+                "Unknown trigger 'MissingSignal' - nothing in the document declares it",
+                "Unknown dialog template 'MissingDialog' - no module in the document declares it",
+                "Unknown screen 'MissingScreen' - nothing in scope declares it",
+                "Actions after an unconditional navigation never run - the screen they were written for is already gone",
+                "Unknown trigger 'OtherSignal' - nothing in the document declares it, and it is not a built-in interaction kind"
+            ],
+            "severities": [
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning"
+            ],
+            "locations": [
+                ":2:3",
+                ":3:5",
+                ":5:9",
+                ":7:9",
+                ":8:5",
+                ":11:5",
+                ":12:5",
+                ":13:3"
+            ]
+        },
+        {
+            "name": "Behavior attachments check unknown uses and list missing arguments in ordinal order",
+            "validate": true,
+            "source": [
+                "behavior Save",
+                "  parameter zebra",
+                "  parameter alpha",
+                "  on submit",
+                "    execute zebra",
+                "layout Shell",
+                "  category Browsing",
+                "  main pane",
+                "  uses NotDeclared",
+                "  uses Save",
+                "    other 42"
+            ],
+            "diagnostics": [
+                "PLAY0336@9",
+                "PLAY0337@11",
+                "PLAY0338@10",
+                "PLAY0338@10"
+            ],
+            "messages": [
+                "Unknown behavior 'NotDeclared' - nothing in the document declares it",
+                "Behavior 'Save' declares no parameter 'other'",
+                "Behavior 'Save' declares a parameter 'alpha' this attachment supplies no value for",
+                "Behavior 'Save' declares a parameter 'zebra' this attachment supplies no value for"
+            ],
+            "severities": [
+                "warning",
+                "error",
+                "error",
+                "error"
+            ],
+            "locations": [
+                ":9:3",
+                ":11:5",
+                ":10:3",
+                ":10:3"
+            ]
+        },
+        {
+            "name": "Ambiguous interaction targets can be qualified",
+            "validate": true,
+            "source": [
+                "behavior Run",
+                "  on click",
+                "    execute Save",
+                "    execute B.Save",
+                "    execute Missing.Save",
+                "module First",
+                "  feature F",
+                "    slice StateChange A",
+                "      command Save",
+                "module Second",
+                "  feature F",
+                "    slice StateChange B",
+                "      command Save"
+            ],
+            "diagnostics": [
+                "PLAY0198@3",
+                "PLAY0330@5"
+            ],
+            "messages": [
+                "Ambiguous command 'Save' - it matches 2 declarations equally well (First.F.A, Second.F.B); qualify it to say which",
+                "Unknown command 'Missing.Save' - nothing in scope declares it"
+            ],
+            "severities": [
+                "warning",
+                "warning"
+            ],
+            "locations": [
+                ":3:5",
+                ":5:5"
+            ]
+        }
     ]
 }

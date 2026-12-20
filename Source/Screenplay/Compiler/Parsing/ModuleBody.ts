@@ -28,6 +28,7 @@ import { addOutletOverride, isNavigationRegion, reportNavigationRegion } from '.
 import type { OutletSyntax } from '../Syntax/Outlets';
 import { collectInputUses } from './InputUses';
 import { readStructuralBehavior, recordStructuralDialogBindings, readFormBindings } from './StructuralDialogBindings';
+import { InteractionAttachment, readInteractionAttachment, recordInteractionAttachments, FormInteractionAttachments, readFormInteractionAttachments } from './StructuralInteractionAttachments';
 import { firstWord } from './LineText';
 import { parseExample } from './SpecificationExampleParser';
 import { ParserContext } from './ParserContext';
@@ -47,6 +48,8 @@ export const moduleBodyExpected = 'description, documentation, depends on <Name>
 export class ModuleBody {
     readonly #inline = new Array<NonNullable<ReturnType<typeof readStructuralBehavior>>>();
     readonly #forms = new Array<NonNullable<ReturnType<typeof readFormBindings>>>();
+    readonly #attachments: InteractionAttachment[] = [];
+    readonly #interactionForms: FormInteractionAttachments[] = [];
     readonly #features: FeatureSyntax[] = [];
     readonly #screenTemplates: ScreenTemplateSyntax[] = [];
     readonly #dialogTemplates: DialogTemplateSyntax[] = [];
@@ -149,6 +152,13 @@ export class ModuleBody {
                         const form = readFormBindings(context, lines);
                         if (form !== undefined) this.#forms.push(form);
                     }
+                    if (keyword === 'on' || keyword === 'uses') {
+                        const attachment = readInteractionAttachment(context, lines);
+                        if (attachment !== null) this.#attachments.push(attachment);
+                    } else if (keyword === 'form') {
+                        const form = readFormInteractionAttachments(context, lines);
+                        if (form !== null) this.#interactionForms.push(form);
+                    }
                     return true;
                 }
                 return false;
@@ -168,7 +178,7 @@ export class ModuleBody {
 
     // Builds the module, located at its header or, when it only places an imported file, at that file.
     build(location: SourceLocation, isPlacement = false): ModuleSyntax {
-        return recordStructuralDialogBindings({
+        const owner = recordStructuralDialogBindings({
             kind: 'ModuleSyntax',
             name: this.name,
             description: this.#description,
@@ -189,6 +199,7 @@ export class ModuleBody {
             isPlacement,
             location,
         }, this.#inline, this.#forms);
+        return recordInteractionAttachments(owner, this.#attachments, this.#interactionForms);
     }
 }
 

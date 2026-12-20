@@ -240,6 +240,9 @@ describe('when validating a document with a problem of every coded kind', () => 
             ['behavior Recovery', '  on click', ...nested, '  on leave', '    navigate back'],
         ];
         issues.push(...interactions.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
+        for (const vector of vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY033\d@/.test(diagnostic)))) {
+            issues.push(...validateLines(vector.source));
+        }
         // Timeline findings come from the compiler, which reads the whole document's order.
         const timelines = [
             ['module M', '  feature F', '    slice StateView View', '      projection P', '        from E', '    slice StateChange Write', '      event E'],

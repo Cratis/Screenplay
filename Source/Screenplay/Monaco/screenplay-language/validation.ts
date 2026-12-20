@@ -227,7 +227,13 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.ProjectionTemplateTargetNotText, DiagnosticCodes.ProjectionTemplateInKey, DiagnosticCodes.ProjectionTemplateInGraphMapping,
         DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, DiagnosticCodes.LiteralTemplateInterpolationOpener,
     ]);
-    const interactionCodes = new Set<string>([DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep]);
+    const interactionCodes = new Set<string>([
+        DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep,
+        DiagnosticCodes.UnknownActionCommand, DiagnosticCodes.UnknownActionScreen, DiagnosticCodes.UnknownActionQuery,
+        DiagnosticCodes.UnknownActionDialogTemplate, DiagnosticCodes.UnknownActionTrigger, DiagnosticCodes.UnknownInteractionEvent,
+        DiagnosticCodes.UnknownUsedBehavior, DiagnosticCodes.UnknownBehaviorArgument, DiagnosticCodes.MissingBehaviorArgument,
+        DiagnosticCodes.UnreachableInteractionContinuation,
+    ]);
     const lifecycleCodes = new Set<string>([
         DiagnosticCodes.InvalidStateMachineDeclaration, DiagnosticCodes.StateMachineInitialState, DiagnosticCodes.UnreachableState,
         DiagnosticCodes.StateWithNoWayOut, DiagnosticCodes.FinalStateWithTransitions, DiagnosticCodes.UnknownState,
@@ -275,6 +281,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
             if (unknownEventLines.has(line)) continue;
             unknownEventLines.add(line);
         }
+        if (diagnostic.code === DiagnosticCodes.UnknownActionTrigger) unknownEventLines.add(line);
         const length = legacyOptionalTypeLength(lines[line], diagnostic) || lines[line].length - diagnostic.location.column + 1;
         issues.push(issue(diagnostic.severity, line, diagnostic.location.column, length, diagnostic.message, diagnostic.code as DiagnosticCode));
     }

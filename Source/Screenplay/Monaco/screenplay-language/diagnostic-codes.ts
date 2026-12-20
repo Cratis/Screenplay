@@ -10,6 +10,16 @@
 // and those stay codeless deliberately: minting a PLAY number for something no compiler run can emit
 // would make the catalogue describe two different tools.
 export const diagnosticCodes = {
+    unknownActionCommand: 'PLAY0330',
+    unknownActionScreen: 'PLAY0331',
+    unknownActionQuery: 'PLAY0332',
+    unknownActionDialogTemplate: 'PLAY0333',
+    unknownActionTrigger: 'PLAY0334',
+    unknownInteractionEvent: 'PLAY0335',
+    unknownUsedBehavior: 'PLAY0336',
+    unknownBehaviorArgument: 'PLAY0337',
+    missingBehaviorArgument: 'PLAY0338',
+    unreachableInteractionContinuation: 'PLAY0339',
     invalidConcurrencyDeclaration: 'PLAY0037',
     duplicateConcurrencyBlock: 'PLAY0038',
     unknownConcurrencyDimension: 'PLAY0039',

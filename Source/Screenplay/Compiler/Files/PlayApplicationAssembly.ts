@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateInteractionReferences } from '../Parsing/InteractionReferenceValidator';
 import { validateCommandConsistency, validateCommandDeclarations } from '../Parsing/CommandConsistencyValidator';
 import { validateEventFields, validateEventGenerations } from '../Parsing/EventConsistencyValidator';
 import { validatePassiveReadModels, validateReadModelDeclarations } from '../Parsing/ReadModelDeclarationValidator';
@@ -172,6 +173,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     const screens = scopedScreens(merged.value, declarations.slices);
     validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(merged.value, context);
+    validateInteractionReferences(merged.value, declarations.slices, context);
     validateScreenDialogTargets(merged.value, declarations, screens, context);
     validatePersonaCallers(merged.value, context);
     validatePurposes(merged.value, context);
