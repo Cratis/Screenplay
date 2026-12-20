@@ -35,7 +35,7 @@ internal static partial class SemanticModelValidator
         {
             if (!_semanticVersion.IsAtLeast(SemanticVersion.V68) || template.Kind != SemanticProjectionValueKind.Template)
                 throw new InvalidSemanticContract("Projection templates require ESM v68 or later and the template discriminator.");
-            if (sources is null || target.IsCollection || UnderlyingPrimitive(target) != SemanticPrimitiveType.Text)
+            if (sources is null || !IsProjectionTemplateTarget(target))
                 throw new InvalidSemanticContract("A projection template assigns scalar text from a single event contract.");
             RequireObjects(template.Parts, nameof(template.Parts), "projection template part");
             if (template.Parts.IsEmpty) throw new InvalidSemanticContract("A projection template needs at least one part.");
@@ -46,6 +46,9 @@ internal static partial class SemanticModelValidator
                 previousTextEnd = ValidateTemplatePartBoundary(part, previousTextEnd);
             }
         }
+
+        bool IsProjectionTemplateTarget(SemanticTypeReference target) =>
+            !target.IsCollection && UnderlyingPrimitive(target) == SemanticPrimitiveType.Text && !IsEnumeration(target);
 
         void ValidateProjectionTemplatePart(SemanticProjectionTemplatePart part, Dictionary<SemanticId, SemanticProperty> sources)
         {

@@ -117844,7 +117844,8 @@
       ],
       "title": "A line at the top level of a document opens with a word nothing at that level is declared by.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use the root declaration this compiler entry point expects, or in an application document move the line into a module or feature that accepts it."
     },
     {
       "code": "PLAY0002",
@@ -117888,7 +117889,8 @@
       ],
       "title": "An import line is not import \u003CQualified.Name\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027import \u003CQualified.Name\u003E\u0027, or for a public contract \u0027import \u003CQualified.Name\u003E from \u0022\u003Corigin\u003E\u0022\u0027 with a nonblank origin."
     },
     {
       "code": "PLAY0006",
@@ -118031,7 +118033,8 @@
       ],
       "title": "An event line is not event \u003CName\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027[public] event \u003CName\u003E [generation \u003CN\u003E] [from \u0022\u003Corigin\u003E\u0022]\u0027, with a nonblank origin whenever \u0027from\u0027 is present."
     },
     {
       "code": "PLAY0019",
@@ -118130,7 +118133,8 @@
       ],
       "title": "A slice line is not slice \u003CType\u003E \u003CName\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use \u0027slice \u003CType\u003E \u003CName\u003E\u0027 with a valid slice type, and keep a \u0027direction inbound\u0027 or \u0027direction outbound\u0027 line only once and only in a Translate slice."
     },
     {
       "code": "PLAY0028",
@@ -118208,7 +118212,8 @@
       ],
       "title": "A line in a command body opens with a word a command declares nothing by.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Correct the property declaration or command directive, and put a misplaced validation predicate under \u0027validate\u0027 as \u0027\u003Cproperty\u003E \u003Cpredicate\u003E\u0027."
     },
     {
       "code": "PLAY0035",
@@ -118241,7 +118246,8 @@
       ],
       "title": "A concurrency line carries anything beyond the keyword.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027concurrency\u0027 alone on its line and indent its dimensions beneath it."
     },
     {
       "code": "PLAY0038",
@@ -118252,7 +118258,8 @@
       ],
       "title": "A command declares more than one concurrency block, and a command has at most one.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one \u0027concurrency\u0027 block in the command and move the dimensions of the others into it."
     },
     {
       "code": "PLAY0039",
@@ -118263,7 +118270,8 @@
       ],
       "title": "A line in a concurrency block names a dimension the block does not have.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write only \u0027eventSource\u0027, \u0027sourceType \u003CName\u003E\u0027, \u0027streamType \u003CName\u003E\u0027, \u0027streamId \u003CName\u003E\u0027 or \u0027events \u003CEventType\u003E[, \u003CEventType\u003E]*\u0027 inside a concurrency block."
     },
     {
       "code": "PLAY0040",
@@ -118274,7 +118282,8 @@
       ],
       "title": "A dimension of a concurrency block is not written the way that dimension is written.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027eventSource\u0027 alone, \u0027sourceType \u003CName\u003E\u0027, \u0027streamType \u003CName\u003E\u0027 or \u0027streamId \u003CName\u003E\u0027 with one identifier, or \u0027events \u003CEventType\u003E[, \u003CEventType\u003E]*\u0027."
     },
     {
       "code": "PLAY0041",
@@ -118285,7 +118294,8 @@
       ],
       "title": "A concurrency block states one dimension more than once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "State each concurrency dimension once and remove the repeat."
     },
     {
       "code": "PLAY0042",
@@ -118296,7 +118306,8 @@
       ],
       "title": "A produces line is neither produces \u003CEventType\u003E nor produces when \u003Ccondition\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027produces \u003CEventType\u003E\u0027, or \u0027produces when \u003Ccondition\u003E\u0027 with the event name on the next indented line."
     },
     {
       "code": "PLAY0043",
@@ -118307,7 +118318,8 @@
       ],
       "title": "A produces when condition is followed by no event to produce.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Indent the event name on the line below \u0027produces when \u003Ccondition\u003E\u0027."
     },
     {
       "code": "PLAY0044",
@@ -118326,7 +118338,8 @@
           "optional": false,
           "meaning": "The authored mapping line that could not be read."
         }
-      ]
+      ],
+      "hint": "Write \u0027\u003Cproperty\u003E = \u003Csource\u003E\u0027 in the enclosing mapping block, or \u0027\u003Cproperty\u003E \u003CType\u003E = \u003Csource\u003E\u0027 for an inline event field, with a source that block accepts."
     },
     {
       "code": "PLAY0045",
@@ -118436,7 +118449,8 @@
       ],
       "title": "A projection document holds a top level line that does not open a projection.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Start every top-level line of a projection document with \u0027projection \u003CName\u003E\u0027."
     },
     {
       "code": "PLAY0055",
@@ -118491,7 +118505,8 @@
       ],
       "title": "A projection declares more than one key.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare one \u0027key\u0027 directive in the projection and remove the extra."
     },
     {
       "code": "PLAY0060",
@@ -118502,7 +118517,8 @@
       ],
       "title": "A from block declares more than one key.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare one \u0027key\u0027 directive in the \u0027from\u0027 block and remove the extra."
     },
     {
       "code": "PLAY0061",
@@ -118686,7 +118702,8 @@
       ],
       "title": "A capture document holds a top level line that does not open a capture.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Start every top-level line of a capture document with \u0027capture \u003CName\u003E\u0027."
     },
     {
       "code": "PLAY0077",
@@ -118862,7 +118879,8 @@
       ],
       "title": "A specification document holds a top level line that does not open a specification.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Start every top-level line of a specification document with \u0027specification \u003CName\u003E\u0027."
     },
     {
       "code": "PLAY0093",
@@ -118992,7 +119010,8 @@
       ],
       "title": "A line in a screen body opens with a word a screen declares nothing by.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Correct the screen directive or binding at the reported location, remove unsupported modifiers, and make a toolbar item with \u0027choose\u0027 resolve to a single command."
     },
     {
       "code": "PLAY0104",
@@ -119424,7 +119443,8 @@
       ],
       "title": "A validation rule names a rule the language does not have.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use a rule the language has: \u0027not empty\u0027, \u0027max\u0027, \u0027min\u0027, \u0027matches\u0027, \u0027contains\u0027, \u0027not contains\u0027, \u0027starts with\u0027, \u0027ends with\u0027, \u0027length ==\u0027, \u0027decimals \u003C=\u0027, \u0027all \u003E\u0027, \u0027all \u003E=\u0027, a comparison (\u0027\u003E\u0027, \u0027\u003E=\u0027, \u0027\u003C\u0027, \u0027\u003C=\u0027, \u0027==\u0027, \u0027!=\u0027), \u0027checksum\u0027 or \u0027rule \u003CName\u003E\u0027."
     },
     {
       "code": "PLAY0143",
@@ -119457,7 +119477,8 @@
       ],
       "title": "A description line is not description \u0022\u003Ctext\u003E\u0022.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027description \u0022\u003Ctext\u003E\u0022\u0027, or a description block holding text."
     },
     {
       "code": "PLAY0146",
@@ -119468,7 +119489,8 @@
       ],
       "title": "A fenced description holds no text.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Put text inside the fenced description block, or remove the block."
     },
     {
       "code": "PLAY0147",
@@ -119479,7 +119501,8 @@
       ],
       "title": "Something is described more than once, and a description is given once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one description for each declaration and remove the other."
     },
     {
       "code": "PLAY0148",
@@ -119523,7 +119546,8 @@
       ],
       "title": "A $causedBy expression names a property the cause does not carry.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027$causedBy.subject\u0027, \u0027$causedBy.name\u0027 or \u0027$causedBy.userName\u0027, with nothing after the member."
     },
     {
       "code": "PLAY0152",
@@ -119655,7 +119679,8 @@
       ],
       "title": "A construct opening an inline code block is followed by no fence.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use the fence the block requires: \u0060\u0060\u0060text for a description, or the expected registered language for inline code."
     },
     {
       "code": "PLAY0164",
@@ -119677,7 +119702,8 @@
       ],
       "title": "A property names a type nothing in the document or its imports declares.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Correct the reference to a type that position supports, declaring its shape locally when required, such as \u0027concept \u003CName\u003E : Uuid\u0027 for a subject identity or stream id."
     },
     {
       "code": "PLAY0166",
@@ -119689,7 +119715,8 @@
       ],
       "title": "An event is referred to that nothing in the document or its imports declares.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare the event with \u0027event \u003CName\u003E\u0027 in this application or an import, or correct the name to a declared event."
     },
     {
       "code": "PLAY0167",
@@ -119712,7 +119739,8 @@
       ],
       "title": "A concept and a type, or two of either, are declared under one name, or an inline event repeats a payload property name.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Rename or remove the duplicate within its declaring scope, keeping one handler per command."
     },
     {
       "code": "PLAY0169",
@@ -119745,7 +119773,8 @@
       ],
       "title": "A concurrency block narrows nothing.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare at least one dimension (\u0027eventSource\u0027, \u0027sourceType\u0027, \u0027streamType\u0027, \u0027streamId\u0027 or \u0027events\u0027) in the concurrency block, or remove the block."
     },
     {
       "code": "PLAY0172",
@@ -119767,7 +119796,8 @@
       ],
       "title": "Two files of a folder declare the same name.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare the name in one file of the folder; rename or remove the other declaration."
     },
     {
       "code": "PLAY0174",
@@ -119789,7 +119819,8 @@
       ],
       "title": "A reads line is not reads \u003CReadModel\u003E [as \u003Calias\u003E] [by \u003Cvalue\u003E], or uses a reserved alias.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027reads \u003CReadModel\u003E [as \u003Calias\u003E] [by \u003Cvalue\u003E]\u0027 without \u0027as\u0027, \u0027by\u0027 or \u0027reads\u0027 as the alias; in a reaction trigger, write a value named \u0027reads\u0027 as \u0027@reads\u0027."
     },
     {
       "code": "PLAY0176",
@@ -119833,7 +119864,8 @@
       ],
       "title": "A require rule carries no condition.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027require \u003Ccondition\u003E\u0027 with the condition on the same line."
     },
     {
       "code": "PLAY0180",
@@ -119844,7 +119876,8 @@
       ],
       "title": "The body of a require rule holds something other than its message.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Put only \u0027message \u0022\u003Ctext\u003E\u0022\u0027, \u0027message $strings.\u003Ckey\u003E\u0027 or one \u0027severity information\u0027, \u0027severity warning\u0027 or \u0027severity error\u0027 line in the body of a require rule."
     },
     {
       "code": "PLAY0181",
@@ -119965,7 +119998,8 @@
       ],
       "title": "More than one projection or reducer builds the same read model.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Build each read model with either one projection or one reducer and remove the other builder."
     },
     {
       "code": "PLAY0192",
@@ -119976,7 +120010,8 @@
       ],
       "title": "A document declares the same read model more than once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare each read model once; remove the duplicate or rename it."
     },
     {
       "code": "PLAY0193",
@@ -119987,7 +120022,8 @@
       ],
       "title": "A produces declares more than one for, and an event is appended to one event source.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the extra \u0027for\u0027 line, keeping only the intended explicit destination."
     },
     {
       "code": "PLAY0194",
@@ -120045,7 +120081,8 @@
       ],
       "title": "A bare name matches more than one declaration at the same depth, so which one it means is undecided.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Qualify the reference where supported, give colliding declarations distinct names, or correct the unresolved key member."
     },
     {
       "code": "PLAY0199",
@@ -120562,7 +120599,8 @@
       ],
       "title": "A trigger line is not trigger \u003CName\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027trigger \u003CName\u003E\u0027 with a single identifier."
     },
     {
       "code": "PLAY0246",
@@ -120584,7 +120622,8 @@
       ],
       "title": "The document declares two triggers by the same name, leaving no answer to which one a reaction means.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each trigger a unique name or remove the duplicate declaration."
     },
     {
       "code": "PLAY0248",
@@ -120639,7 +120678,8 @@
       ],
       "title": "A reaction states more than one where, and a reaction is narrowed by one condition.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write one \u0027where\u0027 condition in the reaction and combine conditions with \u0027and\u0027 or \u0027or\u0027."
     },
     {
       "code": "PLAY0253",
@@ -120984,7 +121024,8 @@
       ],
       "title": "A declarative validation rule targets no declared command field.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Validate a property the command declares, or declare the property on the command."
     },
     {
       "code": "PLAY0283",
@@ -120995,7 +121036,8 @@
       ],
       "title": "A read key\u0027s type is incompatible with every declared query parameter of its view.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Read by a property whose type matches the key of a declared query of that view, or change the \u0027by\u0027 value."
     },
     {
       "code": "PLAY0284",
@@ -121006,7 +121048,8 @@
       ],
       "title": "No mapping in a child or nested projection populates a declared element field.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Map the field in the child or nested projection block, or remove it from the element type."
     },
     {
       "code": "PLAY0285",
@@ -121017,7 +121060,8 @@
       ],
       "title": "A specification outcome contradicts every applicable declared producer mapping.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Change the \u0027when\u0027 values so the mapping that produces the outcome applies, or expect an event the command produces from them."
     },
     {
       "code": "PLAY0286",
@@ -121028,7 +121072,8 @@
       ],
       "title": "A specification supplies a value outside its field\u0027s declared enumeration.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use one of the members the enumeration declares, quoted, as the value."
     },
     {
       "code": "PLAY0287",
@@ -121039,7 +121084,8 @@
       ],
       "title": "A producer or specification assigns a field the referenced event does not declare.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Assign only fields the event declares, or declare the field on the event."
     },
     {
       "code": "PLAY0288",
@@ -121094,7 +121140,8 @@
       ],
       "title": "A structured value names no property in its declared composite target.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Name only properties the declared composite type has in the structured value."
     },
     {
       "code": "PLAY0293",
@@ -121105,7 +121152,8 @@
       ],
       "title": "A structured value has the wrong shape for its declared target.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write the value in the shape its declared type needs: \u0027member = value\u0027 lines for an object, \u0027item\u0027 lines for a list and a single value for a scalar."
     },
     {
       "code": "PLAY0294",
@@ -121182,7 +121230,8 @@
       ],
       "title": "A behavior declaration is not of the form behavior \u003CName\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027behavior \u003CName\u003E\u0027 with a single identifier."
     },
     {
       "code": "PLAY0301",
@@ -121193,7 +121242,8 @@
       ],
       "title": "A behavior name is declared more than once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each behavior a unique name or remove the duplicate declaration."
     },
     {
       "code": "PLAY0302",
@@ -121204,7 +121254,8 @@
       ],
       "title": "A line in a behavior body is not one of description, parameter, order or an on binding.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write only \u0027description\u0027, \u0027parameter \u003Cname\u003E [\u003CType\u003E]\u0027, \u0027order \u003Cnumber\u003E\u0027 or \u0027on \u003Ctrigger\u003E\u0027 lines in a behavior body."
     },
     {
       "code": "PLAY0303",
@@ -121215,7 +121266,8 @@
       ],
       "title": "A behavior parameter declaration is not of the form parameter \u003Cname\u003E [\u003CType\u003E].",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027parameter \u003Cname\u003E [\u003CType\u003E]\u0027."
     },
     {
       "code": "PLAY0304",
@@ -121226,7 +121278,8 @@
       ],
       "title": "A behavior declares the same parameter name more than once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each parameter of a behavior a unique name or remove the duplicate."
     },
     {
       "code": "PLAY0305",
@@ -121237,7 +121290,8 @@
       ],
       "title": "A behavior order is not an integer.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027order\u0027 followed by an integer, as in \u0027order 10\u0027."
     },
     {
       "code": "PLAY0306",
@@ -121270,7 +121324,8 @@
       ],
       "title": "An interaction binding declares no actions, so its trigger has nothing to do.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write at least one action beneath the \u0027on \u003Ctrigger\u003E\u0027 line, or remove the binding."
     },
     {
       "code": "PLAY0309",
@@ -121281,7 +121336,8 @@
       ],
       "title": "An interaction binding declares where more than once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one \u0027where\u0027 guard in the binding and remove the other."
     },
     {
       "code": "PLAY0310",
@@ -121292,7 +121348,8 @@
       ],
       "title": "A line where an action was expected does not name one of the action kinds.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Start each action with execute, navigate, open dialog, close dialog, refresh, set, notify, confirm or raise; beneath an action write only \u0027with \u003Cname\u003E from \u003Cbinding\u003E\u0027, \u0027on success\u0027, \u0027on failure\u0027 or \u0027on result\u0027."
     },
     {
       "code": "PLAY0311",
@@ -121303,7 +121360,8 @@
       ],
       "title": "An execute action is not of the form execute \u003CCommand\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027execute \u003CCommand\u003E\u0027."
     },
     {
       "code": "PLAY0312",
@@ -121314,7 +121372,8 @@
       ],
       "title": "A navigate action is neither navigate to \u003CScreen\u003E nor navigate back.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027navigate to \u003CScreen\u003E\u0027 or \u0027navigate back\u0027."
     },
     {
       "code": "PLAY0313",
@@ -121325,7 +121384,8 @@
       ],
       "title": "An open dialog action does not name a dialog template.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027open dialog \u003CDialogTemplate\u003E\u0027 or \u0027open dialog screen \u003CScreen\u003E\u0027, and \u0027close dialog\u0027 to close one."
     },
     {
       "code": "PLAY0314",
@@ -121336,7 +121396,8 @@
       ],
       "title": "A refresh action does not name a query.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027refresh \u003CQuery\u003E\u0027."
     },
     {
       "code": "PLAY0315",
@@ -121347,7 +121408,8 @@
       ],
       "title": "A set action is not of the form set \u003Ctarget\u003E to \u003Cvalue\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027set \u003Ctarget\u003E to \u003Cvalue\u003E\u0027."
     },
     {
       "code": "PLAY0316",
@@ -121358,7 +121420,8 @@
       ],
       "title": "A notify action is not of the form notify \u003Cinfo|warning|error\u003E \u0022\u003Ctext\u003E\u0022.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027notify info\u0027, \u0027notify warning\u0027 or \u0027notify error\u0027 followed by a quoted text, a \u0027$strings.\u003Ckey\u003E\u0027 or a name."
     },
     {
       "code": "PLAY0317",
@@ -121369,7 +121432,8 @@
       ],
       "title": "A confirm action does not carry a message.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027confirm\u0027 followed by a quoted text, a \u0027$strings.\u003Ckey\u003E\u0027 or a name."
     },
     {
       "code": "PLAY0318",
@@ -121380,7 +121444,8 @@
       ],
       "title": "A raise action does not name an application trigger.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027raise \u003CApplicationTrigger\u003E\u0027 naming a trigger the application declares."
     },
     {
       "code": "PLAY0319",
@@ -121413,7 +121478,8 @@
       ],
       "title": "An on result continuation is attached to something other than open dialog.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Attach \u0027on result\u0027 only to an \u0027open dialog\u0027 action; the other actions have no result."
     },
     {
       "code": "PLAY0322",
@@ -121435,7 +121501,8 @@
       ],
       "title": "An argument at a uses site is not of the form \u003Cparameter\u003E \u003Cvalue\u003E.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write each argument beneath \u0027uses \u003CBehavior\u003E\u0027 as \u0027\u003Cparameter\u003E \u003Cvalue\u003E\u0027."
     },
     {
       "code": "PLAY0324",
@@ -121468,7 +121535,8 @@
       ],
       "title": "An application trigger is declared with a name reserved as a built-in interaction kind.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Rename the trigger so it differs from the built-in interaction kinds: click, double click, select, submit, change, load, unload, enter and leave."
     },
     {
       "code": "PLAY0330",
@@ -121556,7 +121624,8 @@
       ],
       "title": "A uses site supplies an argument the behavior does not declare a parameter for.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Supply only arguments for parameters the behavior declares, or declare the parameter on the behavior."
     },
     {
       "code": "PLAY0338",
@@ -121567,7 +121636,8 @@
       ],
       "title": "A uses site leaves a behavior parameter without an argument.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Supply an argument \u0027\u003Cparameter\u003E \u003Cvalue\u003E\u0027 for every parameter the behavior declares."
     },
     {
       "code": "PLAY0339",
@@ -121600,7 +121670,8 @@
       ],
       "title": "A guarded action child is not an alternative, fallback or navigation.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use \u0027when \u003Ccondition\u003E execute \u003CCommand\u003E\u0027 alternatives, at most one \u0027navigate to\u0027, and at most one \u0027otherwise hidden\u0027 or \u0027otherwise execute \u003CCommand\u003E\u0027; put command arguments under the executing branch."
     },
     {
       "code": "PLAY0342",
@@ -121611,7 +121682,8 @@
       ],
       "title": "A guarded action declares no condition alternatives.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add at least one \u0027when \u003Ccondition\u003E\u0027 alternative to the guarded action."
     },
     {
       "code": "PLAY0343",
@@ -121622,7 +121694,8 @@
       ],
       "title": "A guarded action repeats its fallback or declares an alternative after it.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Put all \u0027when\u0027 alternatives before the optional single \u0027otherwise\u0027; in an interaction, write \u0027otherwise\u0027 on its own line above an indented action list."
     },
     {
       "code": "PLAY0344",
@@ -121633,7 +121706,8 @@
       ],
       "title": "A guarded action condition uses an unsupported operand or operator value type.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Compare \u0027item.\u003Cfield\u003E\u0027 with a literal, using ordering operators only on numbers and text operators only on strings."
     },
     {
       "code": "PLAY0345",
@@ -121872,7 +121946,8 @@
       ],
       "title": "A command requirement has an invalid or repeated severity directive.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write at most one \u0027severity information\u0027, \u0027severity warning\u0027 or \u0027severity error\u0027 line in a requirement."
     },
     {
       "code": "PLAY0380",
@@ -121916,7 +121991,8 @@
       ],
       "title": "A shared projection handler maps a member absent from a known variant shape.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Map in a shared handler only properties that every variant declares, or declare the property on the variant."
     },
     {
       "code": "PLAY0384",
@@ -122004,7 +122080,8 @@
       ],
       "title": "A unique \u003Cproperty\u003E on \u003CEvent\u003E constraint names a property the event does not declare.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use properties the event declares in the constraint, or declare the missing property on the event."
     },
     {
       "code": "PLAY0392",
@@ -122092,7 +122169,8 @@
       ],
       "title": "Multiple reads of one view require an alias on every instance.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give every read of the same view an alias, as in \u0027reads \u003CReadModel\u003E as \u003Calias\u003E\u0027."
     },
     {
       "code": "PLAY0411",
@@ -122103,7 +122181,8 @@
       ],
       "title": "Two reads in one command or reaction trigger use the same alias.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each read in the command or reaction trigger its own alias."
     },
     {
       "code": "PLAY0412",
@@ -122114,7 +122193,8 @@
       ],
       "title": "A reads alias has the same name as a command property or reaction trigger value.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Rename the reads alias so it differs from every property of the command or value of the reaction trigger."
     },
     {
       "code": "PLAY0430",
@@ -122213,7 +122293,8 @@
       ],
       "title": "A clock trigger reads by a value, but clock triggers take no values.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the \u0027by\u0027 value from the read of a clock trigger, which takes no values."
     },
     {
       "code": "PLAY0444",
@@ -122257,7 +122338,8 @@
       ],
       "title": "An event declares the same generation twice in one slice.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare each event generation once in a slice, as \u0027event \u003CName\u003E generation \u003CN\u003E\u0027, and remove or renumber the repeat."
     },
     {
       "code": "PLAY0448",
@@ -122268,7 +122350,8 @@
       ],
       "title": "An event does not declare every generation from 1 to its current generation in one slice.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare every generation of the event in the slice from 1 up to the highest one, each as \u0027event \u003CName\u003E generation \u003CN\u003E\u0027."
     },
     {
       "code": "PLAY0449",
@@ -122290,7 +122373,8 @@
       ],
       "title": "A clock trigger takes a value, but clock occurrences have no values.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the values from the clock trigger, because clock occurrences have none."
     },
     {
       "code": "PLAY0451",
@@ -122323,7 +122407,8 @@
       ],
       "title": "An absent read-model assertion is malformed or has child mappings.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027then no readmodel \u003CReadModelType\u003E for \u003Ckey\u003E\u0027 with one concrete inline key and no children, or end the line at \u0027for\u0027 and indent the composite key members."
     },
     {
       "code": "PLAY0454",
@@ -122345,7 +122430,8 @@
       ],
       "title": "A file import pattern with wildcards matches no .play file.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Change the pattern to match at least one other .play file relative to the importer, or remove the import."
     },
     {
       "code": "PLAY0456",
@@ -122356,7 +122442,8 @@
       ],
       "title": "A file import names one file, without wildcards, and that file does not exist.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Point the import at a different .play file relative to the importer, creating the file if needed, or remove the import."
     },
     {
       "code": "PLAY0457",
@@ -122367,7 +122454,8 @@
       ],
       "title": "Two imports place the same file in scopes where neither lies inside the other.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Import the file into one scope only, or into scopes where one lies inside the other."
     },
     {
       "code": "PLAY0458",
@@ -122378,7 +122466,8 @@
       ],
       "title": "Imports place a file inside itself, so its placement never settles.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Break the placement cycle, or shorten the import chain so it places files no deeper than 32 levels."
     },
     {
       "code": "PLAY0459",
@@ -122389,7 +122478,8 @@
       ],
       "title": "A file imported into a module or feature declares a module other than the one it is placed in.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Import the file at the top level of a document, or remove the module declaration from it."
     },
     {
       "code": "PLAY0460",
@@ -122400,7 +122490,8 @@
       ],
       "title": "The top level of a file imported into a module or feature holds something that scope cannot.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Move the rejected declaration to a file or scope that accepts it, such as a feature for a \u0027slice\u0027 or the application root for an application-only directive."
     },
     {
       "code": "PLAY0461",
@@ -122455,7 +122546,8 @@
       ],
       "title": "A query result lacks a performed query, a query asserts no outcome, or query rejection expectations conflict with an action, multiple calls or errors, results, no result, denial or another outcome.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Pair \u0027when query\u0027 with \u0027then result\u0027, \u0027then no result\u0027, \u0027then denied\u0027 or one \u0027then error\u0027; for a query error assert exactly one query and one \u0027then error\u0027, with no other action or outcome."
     },
     {
       "code": "PLAY0466",
@@ -122525,7 +122617,8 @@
       ],
       "title": "Mixed event sources require explicit destinations on every production.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give every event production in the command that lacks a destination an explicit \u0027for \u003Cproperty\u003E\u0027 naming its required scalar command property."
     },
     {
       "code": "PLAY0471",
@@ -122547,7 +122640,8 @@
       ],
       "title": "An event identity pin is malformed or duplicated.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "If pinning the stored name, use one \u0027id\u0027 with a valid event-name identifier, keep the effective name the same across generations, and ensure no other event uses it."
     },
     {
       "code": "PLAY0473",
@@ -122558,7 +122652,8 @@
       ],
       "title": "An inline event collides with another declaration or import.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Rename the inline event so no declared or imported event has the same name."
     },
     {
       "code": "PLAY0474",
@@ -122569,7 +122664,8 @@
       ],
       "title": "An inline event is declared outside a command.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare the event inside the command that produces it, or declare it as an ordinary event."
     },
     {
       "code": "PLAY0475",
@@ -122580,7 +122676,8 @@
       ],
       "title": "An inline event declares a generation instead of being extracted first.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the explicit generation from the inline event, or extract it into an ordinary event before declaring generations."
     },
     {
       "code": "PLAY0476",
@@ -122591,7 +122688,8 @@
       ],
       "title": "A production supplies system-assigned metadata or an inline origin.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove system-assigned metadata from the production, and do not declare \u0027origin\u0027 on an inline event."
     },
     {
       "code": "PLAY0477",
@@ -122602,7 +122700,8 @@
       ],
       "title": "Event documentation is not a single nonempty fenced Markdown block.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write the event documentation as one nonempty fenced Markdown block."
     },
     {
       "code": "PLAY0478",
@@ -122635,7 +122734,8 @@
       ],
       "title": "The optional modifier follows identifier instead of the type.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027optional\u0027 before \u0027identifier\u0027: \u0027\u003Cname\u003E \u003CType\u003E optional identifier\u0027."
     },
     {
       "code": "PLAY0481",
@@ -122646,7 +122746,8 @@
       ],
       "title": "An optional read requests absence semantics that are not yet supported.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove \u0027optional\u0027 from the \u0027reads\u0027 declaration if a required read is intended; otherwise remodel the lookup, because optional reads are not supported (#308)."
     },
     {
       "code": "PLAY0482",
@@ -122657,7 +122758,8 @@
       ],
       "title": "A generated property is declared outside a command.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare the generated property on the command, not on an event, trigger or reaction."
     },
     {
       "code": "PLAY0483",
@@ -122681,7 +122783,8 @@
       ],
       "title": "Property modifiers are repeated or out of order.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write each modifier once in order: \u0027\u003Cname\u003E \u003CType\u003E optional generated identifier\u0027."
     },
     {
       "code": "PLAY0485",
@@ -122692,7 +122795,8 @@
       ],
       "title": "A generated property is supplied as request or form input.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Do not supply a generated property as input; use \u0027for\u0027 for its generated identifier or \u0027generated\u0027 for another generated value in specifications."
     },
     {
       "code": "PLAY0486",
@@ -122703,7 +122807,8 @@
       ],
       "title": "A response is malformed, empty, repeated or conditional.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one unconditional response: a childless \u0027returns \u003Cproperty\u003E\u0027, or a \u0027returns\u0027 block of childless \u0027\u003Cfield\u003E [\u003CType\u003E] = \u003Cproperty\u003E\u0027 lines."
     },
     {
       "code": "PLAY0487",
@@ -122714,7 +122819,8 @@
       ],
       "title": "A response source is unknown or is not a direct command property.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Point the response source at one direct property of the command."
     },
     {
       "code": "PLAY0488",
@@ -122725,7 +122831,8 @@
       ],
       "title": "A record response repeats a field name.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each field of the record response a distinct name."
     },
     {
       "code": "PLAY0489",
@@ -122736,7 +122843,8 @@
       ],
       "title": "A response has an unsupported shape or mismatched explicit type.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Return a non-collection value or a record of non-collection fields, not whole read models, and match each explicit field type and optionality to its source."
     },
     {
       "code": "PLAY0490",
@@ -122747,7 +122855,8 @@
       ],
       "title": "A generated fixture is invalid.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Supply each nonidentifier fixture once with a compatible concrete value in \u0027given generated \u003CCommand\u003E.\u003Cproperty\u003E = \u003Cvalue\u003E\u0027, and pin a generated identifier with \u0027for \u0022\u003Cuuid\u003E\u0022\u0027."
     },
     {
       "code": "PLAY0491",
@@ -122758,7 +122867,8 @@
       ],
       "title": "A return expectation is invalid or conflicts with another outcome.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Assert one \u0027then returns\u0027 only for a command action without an expected error or denial, with a shape and concrete values matching the command\u0027s response."
     },
     {
       "code": "PLAY0492",
@@ -122791,7 +122901,8 @@
       ],
       "title": "Wrapped and direct sources conflict, or multiple payloads were supplied.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one implementation declaration, wrapped or direct, with at most one file or tagged fence."
     },
     {
       "code": "PLAY0495",
@@ -122802,7 +122913,8 @@
       ],
       "title": "A system declaration is malformed.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one \u0027system \u003CName\u003E\u0027 declaration, correct its configuration lines, and fix the reported ability member, including any empty or repeated \u0027returns\u0027."
     },
     {
       "code": "PLAY0496",
@@ -122813,7 +122925,8 @@
       ],
       "title": "An operation declaration is malformed.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use \u0027operation \u003CName\u003E\u0027 or \u0027produces operation \u003CName\u003E\u0027, declare plain inputs, keep event metadata out, and write each \u0027execute\u0027 or \u0027compensate\u0027 phase at most once using supported phase directives."
     },
     {
       "code": "PLAY0497",
@@ -122824,7 +122937,8 @@
       ],
       "title": "A production reference is unresolved, ambiguous or qualifies an event.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Name an event or declared operation that resolves to exactly one declaration, and qualify a production only for an explicitly declared operation."
     },
     {
       "code": "PLAY0498",
@@ -122835,7 +122949,8 @@
       ],
       "title": "Event and operation declarations collide in a slice.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each operation a name no event or other operation in the slice uses."
     },
     {
       "code": "PLAY0499",
@@ -122846,7 +122961,8 @@
       ],
       "title": "An operation production appears outside a command.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Produce an operation only from a command."
     },
     {
       "code": "PLAY0500",
@@ -122857,7 +122973,8 @@
       ],
       "title": "An operation\u0027s system reference is missing, repeated or unknown.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write exactly one \u0027uses \u003CSystem\u003E\u0027 that resolves to a declared system, with no indented children."
     },
     {
       "code": "PLAY0501",
@@ -122868,7 +122985,8 @@
       ],
       "title": "An operation input mapping is invalid.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Supply every required operation input with a compatible value, without duplicate or overlapping whole-input and member mappings."
     },
     {
       "code": "PLAY0502",
@@ -122879,7 +122997,8 @@
       ],
       "title": "An operation specification step is invalid.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Put \u0027given operation \u003CName\u003E fails\u0027 before \u0027when \u003CCommand\u003E\u0027 and operation assertions after it; use each step once per operation, supply only concrete assertion values, and assert compensation only for an operation with a \u0027compensate\u0027 phase."
     },
     {
       "code": "PLAY0503",
@@ -122890,7 +123009,8 @@
       ],
       "title": "An event source or stream declaration is invalid or ambiguous.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027eventsource \u003CName\u003E\u0027 and \u0027stream \u003CName\u003E\u0027 once each, with \u0027streamId\u0027 as one \u0027streamId \u003CType\u003E\u0027 line or a block of two or more distinct \u0027\u003Cpart\u003E \u003CType\u003E\u0027 lines of required scalar types."
     },
     {
       "code": "PLAY0504",
@@ -122901,7 +123021,8 @@
       ],
       "title": "A command stream reference or mapping is invalid.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one route that resolves to a declared source and stream with matching identifier types, use \u0027stream \u003CSource\u003E\u0027 on a read model, and map no stream id there."
     },
     {
       "code": "PLAY0505",
@@ -122912,7 +123033,8 @@
       ],
       "title": "A command header has viable property and route interpretations.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Rename the declared property type or the source stream so that only one reading of the header applies."
     },
     {
       "code": "PLAY0506",
@@ -122923,7 +123045,8 @@
       ],
       "title": "A stream id type is neither text/UUID (or their concepts) nor an integer-backed concept.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use a String or Uuid stream id, a concept over one of them, or an integer-backed concept."
     },
     {
       "code": "PLAY0507",
@@ -123030,7 +123153,8 @@
       ],
       "title": "A concept marked @pii or @sensitive is used as an event source identifier.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use a nonprotected surrogate at the flagged identifier, stream id, key part, mapping or event destination, and keep the protected value as ordinary data."
     },
     {
       "code": "PLAY0516",
@@ -123071,7 +123195,8 @@
           "optional": false,
           "meaning": "The authored example declaration line."
         }
-      ]
+      ],
+      "hint": "Write \u0027example \u003CName\u003E : \u003CEventOrCommandOrReadModel\u003E\u0027 followed by the example\u0027s values."
     },
     {
       "code": "PLAY0519",
@@ -123090,7 +123215,8 @@
           "optional": false,
           "meaning": "The property assigned more than once."
         }
-      ]
+      ],
+      "hint": "Assign each property once in the fixture, inline or indented."
     },
     {
       "code": "PLAY0520",
@@ -123426,7 +123552,8 @@
       ],
       "title": "A refusal branch header is malformed or appears outside a command invocation.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write \u0027on refused\u0027, optionally \u0027by validation\u0027, \u0027by constraint [\u003CName\u003E]\u0027 or \u0027by authorization\u0027, inside \u0027invokes \u003CCommand\u003E\u0027."
     },
     {
       "code": "PLAY0539",
@@ -123437,7 +123564,8 @@
       ],
       "title": "A refusal branch does not contain either acknowledge alone or event productions.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "In a refusal branch use \u0027acknowledge\u0027 alone without children, or one or more \u0027produces \u003CEvent\u003E\u0027 blocks; other outcome branches require production."
     },
     {
       "code": "PLAY0540",
@@ -123459,7 +123587,8 @@
       ],
       "title": "A refusal value has an invalid member, scope or target type.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use \u0027$refusal.\u003Cmember\u003E\u0027 only in a refusal branch\u0027s event mapping, map it to a String target, and use \u0027by constraint\u0027 for the constraint member."
     },
     {
       "code": "PLAY0542",
@@ -123470,7 +123599,8 @@
       ],
       "title": "A named refusal constraint is not declared.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Name a declared constraint that matches exactly one declaration."
     },
     {
       "code": "PLAY0543",
@@ -123481,7 +123611,8 @@
       ],
       "title": "A redelivery action is malformed or does not identify exactly one given event occurrence.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Provide a matching \u0027given \u003CEvent\u003E\u0027 and use concrete identity, values or route selectors so \u0027when redelivered \u003CEvent\u003E to \u003CReaction\u003E\u0027 matches exactly one occurrence."
     },
     {
       "code": "PLAY0544",
@@ -123492,7 +123623,8 @@
       ],
       "title": "A redelivery reaction is unknown, ambiguous or does not observe the stated event.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Name a declared reaction that observes the redelivered event."
     },
     {
       "code": "PLAY0545",
@@ -123503,7 +123635,8 @@
       ],
       "title": "A no-event assertion is malformed or conflicts with another outcome or an append action.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write one childless \u0027then no events\u0027, without event, event-order, error or denial expectations."
     },
     {
       "code": "PLAY0546",
@@ -123525,7 +123658,8 @@
       ],
       "title": "A specification routing directive is malformed, duplicated or misplaced.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Write at most one route per occurrence as \u0027stream \u003CSource\u003E.\u003CStream\u003E\u0027 with only the id form that stream requires, or a childless \u0027no stream\u0027 on a then event, redelivery or event example."
     },
     {
       "code": "PLAY0548",
@@ -123536,7 +123670,8 @@
       ],
       "title": "A command occurrence cannot declare its own route.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the route from the command fixture and put it under \u0027then \u003CEventType\u003E\u0027."
     },
     {
       "code": "PLAY0549",
@@ -123547,7 +123682,8 @@
       ],
       "title": "A specification route or stream id cannot resolve or is incompatible.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Select one declared \u0027Source.Stream\u0027 and give one compatible concrete \u0027streamId\u0027 for a scalar key, a block of all named parts for a composite key, or none for an unkeyed stream."
     },
     {
       "code": "PLAY0550",
@@ -123558,7 +123694,8 @@
       ],
       "title": "A routed occurrence lacks a concrete compatible source identity.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare \u0027identifier \u003CType\u003E\u0027 on the source when its producers do not give one unambiguous type, then give a compatible concrete \u0027for\u0027 value where required."
     },
     {
       "code": "PLAY0551",
@@ -123569,7 +123706,8 @@
       ],
       "title": "An exclusive producer contradicts its expected occurrence route.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Expect the route the command under test actually produces, or remove the route."
     },
     {
       "code": "PLAY0552",
@@ -124212,7 +124350,8 @@
       ],
       "title": "A command produces a public event.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Produce a private event from the command and publish it through an outbound Translate slice."
     },
     {
       "code": "PLAY0608",
@@ -124223,7 +124362,8 @@
       ],
       "title": "A local public event is produced outside an explicit outbound translation.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Produce a local public event only from a Translate slice declared \u0027direction outbound\u0027."
     },
     {
       "code": "PLAY0609",
@@ -124234,7 +124374,8 @@
       ],
       "title": "An outbound translation does not produce exactly one local public event type.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Make the outbound Translate slice produce exactly one local public event type."
     },
     {
       "code": "PLAY0610",
@@ -124245,7 +124386,8 @@
       ],
       "title": "A foreign public event is consumed outside an explicit inbound translation.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Consume a foreign public event only from a Translate slice declared \u0027direction inbound\u0027."
     },
     {
       "code": "PLAY0611",
@@ -124256,7 +124398,8 @@
       ],
       "title": "An outbound translation consumes an event that is not private and local.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Have the outbound Translate slice consume private local events only."
     },
     {
       "code": "PLAY0612",
@@ -124267,7 +124410,8 @@
       ],
       "title": "An inbound translation produces an event that is not private and local.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Have the inbound Translate slice produce private local events only."
     },
     {
       "code": "PLAY0613",
@@ -124278,7 +124422,8 @@
       ],
       "title": "A foreign public event is produced locally.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Translate the foreign public event into a private local event instead of producing it."
     },
     {
       "code": "PLAY0614",
@@ -124289,7 +124434,8 @@
       ],
       "title": "A translation using public events omits explicit direction.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add \u0027direction inbound\u0027 or \u0027direction outbound\u0027 once inside the Translate slice."
     },
     {
       "code": "PLAY0615",
@@ -124300,7 +124446,8 @@
       ],
       "title": "A translation construct does not fit its direction.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Move the external-data capture to a Translate slice declared \u0027direction inbound\u0027."
     },
     {
       "code": "PLAY0616",
@@ -124311,7 +124458,8 @@
       ],
       "title": "An explicitly inbound translation consumes an event that is not public and foreign.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Have the inbound Translate slice consume foreign public events only."
     },
     {
       "code": "PLAY0617",
@@ -124322,7 +124470,8 @@
       ],
       "title": "An outbound translation produces a private event.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Produce the one local public event from the outbound Translate slice, not a private event."
     },
     {
       "code": "PLAY0618",
@@ -124333,7 +124482,8 @@
       ],
       "title": "A projection or reducer targets an event outside an explicitly outbound Translate slice.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Target an event from a projection or reducer only inside a Translate slice declared \u0027direction outbound\u0027."
     },
     {
       "code": "PLAY0619",
@@ -124344,7 +124494,8 @@
       ],
       "title": "A capture reads source events outside an explicitly inbound Translate slice.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Move \u0027source events\u0027 into a Translate slice declared \u0027direction inbound\u0027."
     },
     {
       "code": "PLAY0620",
@@ -124355,7 +124506,8 @@
       ],
       "title": "A source events block does not consist of one or more from \u003CEvent\u003E lines.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give \u0027source events\u0027 one or more distinct \u0027from \u003CEvent\u003E\u0027 lines naming foreign public events from the same origin."
     },
     {
       "code": "PLAY0621",
@@ -124774,7 +124926,8 @@
       ],
       "title": "A single-instance lookup omits declared read-model key parts.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Provide every key part in the lookup or untyped projection key block, and use a single-key query for a screen dialog."
     },
     {
       "code": "PLAY0662",
@@ -124785,7 +124938,8 @@
       ],
       "title": "A read-model lookup has invalid parts, shape or sources.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Keep one key declaration: matching \u0027\u003Cpart\u003E \u003CType\u003E\u0027 lines in a composite query\u0027s \u0027by\u0027 block, or \u0027\u003Cpart\u003E = \u003Csource\u003E\u0027 lines in a composite read\u0027s \u0027by\u0027 block."
     },
     {
       "code": "PLAY0663",
@@ -125060,7 +125214,8 @@
       ],
       "title": "A capture\u0027s source events originate from several event stores.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Split the capture into one capture per event store its source events come from."
     },
     {
       "code": "PLAY0688",
@@ -125229,7 +125384,8 @@
       ],
       "title": "A capture over events requires its key as a required property on every source event.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use \u0027key \u003Cproperty\u003E\u0027 with a required payload property present on every source event, not a \u0027$\u0027 context key."
     },
     {
       "code": "PLAY0701",
@@ -125240,7 +125396,8 @@
       ],
       "title": "A capture over events must be presented with event fixtures, not capture records.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Present the capture with \u0027given \u003CEvent\u003E\u0027 or \u0027when append \u003CEvent\u003E\u0027 instead of a capture record."
     },
     {
       "code": "PLAY0702",
@@ -125449,7 +125606,8 @@
       ],
       "title": "A line in a navigation region is not a well formed item \u003Cid\u003E title \u0022...\u0022 [icon X] [target Module[.Feature]] [slot name] or logo line.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give the item one quoted or $strings title, no repeated options or invalid children, and pair any \u0027screen \u003CScreen\u003E\u0027 with \u0027target \u003CModule\u003E.\u003CFeature\u003E\u0027."
     },
     {
       "code": "PLAY0742",
@@ -126397,7 +126555,8 @@
       ],
       "title": "A specification states then invokes a command no reaction of its own slice invokes.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "State \u0027then invokes\u0027 only for a command that a reaction of the same slice invokes, or add that reaction."
     },
     {
       "code": "PLAY0817",
@@ -126408,7 +126567,8 @@
       ],
       "title": "Malformed, duplicate or inapplicable action subject clause.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the subject clause from non-actions; on an action, use at most one \u0027for item\u0027 or \u0027for screen\u0027 before any inline \u0027label\u0027."
     },
     {
       "code": "PLAY0818",
@@ -126597,7 +126757,8 @@
       ],
       "title": "A statemachine declaration is malformed: a bad header or an unexpected line, a missing or repeated follows, or a repeated state.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use \u0027statemachine \u003CName\u003E\u0027 with one \u0027follows \u003CReadModel\u003E\u0027 and uniquely named states, and correct the reported transition, entering clause or lifecycle specification."
     },
     {
       "code": "PLAY0835",
@@ -126656,7 +126817,8 @@
       ],
       "title": "A transition, or a workflow trigger that names a state machine state, targets a state the state machine does not declare.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare the target state in the state machine, or correct the state name."
     },
     {
       "code": "PLAY0840",
@@ -126667,7 +126829,8 @@
       ],
       "title": "A state machine names an event, read model, command or workflow that is not declared.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare the read model, event, command or workflow the state machine names, or correct its name."
     },
     {
       "code": "PLAY0841",
@@ -126678,7 +126841,8 @@
       ],
       "title": "A state machine or workflow condition reads a property the subject read model does not have.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Read only properties the subject read model has, and iterate only a collection property."
     },
     {
       "code": "PLAY0842",
@@ -126689,7 +126853,8 @@
       ],
       "title": "Two unguarded transitions on the same event leave one state, so the second can never be taken.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Guard one of the transitions on the same event, or remove the duplicate."
     },
     {
       "code": "PLAY0843",
@@ -126700,7 +126865,8 @@
       ],
       "title": "A workflow declaration is malformed: a bad header or node line, a missing for, a repeated node name or an unreadable duration.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use \u0027workflow \u003CName\u003E\u0027 with one \u0027for \u003CReadModel\u003E\u0027 and uniquely named nodes, and correct the reported node, duration, edge or lifecycle specification."
     },
     {
       "code": "PLAY0844",
@@ -126711,7 +126877,8 @@
       ],
       "title": "A workflow declares no trigger node.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add a trigger node so something starts a run."
     },
     {
       "code": "PLAY0845",
@@ -126733,7 +126900,8 @@
       ],
       "title": "A workflow edge points at a node the workflow does not declare.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Point the edge at a node the workflow declares, or declare the node."
     },
     {
       "code": "PLAY0847",
@@ -126744,7 +126912,8 @@
       ],
       "title": "A workflow edge leaves a node by an outlet its node kind does not have.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Use an outlet supported by the node kind, or choose a non-reserved name for a \u0027decide\u0027 outlet."
     },
     {
       "code": "PLAY0848",
@@ -126755,7 +126924,8 @@
       ],
       "title": "A decide node does not name exactly two outlets, or an outlet leads nowhere.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give the decide node exactly two outlets, the first for when the condition holds, and point each at a node."
     },
     {
       "code": "PLAY0849",
@@ -126788,7 +126958,8 @@
       ],
       "title": "A workflow names a command, event, role, state machine, state, read model or property that is not declared.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Correct the named reference, use a persona or policy for \u0027by\u0027, and ensure a referenced state machine follows the workflow subject and \u0027foreach\u0027 names a collection on that subject."
     },
     {
       "code": "PLAY0852",
@@ -126876,7 +127047,8 @@
       ],
       "title": "A query or screen consumes a passive read model, which only commands may read.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Query and show only read models that are not passive, because a passive read model is replayed for command decisions only."
     },
     {
       "code": "PLAY0860",
@@ -127195,7 +127367,8 @@
       ],
       "title": "A user plays a persona no persona declaration names.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare the persona with \u0027persona \u003CName\u003E\u0027 or give the user a persona that is declared."
     },
     {
       "code": "PLAY0889",
@@ -127206,7 +127379,8 @@
       ],
       "title": "Two user declarations carry the same name.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each user a unique name or remove the duplicate declaration."
     },
     {
       "code": "PLAY0890",
@@ -127800,7 +127974,8 @@
       ],
       "title": "Two storyline declarations carry the same name.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give each storyline a unique name or remove the duplicate declaration."
     },
     {
       "code": "PLAY0950",
@@ -129079,7 +129254,8 @@
       ],
       "title": "A shape is declared more than once; a shape is declared once at the top level of the model.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare each shape once at the top level of the model and remove or rename the duplicate."
     },
     {
       "code": "PLAY1152",
@@ -129090,7 +129266,8 @@
       ],
       "title": "A screen is declared more than once in the same scope, at the top level of the document, in a module or in a feature.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Declare each screen once in its scope (the document, a module or a feature) and remove or rename the duplicate."
     },
     {
       "code": "PLAY1153",
@@ -129101,7 +129278,8 @@
       ],
       "title": "A screen needs the same shape twice without telling the needs apart with as \u003Calias\u003E, or two needs share an alias.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Tell the needs of one shape apart with \u0027data \u003CShape\u003E[] as \u003Calias\u003E\u0027, using a different alias for each."
     },
     {
       "code": "PLAY1154",
@@ -129112,7 +129290,8 @@
       ],
       "title": "A slice adopts the same screen with uses screen more than once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Adopt each screen once per slice with \u0027uses screen \u003CScreen\u003E\u0027 and put every provision under that line."
     },
     {
       "code": "PLAY1155",
@@ -129134,7 +129313,8 @@
       ],
       "title": "A provision names a shape or alias that the adopted screen does not need.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Provide only needs the adopted screen declares, naming the shape or its alias."
     },
     {
       "code": "PLAY1157",
@@ -129145,7 +129325,8 @@
       ],
       "title": "A provision names data the adopted screen already sources with data \u003CReadModel\u003E via query; a provision never overrides a source the screen resolves.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Remove the provision, because a screen that sources the need with \u0027data \u003CReadModel\u003E via query\u0027 already resolves it."
     },
     {
       "code": "PLAY1158",
@@ -129156,7 +129337,8 @@
       ],
       "title": "One uses screen provides the same need more than once.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Provide each need once under \u0027uses screen\u0027."
     },
     {
       "code": "PLAY1159",
@@ -129167,7 +129349,8 @@
       ],
       "title": "A provision\u0027s query returns a list where the screen needs a single value, or a single value where it needs a list.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Provide a query that returns a list for a need that is a list and a single value for a need that is single."
     },
     {
       "code": "PLAY1160",
@@ -129178,7 +129361,8 @@
       ],
       "title": "A field the adopted screen reads, or its shape declares, is not a property of the providing query\u0027s read model - by the same name or by a from mapping.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Add the field to the read model of the query, or map it with \u0027\u003Cfield\u003E from \u003Cpath\u003E\u0027 under the provision."
     },
     {
       "code": "PLAY1161",
@@ -129189,7 +129373,8 @@
       ],
       "title": "A read model property that provides a shape field has another type than the explicit shape declares for it.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Give the read model property the type the shape declares for the field (a concept standing for that primitive is accepted), or change the shape."
     },
     {
       "code": "PLAY1162",
@@ -129200,7 +129385,8 @@
       ],
       "title": "A provision\u0027s by names a parameter the providing query does not declare.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Name a parameter the providing query declares in \u0027by \u003Cparameter\u003E\u0027."
     },
     {
       "code": "PLAY1163",
@@ -129211,7 +129397,8 @@
       ],
       "title": "A provision maps a field that the adopted screen does not read and the shape does not declare.",
       "reserved": false,
-      "retired": false
+      "retired": false,
+      "hint": "Map only fields the adopted screen reads or its shape declares."
     },
     {
       "code": "PLAY1164",

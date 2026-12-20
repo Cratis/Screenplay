@@ -8,7 +8,9 @@ import { firstWord } from './LineText';
 import type { ParserContext } from './ParserContext';
 import { locationOf, type SourceLine } from './SourceLine';
 
-const operationHeader = /^(query|command)\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)$/;
+const operationReference = String.raw`[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*`;
+const operationHeader = new RegExp(String.raw`^(query|command)\s+(${operationReference})$`);
+export const isAgentOperationReference = new RegExp(`^${operationReference}$`);
 
 export function parseAgents(context: ParserContext, header: SourceLine): AgentsSyntax {
     if (header.content !== 'agents') context.error(DiagnosticCodes.InvalidAgentsDeclaration, "Expected 'agents' with no name or arguments", locationOf(header));

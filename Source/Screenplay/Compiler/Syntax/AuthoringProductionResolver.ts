@@ -57,12 +57,15 @@ export class AuthoringProductionResolver {
     resolve(reference: string, slice: SliceSyntax): AuthoringProductionResolution {
         const scope = this.scopes.get(slice);
         if (scope === undefined) return { kind: AuthoringProductionKind.Unresolved, declaration: null, candidates: [] };
-        const cache = this.resolutions.get(slice) ?? new Map<string, AuthoringProductionResolution>();
+        let cache = this.resolutions.get(slice);
+        if (cache === undefined) {
+            cache = new Map<string, AuthoringProductionResolution>();
+            this.resolutions.set(slice, cache);
+        }
         const cached = cache.get(reference);
         if (cached !== undefined) return cached;
         const resolution = this.resolveFromScope(reference, scope);
         cache.set(reference, resolution);
-        this.resolutions.set(slice, cache);
         return resolution;
     }
 

@@ -76,11 +76,13 @@ public partial class when_loading_implementation_files : Specification
         Directory.CreateDirectory(_root);
     }
 
-    [Fact]
-    void should_recognize_a_regular_file_on_the_current_platform()
+    [Theory]
+    [InlineData("Code/Access Policy.cs")]
+    [InlineData("\"Code/Access Policy.cs\"")]
+    void should_recognize_a_regular_file_on_the_current_platform(string authoredPath)
     {
-        Write("regular.cs", "regular contents");
-        var result = Bind("regular.cs");
+        Write("Code/Access Policy.cs", "regular contents");
+        var result = Bind(authoredPath);
         result.Requirement.AttachmentResolution.ShouldEqual(SemanticAttachmentResolution.Resolved);
         result.Diagnostics.ShouldBeEmpty();
     }

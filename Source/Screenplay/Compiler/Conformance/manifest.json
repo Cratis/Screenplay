@@ -37,6 +37,7 @@
         { "name": "generation", "path": "Source/Screenplay/Compiler/Conformance/generation.play" },
         { "name": "generation-rule-bodies", "path": "Source/Screenplay/Compiler/Conformance/generation-rule-bodies.play" },
         { "name": "imperative-validation-files", "path": "Source/Screenplay/Compiler/Conformance/imperative-validation-files.play" },
+        { "name": "quoted-file-paths", "path": "Source/Screenplay/Compiler/Conformance/quoted-file-paths.play" },
         { "name": "generation-checksum-validation", "path": "Source/Screenplay/Compiler/Conformance/generation-checksum-validation.play" },
         { "name": "enum-member-numbers", "path": "Source/Screenplay/Compiler/Conformance/enum-member-numbers.play" },
         { "name": "read-model-keys", "path": "Source/Screenplay/Compiler/Conformance/read-model-keys.play" },

@@ -62,6 +62,7 @@ class InvocationMappingValidator {
         if (source.kind !== 'NamedTriggerSourceSyntax') return [];
         const occurrence = this.declarations.event(source.name, slice);
         if (occurrence !== null) return occurrence.properties;
+        if (this.application.imports.some(imported => imported.qualifiedName.split('.').at(-1) === source.name)) return null;
         const declared = this.application.declaredTriggers?.filter(candidate => candidate.name === source.name) ?? [];
         if (declared.length !== 1) return null;
         return [...declared[0].data, ...(declared[0].untypedValues ?? []).map(name => this.untypedSource(name, source.location))];

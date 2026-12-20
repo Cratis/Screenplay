@@ -30,6 +30,23 @@ Exposing more than 20 distinct operations produces Warning `PLAY1167` on the `ag
 
 An operation with no effective authorization produces Warning `PLAY0980`: any token holder can call it. Add an appropriate `authorize` gate to protect it; adding an allowlist entry is not a substitute for that gate.
 
+## Start with an editor suggestion
+
+In VS Code or the Monaco Screenplay editor, invoke **Quick Fix** from the first
+line of a `.play` file at application scope (not a file imported into a module
+or feature). **Insert suggested read-only agents block** adds a starting
+allowlist if the application has eligible queries and no `agents` block. The
+suggestion runs offline and uses the documents known to the editor. It is an
+opt-in addition, not a diagnostic repair or an MCP repair.
+
+The block uses `tokens personal` and lists up to 20 declarative and graph
+queries with `scope read`. It never suggests commands, global queries or
+queries with a `performer`. It orders entries by fully qualified name and
+qualifies references only where the short name is ambiguous. If any suggested
+query lacks effective authorization, the action warns that any token holder
+can call it; `PLAY0980` still applies after insertion. Review the allowlist and
+its authorization before using it.
+
 ## Review exposure changes
 
 [Model comparison](model-comparison.md#compare-explicit-agent-exposure) reports

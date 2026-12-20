@@ -3,7 +3,7 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
-import { AuthoringProductionKind, AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
+import { AuthoringProductionKind } from '../Syntax/AuthoringProductionResolver';
 import { EventSyntax } from '../Syntax/Declarations';
 import { MappingSyntax, ProjectionBlockSyntax } from '../Syntax/Projections';
 import { PathExpressionSyntax } from '../Syntax/Expressions';
@@ -42,7 +42,7 @@ function propertyHoles(mappings: readonly MappingSyntax[]): PathExpressionSyntax
 
 export function validateProjectionTemplates(application: ApplicationSyntax, context: ParserContext): void {
     const dateTimeTypes = new Set(['DateTime', ...application.concepts.filter(concept => concept.type === 'DateTime').map(concept => concept.name)]);
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const shapes = projectionShapes(application, resolver.slices);
     for (const { slice } of resolver.slices) {
         for (const { mappings, events } of slice.projections.flatMap(projection => [...handlers(projection.blocks)])) {

@@ -51,7 +51,8 @@ screenplay --warnaserror my-model
 `init` creates the folder if needed and writes `application.play` with the
 recommended `reaction batches atomic` and `command reads protected` preamble.
 Omit the folder to use the current directory. If the folder or any subfolder
-already contains a `.play` file, `init` names the file it found and writes nothing.
+already contains a `.play` file, `init` names the file it found and writes nothing
+(exit `1`). Invalid arguments exit `2`.
 The second command checks that the new model compiles without warnings.
 
 ## Verify your files
@@ -480,11 +481,11 @@ Every other command that compiles a model is strict about extensions: a referenc
 screenplay format [<file|folder>...] [--check]
 ```
 
-Pass one or more `.play` files or folders. A folder includes its nested `.play` files; with no paths, the command searches the current directory. The command lists the paths it rewrites. It uses two-space indentation, trims trailing whitespace outside fenced blocks and reduces consecutive blank lines to one. It aligns adjacent sibling field declarations, assignments, `concept` declarations and validation messages. Blank lines and standalone comments separate groups.
+Pass one or more `.play` files or folders. A folder includes its nested `.play` files; with no paths, the command searches the current directory. For a named file, the command resolves imports from the nearest enclosing folder with an `application.play`, or the file's own folder if there is none. It rewrites only the named file and lists the paths it rewrites. It uses two-space indentation, trims trailing whitespace outside fenced blocks and reduces consecutive blank lines to one. It aligns adjacent sibling field declarations, assignments, `concept` declarations and validation messages. Blank lines and standalone comments separate groups.
 
 The formatter changes only whitespace, in place. It keeps declaration order, comments, string contents, fenced code, and each file's LF or CRLF style and final newline. It refuses to rewrite a file if it cannot parse it, if the tokens or parsed syntax would change, or if formatting again would change the result. Other files are still checked. A refusal exits `1`.
 
-To enforce formatting in CI, run `screenplay format --check` from the model's root. It lists the paths that would change without writing anything. It exits `0` when all files are already formatted and `1` when any would change or was refused.
+To enforce formatting in CI, run `screenplay format --check` from the model's root. It lists the paths that would change without writing anything. It exits `0` when all files are already formatted and `1` when any would change or was refused. With or without `--check`, `format` exits `2` for invalid arguments or a folder containing no `.play` files.
 
 Use **Format Document** in the VS Code extension or in a Monaco editor with the Screenplay language service to format the current `.play` file. Use the CLI to format or check a folder.
 

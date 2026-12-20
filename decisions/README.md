@@ -198,4 +198,5 @@
 | [0207](0207-screens-opened-as-dialogs-esm-v84.md) | Screens opened as dialogs (ESM v84) | accepted | implemented | — | woksin; Cratis/Screenplay#685 |
 | [0208](0208-operation-approval-by-role.md) | Operation approval by role | proposed | none | — | — |
 | [0209](0209-read-model-subject-by-explicit-projection-mapping.md) | Read-model subjects come from explicit projection mappings | accepted | none | 2026-10-29 | woksin (Cratis/Screenplay#559) |
+| [0210](0210-host-resolved-identity-details.md) | Pass host-resolved identity details to command execution | accepted | implemented | 2026-12-18 | woksin (Cratis/Screenplay#1529) |
 | [0211](0211-rename-occurrences-share-the-rename-plan.md) | Derive rename occurrences from the C# rename plan | proposed | none | — | Cratis/Screenplay#1562 |

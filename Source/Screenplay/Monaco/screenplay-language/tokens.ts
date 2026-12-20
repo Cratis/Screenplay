@@ -218,7 +218,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^\s*@[a-z_]\w*/, 'identifier'],
             [/@\w+/, 'annotation'],
             [
-                /[A-Z]\w*/,
+                new RegExp(`[A-Z][${bmpWordCharacters}]*`),
                 {
                     cases: {
                         '@sliceTypes': 'keyword.type',
@@ -228,7 +228,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
                 },
             ],
             [
-                /[a-z_]\w*/,
+                new RegExp(`[a-z_][${bmpWordCharacters}]*`),
                 {
                     cases: {
                         '@keywords': 'keyword',

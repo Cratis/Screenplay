@@ -28,7 +28,7 @@ for (const name of ['Wrong.ProductPublished', 'Domain.Model.Products.Catalog.Fac
 
         it('should fail compilation', () => result.success.should.equal(false));
         it('should report exactly one unknown event error at the from setting', () => {
-            result.diagnostics.should.deep.equal([{
+            result.diagnostics.map(({ guidance: _guidance, ...diagnostic }) => diagnostic).should.deep.equal([{
                 code: DiagnosticCodes.UnknownEvent,
                 severity: 'error',
                 arguments: {},

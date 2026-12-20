@@ -38,6 +38,10 @@ describe('when highlighting guarded actions', () => {
                 const tokens: Token[] = tokenizer.tokenize(line, true, tokenizer.getInitialState()).tokens;
                 expect(tokens.filter(token => token.offset <= line.indexOf(word)).at(-1)!.type).toBe(type);
             }
+            const navigation = '    navigate to Café';
+            const target = navigation.indexOf('Café');
+            const tokens: Token[] = tokenizer.tokenize(navigation, true, tokenizer.getInitialState()).tokens;
+            expect(tokens.filter(token => token.offset >= target).map(token => [token.offset, token.type])).toEqual([[target, 'type.identifier.play']]);
             let state = tokenizer.getInitialState();
             for (const line of ['behavior Choose', '  on click', '    execute Choose']) {
                 const result = tokenizer.tokenize(line, true, state);

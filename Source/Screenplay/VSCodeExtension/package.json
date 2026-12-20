@@ -45,7 +45,7 @@
             "description": "C# repairs require a physical filesystem workspace and native extension host."
         }
     },
-    "activationEvents": [],
+    "activationEvents": ["workspaceContains:**/*.play"],
     "main": "./out/extension.js",
     "contributes": {
         "configurationDefaults": {
