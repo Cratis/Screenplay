@@ -74,6 +74,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "generation",
         "generation-rule-bodies",
         "imperative-validation-files",
+        "quoted-file-paths",
         "query-validation",
         "template-references",
         "toolbar-buttons",

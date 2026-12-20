@@ -379,7 +379,7 @@ policy IsAdultCustomer
   ```
 
 policy IsWithinCreditLimit
-  file Policies/IsWithinCreditLimit.cs
+  file "Policies/IsWithinCreditLimit.cs"
 
 // A focused draft-creation witness uses portable positive policies. Broader
 // personas below include negation or ownership and keep explicit callers.
