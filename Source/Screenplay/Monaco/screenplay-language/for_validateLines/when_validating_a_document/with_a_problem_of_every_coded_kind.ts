@@ -120,6 +120,7 @@ const document = [
     '      projection Statistics => StatisticsReadModel',
     '        from InvoiceRegistered',
     '          cause = $eventContext.causationId',
+    '          causeName = $causedBy.displayName',
     '          typeName = $eventContext.eventType.name',
     '          firstCause = $eventContext.causation.occurred',
     '          nothing = $eventContext.',

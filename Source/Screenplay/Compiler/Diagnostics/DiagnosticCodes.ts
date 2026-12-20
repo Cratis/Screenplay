@@ -344,6 +344,7 @@ export const DiagnosticCodes = {
     NestedProjectionVariantNotAllowed: 'PLAY0280',
     UnpopulatedProjectionField: 'PLAY0284',
     UnreachableSpecificationOutcome: 'PLAY0285',
+    MissingSpecificationReadModelIdentifier: 'PLAY0351',
     UnknownSpecificationEnumMember: 'PLAY0286',
     UnknownEventField: 'PLAY0287',
     InvalidStructuredValue: 'PLAY0291',
@@ -439,6 +440,7 @@ export const DiagnosticCodes = {
     EmptyCompositeKey: 'PLAY0074',
     InvalidProjectionMapping: 'PLAY0075',
     ExpectedLiteralValue: 'PLAY0150',
+    UnknownCausedByProperty: 'PLAY0151',
     InvalidExpression: 'PLAY0152',
     UnterminatedInterpolation: 'PLAY0157',
     UnterminatedTemplateExpression: 'PLAY0156',
@@ -548,8 +550,8 @@ export const DiagnosticCodes = {
     AbsoluteFileReference: 'PLAY0264',
     InvalidTriggerData: 'PLAY0246',
     InvalidReadModelKey: 'PLAY0660',
-    IncompleteReadModelKey: 'PLAY0661', // C# only: scoped read-model key resolution.
-    InvalidReadModelKeyLookup: 'PLAY0662', // Shape checks shared; scoped lookup checks are C# only.
+    IncompleteReadModelKey: 'PLAY0661',
+    InvalidReadModelKeyLookup: 'PLAY0662',
     ProductionRouteOutsideCommand: 'PLAY0663',
     RedundantProductionRoute: 'PLAY0664',
     InvalidObserverFilter: 'PLAY0665',

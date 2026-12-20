@@ -11,7 +11,7 @@ import {
 } from '../Syntax/Projections';
 import { ExpressionSyntax } from '../Syntax/Expressions';
 import { dotNetWhitespace, pattern } from '../Text/patterns';
-import { parseProjectionExpression } from './ProjectionExpressionParser';
+import { parseProjectionExpression, parseProjectionPayloadPath } from './ProjectionExpressionParser';
 import { validateProjectionEventScopes } from './ProjectionEventScopeValidator';
 import { isFileDirective } from './FileReferences';
 import { parseDescription } from './DescriptionParser';
@@ -176,7 +176,7 @@ function parseFrom(context: ParserContext, line: SourceLine, rootScope: boolean)
     const suffix = updateOnlyPattern.exec(line.content);
     const updateOnly = suffix !== null;
     const header = updateOnly ? line.content.substring(0, suffix.index) : line.content;
-    const events = parseFromEvents(context, line, header);
+    const events = parseFromEvents(context, line, header, updateOnly);
     const from: FromSyntax = { kind: 'FromSyntax', events, ...parseFromBody(context, line), ...(updateOnly ? { updateOnly: true } : {}), location: locationOf(line) };
     if (updateOnly) validateUpdateOnlyFrom(context, line, rootScope, from);
     return from;
@@ -206,7 +206,7 @@ function validateUpdateOnlyFrom(context: ParserContext, line: SourceLine, rootSc
     }
 }
 
-function parseFromEvents(context: ParserContext, line: SourceLine, header: string): EventSpecSyntax[] {
+function parseFromEvents(context: ParserContext, line: SourceLine, header: string, updateOnly: boolean): EventSpecSyntax[] {
     const events: EventSpecSyntax[] = [];
     for (const spec of splitTopLevel(header.substring('from'.length), ',')) {
         const text = spec.trim();
@@ -219,7 +219,11 @@ function parseFromEvents(context: ParserContext, line: SourceLine, header: strin
             context.error(DiagnosticCodes.InvalidEventReference, `Invalid event reference '${text}'`, locationOf(line));
             continue;
         }
-        events.push({ kind: 'EventSpecSyntax', event: unescapeIdentifier(match[1]), key: match[2] === undefined ? null : parseProjectionExpression(match[2], locationOf(line), context), location: locationOf(line) });
+        const location = locationOf(line);
+        const key = match[2] === undefined ? null : updateOnly
+            ? parseProjectionPayloadPath(match[2], location)
+            : parseProjectionExpression(match[2], location, context);
+        events.push({ kind: 'EventSpecSyntax', event: unescapeIdentifier(match[1]), key, location });
     }
     return events;
 }
