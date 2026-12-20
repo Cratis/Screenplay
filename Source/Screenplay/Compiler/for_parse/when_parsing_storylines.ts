@@ -12,6 +12,9 @@ describe('when parsing storylines', () => {
     beforeEach(() => {
         result = a_parsed_document(
             'module Returns',
+            '  feature Requests',
+            '    slice StateView Queue',
+            '      readmodel PendingReturn',
             'storyline ReturnAnItem "A customer returns an item"',
             '  description "From the request to the refund"',
             '  module Returns',

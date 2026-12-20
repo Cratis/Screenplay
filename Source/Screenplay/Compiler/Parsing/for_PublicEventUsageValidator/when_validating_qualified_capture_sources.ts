@@ -54,8 +54,8 @@ for (const [name, text] of [
         let result: ReturnType<typeof parse>;
         beforeEach(() => { result = parse(text); });
         it('should compile successfully', () => result.success.should.equal(true));
-        it('should have no diagnostics', () => {
-            result.diagnostics.should.be.empty;
+        it('should report only redundant imports when the document also declares the event', () => {
+            result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(text.startsWith('import ') ? [DiagnosticCodes.RedundantImport] : []);
         });
     });
 }

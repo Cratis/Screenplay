@@ -10,6 +10,22 @@ import { ScanSymbols, scanText } from './SymbolStore';
 // imports resolve, and whether it holds what the module or feature it is placed in can. An import with the
 // wrong shape is left out - the editor reports that itself, as it is typed.
 const surfacedCodes = new Set<string>([
+    DiagnosticCodes.UnknownCommand,
+    DiagnosticCodes.InvalidTriggerDeclaration,
+    DiagnosticCodes.DuplicateTrigger,
+    DiagnosticCodes.UnknownTrigger,
+    DiagnosticCodes.UnknownTriggerData,
+    DiagnosticCodes.DuplicateReactionCondition,
+    DiagnosticCodes.RedundantImport,
+    DiagnosticCodes.ApplicationTriggerCollidesWithInteractionKind,
+    DiagnosticCodes.UnknownReactionReadsKey,
+    DiagnosticCodes.ClockTriggerReadsKey,
+    DiagnosticCodes.AmbiguousReactionReadsValue,
+    DiagnosticCodes.ClockTriggerValue,
+    DiagnosticCodes.DuplicateUser,
+    DiagnosticCodes.UnknownUserPersona,
+    DiagnosticCodes.DuplicateStoryline,
+    DiagnosticCodes.UnknownStorylineElement,
     DiagnosticCodes.InvalidActionSubjectClause,
     DiagnosticCodes.InferredActionSubject,
     DiagnosticCodes.ChangedActionSubject,
