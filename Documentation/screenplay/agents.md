@@ -5,6 +5,8 @@ Licensed under the MIT license. See LICENSE file in the project root for full li
 
 An `agents` block explicitly lists the queries and commands an agent may discover and call. Without a block, nothing is exposed. Exposure does not grant authorization: the caller must still satisfy the effective module, feature and operation `authorize` clauses.
 
+[The standard platform preset](platform.md) requires an explicit `agents` block with `tokens personal`. It does not add operations or change what authorizes them.
+
 ## Declare the allowlist
 
 Place at most one `agents` block at the application root, including across imported files. The following excerpt exposes the query and command declared in the v48 canonical fixture's `AgentSurface.Operations` feature:

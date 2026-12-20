@@ -1909,7 +1909,7 @@ A `storyline` names an ordered path through the model. See [Storylines](storylin
 
 ## Agents
 
-An `agents` block is an explicit operation allowlist, not an authorization grant. See [Agents](agents.md).
+An `agents` block is an explicit operation allowlist, not an authorization grant. See [Agents](agents.md). The [platform preset](platform.md) checks the token kind without adding exposure.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
@@ -1933,6 +1933,9 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY0981` | Error | <a id="play0981"></a>An exposed query is scoped to `global`. Global queries cannot be exposed to agents. |
 | `PLAY0982` | Retired | <a id="play0982"></a>No longer reported. ESM v79 gives performed and graph queries operation identities, so an agent allowlist can expose them. The number stays reserved forever. |
 | `PLAY1167` | Warning | <a id="play1167"></a>An otherwise valid agents block exposes more than 20 distinct resolved queries and commands. Expose at most 20 focused operations to keep agent tool selection effective. The warning is attached to the block after imported references are resolved; it does not change compilation success, authorization or exported capabilities. Named text arguments `count` and `recommendedMaximum` give the decimal counts. |
+| `PLAY1260` | Error | <a id="play1260"></a>The `platform` declaration is malformed, has an indented body or repeats across the application. Write `platform standard` at most once at the application root, with no body. |
+| `PLAY1261` | Error | <a id="play1261"></a>`platform standard` requires a separate, explicitly authored `agents` block with `tokens personal`. The preset never adds agent exposure. |
+| `PLAY1262` | Error | <a id="play1262"></a>`platform standard-oauth` is reserved but refused until OAuth agent tokens are supported. Use `platform standard` with personal tokens instead. |
 
 ## Ability diagnostics
 

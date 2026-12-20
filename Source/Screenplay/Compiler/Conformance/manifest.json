@@ -131,6 +131,7 @@
         { "name": "clock-value-offsets", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/ClockValueOffsets/v69/source/module.play" },
         { "name": "query-text-search", "path": "Source/Screenplay/Compiler/Conformance/query-text-search.play" },
         { "name": "default-locale", "path": "Source/Screenplay/Compiler/Conformance/default-locale.play" },
+        { "name": "platform", "path": "Source/Screenplay/Compiler/Conformance/platform.play", "exactGolden": true },
         { "name": "feature-toolbars", "path": "Source/Screenplay/Compiler/Conformance/feature-toolbars.play" },
         { "name": "design-system", "path": "Source/Screenplay/Compiler/Conformance/design-system.play" }
     ]

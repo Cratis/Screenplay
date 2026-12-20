@@ -67,6 +67,7 @@ import { validatePurposes } from './Parsing/PurposeValidator';
 import { parseApplication } from './Parsing/ScreenplayParser';
 import { validateCommandApprovals } from './Parsing/CommandApprovalValidator';
 import { validateAgents } from './Parsing/AgentsValidator';
+import { validatePlatform } from './Parsing/PlatformValidator';
 import { splitLines } from './Parsing/SourceLineSplitter';
 import { PropertySyntax } from './Syntax/Declarations';
 import { ApplicationSyntax } from './Syntax/Structure';
@@ -184,6 +185,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateGuardedActions(value, context);
     validatePersonaCallers(value, context);
     validateAgents(value, context, true);
+    validatePlatform(value, context, true);
     validateCommandApprovals(value, context, true);
     value = validateDependencyDeclarations(value, context);
     DeclaredDependencies.validate(value, context);

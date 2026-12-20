@@ -19,10 +19,13 @@ internal static class PlatformValidator
         }
 
         // Only an absent agents block can be supplied by another file. Its tokens cannot be split out.
-        if (application.Agents is null && deferImportedReferences && application.FileImports.Any()) return;
-        if (application.Agents?.Tokens?.Kind != AgentTokenKind.Personal)
+        switch (application.Agents)
         {
-            context.Error(DiagnosticCodes.PlatformRequiresPersonalAgentTokens, "'platform standard' requires an explicit agents block with 'tokens personal'; the preset never adds agent exposure.", platform.Location);
+            case { Tokens.Kind: AgentTokenKind.Personal }:
+            case null when deferImportedReferences && application.FileImports.Any():
+                return;
         }
+
+        context.Error(DiagnosticCodes.PlatformRequiresPersonalAgentTokens, "'platform standard' requires an explicit agents block with 'tokens personal'; the preset never adds agent exposure.", platform.Location);
     }
 }

@@ -480,6 +480,9 @@ authentication
   provider OpenId name Partner
   provider OpenId name CustomerPortal
 
+// Record the standard profile without adding any agent access.
+platform standard
+
 // The agent can read the invoice list and register an invoice, but still needs the same staff policies as a person.
 agents
   tokens personal

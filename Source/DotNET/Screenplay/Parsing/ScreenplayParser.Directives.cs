@@ -78,9 +78,9 @@ internal static partial class ScreenplayParser
     static void DispatchRoot(ParserContext context, SourceLine line, RootBodyState state)
     {
         // FirstWord only splits on space; default locale and platform also permit other .NET whitespace.
-        var keyword = DefaultLocaleParser.IsDeclaration(line.Content) ? "default"
-            : PlatformParser.IsDeclaration(line.Content) ? "platform"
-            : LineText.FirstWord(line.Content);
+        var keyword = LineText.FirstWord(line.Content);
+        if (DefaultLocaleParser.IsDeclaration(line.Content)) keyword = "default";
+        else if (PlatformParser.IsDeclaration(line.Content)) keyword = "platform";
         foreach (var rule in _rootRules)
         {
             if (rule.Matches(keyword, line, state))

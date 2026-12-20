@@ -11,6 +11,7 @@
         { "include": "#reaction-batches-preamble" },
         { "include": "#command-reads-preamble" },
         { "include": "#calendar-declarations" },
+        { "include": "#platform-declaration" },
         { "include": "#fenced-csharp" },
         { "include": "#fenced-java" },
         { "include": "#fenced-react" },
@@ -113,6 +114,10 @@
                 { "match": "^(\\s*)(given)(\\s+)(clock)(?=\\s+\")", "captures": { "2": { "name": "keyword.control.screenplay" }, "4": { "name": "keyword.other.screenplay" } } },
                 { "match": "(?<![\\w.$])(?:date\\s+of\\s+)?(?:today|now)(?:\\s*[+-]\\s*(?:\\d+|[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)?)\\s+(?:days?|hours?|minutes?))?(?=\\s*(?:message\\b|and\\b|or\\b|//|$))", "name": "keyword.other.screenplay" }
             ]
+        },
+        "platform-declaration": {
+            "match": "^(platform)(\\s+)(standard(?:-oauth)?)\\b",
+            "captures": { "1": { "name": "keyword.control.screenplay" }, "3": { "name": "keyword.other.screenplay" } }
         },
         "command-reads-preamble": {
             "match": "^(command)(\\s+)(reads)(\\s+)(protected)(?=\\s*(?://.*)?$)",

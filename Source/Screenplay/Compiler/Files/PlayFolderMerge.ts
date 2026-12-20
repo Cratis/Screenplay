@@ -8,6 +8,7 @@ import { StorylineSyntax } from '../Syntax/Storylines';
 import type { ShapeSyntax } from '../Syntax/Shapes';
 import { validateCommandApprovals } from '../Parsing/CommandApprovalValidator';
 import { validateAgents } from '../Parsing/AgentsValidator';
+import { validatePlatform } from '../Parsing/PlatformValidator';
 import { mergeStructuralInteractions } from '../Parsing/StructuralInteractionSites';
 import { validateIdentity } from '../Parsing/IdentityValidator';
 import { validateProvides } from '../Parsing/ProvideValidator';
@@ -77,6 +78,9 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
     const defaultLocales = applications.map(application => application.defaultLocale).filter(locale => locale != null);
     for (const extra of defaultLocales.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidDefaultLocaleDeclaration,
         "Declare 'default locale' only once across all application-root files.", extra.location));
+    const platforms = applications.map(application => application.platform).filter(platform => platform != null);
+    for (const extra of platforms.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidPlatformDeclaration,
+        "Declare 'platform' only once across all application-root files.", extra.location));
     const modes = applications.filter(application => application.reactionProductionMode != null);
     for (const extra of modes.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidReactionBatchesDeclaration,
         "Declare 'reaction batches atomic' once at the application root.", extra.location));
@@ -103,6 +107,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
         ...(readModes.length === 0 ? {} : { commandReadMode: readModes[0].commandReadMode }),
         ...(zones.length === 0 ? {} : { timeZone: zones[0].timeZone }),
         ...(defaultLocales.length === 0 ? {} : { defaultLocale: defaultLocales[0] }),
+        ...(platforms.length === 0 ? {} : { platform: platforms[0] }),
         ...(identities.length === 0 ? {} : { identity: identities[0] }),
         ...(contexts.length === 0 ? {} : { context: contexts[0] }),
         ...(agents.length === 0 ? {} : { agents: agents[0] }),
@@ -157,6 +162,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
     validateAvailabilityInvocations(value, identityContext);
     validateDesignSystem(value, identityContext);
     validateAgents(value, identityContext);
+    validatePlatform(value, identityContext);
     validateCommandApprovals(value, identityContext);
     diagnostics.push(...identityContext.diagnostics);
     const documentDiagnostics = documents.flatMap(document => document.diagnostics).filter(diagnostic =>

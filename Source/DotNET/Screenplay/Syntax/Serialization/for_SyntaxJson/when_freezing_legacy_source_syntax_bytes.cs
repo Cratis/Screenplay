@@ -104,6 +104,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "query-text-search",
         "query-tones",
         "default-locale",
+        "platform",
         "event-source-capture-keys",
         "then-invokes",
         "lifecycles",
@@ -380,6 +381,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
     static ApplicationSyntax WithoutNewAuthoringMetadata(ApplicationSyntax application) => application with
     {
         Onboarding = null,
+        Platform = null,
         Purposes = [],
         StickyNotes = [],
         Seeds = application.Seeds?.Select(seed => seed with { Name = null, X = null, Y = null }),

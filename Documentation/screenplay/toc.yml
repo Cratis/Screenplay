@@ -45,6 +45,8 @@
   href: storylines.md
 - name: Agents
   href: agents.md
+- name: Platform preset
+  href: platform.md
 - name: Authentication
   href: authentication.md
 - name: Onboarding
