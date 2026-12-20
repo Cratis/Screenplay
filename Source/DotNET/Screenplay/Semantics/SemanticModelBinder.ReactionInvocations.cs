@@ -51,7 +51,7 @@ public sealed partial class SemanticModelBinder
                 }
 
                 if (!CanBindInvocationInput(scope, command, mapping, target)) continue;
-                if (BindOccurrenceSource(mapping.Source, target.Type, new(scope.Root, scope.Values, "invocation mapping"), routedInputs.Contains(target.Id)) is { } source)
+                if (BindOccurrenceSource(mapping, target.Type, new(scope.Root, scope.Values, "invocation mapping"), routedInputs.Contains(target.Id)) is { } source)
                 {
                     mappings.Add(new(target.Id, source));
                 }

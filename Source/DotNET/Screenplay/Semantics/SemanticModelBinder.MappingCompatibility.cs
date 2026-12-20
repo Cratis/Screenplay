@@ -29,15 +29,20 @@ public sealed partial class SemanticModelBinder
             }
 
             var targetShape = target.Type.IsOptional ? "optional" : "required";
-            var sourceType = DescribeType(source.Type);
-            var message = SemanticTypeCompatibility.SameValueType(source.Type, target.Type) && source.Type.IsCollection == target.Type.IsCollection
-                ? $"Mapping '{mapping.Property}' into {declaration} assigns {Article(source.Type)} '{sourceType}' to the {targetShape} property '{target.Name}'."
-                : $"Mapping '{mapping.Property}' into {declaration} assigns {Article(source.Type)} '{sourceType}' to the {targetShape} property '{target.Name}' of type '{DescribeType(target.Type)}'.";
-            Error(DiagnosticCodes.InvalidSemanticBinding, message, mapping.Location);
+            var message = $"Mapping '{mapping.Property}' into {declaration} assigns {Article(source.Type)} '{DescribeType(source.Type)}' to the {targetShape} property '{target.Name}' of type '{DescribeType(target.Type)}'.";
+            Error(DiagnosticCodes.InvalidSemanticBinding, $"{message} {MappingTypeFix(source.Type, target.Type)}", mapping.Location);
             return false;
         }
 
-        string Article(SemanticTypeReference type) => type.IsOptional ? "an optional" : "a required";
+        string MappingTypeFix(SemanticTypeReference source, SemanticTypeReference target) =>
+            source.IsOptional && !target.IsOptional && SemanticTypeCompatibility.IsCompatibleSource(source with { IsOptional = false }, target)
+                ? "Make the source required, make the target optional, or map a default value."
+                : $"Map a value of type '{DescribeType(target)}' instead.";
+
+        string InvocationTypeMismatch(string source, SemanticTypeReference sourceType, string target, SemanticTypeReference targetType) =>
+            $"'{source}' has {Article(sourceType)} '{DescribeType(sourceType)}' and cannot be assigned to '{target}' of type '{DescribeType(targetType)}' ({(targetType.IsOptional ? "optional" : "required")}). {MappingTypeFix(sourceType, targetType)}";
+
+        static string Article(SemanticTypeReference type) => type.IsOptional ? "an optional" : "a required";
 
         string DescribeType(SemanticTypeReference type) => SemanticTypeDisplay.Describe(
             type,
