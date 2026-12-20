@@ -130700,6 +130700,7 @@
       "requiredParameters": [],
       "optionalParameters": [
         "anchor",
+        "evidenceIds",
         "expectedNotesRevision",
         "kind",
         "limit",
@@ -130855,7 +130856,8 @@
               "question",
               "task",
               "note",
-              "issue"
+              "issue",
+              "evidence"
             ]
           },
           "state": {
@@ -130874,8 +130876,18 @@
             "type": "string",
             "enum": [
               "items",
-              "findings"
+              "findings",
+              "evidence",
+              "evidence-gaps"
             ]
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10000,
+            "minItems": 0
           },
           "offset": {
             "type": "integer",
@@ -132884,7 +132896,8 @@
                     "question",
                     "task",
                     "note",
-                    "issue"
+                    "issue",
+                    "evidence"
                   ]
                 },
                 "text": {
@@ -133253,7 +133266,7 @@
                 "operation"
               ],
               "additionalProperties": false,
-              "description": "add requires kind/text/author and exactly anchor or target; other operations require id. resolve requires resolution (server supplies at); reanchor requires exactly anchor or target. IDs and createdAt are server generated. Text is nonempty, trimmed, at most 16384 characters. No authoring-key or document anchors. An issue note links its anchor to issues in an external tracker: every ref names its tracker (github, jira, linear or other), id is the issue key and url its page."
+              "description": "add requires kind/text/author and exactly anchor or target; other operations require id. resolve requires resolution (server supplies at); reanchor requires exactly anchor or target. IDs and createdAt are server generated. Text is nonempty, trimmed, at most 16384 characters. No authoring-key or document anchors. An issue note links its anchor to issues in an external tracker: every ref names its tracker (github, jira, linear or other), id is the issue key and url its page. An evidence note requires at least one ref with an evidence ID, optional URL and no tracker."
             },
             "maxItems": 200,
             "minItems": 1

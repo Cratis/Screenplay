@@ -724,10 +724,11 @@ and `page` (`revision`, `totalCount`, `offset`, `items`, `nextOffset`). Filters 
 | --- | --- |
 | `anchor` | `{ semanticId }` (including an orphan's ID), `{ application: true }`, a dotted `{ address, kind }`, a typed `{ kind, parts }` address or a current source handle |
 | `scope` | Optional dotted module/feature/slice; descendants and ancestor notes |
-| `kind` | `question`, `task`, `note`, `issue`; omitted selects all kinds |
+| `kind` | `question`, `task`, `note`, `issue`, `evidence`; omitted selects all kinds |
 | `state` | `open` (default), `resolved`, `orphaned`, `all` |
 | `ref` | Exact reference identifier in `refs` or `resolution.ref` |
-| `view` | `items` (default) or `findings` |
+| `view` | `items` (default), `findings`, `evidence` or `evidence-gaps` |
+| `evidenceIds` | Optional array of up to 10,000 nonempty strings, only for `evidence` and `evidence-gaps` |
 | `offset`, `limit` | Item pages; at most 200 items, also bounded by serialized bytes |
 | `expectedNotesRevision` | Optional on the first page; required when offset is greater than zero |
 
@@ -741,6 +742,16 @@ selected unresolved question: `noteId`, `severity: "info"`,
 `code: "model-note.open-question"`, `message` and owning slice/container `address`.
 These are host findings, not PLAY diagnostics. Use `state: "all"` to include
 orphaned unresolved questions in a findings query.
+
+`evidence` lists each live slice, command, event contract, read model and specification
+in scope. Entries contain `semanticId`, `address`, `evidence` (references deduplicated
+by ID) and `noteIds`. Only matching `evidence` notes anchored directly to the element
+count toward its coverage. `evidence-gaps` returns just the entries with no evidence.
+Both views return `unusedEvidenceIds`: the distinct supplied IDs not cited by matching,
+non-orphaned evidence notes, sorted ordinally, or `null` if `evidenceIds` is omitted.
+Matching notes on other anchors, such as properties or the application, also count
+as citations. As in `findings`, continuation checks only `notesRevision`, not catalog
+changes between pages.
 
 `propose-model-notes` pins `expectedRevision`, `expectedCatalogRevision` and
 `expectedNotesRevision`, and requires 1–200 `operations`. Each operation has
@@ -848,7 +859,7 @@ arguments or failed requests, never successful partial batches.
 | `export-workspace` | expectedRevision | proposalId, offset, limit |
 | `workspace-state` | None | view, proposalId, expectedStateRevision, offset, limit |
 | `list-release-baseline` | None | offset, limit, expectedReleaseBaselineRevision |
-| `list-model-notes` | None | anchor, scope, kind, state, ref, view, offset, limit, expectedNotesRevision |
+| `list-model-notes` | None | anchor, scope, kind, state, ref, view, evidenceIds, offset, limit, expectedNotesRevision |
 | `propose-model-notes` | expectedRevision, expectedCatalogRevision, expectedNotesRevision, operations | None |
 | `discard-proposal` | proposalId | None |
 | `apply` | proposalId, expectedRevision, expectedCatalogRevision | includeContent, `expectedRepairEvidenceRevision`, `expectedReleaseBaselineRevision` |
