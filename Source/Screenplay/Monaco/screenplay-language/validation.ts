@@ -156,6 +156,25 @@ function policyNames(expression: string): string[] {
     return (expression.match(/[A-Za-z_]\w*/g) ?? []).filter((token) => !policyOperators.has(token));
 }
 
+const reactionAndReferenceCodes = new Set<string>([
+    DiagnosticCodes.UnknownCommand,
+    DiagnosticCodes.InvalidTriggerDeclaration,
+    DiagnosticCodes.DuplicateTrigger,
+    DiagnosticCodes.UnknownTrigger,
+    DiagnosticCodes.UnknownTriggerData,
+    DiagnosticCodes.DuplicateReactionCondition,
+    DiagnosticCodes.RedundantImport,
+    DiagnosticCodes.ApplicationTriggerCollidesWithInteractionKind,
+    DiagnosticCodes.UnknownReactionReadsKey,
+    DiagnosticCodes.ClockTriggerReadsKey,
+    DiagnosticCodes.AmbiguousReactionReadsValue,
+    DiagnosticCodes.ClockTriggerValue,
+    DiagnosticCodes.DuplicateUser,
+    DiagnosticCodes.UnknownUserPersona,
+    DiagnosticCodes.DuplicateStoryline,
+    DiagnosticCodes.UnknownStorylineElement,
+]);
+
 const individuallyForwardedCodes = new Set<string>([DiagnosticCodes.ContinuationOnNonFailableAction, DiagnosticCodes.UnknownDialogScreen, DiagnosticCodes.DialogScreenNotFitted, DiagnosticCodes.UnknownDialogScreenParameter, DiagnosticCodes.MissingDialogScreenParameter, DiagnosticCodes.DialogScreenReturnsPayload, DiagnosticCodes.UnsupportedCallerSourcedQueryPart, DiagnosticCodes.CallerSourcedQueryPartType, DiagnosticCodes.ExpectedComparisonOperator, DiagnosticCodes.ExpectedComparisonValue, DiagnosticCodes.UnknownRequirementOperandSource, DiagnosticCodes.UnknownRequirementOperand, DiagnosticCodes.ReducerIdentityMismatch, DiagnosticCodes.InvalidSpecificationExampleBody, DiagnosticCodes.UnknownRuleImplementationDirective, DiagnosticCodes.InvalidValidationRule, DiagnosticCodes.RepeatedDeclarationAcrossFiles, DiagnosticCodes.ClockMappingTypeMismatch, DiagnosticCodes.InvalidQueryTone, DiagnosticCodes.InvalidQueryCalendar, DiagnosticCodes.InvalidIntervalConstraint, DiagnosticCodes.InvalidRehearsalDeclaration, DiagnosticCodes.InvalidRehearsalName, DiagnosticCodes.ReservedRehearsalName, DiagnosticCodes.DuplicateRehearsal, DiagnosticCodes.UnknownRehearsalAudience, DiagnosticCodes.UnknownRehearsalPart, DiagnosticCodes.UnknownRehearsal, DiagnosticCodes.UnknownRehearsalPolicy, DiagnosticCodes.RehearsalPolicyRequiresArtifact, DiagnosticCodes.RehearsalNotSelectable, DiagnosticCodes.InvalidRoleDeclaration, DiagnosticCodes.DuplicateRole, DiagnosticCodes.RoleCarriesItself, DiagnosticCodes.UndeclaredRole, DiagnosticCodes.AssignableRoleCarriesOperatorOnlyRole, DiagnosticCodes.RehearsalPolicyRequiresCommandOrQuery, DiagnosticCodes.ExpectedGroupName, DiagnosticCodes.InvalidGroupDeclaration, DiagnosticCodes.DuplicateGroup, DiagnosticCodes.UndeclaredGroup, DiagnosticCodes.TonedTableWithoutStatusColumn, DiagnosticCodes.LocalizedQueryToneLabelUnsupported, DiagnosticCodes.HostLanguageExpression, DiagnosticCodes.UnknownChosenInput, DiagnosticCodes.ConflictingInputChoice, DiagnosticCodes.GraphQueryNameClash, DiagnosticCodes.InvalidCommandApproval, DiagnosticCodes.DuplicateCommandApproval, DiagnosticCodes.UnknownCommandApprover, DiagnosticCodes.CommandApproverRequiresRole, DiagnosticCodes.CommandApprovalNotAdmitted]);
 const forwardedCodePattern = /^PLAY049[0-9]$|^PLAY050[0-7]$|^PLAY054[7-9]$|^PLAY055[01]$|^PLAY048[2-9]$|^PLAY004[56]$|^PLAY053[0-9]$|^PLAY054[0-6]$|^PLAY034[1-8]$|^PLAY0557$|^PLAY060[7-9]$|^PLAY061[0-9]$|^PLAY0620$|^PLAY062[1-9]$|^PLAY063[0-9]$|^PLAY064[0-9]$|^PLAY065[0-2]$|^PLAY065[4-6]$|^PLAY066[0-6]$|^PLAY072[0-2]$|^PLAY089[0-9]$|^PLAY090[0-9]$|^PLAY091[0-9]$|^PLAY092[0-9]$|^PLAY093[0-9]$|^PLAY095[013-5]$|^PLAY096[4-9]$|^PLAY097[0-9]$|^PLAY098[0-2]$|^PLAY1142$|^PLAY1167$|^PLAY074[14]$/;
 
@@ -255,7 +274,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.IncompatibleStructuredValue, DiagnosticCodes.UnknownSpecificationTrigger, DiagnosticCodes.UnknownSpecificationCapture, DiagnosticCodes.UnreachableSpecificationInvocation,
         DiagnosticCodes.PassiveReadModelNotRead,
     ]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
+    const forwardedCodeSets = [reactionAndReferenceCodes, generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {

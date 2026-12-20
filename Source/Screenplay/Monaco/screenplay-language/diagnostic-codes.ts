@@ -10,6 +10,22 @@
 // and those stay codeless deliberately: minting a PLAY number for something no compiler run can emit
 // would make the catalogue describe two different tools.
 export const diagnosticCodes = {
+    unknownCommand: 'PLAY0195',
+    invalidTriggerDeclaration: 'PLAY0245',
+    duplicateTrigger: 'PLAY0247',
+    unknownTrigger: 'PLAY0248',
+    unknownTriggerData: 'PLAY0251',
+    duplicateReactionCondition: 'PLAY0252',
+    redundantImport: 'PLAY0290',
+    applicationTriggerCollidesWithInteractionKind: 'PLAY0326',
+    unknownReactionReadsKey: 'PLAY0442',
+    clockTriggerReadsKey: 'PLAY0443',
+    ambiguousReactionReadsValue: 'PLAY0444',
+    clockTriggerValue: 'PLAY0450',
+    unknownUserPersona: 'PLAY0888',
+    duplicateUser: 'PLAY0889',
+    unknownStorylineElement: 'PLAY0942',
+    duplicateStoryline: 'PLAY0943',
     invalidConcurrencyDeclaration: 'PLAY0037',
     duplicateConcurrencyBlock: 'PLAY0038',
     unknownConcurrencyDimension: 'PLAY0039',

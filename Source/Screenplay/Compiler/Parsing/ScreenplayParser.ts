@@ -3,7 +3,7 @@
 
 import { StorylineSyntax } from '../Syntax/Storylines';
 import { BehaviorSyntax } from '../Syntax/Interactions';
-import { parseBehavior } from './InteractionParser';
+import { isBuiltInInteractionTriggerName, parseBehavior } from './InteractionParser';
 import type { AgentsSyntax } from '../Syntax/Agents';
 import type { AudienceSyntax, AvailabilitySyntax } from '../Syntax/Availability';
 import { audienceLocationKey, parseAudienceDeclaration, parseAvailabilityDeclaration } from './AvailabilityParser';
@@ -412,10 +412,15 @@ function addTheme(context: ParserContext, theme: ThemeSyntax, themes: ThemeSynta
 }
 
 function parseRootTrigger(context: ParserContext, line: SourceLine, state: RootState): void {
-    const untypedValues: string[] = [];
-    const data = parseTriggerDeclaration(context, line, untypedValues);
-    const name = /^trigger\s+([A-Za-z_]\w*)$/.exec(line.content)?.[1];
-    if (name !== undefined) state.declaredTriggers.push({ name, data, untypedValues });
+    const trigger = parseTriggerDeclaration(context, line);
+    const { name, location } = trigger;
+    if (state.declaredTriggers.some(existing => existing.name === name)) {
+        context.error(DiagnosticCodes.DuplicateTrigger, `A trigger named '${name}' is already declared - trigger names must be unique`, location);
+    } else if (isBuiltInInteractionTriggerName(name)) {
+        context.error(DiagnosticCodes.ApplicationTriggerCollidesWithInteractionKind, `A trigger named '${name}' collides with the built-in interaction kind of the same name - 'on ${name}' would mean the interaction, never this trigger`, location);
+    } else {
+        state.declaredTriggers.push(trigger);
+    }
 }
 
 function parseRootOpaque(context: ParserContext, line: SourceLine, state: RootState): void {

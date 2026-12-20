@@ -53,8 +53,8 @@ describe('when compiling imported example types', () => {
         effective = expandEffectiveSpecificationExamples(result.value);
     });
 
-    it('should compile the assembled application without resolution errors', () => {
-        result.diagnostics.should.deep.equal([]);
+    it('should compile the assembled application with only redundant import warnings', () => {
+        result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity]).should.deep.equal(Array.from({ length: 3 }, () => ['PLAY0290', 'warning']));
     });
 
     it('should expand the imported event', () => {

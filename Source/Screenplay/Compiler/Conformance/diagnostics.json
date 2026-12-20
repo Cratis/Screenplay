@@ -7257,6 +7257,231 @@
         { "name": "Any compatible query key is enough for an unkeyed view", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      query FindById => Row", "        by id Int", "      query FindByLabel => Row", "        by label String", "      command Change", "        keyValue String", "        reads Row by keyValue"], "diagnostics": [] },
         { "name": "Extra operand after not empty uses the unknown-rule diagnostic", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
         { "name": "An unsupported not empty operand uses the unknown-rule diagnostic with native whitespace", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty\u0085extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
-        { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] }
+        { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] },
+        {
+            "name": "Reaction trigger declaration diagnostics",
+            "source": [
+                "trigger",
+                "trigger Signal",
+                "trigger Signal",
+                "trigger click"
+            ],
+            "diagnostics": [
+                "PLAY0245@1",
+                "PLAY0247@3",
+                "PLAY0326@4"
+            ],
+            "messages": [
+                "Invalid trigger declaration 'trigger' - expected 'trigger <Name>'",
+                "A trigger named 'Signal' is already declared - trigger names must be unique",
+                "A trigger named 'click' collides with the built-in interaction kind of the same name - 'on click' would mean the interaction, never this trigger"
+            ],
+            "locations": [
+                ":1:1",
+                ":3:1",
+                ":4:1"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "error"
+            ]
+        },
+        {
+            "name": "Duplicate reaction condition",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        where ready == true",
+                "        where open == true",
+                "        when Startup"
+            ],
+            "diagnostics": [
+                "PLAY0252@6"
+            ],
+            "messages": [
+                "Reaction 'Handle' already declares a condition - write one condition, using 'and' or 'or' to combine"
+            ],
+            "locations": [
+                ":6:9"
+            ],
+            "severities": [
+                "error"
+            ]
+        },
+        {
+            "name": "Unknown reaction command and trigger",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Missing",
+                "          invokes Start"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0195@6",
+                "PLAY0248@5"
+            ],
+            "messages": [
+                "Unknown command 'Start' - declare it with 'command Start'",
+                "Unknown trigger 'Missing' - declare it with 'event Missing' or 'trigger Missing'"
+            ],
+            "locations": [
+                ":6:11",
+                ":5:9"
+            ],
+            "severities": [
+                "warning",
+                "warning"
+            ]
+        },
+        {
+            "name": "Unknown trigger value and reaction read key",
+            "source": [
+                "import External.Status",
+                "trigger Signal",
+                "  key Uuid",
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Signal",
+                "          missing",
+                "          reads Status by key",
+                "          reads String"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0442@10",
+                "PLAY0444@11",
+                "PLAY0251@9"
+            ],
+            "messages": [
+                "Reaction trigger reads 'Status' by 'key', which is not one of its values",
+                "Reaction trigger reads 'String' as a view; for a trigger value named 'reads', write '@reads String'",
+                "'Signal' carries no 'missing' - a reaction can only take values the occurrence provides"
+            ],
+            "locations": [
+                ":10:11",
+                ":11:11",
+                ":9:11"
+            ],
+            "severities": [
+                "warning",
+                "warning",
+                "warning"
+            ]
+        },
+        {
+            "name": "Clock trigger reads a key and takes a value",
+            "source": [
+                "import External.Status",
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        every 15 minutes",
+                "          key",
+                "          reads Status by key"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0443@8",
+                "PLAY0450@7"
+            ],
+            "messages": [
+                "Clock trigger reads 'Status' by 'key', but clock triggers take no values",
+                "Clock triggers take no values; remove 'key'"
+            ],
+            "locations": [
+                ":8:11",
+                ":7:11"
+            ],
+            "severities": [
+                "error",
+                "error"
+            ]
+        },
+        {
+            "name": "User and storyline references",
+            "source": [
+                "persona Clerk",
+                "user ola as Clerk",
+                "user ola as Missing",
+                "storyline Orders",
+                "  event Started",
+                "storyline Orders",
+                "  command Start"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0889@3",
+                "PLAY0888@3",
+                "PLAY0942@5",
+                "PLAY0943@6",
+                "PLAY0942@7"
+            ],
+            "messages": [
+                "User 'ola' is declared more than once",
+                "Unknown persona 'Missing' for user 'ola' - declare it with 'persona Missing'",
+                "Unknown event 'Started' - nothing in scope declares it",
+                "Storyline 'Orders' is declared more than once",
+                "Unknown command 'Start' - nothing in scope declares it"
+            ],
+            "locations": [
+                ":3:1",
+                ":3:1",
+                ":5:3",
+                ":6:1",
+                ":7:3"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "warning",
+                "error",
+                "warning"
+            ]
+        },
+        {
+            "name": "Redundant import of a local concept",
+            "source": [
+                "import External.TrackingId",
+                "concept TrackingId : Uuid"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0290@1"
+            ],
+            "messages": [
+                "Import 'External.TrackingId' names 'TrackingId', which this application declares - the import has no effect"
+            ],
+            "locations": [
+                ":1:1"
+            ],
+            "severities": [
+                "warning"
+            ]
+        },
+        {
+            "name": "Registered reaction trigger does not declare a value shape",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Broker",
+                "          payload"
+            ],
+            "validate": true,
+            "registeredTriggers": [
+                "Broker"
+            ],
+            "diagnostics": []
+        }
     ]
 }

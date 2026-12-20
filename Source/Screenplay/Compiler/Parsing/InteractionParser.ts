@@ -16,6 +16,8 @@ import { parseTypeRef } from './PropertyLineParser';
 import { SourceLine, locationOf } from './SourceLine';
 
 const builtIns: Readonly<Record<string, InteractionTriggerKind>> = { click: 'Click', 'double click': 'DoubleClick', select: 'Select', submit: 'Submit', change: 'Change', load: 'Load', unload: 'Unload', enter: 'Enter', leave: 'Leave' };
+
+export const isBuiltInInteractionTriggerName = (name: string): boolean => Object.hasOwn(builtIns, name);
 const units = { second: 'Seconds', seconds: 'Seconds', minute: 'Minutes', minutes: 'Minutes', hour: 'Hours', hours: 'Hours', day: 'Days', days: 'Days' } as const;
 const onHeader = pattern(`^on${dotNetWhitespace}+([^\\n]+)$`);
 const eventTrigger = pattern(`^event${dotNetWhitespace}+([A-Za-z_]\\w*(?:\\.\\w+)*)$`);
