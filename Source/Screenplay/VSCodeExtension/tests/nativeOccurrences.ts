@@ -26,8 +26,9 @@ export async function runNativeOccurrences(root: string, extensionPath: string):
     assert.notDeepEqual(declaration, qualifier);
     const references = () => vscode.commands.executeCommand<vscode.Location[]>('vscode.executeReferenceProvider', doc.uri, qualifier);
     const locations = await references();
-    assert.deepEqual(locations.map(site => [site.uri.fsPath, site.range.start.line, site.range.start.character, doc.getText(site.range)]),
-        [declaration, qualifier].map(position => [source, position.line, position.character, 'Oŕders']));
+    // Compare against the document's own URI: VS Code normalizes a Windows drive letter to lower case.
+    assert.deepEqual(locations.map(site => [site.uri.toString(), site.range.start.line, site.range.start.character, doc.getText(site.range)]),
+        [declaration, qualifier].map(position => [doc.uri.toString(), position.line, position.character, 'Oŕders']));
 
     const api = createRequire(path.join(extensionPath, 'package.json'))('vscode') as typeof vscode;
     const warn = api.window.showWarningMessage;
