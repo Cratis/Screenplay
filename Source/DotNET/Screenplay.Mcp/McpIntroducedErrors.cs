@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json.Serialization;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Workspaces;
 
@@ -31,19 +32,22 @@ static class McpIntroducedErrors
                 continue;
             }
 
-            introduced.Add(new
-            {
-                code = diagnostic.Code,
-                message = diagnostic.Message,
-                arguments = diagnostic.Arguments,
-                path = diagnostic.Location.Path,
-                line = diagnostic.Location.Line,
-                column = diagnostic.Location.Column
-            });
+            introduced.Add(new IntroducedDiagnostic(
+                diagnostic.Code,
+                diagnostic.Message,
+                diagnostic.Arguments,
+                diagnostic.Location.Path,
+                diagnostic.Location.Line,
+                diagnostic.Location.Column,
+                diagnostic.Guidance));
         }
 
         return introduced;
     }
 
     static string Key(Diagnostic diagnostic) => $"{diagnostic.Code}\n{diagnostic.Message}";
+
+    sealed record IntroducedDiagnostic(
+        string Code, string Message, DiagnosticArguments Arguments, string? Path, int Line, int Column,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiagnosticGuidance? Guidance);
 }

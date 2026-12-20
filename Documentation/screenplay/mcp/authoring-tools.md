@@ -573,7 +573,7 @@ parent/child operations. See [the authoring contract](../ast-authoring.md).
 
 ## Concept compliance admission
 
-`syntax-schema` describes concept `pii`/`personal` and `secret` markers as admitted by ESM v13, including personal special/criminal qualifiers and secret scope. Preserve the AST wire names `pii` and `sensitive`. Reasons are report-only. Personal takes precedence over secret, without a stored secret scope next to personal. `export-executable-model` exports v13 only after binding succeeds: identity/enum compliance and events combining personal or explicitly subject-scoped secret values with an explicit `subject` mark are refused. Subject marks have no ESM bytes, and reference specifications retain their outcomes. Consumers must explicitly admit v13; see [Concepts](../concepts.md).
+`syntax-schema` describes concept `pii`/`personal` and `secret` markers as admitted by ESM v13, including personal special/criminal qualifiers and secret scope. Preserve the AST wire names `pii` and `sensitive`. Reasons are report-only. Personal takes precedence over secret, without a stored secret scope next to personal. `read-workspace` with `view: executable-model` returns v13 only after binding succeeds: identity/enum compliance and events combining personal or explicitly subject-scoped secret values with an explicit `subject` mark are refused. Subject marks have no ESM bytes, and reference specifications retain their outcomes. Consumers must explicitly admit v13; see [Concepts](../concepts.md).
 
 ## Query filter admission
 
@@ -899,8 +899,8 @@ such as `PLAY0288`, the warning that a touched document was printed canonically.
    `documentId`. Base64 pages reconstruct exact source bytes, including BOM and
    Unicode. Inspect authoring and executable diagnostics separately. The proposal's
    `introducedExecutableErrors` lists only the executable-model errors this
-   proposal adds, each with `code`, `message`, `path`, `line` and `column`; errors
-   the model already had are not repeated. When the list is not empty,
+   proposal adds, each with `code`, `message`, `path`, `line`, `column` and fix
+   `guidance` when available. Errors the model already had are not repeated. When the list is not empty,
    `executableGuidance` says to fix them in a new proposal before apply.
 3. Inspect `stateChange` and, if needed, retrieve exact before/after identity state
    with `workspace-state`, the proposal ID and corresponding state revision.
