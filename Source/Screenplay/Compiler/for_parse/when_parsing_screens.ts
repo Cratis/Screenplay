@@ -277,6 +277,7 @@ describe('when parsing invalid screen release component declarations', () => {
         );
     });
 
-    it('should report the invalid component declaration', () => result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0103']));
+    it('should report the invalid component declaration and the malformed interaction', () =>
+        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0103', 'PLAY0315', 'PLAY0308']));
     it('should continue with the valid component', () => result.value.modules[0].features[0].slices[0].screens[0].directives[0].kind.should.equal('ScreenComponentSyntax'));
 });
