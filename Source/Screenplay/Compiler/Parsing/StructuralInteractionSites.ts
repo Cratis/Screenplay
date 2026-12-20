@@ -9,6 +9,7 @@ import { InteractionAncestor } from './InteractionAlternatives';
 import { InteractionUse } from './InteractionUse';
 import { ParserContext } from './ParserContext';
 
+import { mergeDialogNamedBehaviors, mergeStructuralDialogBindings } from './StructuralDialogBindings';
 import { StructuralInteractionOwner } from './StructuralInteractionOwner';
 import { StructuralInteractionSite } from './StructuralInteractionSite';
 
@@ -47,6 +48,9 @@ export function mergeStructuralInteractions<T extends StructuralInteractionOwner
                 message: `Behavior '${site.behavior}' is already attached to the ${merged.kind === 'ModuleSyntax' ? 'module' : 'feature'} '${'name' in merged ? merged.name : ''}' in '${duplicate.location.path ?? 'another file'}' - this repeated attachment is ignored` });
         } else kept.push(site);
     }
+    const owners: readonly StructuralInteractionOwner[] = parts;
+    if (merged.kind === 'ApplicationSyntax') mergeDialogNamedBehaviors(merged, owners.filter(part => part.kind === 'ApplicationSyntax'));
+    else mergeStructuralDialogBindings(merged, owners.filter(part => part.kind !== 'ApplicationSyntax'));
     sites.set(merged, kept);
     return merged;
 }
