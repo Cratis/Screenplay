@@ -91,6 +91,7 @@ export class RepairSession {
     #snapshot?: RepairSnapshot;
     #retained?: RetainedRepair;
     readonly #occurrenceSnapshots = new WeakMap<RepairOccurrenceReport, RepairSnapshot>();
+    #adoptedRename?: string;
     #busy = false;
     #applying = false;
     #disposed = false;
@@ -323,7 +324,10 @@ export class RepairSession {
         }
         this.#check(snapshot.epoch, snapshot.versions);
         const token = randomUUID();
-        (snapshot.renames ??= []).push({ token, code: proposeRename, title: `Rename ${target.name}`, location: declaration, subject: target.handle, name: target.name, kind: target.kind });
+        // Each F2 adopts one target; keep only the latest so repeated renames do not grow the snapshot.
+        snapshot.renames = (snapshot.renames ?? []).filter(item => item.token !== this.#adoptedRename);
+        this.#adoptedRename = token;
+        snapshot.renames.push({ token, code: proposeRename, title: `Rename ${target.name}`, location: declaration, subject: target.handle, name: target.name, kind: target.kind });
         return token;
     }
 

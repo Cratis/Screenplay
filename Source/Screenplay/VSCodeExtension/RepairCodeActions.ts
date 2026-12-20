@@ -12,7 +12,7 @@ import { renameNameError } from './RepairAdvertisedChoices';
 import { describeEventRename } from './EventRenameReport';
 import { RepairSession, RepairPreview, SavedVersions, ServerDiagnostic } from './RepairSession';
 import { RepairPreviewProvider } from './RepairPreviewProvider';
-import { classifyRootDocument, contains } from './RepairDocuments';
+import { classifyRootDocument, contains, physicalPath } from './RepairDocuments';
 import { RepairConnectionOwner } from './RepairConnectionOwner';
 import { RepairRootWatch, assertRootIdentity } from './RepairRootWatch';
 import { observationFilename } from './RepairObservation';
@@ -265,7 +265,9 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
         for (const [uri, markers] of grouped) diagnostics.set(vscode.Uri.parse(uri), markers);
     };
     const showReview = async (owner: RepairConnectionOwner, collect: (signal: AbortSignal) => Promise<RepairPreview>, consumer?: AbortSignal) => {
-        const guard = () => { consumer?.throwIfAborted(); authorize(owner); };
+        // The consumer (for example the rename request's cancellation) only bounds collection.
+        // Opening the review diffs may cancel it, so after collection only ownership guards the review.
+        const guard = () => authorize(owner);
         const preview = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Collecting complete C# repair preview', cancellable: true }, async (_progress, cancellation) => {
             const abort = new AbortController();
             const subscription = cancellation.onCancellationRequested(() => { owner.session.trace('input:preview-cancel'); abort.abort(); });
@@ -277,6 +279,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                 consumer?.removeEventListener('abort', cancelConsumer);
             }
         });
+        consumer?.throwIfAborted();
         guard();
         const previewEpoch = owner.session.epoch;
         owner.session.trace('preview:show-begin');
@@ -305,7 +308,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
         const root = owner.session.launch.root;
         const classified = classifyRootDocument(root, document.uri);
         if (classified.scope !== 'root') throw new RepairFailure('NoDocument', 'Open a saved Screenplay file in the configured C# model root.');
-        const file = path.relative(root, classified.physical).split(path.sep).join('/');
+        const file = path.relative(physicalPath(root), classified.physical).split(path.sep).join('/');
         const result = await owner.session.occurrencesAt(file, position.line + 1, position.character + 1, signal);
         authorize(owner);
         signal.throwIfAborted();
@@ -370,6 +373,7 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
                 };
                 try {
                     const { root, result } = await occurrencesAt(document, position, signal);
+                    if (result.rename.available) referenceNotices.clear();
                     if (!result.rename.available) {
                         if (result.target && result.rename.reason) inform(result.rename.reason, result.rename.reason);
                         return undefined;
