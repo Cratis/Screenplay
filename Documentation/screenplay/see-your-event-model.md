@@ -89,10 +89,19 @@ selector and `stream` or `no stream` route, with its payload values on the actio
 append or another command. Refusal outcomes retain their ordinary presentation:
 `then error` carries a validation or constraint refusal message, `then denied`
 is an authorization denial, and expected refusal facts remain event cards.
-An explicit `then no events` appears in the header rather than as a fabricated
-event or error. Redelivery and no-event expectations appear on the board as executable
-assertions; drawing them does not prove once-only delivery. See [redelivery specifications](specifications.md#redelivery-specifications).
-Specifications without these header details keep their titles.
+The board marks `then no events` and `then events in any order` as expectations,
+not as event cards. Drawing those expectations or the redelivery action does not
+prove once-only delivery. See [redelivery specifications](specifications.md#redelivery-specifications).
+
+For `when query`, the Then section shows each `then result` row. The header
+shows explicit `then no result` and summarizes `then query` expectations that
+are not shown as cards. It also shows the clock, time zone, capture, generated
+value and identity fixtures stated in the specification.
+
+A graph projection shows its graph as the read model, with links to the events
+that build or change it. Graph queries appear on the board with their parameters.
+Specification headers summarize starting and expected graph state from `given graph`
+and `then graph`.
 
 ## Ask for the board in an AI chat
 
