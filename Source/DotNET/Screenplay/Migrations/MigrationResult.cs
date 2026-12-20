@@ -67,7 +67,10 @@ public sealed record InsertAfterBlock(int Line, SyntaxNode Node) : MigrationEdit
 /// <param name="Line">The first line of the block to move.</param>
 /// <param name="After">The line whose block it moves to the end of.</param>
 /// <param name="Node">The node whose first printed line replaces the block's first line.</param>
-public sealed record MoveBlock(int Line, int After, SyntaxNode Node) : MigrationEdit(Line);
+public sealed record MoveBlock(int Line, int After, SyntaxNode Node) : MigrationEdit(Line)
+{
+    internal bool AlignWithExistingChildren { get; init; }
+}
 
 /// <summary>
 /// Removes one line, leaving the lines beneath it.
