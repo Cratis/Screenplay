@@ -178,6 +178,7 @@ function mergeModules(modules: readonly ModuleSyntax[], diagnostics: Diagnostic[
         const owner = mergeStructuralInteractions({
             ...parts[0],
             isPlacement: false,
+            ...presentOnly('screens', parts.flatMap(part => part.screens ?? [])),
             fileImports: parts.flatMap(part => part.fileImports),
             examples: parts.flatMap(part => part.examples ?? []),
             purposes: firstOfEach(parts.flatMap(part => part.purposes ?? []), reference => reference.name),
@@ -203,6 +204,7 @@ function mergeFeatures(features: readonly FeatureSyntax[], diagnostics: Diagnost
         const owner = mergeStructuralInteractions({
             ...parts[0],
             isPlacement: false,
+            ...presentOnly('screens', parts.flatMap(part => part.screens ?? [])),
             fileImports: parts.flatMap(part => part.fileImports),
             examples: parts.flatMap(part => part.examples ?? []),
             purposes: firstOfEach(parts.flatMap(part => part.purposes ?? []), reference => reference.name),

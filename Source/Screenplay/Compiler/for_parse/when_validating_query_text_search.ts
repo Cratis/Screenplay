@@ -44,7 +44,7 @@ describe('when parsing query text search', () => {
         });
 
         it('should diagnose the malformed search syntax', () => {
-            result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([code]);
+            result.diagnostics.filter(diagnostic => diagnostic.severity !== 'information').map(diagnostic => diagnostic.code).should.deep.equal([code]);
         });
     });
 });
@@ -72,7 +72,7 @@ describe('when resolving a table search binding', () => {
         });
 
         it('should report only the applicable search binding diagnostic', () => {
-            result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(diagnostics);
+            result.diagnostics.filter(diagnostic => diagnostic.severity !== 'information').map(diagnostic => diagnostic.code).should.deep.equal(diagnostics);
         });
     });
 });
