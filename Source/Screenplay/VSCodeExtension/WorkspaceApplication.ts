@@ -136,6 +136,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.PiiNotSupportedOnIdentifier,
     DiagnosticCodes.AuthorizationRefusalWithoutIdentity,
     DiagnosticCodes.InvalidEventSourceDeclaration,
+    DiagnosticCodes.ObserverFilterExcludesEveryProducer,
     DiagnosticCodes.InvalidCommandStream,
     DiagnosticCodes.InvalidSpecificationStream,
     DiagnosticCodes.SpecificationStreamOnCommand,
