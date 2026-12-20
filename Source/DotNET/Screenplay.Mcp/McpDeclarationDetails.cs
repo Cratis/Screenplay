@@ -149,7 +149,7 @@ static class McpDeclarationDetails
             "generatedValues" when declaration.Syntax is SpecificationExampleSyntax example => McpPaging.Page(example.GeneratedValues, arguments, snapshot.SourceRevision),
             "caller" when declaration.Syntax is PersonaSyntax persona => PersonaCaller(persona, snapshot),
             "syntax" => declaration.Syntax,
-            _ => throw new McpFailure($"View '{view}' is not available for {declaration.Kind}.", -32602)
+            _ => throw new McpFailure($"View '{view}' is not available for {declaration.Kind}. Use one of: {string.Join(", ", Views(declaration.Syntax))}.", -32602)
         };
         return new
         {

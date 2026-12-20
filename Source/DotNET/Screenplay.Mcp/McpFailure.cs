@@ -25,4 +25,18 @@ public sealed class McpFailure(string message, int code = 0) : Exception(message
     internal int Code { get; } = code;
 
     internal bool IsTransportFailure { get; init; }
+
+    /// <summary>
+    /// Creates the refusal for a value outside a closed set, naming the rejected value and every accepted one.
+    /// </summary>
+    /// <param name="name">The argument name.</param>
+    /// <param name="value">The rejected value, shortened when long.</param>
+    /// <param name="choices">The accepted values.</param>
+    /// <returns>An invalid-arguments failure.</returns>
+    internal static McpFailure UnsupportedValue(string name, string? value, IEnumerable<string> choices)
+    {
+        const int shownLength = 64;
+        var shown = value is null ? "null" : value.Length > shownLength ? $"'{value[..shownLength]}...'" : $"'{value}'";
+        return new($"Unsupported value for '{name}': {shown}. Use one of: {string.Join(", ", choices)}.", -32602);
+    }
 }
