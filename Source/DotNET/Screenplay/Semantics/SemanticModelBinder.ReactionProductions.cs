@@ -71,7 +71,7 @@ public sealed partial class SemanticModelBinder
                 }
 
                 if (!IsCompatibleMapping(mapping, scope.Values, target, $"event '{@event.Syntax.Name}'")) continue;
-                if (BindOccurrenceSource(mapping.Source, target.Type, scope.Root, scope.Values, "reaction mapping") is { } source)
+                if (BindOccurrenceSource(mapping, target.Type, scope.Root, scope.Values, "reaction mapping") is { } source)
                 {
                     mappings.Add(new(target.Id, source));
                 }

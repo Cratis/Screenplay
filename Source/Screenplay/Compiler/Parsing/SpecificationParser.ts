@@ -5,6 +5,7 @@ import { parseGivenIdentity } from './SpecificationIdentityParser';
 import { parseRouteParts } from './EventSourceParser';
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { ExpressionSyntax, PropertyMappingSyntax } from '../Syntax/Expressions';
 import {
     SpecificationAbilityAnswerSyntax, SpecificationCaptureSyntax, SpecificationClockSyntax, SpecificationTimeZoneSyntax, SpecificationGeneratedValueSyntax, SpecificationCommandSyntax, SpecificationErrorSyntax, SpecificationEventSyntax, SpecificationStreamSyntax, SpecificationNoStreamSyntax,
@@ -174,7 +175,8 @@ function parseSpecificationDirective(context: ParserContext, line: SourceLine, b
     if (keyword === 'given') return parseGiven(context, line, body);
     if (keyword === 'when') return parseWhen(context, line, body, details.name);
     if (keyword === 'then') return parseThen(context, line, body);
-    context.error(DiagnosticCodes.UnknownSpecificationDirective, `Unexpected '${firstWord(line.content)}' in specification body`, locationOf(line));
+    const expected = ['description', 'file', 'parameter', 'case', 'given', 'when', 'then'];
+    context.error(DiagnosticCodes.UnknownSpecificationDirective, `Unexpected '${keyword}' in specification body - expected ${expected.join(', ')}${nameSuggestionSuffix(keyword, expected)}`, locationOf(line));
     context.skipBlock(line.indent);
 }
 

@@ -474,7 +474,7 @@ Ordinary `diagnostics` reports [`PLAY1258`](../diagnostics.md#roles) as an error
 
 ### Completeness diagnostics
 
-`diagnostics` accepts `checks: "data-bindings,input-surfaces,field-origins,query-keys,event-consumers,navigation"`, `"enum-pinning"` (or `"PLAY0671"`) or `"all"`. Unknown names are invalid parameters. Selected findings are warnings and information merged into the ordinary severity summary and paged, source-revision-bound response, including scope and document filtering. Checks run only without whole-application source errors; `completenessStatus` otherwise reports `completeness checks skipped: the model has N error(s)`. `completenessCoverage` is `structure only; a finding is a prompt to look`. See [Completeness checks](../completeness.md) for exact rules and exemptions. No executable admission or code analysis is implied.
+`diagnostics` accepts `checks` as comma-separated check names: `data-bindings`, `input-surfaces`, `field-origins`, `query-keys`, `event-consumers`, `navigation`, `personas`, `purposes`, `privilege` and `enum-pinning`, their diagnostic codes (for example `"PLAY0671"`), or `"all"`. An unknown name is an invalid parameter, and the error lists the accepted names. Selected findings are warnings and information merged into the ordinary severity summary and paged, source-revision-bound response, including scope and document filtering. Checks run only without whole-application source errors; `completenessStatus` otherwise reports `completeness checks skipped: the model has N error(s)`. `completenessCoverage` is `structure only; a finding is a prompt to look`. See [Completeness checks](../completeness.md) for exact rules and exemptions. No executable admission or code analysis is implied.
 
 ### Scoped diagnostics
 
@@ -831,6 +831,7 @@ arguments or failed requests, never successful partial batches.
 | `open-workspace` | None | `applicationName`, `path`, `workspaceJson`, `includeContent` |
 | `read-workspace` | `expectedRevision` | view (`source-map` for compiler source locations; `repairs` for typed diagnostic repairs; `implementation-requirements` for code attachment requirements; `executable-model` for canonical ESM bytes), offset, limit, `expectedModelRevision`, `expectedAttachmentManifestRevision`, `screens` |
 | `read-ast` | `expectedRevision` | documentId, path, kind, name, semanticId, view, includeContent, offset, limit |
+| `read-occurrences` | `expectedRevision` and one selection | `target` handle, or one of `path`/`documentId` and both `line`/`column`; `offset`, `limit` (1–200) |
 | `propose` | Expected workspace/catalog revisions, operations | Explicit migrations/retirements, includeContent; legacy single-operation form supported |
 | `propose-ast` | Expected revisions, formatting | operations, documents, validation, referencePolicy, migrations/retirements, includeContent |
 | `propose-source` | `expectedRevision`, `expectedCatalogRevision`, `formatting`, `documents` | validation (`Authoring` default or `Executable`), referencePolicy (`Safe` default or `Draft`), semanticRenames, eventRenames, retiredSemanticAddresses, retiredEventAddresses, includeContent |
@@ -1003,6 +1004,20 @@ formatting, compilation and identity-migration checks still apply. Structural
 edits need explicit canonical formatting consent; trivia preservation never falls
 back silently. Review exact bytes, identities and `view: "semantic-diff"`, then
 use the ordinary journaled `apply`.
+
+## Rename occurrences
+
+Discover `read-occurrences` with `tools/list`; it is not part of v1
+`repair-capabilities`. Results carry workspace revisions, the selected `target`,
+`rename.available` and any `rename.reason`, ambiguous `candidates`, and a `page`
+of exact identifier spans. Each span includes `documentId`, `path`, a 1-based
+`line` and UTF-16 `column`, UTF-16 `length`, and `role` (`Declaration` or
+`Reference`). Continue at `page.nextOffset` using the same selection and revision.
+The read reports targets as unavailable if the rename requires canonical formatting
+or edits beyond identifier replacements and event pins. It returns no partial spans;
+use `propose-rename` to preview those changes. The read does not validate a
+replacement name or store a proposal. See
+[Rename without hand-editing references](authoring-tools.md#rename-without-hand-editing-references).
 
 ## Handler intent inventory
 

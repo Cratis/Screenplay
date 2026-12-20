@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
 using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
@@ -18,7 +19,7 @@ namespace Cratis.Screenplay.Workspaces;
 /// </remarks>
 static class WorkspaceProvideRefactorings
 {
-    internal static WorkspaceAuthoringResult Rename(ScreenplayWorkspace workspace, WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, WorkspaceRenameRequest request)
+    internal static ImmutableArray<ReplaceWorkspaceSyntaxDocument> Plan(ScreenplayWorkspace workspace, WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, WorkspaceRenameRequest request)
     {
         RequireRenameable(workspace, index, target, request);
 
@@ -29,7 +30,7 @@ static class WorkspaceProvideRefactorings
         new WorkspaceProvideRenameGuard(workspace, scopes, chain, request).RequireNothingUnprovable(index, reads);
 
         var resolved = reads.Where(read => read.Root == request.ExpectedName && scopes.Resolves(read.Entry, chain)).ToArray();
-        return Rewrite(workspace, index, request, new RewritePlan(chain, resolved));
+        return Rewrite(index, request, new RewritePlan(chain, resolved));
     }
 
     internal static string Position(ScreenplayWorkspace workspace, WorkspaceSyntaxEntry entry) =>
@@ -57,7 +58,7 @@ static class WorkspaceProvideRefactorings
     static bool IsBuiltIn(string name) =>
         ProvideValidator.ReservedNames.Contains(name) || ContextExpressionSyntax.KnownRoots.Contains(name) || ContextPathValidator.ReservedRoots.Contains(name);
 
-    static WorkspaceAuthoringResult Rewrite(ScreenplayWorkspace workspace, WorkspaceSyntaxIndex index, WorkspaceRenameRequest request, RewritePlan plan)
+    static ImmutableArray<ReplaceWorkspaceSyntaxDocument> Rewrite(WorkspaceSyntaxIndex index, WorkspaceRenameRequest request, RewritePlan plan)
     {
         var replacement = request.NewName;
         var roots = index.Entries.Where(entry => entry.Parent is null).ToDictionary(entry => entry.Handle.Document, entry => WorkspaceSyntaxMutation.Json(entry.Node));
@@ -74,15 +75,7 @@ static class WorkspaceProvideRefactorings
             touched.Add(read.Entry.Handle.Document);
         }
 
-        return new WorkspaceAuthoringTransaction(workspace, new Dictionary<SemanticAddress, SemanticAddress>(), touched).Propose(new()
-        {
-            ExpectedRevision = request.ExpectedRevision,
-            ExpectedCatalogRevision = request.ExpectedCatalogRevision,
-            ReleaseBaseline = request.ReleaseBaseline,
-            Formatting = request.Formatting,
-            Validation = request.Validation,
-            Documents = [.. touched.Select(document => new ReplaceWorkspaceSyntaxDocument(document, WorkspaceSyntaxMutation.Syntax(roots[document])))]
-        });
+        return [.. touched.Select(document => new ReplaceWorkspaceSyntaxDocument(document, WorkspaceSyntaxMutation.Syntax(roots[document])))];
     }
 
     sealed record RewritePlan(WorkspaceSyntaxEntry[] Chain, WorkspaceProvideContextRead[] Reads);

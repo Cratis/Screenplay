@@ -18,7 +18,7 @@ describe('when validating projection targets', () => {
     it('should leave imported and ambiguous shapes unresolved', () => {
         const imported = compile('import Contracts.V', 'module M', '  feature F', '    slice StateView S',
             '      event E', '      projection P => V', '        from E', '          missing = "value"');
-        imported.diagnostics.should.deep.equal([]);
+        imported.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0290']);
         const ambiguous = compile('module M', '  feature F', '    slice StateView A', '      readmodel V', '        value String',
             '    slice StateView B', '      readmodel V', '        other String', '    slice StateView C',
             '      event E', '      projection P => V', '        from E', '          missing = "value"');

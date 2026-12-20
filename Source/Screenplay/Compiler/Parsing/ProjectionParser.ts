@@ -3,6 +3,7 @@
 
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import {
     AutoMapMode, ChildrenOrderingSyntax, ChildrenSyntax, ClearWithSyntax, CompositeKeySyntax, EventSpecSyntax, FromSyntax, JoinEventSyntax, JoinSyntax, MappingKind, MappingSyntax, NestedSyntax,
@@ -10,7 +11,7 @@ import {
 } from '../Syntax/Projections';
 import { ExpressionSyntax } from '../Syntax/Expressions';
 import { dotNetWhitespace, pattern } from '../Text/patterns';
-import { parseProjectionExpression } from './ProjectionExpressionParser';
+import { parseProjectionExpression, parseProjectionPayloadPath } from './ProjectionExpressionParser';
 import { validateProjectionEventScopes } from './ProjectionEventScopeValidator';
 import { isFileDirective } from './FileReferences';
 import { parseDescription } from './DescriptionParser';
@@ -119,9 +120,14 @@ function reportVariantConflicts(context: ParserContext, blocks: readonly Project
     }
 }
 
+const blockDirectives = ['from', 'every', 'all', 'join', 'children', 'nested', 'remove'];
+const rootDirectives = ['description', 'file', 'sequence', 'automap', 'no automap', 'key', 'variant', ...blockDirectives];
+const nestedDirectives = ['automap', 'no automap', 'clear', ...blockDirectives];
+
 function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boolean, rootScope = false): ProjectionBlockSyntax | undefined {
     const location = locationOf(line);
-    switch (firstWord(line.content)) {
+    const keyword = firstWord(line.content);
+    switch (keyword) {
         case 'from':
             return parseFrom(context, line, rootScope);
         case 'every': {
@@ -157,10 +163,12 @@ function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boole
                 context.error(DiagnosticCodes.ClearWithOutsideNestedBlock, '\'clear with\' is only valid inside a nested block', location);
             }
             return parseClearWith(context, line);
-        default:
-            context.error(DiagnosticCodes.UnknownProjectionDirective, `Unexpected '${firstWord(line.content)}' in projection body`, location);
+        default: {
+            const expected = rootScope ? rootDirectives : nestedScope ? nestedDirectives : blockDirectives;
+            context.error(DiagnosticCodes.UnknownProjectionDirective, `Unexpected '${keyword}' in projection body - expected ${expected.join(', ')}${nameSuggestionSuffix(keyword, expected)}`, location);
             context.skipBlock(line.indent);
             return undefined;
+        }
     }
 }
 
@@ -168,7 +176,7 @@ function parseFrom(context: ParserContext, line: SourceLine, rootScope: boolean)
     const suffix = updateOnlyPattern.exec(line.content);
     const updateOnly = suffix !== null;
     const header = updateOnly ? line.content.substring(0, suffix.index) : line.content;
-    const events = parseFromEvents(context, line, header);
+    const events = parseFromEvents(context, line, header, updateOnly);
     const from: FromSyntax = { kind: 'FromSyntax', events, ...parseFromBody(context, line), ...(updateOnly ? { updateOnly: true } : {}), location: locationOf(line) };
     if (updateOnly) validateUpdateOnlyFrom(context, line, rootScope, from);
     return from;
@@ -198,7 +206,7 @@ function validateUpdateOnlyFrom(context: ParserContext, line: SourceLine, rootSc
     }
 }
 
-function parseFromEvents(context: ParserContext, line: SourceLine, header: string): EventSpecSyntax[] {
+function parseFromEvents(context: ParserContext, line: SourceLine, header: string, updateOnly: boolean): EventSpecSyntax[] {
     const events: EventSpecSyntax[] = [];
     for (const spec of splitTopLevel(header.substring('from'.length), ',')) {
         const text = spec.trim();
@@ -211,7 +219,11 @@ function parseFromEvents(context: ParserContext, line: SourceLine, header: strin
             context.error(DiagnosticCodes.InvalidEventReference, `Invalid event reference '${text}'`, locationOf(line));
             continue;
         }
-        events.push({ kind: 'EventSpecSyntax', event: unescapeIdentifier(match[1]), key: match[2] === undefined ? null : parseProjectionExpression(match[2], locationOf(line), context), location: locationOf(line) });
+        const location = locationOf(line);
+        const key = match[2] === undefined ? null : updateOnly
+            ? parseProjectionPayloadPath(match[2], location)
+            : parseProjectionExpression(match[2], location, context);
+        events.push({ kind: 'EventSpecSyntax', event: unescapeIdentifier(match[1]), key, location });
     }
     return events;
 }

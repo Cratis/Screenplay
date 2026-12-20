@@ -129,7 +129,7 @@ internal sealed class CommandReadValidator(CommandSyntax command, ParserContext 
         {
             context.Warning(
                 DiagnosticCodes.UnknownReadModel,
-                $"Unknown read model '{reads.ReadModel}' - no projection in the document produces it",
+                $"Unknown read model '{reads.ReadModel}' - no projection in the document produces it{NameSuggestions.Suffix(reads.ReadModel, knownReadModels)}",
                 reads.Location);
         }
     }

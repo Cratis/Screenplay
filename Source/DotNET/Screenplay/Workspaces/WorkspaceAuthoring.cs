@@ -132,6 +132,8 @@ public sealed record ReplaceWorkspaceSyntaxDocument(DocumentId Document, Applica
     /// The original document's UTF-8 BOM policy is retained.
     /// </summary>
     public string? SourceWitness { get; init; }
+
+    internal bool IsRename { get; init; }
 }
 
 /// <summary>

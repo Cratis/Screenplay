@@ -11,7 +11,7 @@ namespace Cratis.Screenplay.Workspaces.for_WorkspaceRefactoring;
 
 public class when_renaming_stream_id_parts
 {
-    const string Source = """
+    internal const string Source = """
         eventsource Account
           id "StoredAccount"
           identifier String
@@ -131,6 +131,16 @@ public class when_renaming_stream_id_parts
                 .Replace("\n            period = \"p|%\"", "\n            month = \"p|%\"", StringComparison.Ordinal)
                 .Replace("\n              period = \"p|%\"", "\n              month = \"p|%\"", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    void should_preserve_spacing_and_the_source_identifier_in_an_aligned_mapping()
+    {
+        var source = Source.Replace("period = period", "period    =    period", StringComparison.Ordinal);
+        var result = Rename(Workspace(source), "month", WorkspaceAuthoringFormatting.PreserveTrivia);
+
+        result.Accepted.ShouldBeTrue();
+        result.Workspace!.Documents.Single().Text.Split('\n').Select(line => line.Trim()).ShouldContain("month    =    period");
     }
 
     [Theory]

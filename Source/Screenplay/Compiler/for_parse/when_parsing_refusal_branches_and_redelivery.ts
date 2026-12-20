@@ -22,7 +22,7 @@ class visited_nodes extends ScreenplaySyntaxWalker {
 
 describe('when parsing refusal branches and redelivery', () => {
     it.each(['on', '@on'])('should retain the invocation mapping named %s', property => {
-        const result = parse(`module Billing\n  feature Claims\n    slice Automation Claiming\n      reaction Claimer\n        when Approved\n          invokes Claim\n            ${property} = "value"`);
+        const result = parse(`import External.Claim\nmodule Billing\n  feature Claims\n    slice Automation Claiming\n      reaction Claimer\n        when Startup\n          invokes Claim\n            ${property} = "value"`);
         result.diagnostics.should.be.empty;
         const invocation = slice(result.value).reactions[0].triggers[0].invokes[0];
         expect(invocation.onRefused).toEqual([]);

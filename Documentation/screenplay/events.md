@@ -261,6 +261,6 @@ Tags inside `produces event` are event-type tags, just like the standalone form.
 
 Name events in the past tense and make them self-describing: `InvoiceRegistered`, never `Created`. Keep each event focused on one purpose. If a nullable property exists only to cover a second situation, model that situation as its own event.
 
-Declare the shapes you reference. A property typed `InvoiceLine[]` needs a [`type InvoiceLine`](types.md); the compiler warns when it resolves against nothing the document declares. Compliance follows the property's type: a property typed with a `@pii` concept is PII, with nothing extra to declare on the event.
+Declare the shapes you reference. A property typed `InvoiceLine[]` needs a [`type InvoiceLine`](types.md); the compiler warns when it resolves against nothing the document declares. Compliance follows the property's type: a property typed with a `pii` concept is PII, with nothing extra to declare on the event.
 
 The event-source identity travels in typed event context in ESM v2, not as an event property. A command's `produces … for <identifier>` binds the destination from a required scalar command identifier. A projection can use `$eventSourceId` without copying that identity into every event payload, and a specification can name it with `for <value>` on its `given` and `then` events. Marking an event property `identifier` is an error.

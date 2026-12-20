@@ -1,6 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { validateInteractionReferences } from '../Parsing/InteractionReferenceValidator';
+import { RegisteredTriggerShapes, validateReactionTriggers } from '../Parsing/ReactionTriggerValidator';
+import { validateRedundantImports } from '../Parsing/ReferenceNames';
+import { validateStorylines } from '../Parsing/StorylineValidator';
+import { validateUsers } from '../Parsing/UserValidator';
 import { validateCommandConsistency, validateCommandDeclarations } from '../Parsing/CommandConsistencyValidator';
 import { validateEventFields, validateEventGenerations } from '../Parsing/EventConsistencyValidator';
 import { validatePassiveReadModels, validateReadModelDeclarations } from '../Parsing/ReadModelDeclarationValidator';
@@ -22,6 +27,9 @@ import { validateInlineEvents } from '../Parsing/InlineEventValidator';
 import { validateClockMappings } from '../Parsing/ClockMappingValidator';
 import { validateTableSearches } from '../Parsing/TableSearchValidator';
 import { validateScreenDataFilters } from '../Parsing/ScreenDataFilters';
+import { scopedScreens } from '../Parsing/ScopedScreens';
+import { validateScreenAdoptions } from '../Parsing/ScreenAdoptionValidator';
+import { validateScreenDialogTargets } from '../Parsing/ScreenDialogTargetValidator';
 import { validateScreenTitleBindings } from '../Parsing/ScreenTitleBinding';
 import { LineReader } from '../Parsing/LineReader';
 import { CommandStreamCandidates } from '../Parsing/CommandStreamCandidates';
@@ -75,10 +83,10 @@ export interface ApplicationCompilation extends CompilationResult<ApplicationSyn
 
 // Assembles one application from documents - following their imports from the roots, parsing each where it is
 // placed, and merging the lot. The port of the C# PlayApplicationAssembly.Compile.
-export function assembleApplication(roots: Iterable<string>, source: PlayDocumentSource, languages?: ReadonlySet<string>, presentationRoot?: string | null): ApplicationCompilation {
+export function assembleApplication(roots: Iterable<string>, source: PlayDocumentSource, languages?: ReadonlySet<string>, presentationRoot?: string | null, registeredTriggers?: RegisteredTriggerShapes): ApplicationCompilation {
     const rootPaths = [...roots];
     const { documents, diagnostics } = resolveImports(rootPaths, source, languages);
-    const { result: merged, syntax } = parsePlacedDocumentsWithSyntax(documents, languages);
+    const { result: merged, syntax } = parsePlacedDocumentsWithSyntax(documents, languages, false, undefined, registeredTriggers);
     // Resolution owns its import inventory; share one discovery between the presentation passes.
     const imports = new Map(documents.map(document => [document.path, discoverImports(document.source, document.path, languages)]));
     const orderingRoot = presentationRoot === null ? undefined : selectOrderingRoot(presentationRoot === undefined ? rootPaths : [presentationRoot], documents, languages, imports);
@@ -111,7 +119,7 @@ function parsePhysicalDocuments(documents: readonly PlacedPlayDocument[], langua
     });
 }
 
-function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[], languages?: ReadonlySet<string>, deferImportedExampleTypes = false, reuse?: PlacedDocumentReuse) {
+function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[], languages?: ReadonlySet<string>, deferImportedExampleTypes = false, reuse?: PlacedDocumentReuse, registeredTriggers?: RegisteredTriggerShapes) {
     const physical = parsePhysicalDocuments(documents, languages, reuse);
     const physicalEventSources = physical.flatMap((result, index) => (result.value.eventSources ?? []).map(source => ({ source, placementResolved: documents[index].isPlacementResolved !== false })));
     const sourceInventoryComplete = documents.every(document => document.isPlacementResolved !== false) && physical.every(result => !EventSourceReadConfidence.hasUnknownExtent(result.diagnostics));
@@ -126,6 +134,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     context.interactionUses.push(...effectiveStructuralInteractions(merged.value).filter(site => 'behavior' in site),
         ...parsed.flatMap(document => document.interactionUses).filter(site => site.ancestors.some(ancestor => ancestor.keyword === 'screen')));
     context.continuationValues.push(...parsed.flatMap(document => document.continuationValues));
+    validateUsers(merged.value, context);
     validateOutletPresentation(merged.value, context);
     validateTemplateCategories(merged.value, context);
     validateSpecificationCases(merged.value, context);
@@ -133,9 +142,11 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     const effective = expandSpecificationExamples(merged.value);
     const productions = new AuthoringProductionResolver(effective);
     const declarations = new RefusalDeclarations(effective, productions);
+    validateStorylines(merged.value, declarations.slices, context);
     const shapes = projectionShapes(effective, declarations.slices);
     validateReadModelDeclarations(declarations.slices, context);
     validateEventGenerations(declarations.slices, context);
+    validateReactionTriggers(merged.value, declarations.slices, context, registeredTriggers);
     validateEventSources(merged.value, context);
     validateOperations(merged.value, context);
     validateInvocationMappings(merged.value, context);
@@ -148,6 +159,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateConstraintProperties(merged.value, context);
     validateResponses(effective, context, parsed.flatMap(document => document.inputUses));
     validateCommandDeclarations(effective, declarations, context);
+    validateRedundantImports(merged.value, declarations.slices, context);
     validateCommandConsistency(declarations, shapes, context);
     validateEventFields(declarations, shapes, productions, context);
     validateProjectionCompleteness(declarations, shapes, context);
@@ -157,7 +169,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateIdentifierCompliance(effective, context);
     validateEventSubjects(merged.value, context);
     validateSecretProjections(merged.value, context);
-    validateReadModelKeys(merged.value, context);
+    validateReadModelKeys(effective, declarations, shapes, context);
     validatePassiveReadModels(declarations, context);
     validateLifecycles(effective, context);
     validateReadModelMemberTypes(merged.value, context);
@@ -166,7 +178,11 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateSpecificationConsistency(declarations, shapes, context, deferImportedExampleTypes);
     validateReactionRefusals(merged.value, context);
     validateSpecificationRedelivery(merged.value, context);
+    const screens = scopedScreens(merged.value, declarations.slices);
+    validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(merged.value, context);
+    validateInteractionReferences(merged.value, declarations.slices, context);
+    validateScreenDialogTargets(merged.value, declarations, screens, context);
     validatePersonaCallers(merged.value, context);
     validatePurposes(merged.value, context);
     const value = validateDependencyDeclarations(merged.value, context);
@@ -190,9 +206,9 @@ function diagnosticKey(diagnostic: Diagnostic): string {
 // import places in a module or feature is placed there. With roots, only those documents and what they import
 // make up the application - a single file compiled with its imports followed. The default sort compares
 // UTF-16 code units, which is the C# ordinal order.
-export function compileApplication(documents: ReadonlyMap<string, string>, roots?: readonly string[], languages?: ReadonlySet<string>, presentationRoot?: string | null): ApplicationCompilation {
+export function compileApplication(documents: ReadonlyMap<string, string>, roots?: readonly string[], languages?: ReadonlySet<string>, presentationRoot?: string | null, registeredTriggers?: RegisteredTriggerShapes): ApplicationCompilation {
     const normalized = new Map([...documents].map(([path, source]) => [normalizePlayPath(path), source]));
-    return assembleApplication(roots ?? [...normalized.keys()].sort(), inMemoryDocumentSource(normalized), languages, presentationRoot);
+    return assembleApplication(roots ?? [...normalized.keys()].sort(), inMemoryDocumentSource(normalized), languages, presentationRoot, registeredTriggers);
 }
 
 // Compiles the documents of a folder as one application - the counterpart of the C# CompileFolder. Every

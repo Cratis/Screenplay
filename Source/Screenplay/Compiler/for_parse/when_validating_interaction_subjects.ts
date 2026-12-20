@@ -44,11 +44,16 @@ describe('when validating named interaction attachments', () => {
     });
     it('should resolve command arguments independently in every attachment scope', () => {
         const source = ['behavior Shared', '  on click', '    when item.id == null', '      execute Retry', '        with id from item.id', 'module M', '  feature F', '    slice StateView First', '      readmodel Item', '        id Uuid', '      query Details => Item', '      command Retry', '        id Uuid', '      screen Details', '        data Item via query Details', '        uses Shared', '    slice StateView Second', '      readmodel OtherItem', '        id Uuid', '      query Details => OtherItem', '      command Retry', '        other Uuid', '      screen Details', '        data OtherItem via query Details', '        uses Shared'];
-        parse(source.join('\n')).diagnostics.map(diagnostic => [diagnostic.code, diagnostic.message]).should.deep.equal([['PLAY0348', "Command 'Retry' has no argument property 'id'"]]);
+        parse(source.join('\n')).diagnostics.map(diagnostic => [diagnostic.code, diagnostic.message]).should.deep.equal([
+            ['PLAY0348', "Command 'Retry' has no argument property 'id'"],
+            ['PLAY0198', "Ambiguous command 'Retry' - it matches 2 declarations equally well (M.F.First, M.F.Second); qualify it to say which"],
+        ]);
     });
-    it('should not choose between duplicate named declarations including an empty behavior', () => {
+    it('should diagnose the duplicate behavior and validate the retained first declaration', () => {
         const source = ['behavior Shared', '  on click', '    when item.missing == null', '      notify info "Missing"', 'behavior Shared', ...declarations, '        data Item via query Details', '        uses Shared'];
-        parse(source.join('\n')).diagnostics.filter(diagnostic => /^PLAY034[568]$/.test(diagnostic.code)).should.deep.equal([]);
+        parse(source.join('\n')).diagnostics.map(diagnostic => [diagnostic.code, diagnostic.location.line]).should.deep.equal([
+            ['PLAY0306', 5], ['PLAY0301', 5], ['PLAY0345', 3],
+        ]);
     });
     it('should leave unresolved imported shapes and ambiguous command arguments unknown', () => {
         const source = ['import External.Unknown', 'behavior Shared', '  on click', '    when item.missing == null', '      execute Retry', '        with missing from item.anything', 'module M', '  feature F', '    slice StateChange First', '      command Retry', '        first Uuid', '    slice StateChange Second', '      command Retry', '        second Uuid', '    slice StateView S', '      screen Details', '        data Unknown via query Details', '        uses Shared'];

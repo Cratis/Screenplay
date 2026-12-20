@@ -88,6 +88,8 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
     // Modules merge before personas are claimed, so the diagnostics come in the order the C# merge reports them.
     const modules = mergeModules(applications.flatMap(application => application.modules), diagnostics);
     const personas = declaredInOneFile<PersonaSyntax>(applications.flatMap(application => application.personas), 'persona', diagnostics);
+    const declaredTriggers = declaredInOneFile(applications.flatMap(application => (application.declaredTriggers ?? []).map(trigger =>
+        ({ ...trigger, location: trigger.location ?? application.location }))), 'trigger', diagnostics);
     const users = declaredInOneFile<UserSyntax>(applications.flatMap(application => application.users ?? []), 'user', diagnostics);
     const storylines = declaredInOneFile<StorylineSyntax>(applications.flatMap(application => application.storylines ?? []), 'storyline', diagnostics);
     const shapes = declaredInOneFile<ShapeSyntax>(applications.flatMap(application => application.shapes ?? []), 'shape', diagnostics);
@@ -124,7 +126,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
         ...presentOnly('roles', applications.flatMap(application => application.roles ?? [])),
         ...presentOnly('groups', applications.flatMap(application => application.groups ?? [])),
         eventSources: applications.flatMap(application => application.eventSources ?? []),
-        declaredTriggers: applications.flatMap(application => application.declaredTriggers ?? []),
+        declaredTriggers,
         modules,
         personas,
         ...presentOnly('users', users),
@@ -178,6 +180,7 @@ function mergeModules(modules: readonly ModuleSyntax[], diagnostics: Diagnostic[
         const owner = mergeStructuralInteractions({
             ...parts[0],
             isPlacement: false,
+            ...presentOnly('screens', parts.flatMap(part => part.screens ?? [])),
             fileImports: parts.flatMap(part => part.fileImports),
             examples: parts.flatMap(part => part.examples ?? []),
             purposes: firstOfEach(parts.flatMap(part => part.purposes ?? []), reference => reference.name),
@@ -203,6 +206,7 @@ function mergeFeatures(features: readonly FeatureSyntax[], diagnostics: Diagnost
         const owner = mergeStructuralInteractions({
             ...parts[0],
             isPlacement: false,
+            ...presentOnly('screens', parts.flatMap(part => part.screens ?? [])),
             fileImports: parts.flatMap(part => part.fileImports),
             examples: parts.flatMap(part => part.examples ?? []),
             purposes: firstOfEach(parts.flatMap(part => part.purposes ?? []), reference => reference.name),

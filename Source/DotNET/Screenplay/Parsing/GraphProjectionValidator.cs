@@ -97,7 +97,7 @@ internal static class GraphProjectionValidator
         var eventName = handler switch { GraphFromSyntax from => from.Event, GraphRemoveSyntax remove => remove.Event, _ => null };
         if (!string.IsNullOrEmpty(eventName) && !names.Events.Contains(eventName))
         {
-            context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{eventName}' - declare it with 'event {eventName}'", handler.Location);
+            context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{eventName}' - declare it with 'event {eventName}'{NameSuggestions.Suffix(eventName, names.Events)}", handler.Location);
         }
 
         var mappings = handler switch { GraphFromSyntax from => from.Mappings, EverySyntax every => every.Mappings, _ => [] };

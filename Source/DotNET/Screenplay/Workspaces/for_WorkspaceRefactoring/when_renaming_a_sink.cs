@@ -8,7 +8,7 @@ namespace Cratis.Screenplay.Workspaces.for_WorkspaceRefactoring;
 
 public class when_renaming_a_sink : given.a_refactoring_workspace
 {
-    const string Source = """
+    internal const string Source = """
         sink Reporting for readmodels
         sink People for graphs
         concept PersonId : Uuid

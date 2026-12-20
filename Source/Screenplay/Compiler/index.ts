@@ -8,6 +8,8 @@ export * from './Completeness/ModelCompleteness';
 export * from './Diagnostics';
 export * from './Dependencies';
 export * from './Syntax';
+export * from './Syntax/EventContextCatalog';
+export * from './Syntax/event-context-catalog';
 export * from './Design';
 export * from './ScreenplayCompiler';
 export { formatSource } from './Formatting/formatSource';

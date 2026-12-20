@@ -56,7 +56,7 @@ function subLanguageExitRule(subLanguages: SubLanguage[]): MonarchTokenRules[num
 // (comments, `$`-prefixed context variables, strings, numbers, operators, delimiters, whitespace).
 export const commonTokenRules: MonarchTokenRules = [
     [/\/\/.*$/, 'comment'],
-    [/\$(?:context|identity|eventContext|eventSourceId|causedBy|refusal)(?:\.\w+)*/, 'variable.predefined'],
+    [/\$(?:context|identity|eventContext|eventSourceId|causedBy|refusal|result|failure|eventContent)(?:\.\w+)*/, 'variable.predefined'],
     [/\$(?:env|secrets|strings)\.[\w.]+/, 'variable.predefined'],
     [/\$\.[\w.]*/, 'variable.predefined'],
     [/"(?:[^"\\]|\\.)*"/, 'string'],
