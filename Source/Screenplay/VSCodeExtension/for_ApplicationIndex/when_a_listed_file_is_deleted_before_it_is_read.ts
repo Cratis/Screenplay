@@ -51,7 +51,7 @@ vi.mock('vscode', async importOriginal => {
 // Reads what is on disk; a file that is not there is an error, as it is for the host.
 const readDisk = async (uri: { fsPath: string }) => {
     const text = host.disk.get(uri.fsPath);
-    if (text === undefined) throw new Error('ENOENT');
+    if (text === undefined) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
     return new TextEncoder().encode(text);
 };
 const pathsOf = async (index: ApplicationIndex, root: string) =>

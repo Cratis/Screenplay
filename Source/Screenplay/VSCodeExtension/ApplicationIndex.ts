@@ -239,7 +239,7 @@ export class ApplicationIndex implements vscode.Disposable {
                 if (current.application.set(current.path, text)) this.#settle();
             } catch (error) {
                 logError(`Could not read ${uri.fsPath}`, error);
-                if (this.#reads.get(key) === token) this.#remove(uri);
+                if (this.#reads.get(key) === token && this.#applications === applications) this.#remove(uri);
             }
         } finally {
             if (this.#reads.get(key) === token) this.#reads.delete(key);
@@ -271,11 +271,12 @@ async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<stri
     // No exclude argument, so the search applies the user's files.exclude.
     const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, playFiles)))
         .filter(file => !isExcluded(file, folder.uri.fsPath));
-    for (const file of files) {
-        if (path.basename(file.fsPath) === applicationFileName) applications.set(path.dirname(file.fsPath), new WorkspaceApplication());
-    }
-    // A file deleted since it was listed is left out, as a deletion.
-    const texts = await Promise.all(files.map(file => textOf(file, buffers).catch(() => undefined)));
+    // A file deleted since it was listed is left out, as a deletion; any other failure fails the load.
+    const texts = await Promise.all(files.map(file => textOf(file, buffers).catch(ignoreMissing)));
+    // A folder is an application only once its application.play has been read, before any file is placed in it.
+    files.forEach((file, index) => {
+        if (path.basename(file.fsPath) === applicationFileName && texts[index] !== undefined) applications.set(path.dirname(file.fsPath), new WorkspaceApplication());
+    });
     files.forEach((file, index) => {
         const text = texts[index];
         const owner = applicationFileOf(file, applications);
@@ -294,7 +295,8 @@ async function rereadClosedBuffers(applications: Map<string, WorkspaceApplicatio
             // From disk, not textOf: the document may have been reopened with unsaved edits while an earlier file was
             // read, and closed again before the snapshot is published, which would publish the discarded text.
             file.application.set(file.path, await diskTextOf(uri));
-        } catch {
+        } catch (error) {
+            ignoreMissing(error);
             file.application.delete(file.path);
         }
     }
@@ -325,11 +327,19 @@ async function replayRecorded(applications: Map<string, WorkspaceApplication>, r
             const text = await textOf(uri, buffers);
             // An event that arrived during the read is replayed again and supersedes this one.
             if (!recorded.has(uri.toString()) && !excluded(uri)) file.application.set(file.path, text);
-        } catch {
+        } catch (error) {
+            ignoreMissing(error);
             file.application.delete(file.path);
         }
     }
     return events.length > 0 ? 'replayed' : 'none';
+}
+
+// A file that is not there is a deleted file; every other failure is not known to be one and is passed on.
+function ignoreMissing(error: unknown): undefined {
+    const code = (error as { code?: unknown } | null)?.code;
+    if (code === 'FileNotFound' || code === 'ENOENT') return undefined;
+    throw error;
 }
 
 function isOpen(uri: vscode.Uri): boolean {

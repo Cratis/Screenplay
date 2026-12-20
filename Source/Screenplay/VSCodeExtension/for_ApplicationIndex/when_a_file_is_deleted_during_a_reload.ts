@@ -51,7 +51,7 @@ async function reloadDuring(during: () => void): Promise<Map<string, string>> {
     host.readFile = async uri => {
         const text = host.disk.get(uri.fsPath);
         if (uri.fsPath === '/repo/slow.play') await wait;
-        if (text === undefined) throw new Error('ENOENT');
+        if (text === undefined) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
         return new TextEncoder().encode(text);
     };
     const index = new ApplicationIndex();
