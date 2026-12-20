@@ -5,6 +5,7 @@ import { parse } from '@cratis/screenplay-compiler';
 import type { DocumentSymbols } from './symbols';
 import { completionEntry } from './completion-entry';
 import { documentationItem } from './documentation-item';
+import { abilityBranchAt } from './ability-branch-context';
 import { provideItems } from './provide-items';
 import { providedValuesAt } from './provided-values';
 import { purposeReferenceItem } from './purpose-items';
@@ -57,7 +58,11 @@ export const identityItems: CompletionEntry[] = [
 export function contextVariableEntries(symbols: DocumentSymbols, lines: string[] = [], lineIndex = 0): CompletionEntry[] {
     const details = [...new Map((symbols.identityDetails ?? []).map(detail => [detail.name, detail])).values()];
     const provided = providedValuesAt(lines, lineIndex).map(value => ({ label: `$context.${value.name}`, insertText: `\\$context.${value.name}`, detail: value.type, documentation: `Provided at the ${value.level} level${value.isOpaque ? '; opaque, the model never evaluates it' : ''}.` }));
-    return [...contextVariableItems, ...provided, ...details.filter(detail => !identityProperties.includes(detail.name)).map(detail => ({ label: `$identity.${detail.name}`, insertText: `\\$identity.${detail.name}`, detail: detail.type, documentation: 'Declared caller detail (ESM v81). Scalar details can be recorded in command event mappings, not used to decide access.' }))];
+    const branch = abilityBranchAt(lines, lineIndex);
+    const branchItems = branch === 'returned'
+        ? [completionEntry('$result.', 'A field of the invoked ability\'s returns, readable in this branch.', '\\$result.${1:field}')]
+        : branch === 'failed' ? [completionEntry('$failure.reason', 'Why the invoked ability failed, readable in this branch.', '\\$failure.reason')] : [];
+    return [...branchItems, ...contextVariableItems, ...provided, ...details.filter(detail => !identityProperties.includes(detail.name)).map(detail => ({ label: `$identity.${detail.name}`, insertText: `\\$identity.${detail.name}`, detail: detail.type, documentation: 'Declared caller detail (ESM v81). Scalar details can be recorded in command event mappings, not used to decide access.' }))];
 }
 
 export function calendarContextEntries(lines: string[], prefix = ''): CompletionEntry[] {
