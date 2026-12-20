@@ -474,7 +474,7 @@ Ordinary `diagnostics` reports [`PLAY1258`](../diagnostics.md#roles) as an error
 
 ### Completeness diagnostics
 
-`diagnostics` accepts `checks: "data-bindings,input-surfaces,field-origins,query-keys,event-consumers,navigation"`, `"enum-pinning"` (or `"PLAY0671"`) or `"all"`. Unknown names are invalid parameters. Selected findings are warnings and information merged into the ordinary severity summary and paged, source-revision-bound response, including scope and document filtering. Checks run only without whole-application source errors; `completenessStatus` otherwise reports `completeness checks skipped: the model has N error(s)`. `completenessCoverage` is `structure only; a finding is a prompt to look`. See [Completeness checks](../completeness.md) for exact rules and exemptions. No executable admission or code analysis is implied.
+`diagnostics` accepts `checks` as comma-separated check names: `data-bindings`, `input-surfaces`, `field-origins`, `query-keys`, `event-consumers`, `navigation`, `personas`, `purposes`, `privilege` and `enum-pinning`, their diagnostic codes (for example `"PLAY0671"`), or `"all"`. An unknown name is an invalid parameter, and the error lists the accepted names. Selected findings are warnings and information merged into the ordinary severity summary and paged, source-revision-bound response, including scope and document filtering. Checks run only without whole-application source errors; `completenessStatus` otherwise reports `completeness checks skipped: the model has N error(s)`. `completenessCoverage` is `structure only; a finding is a prompt to look`. See [Completeness checks](../completeness.md) for exact rules and exemptions. No executable admission or code analysis is implied.
 
 ### Scoped diagnostics
 

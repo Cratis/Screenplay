@@ -111,7 +111,7 @@ static class McpToolCatalog
 
         if (schema["enum"] is { } choices && !choices.AsArray().Any(choice => choice!.GetValue<string>() == property.Value.GetString()))
         {
-            throw new McpFailure($"Unsupported value for '{property.Name}'.", -32602);
+            throw McpFailure.UnsupportedValue(property.Name, property.Value.GetString(), choices.AsArray().Select(choice => choice!.GetValue<string>()));
         }
     }
 
