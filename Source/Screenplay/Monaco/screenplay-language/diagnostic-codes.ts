@@ -16,6 +16,7 @@ export const diagnosticCodes = {
     invalidConcurrencyDimension: 'PLAY0040',
     duplicateConcurrencyDimension: 'PLAY0041',
     unknownValidationRule: 'PLAY0142',
+    unknownCausedByProperty: 'PLAY0151',
     emptyConcurrency: 'PLAY0171',
     invalidReadsDeclaration: 'PLAY0175',
     unknownReadModel: 'PLAY0177',

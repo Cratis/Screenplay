@@ -427,6 +427,7 @@ export const DiagnosticCodes = {
     EmptyCompositeKey: 'PLAY0074',
     InvalidProjectionMapping: 'PLAY0075',
     ExpectedLiteralValue: 'PLAY0150',
+    UnknownCausedByProperty: 'PLAY0151',
     InvalidExpression: 'PLAY0152',
     UnterminatedInterpolation: 'PLAY0157',
     UnterminatedTemplateExpression: 'PLAY0156',

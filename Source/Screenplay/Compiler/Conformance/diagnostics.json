@@ -7215,6 +7215,30 @@
         { "name": "Event generations may be written out of numeric order", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E generation 2", "      event E generation 1"], "diagnostics": [], "locations": [], "messages": [] },
         { "name": "An event production writes an undeclared event field", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      event E", "        id String", "      command Make", "        id String", "        produces E", "          for id", "          missing = id"], "diagnostics": ["PLAY0287@10"], "locations": [":10:11"], "messages": ["Event 'E' declares no field 'missing'"] },
         { "name": "An event production may write a declared event field", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      event E", "        id String", "      command Make", "        id String", "        produces E", "          for id", "          id = id"], "diagnostics": [], "locations": [], "messages": [] },
+        {
+            "name": "Projection expressions resolve caused-by paths against the catalog",
+            "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      projection P", "        from E", "          identity = $causedBy", "          owner = $causedBy.OnBehalfOf.Subject", "          name = $causedBy.displayName", "          label = `${$causedBy.onBehalfOf.} ${$causedBy.name.extra}`"],
+            "diagnostics": ["PLAY0151@9", "PLAY0151@10", "PLAY0151@10"],
+            "locations": [":9:11", ":10:11", ":10:11"],
+            "messages": ["Unknown $causedBy property 'displayName' - expected subject, name, userName, onBehalfOf", "Unknown $causedBy property 'onBehalfOf.' - expected subject, name, userName, onBehalfOf", "Unknown $causedBy property 'name.extra' - 'name' has no members"],
+            "severities": ["error", "error", "error"]
+        },
+        {
+            "name": "Update-only projection keys reject caused-by expressions without resolving their properties",
+            "sourceFamily": "projection",
+            "source": ["projection P", "  from E key $causedBy.owner update only", "  from F key true update only"],
+            "diagnostics": ["PLAY1238@2", "PLAY1238@3"],
+            "locations": [":2:3", ":3:3"]
+        },
+        {
+            "name": "Capture map sources report unknown caused-by paths before invalid child lines",
+            "sourceFamily": "capture",
+            "source": ["numbers exact", "capture C", "  map", "    owner = $causedBy.owner translate", "      bad translation", "    split $causedBy.name.extra by \" \"", "      bad target"],
+            "diagnostics": ["PLAY0151@4", "PLAY0081@5", "PLAY0151@6", "PLAY0083@7"],
+            "locations": [":4:5", ":5:7", ":6:5", ":7:7"],
+            "messages": ["Unknown $causedBy property 'owner' - expected subject, name, userName, onBehalfOf", "Invalid translation 'bad translation' - expected '\"<source>\" => <target>'", "Unknown $causedBy property 'name.extra' - 'name' has no members", "Invalid split target 'bad target' - expected a property path"],
+            "severities": ["error", "error", "error", "error"]
+        },
         { "name": "The projection source names its expected header", "sourceFamily": "projection", "source": ["event E", "  id String", "projection P", "  from E"], "diagnostics": ["PLAY0054@1"], "locations": [":1:1"], "messages": ["Expected 'projection', got 'event'"] },
         { "name": "The projection source accepts its own header", "sourceFamily": "projection", "source": ["projection P", "  from E"], "diagnostics": [], "locations": [], "messages": [] },
         { "name": "The capture source names its expected header", "sourceFamily": "capture", "source": ["event E", "  id String", "capture C"], "diagnostics": ["PLAY0076@1"], "locations": [":1:1"], "messages": ["Expected 'capture', got 'event'"] },

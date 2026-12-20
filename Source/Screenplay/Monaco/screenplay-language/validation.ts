@@ -247,6 +247,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
     ]);
     const projectionDeclarationCodes = new Set<string>([
         DiagnosticCodes.ExpectedProjection, DiagnosticCodes.DuplicateProjectionKey, DiagnosticCodes.DuplicateFromKey,
+        DiagnosticCodes.UnknownCausedByProperty,
         DiagnosticCodes.ExpectedCapture, DiagnosticCodes.ExpectedSpecification, DiagnosticCodes.ReadModelBuiltMoreThanOnce,
         DiagnosticCodes.DuplicateReadModel, DiagnosticCodes.UnpopulatedProjectionField, DiagnosticCodes.UnknownEventField,
         DiagnosticCodes.UnusedProjectionKey, DiagnosticCodes.GlobalHandlerPropertyNotOnVariant, DiagnosticCodes.DuplicateEventGeneration,

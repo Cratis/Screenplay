@@ -118,13 +118,14 @@ function parseMap(context: ParserContext, line: SourceLine): CaptureMapOperation
         if (firstWord(child.content) === 'split') {
             const match = splitPattern.exec(child.content);
             if (match === null) { context.error(DiagnosticCodes.InvalidSplitDeclaration, `Invalid split operation '${child.content}' - expected 'split <property> by "<separator>"'`, location); context.skipOpaqueBlock(child.indent); continue; }
+            const source = parseProjectionExpression(match[1], location, context, false);
             const targets: string[] = [];
             for (let target = context.peekChild(child.indent); target !== undefined; target = context.peekChild(child.indent)) {
                 context.reader.takeSignificant();
                 if (splitTarget.test(target.content)) targets.push(target.content);
                 else context.error(DiagnosticCodes.InvalidSplitTarget, `Invalid split target '${target.content}' - expected a property path`, locationOf(target));
             }
-            if (match !== null) map.push({ kind: 'CaptureSplitSyntax', source: parseProjectionExpression(match[1], location, context, false), separator: unescapeString(match[2]), targets, location });
+            map.push({ kind: 'CaptureSplitSyntax', source, separator: unescapeString(match[2]), targets, location });
             continue;
         }
         const match = mapEntryPattern.exec(child.content);
@@ -133,6 +134,7 @@ function parseMap(context: ParserContext, line: SourceLine): CaptureMapOperation
         const closing = raw.startsWith('`') ? raw.indexOf('`', 1) : -1;
         const translate = raw.startsWith('`') ? closing >= 0 && raw.substring(closing + 1).trim() === 'translate' : raw.endsWith(' translate');
         const text = raw.startsWith('`') && closing >= 0 && (context.sourceOptions.numericMode !== 'exact' || translate || raw.substring(closing + 1).trim() === '') ? raw.substring(0, closing + 1) : translate ? raw.substring(0, raw.length - ' translate'.length).trimEnd() : raw;
+        const source = parseProjectionExpression(text, location, context, false);
         const translations: CaptureTranslationSyntax[] = [];
         if (translate) {
             for (let entry = context.peekChild(child.indent); entry !== undefined; entry = context.peekChild(child.indent)) {
@@ -142,7 +144,7 @@ function parseMap(context: ParserContext, line: SourceLine): CaptureMapOperation
                 else context.error(DiagnosticCodes.InvalidTranslation, `Invalid translation '${entry.content}' - expected '"<source>" => <target>'`, locationOf(entry));
             }
         }
-        map.push({ kind: 'CaptureMapEntrySyntax', property: match[1], source: parseProjectionExpression(text, location, context, false), translations, location });
+        map.push({ kind: 'CaptureMapEntrySyntax', property: match[1], source, translations, location });
     }
     return map;
 }

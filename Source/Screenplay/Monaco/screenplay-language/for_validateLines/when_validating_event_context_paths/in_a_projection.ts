@@ -31,6 +31,23 @@ describe('when validating every event context path the catalog lists', () => {
     });
 });
 
+describe('when validating a projection with an unknown caused-by property', () => {
+    it('should show the shared error once', () => {
+        const issues = validateLines([
+            'module M',
+            '  feature F',
+            '    slice StateView S',
+            '      event E',
+            '      projection P',
+            '        from E',
+            '          owner = $causedBy.owner',
+        ]);
+
+        issues.filter(issue => issue.line === 6).map(issue => [issue.code, issue.severity, issue.startColumn])
+            .should.deep.equal([[diagnosticCodes.unknownCausedByProperty, 'error', 11]]);
+    });
+});
+
 describe('when validating an unknown event context member', () => {
     let issues: ValidationIssue[];
 

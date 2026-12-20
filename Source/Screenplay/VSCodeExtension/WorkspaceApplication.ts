@@ -77,6 +77,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.DuplicateReadsAlias,
     DiagnosticCodes.ReadsAliasConflictsWithProperty,
     DiagnosticCodes.ExpectedProjection,
+    DiagnosticCodes.UnknownCausedByProperty,
     DiagnosticCodes.DuplicateProjectionKey,
     DiagnosticCodes.DuplicateFromKey,
     DiagnosticCodes.ExpectedCapture,
