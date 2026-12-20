@@ -11,6 +11,9 @@ namespace Cratis.Screenplay.Mcp;
 
 static class McpDeclarationDetails
 {
+    /// <summary>Every view the tool accepts; each kind offers a subset, listed by <see cref="Views"/>.</summary>
+    internal static readonly string[] ViewNames = ["summary", "properties", "occurrences", "commands", "specifications", "produces", "response", "inputs", "phases", "values", "generatedValues", "caller", "cases", "streams", "route", "dependencies", "syntax"];
+
     internal static object Read(McpSnapshot snapshot, JsonElement arguments)
     {
         var declaration = Target(snapshot, arguments);
