@@ -189,6 +189,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
     const optionalCodes = new Set<string>([DiagnosticCodes.LegacyOptionalSuffix, DiagnosticCodes.InvalidOptionalModifierOrder, DiagnosticCodes.OptionalReadsNotSupported]);
     const policyCodes = new Set<string>([DiagnosticCodes.ConditionDepthExceeded, DiagnosticCodes.UnexpectedTokenInPolicyCondition, DiagnosticCodes.ExpectedPolicyCondition, DiagnosticCodes.UnclosedPolicyConditionGroup, DiagnosticCodes.ExpectedRoleName, DiagnosticCodes.ExpectedClaimName, DiagnosticCodes.ExpectedClaimMatches, DiagnosticCodes.ExpectedClaimMatchTarget, DiagnosticCodes.AnonymousPolicyCombined, DiagnosticCodes.NegatedAnonymousPolicy, DiagnosticCodes.IdentityDetailInAuthorization]);
     const consistencyCodes = new Set<string>([DiagnosticCodes.UnknownEvent, DiagnosticCodes.UnknownReadModelProperty, DiagnosticCodes.PiiNotSupportedOnIdentifier]);
+    const expectedConstructCodes = new Set<string>([DiagnosticCodes.UnknownSliceDirective, DiagnosticCodes.UnknownSpecificationDirective, DiagnosticCodes.UnknownProjectionDirective, DiagnosticCodes.UnknownScreenDirective, DiagnosticCodes.UnknownQuery, DiagnosticCodes.UnknownScreen]);
     const timelineCodes = new Set<string>([DiagnosticCodes.EventFromLaterSlice, DiagnosticCodes.TimelineCycleGroup]);
     const dependencyCodes = new Set<string>([DiagnosticCodes.UndeclaredDependency, DiagnosticCodes.UnusedDependencyDeclaration, DiagnosticCodes.InvalidDependencyTarget, DiagnosticCodes.RepeatedDependencyDeclaration, DiagnosticCodes.MutualDependencyDeclarations, DiagnosticCodes.AmbiguousReference]);
     // These parser diagnostics must reach the marker adapter. C#-only completeness and reference
@@ -255,7 +256,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.IncompatibleStructuredValue, DiagnosticCodes.UnknownSpecificationTrigger, DiagnosticCodes.UnknownSpecificationCapture, DiagnosticCodes.UnreachableSpecificationInvocation,
         DiagnosticCodes.PassiveReadModelNotRead,
     ]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
+    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, expectedConstructCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {
@@ -318,7 +319,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                     line,
                     text,
                     name,
-                    `Unknown event type '${name}' — declare it in a slice or import it.`,
+                    `Unknown event type '${name}' — declare it in a slice or import it${nameSuggestionSuffix(name, events) || '.'}`,
                     diagnosticCodes.unknownEvent,
                 ),
             );
@@ -363,7 +364,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                                 index,
                                 line,
                                 name,
-                                `Unknown policy '${name}' — declare it with 'policy ${name}'.`,
+                                `Unknown policy '${name}' — declare it with 'policy ${name}'${nameSuggestionSuffix(name, policies) || '.'}`,
                                 diagnosticCodes.unknownPolicy,
                             ),
                         );
@@ -416,7 +417,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                             index,
                             line,
                             name,
-                            `Unknown policy '${name}' — declare it with 'policy ${name}'.`,
+                            `Unknown policy '${name}' — declare it with 'policy ${name}'${nameSuggestionSuffix(name, policies) || '.'}`,
                             diagnosticCodes.unknownPolicy,
                         ),
                     );

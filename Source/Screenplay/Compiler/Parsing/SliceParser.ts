@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { CaptureSyntax } from '../Syntax/Captures';
 import { CommandSyntax } from '../Syntax/Commands';
 import { ConstraintSyntax } from '../Syntax/Constraints';
@@ -31,6 +32,7 @@ import { parsePurposeReference } from './PurposeParser';
 import { parseDocumentation } from './DocumentationParser';
 import { isFileDirective } from './FileReferences';
 import { firstWord } from './LineText';
+
 import { ParserContext } from './ParserContext';
 import { parseOperation } from './OperationParser';
 import { OperationSyntax } from '../Syntax/Operations';
@@ -48,6 +50,11 @@ import type { UsesScreenSyntax } from '../Syntax/Shapes';
 import { parseExample } from './SpecificationExampleParser';
 import { parseSpecification } from './SpecificationParser';
 import { locationOf, SourceLine } from './SourceLine';
+
+const directives = [
+    'description', 'documentation', 'file', 'purpose', 'available', 'provide', 'shows', 'operation', 'direction', 'public', 'event', 'command',
+    'query', 'projection', 'graph', 'capture', 'reaction', 'screen', 'uses', 'template', 'constraint', 'example', 'specification', 'readmodel', 'reducer',
+];
 
 const header = pattern('^slice\\s+([A-Za-z]\\w*)\\s+([A-Za-z_]\\w*)$');
 
@@ -160,7 +167,7 @@ export function parseSlice(context: ParserContext, line: SourceLine): SliceSynta
             reducers.push(captureReducer(context, child));
             context.skipOpaqueBlock(child.indent);
         } else {
-            context.warning(DiagnosticCodes.UnknownSliceDirective, `Unknown construct '${keyword}' in slice '${name}'`, locationOf(child));
+            context.warning(DiagnosticCodes.UnknownSliceDirective, `Unknown construct '${keyword}' in slice '${name}' - expected ${directives.join(', ')}${nameSuggestionSuffix(keyword, directives)}`, locationOf(child));
             context.skipBlock(child.indent);
         }
     }

@@ -61,7 +61,7 @@ public sealed partial class SemanticModelBinder
 
                 var type = BindTypeReference(input.Type);
                 if (!IsCompatibleMapping(mapping, values, new SemanticProperty(default, input.Name, type, false), $"ability '{invoked.Command}'")) continue;
-                if (BindOccurrenceSource(mapping.Source, type, root, values, "ability input") is { } source) inputs.Add(new(input.Name, source));
+                if (BindOccurrenceSource(mapping, type, root, values, "ability input") is { } source) inputs.Add(new(input.Name, source));
             }
 
             var branches = ImmutableArray.CreateBuilder<SemanticInvocationBranch>();
@@ -85,7 +85,7 @@ public sealed partial class SemanticModelBinder
             return new(default, []) { System = systemId, Ability = ability.Name, Inputs = inputs.ToImmutable(), Branches = branches.ToImmutable() };
         }
 
-        SemanticInvocationValueExpression? BindInvocationValue(InvocationValueExpressionSyntax value, SemanticTypeReference target)
+        SemanticInvocationValueExpression? BindInvocationValue(InvocationValueExpressionSyntax value, SemanticTypeReference target, string targetName)
         {
             var text = SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text);
             SemanticTypeReference? type = null;
@@ -100,15 +100,16 @@ public sealed partial class SemanticModelBinder
                     break;
             }
 
+            var written = $"${value.Source}{(value.Member.Length == 0 ? string.Empty : "." + value.Member)}";
             if (type is null)
             {
-                Error(DiagnosticCodes.InvocationValueOutsideBranch, $"'${value.Source}{(value.Member.Length == 0 ? string.Empty : "." + value.Member)}' is unavailable in this mapping scope.", value.Location);
+                Error(DiagnosticCodes.InvocationValueOutsideBranch, $"'{written}' is unavailable in this mapping scope.", value.Location);
                 return null;
             }
 
             if (!SemanticTypeCompatibility.IsCompatibleSource(type, target))
             {
-                Error(DiagnosticCodes.InvalidSemanticBinding, $"'${value.Source}{(value.Member.Length == 0 ? string.Empty : "." + value.Member)}' cannot be assigned to the target of its mapping.", value.Location);
+                Error(DiagnosticCodes.InvalidSemanticBinding, InvocationTypeMismatch(written, type, targetName, target), value.Location);
                 return null;
             }
 

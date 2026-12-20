@@ -14,6 +14,8 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 internal static partial class SpecificationParser
 {
+    static readonly string[] _bodyDirectives = ["description", "file", "parameter", "case", "given", "when", "then"];
+
     /// <summary>
     /// The Then rules in the order they are tried. Unmatched lines fall through to the assertion parser.
     /// </summary>
@@ -162,7 +164,8 @@ internal static partial class SpecificationParser
                 DispatchThen(context, line, body);
                 break;
             default:
-                context.Error(DiagnosticCodes.UnknownSpecificationDirective, $"Unexpected '{LineText.FirstWord(line.Content)}' in specification body", line.Location);
+                var keyword = LineText.FirstWord(line.Content);
+                context.Error(DiagnosticCodes.UnknownSpecificationDirective, $"Unexpected '{keyword}' in specification body - expected {string.Join(", ", _bodyDirectives)}{NameSuggestions.Suffix(keyword, _bodyDirectives)}", line.Location);
                 SkipBody(context, line.Indent);
                 break;
         }
