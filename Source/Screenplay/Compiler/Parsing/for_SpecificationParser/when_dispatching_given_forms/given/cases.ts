@@ -50,10 +50,10 @@ export const givenCases: readonly GivenCase[] = [
     { name: 'malformed caller header and broad caller prefix', exact: false, body: 'given caller extra\n  authenticated\ngiven callers',
         expected: `error PLAY0386 2:3 Expected exactly 'given caller'.\nerror PLAY0386 4:3 Expected exactly 'given caller'.\nevents=[Marker] ${none}` },
     { name: 'duplicate caller skipping a fenced body', exact: false, body: 'given caller\n  authenticated\ngiven caller\n  ```text\nnumbers exact\n  ```\n  role "Admin"',
-        expected: `error PLAY0387 4:3 ${callerRule}\nerror PLAY0095 6:3 Unexpected 'numbers' in specification body\nevents=[Marker] ${none.replace('caller=none', 'caller=true//0')}` },
+        expected: `error PLAY0387 4:3 ${callerRule}\nerror PLAY0095 6:3 Unexpected 'numbers' in specification body - expected description, file, parameter, case, given, when, then\nevents=[Marker] ${none.replace('caller=none', 'caller=true//0')}` },
     // The compilers differ here: the TypeScript duplicate-caller branch skips with skipBlock, which never steps over a fence whole, even in exact mode.
     { name: 'duplicate caller skipping a fenced body in exact mode', exact: true, body: 'given caller\n  authenticated\ngiven caller\n  ```text\nnumbers exact\n  ```\n  role "Admin"',
-        expected: `error PLAY0387 5:3 ${callerRule}\nerror PLAY0095 7:3 Unexpected 'numbers' in specification body\nevents=[Marker] ${none.replace('caller=none', 'caller=true//0')}` },
+        expected: `error PLAY0387 5:3 ${callerRule}\nerror PLAY0095 7:3 Unexpected 'numbers' in specification body - expected description, file, parameter, case, given, when, then\nevents=[Marker] ${none.replace('caller=none', 'caller=true//0')}` },
     { name: 'time zone with a fenced body in exact mode', exact: true, body: 'given time zone "Europe/Oslo"\n  ```text\nnumbers exact\n  ```\n  numbers exact',
         expected: `error PLAY0508 7:5 Expected 'numbers exact' only as the document preamble, not inside a body.\nevents=[Marker] ${none.replace('timeZone=none', 'timeZone=Europe/Oslo')}` },
     { name: 'operation failures take precedence', exact: false, body: 'given operation Charge fails\ngiven operation\n  nested = 1\ngiven operation Refund',

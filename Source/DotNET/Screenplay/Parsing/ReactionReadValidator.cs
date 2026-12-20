@@ -86,7 +86,7 @@ internal sealed class ReactionReadValidator(ReactionTriggerSyntax trigger, HashS
         {
             context.Warning(
                 DiagnosticCodes.UnknownReadModel,
-                $"Unknown read model '{read.ReadModel}' - no projection in the document produces it",
+                $"Unknown read model '{read.ReadModel}' - no projection in the document produces it{NameSuggestions.Suffix(read.ReadModel, knownReadModels)}",
                 read.Location);
         }
     }

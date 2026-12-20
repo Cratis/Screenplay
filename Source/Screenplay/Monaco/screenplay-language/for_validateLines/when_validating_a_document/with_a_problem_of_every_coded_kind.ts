@@ -120,6 +120,7 @@ const document = [
     '      projection Statistics => StatisticsReadModel',
     '        from InvoiceRegistered',
     '          cause = $eventContext.causationId',
+    '          causeName = $causedBy.displayName',
     '          typeName = $eventContext.eventType.name',
     '          firstCause = $eventContext.causation.occurred',
     '          nothing = $eventContext.',
@@ -175,6 +176,10 @@ describe('when validating a document with a problem of every coded kind', () => 
         const authoring = ['PLAY1168', 'PLAY1169', 'PLAY1170', 'PLAY1149', 'PLAY1150', 'PLAY0890', 'PLAY0892', 'PLAY0854', 'PLAY0855', 'PLAY0856', 'PLAY0857', 'PLAY0273', 'PLAY0698', 'PLAY0694', 'PLAY0700', 'PLAY0701', 'PLAY0687', 'PLAY0685', 'PLAY0672', 'PLAY0673', 'PLAY0674', 'PLAY0675', 'PLAY0676', 'PLAY0677', 'PLAY0678', 'PLAY0679', 'PLAY0680', 'PLAY0681', 'PLAY0667', 'PLAY0668', 'PLAY0669', 'PLAY0670', 'PLAY0633', 'PLAY0634', 'PLAY0635', 'PLAY0636', 'PLAY0637', 'PLAY0638', 'PLAY0639', 'PLAY0640', 'PLAY0641', 'PLAY0642', 'PLAY0643', 'PLAY0644', 'PLAY0645', 'PLAY0646', 'PLAY0647', 'PLAY0648', 'PLAY0649', 'PLAY0596', 'PLAY0597', 'PLAY0598', 'PLAY0599', 'PLAY0600', 'PLAY0601', 'PLAY0010', 'PLAY0012', 'PLAY0013', 'PLAY0560', 'PLAY0561', 'PLAY0562', 'PLAY0563', 'PLAY0564', 'PLAY0565', 'PLAY0653', 'PLAY0566', 'PLAY0567', 'PLAY0568', 'PLAY0569', 'PLAY0570', 'PLAY0571', 'PLAY0572', 'PLAY0577', 'PLAY0581', 'PLAY0582', 'PLAY0583', 'PLAY0584', 'PLAY0586', 'PLAY0587', 'PLAY0590', 'PLAY0591', 'PLAY0592', 'PLAY0593', 'PLAY0594', 'PLAY0595', 'PLAY1257', 'PLAY0558', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0538', 'PLAY0539', 'PLAY0543', 'PLAY0545', 'PLAY0801', 'PLAY0802', 'PLAY0803']
             .map(code => vectors.cases.find(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@')))!.source);
         issues.push(...authoring.flatMap(lines => validateLines(lines)));
+        const interactionSyntax = vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => [
+            'PLAY0300', 'PLAY0301', 'PLAY0302', 'PLAY0303', 'PLAY0304', 'PLAY0305', 'PLAY0306', 'PLAY0308', 'PLAY0309', 'PLAY0310', 'PLAY0311', 'PLAY0312', 'PLAY0313', 'PLAY0314', 'PLAY0315', 'PLAY0316', 'PLAY0317', 'PLAY0318', 'PLAY0321', 'PLAY0323', 'PLAY0325', 'PLAY0326',
+        ].includes(diagnostic.split('@')[0])));
+        issues.push(...interactionSyntax.flatMap(vector => validateLines(vector.source)));
         const sourceParsers = { projection: parseProjectionSource, capture: parseCaptureSource, specification: parseSpecificationSource };
         const declarationCodes = new Set(['PLAY0054', 'PLAY0059', 'PLAY0060', 'PLAY0076', 'PLAY0092', 'PLAY0191', 'PLAY0192', 'PLAY0284', 'PLAY0287',
             'PLAY0381', 'PLAY0383', 'PLAY0447', 'PLAY0448', 'PLAY0452', 'PLAY0859', 'PLAY0860',
@@ -239,6 +244,9 @@ describe('when validating a document with a problem of every coded kind', () => 
             ['behavior Recovery', '  on click', ...nested, '  on leave', '    navigate back'],
         ];
         issues.push(...interactions.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
+        for (const vector of vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY033\d@/.test(diagnostic)))) {
+            issues.push(...validateLines(vector.source));
+        }
         // Timeline findings come from the compiler, which reads the whole document's order.
         const timelines = [
             ['module M', '  feature F', '    slice StateView View', '      projection P', '        from E', '    slice StateChange Write', '      event E'],
@@ -295,7 +303,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
             cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
-        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
         for (const vector of compilerVectors) {
             if (vector.files === undefined) {
                 issues.push(...validateLines(vector.source));

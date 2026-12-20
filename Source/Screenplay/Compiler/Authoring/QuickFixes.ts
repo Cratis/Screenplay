@@ -14,6 +14,8 @@ import { commentStart, splitLines } from '../Parsing/SourceLineSplitter';
 import { implicitConjunctionTokens, isAuthorizeContinuation } from '../Parsing/AuthorizeParser';
 import { parseForAuthoring } from '../ScreenplayCompiler';
 import { EventSyntax } from '../Syntax/Declarations';
+import { AuthoringProductionKind, AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
+import { suggestName } from '../Diagnostics/NameSuggestions';
 import { SliceSyntax } from '../Syntax/Structure';
 import { TranslationDirection } from '../Syntax/TranslationDirection';
 import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
@@ -49,9 +51,9 @@ export interface QuickFixOptions {
     readonly diagnosticCode?: string;
 }
 
-const typeNameCodes = new Set<string>([DiagnosticCodes.UnknownPrimitiveType, DiagnosticCodes.UnknownType, DiagnosticCodes.InvalidSemanticBinding]);
+const suggestedNameCodes = new Set<string>([DiagnosticCodes.UnknownPrimitiveType, DiagnosticCodes.UnknownType, DiagnosticCodes.InvalidSemanticBinding, DiagnosticCodes.UnknownEvent]);
 const quickFixDiagnosticCodes: ReadonlySet<unknown> = new Set([
-    ...typeNameCodes,
+    ...suggestedNameCodes,
     DiagnosticCodes.InferredActionSubject,
     DiagnosticCodes.ChangedActionSubject,
     DiagnosticCodes.EventFromLaterSlice,
@@ -122,7 +124,7 @@ function prepareLocalQuickFixes(source: string, options: Pick<QuickFixOptions, '
     const acceptable = (parsed: ReturnType<typeof parseForAuthoring>): boolean => parsed.success || parsed.diagnostics.every(diagnostic => diagnostic.severity !== 'error' || publicEventCodes.has(diagnostic.code));
     const errorCodes = (parsed: ReturnType<typeof parseForAuthoring>): Set<string> => new Set(parsed.diagnostics.filter(diagnostic => diagnostic.severity === 'error').map(diagnostic => diagnostic.code));
     const baselineAcceptable = acceptable(original);
-    if (!baselineAcceptable && !original.diagnostics.some(diagnostic => typeNameSuggestion(diagnostic) !== null)) return () => [];
+    if (!baselineAcceptable && !original.diagnostics.some(diagnostic => nameSuggestion(diagnostic) !== null)) return () => [];
     const lines = splitLines(source);
     const eventsByLine = new Map<number, EventSyntax>();
     const slicesByLine = new Map<number, SliceSyntax>();
@@ -136,7 +138,7 @@ function prepareLocalQuickFixes(source: string, options: Pick<QuickFixOptions, '
     walker.visitApplication(original.value);
     const counts = new Map<string, number>();
     const byLine = new Map<number, QuickFixCandidate>();
-    const typeFixes = new Map<number, QuickFix>();
+    const nameFixes = new Map<number, QuickFix>();
     // Duplicate removal and legacy spelling can share a header. Keep their independently verified recipes separate.
     const duplicateByLine = new Map<number, QuickFix>();
     const duplicateVerdicts = new Map<number, QuickFix | undefined>();
@@ -149,8 +151,8 @@ function prepareLocalQuickFixes(source: string, options: Pick<QuickFixOptions, '
     for (const diagnostic of original.diagnostics) {
         counts.set(diagnostic.code, (counts.get(diagnostic.code) ?? 0) + 1);
         const line = lines[diagnostic.location.line - 1];
-        const typeFix = typeNameFix(diagnostic, line);
-        if (typeFix !== undefined) typeFixes.set(line.number, typeFix);
+        const nameFix = suggestedNameFix(diagnostic, line);
+        if (nameFix !== undefined) nameFixes.set(line.number, nameFix);
         if (diagnostic.code === DiagnosticCodes.DuplicateComplianceMarker) {
             const edit = duplicateComplianceMarkerEdit(line.raw, line.startOffset);
             if (edit !== undefined) duplicateByLine.set(line.number, { diagnosticCode: diagnostic.code, title: 'Remove duplicate compliance markers', scope: 'occurrence', edits: [edit] });
@@ -225,24 +227,27 @@ function prepareLocalQuickFixes(source: string, options: Pick<QuickFixOptions, '
         if (!acceptable(parsed) || verificationShape(parsed) !== (change === undefined ? syntax : verificationShape(original, [change]))) return undefined;
         return parsed.diagnostics.filter(diagnostic => diagnostic.code === fix.diagnosticCode).length === (counts.get(fix.diagnosticCode) ?? 0) - fix.edits.length ? fix : undefined;
     };
-    const verifiedTypes = new Map<number, QuickFix[]>();
-    const verifyType = ({ line, diagnosticCode }: { line: number; diagnosticCode?: string }): QuickFix[] => {
-        const fix = typeFixes.get(line);
+    const verifiedNames = new Map<number, QuickFix[]>();
+    let productionFixes: ReadonlyMap<number, QuickFix> | undefined;
+    const verifyName = ({ line, diagnosticCode }: { line: number; diagnosticCode?: string }): QuickFix[] => {
+        const reported = nameFixes.get(line);
+        const fix = reported ?? (diagnosticCode === DiagnosticCodes.UnknownEvent
+            ? (productionFixes ??= unresolvedProductionFixes(original.value, lines)).get(line) : undefined);
         if (fix === undefined) return [];
         if (diagnosticCode !== undefined && fix.diagnosticCode !== diagnosticCode) return [];
-        const existing = verifiedTypes.get(line);
+        const existing = verifiedNames.get(line);
         if (existing !== undefined) return existing;
         const candidate = applyQuickFixEdits(source, fix.edits);
         const parsed = candidate === undefined ? undefined : parseForAuthoring(candidate, undefined, options.placement);
-        const expected = (counts.get(fix.diagnosticCode) ?? 0) - 1;
-        const verified = parsed !== undefined && acceptable(parsed) && clearsTypeDiagnostic(parsed.diagnostics, fix, line, expected) ? [fix] : [];
-        verifiedTypes.set(line, verified);
+        const expected = (counts.get(fix.diagnosticCode) ?? 0) - (reported === undefined ? 0 : 1);
+        const verified = parsed !== undefined && acceptable(parsed) && clearsNameDiagnostic(parsed.diagnostics, fix, line, expected) ? [fix] : [];
+        verifiedNames.set(line, verified);
         return verified;
     };
     return (line, diagnosticCode) => {
         const requests = typeof line === 'number' || line === undefined ? undefined : line;
-        const typeRepairs = (requests ?? (typeof line === 'number' ? [{ line, diagnosticCode }] : [])).flatMap(verifyType);
-        if (!baselineAcceptable) return typeRepairs;
+        const nameRepairs = (requests ?? (typeof line === 'number' ? [{ line, diagnosticCode }] : [])).flatMap(verifyName);
+        if (!baselineAcceptable) return nameRepairs;
         const duplicateLines = requests === undefined
             ? typeof line === 'number' && (diagnosticCode === undefined || diagnosticCode === DiagnosticCodes.DuplicateComplianceMarker) ? [line] : []
             : requests.filter(request => request.diagnosticCode === DiagnosticCodes.DuplicateComplianceMarker).map(request => request.line);
@@ -291,7 +296,7 @@ function prepareLocalQuickFixes(source: string, options: Pick<QuickFixOptions, '
                 const fix = rangeVerdicts.get(request.line);
                 if (fix?.diagnosticCode === request.diagnosticCode) selected.set(request.line, fix);
             }
-            return [...selected.values(), ...typeRepairs, ...duplicates, ...documents];
+            return [...selected.values(), ...nameRepairs, ...duplicates, ...documents];
         }
         const occurrenceLine = typeof line === 'number' ? line : undefined;
         const selected = occurrenceLine === undefined ? undefined : byLine.get(occurrenceLine);
@@ -303,7 +308,7 @@ function prepareLocalQuickFixes(source: string, options: Pick<QuickFixOptions, '
             }
             occurrenceFix = verified.get(occurrenceLine);
         }
-        return [...(occurrenceFix === undefined ? [] : [occurrenceFix]), ...typeRepairs, ...duplicates, ...documents];
+        return [...(occurrenceFix === undefined ? [] : [occurrenceFix]), ...nameRepairs, ...duplicates, ...documents];
     };
 }
 
@@ -413,22 +418,23 @@ function verificationShape(parsed: ReturnType<typeof parseForAuthoring>, changes
 }
 
 // One forward pass; applying N edits by repeatedly slicing the document would be quadratic.
-function clearsTypeDiagnostic(diagnostics: readonly Diagnostic[], fix: QuickFix, line: number, expected: number): boolean {
+function clearsNameDiagnostic(diagnostics: readonly Diagnostic[], fix: QuickFix, line: number, expected: number): boolean {
     const remaining = diagnostics.filter(diagnostic => diagnostic.code === fix.diagnosticCode);
     return remaining.length === expected && !remaining.some(diagnostic => diagnostic.location.line === line);
 }
 
-function typeNameSuggestion(diagnostic: Diagnostic): RegExpMatchArray | null {
-    if (!typeNameCodes.has(diagnostic.code)) return null;
-    return /^(?:Unknown (?:primitive )?type|Read model '[^']+' member '[^']+' references unsupported type) '([\w.]+)'[^\n]*; did you mean '([\w.]+)'\?/u.exec(diagnostic.message);
+function nameSuggestion(diagnostic: Diagnostic): RegExpMatchArray | null {
+    if (!suggestedNameCodes.has(diagnostic.code)) return null;
+    return /^(?:Unknown (?:(?:primitive )?type|event)|Read model '[^']+' member '[^']+' references unsupported type) '([\w.]+)'[^\n]*; did you mean '([\w.]+)'\?/u.exec(diagnostic.message);
 }
 
-function typeNameFix(diagnostic: Diagnostic, line: ReturnType<typeof splitLines>[number]): QuickFix | undefined {
-    const suggestion = typeNameSuggestion(diagnostic);
+function suggestedNameFix(diagnostic: Diagnostic, line: ReturnType<typeof splitLines>[number]): QuickFix | undefined {
+    const suggestion = nameSuggestion(diagnostic);
     if (suggestion === null) return undefined;
     const [, unknown, replacement] = suggestion;
     const column = diagnostic.location.column - 1;
     const authored = line.raw.slice(column);
+    if (diagnostic.code === DiagnosticCodes.UnknownEvent) return eventNameFix(authored, line.startOffset + column, unknown, replacement);
     const prefix = diagnostic.code === DiagnosticCodes.UnknownPrimitiveType
         ? /^concept\s+\S+\s*:\s*/u
         : diagnostic.code === DiagnosticCodes.UnknownType ? /^\S+\s+/u : /^/u;
@@ -437,6 +443,32 @@ function typeNameFix(diagnostic: Diagnostic, line: ReturnType<typeof splitLines>
     if (type?.[1] !== unknown) return undefined;
     const start = line.startOffset + column + offset;
     return { diagnosticCode: diagnostic.code, title: `Use type '${replacement}'`, scope: 'occurrence', edits: [{ start, length: unknown.length, text: replacement }] };
+}
+
+// Editors report missing produced events even when public-event validation is not needed.
+function unresolvedProductionFixes(application: ReturnType<typeof parseForAuthoring>['value'], lines: ReturnType<typeof splitLines>): ReadonlyMap<number, QuickFix> {
+    const resolver = new AuthoringProductionResolver(application);
+    const names = resolver.declarations.filter(declaration => declaration.kind === AuthoringProductionKind.Event).map(declaration => declaration.name);
+    const imported = new Set(application.imports.flatMap(entry => [entry.qualifiedName, entry.qualifiedName.split('.').at(-1)!]));
+    const repairs = new Map<number, QuickFix>();
+    for (const { slice } of resolver.slices) {
+        for (const production of slice.commands.flatMap(command => command.produces)) {
+            if (production.inlineOperation != null || imported.has(production.event) || resolver.resolve(production.event, slice).kind !== AuthoringProductionKind.Unresolved) continue;
+            const replacement = suggestName(production.event, names);
+            if (replacement == null || resolver.resolve(replacement, slice).kind !== AuthoringProductionKind.Event) continue;
+            const line = lines[production.location.line - 1];
+            const fix = eventNameFix(line.raw, line.startOffset, production.event, replacement);
+            if (fix !== undefined) repairs.set(line.number, fix);
+        }
+    }
+    return repairs;
+}
+
+function eventNameFix(authored: string, offset: number, unknown: string, replacement: string): QuickFix | undefined {
+    const matches = [...authored.matchAll(/[\w.]+/gu)].filter(match => match[0] === unknown);
+    if (matches.length !== 1) return undefined;
+    const start = offset + matches[0].index;
+    return { diagnosticCode: DiagnosticCodes.UnknownEvent, title: `Use event '${replacement}'`, scope: 'occurrence', edits: [{ start, length: unknown.length, text: replacement }] };
 }
 
 export function applyQuickFixEdits(source: string, edits: readonly QuickFixEdit[]): string | undefined {

@@ -29,7 +29,7 @@ describe('when skipping what it does not model at every level', () => {
             '    region body',
             '  form Details',
             '    field name',
-            '  on save',
+            '  on load',
             '    confirm "Sure?"',
             '  feature Onboarding',
             '    authorize Clerks',
@@ -111,8 +111,8 @@ describe('when skipping what it does not model at every level', () => {
         slice = result.value.modules[0].features[0].slices[0];
     });
 
-    it('should report nothing', () => {
-        result.diagnostics.should.deep.equal([]);
+    it('should warn about the missing behavior referenced by the module', () => {
+        result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.location.line]).should.deep.equal([['PLAY0336', 19]]);
     });
 
     it('should read the type around its file directive', () => {

@@ -45,6 +45,18 @@ describe('when mapping personas', () => {
             '      query Reports => Report[]',
             '        authorize IsAccountant and CanManage',
             ...screen,
+            '    slice StateView Organizations',
+            '      graph Organization',
+            '        node Department',
+            '          name String key',
+            '      readmodel DepartmentRow',
+            '        name String',
+            '      query Departments => DepartmentRow[] graph Organization',
+            '        authorize IsAccountant',
+            '        match department:Department',
+            '        return',
+            '          name = department.name',
+            ...screen,
             'module Public',
             '  feature Browsing',
             '    slice StateView Catalog',
@@ -61,6 +73,7 @@ describe('when mapping personas', () => {
     it('should show a slice to every persona its module lets in', () => seenBy('Register').should.deep.equal(['Accountant', 'Clerk']));
     it('should show a slice only to the personas its command lets in', () => seenBy('Approve').should.deep.equal(['Accountant']));
     it('should show a slice no persona may use to the user', () => seenBy('Audit').should.deep.equal([userActor.name]));
+    it('should show a graph query screen only to personas its query lets in', () => seenBy('Organizations').should.deep.equal(['Accountant']));
     it('should require every policy an and joins', () => seenBy('Report').should.deep.equal(['Accountant']));
     it('should show a slice nothing gates to the user', () => seenBy('Catalog').should.deep.equal([userActor.name]));
 });

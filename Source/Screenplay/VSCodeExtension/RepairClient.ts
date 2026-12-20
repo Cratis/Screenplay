@@ -48,6 +48,7 @@ export class RepairClient {
     readonly #frameBytes = 3 * 1024 * 1024; // JSON-RPC includes structured AND text copies.
     /** Editor repair codes the connected server advertised with a safety contract the editor accepts. Empty until initialized. */
     advertised: ReadonlySet<string> = new Set();
+    occurrencesAvailable = false;
 
     constructor(launch: RepairLaunch, readonly onClose: (failure: RepairFailure) => void = () => {}, readonly timeoutMs = 60_000) {
         if (!isAbsolute(launch.executable) || !isAbsolute(launch.root) || launch.arguments.some(arg => typeof arg !== 'string' || arg.includes('\0'))) {
@@ -77,6 +78,7 @@ export class RepairClient {
             if (!names.has('read-ast') || !names.has(tool)) advertised.delete(tool);
         }
         this.advertised = advertised;
+        this.occurrencesAvailable = names.has('read-occurrences');
     }
 
     async tool(name: string, args: Record<string, unknown>, signal?: AbortSignal, beforeSend?: () => void, writeAttempt?: () => void): Promise<Record<string, unknown>> {

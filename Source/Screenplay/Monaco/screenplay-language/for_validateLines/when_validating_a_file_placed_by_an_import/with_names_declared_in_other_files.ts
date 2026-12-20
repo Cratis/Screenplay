@@ -38,6 +38,6 @@ describe('when validating a file placed by an import with names declared in othe
     });
 
     it('should report the names as unknown without the application', () => {
-        alone.map((issue) => issue.code).should.deep.equal(['PLAY0165', 'PLAY0165', 'PLAY0167', 'PLAY0166', 'PLAY0166']);
+        alone.map((issue) => issue.code).should.deep.equal(['PLAY0165', 'PLAY0165', 'PLAY0248', 'PLAY0167', 'PLAY0166', 'PLAY0166']);
     });
 });

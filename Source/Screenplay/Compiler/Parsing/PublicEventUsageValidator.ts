@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { AuthoringProductionKind, AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { EventSyntax, ImportSyntax } from '../Syntax/Declarations';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
@@ -171,13 +172,18 @@ function resolve(application: ApplicationSyntax, resolver: AuthoringProductionRe
     }
     if (imports.length > 1) context.warning(DiagnosticCodes.AmbiguousReference, `Ambiguous imported event reference '${name}'; use its qualified name.`, use.location);
     else if (((output && use.kind !== 'CaptureAppendSyntax') || use.kind === 'CaptureSourceSettingSyntax') && !context.diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.UnknownEvent && diagnostic.location.path === use.location.path && diagnostic.location.line === use.location.line && diagnostic.location.column === use.location.column)) {
-        reportUnknownEvent(name, use, context);
+        const candidates = resolver.declarations.filter(declaration => declaration.kind === AuthoringProductionKind.Event)
+            .map(declaration => declaration.name).concat(application.imports.map(imported => name.includes('.') ? imported.qualifiedName : imported.qualifiedName.split('.').at(-1)!));
+        reportUnknownEvent(name, use, candidates, context);
     }
     return undefined;
 }
 
-function reportUnknownEvent(name: string, use: SyntaxNode, context: ParserContext): void {
-    const message = `Unknown event '${name}' - declare its contract before classifying its usage.`;
+function reportUnknownEvent(name: string, use: SyntaxNode, candidates: readonly string[], context: ParserContext): void {
+    const suggestion = nameSuggestionSuffix(name, candidates);
+    const hint = use.kind === 'ProducesSyntax' && suggestion !== '' && !name.includes('.') ? `declare it with 'event ${name}'${suggestion}`
+        : `declare its contract before classifying its usage${suggestion || '.'}`;
+    const message = `Unknown event '${name}' - ${hint}`;
     if (use.kind === 'CaptureSourceSettingSyntax' && name.includes('.')) {
         context.error(DiagnosticCodes.UnknownEvent, message, use.location);
     } else {

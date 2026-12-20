@@ -37,13 +37,11 @@ const source = `module Sales
 describe('when mapping a query declared in another slice', () => {
     let document: EventModelDocument;
     beforeAll(() => document = toEventModelDocument(parse(source).value, 'Sales'));
-    const specification = (name: string) => slice_named(document, 'Orders').specifications.find(candidate => candidate.name.startsWith(name))!;
+    const specification = (query: string) => slice_named(document, 'Orders').specifications.find(candidate => candidate.whenQuery?.name === query)!;
     const queryOf = (slice: string) => slice_named(document, slice).queries![0].id;
 
-    it('should point a qualified query at the card of its declaring slice', () => specification('LookingUpTheDirectory').whenQuery!.queryItemId.should.equal(queryOf('Directory')));
-    it('should keep the qualified name as written', () => specification('LookingUpTheDirectory').whenQuery!.name.should.equal('Directory.GetCustomer'));
-    it('should keep the arguments', () => specification('LookingUpTheDirectory').whenQuery!.arguments.should.deep.equal({ name: 'Ada' }));
-    it('should point an unqualified query at the query of its own slice', () => specification('LookingUpTheOrderCustomer').whenQuery!.queryItemId.should.equal(queryOf('Orders')));
-    it('should not link a query no slice declares', () => specification('LookingUpAnUnknownQuery').whenQuery!.queryItemId.should.equal(emptyGuid));
-    it('should keep the name of a query no slice declares', () => specification('LookingUpAnUnknownQuery').whenQuery!.name.should.equal('Elsewhere.GetCustomer'));
+    it('should point a qualified query at the card of its declaring slice', () => specification('Directory.GetCustomer').whenQuery!.queryItemId.should.equal(queryOf('Directory')));
+    it('should keep the arguments', () => specification('Directory.GetCustomer').whenQuery!.arguments.should.deep.equal({ name: 'Ada' }));
+    it('should point an unqualified query at the query of its own slice', () => specification('GetCustomer').whenQuery!.queryItemId.should.equal(queryOf('Orders')));
+    it('should not link a query no slice declares', () => specification('Elsewhere.GetCustomer').whenQuery!.queryItemId.should.equal(emptyGuid));
 });

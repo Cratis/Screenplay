@@ -12,6 +12,7 @@ import { runCommandGuards } from './extensionHostGuards';
 import { NativeTestController } from './nativeTestController';
 import { runCleanUnknown } from './nativeCleanUnknown';
 import { runMissedNotification } from './nativeMissedNotification';
+import { runNativeOccurrences } from './nativeOccurrences';
 import { missedNotificationCases } from './prepareHostFixtures';
 
 import { observeSavedReload } from './nativeSavedBuffer';
@@ -42,6 +43,10 @@ async function runSuites(): Promise<void> {
     const missed = missedNotificationCases.find(name => hostCase === `missed-${name}`);
     if (missed) {
         try { await runMissedNotification(root, controller, missed); } finally { controller.dispose(); }
+        return;
+    }
+    if (hostCase === 'occurrences') {
+        try { await runNativeOccurrences(root, extension.extensionPath); } finally { controller.dispose(); }
         return;
     }
     if (hostCase === 'clean') {

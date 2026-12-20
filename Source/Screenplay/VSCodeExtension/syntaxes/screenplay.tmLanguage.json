@@ -1114,7 +1114,7 @@
                     "name": "entity.other.attribute-name.screenplay"
                 },
                 {
-                    "match": "\\$(?:context|identity|eventContext|eventSourceId|causedBy|refusal)(?:\\.\\w+)*|\\$(?:env|secrets|strings)\\.[\\w.]+|\\$\\.[\\w.]*",
+                    "match": "\\$(?:context|identity|eventContext|eventSourceId|causedBy|refusal|result|failure|eventContent)(?:\\.\\w+)*|\\$(?:env|secrets|strings)\\.[\\w.]+|\\$\\.[\\w.]*",
                     "name": "variable.language.screenplay"
                 },
                 {
