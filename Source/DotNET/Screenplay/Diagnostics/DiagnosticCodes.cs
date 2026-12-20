@@ -249,26 +249,31 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>concurrency</c> line carries anything beyond the keyword.
     /// </summary>
+    [DiagnosticHint("Write 'concurrency' alone on its line and indent its dimensions beneath it.")]
     public const string InvalidConcurrencyDeclaration = "PLAY0037";
 
     /// <summary>
     /// A command declares more than one concurrency block, and a command has at most one.
     /// </summary>
+    [DiagnosticHint("Keep one 'concurrency' block in the command and move the dimensions of the others into it.")]
     public const string DuplicateConcurrencyBlock = "PLAY0038";
 
     /// <summary>
     /// A line in a concurrency block names a dimension the block does not have.
     /// </summary>
+    [DiagnosticHint("Write only 'eventSource', 'sourceType <Name>', 'streamType <Name>', 'streamId <Name>' or 'events <EventType>[, <EventType>]*' inside a concurrency block.")]
     public const string UnknownConcurrencyDimension = "PLAY0039";
 
     /// <summary>
     /// A dimension of a concurrency block is not written the way that dimension is written.
     /// </summary>
+    [DiagnosticHint("Write 'eventSource' alone, 'sourceType <Name>', 'streamType <Name>' or 'streamId <Name>' with one identifier, or 'events <EventType>[, <EventType>]*'.")]
     public const string InvalidConcurrencyDimension = "PLAY0040";
 
     /// <summary>
     /// A concurrency block states one dimension more than once.
     /// </summary>
+    [DiagnosticHint("State each concurrency dimension once and remove the repeat.")]
     public const string DuplicateConcurrencyDimension = "PLAY0041";
 
     /// <summary>
@@ -342,6 +347,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A projection document holds a top level line that does not open a <c>projection</c>.
     /// </summary>
+    [DiagnosticHint("Start every top-level line of a projection document with 'projection <Name>'.")]
     public const string ExpectedProjection = "PLAY0054";
 
     /// <summary>
@@ -367,11 +373,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A projection declares more than one key.
     /// </summary>
+    [DiagnosticHint("Declare one 'key' directive in the projection and remove the extra.")]
     public const string DuplicateProjectionKey = "PLAY0059";
 
     /// <summary>
     /// A <c>from</c> block declares more than one key.
     /// </summary>
+    [DiagnosticHint("Declare one 'key' directive in the 'from' block and remove the extra.")]
     public const string DuplicateFromKey = "PLAY0060";
 
     /// <summary>
@@ -455,6 +463,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A capture document holds a top level line that does not open a <c>capture</c>.
     /// </summary>
+    [DiagnosticHint("Start every top-level line of a capture document with 'capture <Name>'.")]
     public const string ExpectedCapture = "PLAY0076";
 
     /// <summary>
@@ -537,6 +546,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A specification document holds a top level line that does not open a <c>specification</c>.
     /// </summary>
+    [DiagnosticHint("Start every top-level line of a specification document with 'specification <Name>'.")]
     public const string ExpectedSpecification = "PLAY0092";
 
     /// <summary>
@@ -809,6 +819,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A validation rule names a rule the language does not have.
     /// </summary>
+    [DiagnosticHint("Use a rule the language has: 'not empty', 'max', 'min', 'matches', 'contains', 'not contains', 'starts with', 'ends with', 'length ==', 'decimals <=', 'all >', 'all >=', a comparison ('>', '>=', '<', '<=', '==', '!='), 'checksum' or 'rule <Name>'.")]
     public const string UnknownValidationRule = "PLAY0142";
 
     /// <summary>
@@ -861,6 +872,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A $causedBy expression names a property the cause does not carry.
     /// </summary>
+    [DiagnosticHint("Write '$causedBy.subject', '$causedBy.name' or '$causedBy.userName', with nothing after the member.")]
     public const string UnknownCausedByProperty = "PLAY0151";
 
     /// <summary>
@@ -971,6 +983,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A concurrency block narrows nothing.
     /// </summary>
+    [DiagnosticHint("Declare at least one dimension ('eventSource', 'sourceType', 'streamType', 'streamId' or 'events') in the concurrency block, or remove the block.")]
     public const string EmptyConcurrency = "PLAY0171";
 
     // A folder compiled as one application.
@@ -996,6 +1009,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>reads</c> line is not <c>reads &lt;ReadModel&gt; [as &lt;alias&gt;] [by &lt;value&gt;]</c>, or uses a reserved alias.
     /// </summary>
+    [DiagnosticHint("Write 'reads <ReadModel> [as <alias>] [by <value>]' without 'as', 'by' or 'reads' as the alias; in a reaction trigger, write a value named 'reads' as '@reads'.")]
     public const string InvalidReadsDeclaration = "PLAY0175";
 
     /// <summary>
@@ -1019,11 +1033,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>require</c> rule carries no condition.
     /// </summary>
+    [DiagnosticHint("Write 'require <condition>' with the condition on the same line.")]
     public const string InvalidRequirement = "PLAY0179";
 
     /// <summary>
     /// The body of a <c>require</c> rule holds something other than its <c>message</c>.
     /// </summary>
+    [DiagnosticHint("Put only 'message \"<text>\"', 'message $strings.<key>' or one 'severity information', 'severity warning' or 'severity error' line in the body of a require rule.")]
     public const string UnknownRequirementDirective = "PLAY0180";
 
     /// <summary>
@@ -1085,11 +1101,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// More than one projection or reducer builds the same read model.
     /// </summary>
+    [DiagnosticHint("Build each read model with either one projection or one reducer and remove the other builder.")]
     public const string ReadModelBuiltMoreThanOnce = "PLAY0191";
 
     /// <summary>
     /// A document declares the same read model more than once.
     /// </summary>
+    [DiagnosticHint("Declare each read model once; remove the duplicate or rename it.")]
     public const string DuplicateReadModel = "PLAY0192";
 
     // Where a produced event lands, and what a reaction does as a consequence.
@@ -1377,6 +1395,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>trigger</c> line is not <c>trigger &lt;Name&gt;</c>.
     /// </summary>
+    [DiagnosticHint("Write 'trigger <Name>' with a single identifier.")]
     public const string InvalidTriggerDeclaration = "PLAY0245";
 
     /// <summary>
@@ -1387,6 +1406,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// The document declares two triggers by the same name, leaving no answer to which one a reaction means.
     /// </summary>
+    [DiagnosticHint("Give each trigger a unique name or remove the duplicate declaration.")]
     public const string DuplicateTrigger = "PLAY0247";
 
     /// <summary>
@@ -1412,6 +1432,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A reaction states more than one <c>where</c>, and a reaction is narrowed by one condition.
     /// </summary>
+    [DiagnosticHint("Write one 'where' condition in the reaction and combine conditions with 'and' or 'or'.")]
     public const string DuplicateReactionCondition = "PLAY0252";
 
     /// <summary>
@@ -1572,31 +1593,37 @@ public static class DiagnosticCodes
     /// <summary>
     /// A declarative validation rule targets no declared command field.
     /// </summary>
+    [DiagnosticHint("Validate a property the command declares, or declare the property on the command.")]
     public const string UnknownValidationTarget = "PLAY0282";
 
     /// <summary>
     /// A read key's type is incompatible with every declared query parameter of its view.
     /// </summary>
+    [DiagnosticHint("Read by a property whose type matches the key of a declared query of that view, or change the 'by' value.")]
     public const string IncompatibleReadsKey = "PLAY0283";
 
     /// <summary>
     /// No mapping in a child or nested projection populates a declared element field.
     /// </summary>
+    [DiagnosticHint("Map the field in the child or nested projection block, or remove it from the element type.")]
     public const string UnpopulatedProjectionField = "PLAY0284";
 
     /// <summary>
     /// A specification outcome contradicts every applicable declared producer mapping.
     /// </summary>
+    [DiagnosticHint("Change the 'when' values so the mapping that produces the outcome applies, or expect an event the command produces from them.")]
     public const string UnreachableSpecificationOutcome = "PLAY0285";
 
     /// <summary>
     /// A specification supplies a value outside its field's declared enumeration.
     /// </summary>
+    [DiagnosticHint("Use one of the members the enumeration declares, quoted, as the value.")]
     public const string UnknownSpecificationEnumMember = "PLAY0286";
 
     /// <summary>
     /// A producer or specification assigns a field the referenced event does not declare.
     /// </summary>
+    [DiagnosticHint("Assign only fields the event declares, or declare the field on the event.")]
     public const string UnknownEventField = "PLAY0287";
 
     /// <summary>
@@ -1622,11 +1649,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A structured value names no property in its declared composite target.
     /// </summary>
+    [DiagnosticHint("Name only properties the declared composite type has in the structured value.")]
     public const string UnknownStructuredValueMember = "PLAY0292";
 
     /// <summary>
     /// A structured value has the wrong shape for its declared target.
     /// </summary>
+    [DiagnosticHint("Write the value in the shape its declared type needs: 'member = value' lines for an object, 'item' lines for a list and a single value for a scalar.")]
     public const string IncompatibleStructuredValue = "PLAY0293";
 
     /// <summary>
@@ -1669,31 +1698,37 @@ public static class DiagnosticCodes
     /// <summary>
     /// A behavior declaration is not of the form <c>behavior &lt;Name&gt;</c>.
     /// </summary>
+    [DiagnosticHint("Write 'behavior <Name>' with a single identifier.")]
     public const string InvalidBehaviorDeclaration = "PLAY0300";
 
     /// <summary>
     /// A behavior name is declared more than once.
     /// </summary>
+    [DiagnosticHint("Give each behavior a unique name or remove the duplicate declaration.")]
     public const string DuplicateBehavior = "PLAY0301";
 
     /// <summary>
     /// A line in a behavior body is not one of description, parameter, order or an <c>on</c> binding.
     /// </summary>
+    [DiagnosticHint("Write only 'description', 'parameter <name> [<Type>]', 'order <number>' or 'on <trigger>' lines in a behavior body.")]
     public const string UnknownBehaviorDirective = "PLAY0302";
 
     /// <summary>
     /// A behavior parameter declaration is not of the form <c>parameter &lt;name&gt; [&lt;Type&gt;]</c>.
     /// </summary>
+    [DiagnosticHint("Write 'parameter <name> [<Type>]'.")]
     public const string InvalidBehaviorParameter = "PLAY0303";
 
     /// <summary>
     /// A behavior declares the same parameter name more than once.
     /// </summary>
+    [DiagnosticHint("Give each parameter of a behavior a unique name or remove the duplicate.")]
     public const string DuplicateBehaviorParameter = "PLAY0304";
 
     /// <summary>
     /// A behavior <c>order</c> is not an integer.
     /// </summary>
+    [DiagnosticHint("Write 'order' followed by an integer, as in 'order 10'.")]
     public const string InvalidBehaviorOrder = "PLAY0305";
 
     /// <summary>
@@ -1709,56 +1744,67 @@ public static class DiagnosticCodes
     /// <summary>
     /// An interaction binding declares no actions, so its trigger has nothing to do.
     /// </summary>
+    [DiagnosticHint("Write at least one action beneath the 'on <trigger>' line, or remove the binding.")]
     public const string InteractionBindingWithoutActions = "PLAY0308";
 
     /// <summary>
     /// An interaction binding declares <c>where</c> more than once.
     /// </summary>
+    [DiagnosticHint("Keep one 'where' guard in the binding and remove the other.")]
     public const string RepeatedInteractionCondition = "PLAY0309";
 
     /// <summary>
     /// A line where an action was expected does not name one of the action kinds.
     /// </summary>
+    [DiagnosticHint("Start each action with execute, navigate, open dialog, close dialog, refresh, set, notify, confirm or raise; beneath an action write only 'with <name> from <binding>', 'on success', 'on failure' or 'on result'.")]
     public const string UnknownInteractionAction = "PLAY0310";
 
     /// <summary>
     /// An <c>execute</c> action is not of the form <c>execute &lt;Command&gt;</c>.
     /// </summary>
+    [DiagnosticHint("Write 'execute <Command>'.")]
     public const string InvalidExecuteAction = "PLAY0311";
 
     /// <summary>
     /// A <c>navigate</c> action is neither <c>navigate to &lt;Screen&gt;</c> nor <c>navigate back</c>.
     /// </summary>
+    [DiagnosticHint("Write 'navigate to <Screen>' or 'navigate back'.")]
     public const string InvalidNavigateAction = "PLAY0312";
 
     /// <summary>
     /// An <c>open dialog</c> action does not name a dialog template.
     /// </summary>
+    [DiagnosticHint("Write 'open dialog <DialogTemplate>' or 'open dialog screen <Screen>', and 'close dialog' to close one.")]
     public const string InvalidOpenDialogAction = "PLAY0313";
 
     /// <summary>
     /// A <c>refresh</c> action does not name a query.
     /// </summary>
+    [DiagnosticHint("Write 'refresh <Query>'.")]
     public const string InvalidRefreshAction = "PLAY0314";
 
     /// <summary>
     /// A <c>set</c> action is not of the form <c>set &lt;target&gt; to &lt;value&gt;</c>.
     /// </summary>
+    [DiagnosticHint("Write 'set <target> to <value>'.")]
     public const string InvalidSetAction = "PLAY0315";
 
     /// <summary>
     /// A <c>notify</c> action is not of the form <c>notify &lt;info|warning|error&gt; "&lt;text&gt;"</c>.
     /// </summary>
+    [DiagnosticHint("Write 'notify info', 'notify warning' or 'notify error' followed by a quoted text, a '$strings.<key>' or a name.")]
     public const string InvalidNotifyAction = "PLAY0316";
 
     /// <summary>
     /// A <c>confirm</c> action does not carry a message.
     /// </summary>
+    [DiagnosticHint("Write 'confirm' followed by a quoted text, a '$strings.<key>' or a name.")]
     public const string InvalidConfirmAction = "PLAY0317";
 
     /// <summary>
     /// A <c>raise</c> action does not name an application trigger.
     /// </summary>
+    [DiagnosticHint("Write 'raise <ApplicationTrigger>' naming a trigger the application declares.")]
     public const string InvalidRaiseAction = "PLAY0318";
 
     /// <summary>
@@ -1774,6 +1820,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// An <c>on result</c> continuation is attached to something other than <c>open dialog</c>.
     /// </summary>
+    [DiagnosticHint("Attach 'on result' only to an 'open dialog' action; the other actions have no result.")]
     public const string ResultContinuationOnNonDialogAction = "PLAY0321";
 
     /// <summary>
@@ -1784,6 +1831,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// An argument at a <c>uses</c> site is not of the form <c>&lt;parameter&gt; &lt;value&gt;</c>.
     /// </summary>
+    [DiagnosticHint("Write each argument beneath 'uses <Behavior>' as '<parameter> <value>'.")]
     public const string InvalidBehaviorArgument = "PLAY0323";
 
     /// <summary>
@@ -1799,6 +1847,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// An application trigger is declared with a name reserved as a built-in interaction kind.
     /// </summary>
+    [DiagnosticHint("Rename the trigger so it differs from the built-in interaction kinds: click, double click, select, submit, change, load, unload, enter and leave.")]
     public const string ApplicationTriggerCollidesWithInteractionKind = "PLAY0326";
 
     /// <summary>
@@ -1839,11 +1888,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>uses</c> site supplies an argument the behavior does not declare a parameter for.
     /// </summary>
+    [DiagnosticHint("Supply only arguments for parameters the behavior declares, or declare the parameter on the behavior.")]
     public const string UnknownBehaviorArgument = "PLAY0337";
 
     /// <summary>
     /// A <c>uses</c> site leaves a behavior parameter without an argument.
     /// </summary>
+    [DiagnosticHint("Supply an argument '<parameter> <value>' for every parameter the behavior declares.")]
     public const string MissingBehaviorArgument = "PLAY0338";
 
     /// <summary>
@@ -1986,6 +2037,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A command requirement has an invalid or repeated severity directive.
     /// </summary>
+    [DiagnosticHint("Write at most one 'severity information', 'severity warning' or 'severity error' line in a requirement.")]
     public const string InvalidRequirementSeverity = "PLAY0369";
 
     /// <summary>
@@ -2007,6 +2059,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A shared projection handler maps a member absent from a known variant shape.
     /// </summary>
+    [DiagnosticHint("Map in a shared handler only properties that every variant declares, or declare the property on the variant.")]
     public const string GlobalHandlerPropertyNotOnVariant = "PLAY0383";
 
     /// <summary>
@@ -2083,16 +2136,19 @@ public static class DiagnosticCodes
     /// <summary>
     /// Multiple reads of one view require an alias on every instance.
     /// </summary>
+    [DiagnosticHint("Give every read of the same view an alias, as in 'reads <ReadModel> as <alias>'.")]
     public const string MissingReadsAlias = "PLAY0410";
 
     /// <summary>
     /// Two reads in one command or reaction trigger use the same alias.
     /// </summary>
+    [DiagnosticHint("Give each read in the command or reaction trigger its own alias.")]
     public const string DuplicateReadsAlias = "PLAY0411";
 
     /// <summary>
     /// A reads alias has the same name as a command property or reaction trigger value.
     /// </summary>
+    [DiagnosticHint("Rename the reads alias so it differs from every property of the command or value of the reaction trigger.")]
     public const string ReadsAliasConflictsWithProperty = "PLAY0412";
 
     /// <summary>An implementation file path is absolute, escapes the root, or is not portable.</summary>
@@ -2136,6 +2192,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A clock trigger reads by a value, but clock triggers take no values.
     /// </summary>
+    [DiagnosticHint("Remove the 'by' value from the read of a clock trigger, which takes no values.")]
     public const string ClockTriggerReadsKey = "PLAY0443";
 
     /// <summary>
@@ -2150,15 +2207,18 @@ public static class DiagnosticCodes
     public const string InvalidEventGeneration = "PLAY0446";
 
     /// <summary>An event declares the same generation twice in one slice.</summary>
+    [DiagnosticHint("Declare each event generation once in a slice, as 'event <Name> generation <N>', and remove or renumber the repeat.")]
     public const string DuplicateEventGeneration = "PLAY0447";
 
     /// <summary>An event does not declare every generation from 1 to its current generation in one slice.</summary>
+    [DiagnosticHint("Declare every generation of the event in the slice from 1 up to the highest one, each as 'event <Name> generation <N>'.")]
     public const string MissingEventGeneration = "PLAY0448";
 
     /// <summary>The executable model does not yet admit event generations without migration semantics.</summary>
     public const string UnsupportedEventGenerationSemantics = "PLAY0449";
 
     /// <summary>A clock trigger takes a value, but clock occurrences have no values.</summary>
+    [DiagnosticHint("Remove the values from the clock trigger, because clock occurrences have none.")]
     public const string ClockTriggerValue = "PLAY0450";
 
     /// <summary>A reads declaration has child lines, but reads takes no body.</summary>
@@ -3778,6 +3838,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// A specification states <c>then invokes</c> a command no reaction of its own slice invokes.
     /// </summary>
+    [DiagnosticHint("State 'then invokes' only for a command that a reaction of the same slice invokes, or add that reaction.")]
     public const string UnreachableSpecificationInvocation = "PLAY0816";
 
     /// <summary>A handler possible-event declaration is malformed.</summary>
@@ -3934,6 +3995,7 @@ public static class DiagnosticCodes
     public const string RepeatedPassiveDirective = "PLAY0858";
 
     /// <summary>A query or screen consumes a passive read model, which only commands may read.</summary>
+    [DiagnosticHint("Query and show only read models that are not passive, because a passive read model is replayed for command decisions only.")]
     public const string PassiveReadModelObserved = "PLAY0859";
 
     /// <summary>A passive read model is not read by any command.</summary>
@@ -4025,11 +4087,13 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>user</c> plays a persona no <c>persona</c> declaration names.
     /// </summary>
+    [DiagnosticHint("Declare the persona with 'persona <Name>' or give the user a persona that is declared.")]
     public const string UnknownUserPersona = "PLAY0888";
 
     /// <summary>
     /// Two <c>user</c> declarations carry the same name.
     /// </summary>
+    [DiagnosticHint("Give each user a unique name or remove the duplicate declaration.")]
     public const string DuplicateUser = "PLAY0889";
 
     /// <summary>
@@ -4306,6 +4370,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// Two <c>storyline</c> declarations carry the same name.
     /// </summary>
+    [DiagnosticHint("Give each storyline a unique name or remove the duplicate declaration.")]
     public const string DuplicateStoryline = "PLAY0943";
 
     /// <summary>An agents declaration is malformed.</summary>
@@ -4764,21 +4829,25 @@ public static class DiagnosticCodes
     /// <summary>
     /// A <c>shape</c> is declared more than once; a shape is declared once at the top level of the model.
     /// </summary>
+    [DiagnosticHint("Declare each shape once at the top level of the model and remove or rename the duplicate.")]
     public const string DuplicateShape = "PLAY1151";
 
     /// <summary>
     /// A screen is declared more than once in the same scope, at the top level of the document, in a module or in a feature.
     /// </summary>
+    [DiagnosticHint("Declare each screen once in its scope (the document, a module or a feature) and remove or rename the duplicate.")]
     public const string DuplicateScreen = "PLAY1152";
 
     /// <summary>
     /// A screen needs the same shape twice without telling the needs apart with <c>as &lt;alias&gt;</c>, or two needs share an alias.
     /// </summary>
+    [DiagnosticHint("Tell the needs of one shape apart with 'data <Shape>[] as <alias>', using a different alias for each.")]
     public const string DuplicateScreenNeed = "PLAY1153";
 
     /// <summary>
     /// A slice adopts the same screen with <c>uses screen</c> more than once.
     /// </summary>
+    [DiagnosticHint("Adopt each screen once per slice with 'uses screen <Screen>' and put every provision under that line.")]
     public const string DuplicateScreenAdoption = "PLAY1154";
 
     /// <summary>
@@ -4789,41 +4858,49 @@ public static class DiagnosticCodes
     /// <summary>
     /// A provision names a shape or alias that the adopted screen does not need.
     /// </summary>
+    [DiagnosticHint("Provide only needs the adopted screen declares, naming the shape or its alias.")]
     public const string UnknownScreenNeed = "PLAY1156";
 
     /// <summary>
     /// A provision names data the adopted screen already sources with <c>data &lt;ReadModel&gt; via query</c>; a provision never overrides a source the screen resolves.
     /// </summary>
+    [DiagnosticHint("Remove the provision, because a screen that sources the need with 'data <ReadModel> via query' already resolves it.")]
     public const string ProvisionOverridesScreenSource = "PLAY1157";
 
     /// <summary>
     /// One <c>uses screen</c> provides the same need more than once.
     /// </summary>
+    [DiagnosticHint("Provide each need once under 'uses screen'.")]
     public const string DuplicateScreenProvision = "PLAY1158";
 
     /// <summary>
     /// A provision's query returns a list where the screen needs a single value, or a single value where it needs a list.
     /// </summary>
+    [DiagnosticHint("Provide a query that returns a list for a need that is a list and a single value for a need that is single.")]
     public const string ScreenNeedCardinalityMismatch = "PLAY1159";
 
     /// <summary>
     /// A field the adopted screen reads, or its shape declares, is not a property of the providing query's read model - by the same name or by a <c>from</c> mapping.
     /// </summary>
+    [DiagnosticHint("Add the field to the read model of the query, or map it with '<field> from <path>' under the provision.")]
     public const string ProvisionFieldMissing = "PLAY1160";
 
     /// <summary>
     /// A read model property that provides a shape field has another type than the explicit <c>shape</c> declares for it.
     /// </summary>
+    [DiagnosticHint("Give the read model property the type the shape declares for the field (a concept standing for that primitive is accepted), or change the shape.")]
     public const string ProvisionFieldTypeMismatch = "PLAY1161";
 
     /// <summary>
     /// A provision's <c>by</c> names a parameter the providing query does not declare.
     /// </summary>
+    [DiagnosticHint("Name a parameter the providing query declares in 'by <parameter>'.")]
     public const string UnknownProvisionParameter = "PLAY1162";
 
     /// <summary>
     /// A provision maps a field that the adopted screen does not read and the shape does not declare.
     /// </summary>
+    [DiagnosticHint("Map only fields the adopted screen reads or its shape declares.")]
     public const string UnknownProvisionMapping = "PLAY1163";
 
     /// <summary>
