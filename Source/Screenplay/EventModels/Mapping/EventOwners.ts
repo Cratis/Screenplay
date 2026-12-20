@@ -9,6 +9,7 @@ import { SliceScope } from './SliceScope';
 interface DeclaredQuery {
     readonly id: string;
     readonly scope: readonly string[];
+    readonly resultName: string;
 }
 
 interface Owned {
@@ -45,24 +46,24 @@ export class EventOwners {
         return this.#commands.get(name.toLowerCase());
     }
 
-    // The id of the query card a reference names, seen from the slice at 'from' (module, features, slice). It resolves
+    // The query card a reference names, seen from the slice at 'from' (module, features, slice). It resolves
     // as the compiler does: a qualified name by its trailing scope, otherwise the slice's own query first, then the
     // enclosing feature, module and document. A name that resolves to none or more than one declaration has no card.
-    queryIdFor(reference: string, from: readonly string[]): string | undefined {
+    queryFor(reference: string, from: readonly string[]): DeclaredQuery | undefined {
         const parts = reference.split('.');
         const named = this.#queries.get(parts.at(-1)!) ?? [];
         const qualifiers = parts.slice(0, -1);
         const matches = qualifiers.length > 0
             ? named.filter(query => qualifiers.length <= query.scope.length && qualifiers.every((part, index) => query.scope[query.scope.length - qualifiers.length + index] === part))
             : visibleFrom(named, from);
-        return matches.length === 1 ? matches[0].id : undefined;
+        return matches.length === 1 ? matches[0] : undefined;
     }
 
     #register(scope: SliceScope, feature: FeatureSyntax, path: readonly string[]): void {
         for (const slice of feature.slices) {
             for (const query of slice.queries) {
                 const declared = this.#queries.get(query.name) ?? [];
-                declared.push({ id: scope.slice(slice.name).idOf('query', query.name), scope: [...path, slice.name] });
+                declared.push({ id: scope.slice(slice.name).idOf('query', query.name), scope: [...path, slice.name], resultName: query.returnType.name });
                 this.#queries.set(query.name, declared);
             }
         }
