@@ -140,12 +140,14 @@ function specificationName(specification: SpecificationSyntax, onCards: readonly
         details.push(`given ${answer.ability} ${detail}`);
     }
     details.push(...givenContextDetails(specification));
+    for (const graph of specification.givenGraphs ?? []) details.push(graphText('given', graph));
     if (specification.whenRedelivered != null) details.push(`when ${redeliveryTitle(specification.whenRedelivered)}`);
     if (specification.thenNoEvents) details.push('then no events');
     if (specification.thenNoResult != null) details.push('then no result');
     for (const row of specification.thenResults.filter(result => result.exactly)) {
         details.push(`then result exactly { ${mappingText(row.properties)} }`);
     }
+    for (const graph of specification.thenGraphs ?? []) details.push(graphText('then', graph));
     for (const query of specification.thenQueries ?? []) {
         // A rejected query already shown on the When card does not need a second summary.
         if (query !== performed) details.push(queryExpectationText(query, specification.thenDenied != null));
@@ -185,6 +187,17 @@ function givenContextDetails(specification: SpecificationSyntax): string[] {
         details.push(`given identity { ${fields.join(', ')} }`);
     }
     return details;
+}
+
+function graphText(phase: 'given' | 'then', spec: NonNullable<SpecificationSyntax['givenGraphs']>[number]): string {
+    const elements = spec.elements.map(element => {
+        const target = element.kind === 'SpecificationGraphNodeSyntax'
+            ? `node ${element.label} ${expressionText(element.key)}`
+            : `edge ${element.type} from ${expressionText(element.source)} to ${expressionText(element.target)}${element.identity == null ? '' : ` identified by ${expressionText(element.identity)}`}`;
+        const properties = element.properties.length > 0 ? ` { ${mappingText(element.properties)} }` : '';
+        return `${element.absent ? 'no' : 'has'} ${target}${properties}`;
+    });
+    return `${phase} graph ${spec.graph}${elements.length === 0 ? '' : ` (${elements.join('; ')})`}`;
 }
 
 function queryExpectationText(query: SpecificationQuerySyntax, denied: boolean): string {

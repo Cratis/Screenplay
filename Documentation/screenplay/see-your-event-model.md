@@ -98,6 +98,11 @@ shows explicit `then no result` and summarizes `then query` expectations that
 are not shown as cards. It also shows the clock, time zone, capture, generated
 value and identity fixtures stated in the specification.
 
+A graph projection shows its graph as the read model, with links to the events
+that build or change it. Graph queries appear on the board with their parameters.
+Specification headers summarize starting and expected graph state from `given graph`
+and `then graph`.
+
 ## Ask for the board in an AI chat
 
 This route needs an MCP Apps-capable chat host and a compatible Screenplay MCP

@@ -61,7 +61,7 @@ export class EventOwners {
 
     #register(scope: SliceScope, feature: FeatureSyntax, path: readonly string[]): void {
         for (const slice of feature.slices) {
-            for (const query of slice.queries) {
+            for (const query of [...slice.queries, ...slice.graphQueries ?? []]) {
                 const declared = this.#queries.get(query.name) ?? [];
                 declared.push({ id: scope.slice(slice.name).idOf('query', query.name), scope: [...path, slice.name], resultName: query.returnType.name });
                 this.#queries.set(query.name, declared);
