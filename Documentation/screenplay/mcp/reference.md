@@ -280,7 +280,7 @@ Ambiguous route/property syntax remains blocking; readiness never selects a rout
 | Tool | Selection | Result |
 | --- | --- | --- |
 | `describe-application` | `view`: summary, children or declarations; optional `parent`, scope/kind/document filters | Compact counts or paged logical navigation |
-| `find-declaration` | Required exact `name`; optional kind/scope/document | Paged matches; typed syntax only with `includeContent: true` |
+| `find-declaration` | Required exact `name`; optional kind/scope/document | Paged matches; `includeContent: true` returns whole declarations with typed syntax in byte-bounded pages |
 | `search-declarations` | Optional `name`, `match`: exact/prefix/contains, kind/scope/document | Compact scoped search |
 | `declaration-details` | `address`, `kind`; optional `view` | Summary (including `description` and `documentation` wherever supported) or paged properties, occurrences, commands, specifications, produces, enum values, module/feature dependencies; explicit syntax view |
 | `processing-record` | Optional `controllerName`, `controllerContact`, `offset`, `limit`, `expectedSourceRevision` | Paged declaration-derived controller inventory; not legal advice |
@@ -310,6 +310,8 @@ Names and kinds are case-sensitive. Logical address example:
 `Projects.Registration.RegisterProject.RegisterProject`, kind `Command`.
 Modules/features combine physical fragments; all contributing locations remain
 available. Duplicate leaf declarations remain visible with diagnostics.
+
+With `includeContent: true`, `find-declaration` may return fewer than `limit` matches to stay within the source page byte budget. Continue by passing `nextOffset` as `offset` and `sourceRevision` as `expectedSourceRevision` until `nextOffset` is null. If a single declaration cannot fit, the tool returns `ResponseTooLarge` rather than truncating it. Use `read-document` byte pages or select narrower `read-ast` children instead.
 
 Navigation `scope` includes descendants unless `descendants: false` is specified. Dependency
 aggregation uses `descendants: true` explicitly and does not imply transitive
