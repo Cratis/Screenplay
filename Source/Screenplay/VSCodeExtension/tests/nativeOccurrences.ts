@@ -4,7 +4,7 @@
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import * as vscode from 'vscode';
 
@@ -12,17 +12,22 @@ export async function runNativeOccurrences(root: string, extensionPath: string):
     const model = path.join(root, 'occurrences');
     const copy = path.join(root, 'occurrences-cli');
     const source = path.join(model, 'application.play');
+    const server = process.env.SCREENPLAY_REPAIR_SERVER;
+    assert.ok(server, 'The native host launcher must provide the C# server');
+    const compilation = spawnSync(server, ['--warnaserror', model], { encoding: 'utf8', timeout: 30_000 });
+    assert.ifError(compilation.error);
+    assert.equal(compilation.status, 0, `The native occurrences fixture must compile without diagnostics:\n${compilation.stdout}${compilation.stderr}`);
     await vscode.workspace.getConfiguration('screenplay.repairs').update('modelRoot', model, vscode.ConfigurationTarget.Global);
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(source));
     await vscode.window.showTextDocument(doc, { preview: false });
     const original = fs.readFileSync(source);
-    const declaration = doc.positionAt(doc.getText().indexOf('Órders'));
-    const qualifier = doc.positionAt(doc.getText().indexOf('Órders.Placing'));
+    const declaration = doc.positionAt(doc.getText().indexOf('Oŕders'));
+    const qualifier = doc.positionAt(doc.getText().indexOf('Oŕders.Placing'));
     assert.notDeepEqual(declaration, qualifier);
     const references = () => vscode.commands.executeCommand<vscode.Location[]>('vscode.executeReferenceProvider', doc.uri, qualifier);
     const locations = await references();
     assert.deepEqual(locations.map(site => [site.uri.fsPath, site.range.start.line, site.range.start.character, doc.getText(site.range)]),
-        [declaration, qualifier].map(position => [source, position.line, position.character, 'Órders']));
+        [declaration, qualifier].map(position => [source, position.line, position.character, 'Oŕders']));
 
     const api = createRequire(path.join(extensionPath, 'package.json'))('vscode') as typeof vscode;
     const warn = api.window.showWarningMessage;
@@ -56,7 +61,7 @@ export async function runNativeOccurrences(root: string, extensionPath: string):
         assert.equal(fs.existsSync(path.join(model, identity)), false);
         await vscode.commands.executeCommand('screenplay.repair.apply');
         assert.ok(applyConfirmed, 'The provider opened a review with separate Apply consent');
-        execFileSync(process.env.SCREENPLAY_REPAIR_SERVER!, ['rename', 'Órders', 'Sales', copy]);
+        execFileSync(server, ['rename', 'Oŕders', 'Sales', copy]);
         for (const relative of ['application.play', identity]) assert.deepEqual(fs.readFileSync(path.join(model, relative)), fs.readFileSync(path.join(copy, relative)));
         assert.equal(doc.isDirty, false);
         console.log('NATIVE REFERENCES AND REVIEWED RENAME: qualifier spans, dirty refusal, zero WorkspaceEdit mutations, and reviewed Apply equal to CLI source and identity bytes.');

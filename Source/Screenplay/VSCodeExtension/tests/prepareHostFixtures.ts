@@ -22,7 +22,7 @@ export function prepareHostFixtures(root: string): void {
     for (const name of ['occurrences', 'occurrences-cli']) {
         const model = path.join(root, name);
         fs.mkdirSync(model);
-        fs.writeFileSync(path.join(model, 'application.play'), `module Órders
+        fs.writeFileSync(path.join(model, 'application.play'), `module Oŕders
   feature Placing
     slice StateChange Write
       command Place
@@ -33,7 +33,7 @@ export function prepareHostFixtures(root: string): void {
         title String
       query ListOrders => Order[]
       screen OrdersScreen
-        action Órders.Placing.Write.Place
+        action Oŕders.Placing.Write.Place
         data Order[] via query ListOrders
 `);
     }
