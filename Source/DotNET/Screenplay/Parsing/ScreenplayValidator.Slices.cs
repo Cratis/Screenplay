@@ -109,7 +109,7 @@ internal static partial class ScreenplayValidator
         foreach (var produces in slice.Commands.SelectMany(command => command.Produces)
             .Where(produces => IsUnknownEventProduction(produces, slice, names, productionResolver)))
         {
-            context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{produces.Event}' - declare it with 'event {produces.Event}'", produces.Location);
+            context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{produces.Event}' - declare it with 'event {produces.Event}'{NameSuggestions.Suffix(produces.Event, names.Events)}", produces.Location);
         }
 
         ValidateConstraintEvents(slice, names, context);
@@ -173,7 +173,7 @@ internal static partial class ScreenplayValidator
 
             if (@event?.Length > 0 && !names.Events.Contains(@event))
             {
-                context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{@event}' - declare it with 'event {@event}'", constraint.Location);
+                context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{@event}' - declare it with 'event {@event}'{NameSuggestions.Suffix(@event, names.Events)}", constraint.Location);
             }
         }
     }

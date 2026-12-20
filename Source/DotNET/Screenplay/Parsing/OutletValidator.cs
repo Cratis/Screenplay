@@ -292,7 +292,7 @@ internal sealed class OutletValidator
             case OutletFilterSyntax { Query: { } query } filter:
                 if (!_queries.TryGetValue(query, out var filtered))
                 {
-                    _context.Error(DiagnosticCodes.UnknownQuery, $"Filter '{filter.Id}' of the {owner} sets a parameter of query '{query}', which the document does not declare", filter.Location);
+                    _context.Error(DiagnosticCodes.UnknownQuery, $"Filter '{filter.Id}' of the {owner} sets a parameter of query '{query}', which the document does not declare{NameSuggestions.Suffix(query, _queries.Keys)}", filter.Location);
                 }
                 else if (filtered.By?.Name != filter.Parameter && !filtered.Filters.Any(parameter => parameter.Name == filter.Parameter))
                 {
@@ -303,7 +303,7 @@ internal sealed class OutletValidator
             case OutletStatSyntax { Query: { } query } stat:
                 if (!_queries.TryGetValue(query, out var counted))
                 {
-                    _context.Error(DiagnosticCodes.UnknownQuery, $"Stat '{stat.Id}' of the {owner} reads its value from query '{query}', which the document does not declare", stat.Location);
+                    _context.Error(DiagnosticCodes.UnknownQuery, $"Stat '{stat.Id}' of the {owner} reads its value from query '{query}', which the document does not declare{NameSuggestions.Suffix(query, _queries.Keys)}", stat.Location);
                 }
                 else if (counted.ReturnType.IsCollection)
                 {
@@ -312,7 +312,7 @@ internal sealed class OutletValidator
 
                 break;
             case OutletTabSyntax { Shows: { } screen } tab when !_screens.Contains(screen):
-                _context.Error(DiagnosticCodes.UnknownScreen, $"Tab '{tab.Id}' of the {owner} shows screen '{screen}', which the document does not declare", tab.Location);
+                _context.Error(DiagnosticCodes.UnknownScreen, $"Tab '{tab.Id}' of the {owner} shows screen '{screen}', which the document does not declare{NameSuggestions.Suffix(screen, _screens)}", tab.Location);
                 break;
             case NavigationItemSyntax navigation:
                 ValidateNavigationItem(navigation, owner, module);

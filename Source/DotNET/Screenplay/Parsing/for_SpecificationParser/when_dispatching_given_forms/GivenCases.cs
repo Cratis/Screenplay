@@ -51,7 +51,7 @@ static class GivenCases
         Case("malformed caller header and broad caller prefix", false, "given caller extra\n  authenticated\ngiven callers",
             $"error PLAY0386 2:3 Expected exactly 'given caller'.\nerror PLAY0386 4:3 Expected exactly 'given caller'.\nevents=[Marker] {None}"),
         Case("duplicate caller skipping a fenced body", false, FencedBody,
-            $"error PLAY0387 4:3 {CallerRule}\nerror PLAY0095 6:3 Unexpected 'numbers' in specification body\nevents=[Marker] {None.Replace("caller=none", "caller=true//0")}"),
+            $"error PLAY0387 4:3 {CallerRule}\nerror PLAY0095 6:3 Unexpected 'numbers' in specification body - expected description, file, parameter, case, given, when, then\nevents=[Marker] {None.Replace("caller=none", "caller=true//0")}"),
 
         // The compilers differ here: the native duplicate-caller branch skips with SkipBody, which steps over a fence whole in exact mode;
         // the TypeScript branch uses skipBlock and so reports the fenced line as a stray directive.

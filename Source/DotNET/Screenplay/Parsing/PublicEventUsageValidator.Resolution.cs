@@ -28,7 +28,9 @@ internal static partial class PublicEventUsageValidator
         }
         else if (ShouldReportUnknownEvent(use, output, context))
         {
-            ReportUnknownEvent(name, use, context);
+            var candidates = site.Resolver.Declarations.Where(declaration => declaration.Kind == AuthoringProductionKind.Event)
+                .Select(declaration => declaration.Name).Concat(application.Imports.Select(import => name.Contains('.', StringComparison.Ordinal) ? import.QualifiedName : import.Name));
+            ReportUnknownEvent(name, use, candidates, context);
         }
 
         return null;
@@ -53,9 +55,10 @@ internal static partial class PublicEventUsageValidator
         ((output && use is not CaptureAppendSyntax) || use is CaptureSourceSettingSyntax) &&
         !context.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownEvent && diagnostic.Location == use.Location);
 
-    static void ReportUnknownEvent(string name, SyntaxNode use, ParserContext context)
+    static void ReportUnknownEvent(string name, SyntaxNode use, IEnumerable<string> candidates, ParserContext context)
     {
-        var message = $"Unknown event '{name}' - declare its contract before classifying its usage.";
+        var suggestion = NameSuggestions.Suffix(name, candidates);
+        var message = $"Unknown event '{name}' - declare its contract before classifying its usage{(suggestion.Length == 0 ? "." : suggestion)}";
         if (use is CaptureSourceSettingSyntax && name.Contains('.'))
         {
             context.Error(DiagnosticCodes.UnknownEvent, message, use.Location);

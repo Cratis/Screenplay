@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { parsePlainScreenAction } from './ScreenActionParser';
 import { childrenOf } from './ArrangementParser';
 import {
@@ -238,12 +239,17 @@ const directiveParsers = new Map<string, (context: ParserContext, line: SourceLi
     ['uses', parseScreenUsesBehavior],
 ]);
 
+const directives = [...directiveParsers.keys()];
+const bodyDirectives = ['description', 'sketch', 'mockup', 'image', 'available', 'fits', 'contribute', 'outlet', 'file', ...directives];
+
 export function parseDirective(context: ParserContext, line: SourceLine, screenBody = false): ScreenDirectiveSyntax | undefined {
     validateNonActionSubjectClause(context, line);
-    const read = directiveParsers.get(firstWord(line.content));
+    const keyword = firstWord(line.content);
+    const read = directiveParsers.get(keyword);
     if (read !== undefined) return read(context, line, screenBody);
     if (isCodeLine(context, line)) return parseCode(context, line);
-    context.error(DiagnosticCodes.UnknownScreenDirective, `Unexpected '${line.content}' in screen body`, locationOf(line));
+    const expected = screenBody ? bodyDirectives : directives;
+    context.error(DiagnosticCodes.UnknownScreenDirective, `Unexpected '${line.content}' in screen body - expected ${expected.join(', ')}${nameSuggestionSuffix(keyword, expected)}`, locationOf(line));
     context.skipBlock(line.indent);
     return undefined;
 }

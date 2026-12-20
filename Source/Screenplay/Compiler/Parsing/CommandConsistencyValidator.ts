@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { CommandSyntax } from '../Syntax/Commands';
 import { TypeRefSyntax } from '../Syntax/Declarations';
 import { ConcurrencySyntax, dependencySourcesOf } from '../Syntax/DependencySources';
@@ -42,7 +43,7 @@ function validateReadNames(context: ParserContext, command: CommandSyntax, known
     const owner = { subject: `Command '${command.name}'`, conflictOwner: `a property of command '${command.name}'`, names: properties };
     validateReadsAliases(context, reads, owner, read => {
         if (!known.has(read.readModel)) {
-            context.warning(DiagnosticCodes.UnknownReadModel, `Unknown read model '${read.readModel}' - no projection in the document produces it`, read.location);
+            context.warning(DiagnosticCodes.UnknownReadModel, `Unknown read model '${read.readModel}' - no projection in the document produces it${nameSuggestionSuffix(read.readModel, known)}`, read.location);
         }
         if (read.by !== null && !properties.has(read.by)) {
             context.warning(DiagnosticCodes.UnknownReadsKey, `Command '${command.name}' reads '${read.readModel}' by '${read.by}', which is not one of its properties`, read.location);
