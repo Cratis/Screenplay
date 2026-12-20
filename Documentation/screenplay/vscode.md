@@ -327,6 +327,13 @@ that reparsing preserves the syntax and removes the selected diagnostics. Nothin
 is saved automatically, and stale buffer versions are refused. Monaco offers the
 same verified actions without a .NET process.
 
+## Agents quick fix
+
+To add a starting read-only allowlist, invoke **Quick Fix** on the first line of
+an application-scope `.play` file and choose **Insert suggested read-only agents
+block**. See [the agents suggestion](agents.md#start-with-an-editor-suggestion)
+for eligibility and authorization warnings.
+
 ## Event quick fixes
 
 The lightbulb in VS Code and Monaco also offers this occurrence-only action:
