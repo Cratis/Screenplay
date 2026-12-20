@@ -16,7 +16,7 @@ describe('when parsing optional type references', () => {
         `${prefix}      command C\n        description String?\n`,
         `${prefix}      command C\n        id Uuid identifier\n        produces event E\n          note String? = name\n`,
         `${prefix}      query Q => observable R[]?\n        by id Uuid?\n        filter note String? from note\n`,
-        `${prefix}      reaction R\n        when E\n          note String?\n`,
+        `trigger E\n  note\n${prefix}      reaction R\n        when E\n          note String?\n`,
     ])('should preserve structure and report each committed legacy type once in %s', source => {
         const legacy = parse(source);
         const canonical = parse(source.replaceAll('?', ' optional'));

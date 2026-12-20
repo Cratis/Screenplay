@@ -21,6 +21,8 @@ import { parseFileImport } from './FileImportParser';
 import { parseProvide } from './ProvideParser';
 import { ProvideSyntax } from '../Syntax/ProvideSyntax';
 import { collectInputUses } from './InputUses';
+import { readStructuralBehavior, recordStructuralDialogBindings } from './StructuralDialogBindings';
+import { InteractionAttachment, readInteractionAttachment, recordInteractionAttachments } from './StructuralInteractionAttachments';
 import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
 import { misplacedReactionIdentity } from './ReactionIdentityParser';
@@ -43,6 +45,8 @@ export const featureBodyExpected = 'description, documentation, depends on <Name
 // Collects the body of a feature - written beneath a 'feature' header, or at the top level of a file imported
 // into the feature. The port of the C# FeatureBody.
 export class FeatureBody {
+    readonly #inline = new Array<NonNullable<ReturnType<typeof readStructuralBehavior>>>();
+    readonly #attachments: InteractionAttachment[] = [];
     readonly #features: FeatureSyntax[] = [];
     readonly #contributions: ContributionSyntax[] = [];
     readonly #slices: SliceSyntax[] = [];
@@ -129,7 +133,15 @@ export class FeatureBody {
                 return true;
             default:
                 if (opaqueFeatureMembers.has(keyword)) {
-                    collectInputUses(context, line);
+                    const lines = collectInputUses(context, line);
+                    if (keyword === 'on') {
+                        const behavior = readStructuralBehavior(context, lines);
+                        if (behavior !== undefined) this.#inline.push(behavior);
+                    }
+                    if (keyword === 'on' || keyword === 'uses') {
+                        const attachment = readInteractionAttachment(context, lines);
+                        if (attachment !== null) this.#attachments.push(attachment);
+                    }
                     return true;
                 }
                 return false;
@@ -138,7 +150,7 @@ export class FeatureBody {
 
     // Builds the feature, located at its header or, when it only places an imported file, at that file.
     build(location: SourceLocation, isPlacement = false): FeatureSyntax {
-        return {
+        const owner = recordStructuralDialogBindings({
             kind: 'FeatureSyntax',
             name: this.name,
             description: this.#description,
@@ -157,7 +169,8 @@ export class FeatureBody {
             fileImports: this.#fileImports,
             isPlacement,
             location,
-        };
+        }, this.#inline);
+        return recordInteractionAttachments(owner, this.#attachments);
     }
 }
 

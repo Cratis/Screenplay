@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import type { ComparisonConditionSyntax, ConditionSyntax } from '../Syntax/Conditions';
 import type { PropertySyntax, ReadModelSyntax, TypeRefSyntax } from '../Syntax/Declarations';
@@ -112,7 +113,7 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
             const candidates = resolve(query, scope, queries);
             if (candidates.length !== 1) {
                 if (mergedOnly) continue;
-                if (candidates.length === 0) context.warning(DiagnosticCodes.UnknownQuery, `Unknown query '${query}' - nothing in scope declares it`, location);
+                if (candidates.length === 0) context.warning(DiagnosticCodes.UnknownQuery, `Unknown query '${query}' - nothing in scope declares it${nameSuggestionSuffix(query, queries.map(query => query.node.name))}`, location);
                 else context.warning(DiagnosticCodes.AmbiguousReference, `Ambiguous query '${query}' - it matches ${candidates.length} declarations equally well (${candidates.map(candidate => candidate.scope.join('.')).join(', ')}); qualify it to say which`, location);
                 continue;
             }

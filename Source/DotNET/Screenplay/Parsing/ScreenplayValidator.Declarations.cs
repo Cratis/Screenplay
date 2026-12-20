@@ -48,11 +48,11 @@ internal static partial class ScreenplayValidator
             {
                 if (allowUnresolvedPersonaPolicies)
                 {
-                    context.Warning(DiagnosticCodes.UnknownPolicy, $"Unknown policy '{policy}' - declare it with 'policy {policy}'", persona.Location);
+                    context.Warning(DiagnosticCodes.UnknownPolicy, $"Unknown policy '{policy}' - declare it with 'policy {policy}'{NameSuggestions.Suffix(policy, knownPolicies)}", persona.Location);
                 }
                 else
                 {
-                    context.Error(DiagnosticCodes.UnknownPolicy, $"Unknown policy '{policy}' - declare it with 'policy {policy}'", persona.Location);
+                    context.Error(DiagnosticCodes.UnknownPolicy, $"Unknown policy '{policy}' - declare it with 'policy {policy}'{NameSuggestions.Suffix(policy, knownPolicies)}", persona.Location);
                 }
             }
         }
@@ -125,7 +125,7 @@ internal static partial class ScreenplayValidator
             foreach (var @event in seed.Groups.SelectMany(group => group.Events)
                 .Where(@event => !knownEvents.Contains(@event.Event)))
             {
-                context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{@event.Event}' - declare it with 'event {@event.Event}'", @event.Location);
+                context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{@event.Event}' - declare it with 'event {@event.Event}'{NameSuggestions.Suffix(@event.Event, knownEvents)}", @event.Location);
             }
         }
     }
@@ -182,17 +182,18 @@ internal static partial class ScreenplayValidator
             .Select(@event => @event.Name).Distinct(StringComparer.Ordinal)
             .Select(name => new Declaration(name, entry.Scope))).ToArray();
         var imported = application.Imports.Select(import => import.QualifiedName).ToHashSet(StringComparer.Ordinal);
+        var eventNames = knownEvents.Concat(imported);
         foreach (var (slice, scope) in declarations.Slices)
         {
             bool IsKnown(string name) => knownEvents.Contains(name) || imported.Contains(name) || !ReferenceResolver.Resolve(name, scope, events).IsUnresolved;
-            new RemovalEventValidator(IsKnown, context).VisitSlice(slice);
+            new RemovalEventValidator(IsKnown, eventNames, context).VisitSlice(slice);
             foreach (var append in slice.Captures.SelectMany(capture => capture.Appends
                 .Concat(capture.Children.SelectMany(children => children.Appends))
                 .Concat(capture.Nested.SelectMany(nested => nested.Appends))))
             {
                 if (!IsKnown(append.Event))
                 {
-                    context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{append.Event}' - declare it with 'event {append.Event}'", append.Location);
+                    context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{append.Event}' - declare it with 'event {append.Event}'{NameSuggestions.Suffix(append.Event, eventNames)}", append.Location);
                 }
             }
         }
@@ -262,7 +263,7 @@ internal static partial class ScreenplayValidator
         {
             context.Warning(
                 DiagnosticCodes.UnknownReadModel,
-                $"Unknown read model '{reducer.ReadModel}' - declare it with 'readmodel {reducer.ReadModel}'",
+                $"Unknown read model '{reducer.ReadModel}' - declare it with 'readmodel {reducer.ReadModel}'{NameSuggestions.Suffix(reducer.ReadModel, knownReadModels)}",
                 reducer.Location);
         }
 
@@ -270,7 +271,7 @@ internal static partial class ScreenplayValidator
         {
             context.Warning(
                 DiagnosticCodes.UnknownEvent,
-                $"Unknown event '{rule.Event}' - declare it with 'event {rule.Event}'",
+                $"Unknown event '{rule.Event}' - declare it with 'event {rule.Event}'{NameSuggestions.Suffix(rule.Event, knownEvents)}",
                 rule.Location);
         }
     }
@@ -284,7 +285,7 @@ internal static partial class ScreenplayValidator
 
         foreach (var policy in authorize.References().Where(policy => !knownPolicies.Contains(policy.Name)))
         {
-            context.Warning(DiagnosticCodes.UnknownPolicy, $"Unknown policy '{policy.Name}' - declare it with 'policy {policy.Name}'", policy.Location);
+            context.Warning(DiagnosticCodes.UnknownPolicy, $"Unknown policy '{policy.Name}' - declare it with 'policy {policy.Name}'{NameSuggestions.Suffix(policy.Name, knownPolicies)}", policy.Location);
         }
     }
 
@@ -337,7 +338,7 @@ internal static partial class ScreenplayValidator
         }
     }
 
-    sealed class RemovalEventValidator(Func<string, bool> isKnown, ParserContext context) : ScreenplaySyntaxWalker
+    sealed class RemovalEventValidator(Func<string, bool> isKnown, IEnumerable<string> eventNames, ParserContext context) : ScreenplaySyntaxWalker
     {
         public override void VisitRemoveWith(RemoveWithSyntax syntax) => Validate(syntax.Event, syntax.Location);
 
@@ -347,7 +348,7 @@ internal static partial class ScreenplayValidator
         {
             if (!isKnown(name))
             {
-                context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{name}' - declare it with 'event {name}'", location);
+                context.Warning(DiagnosticCodes.UnknownEvent, $"Unknown event '{name}' - declare it with 'event {name}'{NameSuggestions.Suffix(name, eventNames)}", location);
             }
         }
     }

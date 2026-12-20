@@ -493,6 +493,19 @@ realign files after the move.
 
 ## Rename without hand-editing references
 
+Call `read-occurrences` before proposing a rename to see the identifier spans it
+would rewrite. Pass `expectedRevision` and either a `target` handle from
+`read-ast`, or `path` (or `documentId`) with `line` and `column`. Lines and
+UTF-16 columns are 1-based. At a qualified reference, select the segment to
+rename. Use `target.handle` and `target.name` as `target` and `expectedName` in
+`propose-rename`. An unavailable rename reports the refusal in `rename.reason`;
+an ambiguous position returns `candidates` instead of spans.
+
+`read-occurrences` does not create a proposal, apply changes or validate a new
+name. It reports identifier spans, not incidental edits such as inserting an
+event pin. Use `find-references` for dependency owners and roles, and review the
+actual rename proposal before applying it.
+
 For a supported declaration, call `propose-rename` with its handle, exact
 `expectedName`, `newName`, and both workspace revisions. The default formatting
 is `PreserveTrivia`: verified identifier patches leave comments, line endings,

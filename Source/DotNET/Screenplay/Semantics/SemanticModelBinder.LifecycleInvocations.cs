@@ -119,7 +119,7 @@ public sealed partial class SemanticModelBinder
                 return value;
             }
 
-            Error(DiagnosticCodes.InvalidSemanticBinding, $"'{written}' cannot be assigned to '{mapping.Property}': the types are not compatible.", mapping.Location);
+            Error(DiagnosticCodes.InvalidSemanticBinding, InvocationTypeMismatch(written, value.Type, mapping.Property, target), mapping.Location);
             return null;
         }
 

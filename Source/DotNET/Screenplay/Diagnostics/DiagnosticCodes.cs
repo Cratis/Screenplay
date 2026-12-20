@@ -710,9 +710,9 @@ public static class DiagnosticCodes
     public const string InvalidProviderDeclaration = "PLAY0126";
 
     /// <summary>
-    /// A setting of a provider is not <c>&lt;name&gt; &lt;value&gt;</c>.
+    /// Retired: an authentication provider with a configuration body is reported as PLAY0183.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string InvalidProviderSetting = "PLAY0127";
 
     // Event seeding.
@@ -777,9 +777,9 @@ public static class DiagnosticCodes
     public const string ReactionWithoutTrigger = "PLAY0138";
 
     /// <summary>
-    /// A line in a reaction trigger body opens with a word a trigger declares nothing by.
+    /// Retired: never reported; the number remains reserved.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string UnknownReactionTriggerDirective = "PLAY0139";
 
     // Validation rules.
@@ -1494,9 +1494,9 @@ public static class DiagnosticCodes
     public const string PreservedLegacySemanticSyntax = "PLAY0271";
 
     /// <summary>
-    /// Source syntax requires an explicit reviewed semantic migration before binding.
+    /// Retired: never reported; the number remains reserved.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string SemanticMigrationRequired = "PLAY0272";
 
     /// <summary>
@@ -1528,9 +1528,9 @@ public static class DiagnosticCodes
     public const string InvalidProjectionVariantDeclaration = "PLAY0277";
 
     /// <summary>
-    /// A variant declares no <c>enters on</c> event, so nothing ever activates it.
+    /// Retired: a projection variant without an <c>enters on</c> event is reported as PLAY0382.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string ProjectionVariantWithoutEntersOn = "PLAY0278";
 
     /// <summary>
@@ -1544,9 +1544,9 @@ public static class DiagnosticCodes
     public const string NestedProjectionVariantNotAllowed = "PLAY0280";
 
     /// <summary>
-    /// Two variants of the same projection declare the same name.
+    /// Retired: duplicate variant names in one projection are reported as PLAY0384.
     /// </summary>
-    [DiagnosticReservation(DiagnosticSeverity.Error)]
+    [DiagnosticReservation(DiagnosticSeverity.Error, retired: true)]
     public const string DuplicateProjectionVariantName = "PLAY0281";
 
     /// <summary>

@@ -7,7 +7,7 @@ using Cratis.Screenplay.Syntax;
 namespace Cratis.Screenplay.Workspaces;
 
 sealed record WorkspaceReferenceDeclaration(string Key, string Name, DeclarationScope Scope, WorkspaceReferenceDomain Domain, WorkspaceSyntaxEntry? Entry, string? Owner = null);
-sealed record WorkspaceReferenceBinding(WorkspaceReferenceMember Reference, WorkspaceReferenceDeclaration? Target, string Outcome);
+sealed record WorkspaceReferenceBinding(WorkspaceReferenceMember Reference, WorkspaceReferenceDeclaration? Target, string Outcome, WorkspaceReferenceDeclaration[]? Candidates = null);
 
 internal sealed partial class WorkspaceReferenceBindings
 {

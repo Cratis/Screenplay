@@ -6,8 +6,10 @@ import { DiagnosticCodes } from '../../Diagnostics/DiagnosticCodes';
 import { parseForAuthoring } from '../../ScreenplayCompiler';
 import { InteractionActionSyntax } from '../../Syntax/Interactions';
 
+const parseSyntax = (source: string) => parseForAuthoring(source, undefined, undefined, false);
+
 function named(body: string) {
-    return parseForAuthoring(`numbers exact\nbehavior Recovery\n${body}\n  on leave\n    navigate back\nscreen Sibling\n  title "Still here"\n`);
+    return parseSyntax(`numbers exact\nbehavior Recovery\n${body}\n  on leave\n    navigate back\nscreen Sibling\n  title "Still here"\n`);
 }
 
 function actions(body: string) { return named(body).value.behaviors![0].bindings[0].actions; }
@@ -42,7 +44,9 @@ describe('when recovering interactions', () => {
         const body = '  on click\n    where item.first\n    where item.second\n    navigate back';
         named(body).value.behaviors![0].bindings[0].condition!.should.equal('item.first');
         actions(body)[0].kind.should.equal('NavigateBackActionSyntax');
-        diagnostics(body, DiagnosticCodes.LegacyInteractionWhere).should.equal(2);
+        named(body).diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([
+            DiagnosticCodes.RepeatedInteractionCondition, DiagnosticCodes.LegacyInteractionWhere,
+        ]);
     });
 
     it('should skip unknown actions and malformed action arguments without consuming following actions', () => {
@@ -55,13 +59,13 @@ describe('when recovering interactions', () => {
         { header: 'uses Missing extra', child: 'target item.id', code: DiagnosticCodes.InvalidUsesDeclaration },
         { header: 'on click extra', child: 'dance', code: DiagnosticCodes.InvalidInteractionTrigger },
     ])('should drop the invalid $header attachment and preserve the next directive', ({ header, child, code }) => {
-        const result = parseForAuthoring(`numbers exact\nscreen Home\n  ${header}\n    ${child}\n  title "Sibling"`);
+        const result = parseSyntax(`numbers exact\nscreen Home\n  ${header}\n    ${child}\n  title "Sibling"`);
         result.value.screens![0].directives.map(directive => directive.kind).should.deep.equal(['ScreenTitleSyntax']);
         result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([code]);
     });
 
     it('should retain valid uses assignments after a malformed assignment', () => {
-        const result = parseForAuthoring('numbers exact\nscreen Home\n  uses Selection\n    lonely\n    target item.id');
+        const result = parseSyntax('numbers exact\nscreen Home\n  uses Selection\n    lonely\n    target item.id');
         const [uses] = result.value.screens![0].directives;
         if (uses.kind !== 'ScreenUsesBehaviorSyntax') throw new Error('Missing uses wrapper');
         uses.uses.arguments.map(argument => [argument.name, argument.value]).should.deep.equal([['target', 'item.id']]);
@@ -130,6 +134,18 @@ describe('when recovering interactions', () => {
         parsed[0].onFailure.should.deep.equal([]);
     });
 
+    it.each([
+        ['execute Save', 'execute Save'], ['navigate to Details', 'navigate to Details'], ['close dialog', 'close dialog'],
+        ['refresh Items', 'refresh Items'], ['set item.enabled to true', 'set item.enabled'], ['notify info "Ready"', 'notify'],
+        ['confirm "Ready?"', 'confirm'], ['raise Changed', 'raise Changed'],
+    ])('should reject a result continuation on %s', (source, action) => {
+        const result = named(`  on click\n    ${source}\n      on result\n        nonsense action`);
+        result.diagnostics.map(({ code, message, severity, location }) => [code, message, severity, location.line]).should.deep.equal([
+            [DiagnosticCodes.ResultContinuationOnNonDialogAction, `'on result' is only valid on 'open dialog' - '${action}' produces no result`, 'error', 5],
+        ]);
+        result.value.behaviors![0].bindings[0].actions[0].onResult.should.deep.equal([]);
+    });
+
     it('should stop recursive action retention at the native limit and preserve the next binding', () => {
         const nested = Array.from({ length: 20 }, (_, depth) => `${' '.repeat(4 + depth * 4)}execute Save\n${' '.repeat(6 + depth * 4)}on success`).join('\n');
         const result = named(`  on click\n${nested}`);
@@ -143,7 +159,7 @@ describe('when recovering interactions', () => {
     });
 
     it('should preserve row-click navigation beside ordinary table interactions', () => {
-        const result = parseForAuthoring('numbers exact\nscreen Home\n  table Item\n    on row-click navigate to Details\n    on click\n      execute Save\n    uses Selection\n      id item.id\n  title "Sibling"');
+        const result = parseSyntax('numbers exact\nscreen Home\n  table Item\n    on row-click navigate to Details\n    on click\n      execute Save\n    uses Selection\n      id item.id\n  title "Sibling"');
         const [table, title] = result.value.screens![0].directives;
         if (table.kind !== 'ScreenTableSyntax') throw new Error('Missing table');
         table.rowClick!.screen.should.equal('Details');

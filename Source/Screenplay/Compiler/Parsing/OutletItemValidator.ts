@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import type { NavigationItemSyntax, NavigationTargetSyntax, OutletItemSyntax, OutletKind } from '../Syntax/Outlets';
 import type { ToolbarButtonSyntax } from '../Syntax/Screens';
 import { createNavigationScreenTargetValidator } from './NavigationScreenTargetValidator';
@@ -33,7 +34,7 @@ export class OutletItemValidator {
     }
 
     private validateTab(item: Extract<OutletItemSyntax, { kind: 'OutletTabSyntax' }>, owner: string): void {
-        if (item.shows != null && !this.inventory.screens.some(screen => screen.name === item.shows)) this.context.error(DiagnosticCodes.UnknownScreen, `Tab '${item.id}' of the ${owner} shows screen '${item.shows}', which the document does not declare`, item.location);
+        if (item.shows != null && !this.inventory.screens.some(screen => screen.name === item.shows)) this.context.error(DiagnosticCodes.UnknownScreen, `Tab '${item.id}' of the ${owner} shows screen '${item.shows}', which the document does not declare${nameSuggestionSuffix(item.shows, this.inventory.screens.map(screen => screen.name))}`, item.location);
     }
 
     validateButton(button: ToolbarButtonSyntax, owner: string): void {
@@ -50,14 +51,14 @@ export class OutletItemValidator {
     private validateFilter(item: Extract<OutletItemSyntax, { kind: 'OutletFilterSyntax' }>, owner: string): void {
         if (item.query == null) return;
         const query = this.inventory.queries.get(item.query);
-        if (query === undefined) this.context.error(DiagnosticCodes.UnknownQuery, `Filter '${item.id}' of the ${owner} sets a parameter of query '${item.query}', which the document does not declare`, item.location);
+        if (query === undefined) this.context.error(DiagnosticCodes.UnknownQuery, `Filter '${item.id}' of the ${owner} sets a parameter of query '${item.query}', which the document does not declare${nameSuggestionSuffix(item.query, this.inventory.queries.keys())}`, item.location);
         else if (query.by?.name !== item.parameter && !query.filters.some(parameter => parameter.name === item.parameter)) this.context.error(DiagnosticCodes.OutletFilterParameterUnknown, `Filter '${item.id}' of the ${owner} sets '${item.query}.${item.parameter}', but query '${item.query}' has no parameter '${item.parameter}'`, item.location);
     }
 
     private validateStat(item: Extract<OutletItemSyntax, { kind: 'OutletStatSyntax' }>, owner: string): void {
         if (item.query == null) return;
         const query = this.inventory.queries.get(item.query);
-        if (query === undefined) this.context.error(DiagnosticCodes.UnknownQuery, `Stat '${item.id}' of the ${owner} reads its value from query '${item.query}', which the document does not declare`, item.location);
+        if (query === undefined) this.context.error(DiagnosticCodes.UnknownQuery, `Stat '${item.id}' of the ${owner} reads its value from query '${item.query}', which the document does not declare${nameSuggestionSuffix(item.query, this.inventory.queries.keys())}`, item.location);
         else if (query.returnType.isCollection) this.context.error(DiagnosticCodes.OutletStatFromListQuery, `Stat '${item.id}' of the ${owner} reads its value from query '${item.query}', which returns a list - a stat reads a field of a single-result query`, item.location);
     }
 

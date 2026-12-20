@@ -36,9 +36,9 @@ public static class EventContextSurfaces
     const string ConceptValue = "value";
 
     /// <summary>
-    /// Gets the path of the editor's generated TypeScript catalog.
+    /// Gets the path of the generated catalog shared by the TypeScript compiler and editors.
     /// </summary>
-    public static string EditorCatalogPath => Path.Combine(Root(), "Source", "Screenplay", "Monaco", "screenplay-language", "event-context-catalog.ts");
+    public static string EditorCatalogPath => Path.Combine(Root(), "Source", "Screenplay", "Compiler", "Syntax", "event-context-catalog.ts");
 
     /// <summary>
     /// Gets the path of the documentation page carrying the generated table.

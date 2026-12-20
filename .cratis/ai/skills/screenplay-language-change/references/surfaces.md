@@ -18,7 +18,7 @@ Review the diff, then rerun without the variable.
 | `SCREENPLAY_REGENERATE_TRANSPORT_SCHEMA=1` | `Source/Screenplay/Compiler/Syntax/SyntaxDefinitions.ts` | `dotnet test Source/DotNET/Screenplay/Screenplay.csproj` |
 | `SCREENPLAY_REGENERATE_COLLECTION_CONTRACTS=1` | `Source/Screenplay/Compiler/Syntax/SyntaxCollections.ts` | same |
 | `SCREENPLAY_REGENERATE_GOLDEN=1\|3\|4\|5\|6\|7` | ESM golden vectors in `Source/DotNET/Screenplay/Semantics/Serialization/Golden/` (`1` all, a digit one version; use `7` for v7 changes) | `dotnet test Source/DotNET/Screenplay/Screenplay.csproj -c Debug` |
-| `SCREENPLAY_REGENERATE_EVENT_CONTEXT=1` | `Source/Screenplay/Monaco/screenplay-language/event-context-catalog.ts` and the generated table in the documentation | same |
+| `SCREENPLAY_REGENERATE_EVENT_CONTEXT=1` | `Source/Screenplay/Compiler/Syntax/event-context-catalog.ts` and the generated table in the documentation | same |
 | `SCREENPLAY_REGENERATE_EVENT_CONTEXT_VECTORS=1` | `Source/Screenplay/Monaco/screenplay-language/event-context-resolution-vectors.json` | same |
 | `SCREENPLAY_REGENERATE_SYNTAX_VECTORS=1` | Golden syntax in `Source/Screenplay/Compiler/Conformance/*.syntax.json` | `yarn workspace @cratis/screenplay-compiler test` |
 
@@ -168,8 +168,8 @@ Review the diff, then rerun without the variable.
 
 - Paths: `Source/Screenplay/Monaco/screenplay-language/`: `tokens.ts` and `language.ts` (highlighting),
   `keyword-docs.ts` and `hover-content.ts` (hover), `completion-items.ts`, `completion-planner.ts`
-  (completion), `validation.ts`, `diagnostic-codes.ts`, `sub-languages/` for PDL and CDL,
-  `event-context-catalog.ts` (generated). The editor app is `Source/Screenplay/Monaco/screenplay-editor`.
+  (completion), `validation.ts`, `diagnostic-codes.ts`, `sub-languages/` for PDL and CDL, and
+  `event-context.ts` (uses the compiler's generated catalog). The editor app is `Source/Screenplay/Monaco/screenplay-editor`.
 - Change: highlight, document, complete and validate the new form. The bundled sample
   `screenplay-editor/samples/invoicing.play` is a copy of `Samples/Invoicing/invoicing.play`: update both
   together (it is a document in the conformance manifest).

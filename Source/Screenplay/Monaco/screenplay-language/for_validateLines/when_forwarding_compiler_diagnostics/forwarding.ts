@@ -148,8 +148,8 @@ describe('when forwarding compiler diagnostics', () => {
         });
 
         it('should drop the codes adjacent to those ranges', () => {
-            ['PLAY0508', 'PLAY0529', 'PLAY0889', 'PLAY0940', 'PLAY0044', 'PLAY0047', 'PLAY0340', 'PLAY0349', 'PLAY0657', 'PLAY0723', 'PLAY0742', 'PLAY0743', 'PLAY0745', 'PLAY0952', 'PLAY0956', 'PLAY0963', 'PLAY1141']
-                .map(forwarded).should.deep.equal(Array(17).fill(0));
+            ['PLAY0508', 'PLAY0529', 'PLAY0940', 'PLAY0044', 'PLAY0047', 'PLAY0340', 'PLAY0349', 'PLAY0657', 'PLAY0723', 'PLAY0742', 'PLAY0743', 'PLAY0745', 'PLAY0952', 'PLAY0956', 'PLAY0963', 'PLAY1141']
+                .map(forwarded).should.deep.equal(Array(16).fill(0));
         });
     });
 

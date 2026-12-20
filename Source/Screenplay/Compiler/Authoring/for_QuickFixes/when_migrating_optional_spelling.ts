@@ -73,7 +73,7 @@ describe('when migrating optional spelling', () => {
     });
 
     it('should not mistake a malformed invocation for a trigger value', () => {
-        const source = 'module M\n  feature F\n    slice Automation S\n      reaction R\n        when T\n          invokes C?';
+        const source = 'module M\n  feature F\n    slice Automation S\n      reaction R\n        when Startup\n          invokes C?';
         expect(compiler.parseForAuthoring(source).triggerData).toEqual([]);
         expect(compiler.parse(source).diagnostics.map(diagnostic => diagnostic.code)).toEqual(['PLAY0194']);
         expect(findQuickFixes(source, { line: 6 })).toEqual([]);

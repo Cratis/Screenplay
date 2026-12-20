@@ -14,9 +14,6 @@ import { WorkspaceApplication } from './WorkspaceApplication';
 // How long edits settle before the files that may depend on them are validated again.
 const settleDelay = 300;
 
-// How many times a load replays what happened while it read before it publishes regardless.
-const maxReplayRounds = 5;
-
 const playFiles = '**/*.play';
 const allFiles = '**/*';
 
@@ -37,13 +34,15 @@ export class ApplicationIndex implements vscode.Disposable {
     readonly #changed = new vscode.EventEmitter<void>();
     readonly #subscriptions: vscode.Disposable[] = [];
     #pending: ReturnType<typeof setTimeout> | undefined;
+    #dirty = false;
+    #disposed = false;
     #loading: Promise<void> = Promise.resolve();
     #generation = 0;
-    // The reads in flight, one token per file. A read whose token was replaced or dropped - by a newer event,
-    // a buffer that opened or changed, a deletion - is stale and its result is not applied.
-    readonly #reads = new Map<string, object>();
-    // What happened to files while a load read, replayed into the snapshot before it is published.
-    #recorded: Map<string, { uri: vscode.Uri; deleted: boolean }> | undefined;
+    #fileVersion = 0;
+    readonly #versions = new Map<string, number>();
+    #writer: Promise<void> = Promise.resolve();
+    #queued = 0;
+    #reload: IncomingIndex | undefined;
 
     readonly onDidChange = this.#changed.event;
 
@@ -60,10 +59,10 @@ export class ApplicationIndex implements vscode.Disposable {
             siblings.onDidDelete(uri => this.#reevaluateSiblings(uri)),
             watcher.onDidCreate(uri => this.#refreshFile(uri)),
             watcher.onDidChange(uri => this.#refreshFile(uri)),
-            watcher.onDidDelete(uri => this.#remove(uri)),
+            watcher.onDidDelete(uri => this.#refreshFile(uri, 'delete')),
             vscode.workspace.onDidChangeTextDocument(event => this.#hold(event.document)),
             vscode.workspace.onDidOpenTextDocument(document => this.#hold(document)),
-            vscode.workspace.onDidCloseTextDocument(document => this.#refreshFile(document.uri)),
+            vscode.workspace.onDidCloseTextDocument(document => this.#refreshFile(document.uri, 'close')),
             vscode.workspace.onDidChangeWorkspaceFolders(() => void this.loadInBackground()),
             vscode.workspace.onDidChangeConfiguration(event => {
                 if (event.affectsConfiguration('files.exclude')) void this.loadInBackground();
@@ -73,7 +72,12 @@ export class ApplicationIndex implements vscode.Disposable {
 
     // Reads every .play file of every workspace folder into the application it belongs to.
     load(): Promise<void> {
-        this.#loading = this.#load(++this.#generation);
+        if (this.#disposed) return Promise.resolve();
+        this.#loading = new Promise<void>((resolve, reject) => {
+            void this.#enqueue(() => this.#startReload(resolve, reject)).then(() => {
+                if (this.#disposed) resolve();
+            }, reject);
+        });
         return this.#loading;
     }
 
@@ -81,6 +85,7 @@ export class ApplicationIndex implements vscode.Disposable {
         try {
             await this.load();
         } catch (error) {
+            if (this.#disposed) return;
             logError('Could not load Screenplay applications', error);
             void vscode.window.showWarningMessage('Could not load Screenplay applications. See the Screenplay output for details.');
         }
@@ -101,52 +106,113 @@ export class ApplicationIndex implements vscode.Disposable {
         return this.#applications.get(root.fsPath);
     }
 
-    async #load(generation: number): Promise<void> {
-        const store = await this.symbols?.catch(() => undefined);
-        const applications = new Map<string, WorkspaceApplication>();
-        const recorded = new Map<string, { uri: vscode.Uri; deleted: boolean }>();
-        this.#recorded = recorded;
+    // Only these queued turns write the published index or the reload's journal. I/O starts in a turn but does
+    // not hold the writer: its completion enters the same queue, behind any events already delivered.
+    #enqueue(write: () => void): Promise<void> {
+        if (this.#disposed) return Promise.resolve();
+        this.#queued++;
+        const turn = this.#writer.then(async () => {
+            this.#queued--;
+            if (this.#disposed) return;
+            // A turn that throws must not hold back a reload the queue has otherwise finished.
+            try {
+                write();
+            } catch (error) {
+                logError('Could not update Screenplay applications', error);
+            } finally {
+                if (this.#queued === 0 && !this.#disposed) await this.#publish();
+            }
+        });
+        this.#writer = turn.catch(error => logError('Could not update Screenplay applications', error));
+        return turn;
+    }
+
+    #startReload(resolve: () => void, reject: (error: unknown) => void): void {
+        this.#reload?.resolve();
+        this.#cancelNotification();
+        const generation = ++this.#generation;
+        this.#versions.clear();
+        const folders = [...vscode.workspace.workspaceFolders ?? []];
+        this.#reload = new IncomingIndex(folders, resolve, reject);
+        void this.#listWorkspace(folders, generation);
+    }
+
+    async #listWorkspace(folders: readonly vscode.WorkspaceFolder[], generation: number): Promise<void> {
         try {
-            await this.#loadInto(generation, store, applications, recorded);
-        } finally {
-            // Never a newer load's journal.
-            if (this.#recorded === recorded) this.#recorded = undefined;
+            // No exclude argument, so the search applies the user's files.exclude.
+            const [store, listings] = await Promise.all([
+                this.symbols?.catch(() => undefined),
+                Promise.all(folders.map(folder => vscode.workspace.findFiles(new vscode.RelativePattern(folder, playFiles)))),
+            ]);
+            await this.#enqueue(() => {
+                const reload = this.#reload;
+                if (reload === undefined || generation !== this.#generation) return;
+                reload.store = store;
+                for (const uri of listings.flat()) {
+                    if (excluded(uri)) continue;
+                    reload.listing.set(uri.toString(), uri);
+                    this.#readListedFile(uri, reload);
+                }
+                reload.listed = true;
+            });
+        } catch (error) {
+            await this.#enqueue(() => {
+                if (generation === this.#generation) this.#failReload(error);
+            });
         }
     }
 
-    async #loadInto(generation: number, store: SymbolStore | undefined, applications: Map<string, WorkspaceApplication>, recorded: Map<string, { uri: vscode.Uri; deleted: boolean }>): Promise<void> {
-        const buffers = new Map<string, vscode.Uri>();
-        for (const folder of vscode.workspace.workspaceFolders ?? []) {
-            await readFolder(folder, applications, store, buffers);
+    #readListedFile(uri: vscode.Uri, reload: IncomingIndex): void {
+        const key = uri.toString();
+        // An event may already have read the file (or confirmed it is gone), or still be reading it.
+        if (reload.files.has(key) || reload.waiting.has(key)) return;
+        const document = openDocument(uri);
+        if (document !== undefined) {
+            reload.record(uri, document.getText(), true);
+            return;
         }
-        // A buffer read into the snapshot may have been closed, its changes discarded, while the load read on; the
-        // close was applied to the map being replaced, so the file is read from disk again before publishing.
-        // Files that were created, changed or deleted while the load read were applied to the map being replaced
-        // as well, so they are replayed into the snapshot too, until nothing more arrives.
-        // Sustained arrivals must not starve the publish: after a few rounds what is left is applied to the
-        // published snapshot through the live path.
-        for (let round = 0; generation === this.#generation && round < maxReplayRounds; round++) {
-            const reread = await rereadClosedBuffers(applications, buffers);
-            const replayed = await replayRecorded(applications, recorded, buffers);
-            // An application.play that came or went changes who owns the files: everything is placed again.
-            if (replayed === 'reload') {
-                void this.loadInBackground();
-                return;
-            }
-            // Nothing awaits between this check and the publish below, so no event can slip in between.
-            if (!reread && replayed === 'none' && recorded.size === 0) break;
+        reload.waiting.add(key);
+        this.#readDisk(uri, text => {
+            if (this.#reload !== reload) return;
+            reload.waiting.delete(key);
+            reload.record(uri, text, false);
+        }, error => {
+            if (this.#reload !== reload) return;
+            reload.waiting.delete(key);
+            if (!excluded(uri)) this.#failReload(error);
+        });
+    }
+
+    #failReload(error: unknown): void {
+        const reload = this.#reload;
+        this.#reload = undefined;
+        reload?.reject(error);
+        this.#scheduleNotification();
+    }
+
+    async #publish(): Promise<void> {
+        const reload = this.#reload;
+        if (!reload?.ready) return;
+        try {
+            this.#applications = reload.build();
+        } catch (error) {
+            this.#failReload(error);
+            return;
         }
-        if (generation !== this.#generation) return;
-        const remaining = [...recorded.values()];
-        this.#recorded = undefined;
-        replayOpenDocuments(applications);
-        this.#applications = applications;
-        for (const { uri, deleted } of remaining) {
-            if (deleted) this.#remove(uri);
-            else this.#refreshFile(uri);
+        this.#reload = undefined;
+        this.#dirty = false;
+        // The new index is in place: a listener that throws does not undo the load.
+        try {
+            this.#changed.fire();
+        } catch (error) {
+            logError('A Screenplay applications listener failed', error);
         }
-        this.#changed.fire();
-        await store?.save();
+        try {
+            if (!this.#disposed) await reload.store?.save();
+            reload.resolve();
+        } catch (error) {
+            reload.reject(error);
+        }
     }
 
     // The application a document belongs to and its path in it - undefined outside every workspace folder.
@@ -172,188 +238,226 @@ export class ApplicationIndex implements vscode.Disposable {
     }
 
     dispose(): void {
-        if (this.#pending !== undefined) clearTimeout(this.#pending);
+        if (this.#disposed) return;
+        this.#disposed = true;
+        this.#generation++;
+        this.#reload?.resolve();
+        this.#reload = undefined;
+        this.#cancelNotification();
         this.#subscriptions.forEach(subscription => subscription.dispose());
     }
 
+    #touch(key: string): number {
+        const version = ++this.#fileVersion;
+        this.#versions.set(key, version);
+        return version;
+    }
+
+    #current(generation: number, key: string, version: number | undefined): boolean {
+        return !this.#disposed && this.#generation === generation && this.#versions.get(key) === version;
+    }
+
     #hold(document: vscode.TextDocument): void {
-        if (document.languageId !== languageId || isExcluded(document.uri, vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath)) return;
-        // Anything still being read from disk for this file predates the buffer.
-        this.#reads.delete(document.uri.toString());
-        const file = this.fileOf(document.uri);
-        if (file?.application.set(file.path, document.getText())) this.#settle();
+        if (document.languageId !== languageId) return;
+        void this.#enqueue(() => this.#readChange(document.uri, document));
     }
 
-    // A file that is not a .play file came or went: the .play files beside it that a `when` exclusion may now
-    // leave out, or bring back, are decided again.
-    #reevaluateSiblings(uri: vscode.Uri): void {
-        const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
-        if (folder === undefined || uri.fsPath.endsWith('.play') || !hasSiblingCondition(folder)) return;
-        void (async () => {
-            for (const entry of await fs.promises.readdir(path.dirname(uri.fsPath)).catch(() => [])) {
-                if (!entry.endsWith('.play')) continue;
-                const play = vscode.Uri.file(path.join(path.dirname(uri.fsPath), entry));
-                const file = this.fileOf(play);
-                if (file !== undefined && isExcluded(play, folder)) {
-                    this.#reads.delete(play.toString());
-                    this.#record(play, true);
-                    if (file.application.delete(file.path)) this.#settle();
-                } else {
-                    this.#refreshFile(play);
-                }
-            }
-        })().catch(error => logError(`Could not re-evaluate the files beside ${uri.fsPath}`, error));
-    }
-
-    #record(uri: vscode.Uri, deleted: boolean): void {
-        if (uri.fsPath.endsWith('.play')) this.#recorded?.set(uri.toString(), { uri, deleted });
-    }
-
-    #refreshFile(uri: vscode.Uri): void {
+    #refreshFile(uri: vscode.Uri, change: 'refresh' | 'close' | 'delete' = 'refresh'): void {
         if (!uri.fsPath.endsWith('.play')) return;
-        // Recorded before anything is checked: a load that is still reading has no file to place it in yet.
-        this.#record(uri, false);
-        const token = {};
-        this.#reads.set(uri.toString(), token);
-        void this.#readFromDisk(uri, token).catch(error => logError(`Could not refresh ${uri.fsPath}`, error));
+        void this.#enqueue(() => this.#readChange(uri, change));
     }
 
-    async #readFromDisk(uri: vscode.Uri, token: object): Promise<void> {
+    #readChange(uri: vscode.Uri, change: 'refresh' | 'close' | 'delete' | vscode.TextDocument): void {
         const key = uri.toString();
-        const applications = this.#applications;
-        try {
-            const file = this.fileOf(uri);
-            if (file === undefined || isExcluded(uri, vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath)) return;
-            // A new application.play makes its folder an application of its own, so every file is placed again.
-            if (changesOwnership(uri, false, applications)) {
-                await this.loadInBackground();
-                return;
-            }
-            try {
-                const text = await textOf(uri);
-                // What was read is stale when anything newer happened to the file, the snapshot it was read for was
-                // replaced, or the file was excluded meanwhile.
-                const current = this.fileOf(uri);
-                if (current === undefined || this.#reads.get(key) !== token || this.#applications !== applications
-                    || isExcluded(uri, vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath)) return;
-                if (current.application.set(current.path, text)) this.#settle();
-            } catch (error) {
-                logError(`Could not read ${uri.fsPath}`, error);
-                if (this.#reads.get(key) === token && this.#applications === applications) this.#remove(uri);
-            }
-        } finally {
-            if (this.#reads.get(key) === token) this.#reads.delete(key);
+        this.#touch(key);
+        const reload = uri.fsPath.endsWith('.play') ? this.#reload : undefined;
+        const finish = (text: string | undefined, buffered = false) => {
+            if (this.#disposed) return;
+            reload?.waiting.delete(key);
+            this.#applyChange(uri, excluded(uri) ? undefined : text, buffered, reload);
+        };
+        if (change === 'delete' || excluded(uri)) {
+            finish(undefined);
+            return;
         }
+        const open = change === 'refresh' ? openDocument(uri) : change === 'close' ? undefined : change;
+        if (open !== undefined) {
+            finish(open.getText(), true);
+            return;
+        }
+        if (reload === undefined && this.fileOf(uri) === undefined) return;
+        reload?.waiting.add(key);
+        this.#readDisk(uri, finish, error => {
+            logError(`Could not read ${uri.fsPath}`, error);
+            reload?.waiting.delete(key);
+            this.#keepOnRefreshFailure(uri, error, reload);
+        });
     }
 
-    #remove(uri: vscode.Uri): void {
-        this.#reads.delete(uri.toString());
-        this.#record(uri, true);
-        if (changesOwnership(uri, true, this.#applications)) {
-            void this.loadInBackground();
+    #readDisk(uri: vscode.Uri, loaded: (text: string | undefined) => void, failed: (error: unknown) => void): void {
+        const key = uri.toString();
+        const generation = this.#generation;
+        const version = this.#versions.get(key);
+        const complete = (apply: () => void) => {
+            void this.#enqueue(() => {
+                if (this.#current(generation, key, version)) apply();
+            });
+        };
+        void diskTextOf(uri).then(text => complete(() => loaded(text)), error => complete(() => failed(error)));
+    }
+
+    #keepOnRefreshFailure(uri: vscode.Uri, error: unknown, reload: IncomingIndex | undefined): void {
+        if (reload === undefined || this.#reload !== reload || excluded(uri)) return;
+        const key = uri.toString();
+        const incoming = reload.files.get(key);
+        if (incoming !== undefined) {
+            // A closed buffer cannot supply the snapshot's text if its disk reread failed.
+            if (incoming.buffered) this.#failReload(error);
+            return;
+        }
+        // If the event invalidated an unfinished bulk read, the listed file still needs a bulk result.
+        if (reload.listing.has(key)) {
+            this.#readListedFile(uri, reload);
             return;
         }
         const file = this.fileOf(uri);
-        if (file?.application.delete(file.path)) this.#settle();
+        const text = file?.application.sources.find(source => source.path === file.path)?.source;
+        if (text !== undefined) reload.record(uri, text, false);
     }
 
-    #settle(): void {
+    #applyChange(uri: vscode.Uri, text: string | undefined, buffered: boolean, reload: IncomingIndex | undefined): void {
+        if (reload === this.#reload) reload?.record(uri, text, buffered);
+        if (applyToApplications(uri, text, this.#applications)) {
+            this.#dirty = true;
+            this.#scheduleNotification();
+        }
+    }
+
+    // A sibling coming or going can change whether files beside it are included. The directory read is also
+    // owed before publication, because it discovers .play paths the workspace search could have left out.
+    #reevaluateSiblings(uri: vscode.Uri): void {
+        const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
+        if (folder === undefined || uri.fsPath.endsWith('.play') || !hasSiblingCondition(folder)) return;
+        void this.#enqueue(() => {
+            const generation = this.#generation;
+            const directory = path.dirname(uri.fsPath);
+            const key = `siblings:${directory}`;
+            const version = this.#touch(key);
+            const reload = this.#reload;
+            reload?.waiting.add(key);
+            void fs.promises.readdir(directory).catch(() => []).then(entries => this.#enqueue(() => {
+                if (!this.#current(generation, key, version)) return;
+                reload?.waiting.delete(key);
+                for (const entry of entries) {
+                    if (entry.endsWith('.play')) this.#readChange(vscode.Uri.file(path.join(directory, entry)), 'refresh');
+                }
+            }));
+        });
+    }
+
+    #cancelNotification(): void {
         if (this.#pending !== undefined) clearTimeout(this.#pending);
-        this.#pending = setTimeout(() => {
-            this.#pending = undefined;
-            this.#changed.fire();
+        this.#pending = undefined;
+    }
+
+    #scheduleNotification(): void {
+        if (!this.#dirty || this.#reload !== undefined) return;
+        this.#cancelNotification();
+        const pending = setTimeout(() => {
+            void this.#enqueue(() => {
+                if (this.#pending !== pending) return;
+                this.#pending = undefined;
+                this.#dirty = false;
+                this.#changed.fire();
+            });
         }, settleDelay);
+        this.#pending = pending;
     }
 }
 
-async function readFolder(folder: vscode.WorkspaceFolder, applications: Map<string, WorkspaceApplication>, store: SymbolStore | undefined, buffers: Map<string, vscode.Uri>): Promise<void> {
-    applications.set(folder.uri.fsPath, new WorkspaceApplication());
-    // No exclude argument, so the search applies the user's files.exclude.
-    const files = (await vscode.workspace.findFiles(new vscode.RelativePattern(folder, playFiles)))
-        .filter(file => !isExcluded(file, folder.uri.fsPath));
-    // A file deleted since it was listed is left out, as a deletion; any other failure fails the load.
-    const texts = await Promise.all(files.map(file => textOf(file, buffers).catch(ignoreMissing)));
-    // A folder is an application only once its application.play has been read, before any file is placed in it.
-    files.forEach((file, index) => {
-        if (path.basename(file.fsPath) === applicationFileName && texts[index] !== undefined) applications.set(path.dirname(file.fsPath), new WorkspaceApplication());
-    });
-    files.forEach((file, index) => {
-        const text = texts[index];
-        const owner = applicationFileOf(file, applications);
-        if (text !== undefined) owner?.application.set(owner.path, text, store?.scan);
-    });
-}
+// The journal and the bulk scan reconcile into the same flat list. Only the latest pending read for each
+// file counts toward readiness, and ownership is assigned once, after all marker changes are known.
+class IncomingIndex {
+    readonly listing = new Map<string, vscode.Uri>();
+    readonly files = new Map<string, { uri: vscode.Uri; text: string | undefined; buffered: boolean }>();
+    readonly waiting = new Set<string>();
+    store?: SymbolStore;
+    listed = false;
 
-// Reads again from disk every file the snapshot took from a buffer that is no longer open. Says whether any was read.
-async function rereadClosedBuffers(applications: Map<string, WorkspaceApplication>, buffers: Map<string, vscode.Uri>): Promise<boolean> {
-    const closed = [...buffers].filter(([, uri]) => !isOpen(uri));
-    closed.forEach(([key]) => buffers.delete(key));
-    for (const [, uri] of closed) {
-        const file = applicationFileOf(uri, applications);
-        if (file === undefined) continue;
-        try {
-            // From disk, not textOf: the document may have been reopened with unsaved edits while an earlier file was
-            // read, and closed again before the snapshot is published, which would publish the discarded text.
-            file.application.set(file.path, await diskTextOf(uri));
-        } catch (error) {
-            ignoreMissing(error);
-            file.application.delete(file.path);
-        }
+    constructor(readonly folders: readonly vscode.WorkspaceFolder[], readonly resolve: () => void, readonly reject: (error: unknown) => void) {}
+
+    get ready(): boolean {
+        return this.listed && this.waiting.size === 0;
     }
-    return closed.length > 0;
-}
 
-// Whether an application.play that is created or deleted makes a folder an application of its own, or no longer one.
-function changesOwnership(uri: vscode.Uri, deleted: boolean, applications: ReadonlyMap<string, WorkspaceApplication>): boolean {
-    if (path.basename(uri.fsPath) !== applicationFileName || applicationFileOf(uri, applications) === undefined) return false;
-    return applications.has(path.dirname(uri.fsPath)) === deleted;
-}
-
-// Applies to the snapshot what happened to files while it was read. Says whether an application.play that came
-// or went requires every file to be placed again, whether anything was replayed, or neither.
-async function replayRecorded(applications: Map<string, WorkspaceApplication>, recorded: Map<string, { uri: vscode.Uri; deleted: boolean }>, buffers: Map<string, vscode.Uri>): Promise<'reload' | 'replayed' | 'none'> {
-    const events = [...recorded.values()];
-    recorded.clear();
-    const excluded = (uri: vscode.Uri) => isExcluded(uri, vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath);
-    for (const { uri, deleted } of events) {
-        const file = applicationFileOf(uri, applications);
-        if (file === undefined) continue;
-        if (!excluded(uri) && changesOwnership(uri, deleted, applications)) return 'reload';
-        if (deleted || excluded(uri)) {
-            file.application.delete(file.path);
-            continue;
-        }
-        try {
-            const text = await textOf(uri, buffers);
-            // An event that arrived during the read is replayed again and supersedes this one.
-            if (!recorded.has(uri.toString()) && !excluded(uri)) file.application.set(file.path, text);
-        } catch (error) {
-            ignoreMissing(error);
-            file.application.delete(file.path);
-        }
+    record(uri: vscode.Uri, text: string | undefined, buffered: boolean): void {
+        const accepted = text !== undefined && !excluded(uri) ? text : undefined;
+        this.files.set(uri.toString(), { uri, text: accepted, buffered: accepted !== undefined && buffered });
     }
-    return events.length > 0 ? 'replayed' : 'none';
+
+    build(): Map<string, WorkspaceApplication> {
+        const applications = new Map(this.folders.map(folder => [folder.uri.fsPath, new WorkspaceApplication()]));
+        const keys = new Set([...this.listing.keys(), ...this.files.keys()]);
+        const files = [...keys].flatMap(key => {
+            const file = this.files.get(key);
+            return file?.text === undefined || excluded(file.uri) ? [] : [{ uri: file.uri, text: file.text }];
+        });
+        for (const { uri } of files) {
+            if (path.basename(uri.fsPath) === applicationFileName && applicationFileOf(uri, applications) !== undefined) {
+                applications.set(path.dirname(uri.fsPath), new WorkspaceApplication());
+            }
+        }
+        for (const { uri, text } of files) {
+            const file = applicationFileOf(uri, applications);
+            file?.application.set(file.path, text, this.store?.scan);
+        }
+        return applications;
+    }
 }
 
-// A file that is not there is a deleted file; every other failure is not known to be one and is passed on.
+// Ownership changes are local to the marker's parent application and its new or former application. Moving
+// the known files here avoids restarting a reload from a replay, and a missing or excluded marker never owns files.
+function applyToApplications(uri: vscode.Uri, text: string | undefined, applications: Map<string, WorkspaceApplication>): boolean {
+    const file = applicationFileOf(uri, applications);
+    if (file === undefined) return false;
+    const root = path.dirname(uri.fsPath);
+    const nestedMarker = path.basename(uri.fsPath) === applicationFileName && root !== vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
+    if (!nestedMarker) return text === undefined ? file.application.delete(file.path) : file.application.set(file.path, text);
+    if (text !== undefined && file.root.fsPath !== root) {
+        const nested = new WorkspaceApplication();
+        moveFiles(file, { application: nested, root: vscode.Uri.file(root) });
+        nested.set(applicationFileName, text);
+        applications.set(root, nested);
+        return true;
+    }
+    if (text === undefined && file.root.fsPath === root) {
+        applications.delete(root);
+        file.application.delete(file.path);
+        const parent = applicationFileOf(uri, applications);
+        if (parent !== undefined) moveFiles(file, parent);
+        return true;
+    }
+    return text === undefined ? file.application.delete(file.path) : file.application.set(file.path, text);
+}
+
+function moveFiles(from: Pick<ApplicationFile, 'application' | 'root'>, to: Pick<ApplicationFile, 'application' | 'root'>): void {
+    for (const { path: file, source } of from.application.sources) {
+        const uri = vscode.Uri.file(path.join(from.root.fsPath, file));
+        if (!isWithin(uri.fsPath, to.root.fsPath)) continue;
+        from.application.delete(file);
+        if (!excluded(uri)) to.application.set(relativePath(to.root.fsPath, uri.fsPath), source);
+    }
+}
+
+function excluded(uri: vscode.Uri): boolean {
+    return isExcluded(uri, vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath);
+}
+
+// A failed read is not a deletion unless the editor or the filesystem confirms it is missing.
 function ignoreMissing(error: unknown): undefined {
     const code = (error as { code?: unknown } | null)?.code;
     if (code === 'FileNotFound' || code === 'ENOENT') return undefined;
     throw error;
-}
-
-function isOpen(uri: vscode.Uri): boolean {
-    return vscode.workspace.textDocuments.some(document => document.uri.toString() === uri.toString());
-}
-
-// An edit accepted while the load was reading is held by the map being replaced, so the latest text of every
-// open document the load already read is put into the new one before it is published.
-function replayOpenDocuments(applications: Map<string, WorkspaceApplication>): void {
-    for (const document of vscode.workspace.textDocuments) {
-        if (document.languageId !== languageId) continue;
-        const file = applicationFileOf(document.uri, applications);
-        if (file?.application.paths.includes(file.path)) file.application.set(file.path, document.getText());
-    }
 }
 
 function applicationFileOf(uri: vscode.Uri, applications: ReadonlyMap<string, WorkspaceApplication>): ApplicationFile | undefined {
@@ -367,18 +471,17 @@ function applicationFileOf(uri: vscode.Uri, applications: ReadonlyMap<string, Wo
     return application === undefined ? undefined : { application, root: folder.uri, path: relativePath(folder.uri.fsPath, uri.fsPath) };
 }
 
-// What is open is what counts, saved or not.
-// A load passes the buffers it takes text from, so the files read from a buffer are the ones read again from disk
-// should the buffer be closed before the snapshot is published.
-async function textOf(uri: vscode.Uri, buffers?: Map<string, vscode.Uri>): Promise<string> {
-    const open = vscode.workspace.textDocuments.find(document => document.uri.toString() === uri.toString());
-    if (open === undefined) return diskTextOf(uri);
-    buffers?.set(uri.toString(), uri);
-    return open.getText();
+// What is open is what counts, saved or not. Closing a buffer issues a new version and reads disk instead.
+function openDocument(uri: vscode.Uri): vscode.TextDocument | undefined {
+    return vscode.workspace.textDocuments.find(document => document.uri.toString() === uri.toString());
 }
 
-async function diskTextOf(uri: vscode.Uri): Promise<string> {
-    return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+async function diskTextOf(uri: vscode.Uri): Promise<string | undefined> {
+    try {
+        return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    } catch (error) {
+        return ignoreMissing(error);
+    }
 }
 
 function isWithin(folder: string, container: string): boolean {

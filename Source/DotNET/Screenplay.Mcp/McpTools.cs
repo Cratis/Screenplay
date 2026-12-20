@@ -78,6 +78,7 @@ sealed class McpTools
                 "propose-records" => _workspaces.ProposeRecords(arguments),
                 "read-workspace" => _workspaces.ReadWorkspace(arguments),
                 "read-ast" => _workspaces.ReadAst(arguments),
+                "read-occurrences" => _workspaces.ReadOccurrences(arguments),
                 "propose" => _workspaces.Propose(arguments, false),
                 "propose-ast" => _workspaces.ProposeAst(arguments),
                 "propose-source" => _workspaces.ProposeAst(arguments, source: true),

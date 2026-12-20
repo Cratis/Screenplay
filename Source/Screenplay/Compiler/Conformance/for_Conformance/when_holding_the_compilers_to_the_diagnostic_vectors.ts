@@ -15,6 +15,7 @@ interface DiagnosticVector {
     readonly messages?: readonly string[];
     readonly arguments?: readonly Readonly<Record<string, DiagnosticArgument>>[];
     readonly validate?: boolean;
+    readonly registeredTriggers?: readonly string[];
     readonly sourceFamily?: 'projection' | 'capture' | 'specification';
     readonly files?: Readonly<Record<string, readonly string[]>>;
     readonly roots?: readonly string[];
@@ -29,8 +30,9 @@ function diagnosticResult(vector: DiagnosticVector) {
         case 'capture': return parseCaptureSource(source);
         case 'specification': return parseSpecificationSource(source);
     }
-    return vector.files === undefined ? parseForAuthoring(source, undefined, undefined, vector.validate === true)
-        : compileApplication(new Map(Object.entries(vector.files).map(([path, lines]) => [path, lines.join('\n')])), vector.roots);
+    const triggers = vector.registeredTriggers === undefined ? undefined : new Map(vector.registeredTriggers.map(name => [name, null]));
+    return vector.files === undefined ? parseForAuthoring(source, undefined, undefined, vector.validate === true, undefined, undefined, triggers)
+        : compileApplication(new Map(Object.entries(vector.files).map(([path, lines]) => [path, lines.join('\n')])), vector.roots, undefined, undefined, triggers);
 }
 
 const filename = join(resolve(__dirname, '..'), 'diagnostics.json');
