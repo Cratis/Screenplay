@@ -7257,6 +7257,60 @@
         { "name": "Any compatible query key is enough for an unkeyed view", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      query FindById => Row", "        by id Int", "      query FindByLabel => Row", "        by label String", "      command Change", "        keyValue String", "        reads Row by keyValue"], "diagnostics": [] },
         { "name": "Extra operand after not empty uses the unknown-rule diagnostic", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
         { "name": "An unsupported not empty operand uses the unknown-rule diagnostic with native whitespace", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty\u0085extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
-        { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] }
+        { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] },
+    {
+      "name": "Duplicate design declarations are reported before design-only screens",
+      "validate": true,
+      "source": ["shape Entry", "  value String", "shape Entry", "  value String", "screen Preview", "  data Entry[]", "  data Entry[]", "screen Preview"],
+      "diagnostics": ["PLAY1151@3", "PLAY1152@8", "PLAY1153@7", "PLAY1164@5", "PLAY1164@8"],
+      "severities": ["error", "error", "error", "information", "information"],
+      "locations": [":3:1", ":8:1", ":7:3", ":5:1", ":8:1"],
+      "messages": ["Duplicate shape 'Entry' - a shape is declared once", "Duplicate screen 'Preview' - a screen is declared once in a scope", "Screen 'Preview' needs 'Entry' more than once - tell the needs apart with 'data Entry[] as <alias>'", "Screen 'Preview' is not adopted by any slice - it is design-only until a slice adds 'uses screen Preview'", "Screen 'Preview' is not adopted by any slice - it is design-only until a slice adds 'uses screen Preview'"]
+    },
+    {
+      "name": "Provisions are checked in authored order before missing needs",
+      "validate": true,
+      "source": ["shape Entry", "  text String", "  amount Decimal", "screen Preview", "  data Entry[] as entries", "  data Entry[] as pending", "  data Row via query Find", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "        caption Int", "      query Find => Row optional", "        by id Uuid", "      uses screen Preview", "        data absent via query Find", "        data Row via query Find", "        data entries via query Find by wrong", "          extra from caption", "          text from caption", "        data entries via query Find", "      uses screen Preview"],
+      "diagnostics": ["PLAY1156@17", "PLAY1157@18", "PLAY1159@19", "PLAY1162@19", "PLAY1163@20", "PLAY1161@21", "PLAY1160@19", "PLAY1158@22", "PLAY1154@23", "PLAY1155@16"],
+      "severities": ["error", "error", "error", "error", "error", "error", "error", "error", "error", "warning"],
+      "locations": [":17:9", ":18:9", ":19:9", ":19:9", ":20:11", ":21:11", ":19:9", ":22:9", ":23:7", ":16:7"],
+      "messages": ["Screen 'Preview' does not need 'absent' - it needs 'entries', 'pending'", "Screen 'Preview' already sources 'Row' with its own 'data Row via query' - a provision never overrides a source the screen resolves", "Screen 'Preview' needs a list for 'entries', and query 'Find' returns a single value", "Query 'Find' has no parameter 'wrong' to supply with 'by wrong'", "Screen 'Preview' does not read 'extra' of 'entries', so there is nothing to map it to - it reads 'text', 'amount'", "'caption' of read model 'Row' is Int, and shape 'Entry' declares 'text' as String", "Read model 'Row' of query 'Find' has no 'amount' to provide 'amount' of 'entries' - add 'amount from <path>' under the provision if it is named differently", "Need 'entries' of screen 'Preview' is provided more than once", "Slice 'S' adopts screen 'Preview' more than once - adopt it once and put every provision under that line", "Screen 'Preview' needs 'pending' and slice 'S' does not provide it - add 'data pending via query <Query>' under 'uses screen Preview'"]
+    },
+    {
+      "name": "Typed adopted needs accept primitive-equivalent concept fields",
+      "validate": true,
+      "source": ["concept EntryText : String", "shape Entry", "  value String", "screen Preview", "  data Entry[]", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "        caption EntryText", "      query List => Row[]", "      uses screen Preview", "        data Entry via query List", "          value from caption"],
+      "diagnostics": [],
+      "severities": [],
+      "locations": [],
+      "messages": []
+    },
+    {
+      "name": "Dialog actions and toolbar items check fit and key bindings",
+      "validate": true,
+      "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query Find => Row optional", "        by id Uuid", "      screen Preview", "        fits page", "        data Row via query Find by id", "        on click", "          open dialog screen Missing", "        toolbar row", "          item details dialog screen Preview", "            parameter wrong from item.id", "        on select", "          open dialog screen Preview", "            with id from item.id", "            with id from item.id"],
+      "diagnostics": ["PLAY1242@12", "PLAY1243@14", "PLAY1244@15", "PLAY1245@14", "PLAY1243@17", "PLAY1244@19"],
+      "severities": ["warning", "error", "error", "error", "error", "error"],
+      "locations": [":12:11", ":14:11", ":15:13", ":14:11", ":17:11", ":19:13"],
+      "messages": ["Dialog target 'Missing' does not resolve to exactly one screen - name or qualify the target screen", "Screen 'Preview' does not fit dialog", "Screen 'Preview' is not keyed by 'wrong'", "Opening screen 'Preview' as a dialog requires a binding for 'id'", "Screen 'Preview' does not fit dialog", "Screen dialog parameter 'id' is bound more than once"]
+    },
+    {
+      "name": "An adopted dialog detects keys that name different queries",
+      "validate": true,
+      "source": ["shape Entry", "  id Uuid", "screen Preview", "  fits dialog", "  data Entry as first", "  data Entry as second", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query Find => Row optional", "        by id Uuid", "      query FindAgain => Row optional", "        by id Uuid", "      uses screen Preview", "        data first via query Find by id", "        data second via query FindAgain by id", "      screen Browse", "        on click", "          open dialog screen Preview", "            with id from item.id"],
+      "diagnostics": ["PLAY1244@21"],
+      "severities": ["error"],
+      "locations": [":21:11"],
+      "messages": ["Dialog target 'Preview' uses key 'id' for more than one query - each dialog key must identify one query argument"]
+    },
+    {
+      "name": "A qualified dialog opener can select one screen",
+      "validate": true,
+      "source": ["behavior OpenPreview", "  on click", "    open dialog screen M.F.S.Preview", "module M", "  feature F", "    slice StateView S", "      screen Preview", "        fits dialog", "    slice StateView Other", "      screen Preview", "        fits page"],
+      "diagnostics": [],
+      "severities": [],
+      "locations": [],
+      "messages": []
+    }
     ]
 }
