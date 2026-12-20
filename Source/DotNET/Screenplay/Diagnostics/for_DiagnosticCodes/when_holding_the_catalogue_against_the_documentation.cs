@@ -44,6 +44,16 @@ public partial class when_holding_the_catalogue_against_the_documentation : Spec
         Report("listed in the catalogue but declared nowhere", _documented.Except(_declared, StringComparer.Ordinal)).ShouldEqual(string.Empty);
 
     [Fact]
+    void should_publish_one_anchor_for_each_catalogue_code()
+    {
+        // Starlight already emits lowercase IDs for the existing valid-form headings.
+        var anchors = AnchorRegex().Matches(_catalogue)
+            .Select(match => match.Groups[1].Success ? match.Groups[1].Value.ToLowerInvariant() : match.Groups[2].Value);
+        anchors.Order(StringComparer.Ordinal).ShouldEqual(
+            CompilerContractCatalog.Diagnostics.Select(fact => fact.Code.ToLowerInvariant()).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     void should_document_every_argument_declaration()
     {
         var rows = CompilerContractCatalog.Diagnostics.SelectMany(fact => fact.Arguments.Select(argument =>
@@ -64,4 +74,7 @@ public partial class when_holding_the_catalogue_against_the_documentation : Spec
 
     [GeneratedRegex(@"`(PLAY\d{4})`", RegexOptions.None, 1000)]
     private static partial Regex CodeRegex();
+
+    [GeneratedRegex("^### (PLAY[0-9]{4})\\r?$|<a id=\"(play[0-9]{4})\"></a>", RegexOptions.Multiline | RegexOptions.NonBacktracking)]
+    private static partial Regex AnchorRegex();
 }

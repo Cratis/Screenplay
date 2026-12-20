@@ -141,6 +141,10 @@ Both Monaco and VS Code recognize [systems and operations](operations.md), inlin
 
 Operations are not admitted by any supported executable model (ESM) version yet (`PLAY0268`). Board command details describe system/operation intent and authored production order; there are no operation event cards, fabricated event identities or passing operation assertion states. Unknown or ambiguous production context receives no guessed destination hint. Keyword-named inputs, comments and fenced source remain their original content.
 
+## Command approval preview
+
+In a command body, completion and hover describe [`approve by`](commands.md#approval-by-role-preview). When the line declares a property instead, semantic highlighting and hover show the property. Source diagnostics flag invalid approvers; executable validation refuses even a valid clause (`PLAY1256`).
+
 ## Handler implementation intent
 
 Both Monaco and VS Code offer `implementation` beneath a command handler, then ordered `hint` lines, `file` or existing tagged fences within its wrapper. Completion and hover describe pending intent and unavailable handler execution. New words stay ordinary property names outside those contexts. Parser diagnostics `PLAY0492`–`PLAY0494` retain original source locations; fenced code is isolated from DSL analysis and completion.
@@ -364,6 +368,23 @@ C# repair transaction below; neither editor tries to prove routing safety in
 TypeScript. The [MCP repair workflow](mcp/authoring-tools.md#fix-a-diagnostic)
 remains available separately.
 
+## Rename and find references
+
+In the text editor, use **Find All References** (Shift+F12) on a declaration or
+reference to see where that name is used. Both this command and **Rename Symbol**
+(F2) use the configured C# server, not the local TypeScript language service.
+Set up the [saved-file C# repair bridge](#preview-saved-file-c-repairs) with a
+server that exposes `read-occurrences` and `propose-rename`. Save or discard edits
+in the model root before using either command; the extension never autosaves.
+
+Press F2 on a declaration or reference, including a segment of a qualified name,
+and enter the new name. F2 opens the same source and identity review as the
+Screenplay rename command. Nothing changes until you choose **Screenplay: Apply
+Reviewed C# Repair** and confirm. If C# refuses the rename, the editor shows its
+reason.
+
+These commands are not available in browser Monaco or in Cratis Studio.
+
 ## Preview saved-file C# repairs
 
 This **opt-in** bridge offers `PLAY0166` (declare a missing produced event),
@@ -373,9 +394,9 @@ authored timeline), `PLAY0661` (supply missing command-read key parts), `PLAY066
 payload). `PLAY0478` changes routing and `PLAY0469` changes the event contract;
 neither is cleanup. The `PLAY0469` review lists the semantic addresses the repair
 retires, it is never applied in bulk, and Apply stays an explicit second step. C#
-decides eligibility across the physical application. Extraction, rename and a
-Monaco host bridge are not included. Local `PLAY0471` and `PLAY0479` fixes remain
-unchanged.
+decides eligibility across the physical application. See [Rename and find
+references](#rename-and-find-references) for the editor's reviewed rename workflow.
+Local `PLAY0471` and `PLAY0479` fixes remain unchanged.
 
 The editor offers a repair only when the connected server lists it in
 `repair-capabilities` with the contract the editor implements. A server that does

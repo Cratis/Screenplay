@@ -33,6 +33,8 @@ public record Diagnostic(DiagnosticSeverity Severity, string Code, string Messag
         init;
     }
 
+    internal bool IsStaleIdentityAssignment { get; init; }
+
     /// <inheritdoc/>
     public virtual bool Equals(Diagnostic? other) => other is not null && EqualityContract == other.EqualityContract &&
         Severity == other.Severity && Code == other.Code && Message == other.Message && Location == other.Location &&

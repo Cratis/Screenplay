@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, beforeEach, it } from 'vitest';
-import { completenessDiagnostics, parse } from '@cratis/screenplay-compiler';
+import { compileApplication, completenessDiagnostics, parse, parseCaptureSource, parseProjectionSource, parseSpecificationSource } from '@cratis/screenplay-compiler';
 import { diagnosticCodes } from '../../diagnostic-codes';
 import { mergeSymbols, scanDocument } from '../../symbols';
 import { ValidationIssue, validateLines } from '../../validation';
@@ -25,6 +25,10 @@ const document = [
     '  authorize Missing',
     'rehearsal Owned',
     '  authorize OwnsAsset',
+    'policy OwnsSubject',
+    '  require claim "owner" matches subject',
+    'rehearsal SubjectGated',
+    '  authorize OwnsSubject',
     'role',
     'role Looping',
     '  carries Looping',
@@ -116,6 +120,7 @@ const document = [
     '      projection Statistics => StatisticsReadModel',
     '        from InvoiceRegistered',
     '          cause = $eventContext.causationId',
+    '          causeName = $causedBy.displayName',
     '          typeName = $eventContext.eventType.name',
     '          firstCause = $eventContext.causation.occurred',
     '          nothing = $eventContext.',
@@ -168,9 +173,24 @@ describe('when validating a document with a problem of every coded kind', () => 
         ];
         issues.push(...sources.flatMap(lines => validateLines(lines)));
         const vectors = JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] };
-        const authoring = ['PLAY1168', 'PLAY1169', 'PLAY1170', 'PLAY1149', 'PLAY1150', 'PLAY0890', 'PLAY0892', 'PLAY0854', 'PLAY0855', 'PLAY0856', 'PLAY0857', 'PLAY0273', 'PLAY0698', 'PLAY0694', 'PLAY0700', 'PLAY0701', 'PLAY0687', 'PLAY0685', 'PLAY0672', 'PLAY0673', 'PLAY0674', 'PLAY0675', 'PLAY0676', 'PLAY0677', 'PLAY0678', 'PLAY0679', 'PLAY0680', 'PLAY0681', 'PLAY0667', 'PLAY0668', 'PLAY0669', 'PLAY0670', 'PLAY0633', 'PLAY0634', 'PLAY0635', 'PLAY0636', 'PLAY0637', 'PLAY0638', 'PLAY0639', 'PLAY0640', 'PLAY0641', 'PLAY0642', 'PLAY0643', 'PLAY0644', 'PLAY0645', 'PLAY0646', 'PLAY0647', 'PLAY0648', 'PLAY0649', 'PLAY0596', 'PLAY0597', 'PLAY0598', 'PLAY0599', 'PLAY0600', 'PLAY0601', 'PLAY0010', 'PLAY0012', 'PLAY0013', 'PLAY0560', 'PLAY0561', 'PLAY0562', 'PLAY0563', 'PLAY0564', 'PLAY0565', 'PLAY0653', 'PLAY0566', 'PLAY0567', 'PLAY0568', 'PLAY0569', 'PLAY0570', 'PLAY0571', 'PLAY0572', 'PLAY0577', 'PLAY0581', 'PLAY0582', 'PLAY0583', 'PLAY0584', 'PLAY0586', 'PLAY0587', 'PLAY0590', 'PLAY0591', 'PLAY0592', 'PLAY0593', 'PLAY0594', 'PLAY0595', 'PLAY0558', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0538', 'PLAY0539', 'PLAY0543', 'PLAY0545', 'PLAY0801', 'PLAY0802', 'PLAY0803']
+        const authoring = ['PLAY1168', 'PLAY1169', 'PLAY1170', 'PLAY1149', 'PLAY1150', 'PLAY0890', 'PLAY0892', 'PLAY0854', 'PLAY0855', 'PLAY0856', 'PLAY0857', 'PLAY0273', 'PLAY0698', 'PLAY0694', 'PLAY0700', 'PLAY0701', 'PLAY0687', 'PLAY0685', 'PLAY0672', 'PLAY0673', 'PLAY0674', 'PLAY0675', 'PLAY0676', 'PLAY0677', 'PLAY0678', 'PLAY0679', 'PLAY0680', 'PLAY0681', 'PLAY0667', 'PLAY0668', 'PLAY0669', 'PLAY0670', 'PLAY0633', 'PLAY0634', 'PLAY0635', 'PLAY0636', 'PLAY0637', 'PLAY0638', 'PLAY0639', 'PLAY0640', 'PLAY0641', 'PLAY0642', 'PLAY0643', 'PLAY0644', 'PLAY0645', 'PLAY0646', 'PLAY0647', 'PLAY0648', 'PLAY0649', 'PLAY0596', 'PLAY0597', 'PLAY0598', 'PLAY0599', 'PLAY0600', 'PLAY0601', 'PLAY0010', 'PLAY0012', 'PLAY0013', 'PLAY0560', 'PLAY0561', 'PLAY0562', 'PLAY0563', 'PLAY0564', 'PLAY0565', 'PLAY0653', 'PLAY0566', 'PLAY0567', 'PLAY0568', 'PLAY0569', 'PLAY0570', 'PLAY0571', 'PLAY0572', 'PLAY0577', 'PLAY0581', 'PLAY0582', 'PLAY0583', 'PLAY0584', 'PLAY0586', 'PLAY0587', 'PLAY0590', 'PLAY0591', 'PLAY0592', 'PLAY0593', 'PLAY0594', 'PLAY0595', 'PLAY1257', 'PLAY0558', 'PLAY0514', 'PLAY0515', 'PLAY0518', 'PLAY0519', 'PLAY0341', 'PLAY0342', 'PLAY0343', 'PLAY0344', 'PLAY0391', 'PLAY0453', 'PLAY0538', 'PLAY0539', 'PLAY0543', 'PLAY0545', 'PLAY0801', 'PLAY0802', 'PLAY0803']
             .map(code => vectors.cases.find(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@')))!.source);
         issues.push(...authoring.flatMap(lines => validateLines(lines)));
+        const interactionSyntax = vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => [
+            'PLAY0300', 'PLAY0301', 'PLAY0302', 'PLAY0303', 'PLAY0304', 'PLAY0305', 'PLAY0306', 'PLAY0308', 'PLAY0309', 'PLAY0310', 'PLAY0311', 'PLAY0312', 'PLAY0313', 'PLAY0314', 'PLAY0315', 'PLAY0316', 'PLAY0317', 'PLAY0318', 'PLAY0321', 'PLAY0323', 'PLAY0325', 'PLAY0326',
+        ].includes(diagnostic.split('@')[0])));
+        issues.push(...interactionSyntax.flatMap(vector => validateLines(vector.source)));
+        const sourceParsers = { projection: parseProjectionSource, capture: parseCaptureSource, specification: parseSpecificationSource };
+        const declarationCodes = new Set(['PLAY0054', 'PLAY0059', 'PLAY0060', 'PLAY0076', 'PLAY0092', 'PLAY0191', 'PLAY0192', 'PLAY0284', 'PLAY0287',
+            'PLAY0381', 'PLAY0383', 'PLAY0447', 'PLAY0448', 'PLAY0452', 'PLAY0859', 'PLAY0860',
+            'PLAY0285', 'PLAY0286', 'PLAY0292', 'PLAY0293', 'PLAY0466', 'PLAY0467', 'PLAY0816',
+            'PLAY0037', 'PLAY0038', 'PLAY0039', 'PLAY0040', 'PLAY0041', 'PLAY0142', 'PLAY0171', 'PLAY0175', 'PLAY0177',
+            'PLAY0178', 'PLAY0179', 'PLAY0180', 'PLAY0282', 'PLAY0283', 'PLAY0369', 'PLAY0410', 'PLAY0411', 'PLAY0412']);
+        for (const vector of vectors.cases as (typeof vectors.cases[number] & { sourceFamily?: keyof typeof sourceParsers })[]) {
+            if (!vector.diagnostics.some(diagnostic => declarationCodes.has(diagnostic.split('@')[0]))) continue;
+            const compilerDiagnostics = vector.sourceFamily === undefined ? undefined : sourceParsers[vector.sourceFamily](vector.source.join('\n')).diagnostics;
+            issues.push(...validateLines(vector.source, { compilerDiagnostics }));
+        }
         const hostLanguage = vectors.cases.find(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(`${diagnosticCodes.hostLanguageExpression}@`)))!.source;
         issues.push(...validateLines(hostLanguage, { compilerDiagnostics: parse(hostLanguage.join('\n')).diagnostics }));
         // Pinning is opt-in completeness, so ordinary compilation has no conformance vector for it.
@@ -181,7 +201,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['concept C : String', '  description invalid', '  description', '    ```text', '    ```', '  description "One"', '  description "Two"']));
         // Catalogue entries for C#-only checks are not promises of local TypeScript validation.
         // A host may supply them; the adapter must preserve their codes rather than drop them.
-        const nativeOnly = ['PLAY1240', 'PLAY1241', 'PLAY1242', 'PLAY1243', 'PLAY1244', 'PLAY1245', 'PLAY0691', 'PLAY0692', 'PLAY0688', 'PLAY0689', 'PLAY0682', 'PLAY0683', 'PLAY0684', 'PLAY0686', 'PLAY0650', 'PLAY0651', 'PLAY0652', 'PLAY0602', 'PLAY0603', 'PLAY0604', 'PLAY0605', 'PLAY0606', 'PLAY0559', 'PLAY0530', 'PLAY0531', 'PLAY0532', 'PLAY0533', 'PLAY0534', 'PLAY0535', 'PLAY0536', 'PLAY0537',
+        const nativeOnly = ['PLAY1256', 'PLAY1240', 'PLAY1241', 'PLAY1242', 'PLAY1243', 'PLAY1244', 'PLAY1245', 'PLAY0691', 'PLAY0692', 'PLAY0688', 'PLAY0689', 'PLAY0682', 'PLAY0683', 'PLAY0684', 'PLAY0686', 'PLAY0650', 'PLAY0651', 'PLAY0652', 'PLAY0602', 'PLAY0603', 'PLAY0604', 'PLAY0605', 'PLAY0606', 'PLAY0559', 'PLAY0530', 'PLAY0531', 'PLAY0532', 'PLAY0533', 'PLAY0534', 'PLAY0535', 'PLAY0536', 'PLAY0537',
             'PLAY0345', 'PLAY0346', 'PLAY0347', 'PLAY0348', 'PLAY0540', 'PLAY0541', 'PLAY0542', 'PLAY0544', 'PLAY0546',
             'PLAY0661', 'PLAY0666', 'PLAY0690', 'PLAY0573', 'PLAY0574', 'PLAY0575', 'PLAY0576', 'PLAY0578', 'PLAY0579', 'PLAY0580', 'PLAY0585', 'PLAY0588', 'PLAY0589',
             'PLAY0622', 'PLAY0623', 'PLAY0624', 'PLAY0626', 'PLAY0627', 'PLAY0628', 'PLAY0629', 'PLAY0630', 'PLAY0631', 'PLAY0632', 'PLAY0654', 'PLAY0655', 'PLAY0656', 'PLAY0720', 'PLAY0722', 'PLAY0891', 'PLAY0893', 'PLAY0894', 'PLAY0895', 'PLAY0896', 'PLAY0897', 'PLAY0898', 'PLAY0899', 'PLAY0900', 'PLAY0901', 'PLAY0902', 'PLAY0903', 'PLAY0904', 'PLAY0905',
@@ -198,7 +218,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['module M'], { compilerDiagnostics: nativeOnly.map(code => ({ code, severity: 'warning', message: 'C# finding', location: { line: 1, column: 1 } })) }));
         // A code can occur during parsing or later validation; retain every source instead of
         // assuming the first conformance case exercises the editor's parser-only diagnostics.
-        const routes = ['PLAY1238', 'PLAY1239', 'PLAY1246', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
+        const routes = ['PLAY1238', 'PLAY1239', 'PLAY1246', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551', 'PLAY1252', 'PLAY1253', 'PLAY1254', 'PLAY1255', 'PLAY1258'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
         issues.push(...routes.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         const authorizationRefusal = [
             'policy Access',
@@ -224,6 +244,9 @@ describe('when validating a document with a problem of every coded kind', () => 
             ['behavior Recovery', '  on click', ...nested, '  on leave', '    navigate back'],
         ];
         issues.push(...interactions.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
+        for (const vector of vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY033\d@/.test(diagnostic)))) {
+            issues.push(...validateLines(vector.source));
+        }
         // Timeline findings come from the compiler, which reads the whole document's order.
         const timelines = [
             ['module M', '  feature F', '    slice StateView View', '      projection P', '        from E', '    slice StateChange Write', '      event E'],
@@ -277,10 +300,21 @@ describe('when validating a document with a problem of every coded kind', () => 
             '      screen Review', '        image', '        image Screens/review.pdf'];
         issues.push(...validateLines(visuals, { compilerDiagnostics: parse(visuals.join('\n')).diagnostics }));
         issues.push(...validateLines(['projection P => R', '  from E', '    remove slots', '    count bySlot.$eventContent', '    clear slots.$eventContent.slot']));
-        // Condition operands, graph query collects and query calendars share diagnostics with both compilers.
-        const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as { cases: { source: string[]; diagnostics: string[] }[] }).cases
-            .filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
-        issues.push(...compilerVectors.flatMap(vector => validateLines(vector.source)));
+        // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
+        const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
+            cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
+        for (const vector of compilerVectors) {
+            if (vector.files === undefined) {
+                issues.push(...validateLines(vector.source));
+                continue;
+            }
+            const files = Object.entries(vector.files);
+            const result = compileApplication(new Map(files.map(([path, lines]) => [path, lines.join('\n')])));
+            for (const [path, lines] of files) {
+                issues.push(...validateLines(lines, { path, compilerDiagnostics: result.diagnostics.filter(diagnostic => diagnostic.location.path === path) }));
+            }
+        }
         // Assembled compiler diagnostics must pass the editor gate without dropping an agents code.
         for (const [name, code] of Object.entries(diagnosticCodes).filter(([name]) => /agent/i.test(name))) {
             issues.push(...validateLines(['agents'], { compilerDiagnostics: [{ code, severity: 'error', message: name, location: { line: 1, column: 1 } }] }));

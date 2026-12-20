@@ -52,6 +52,12 @@ export interface FileValidateSyntax extends SyntaxNode {
 
 export type ValidateSyntax = DeclarativeValidateSyntax | CodeValidateSyntax | FileValidateSyntax;
 
+/** A syntax-only command approval clause naming a policy or persona. */
+export interface ApproveSyntax extends SyntaxNode {
+    readonly kind: 'ApproveSyntax';
+    readonly by: string;
+}
+
 export interface CommandSyntax extends SyntaxNode {
     readonly kind: 'CommandSyntax';
     // The 'available' gates, written only when present.
@@ -60,6 +66,7 @@ export interface CommandSyntax extends SyntaxNode {
     readonly name: string;
     readonly description: string | null;
     readonly authorize: AuthorizeSyntax | null;
+    readonly approve?: ApproveSyntax;
     readonly properties: readonly PropertySyntax[];
     readonly validations: readonly ValidateSyntax[];
     readonly produces: readonly ProducesSyntax[];

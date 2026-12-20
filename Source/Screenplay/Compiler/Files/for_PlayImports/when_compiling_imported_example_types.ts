@@ -53,8 +53,8 @@ describe('when compiling imported example types', () => {
         effective = expandEffectiveSpecificationExamples(result.value);
     });
 
-    it('should compile the assembled application without resolution errors', () => {
-        result.diagnostics.should.deep.equal([]);
+    it('should compile the assembled application with only redundant import warnings', () => {
+        result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity]).should.deep.equal(Array.from({ length: 3 }, () => ['PLAY0290', 'warning']));
     });
 
     it('should expand the imported event', () => {
@@ -133,5 +133,28 @@ describe('when an imported example type does not resolve in the assembled compil
             { message: "Example 'Input' type 'Record' is unknown or ambiguous; qualify a declared event, command, or read model.", location: { path: 'application.play', line: 10, column: 1 } }
         ]);
         result.success.should.equal(false);
+    });
+});
+
+describe('when a specification fires a trigger declared in an imported document', () => {
+    const path = 'application.play';
+    const source = `import "triggers.play"
+module Ingestion
+  feature Recording
+    slice Automation Receive
+      specification HandlesASignal
+        when trigger Signal
+        then error`;
+
+    it('should wait for the imported declaration when validating an editor fragment', () => {
+        const documents = [{ path, source, placement: [] }];
+        parsePlacedDocuments(documents, undefined, true).diagnostics.map(diagnostic => diagnostic.code).should.not.contain('PLAY0466');
+    });
+
+    it('should validate the trigger against the assembled application', () => {
+        const files = new Map([[path, source], ['triggers.play', 'trigger OtherSignal']]);
+        compileApplication(files, [path]).diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0466']);
+        files.set('triggers.play', 'trigger Signal');
+        compileApplication(files, [path]).diagnostics.should.deep.equal([]);
     });
 });

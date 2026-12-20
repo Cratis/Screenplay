@@ -21,6 +21,7 @@ function host(source: string) {
         onDidChangeContent: (callback: () => void) => { changes.push(callback); return { dispose() {} }; },
         onDidChangeLanguage: () => ({ dispose() {} }), onWillDispose: () => ({ dispose() {} }) } as unknown as editor.ITextModel;
     const monaco = { Range: class {}, MarkerSeverity: { Error: 8, Warning: 4, Info: 2 }, MarkerTag: { Deprecated: 2 },
+        Uri: { parse: (value: string) => new URL(value) },
         languages: { CompletionItemKind: { Keyword: 1, Snippet: 2 }, CompletionItemInsertTextRule: { InsertAsSnippet: 4 } },
         editor: { getModels: () => [model], onDidCreateModel: () => ({ dispose() {} }), setModelMarkers: (_model: unknown, _owner: string, values: editor.IMarkerData[]) => markers.push(values) }
     } as unknown as Monaco;
@@ -133,18 +134,19 @@ describe('when registered providers use physical authoring context', () => {
             const setup = host(current);
             let changed: (() => void) | undefined;
             const options = { application: () => context, onDidChangeApplication: (callback: () => void) => { changed = callback; return { dispose() {} }; } };
+            const markerCodes = (markers: editor.IMarkerData[] | undefined) => markers?.map(marker => typeof marker.code === 'object' ? marker.code.value : marker.code);
             attachDiagnostics(setup.monaco, options);
-            expect(setup.markers.at(-1)?.some(marker => marker.code === 'PLAY0165')).toBe(false);
+            expect(markerCodes(setup.markers.at(-1))).not.toContain('PLAY0165');
             context.authoringDocuments[0].source = context.authoringDocuments[0].source.replace('Transactions', 'MissingStream');
             changed!();
-            expect(setup.markers.at(-1)?.some(marker => marker.code === 'PLAY0504')).toBe(true);
+            expect(markerCodes(setup.markers.at(-1))).toContain('PLAY0504');
             context.authoringDocuments[0].source = declarations.replaceAll('ß', '');
             changed!();
-            expect(setup.markers.at(-1)?.some(marker => marker.code === 'PLAY0504')).toBe(false);
+            expect(markerCodes(setup.markers.at(-1))).not.toContain('PLAY0504');
             setup.setText(current.replace('Transactions', 'MissingStream'));
             vi.advanceTimersByTime(300);
-            expect(setup.markers.at(-1)?.some(marker => marker.code === 'PLAY0504')).toBe(true);
-            expect(validate(setup.monaco, setup.model, options).some(marker => marker.code === 'PLAY0504')).toBe(true);
+            expect(markerCodes(setup.markers.at(-1))).toContain('PLAY0504');
+            expect(markerCodes(validate(setup.monaco, setup.model, options))).toContain('PLAY0504');
         } finally { vi.useRealTimers(); }
     });
 });

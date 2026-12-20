@@ -9,7 +9,7 @@ namespace Cratis.Screenplay.Workspaces.for_WorkspaceRefactoring.given;
 
 public class a_workspace_with_an_absent_read_model_key : a_refactoring_workspace
 {
-    protected const string Source =
+    protected internal const string Source =
         """
         type InvoicePart
           part String

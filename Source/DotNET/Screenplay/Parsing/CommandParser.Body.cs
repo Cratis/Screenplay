@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.RegularExpressions;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
 
@@ -19,8 +20,8 @@ internal static partial class CommandParser
 
         // The bare directives below cannot take a type reference, so a line that has property shape
         // is a property no matter which keyword it starts with - 'description String' declares a
-        // property called description. Only the directives that do take an identifier operand
-        // ('authorize', 'produces') stay ambiguous, and those use the '@' escape.
+        // property called description. A complete approval clause wins unless it is also a
+        // property of a declared type. Malformed attempts that are not properties are still diagnosed.
         new(["calendar"], (line, _) => CommandCalendarParser.IsDeclaration(line.Content), ParseCalendarDirective),
         new(["available"], (line, _) => AvailabilityParser.IsGate(line.Content), (context, line, state) => AvailabilityParser.AddGate(context, line, state.Available)),
         new(["description", "documentation", "handler", "concurrency"], (line, _) => PropertyLineParser.TryParse(line) is not null, AddPropertyDirective),
@@ -30,6 +31,7 @@ internal static partial class CommandParser
         new(["description"], null, ParseDescriptionDirective),
         new(["documentation"], null, ParseDocumentationDirective),
         new(["authorize"], null, ParseAuthorizeDirective),
+        new(["approve"], IsApprovalDirective, ParseApproveDirective),
         new(["concurrency"], null, (context, line, state) => state.Concurrency = ParseConcurrency(context, line, state.Concurrency, state.CommandName)),
         new(["validate"], null, ParseValidateDirective),
         new(["produces"], null, ParseProducesDirective),
@@ -37,9 +39,16 @@ internal static partial class CommandParser
         new(["handler"], null, ParseHandlerDirective)
     ];
 
+    /// <summary>
+    /// Determines whether the line spells a complete command approval clause.
+    /// </summary>
+    /// <param name="content">The command body line, without indentation or comments.</param>
+    /// <returns>Whether the line matches the approval clause.</returns>
+    internal static bool IsApprovalClause(string content) => ApprovalPattern().IsMatch(content);
+
     static void DispatchDirective(ParserContext context, SourceLine line, CommandBodyState state)
     {
-        var keyword = LineText.FirstWord(line.Content);
+        var keyword = ApprovalKeywordPattern().IsMatch(line.Content) ? "approve" : LineText.FirstWord(line.Content);
         foreach (var rule in _directiveRules)
         {
             if (rule.Matches(keyword, line, state))
@@ -56,6 +65,9 @@ internal static partial class CommandParser
         RouteRegex().IsMatch(line.Content) &&
         PropertyLineParser.TryParse(line) is { } route &&
         state.StreamCandidates?.HasSource(route.Type.Name.Split('.')[0]) == true;
+
+    static bool IsApprovalDirective(SourceLine line, CommandBodyState state) =>
+        (IsApprovalClause(line.Content) && state.StreamCandidates?.HasByType != true) || PropertyLineParser.TryParse(line) is null;
 
     static void AddPropertyDirective(ParserContext context, SourceLine line, CommandBodyState state) =>
         AddProperty(context, state.Properties, PropertyLineParser.TryParse(line)!, state.CommandName, line);
@@ -143,6 +155,30 @@ internal static partial class CommandParser
 
     static void ParseDocumentationDirective(ParserContext context, SourceLine line, CommandBodyState state) =>
         state.Documentation = DocumentationParser.Parse(context, line, state.Documentation, $"Command '{state.CommandName}'", state.DirectiveLocations);
+
+    static void ParseApproveDirective(ParserContext context, SourceLine line, CommandBodyState state)
+    {
+        var approval = ApprovalPattern().Match(line.Content);
+        if (!approval.Success || context.TryPeekChild(line.Indent, out _))
+        {
+            context.Error(DiagnosticCodes.InvalidCommandApproval, "Expected 'approve by <Policy or Persona>' without a body.", line.Location);
+            context.SkipBlock(line.Indent);
+        }
+        else if (state.Approve is not null)
+        {
+            context.Error(DiagnosticCodes.DuplicateCommandApproval, $"Command '{state.CommandName}' declares more than one 'approve by' clause.", line.Location);
+        }
+        else
+        {
+            state.Approve = new(approval.Groups[1].Value, line.Location);
+        }
+    }
+
+    [GeneratedRegex(@"^approve(?:\s|$)", RegexOptions.NonBacktracking)]
+    private static partial Regex ApprovalKeywordPattern();
+
+    [GeneratedRegex(@"^approve\s+by\s+([A-Za-z_]\w*)$", RegexOptions.NonBacktracking)]
+    private static partial Regex ApprovalPattern();
 
     static void ParseAuthorizeDirective(ParserContext context, SourceLine line, CommandBodyState state)
     {
@@ -254,6 +290,8 @@ internal static partial class CommandParser
         public List<(SourceLine Line, PropertySyntax? Candidate, CommandResponseSyntax? Response)> Responses { get; } = [];
 
         public AuthorizeSyntax? Authorize { get; set; }
+
+        public ApproveSyntax? Approve { get; set; }
 
         public bool AuthorizationDepthExceeded { get; set; }
 

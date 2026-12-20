@@ -20,7 +20,9 @@ describe('when parsing what automations and translations do', () => {
             '  feature Invoicing',
             '    slice Automation ChaseOverdue',
             '      event InvoiceMarkedOverdue',
+            '        overdueAt DateTime',
             '      event LargeInvoiceSent',
+            '        invoiceId Uuid',
             '      reaction OverdueChaser',
             '        at 08:00',
             '          produces InvoiceMarkedOverdue',
@@ -68,7 +70,7 @@ describe('when parsing what automations and translations do', () => {
         capture = feature.slices[1].captures[0];
     });
 
-    it('should read without diagnostics', () => result.diagnostics.should.deep.equal([]));
+    it('should report unresolved action and trigger references', () => result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(['PLAY0195', 'PLAY0248']));
     it('should read the event a trigger produces', () => trigger.produces.map(produced => produced.event).should.deep.equal(['InvoiceMarkedOverdue']));
     it('should read the command a trigger invokes', () => trigger.invokes.map(invoked => invoked.command).should.deep.equal(['SendReminder']));
     it('should read the event a conditional produces names on the line below', () => conditional.produces.map(produced => produced.event).should.deep.equal(['LargeInvoiceSent']));

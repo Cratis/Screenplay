@@ -26,6 +26,7 @@ describe('when parsing declarations', () => {
             '      event ProjectRegistered generation 2',
             '        name ProjectName',
             '        tag "projects"',
+            '      event ProjectRegistered',
             '      readmodel ProjectSummary',
             '        description "A project at a glance"',
             '        id ProjectId',

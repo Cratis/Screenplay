@@ -30,7 +30,7 @@ describe('when validating read-model member types', () => {
         result.diagnostics.map(diagnostic => [diagnostic.code, diagnostic.severity, diagnostic.location.line]).should.deep.equal([
             ['PLAY0029', 'warning', 6],
         ]);
-        result.diagnostics[0].message.should.equal("Unknown construct 'type' in slice 'View'");
+        result.diagnostics[0].message.should.equal("Unknown construct 'type' in slice 'View' - expected description, documentation, file, purpose, available, provide, shows, operation, direction, public, event, command, query, projection, graph, capture, reaction, screen, uses, template, constraint, example, specification, readmodel, reducer");
     });
     it('should leave an unused slice-local type warning-only', () => {
         const result = parse(prefix + '        child String\n      type Child\n        value String');

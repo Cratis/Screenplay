@@ -2,15 +2,17 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import * as vscode from 'vscode';
+import { prepareOccurrenceRename, referenceLocations } from './RepairOccurrences';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ApplicationIndex } from './ApplicationIndex';
+import { diagnosticCodeValue, linkedDiagnosticCode } from './DiagnosticCode';
 import { RepairFailure, RepairLaunch, extractInlineEvent } from './RepairClient';
 import { renameNameError } from './RepairAdvertisedChoices';
 import { describeEventRename } from './EventRenameReport';
 import { RepairSession, RepairPreview, SavedVersions, ServerDiagnostic } from './RepairSession';
 import { RepairPreviewProvider } from './RepairPreviewProvider';
-import { classifyRootDocument, contains } from './RepairDocuments';
+import { classifyRootDocument, contains, physicalPath } from './RepairDocuments';
 import { RepairConnectionOwner } from './RepairConnectionOwner';
 import { RepairRootWatch, assertRootIdentity } from './RepairRootWatch';
 import { observationFilename } from './RepairObservation';
@@ -254,24 +256,35 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
             const line = issue.location.line - 1, column = issue.location.column - 1;
             const range = new vscode.Range(line, column, line, Math.max(column + 1, document && line < document.lineCount ? document.lineAt(line).text.length : column + 1));
             // Keep the local collection untouched, especially for dirty buffers. Avoid equivalent duplicate markers.
-            if (vscode.languages.getDiagnostics(uri).some(existing => existing.source !== 'screenplay-csharp' && existing.code === issue.code && existing.range.start.line === line && existing.range.start.character === column && existing.message === issue.message)) continue;
+            if (vscode.languages.getDiagnostics(uri).some(existing => existing.source !== 'screenplay-csharp' && diagnosticCodeValue(existing.code) === issue.code && existing.range.start.line === line && existing.range.start.character === column && existing.message === issue.message)) continue;
             const marker = new vscode.Diagnostic(range, issue.message, issue.severity === 'Error' ? vscode.DiagnosticSeverity.Error : issue.severity === 'Warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information);
-            marker.code = issue.code; marker.source = 'screenplay-csharp';
+            marker.code = linkedDiagnosticCode(issue.code); marker.source = 'screenplay-csharp';
             const key = uri.toString();
             grouped.set(key, [...(grouped.get(key) ?? []), marker]);
         }
         for (const [uri, markers] of grouped) diagnostics.set(vscode.Uri.parse(uri), markers);
     };
-    const showReview = async (owner: RepairConnectionOwner, collect: (signal: AbortSignal) => Promise<RepairPreview>) => {
+    const showReview = async (owner: RepairConnectionOwner, collect: (signal: AbortSignal) => Promise<RepairPreview>, consumer?: AbortSignal) => {
+        // The consumer (for example the rename request's cancellation) only bounds collection.
+        // Opening the review diffs may cancel it, so after collection only ownership guards the review.
+        const guard = () => authorize(owner);
         const preview = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Collecting complete C# repair preview', cancellable: true }, async (_progress, cancellation) => {
             const abort = new AbortController();
             const subscription = cancellation.onCancellationRequested(() => { owner.session.trace('input:preview-cancel'); abort.abort(); });
-            try { return await collect(abort.signal); } finally { subscription.dispose(); }
+            const cancelConsumer = () => abort.abort();
+            consumer?.addEventListener('abort', cancelConsumer, { once: true });
+            if (consumer?.aborted) cancelConsumer();
+            try { return await collect(abort.signal); } finally {
+                subscription.dispose();
+                consumer?.removeEventListener('abort', cancelConsumer);
+            }
         });
-        authorize(owner);
+        consumer?.throwIfAborted();
+        guard();
         const previewEpoch = owner.session.epoch;
         owner.session.trace('preview:show-begin');
-        await previews.show(preview, () => authorize(owner));
+        await previews.show(preview, guard);
+        guard();
         owner.session.trace('preview:show-end');
         if (!owns(owner) || owner.session.epoch !== previewEpoch || previews.token !== preview.token) throw new RepairFailure('PreviewExpired', 'Workspace changed during preview.');
         applyButton.show(); discardButton.show();
@@ -279,6 +292,27 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
         // Notification dismissal is NOT discard or consent. Persistent title,
         // status-bar and palette commands remain available while navigating.
         void vscode.window.showInformationMessage('All source and identity byte pages are loaded. Review each read-only diff, then use Screenplay: Apply Reviewed C# Repair or Discard C# Repair (also in the status bar). Dismissing this notice keeps the review.');
+    };
+    const referenceNotices = new Set<string>();
+    const occurrenceSelector = { language: 'screenplay', scheme: 'file' };
+    const withOccurrenceSignal = async <T>(cancellation: vscode.CancellationToken, run: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+        const abort = new AbortController();
+        const subscription = cancellation.onCancellationRequested(() => abort.abort());
+        if (cancellation.isCancellationRequested) abort.abort();
+        try { return await run(abort.signal); } finally { subscription.dispose(); }
+    };
+    const occurrencesAt = async (document: vscode.TextDocument, position: vscode.Position, signal: AbortSignal, forRename = false) => {
+        signal.throwIfAborted();
+        const owner = await connect(false, true);
+        if (forRename && !owner.session.renameAdvertised) throw new RepairFailure('RenameUnavailable', 'Install a Screenplay C# server that supports reviewed rename.');
+        const root = owner.session.launch.root;
+        const classified = classifyRootDocument(root, document.uri);
+        if (classified.scope !== 'root') throw new RepairFailure('NoDocument', 'Open a saved Screenplay file in the configured C# model root.');
+        const file = path.relative(physicalPath(root), classified.physical).split(path.sep).join('/');
+        const result = await owner.session.occurrencesAt(file, position.line + 1, position.character + 1, signal);
+        authorize(owner);
+        signal.throwIfAborted();
+        return { owner, root, file, result };
     };
     const reload = async (owner: RepairConnectionOwner, preview: RepairPreview): Promise<void> => {
         // Installation is already verified. Reload/rediscovery failures are not Apply failures.
@@ -330,7 +364,56 @@ export function registerRepairCodeActions(context: vscode.ExtensionContext, inde
         vscode.workspace.onDidOpenTextDocument(document => documentChanged(document, 'buffer-open')),
         vscode.workspace.onDidChangeTextDocument(event => documentChanged(event.document, 'buffer-change', event.contentChanges.length, event.reason)),
         vscode.workspace.onDidCloseTextDocument(document => documentChanged(document, 'buffer-close')),
-        vscode.languages.registerCodeActionsProvider({ language: 'screenplay', scheme: 'file' }, {
+        vscode.languages.registerReferenceProvider(occurrenceSelector, {
+            provideReferences: (document, position, context, cancellation) => withOccurrenceSignal(cancellation, async signal => {
+                const inform = (cause: string, message: string) => {
+                    if (disposed || signal.aborted || referenceNotices.has(cause)) return;
+                    referenceNotices.add(cause);
+                    void vscode.window.showInformationMessage(`Find All References uses the Screenplay C# server on saved files. ${message}`);
+                };
+                try {
+                    const { root, result } = await occurrencesAt(document, position, signal);
+                    if (result.rename.available) referenceNotices.clear();
+                    if (!result.rename.available) {
+                        if (result.target && result.rename.reason) inform(result.rename.reason, result.rename.reason);
+                        return undefined;
+                    }
+                    return referenceLocations(root, result, context.includeDeclaration);
+                } catch (error) {
+                    if (error instanceof RepairFailure) inform(error.kind, error.message);
+                    else if (!signal.aborted) throw error;
+                    return undefined;
+                }
+            }),
+        }),
+        vscode.languages.registerRenameProvider(occurrenceSelector, {
+            prepareRename: (document, position, cancellation) => withOccurrenceSignal(cancellation, async signal => {
+                const { file, result } = await occurrencesAt(document, position, signal, true);
+                return prepareOccurrenceRename(result, file, position);
+            }),
+            provideRenameEdits: (document, position, newName, cancellation) => withOccurrenceSignal(cancellation, async signal => {
+                let selection;
+                try { selection = await occurrencesAt(document, position, signal, true); }
+                catch (error) {
+                    if (!signal.aborted) void report(error, () => !disposed);
+                    return new vscode.WorkspaceEdit();
+                }
+                const { owner, file, result } = selection;
+                const { placeholder } = prepareOccurrenceRename(result, file, position);
+                const invalidName = renameNameError(placeholder, newName);
+                if (invalidName) throw new Error(invalidName);
+                try {
+                    const token = owner.session.adoptRenameTarget(result);
+                    await showReview(owner, progress => owner.session.previewRename(token, newName, progress), signal);
+                } catch (error) {
+                    if (owns(owner)) { owner.session.discard(); clearReview('preview-refusal'); }
+                    if (!signal.aborted) void report(error, () => owns(owner));
+                }
+                // Only the separate reviewed Apply command can install source or identity edits.
+                return new vscode.WorkspaceEdit();
+            }),
+        }),
+        vscode.languages.registerCodeActionsProvider(occurrenceSelector, {
             async provideCodeActions(document, range, actionContext, cancellation) {
                 if (actionContext.only && ![vscode.CodeActionKind.QuickFix, vscode.CodeActionKind.RefactorExtract, renameKind].some(kind => actionContext.only?.contains(kind))) return [];
                 const abort = new AbortController();

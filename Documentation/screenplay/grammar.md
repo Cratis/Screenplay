@@ -419,7 +419,8 @@ GroupName      = RoleName ;
    belongs to another system and is never declared. A role cannot carry itself
    (PLAY1226). Once any role is declared, a policy 'role' condition or a
    'carries' line naming an undeclared role that is not prefix:name warns
-   (PLAY1227). See Documentation/screenplay/roles.md.                         *)
+   (PLAY1227). Only an 'operator only' role may carry another 'operator only'
+   role, directly or indirectly (PLAY1258). See Documentation/screenplay/roles.md. *)
 
 (* An InlineBlock or FileDirective policy body implements the same bool answer
    against PolicyContext as the PolicyExpr it stands in for -
@@ -1251,12 +1252,16 @@ RequiredTypeRef = QualifiedName, [ "[]" ] ;
 
 CommandDecl    = "command", Ident, NL,
                  INDENT,
-                   { DescriptionDecl | DocumentationDecl | PropertyLine | ReadsDecl | AvailableDecl | AuthorizeDecl
+                   { DescriptionDecl | DocumentationDecl | PropertyLine | ReadsDecl | AvailableDecl | AuthorizeDecl | ApproveDecl
                    | ValidateDecl | ProducesDecl | HandlerDecl | ConcurrencyDecl | CommandResponse | CommandStreamDecl | CommandCalendarDecl },
                  DEDENT ;
 
 (* A command cannot have both produces and handler. At most one concurrency
    block; repeated authorize lines combine with and in authored order. *)
+
+ApproveDecl = "approve", "by", Ident, NL ;
+(* At most once per command. Names a policy requiring a role, or a persona with such a policy.
+   Syntax only: executable binding refuses the clause (PLAY1256). *)
 
 CommandCalendarDecl = "calendar", ( StringLiteral | "from", "$context.", QualifiedName ), NL ;
 (* At most once per command (ESM v37). "from" names $context.timeZone or a declared member.
@@ -2447,7 +2452,7 @@ The escape works wherever a name of your choosing meets a reserved first word - 
 
 | Block | Reserved first words |
 |---|---|
-| `command` body | `authorize`, `produces`, `reads` (`description`, `validate`, `handler` and `concurrency` resolve by shape) |
+| `command` body | `authorize`, `produces`, `reads` (`approve`, `description`, `validate`, `handler` and `concurrency` resolve by shape) |
 | `event` body | `tag` (`id`, `description`, and `documentation` resolve by shape) |
 | inline `produces event` body | `tag`, `for`, `generation`, `origin`, `namespace`, `sequence`, `correlation`, `causation`, `causedBy`, `occurred`; metadata names resolve by shape |
 | reaction trigger body | `description`, `file`, `produces`, `invokes`, `reads` (use `@reads` for a value named `reads`) |

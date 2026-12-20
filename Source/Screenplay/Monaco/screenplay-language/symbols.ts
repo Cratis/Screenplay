@@ -128,6 +128,7 @@ const propertyPattern = /^\s*(@?[a-z_]\w*)\s+([\w.]+(?:\[\])?(?:\?|\s+optional)?
 const attributeReasonPattern = /^([a-z_]\w*)\s+reason\s+"((?:[^"\\]|\\.)*)"\s*$/;
 const readPattern = /^\s*reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([a-z_]\w*))?\s*$/;
 const commandReserved = ['authorize', 'produces', 'reads'];
+const commandLeaf = /^(?:description(?:\s|$)|approve\p{White_Space}+by\p{White_Space}+[A-Za-z_][\p{L}\p{Mn}\p{Nd}\p{Pc}]*$)/u;
 // AuthorizeParser's continuation pattern, including the compiler's Unicode word characters.
 const authorizationContinuation = /^(?:(?:or|and)\s+)?[A-Za-z_(][\p{L}\p{Mn}\p{Nd}\p{Pc}\s()]*$/u;
 // Use the compiler's contextual inventory, not the global completion vocabulary.
@@ -136,8 +137,8 @@ const inlineEventReserved = ['tag', 'for', 'generation', 'origin', 'namespace', 
 const queryParameterPattern =
     /^\s*(?:by|filter)\s+([a-z_]\w*)\s+([\w.]+(?:\[\])?(?:\?|\s+optional)?)(?:\s+from\s+.+)?\s*$/;
 
-// Property-shaped clauses depend on their owner. Commands reserve only authorize,
-// produces and reads; bare directives such as description and handler can be properties.
+// Property-shaped clauses depend on their owner. Commands reserve authorize,
+// produces and reads here; approve, description and handler resolve by shape.
 // The @ escape always denotes a property, and 'as' keeps its established property meaning.
 export function propertyTypeReference(property: PropertySymbol): TypeReferenceSymbol {
     return property.typeReference ?? typeReferenceSymbol(property.type);
@@ -194,8 +195,8 @@ export function directBody(lines: string[], fences: boolean[], start: number, in
         if (blockIndent !== undefined && childIndent > blockIndent &&
             (!authorization || authorizationContinuation.test(text))) return false;
         const property = text !== 'validate csharp' && propertiesIn(lines, [index], commandReserved).length > 0;
-        // Description consumes only a quoted value or a fence (already excluded above).
-        const leaf = property || /^description(?:\s|$)/.test(text);
+        // Description consumes a value or fence (excluded above); approval never owns a block, even when it's a property.
+        const leaf = property || commandLeaf.test(text);
         blockIndent = leaf ? undefined : childIndent;
         authorization = /^authorize(?:\s|$)/.test(text);
         return true;

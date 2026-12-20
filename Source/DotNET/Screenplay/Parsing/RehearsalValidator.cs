@@ -67,12 +67,26 @@ internal static class RehearsalValidator
             {
                 context.Error(DiagnosticCodes.UnknownRehearsalPolicy, $"Rehearsal '{rehearsal}' authorizes with policy '{reference.Name}', which is not declared - declare it with 'policy {reference.Name}'", reference.Location);
             }
-            else if ((policy.Inputs ?? []).Any() || (policy.Reads ?? []).Any())
+            else if (DeclaresInputsOrReads(policy))
             {
                 context.Error(DiagnosticCodes.RehearsalPolicyRequiresArtifact, $"Rehearsal '{rehearsal}' authorizes with policy '{reference.Name}', which declares inputs or reads that only a command or query can supply - name a policy over the caller alone", reference.Location);
             }
+            else if (RequiresCommandOrQuery(policy.Condition))
+            {
+                context.Error(DiagnosticCodes.RehearsalPolicyRequiresCommandOrQuery, $"Rehearsal '{rehearsal}' authorizes with policy '{reference.Name}', whose condition needs a subject, artifact or recorded state that only a command or query can supply - name a policy over the caller alone", reference.Location);
+            }
         }
     }
+
+    static bool DeclaresInputsOrReads(PolicySyntax policy) => policy.Inputs?.Any() == true || policy.Reads?.Any() == true;
+
+    static bool RequiresCommandOrQuery(PolicyConditionSyntax? condition) => condition switch
+    {
+        ClaimConditionSyntax { MatchesSubject: true } or ClaimConditionSyntax { Matches: PathExpressionSyntax } or StateConditionSyntax => true,
+        NotPolicyConditionSyntax not => RequiresCommandOrQuery(not.Operand),
+        LogicalPolicyConditionSyntax logical => RequiresCommandOrQuery(logical.Left) || RequiresCommandOrQuery(logical.Right),
+        _ => false
+    };
 
     static void ValidateSettings(ApplicationSyntax application, HashSet<string> declared, ParserContext context)
     {

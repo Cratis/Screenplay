@@ -74,7 +74,8 @@ sealed class SemanticFactProjection(
 
     SemanticExecutionFailure? ApplyTransition(SemanticProjection projection, SemanticProjectionTransition transition, SemanticFact fact)
     {
-        var eventValues = fact.Values.ToDictionary(_ => _.TargetProperty, _ => _.Value);
+        var eventValues = SemanticEvaluator.FactInputs(plan, fact);
+
         var key = SemanticEvaluator.Evaluate(transition.AffectedInstance.Key, SemanticExpressionRootKind.Event, eventValues);
         var existing = instances.SingleOrDefault(instance =>
             instance.ReadModel == projection.ReadModel && SemanticValueRules.AreEqual(instance.Key, key));

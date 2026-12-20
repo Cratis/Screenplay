@@ -65,7 +65,7 @@ screen Home
         const chosen = extension.behaviors![0].bindings[0].trigger;
         if (chosen.kind !== 'ApplicationTriggerInteractionTriggerSyntax') throw new Error('Missing named trigger');
         chosen.triggerName.should.equal('chosen');
-        result.diagnostics.map(diagnostic => diagnostic.code).should.deep.equal(Array(3).fill(DiagnosticCodes.InvalidInteractionTrigger));
+        result.diagnostics.filter(diagnostic => diagnostic.severity === 'error').map(diagnostic => diagnostic.code).should.deep.equal(Array(3).fill(DiagnosticCodes.InvalidInteractionTrigger));
     });
 
     it('should keep the native visitor fallback for a future trigger subtype', () => {

@@ -53,7 +53,7 @@ internal static class EventFieldConsistencyValidator
             {
                 context.Error(
                     DiagnosticCodes.UnknownEventField,
-                    $"Event '{eventName}' declares no field '{assignment.Property}'",
+                    $"Event '{eventName}' declares no field '{assignment.Property}'{NameSuggestions.Suffix(assignment.Property, (properties ?? []).Select(property => property.Name))}",
                     assignment.Location);
             }
         }

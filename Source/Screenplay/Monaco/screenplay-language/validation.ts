@@ -156,8 +156,27 @@ function policyNames(expression: string): string[] {
     return (expression.match(/[A-Za-z_]\w*/g) ?? []).filter((token) => !policyOperators.has(token));
 }
 
-const individuallyForwardedCodes = new Set<string>([DiagnosticCodes.ContinuationOnNonFailableAction, DiagnosticCodes.UnknownDialogScreen, DiagnosticCodes.DialogScreenNotFitted, DiagnosticCodes.UnknownDialogScreenParameter, DiagnosticCodes.MissingDialogScreenParameter, DiagnosticCodes.DialogScreenReturnsPayload, DiagnosticCodes.UnsupportedCallerSourcedQueryPart, DiagnosticCodes.CallerSourcedQueryPartType, DiagnosticCodes.ExpectedComparisonOperator, DiagnosticCodes.ExpectedComparisonValue, DiagnosticCodes.UnknownRequirementOperandSource, DiagnosticCodes.UnknownRequirementOperand, DiagnosticCodes.ReducerIdentityMismatch, DiagnosticCodes.InvalidSpecificationExampleBody, DiagnosticCodes.UnknownRuleImplementationDirective, DiagnosticCodes.InvalidValidationRule, DiagnosticCodes.RepeatedDeclarationAcrossFiles, DiagnosticCodes.ClockMappingTypeMismatch, DiagnosticCodes.InvalidQueryTone, DiagnosticCodes.InvalidQueryCalendar, DiagnosticCodes.InvalidIntervalConstraint, DiagnosticCodes.InvalidRehearsalDeclaration, DiagnosticCodes.InvalidRehearsalName, DiagnosticCodes.ReservedRehearsalName, DiagnosticCodes.DuplicateRehearsal, DiagnosticCodes.UnknownRehearsalAudience, DiagnosticCodes.UnknownRehearsalPart, DiagnosticCodes.UnknownRehearsal, DiagnosticCodes.UnknownRehearsalPolicy, DiagnosticCodes.RehearsalPolicyRequiresArtifact, DiagnosticCodes.RehearsalNotSelectable, DiagnosticCodes.InvalidRoleDeclaration, DiagnosticCodes.DuplicateRole, DiagnosticCodes.RoleCarriesItself, DiagnosticCodes.UndeclaredRole, DiagnosticCodes.ExpectedGroupName, DiagnosticCodes.InvalidGroupDeclaration, DiagnosticCodes.DuplicateGroup, DiagnosticCodes.UndeclaredGroup, DiagnosticCodes.TonedTableWithoutStatusColumn, DiagnosticCodes.LocalizedQueryToneLabelUnsupported, DiagnosticCodes.HostLanguageExpression, DiagnosticCodes.UnknownChosenInput, DiagnosticCodes.ConflictingInputChoice, DiagnosticCodes.GraphQueryNameClash]);
-const forwardedCodePattern = /^PLAY049[0-9]$|^PLAY050[0-7]$|^PLAY054[7-9]$|^PLAY055[01]$|^PLAY048[2-9]$|^PLAY004[56]$|^PLAY053[0-9]$|^PLAY054[0-6]$|^PLAY034[1-8]$|^PLAY0557$|^PLAY060[7-9]$|^PLAY061[0-9]$|^PLAY0620$|^PLAY062[1-9]$|^PLAY063[0-9]$|^PLAY064[0-9]$|^PLAY065[0-2]$|^PLAY065[4-6]$|^PLAY066[0-6]$|^PLAY072[0-2]$|^PLAY089[0-9]$|^PLAY090[0-9]$|^PLAY091[0-9]$|^PLAY092[0-9]$|^PLAY093[0-9]$|^PLAY095[013-5]$|^PLAY096[4-9]$|^PLAY097[0-9]$|^PLAY098[0-2]$|^PLAY1142$|^PLAY1167$|^PLAY074[14]$/;
+const reactionAndReferenceCodes = new Set<string>([
+    DiagnosticCodes.UnknownCommand,
+    DiagnosticCodes.InvalidTriggerDeclaration,
+    DiagnosticCodes.DuplicateTrigger,
+    DiagnosticCodes.UnknownTrigger,
+    DiagnosticCodes.UnknownTriggerData,
+    DiagnosticCodes.DuplicateReactionCondition,
+    DiagnosticCodes.RedundantImport,
+    DiagnosticCodes.ApplicationTriggerCollidesWithInteractionKind,
+    DiagnosticCodes.UnknownReactionReadsKey,
+    DiagnosticCodes.ClockTriggerReadsKey,
+    DiagnosticCodes.AmbiguousReactionReadsValue,
+    DiagnosticCodes.ClockTriggerValue,
+    DiagnosticCodes.DuplicateUser,
+    DiagnosticCodes.UnknownUserPersona,
+    DiagnosticCodes.DuplicateStoryline,
+    DiagnosticCodes.UnknownStorylineElement,
+]);
+
+const individuallyForwardedCodes = new Set<string>([DiagnosticCodes.ContinuationOnNonFailableAction, DiagnosticCodes.UnknownDialogScreen, DiagnosticCodes.DialogScreenNotFitted, DiagnosticCodes.UnknownDialogScreenParameter, DiagnosticCodes.MissingDialogScreenParameter, DiagnosticCodes.DialogScreenReturnsPayload, DiagnosticCodes.UnsupportedCallerSourcedQueryPart, DiagnosticCodes.CallerSourcedQueryPartType, DiagnosticCodes.ExpectedComparisonOperator, DiagnosticCodes.ExpectedComparisonValue, DiagnosticCodes.UnknownRequirementOperandSource, DiagnosticCodes.UnknownRequirementOperand, DiagnosticCodes.ReducerIdentityMismatch, DiagnosticCodes.InvalidSpecificationExampleBody, DiagnosticCodes.UnknownRuleImplementationDirective, DiagnosticCodes.InvalidValidationRule, DiagnosticCodes.RepeatedDeclarationAcrossFiles, DiagnosticCodes.ClockMappingTypeMismatch, DiagnosticCodes.InvalidQueryTone, DiagnosticCodes.InvalidQueryCalendar, DiagnosticCodes.InvalidIntervalConstraint, DiagnosticCodes.InvalidRehearsalDeclaration, DiagnosticCodes.InvalidRehearsalName, DiagnosticCodes.ReservedRehearsalName, DiagnosticCodes.DuplicateRehearsal, DiagnosticCodes.UnknownRehearsalAudience, DiagnosticCodes.UnknownRehearsalPart, DiagnosticCodes.UnknownRehearsal, DiagnosticCodes.UnknownRehearsalPolicy, DiagnosticCodes.RehearsalPolicyRequiresArtifact, DiagnosticCodes.RehearsalNotSelectable, DiagnosticCodes.InvalidRoleDeclaration, DiagnosticCodes.DuplicateRole, DiagnosticCodes.RoleCarriesItself, DiagnosticCodes.UndeclaredRole, DiagnosticCodes.AssignableRoleCarriesOperatorOnlyRole, DiagnosticCodes.RehearsalPolicyRequiresCommandOrQuery, DiagnosticCodes.ExpectedGroupName, DiagnosticCodes.InvalidGroupDeclaration, DiagnosticCodes.DuplicateGroup, DiagnosticCodes.UndeclaredGroup, DiagnosticCodes.TonedTableWithoutStatusColumn, DiagnosticCodes.LocalizedQueryToneLabelUnsupported, DiagnosticCodes.HostLanguageExpression, DiagnosticCodes.UnknownChosenInput, DiagnosticCodes.ConflictingInputChoice, DiagnosticCodes.GraphQueryNameClash, DiagnosticCodes.InvalidCommandApproval, DiagnosticCodes.DuplicateCommandApproval, DiagnosticCodes.UnknownCommandApprover, DiagnosticCodes.CommandApproverRequiresRole, DiagnosticCodes.CommandApprovalNotAdmitted]);
+const forwardedCodePattern = /^PLAY049[0-9]$|^PLAY050[0-7]$|^PLAY054[7-9]$|^PLAY055[01]$|^PLAY048[2-9]$|^PLAY004[56]$|^PLAY053[0-9]$|^PLAY054[0-6]$|^PLAY034[1-8]$|^PLAY0351$|^PLAY0557$|^PLAY060[7-9]$|^PLAY061[0-9]$|^PLAY0620$|^PLAY062[1-9]$|^PLAY063[0-9]$|^PLAY064[0-9]$|^PLAY065[0-2]$|^PLAY065[4-6]$|^PLAY066[0-6]$|^PLAY072[0-2]$|^PLAY089[0-9]$|^PLAY090[0-9]$|^PLAY091[0-9]$|^PLAY092[0-9]$|^PLAY093[0-9]$|^PLAY095[013-5]$|^PLAY096[4-9]$|^PLAY097[0-9]$|^PLAY098[0-2]$|^PLAY1142$|^PLAY1167$|^PLAY074[14]$/;
 
 function isMemberTypeDiagnostic(diagnostic: AnalysisDiagnostic): boolean {
     return diagnostic.code === DiagnosticCodes.InvalidSemanticBinding && diagnostic.message.startsWith("Read model '") && diagnostic.message.includes("' references unsupported type '");
@@ -189,14 +208,14 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
     const optionalCodes = new Set<string>([DiagnosticCodes.LegacyOptionalSuffix, DiagnosticCodes.InvalidOptionalModifierOrder, DiagnosticCodes.OptionalReadsNotSupported]);
     const policyCodes = new Set<string>([DiagnosticCodes.ConditionDepthExceeded, DiagnosticCodes.UnexpectedTokenInPolicyCondition, DiagnosticCodes.ExpectedPolicyCondition, DiagnosticCodes.UnclosedPolicyConditionGroup, DiagnosticCodes.ExpectedRoleName, DiagnosticCodes.ExpectedClaimName, DiagnosticCodes.ExpectedClaimMatches, DiagnosticCodes.ExpectedClaimMatchTarget, DiagnosticCodes.AnonymousPolicyCombined, DiagnosticCodes.NegatedAnonymousPolicy, DiagnosticCodes.IdentityDetailInAuthorization]);
     const consistencyCodes = new Set<string>([DiagnosticCodes.UnknownEvent, DiagnosticCodes.UnknownReadModelProperty, DiagnosticCodes.PiiNotSupportedOnIdentifier]);
+    const expectedConstructCodes = new Set<string>([DiagnosticCodes.UnknownSliceDirective, DiagnosticCodes.UnknownSpecificationDirective, DiagnosticCodes.UnknownProjectionDirective, DiagnosticCodes.UnknownScreenDirective, DiagnosticCodes.UnknownQuery, DiagnosticCodes.UnknownScreen]);
     const timelineCodes = new Set<string>([DiagnosticCodes.EventFromLaterSlice, DiagnosticCodes.TimelineCycleGroup]);
     const dependencyCodes = new Set<string>([DiagnosticCodes.UndeclaredDependency, DiagnosticCodes.UnusedDependencyDeclaration, DiagnosticCodes.InvalidDependencyTarget, DiagnosticCodes.RepeatedDependencyDeclaration, DiagnosticCodes.MutualDependencyDeclarations, DiagnosticCodes.AmbiguousReference]);
     // These parser diagnostics must reach the marker adapter. C#-only completeness and reference
     // checks are not synthesized here, but are preserved when a caller supplies compiler diagnostics.
-    const authoringCodes = new Set<string>([DiagnosticCodes.DuplicateAbility, DiagnosticCodes.InvalidAbilityEffectClass, DiagnosticCodes.ReservedAbilityOutcomeName, DiagnosticCodes.UnknownAbilityType, DiagnosticCodes.InvalidContextDeclaration, DiagnosticCodes.UnknownContextMemberType, DiagnosticCodes.DuplicateContextMember, DiagnosticCodes.ReservedContextMemberName, DiagnosticCodes.InvalidSpecificationInvocation, DiagnosticCodes.InvalidActionSubjectClause, DiagnosticCodes.InvalidActionPresentation, DiagnosticCodes.InferredActionSubject, DiagnosticCodes.ChangedActionSubject, DiagnosticCodes.AmbiguousActionInputBinding, DiagnosticCodes.UnsupportedActionSubjectContext, DiagnosticCodes.InvalidTimeZoneDeclaration, DiagnosticCodes.InvalidCommandCalendar, DiagnosticCodes.InvalidSpecificationTimeZone, DiagnosticCodes.InvalidCommandReadsDeclaration, DiagnosticCodes.UnknownMatchPattern, DiagnosticCodes.InvalidMatchPattern, DiagnosticCodes.PatternOutsidePortableMatchDialect, DiagnosticCodes.AmbiguousMatchPattern, DiagnosticCodes.DeprecatedStudioTextRulePattern, DiagnosticCodes.MismatchedSpecificationQueryResult, DiagnosticCodes.DirectionlessTranslationReactsToOwnCapture, DiagnosticCodes.CaptureEventsFromSeveralOrigins, DiagnosticCodes.CaptureEventsKeyNotRequired, DiagnosticCodes.CaptureEventsRecordFixture, DiagnosticCodes.CaptureEventSourceKeyOutsideEvents, DiagnosticCodes.EventIdPinNotCarriedToRenderers, DiagnosticCodes.ResponseNameUsedOnFailure, DiagnosticCodes.InvalidEventDeclaration, DiagnosticCodes.InvalidImportDeclaration, DiagnosticCodes.InvalidSliceDeclaration, DiagnosticCodes.InvalidDescription, DiagnosticCodes.DuplicateDescription, DiagnosticCodes.EmptyDescription, DiagnosticCodes.DuplicateEventSubject, DiagnosticCodes.InvalidSubjectType, DiagnosticCodes.ProtectedSubjectType, DiagnosticCodes.InvalidSubjectOwner, DiagnosticCodes.ReadModelSubjectNotSupported, DiagnosticCodes.InvalidSubjectModifierOrder, DiagnosticCodes.UnsupportedInteractionAlternatives, DiagnosticCodes.MixedInteractionAlternatives, DiagnosticCodes.InteractionAlternativeWithoutActions, DiagnosticCodes.InlineInteractionAlternative, DiagnosticCodes.LegacyInteractionWhere, DiagnosticCodes.InvalidSpecificationParameter, DiagnosticCodes.InvalidSpecificationCase, DiagnosticCodes.DuplicateSpecificationParameter, DiagnosticCodes.DuplicateSpecificationCase, DiagnosticCodes.IncompleteSpecificationTable, DiagnosticCodes.InvalidSpecificationCaseAssignment, DiagnosticCodes.InvalidSpecificationCaseValue, DiagnosticCodes.InvalidSpecificationCaseReference, DiagnosticCodes.OptionalSpecificationParameterTarget, DiagnosticCodes.SpecificationCaseNameCollision, DiagnosticCodes.IncompatibleSpecificationParameterType, DiagnosticCodes.UnusedSpecificationParameter, DiagnosticCodes.SingularSpecificationTableExpansion, DiagnosticCodes.InvalidSpecificationCallerPersona, DiagnosticCodes.UnsynthesizablePersonaCaller, DiagnosticCodes.PersonaWithoutGate, DiagnosticCodes.GateWithoutPersona, DiagnosticCodes.AmbiguousPersonaCaller, DiagnosticCodes.ScreenWithoutPersona, DiagnosticCodes.InvalidDocumentation, DiagnosticCodes.ConflictingDocumentationAcrossFiles, DiagnosticCodes.InvalidAbsentReadModelStep, DiagnosticCodes.UnknownConstraintProperty, DiagnosticCodes.InvalidIntervalConstraintType, DiagnosticCodes.IntervalScopeIsEventSource, DiagnosticCodes.OmittedProductionDestination, DiagnosticCodes.InvalidSpecificationExample, DiagnosticCodes.DuplicateSpecificationAssignment, DiagnosticCodes.InvalidReactionBatchesDeclaration, DiagnosticCodes.DescribedCommandNotImplemented, DiagnosticCodes.DescribedCommandWithoutProductions, DiagnosticCodes.DescribedCommandCardinalityNotAdmitted, DiagnosticCodes.CommandHandlerRequiresAttachment, DiagnosticCodes.PendingIntentWithOtherHandler, DiagnosticCodes.DuplicateEventInProjectionScope, DiagnosticCodes.InvalidUpdateOnlyHandler, DiagnosticCodes.UpdateOnlyOutsideProjectionRoot, DiagnosticCodes.ReservedStoredName, DiagnosticCodes.ContextSourcedPerformedQueryArgument, DiagnosticCodes.RedundantCompositeKeyBraces, DiagnosticCodes.ImplicitAuthorizationConjunction, DiagnosticCodes.RepeatedPassiveDirective, DiagnosticCodes.InvalidEventTagExpectation]);
+    const authoringCodes = new Set<string>([DiagnosticCodes.DuplicateAbility, DiagnosticCodes.InvalidAbilityEffectClass, DiagnosticCodes.ReservedAbilityOutcomeName, DiagnosticCodes.UnknownAbilityType, DiagnosticCodes.InvalidContextDeclaration, DiagnosticCodes.UnknownContextMemberType, DiagnosticCodes.DuplicateContextMember, DiagnosticCodes.ReservedContextMemberName, DiagnosticCodes.InvalidSpecificationInvocation, DiagnosticCodes.InvalidActionSubjectClause, DiagnosticCodes.InvalidActionPresentation, DiagnosticCodes.InferredActionSubject, DiagnosticCodes.ChangedActionSubject, DiagnosticCodes.AmbiguousActionInputBinding, DiagnosticCodes.UnsupportedActionSubjectContext, DiagnosticCodes.InvalidTimeZoneDeclaration, DiagnosticCodes.InvalidCommandCalendar, DiagnosticCodes.InvalidSpecificationTimeZone, DiagnosticCodes.InvalidCommandReadsDeclaration, DiagnosticCodes.UnknownMatchPattern, DiagnosticCodes.InvalidMatchPattern, DiagnosticCodes.PatternOutsidePortableMatchDialect, DiagnosticCodes.AmbiguousMatchPattern, DiagnosticCodes.DeprecatedStudioTextRulePattern, DiagnosticCodes.MismatchedSpecificationQueryResult, DiagnosticCodes.DirectionlessTranslationReactsToOwnCapture, DiagnosticCodes.CaptureEventsFromSeveralOrigins, DiagnosticCodes.CaptureEventsKeyNotRequired, DiagnosticCodes.CaptureEventsRecordFixture, DiagnosticCodes.CaptureEventSourceKeyOutsideEvents, DiagnosticCodes.EventIdPinNotCarriedToRenderers, DiagnosticCodes.ResponseNameUsedOnFailure, DiagnosticCodes.InvalidEventDeclaration, DiagnosticCodes.InvalidImportDeclaration, DiagnosticCodes.InvalidSliceDeclaration, DiagnosticCodes.InvalidDescription, DiagnosticCodes.DuplicateDescription, DiagnosticCodes.EmptyDescription, DiagnosticCodes.DuplicateEventSubject, DiagnosticCodes.InvalidSubjectType, DiagnosticCodes.ProtectedSubjectType, DiagnosticCodes.InvalidSubjectOwner, DiagnosticCodes.ReadModelSubjectNotSupported, DiagnosticCodes.ReservedReadModelSubjectProperty, DiagnosticCodes.InvalidSubjectModifierOrder, DiagnosticCodes.UnsupportedInteractionAlternatives, DiagnosticCodes.MixedInteractionAlternatives, DiagnosticCodes.InteractionAlternativeWithoutActions, DiagnosticCodes.InlineInteractionAlternative, DiagnosticCodes.LegacyInteractionWhere, DiagnosticCodes.InvalidSpecificationParameter, DiagnosticCodes.InvalidSpecificationCase, DiagnosticCodes.DuplicateSpecificationParameter, DiagnosticCodes.DuplicateSpecificationCase, DiagnosticCodes.IncompleteSpecificationTable, DiagnosticCodes.InvalidSpecificationCaseAssignment, DiagnosticCodes.InvalidSpecificationCaseValue, DiagnosticCodes.InvalidSpecificationCaseReference, DiagnosticCodes.OptionalSpecificationParameterTarget, DiagnosticCodes.SpecificationCaseNameCollision, DiagnosticCodes.IncompatibleSpecificationParameterType, DiagnosticCodes.UnusedSpecificationParameter, DiagnosticCodes.SingularSpecificationTableExpansion, DiagnosticCodes.InvalidSpecificationCallerPersona, DiagnosticCodes.UnsynthesizablePersonaCaller, DiagnosticCodes.PersonaWithoutGate, DiagnosticCodes.GateWithoutPersona, DiagnosticCodes.AmbiguousPersonaCaller, DiagnosticCodes.ScreenWithoutPersona, DiagnosticCodes.InvalidDocumentation, DiagnosticCodes.ConflictingDocumentationAcrossFiles, DiagnosticCodes.InvalidAbsentReadModelStep, DiagnosticCodes.UnknownConstraintProperty, DiagnosticCodes.InvalidIntervalConstraintType, DiagnosticCodes.IntervalScopeIsEventSource, DiagnosticCodes.OmittedProductionDestination, DiagnosticCodes.InvalidSpecificationExample, DiagnosticCodes.DuplicateSpecificationAssignment, DiagnosticCodes.InvalidReactionBatchesDeclaration, DiagnosticCodes.DescribedCommandNotImplemented, DiagnosticCodes.DescribedCommandWithoutProductions, DiagnosticCodes.DescribedCommandCardinalityNotAdmitted, DiagnosticCodes.CommandHandlerRequiresAttachment, DiagnosticCodes.PendingIntentWithOtherHandler, DiagnosticCodes.DuplicateEventInProjectionScope, DiagnosticCodes.InvalidUpdateOnlyHandler, DiagnosticCodes.UpdateOnlyOutsideProjectionRoot, DiagnosticCodes.ReservedStoredName, DiagnosticCodes.ContextSourcedPerformedQueryArgument, DiagnosticCodes.RedundantCompositeKeyBraces, DiagnosticCodes.ImplicitAuthorizationConjunction, DiagnosticCodes.RepeatedPassiveDirective, DiagnosticCodes.InvalidEventTagExpectation]);
     const graphCollectCodes = new Set<string>([DiagnosticCodes.InvalidGraphCollect, DiagnosticCodes.GraphCollectTargetMismatch, DiagnosticCodes.NestedGraphCollect, DiagnosticCodes.GraphCollectQueryShape]);
-    // Malformed shapes and screen adoptions are parse errors both compilers report (decision 0165). Provisions are checked against the whole
-    // model, which only the native compiler reads, so those codes are preserved when a host supplies them.
+    // Let the compiler report malformed shapes, screen adoptions and provision errors against the whole application.
     const freeScreenCodes = new Set<string>([
         DiagnosticCodes.InvalidShapeDeclaration,
         DiagnosticCodes.InvalidScreenAdoption,
@@ -228,8 +247,64 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.ProjectionTemplateTargetNotText, DiagnosticCodes.ProjectionTemplateInKey, DiagnosticCodes.ProjectionTemplateInGraphMapping,
         DiagnosticCodes.ProjectionTemplateInEveryBlock, DiagnosticCodes.ProjectionTemplatePartNotAdmitted, DiagnosticCodes.LiteralTemplateInterpolationOpener,
     ]);
-    const interactionCodes = new Set<string>([DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep]);
-    const forwardedCodeSets = [generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, individuallyForwardedCodes];
+    const interactionCodes = new Set<string>([
+        DiagnosticCodes.InvalidInteractionTrigger, DiagnosticCodes.InvalidUsesDeclaration, DiagnosticCodes.InteractionNestingTooDeep,
+        DiagnosticCodes.UnknownActionCommand, DiagnosticCodes.UnknownActionScreen, DiagnosticCodes.UnknownActionQuery,
+        DiagnosticCodes.UnknownActionDialogTemplate, DiagnosticCodes.UnknownActionTrigger, DiagnosticCodes.UnknownInteractionEvent,
+        DiagnosticCodes.UnknownUsedBehavior, DiagnosticCodes.UnknownBehaviorArgument, DiagnosticCodes.MissingBehaviorArgument,
+        DiagnosticCodes.UnreachableInteractionContinuation,
+    ]);
+    const interactionSyntaxCodes = new Set<string>([
+        DiagnosticCodes.InvalidBehaviorDeclaration,
+        DiagnosticCodes.DuplicateBehavior,
+        DiagnosticCodes.UnknownBehaviorDirective,
+        DiagnosticCodes.InvalidBehaviorParameter,
+        DiagnosticCodes.DuplicateBehaviorParameter,
+        DiagnosticCodes.InvalidBehaviorOrder,
+        DiagnosticCodes.BehaviorWithoutBindings,
+        DiagnosticCodes.InteractionBindingWithoutActions,
+        DiagnosticCodes.RepeatedInteractionCondition,
+        DiagnosticCodes.UnknownInteractionAction,
+        DiagnosticCodes.InvalidExecuteAction,
+        DiagnosticCodes.InvalidNavigateAction,
+        DiagnosticCodes.InvalidOpenDialogAction,
+        DiagnosticCodes.InvalidRefreshAction,
+        DiagnosticCodes.InvalidSetAction,
+        DiagnosticCodes.InvalidNotifyAction,
+        DiagnosticCodes.InvalidConfirmAction,
+        DiagnosticCodes.InvalidRaiseAction,
+        DiagnosticCodes.ResultContinuationOnNonDialogAction,
+        DiagnosticCodes.InvalidBehaviorArgument,
+        DiagnosticCodes.IntervalBelowFloor,
+    ]);
+    const lifecycleCodes = new Set<string>([
+        DiagnosticCodes.InvalidStateMachineDeclaration, DiagnosticCodes.StateMachineInitialState, DiagnosticCodes.UnreachableState,
+        DiagnosticCodes.StateWithNoWayOut, DiagnosticCodes.FinalStateWithTransitions, DiagnosticCodes.UnknownState,
+        DiagnosticCodes.UnknownStateMachineReference, DiagnosticCodes.UnknownConditionProperty, DiagnosticCodes.AmbiguousStateTransitions,
+        DiagnosticCodes.InvalidWorkflowDeclaration, DiagnosticCodes.WorkflowWithoutTrigger, DiagnosticCodes.UnreachableWorkflowNode,
+        DiagnosticCodes.UnknownWorkflowNode, DiagnosticCodes.UnknownWorkflowOutlet, DiagnosticCodes.WorkflowDecisionOutletWithoutTarget,
+        DiagnosticCodes.WorkflowWithoutExpiry, DiagnosticCodes.WorkflowJoinWithOneBranch, DiagnosticCodes.UnknownWorkflowReference,
+    ]);
+    const commandDeclarationCodes = new Set<string>([
+        DiagnosticCodes.InvalidConcurrencyDeclaration, DiagnosticCodes.DuplicateConcurrencyBlock, DiagnosticCodes.UnknownConcurrencyDimension,
+        DiagnosticCodes.InvalidConcurrencyDimension, DiagnosticCodes.DuplicateConcurrencyDimension, DiagnosticCodes.UnknownValidationRule,
+        DiagnosticCodes.EmptyConcurrency, DiagnosticCodes.InvalidReadsDeclaration, DiagnosticCodes.UnknownReadModel,
+        DiagnosticCodes.UnknownReadsKey, DiagnosticCodes.InvalidRequirement, DiagnosticCodes.UnknownRequirementDirective,
+        DiagnosticCodes.UnknownValidationTarget, DiagnosticCodes.IncompatibleReadsKey, DiagnosticCodes.InvalidRequirementSeverity,
+        DiagnosticCodes.MissingReadsAlias, DiagnosticCodes.DuplicateReadsAlias, DiagnosticCodes.ReadsAliasConflictsWithProperty,
+    ]);
+    const projectionDeclarationCodes = new Set<string>([
+        DiagnosticCodes.ExpectedProjection, DiagnosticCodes.DuplicateProjectionKey, DiagnosticCodes.DuplicateFromKey,
+        DiagnosticCodes.UnknownCausedByProperty,
+        DiagnosticCodes.ExpectedCapture, DiagnosticCodes.ExpectedSpecification, DiagnosticCodes.ReadModelBuiltMoreThanOnce,
+        DiagnosticCodes.DuplicateReadModel, DiagnosticCodes.UnpopulatedProjectionField, DiagnosticCodes.UnknownEventField,
+        DiagnosticCodes.UnusedProjectionKey, DiagnosticCodes.GlobalHandlerPropertyNotOnVariant, DiagnosticCodes.DuplicateEventGeneration,
+        DiagnosticCodes.MissingEventGeneration, DiagnosticCodes.RepeatedProjectionAutoMap, DiagnosticCodes.PassiveReadModelObserved,
+        DiagnosticCodes.UnreachableSpecificationOutcome, DiagnosticCodes.UnknownSpecificationEnumMember, DiagnosticCodes.UnknownStructuredValueMember,
+        DiagnosticCodes.IncompatibleStructuredValue, DiagnosticCodes.UnknownSpecificationTrigger, DiagnosticCodes.UnknownSpecificationCapture, DiagnosticCodes.UnreachableSpecificationInvocation,
+        DiagnosticCodes.PassiveReadModelNotRead,
+    ]);
+    const forwardedCodeSets = [reactionAndReferenceCodes, generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, expectedConstructCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, interactionSyntaxCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();
     const memberTypeLines = new Set<number>();
     for (const diagnostic of diagnostics) {
@@ -249,6 +324,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
             if (unknownEventLines.has(line)) continue;
             unknownEventLines.add(line);
         }
+        if (diagnostic.code === DiagnosticCodes.UnknownActionTrigger) unknownEventLines.add(line);
         const length = legacyOptionalTypeLength(lines[line], diagnostic) || lines[line].length - diagnostic.location.column + 1;
         issues.push(issue(diagnostic.severity, line, diagnostic.location.column, length, diagnostic.message, diagnostic.code as DiagnosticCode));
     }
@@ -292,7 +368,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                     line,
                     text,
                     name,
-                    `Unknown event type '${name}' — declare it in a slice or import it.`,
+                    `Unknown event type '${name}' — declare it in a slice or import it${nameSuggestionSuffix(name, events) || '.'}`,
                     diagnosticCodes.unknownEvent,
                 ),
             );
@@ -337,7 +413,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                                 index,
                                 line,
                                 name,
-                                `Unknown policy '${name}' — declare it with 'policy ${name}'.`,
+                                `Unknown policy '${name}' — declare it with 'policy ${name}'${nameSuggestionSuffix(name, policies) || '.'}`,
                                 diagnosticCodes.unknownPolicy,
                             ),
                         );
@@ -390,7 +466,7 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
                             index,
                             line,
                             name,
-                            `Unknown policy '${name}' — declare it with 'policy ${name}'.`,
+                            `Unknown policy '${name}' — declare it with 'policy ${name}'${nameSuggestionSuffix(name, policies) || '.'}`,
                             diagnosticCodes.unknownPolicy,
                         ),
                     );

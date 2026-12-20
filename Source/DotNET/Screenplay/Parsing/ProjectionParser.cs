@@ -14,6 +14,10 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 internal static partial class ProjectionParser
 {
+    static readonly string[] _blocks = ["from", "every", "all", "join", "children", "nested", "remove"];
+    static readonly string[] _rootDirectives = ["description", "file", "sequence", "automap", "no automap", "key", "variant", .. _blocks];
+    static readonly string[] _nestedDirectives = ["automap", "no automap", "clear", .. _blocks];
+
     /// <summary>
     /// Parses the projections of a standalone projection document.
     /// </summary>
@@ -121,11 +125,20 @@ internal static partial class ProjectionParser
                 context.SkipBlock(line.Indent);
                 return null;
             default:
-                context.Error(DiagnosticCodes.UnknownProjectionDirective, $"Unexpected '{FirstWord(line.Content)}' in projection body", line.Location);
+                var keyword = FirstWord(line.Content);
+                var expected = ExpectedDirectives(rootScope, nestedScope);
+                context.Error(DiagnosticCodes.UnknownProjectionDirective, $"Unexpected '{keyword}' in projection body - expected {string.Join(", ", expected)}{NameSuggestions.Suffix(keyword, expected)}", line.Location);
                 context.SkipBlock(line.Indent);
                 return null;
         }
     }
+
+    static string[] ExpectedDirectives(bool rootScope, bool nestedScope) => (rootScope, nestedScope) switch
+    {
+        (true, _) => _rootDirectives,
+        (_, true) => _nestedDirectives,
+        _ => _blocks
+    };
 
     static FromSyntax ParseFrom(ParserContext context, SourceLine line, bool rootScope)
     {

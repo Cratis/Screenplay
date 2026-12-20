@@ -5,7 +5,7 @@ import { collectContinuationValues } from './ContinuationValues';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { pattern } from '../Text/patterns';
 import { firstWord, unescapeIdentifier } from './LineText';
-import { validateInteractionBodies } from './InteractionAlternatives';
+import { parseInlineBehavior, parseUsesBehavior } from './InteractionParser';
 import { ParserContext } from './ParserContext';
 import { parseDescription } from './DescriptionParser';
 import { locationOf, SourceLine } from './SourceLine';
@@ -28,11 +28,30 @@ const mapping = pattern('^(@?[\\w.]+)\\s*=(?!=|>)\\s*.+$');
 const parameter = pattern('^parameter\\s+([A-Za-z_]\\w*)(?:\\s+([\\w.]+(?:\\[\\])?))?$');
 const actionBoundaries = new Set(['refresh', 'navigate', 'open', 'close', 'set', 'notify', 'confirm', 'raise', 'on', 'when', 'otherwise']);
 
-// Still-opaque surfaces retain their existing structural validation and fact collection.
+// Module, feature and form attachments are not retained in the TypeScript tree. Parse them for diagnostics.
 export function collectInputUses(context: ParserContext, header: SourceLine): readonly SourceLine[] {
-    const lines = collectInputUseFacts(context, header);
-    validateInteractionBodies(context, lines);
-    return lines;
+    const word = firstWord(header.content);
+    if (word === 'on' || word === 'uses') reportOpaqueAttachment(context, header);
+    return collectInputUseFacts(context, header);
+}
+
+function readAttachment(context: ParserContext, header: SourceLine): void {
+    if (firstWord(header.content) === 'on') parseInlineBehavior(context, header);
+    else parseUsesBehavior(context, header);
+}
+
+const attachmentHeader = pattern('^(?:uses(?: |$)|on(?: |$)(?!\\s*submit\\s+navigate\\b))');
+
+function reportOpaqueAttachment(context: ParserContext, header: SourceLine): void {
+    // Parse at the authored position, but leave the lines in the form's fact scan so 'on submit'
+    // continues to see the form command and its form-local values.
+    const probe = new ParserContext(context.reader.fork(), context.path, context.languages);
+    probe.sourceOptions = context.sourceOptions;
+    probe.interactionAncestors = context.interactionAncestors;
+    readAttachment(probe, header);
+    for (const diagnostic of probe.diagnostics) context.report(diagnostic);
+    context.guardedInteractions.push(...probe.guardedInteractions);
+    context.interactionUses.push(...probe.interactionUses);
 }
 
 // A single forward walk, tracking owners by indentation and skipping fences as opaque text.
@@ -41,6 +60,7 @@ export function collectInputUseFacts(context: ParserContext, header: SourceLine)
     const owners: InputOwner[] = [];
     const parameters = new Set<string>();
     const inputs: InputUse[] = [];
+    const isForm = form.test(header.content);
     const isBehavior = firstWord(header.content) === 'behavior';
     let formDescription: string | null = null;
     const recognize = (line: SourceLine): void => {
@@ -64,10 +84,14 @@ export function collectInputUseFacts(context: ParserContext, header: SourceLine)
     for (let child = context.peekChild(header.indent); child !== undefined; child = context.peekChild(header.indent)) {
         context.reader.takeSignificant();
         while (owners.length > 0 && owners[owners.length - 1].indent >= child.indent) owners.pop();
-        if (form.test(header.content) && firstWord(child.content) === 'description' && owners.at(-1)?.kind === 'form') {
+        const inFormBody = isForm && owners.at(-1)?.kind === 'form';
+        if (inFormBody && firstWord(child.content) === 'description') {
             formDescription = parseDescription(context, child, formDescription, `Form '${header.content.split(pattern('\\s+'))[1]}'`);
         } else if (child.content.startsWith('```')) context.skipFencedBody();
         else {
+            if (inFormBody && attachmentHeader.test(child.content)) {
+                reportOpaqueAttachment(context, child);
+            }
             lines.push(child);
             recognize(child);
         }

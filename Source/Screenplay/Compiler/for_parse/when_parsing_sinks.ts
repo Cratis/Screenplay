@@ -61,7 +61,7 @@ describe('when parsing sinks', () => {
         codes('sink Reporting for readmodels\n' + prefix + '        sink reporting').should.deep.equal(['PLAY0939@6', 'PLAY0938@1']);
         codes('sink People for graphs\n' + prefix + '        sink People').should.deep.equal(['PLAY0934@6']);
         codes('sink Reporting for readmodels\n' + graph.replace('graph G\n', 'graph G\n        sink Reporting\n') + '        node A\n          id PersonId key').should.deep.equal(['PLAY0934@7']);
-        codes('sink Reporting for readmodels\n' + prefix + '        passive\n        sink Reporting').should.deep.equal(['PLAY0935@7']);
+        codes('sink Reporting for readmodels\n' + prefix + '        passive\n        sink Reporting').should.deep.equal(['PLAY0935@7', 'PLAY0860@6']);
         codes('sink Reporting for readmodels\nsink Archive for readmodels\n' + prefix + '        sink Reporting\n        sink Archive').should.deep.equal(['PLAY0936@8', 'PLAY0938@2']);
         codes('sink Reporting for readmodels\n' + prefix + '        sink Reporting\n        sink Customer').should.deep.equal([]);
         codes('sink Reporting for readmodels\n' + prefix + '        sink Reporting\n        sink Reporting').should.deep.equal(['PLAY0937@7']);

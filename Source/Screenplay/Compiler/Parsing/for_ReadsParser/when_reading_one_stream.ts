@@ -14,6 +14,8 @@ eventsource Ledger
 module M
   feature F
     slice StateChange Post
+      readmodel Balance
+        id String
       command Post
         id String identifier
         year String

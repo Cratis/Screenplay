@@ -15,7 +15,6 @@ A tool such as Stage reads these settings from the model; the profile itself doe
 ui profile <Name>
   target platform <Platform>[, <Platform>...]
   target size <SizeClass>
-  layout <LayoutName>
   theme <ThemeName>
 
   root template [blueprint <Blueprint>] <TemplateName> [version "<range>"]

@@ -12,21 +12,10 @@ static class CommandLineInformation
         Screenplay compiler and model authoring tools
 
         Usage:
-          {CliCommandCatalog.Check.Usage}
-          {CliCommandCatalog.Test.Usage}
-          {CliCommandCatalog.Mcp.Usage}
-          {CliCommandCatalog.Contract.Usage}
-          {CliCommandCatalog.EnvironmentKeys.Usage}
-          {CliCommandCatalog.Restore.Usage}
-          {CliCommandCatalog.Migrate.Usage}
-          {CliCommandCatalog.FormatSource.Usage}
-          {CliCommandCatalog.Export.Usage}
-          {CliCommandCatalog.Diff.Usage}
-          {CliCommandCatalog.Rename.Usage}
-          screenplay {CliCommandCatalog.Help.Aliases[0]}
-          screenplay {CliCommandCatalog.Version.Aliases[0]}
+        {Commands}
 
         A folder of .play files describes one application.
+        init writes application.play with the recommended preamble and refuses folders that already contain .play files.
         Start new models with command reads protected. Stream-scoped and reducer protected reads require ESM v75.
         --scope reports the named scope and its direct dependent declarations after whole-application binding.
         --check selects opt-in structural completeness warnings; repeat it to combine selections.
@@ -59,10 +48,20 @@ static class CommandLineInformation
         diff exit codes: 0 compared, 2 could not run.
         rename renames a declaration through the same proposal and apply as MCP, keeping its semantic identity.
         rename exit codes: 0 renamed, 1 the rename was refused, 2 could not run.
+        lineage traces where a value comes from and where it goes; --direction defaults to both.
+        lineage exit codes: 0 the trace is complete, 1 the trace breaks or is truncated, 2 could not run.
+        report processing prints the processing record of an error-free model in json, markdown or csv.
+        report exit codes: 0 written, 1 the model has errors, 2 could not run.
+        baseline admit records the model's event contracts as a release baseline; baseline check compares the model with it.
+        baseline exit codes: 0 admitted or clean, 1 the baseline reports violations, 2 could not run or was refused.
         The MCP server uses stdio; a supplied root must exist unless --create-root is used.
         Open an empty model folder through MCP to create its first typed document.
         MCP proposals do not write files; review them before invoking apply.
         """;
+
+    static string Commands => string.Join('\n', CliCommandCatalog.All
+        .Select(command => command == CliCommandCatalog.Help || command == CliCommandCatalog.Version ? $"screenplay {command.Aliases[0]}" : command.Usage)
+        .Select(line => $"  {line}"));
 
     internal static bool TryPrint(string[] arguments, TextWriter output)
     {

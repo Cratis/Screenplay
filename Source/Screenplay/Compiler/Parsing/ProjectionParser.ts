@@ -3,6 +3,7 @@
 
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import {
     AutoMapMode, ChildrenOrderingSyntax, ChildrenSyntax, ClearWithSyntax, CompositeKeySyntax, EventSpecSyntax, FromSyntax, JoinEventSyntax, JoinSyntax, MappingKind, MappingSyntax, NestedSyntax,
@@ -10,7 +11,7 @@ import {
 } from '../Syntax/Projections';
 import { ExpressionSyntax } from '../Syntax/Expressions';
 import { dotNetWhitespace, pattern } from '../Text/patterns';
-import { parseProjectionExpression } from './ProjectionExpressionParser';
+import { parseProjectionExpression, parseProjectionPayloadPath } from './ProjectionExpressionParser';
 import { validateProjectionEventScopes } from './ProjectionEventScopeValidator';
 import { isFileDirective } from './FileReferences';
 import { parseDescription } from './DescriptionParser';
@@ -78,10 +79,12 @@ export function parseProjection(context: ParserContext, line: SourceLine): Proje
         } else if (keyword === 'sequence') {
             sequence = child.content.substring('sequence'.length).trim();
         } else if (keyword === 'automap') {
-            autoMap = 'Enabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Enabled');
         } else if (child.content === 'no automap') {
-            autoMap = 'Disabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Disabled');
         } else if (keyword === 'key') {
+            context.warning(DiagnosticCodes.UnusedProjectionKey, "A projection-level key does not route events - declare the key on each 'from' (or its events)", locationOf(child));
+            if (key !== null) context.error(DiagnosticCodes.DuplicateProjectionKey, 'Duplicate key directive - a projection can only declare one key', locationOf(child));
             key = parseKey(context, child);
         } else if (keyword === 'variant') {
             blocks.push(parseVariant(context, child));
@@ -117,9 +120,14 @@ function reportVariantConflicts(context: ParserContext, blocks: readonly Project
     }
 }
 
+const blockDirectives = ['from', 'every', 'all', 'join', 'children', 'nested', 'remove'];
+const rootDirectives = ['description', 'file', 'sequence', 'automap', 'no automap', 'key', 'variant', ...blockDirectives];
+const nestedDirectives = ['automap', 'no automap', 'clear', ...blockDirectives];
+
 function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boolean, rootScope = false): ProjectionBlockSyntax | undefined {
     const location = locationOf(line);
-    switch (firstWord(line.content)) {
+    const keyword = firstWord(line.content);
+    switch (keyword) {
         case 'from':
             return parseFrom(context, line, rootScope);
         case 'every': {
@@ -155,10 +163,12 @@ function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boole
                 context.error(DiagnosticCodes.ClearWithOutsideNestedBlock, '\'clear with\' is only valid inside a nested block', location);
             }
             return parseClearWith(context, line);
-        default:
-            context.error(DiagnosticCodes.UnknownProjectionDirective, `Unexpected '${firstWord(line.content)}' in projection body`, location);
+        default: {
+            const expected = rootScope ? rootDirectives : nestedScope ? nestedDirectives : blockDirectives;
+            context.error(DiagnosticCodes.UnknownProjectionDirective, `Unexpected '${keyword}' in projection body - expected ${expected.join(', ')}${nameSuggestionSuffix(keyword, expected)}`, location);
             context.skipBlock(line.indent);
             return undefined;
+        }
     }
 }
 
@@ -166,7 +176,7 @@ function parseFrom(context: ParserContext, line: SourceLine, rootScope: boolean)
     const suffix = updateOnlyPattern.exec(line.content);
     const updateOnly = suffix !== null;
     const header = updateOnly ? line.content.substring(0, suffix.index) : line.content;
-    const events = parseFromEvents(context, line, header);
+    const events = parseFromEvents(context, line, header, updateOnly);
     const from: FromSyntax = { kind: 'FromSyntax', events, ...parseFromBody(context, line), ...(updateOnly ? { updateOnly: true } : {}), location: locationOf(line) };
     if (updateOnly) validateUpdateOnlyFrom(context, line, rootScope, from);
     return from;
@@ -179,8 +189,10 @@ function parseFromBody(context: ParserContext, line: SourceLine): Pick<FromSynta
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
         const keyword = firstWord(child.content);
-        if (keyword === 'key') key = parseKey(context, child);
-        else if (keyword === 'parent') parentKey = parseProjectionExpression(child.content.substring('parent'.length), locationOf(child), context);
+        if (keyword === 'key') {
+            if (key !== null) context.error(DiagnosticCodes.DuplicateFromKey, 'Duplicate key directive - a from block can only declare one key', locationOf(child));
+            key = parseKey(context, child);
+        } else if (keyword === 'parent') parentKey = parseProjectionExpression(child.content.substring('parent'.length), locationOf(child), context);
         else pushMapping(context, child, mappings);
     }
     return { key, parentKey, mappings };
@@ -194,7 +206,7 @@ function validateUpdateOnlyFrom(context: ParserContext, line: SourceLine, rootSc
     }
 }
 
-function parseFromEvents(context: ParserContext, line: SourceLine, header: string): EventSpecSyntax[] {
+function parseFromEvents(context: ParserContext, line: SourceLine, header: string, updateOnly: boolean): EventSpecSyntax[] {
     const events: EventSpecSyntax[] = [];
     for (const spec of splitTopLevel(header.substring('from'.length), ',')) {
         const text = spec.trim();
@@ -207,7 +219,11 @@ function parseFromEvents(context: ParserContext, line: SourceLine, header: strin
             context.error(DiagnosticCodes.InvalidEventReference, `Invalid event reference '${text}'`, locationOf(line));
             continue;
         }
-        events.push({ kind: 'EventSpecSyntax', event: unescapeIdentifier(match[1]), key: match[2] === undefined ? null : parseProjectionExpression(match[2], locationOf(line), context), location: locationOf(line) });
+        const location = locationOf(line);
+        const key = match[2] === undefined ? null : updateOnly
+            ? parseProjectionPayloadPath(match[2], location)
+            : parseProjectionExpression(match[2], location, context);
+        events.push({ kind: 'EventSpecSyntax', event: unescapeIdentifier(match[1]), key, location });
     }
     return events;
 }
@@ -296,11 +312,11 @@ function parseChildBlocks(context: ParserContext, line: SourceLine, orderings?: 
             continue;
         }
         if (child.content === 'automap') {
-            autoMap = 'Enabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Enabled');
             continue;
         }
         if (child.content === 'no automap') {
-            autoMap = 'Disabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Disabled');
             continue;
         }
         const block = parseBlock(context, child, true);
@@ -432,6 +448,11 @@ function parseKey(context: ParserContext, line: SourceLine): KeySyntax {
     return { kind: 'CompositeKeySyntax', type: text.replace(/\{$/, '').trim(), parts, location: locationOf(line) };
 }
 
+function recordAutoMap(context: ParserContext, line: SourceLine, previous: AutoMapMode, next: AutoMapMode): AutoMapMode {
+    if (previous !== 'Inherit') context.warning(DiagnosticCodes.RepeatedProjectionAutoMap, 'Repeated automap directive in one block - the last setting wins', locationOf(line));
+    return next;
+}
+
 // Mapping lines carry no body, so a mapping block is its direct children. The last automap setting wins;
 // a line 'extra' claims is not a mapping.
 function parseMappingBlock(context: ParserContext, line: SourceLine, extra: (child: SourceLine) => boolean = () => false): { autoMap: AutoMapMode; mappings: MappingSyntax[] } {
@@ -440,9 +461,9 @@ function parseMappingBlock(context: ParserContext, line: SourceLine, extra: (chi
     for (let child = context.peekChild(line.indent); child !== undefined; child = context.peekChild(line.indent)) {
         context.reader.takeSignificant();
         if (child.content === 'automap') {
-            autoMap = 'Enabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Enabled');
         } else if (child.content === 'no automap') {
-            autoMap = 'Disabled';
+            autoMap = recordAutoMap(context, child, autoMap, 'Disabled');
         } else if (!extra(child)) {
             pushMapping(context, child, mappings);
         }

@@ -51,6 +51,33 @@ describe('when mapping the samples', () => {
         consumed.sourceEventId!.should.equal(payment.id);
     });
 
+    it('should show the organization graph and link the events that update or remove its nodes and edges', () => {
+        const slices = slicesOf(documents.get('Organization')!);
+        const chart = slices.find(slice => slice.name === 'OrganizationChart')!;
+        const produced = new Map(slices.flatMap(slice => slice.events.filter(event => !event.sourceEventId).map(event => [event.name, event.id] as const)));
+        chart.readModel!.name.should.equal('Organization');
+        chart.events.map(event => [event.name, event.sourceEventId ?? null]).should.deep.equal(
+            ['PersonRegistered', 'PersonRemoved', 'GroupCreated', 'MemberAdded', 'MemberRemoved', 'GroupNested', 'RoleAssigned', 'RoleRevoked']
+                .map(name => [name, produced.get(name)]),
+        );
+    });
+
+    it('should show the organization graph queries and their parameters', () => {
+        const views = slicesOf(documents.get('Organization')!).find(slice => slice.name === 'OrganizationViews')!;
+        views.readModel!.name.should.equal('PersonWithGroups');
+        views.queries!.map(query => [query.name, query.parameters.map(parameter => parameter.name)]).should.deep.equal([
+            ['PeopleWithGroups', ['groupId']], ['GroupsWithMembers', []], ['GroupsWithParent', []], ['RolesOf', ['personId']],
+        ]);
+    });
+
+    it('should show a specification’s starting graph and expected graph changes', () => {
+        const chart = slicesOf(documents.get('Organization')!).find(slice => slice.name === 'OrganizationChart')!;
+        const removal = chart.specifications.find(specification => specification.whenEvent?.name === 'PersonRemoved')!;
+        removal.name.should.contain('given graph Organization (has node Person');
+        removal.name.should.contain('has edge MEMBER_OF');
+        removal.name.should.contain('then graph Organization (no node Person');
+    });
+
     it('should retain every authored module and feature description', () => {
         const descriptionOf = (node: { description?: string | null }) => node.description?.trim() ? node.description : undefined;
         const checkFeatures = (features: readonly FeatureSyntax[], mapped: FeatureDocument[], path: string[]): void => {
@@ -100,7 +127,7 @@ describe('when mapping the samples', () => {
                         if (item !== undefined) record(where, 'event', event.name, proseOf(event), proseOf(item));
                     }
                     for (const readModel of slice.readModels.filter(candidate => candidate.name === target.readModel?.name)) record(where, 'read model', readModel.name, proseOf(readModel), proseOf(target.readModel));
-                    for (const query of slice.queries) record(where, 'query', query.name, { description: proseOf(query).description }, { description: target.queries.find(candidate => candidate.name === query.name)?.description });
+                    for (const query of [...slice.queries, ...slice.graphQueries ?? []]) record(where, 'query', query.name, { description: proseOf(query).description }, { description: target.queries.find(candidate => candidate.name === query.name)?.description });
                     // The board retitles a specification (humanized, with off-card details, one per table case), so each
                     // authored description is looked for among the mapped ones of its slice.
                     for (const specification of slice.specifications.filter(candidate => candidate.description?.trim())) {
