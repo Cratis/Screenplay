@@ -25369,7 +25369,7 @@
           "audience": "Preview"
         }
       ],
-      "name": "Staging",
+      "name": "Mail-Sandbox",
       "overrides": {
         "kind": "RehearsalOverridesSyntax",
         "authorize": {
@@ -26285,7 +26285,7 @@
         {
           "kind": "SystemSettingSyntax",
           "name": "apiKey",
-          "rehearsal": "Staging",
+          "rehearsal": "Mail-Sandbox",
           "secret": "MailerSandboxApiKey",
           "value": null,
           "valueKind": null
@@ -26300,7 +26300,7 @@
         {
           "kind": "SystemSettingSyntax",
           "name": "senderName",
-          "rehearsal": "Staging",
+          "rehearsal": "Mail-Sandbox",
           "secret": null,
           "value": "Invoicing (staging)",
           "valueKind": "string"
