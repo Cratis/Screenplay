@@ -80,6 +80,8 @@ Transition lookup has a detail worth checking when you add states. A state allow
 
 A transition is therefore not restricted to the state it is written under. Write it under each state that should allow its target, and check the order of any competing transitions. If none qualifies, the event is ignored rather than rejected. After a restart, the current state is derived from the followed read model; it is never stored separately.
 
+The reference runner models one activation per instance. It reads the followed model after the first event that the projection or a transition handles, before evaluating transitions for that event. If the model declares exactly one required `String` field named `State` or `Status`, and its value matches a declared state name, the machine starts in that state. Both comparisons ignore case. Otherwise, it starts in the `initial` state. Later events refresh the model used by guards but do not reset the machine's state.
+
 ## Specifications
 
 Write a specification inside the state machine to check a lifecycle outcome. Use `given <Event>` (with `for` and values) for history, then `when append <Event>` for the new fact. The expectations describe both the resulting state and any entry effects:

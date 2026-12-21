@@ -26,9 +26,10 @@ public sealed record SemanticLifecycleSpecificationResult(string Owner, string N
 /// Runs the specifications of state machines and workflows in the reference evaluator.
 /// </summary>
 /// <remarks>
-/// A state machine is derived from the facts: for each event it takes the first declared transition on the event whose guard
-/// holds over the followed read model as it is after the event and whose target the current state allows (a state allows the
-/// targets of the transitions declared under it); anything else is ignored. A workflow run is stepped deterministically:
+/// A state machine resolves its starting state from the followed read model after the first event it observes, falling back
+/// to the initial state. For each event it then takes the first declared transition whose guard holds over the followed read
+/// model after the event and whose target the current state allows (the targets of the transitions declared under it).
+/// A workflow run is stepped deterministically:
 /// decisions are computed from the subject read model, actions send their command, and a wait or approval takes the outlet the
 /// specification states with <c>outcome</c> or, with none, suspends the run. A state-entry body triggered by the appended fact
 /// is reported as unevaluated, not as a failure.
@@ -116,6 +117,8 @@ public static class SemanticLifecycleRunner
     {
         var problems = new List<string>();
         var state = machine.States.Single(candidate => candidate.IsInitial).Name;
+        var stateMember = plan.ReadModels.TryGetValue(machine.ReadModel, out var readModel) ? ActivationMember(readModel) : null;
+        var observedEvents = stateMember is null ? [] : ObservedEvents(plan, machine);
         var effects = ImmutableArray<SemanticStateEntry>.Empty;
         for (var index = 0; index < facts.Length; index++)
         {
@@ -124,6 +127,13 @@ public static class SemanticLifecycleRunner
             if (!SemanticValueRules.AreEqual(fact.Destination, key)) continue;
             var (values, problem) = ModelValues(plan, machine.ReadModel, facts[..(index + 1)], key);
             if (problem is not null) problems.Add(problem);
+
+            // The reactor delivers projection and transition events. Only the first delivery activates the instance.
+            if (stateMember is not null && Observes(observedEvents, fact))
+            {
+                state = ResolveActivationState(machine, stateMember, values) ?? state;
+                stateMember = null;
+            }
             var transition = FindTransition(machine, state, fact, values);
             if (transition is null) continue;
             state = transition.To;
@@ -132,6 +142,27 @@ public static class SemanticLifecycleRunner
 
         return (state, effects, problems);
     }
+
+    static SemanticProperty? ActivationMember(SemanticReadModel model)
+    {
+        var candidates = model.Properties.Where(property =>
+            property.Type is { Kind: SemanticTypeReferenceKind.Primitive, Primitive: SemanticPrimitiveType.Text, IsOptional: false, IsCollection: false } &&
+            (string.Equals(property.Name, "State", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(property.Name, "Status", StringComparison.OrdinalIgnoreCase))).Take(2).ToArray();
+        return candidates.Length == 1 ? candidates[0] : null;
+    }
+
+    static HashSet<SemanticId?> ObservedEvents(SemanticExecutionPlan plan, SemanticStateMachine machine) =>
+        plan.Projections.Values.Where(projection => projection.Target == SemanticProjectionTargetKind.ReadModel && projection.ReadModel == machine.ReadModel)
+            .SelectMany(projection => projection.GetAffectedInstances()).Select(affected => affected.EventContract)
+            .Concat(machine.Transitions.Select(transition => (SemanticId?)transition.Event)).ToHashSet();
+
+    static bool Observes(HashSet<SemanticId?> events, SemanticFact fact) => events.Contains(null) || events.Contains(fact.EventContract);
+
+    static string? ResolveActivationState(SemanticStateMachine machine, SemanticProperty member, Dictionary<SemanticId, SemanticValue>? values) =>
+        values?.GetValueOrDefault(member.Id) is SemanticTextValue text
+            ? machine.States.FirstOrDefault(candidate => string.Equals(candidate.Name, text.Value, StringComparison.OrdinalIgnoreCase))?.Name
+            : null;
 
     static SemanticStateTransition? FindTransition(SemanticStateMachine machine, string state, SemanticFact fact, Dictionary<SemanticId, SemanticValue>? values)
     {
