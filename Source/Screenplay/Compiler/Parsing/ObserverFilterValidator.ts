@@ -17,6 +17,8 @@ import { RefusalDeclarations } from './RefusalDeclarations';
 export function validateObserverFilters(application: ApplicationSyntax, context: ParserContext, resolver: AuthoringProductionResolver): void {
     const catalog = new EventSourceCatalog(application);
     const declarations = new RefusalDeclarations(application, resolver);
+    let producers: ProducerIndex | undefined;
+    const index = (): ProducerIndex => producers ??= indexProducers(declarations);
     const resolve = (filter: ObserverFilterSyntax): boolean => {
         const resolution = catalog.resolve(filter.eventSource, filter.stream ?? undefined);
         if (resolution.kind === EventSourceResolutionKind.Unique) return true;
@@ -27,25 +29,25 @@ export function validateObserverFilters(application: ApplicationSyntax, context:
         for (const reaction of slice.reactions) {
             if (reaction.from == null || !resolve(reaction.from)) continue;
             const reactionScope = { slice, filter: reaction.from };
-            for (const trigger of reaction.triggers) validateReactionTrigger(trigger, reactionScope, declarations, context);
+            for (const trigger of reaction.triggers) validateReactionTrigger(trigger, reactionScope, declarations, index, context);
         }
         for (const reducer of dependencySourcesOf(slice).reducers ?? []) {
             if (reducer.from == null || !resolve(reducer.from)) continue;
             for (const rule of reducer.rules) {
                 const event = declarations.event(rule.event, slice);
-                if (event !== null) warnIfExcluded(reducer.from, event, declarations, context);
+                if (event !== null) warnIfExcluded(reducer.from, event, index, context);
             }
         }
     }
 }
 
-function validateReactionTrigger(trigger: ReactionTriggerSyntax, scope: { slice: SliceSyntax; filter: ObserverFilterSyntax }, declarations: RefusalDeclarations, context: ParserContext): void {
+function validateReactionTrigger(trigger: ReactionTriggerSyntax, scope: { slice: SliceSyntax; filter: ObserverFilterSyntax }, declarations: RefusalDeclarations, index: () => ProducerIndex, context: ParserContext): void {
     if (trigger.source.kind !== 'NamedTriggerSourceSyntax' || declarations.productions.resolve(trigger.source.name, scope.slice).declaration?.node.kind !== 'EventSyntax') {
         context.error(DiagnosticCodes.InvalidObserverFilter, "A filtered reaction requires only 'when <Event>' triggers on declared events.", trigger.location);
         return;
     }
     const event = declarations.event(trigger.source.name, scope.slice);
-    if (event !== null) warnIfExcluded(scope.filter, event, declarations, context);
+    if (event !== null) warnIfExcluded(scope.filter, event, index, context);
 }
 
 function reactionProductions(trigger: ReactionTriggerSyntax) {
@@ -56,35 +58,47 @@ function reactionProductions(trigger: ReactionTriggerSyntax) {
     ];
 }
 
-function hasEventTarget(slice: SliceSyntax, resolvesToEvent: (name: string) => boolean): boolean {
-    return slice.projections.some(projection => resolvesToEvent(projection.readModel ?? projection.name)) ||
-        (dependencySourcesOf(slice).reducers ?? []).some(reducer => resolvesToEvent(reducer.readModel));
+interface ProducerIndex {
+    readonly hasHandler: boolean;
+    readonly routesByEvent: Map<EventSyntax, (CommandStreamSyntax | null)[]>;
 }
 
-function hasUnroutedProducer(slice: SliceSyntax, event: EventSyntax, resolvesToEvent: (name: string) => boolean): boolean {
-    if (event.visibility === EventVisibility.Public && hasEventTarget(slice, resolvesToEvent)) return true;
-    return hasReactionProducer(slice, resolvesToEvent) || hasCaptureProducer(slice, resolvesToEvent);
-}
-
-function hasReactionProducer(slice: SliceSyntax, resolvesToEvent: (name: string) => boolean): boolean {
-    return slice.reactions.some(reaction => reaction.triggers.some(trigger => reactionProductions(trigger).some(produced => resolvesToEvent(produced.event))));
-}
-
-function hasCaptureProducer(slice: SliceSyntax, resolvesToEvent: (name: string) => boolean): boolean {
-    return slice.captures.some(capture => {
-        const appends = [...capture.appends, ...capture.children.flatMap(child => child.appends), ...capture.nested.flatMap(nested => nested.appends)];
-        return appends.some(append => resolvesToEvent(append.event));
-    });
-}
-
-function producerRoutes(event: EventSyntax, declarations: RefusalDeclarations): (CommandStreamSyntax | null)[] {
-    return declarations.slices.flatMap(({ slice }) => {
-        const resolvesToEvent = (name: string) => declarations.event(name, slice) === event;
-        const routes = slice.commands.flatMap(command => command.produces.filter(produced => resolvesToEvent(produced.event))
-            .map(produced => produced.stream ?? command.stream ?? null));
-        if (hasUnroutedProducer(slice, event, resolvesToEvent)) routes.push(null);
-        return routes;
-    });
+// Every statically known producer route of every event, collected in one pass over the slices. Only the existence of a
+// route and whether any matches a filter are read, so the order of the routes does not matter.
+function indexProducers(declarations: RefusalDeclarations): ProducerIndex {
+    const routesByEvent = new Map<EventSyntax, (CommandStreamSyntax | null)[]>();
+    let hasHandler = false;
+    const add = (event: EventSyntax | null, route: CommandStreamSyntax | null): void => {
+        if (event === null) return;
+        const routes = routesByEvent.get(event);
+        if (routes === undefined) routesByEvent.set(event, [route]);
+        else routes.push(route);
+    };
+    for (const { slice } of declarations.slices) {
+        const resolve = (name: string) => declarations.event(name, slice);
+        for (const command of slice.commands) {
+            if (command.handler != null) hasHandler = true;
+            for (const produced of command.produces) add(resolve(produced.event), produced.stream ?? command.stream ?? null);
+        }
+        for (const reaction of slice.reactions) {
+            for (const trigger of reaction.triggers) {
+                for (const produced of reactionProductions(trigger)) add(resolve(produced.event), null);
+            }
+        }
+        for (const capture of slice.captures) {
+            const appends = [...capture.appends, ...capture.children.flatMap(child => child.appends), ...capture.nested.flatMap(nested => nested.appends)];
+            for (const append of appends) add(resolve(append.event), null);
+        }
+        const targets = [
+            ...slice.projections.map(projection => projection.readModel ?? projection.name),
+            ...(dependencySourcesOf(slice).reducers ?? []).map(reducer => reducer.readModel),
+        ];
+        for (const target of targets) {
+            const event = resolve(target);
+            if (event !== null && event.visibility === EventVisibility.Public) add(event, null);
+        }
+    }
+    return { hasHandler, routesByEvent };
 }
 
 function matchesFilter(route: CommandStreamSyntax | null, filter: ObserverFilterSyntax): boolean {
@@ -92,9 +106,11 @@ function matchesFilter(route: CommandStreamSyntax | null, filter: ObserverFilter
     return filter.stream == null || route.stream === filter.stream;
 }
 
-function warnIfExcluded(filter: ObserverFilterSyntax, event: EventSyntax, declarations: RefusalDeclarations, context: ParserContext): void {
-    if (event.origin != null || declarations.slices.some(({ slice }) => slice.commands.some(command => command.handler != null))) return;
-    const routes = producerRoutes(event, declarations);
+function warnIfExcluded(filter: ObserverFilterSyntax, event: EventSyntax, index: () => ProducerIndex, context: ParserContext): void {
+    if (event.origin != null) return;
+    const producers = index();
+    if (producers.hasHandler) return;
+    const routes = producers.routesByEvent.get(event) ?? [];
     if (routes.length > 0 && !routes.some(route => matchesFilter(route, filter))) {
         context.warning(DiagnosticCodes.ObserverFilterExcludesEveryProducer, `The observer filter excludes every statically known producer of '${event.name}'.`, filter.location);
     }
