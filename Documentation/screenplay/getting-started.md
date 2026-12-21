@@ -61,6 +61,8 @@ With the [CLI installed](tool.md#install-the-cli), start a new model:
 screenplay init my-library
 ```
 
+`screenplay init` needs tool version 7.37.0 or later. Run `screenplay --version` to check.
+
 Open `my-library/application.play` in VS Code, or paste its contents over the standalone editor's sample. The generated preamble makes two execution choices: `command reads protected` selects [protected command reads](commands.md#what-reads-guarantees), and `reaction batches atomic` selects [atomic production batches](reactions.md#atomic-production-batches). They require executable semantic model (ESM) v25 or later; any target you later choose must admit that version.
 
 Keep the two preamble lines and replace the starter comment with the `concept` and `module` declarations shown below. The `Library` module contains a `Lending` feature, with a slice for borrowing a book. A slice groups declarations for one behavior. Indentation defines the structure: each declaration owns what is indented beneath it.

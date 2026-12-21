@@ -7,7 +7,7 @@ Check that a Cratis Screenplay model does what its specifications say, without b
 
 This page is optional. Screenplay is a model-first path; [Arc](/arc/) and [Chronicle](/chronicle/) work without it ([FAQ](faq.md#how-does-screenplay-relate-to-arc-and-chronicle)). It continues from [Write your first model](getting-started.md), so you can read that page first, but you do not need to: the model below is complete.
 
-The commands and output on this page were verified with `screenplay` 7.36.0. Run `screenplay --version` to see which version you have. Newer versions may print different text.
+The commands and output on this page were verified with `screenplay` 7.41.0. Run `screenplay --version` to see which version you have. Newer versions may print different text.
 
 ## Before you start
 
@@ -18,7 +18,7 @@ screenplay --version
 ```
 
 ```text
-7.36.0+806be1c66e33e89472bb9e18ce1944690dab270d
+7.41.0+c476c92b4afd17b5fd8877fbf91c3d19a7209027
 ```
 
 The part after `+` is the source revision of that build, so yours may differ.
