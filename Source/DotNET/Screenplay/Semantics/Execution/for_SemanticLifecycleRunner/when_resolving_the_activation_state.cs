@@ -5,6 +5,8 @@ namespace Cratis.Screenplay.Semantics.Execution.for_SemanticLifecycleRunner;
 
 public class when_resolving_the_activation_state : Specification
 {
+    const string EnrollmentId = "9c858901-8a57-4791-81fe-4c455b099bc9";
+
     [Theory]
     [InlineData("status", "accepted", false, false, "Accepted", "Accepted", null)]
     [InlineData("state", "ACCEPTED", false, true, "Accepted", "Accepted", null)]
@@ -23,7 +25,56 @@ public class when_resolving_the_activation_state : Specification
         string acceptedState,
         string? competingMember)
     {
-        var source = $$"""
+        var source = EnrollmentModel(member, registeredState, eligible, competingMember) + "\n\n" + $$"""
+            statemachine EnrollmentLifecycle
+              follows EnrollmentStatus
+              state Pending initial
+                entering invokes NoteEnrollment
+                on EnrollmentAccepted when eligible == true -> {{acceptedState}}
+              state {{acceptedState}} final
+                entering invokes AcceptEnrollment
+
+              specification AcceptingAnEnrollment
+                {{(noteBeforeRegistration ? $"given EnrollmentNoted\n      for \"{EnrollmentId}\"" : "")}}
+                given EnrollmentRegistered
+                  for "{{EnrollmentId}}"
+                  eligible = {{(eligible ? "true" : "false")}}
+                when append EnrollmentAccepted
+                  for "{{EnrollmentId}}"
+                then is {{expected}}
+                {{(eligible ? "then invokes AcceptEnrollment" : "")}}
+            """;
+
+        AssertLifecyclePasses(source);
+    }
+
+    [Theory]
+    [InlineData("accepted", "false", "then invokes AcceptEnrollment")]
+    [InlineData("pending", "true", "then invokes NoteEnrollment\n    then invokes AcceptEnrollment")]
+    void should_run_entry_effects_once_for_each_state_entered_on_activation(string registeredState, string eligible, string expectedEffects)
+    {
+        var source = EnrollmentModel("status", registeredState, false, null) + "\n\n" + $$"""
+            statemachine EnrollmentLifecycle
+              follows EnrollmentStatus
+              state Pending initial
+                entering invokes NoteEnrollment
+                on EnrollmentRegistered when eligible == true -> Accepted
+              state Accepted final
+                entering invokes AcceptEnrollment
+
+              specification RegisteringAnEnrollment
+                when append EnrollmentRegistered
+                  for "{{EnrollmentId}}"
+                  eligible = {{eligible}}
+                then is Accepted
+                {{expectedEffects}}
+            """;
+
+        AssertLifecyclePasses(source);
+    }
+
+    static string EnrollmentModel(string member, string registeredState, bool projectAcceptance, string? competingMember) =>
+        $$"""
             module Admissions
               feature Enrollments
                 slice StateChange Register
@@ -59,25 +110,11 @@ public class when_resolving_the_activation_state : Specification
                       {{member}} = "{{registeredState}}"
                       {{(competingMember is null ? "" : $"{competingMember} = \"{registeredState}\"")}}
                       eligible = eligible
-                    {{(eligible ? $"from EnrollmentAccepted\n          {member} = \"accepted\"" : "")}}
-
-            statemachine EnrollmentLifecycle
-              follows EnrollmentStatus
-              state Pending initial
-                on EnrollmentAccepted when eligible == true -> {{acceptedState}}
-              state {{acceptedState}} final
-                entering invokes AcceptEnrollment
-
-              specification AcceptingAnEnrollment
-                {{(noteBeforeRegistration ? "given EnrollmentNoted\n      for \"9c858901-8a57-4791-81fe-4c455b099bc9\"" : "")}}
-                given EnrollmentRegistered
-                  for "9c858901-8a57-4791-81fe-4c455b099bc9"
-                  eligible = {{(eligible ? "true" : "false")}}
-                when append EnrollmentAccepted
-                  for "9c858901-8a57-4791-81fe-4c455b099bc9"
-                then is {{expected}}
-                {{(eligible ? "then invokes AcceptEnrollment" : "")}}
+                    {{(projectAcceptance ? $"from EnrollmentAccepted\n          {member} = \"accepted\"" : "")}}
             """;
+
+    static void AssertLifecyclePasses(string source)
+    {
         var catalog = SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Admissions"));
         const string documentKey = "enrollment";
         var document = SemanticSourceDocument.Create(catalog.ResolveDocument(documentKey), documentKey, "enrollment.play", source);

@@ -134,13 +134,13 @@ public static class SemanticLifecycleRunner
             // The reactor delivers projection and transition events. Only the first delivery activates the instance.
             if (stateMember is not null && Observes(observedEvents, fact))
             {
-                state = ResolveActivationState(machine, stateMember, values) ?? state;
+                (state, effects) = ResolveActivationState(machine, stateMember, values, state);
                 stateMember = null;
             }
             var transition = FindTransition(machine, state, fact, values);
             if (transition is null) continue;
             state = transition.To;
-            effects = machine.States.Single(candidate => candidate.Name == state).Entering;
+            effects = effects.AddRange(machine.States.Single(candidate => candidate.Name == state).Entering);
         }
 
         return (state, effects, problems);
@@ -164,14 +164,15 @@ public static class SemanticLifecycleRunner
 
     static bool Observes(HashSet<SemanticId?> events, SemanticFact fact) => events.Contains(null) || events.Contains(fact.EventContract);
 
-    static string? ResolveActivationState(SemanticStateMachine machine, SemanticProperty member, Dictionary<SemanticId, SemanticValue>? values)
+    static (string State, ImmutableArray<SemanticStateEntry> Effects) ResolveActivationState(SemanticStateMachine machine, SemanticProperty member, Dictionary<SemanticId, SemanticValue>? values, string fallback)
     {
-        if (values?.GetValueOrDefault(member.Id) is not SemanticTextValue text) return null;
+        if (values?.GetValueOrDefault(member.Id) is not SemanticTextValue text) return (fallback, []);
 
         // Match the generated reactor's invariant-uppercase lookup in declaration order.
         var value = text.Value.ToUpperInvariant();
-        return machine.States.FirstOrDefault(candidate =>
-            candidate.Name.ToUpperInvariant() == value || ApiNames.Pascal(candidate.Name).ToUpperInvariant() == value)?.Name;
+        var state = machine.States.FirstOrDefault(candidate =>
+            candidate.Name.ToUpperInvariant() == value || ApiNames.Pascal(candidate.Name).ToUpperInvariant() == value);
+        return (state?.Name ?? fallback, state?.Entering ?? []);
     }
 
     static SemanticStateTransition? FindTransition(SemanticStateMachine machine, string state, SemanticFact fact, Dictionary<SemanticId, SemanticValue>? values)
@@ -213,9 +214,15 @@ public static class SemanticLifecycleRunner
             Unevaluated =
             [
                 .. effects.Where(effect => effect.Kind == SemanticStateEntryKind.RunBody)
-                    .Select(effect => $"State '{state}' of '{machine.Name}' runs entering body {effect.RequirementId}, which the reference evaluator does not evaluate.")
+                    .Select(effect => UnevaluatedStateBody(machine, effect))
             ]
         };
+    }
+
+    static string UnevaluatedStateBody(SemanticStateMachine machine, SemanticStateEntry effect)
+    {
+        var state = machine.States.First(candidate => candidate.Entering.Contains(effect));
+        return $"State '{state.Name}' of '{machine.Name}' runs entering body {effect.RequirementId}, which the reference evaluator does not evaluate.";
     }
 
     static ImmutableArray<string> RunWorkflow(SemanticExecutionPlan plan, SemanticWorkflow workflow, SemanticLifecycleSpecification specification, SemanticComputeBodyExecution computes, CancellationToken cancellationToken)
