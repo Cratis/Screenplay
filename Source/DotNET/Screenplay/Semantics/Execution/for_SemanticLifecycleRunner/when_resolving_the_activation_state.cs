@@ -6,12 +6,22 @@ namespace Cratis.Screenplay.Semantics.Execution.for_SemanticLifecycleRunner;
 public class when_resolving_the_activation_state : Specification
 {
     [Theory]
-    [InlineData("status", "accepted", false, false, "Accepted")]
-    [InlineData("state", "ACCEPTED", false, true, "Accepted")]
-    [InlineData("stage", "accepted", false, false, "Pending")]
-    [InlineData("status", "unrecognized", false, false, "Pending")]
-    [InlineData("status", "pending", true, false, "Accepted")]
-    void should_run_the_enrollment_lifecycle(string member, string registeredState, bool eligible, bool noteBeforeRegistration, string expected)
+    [InlineData("status", "accepted", false, false, "Accepted", "Accepted", null)]
+    [InlineData("state", "ACCEPTED", false, true, "Accepted", "Accepted", null)]
+    [InlineData("stage", "accepted", false, false, "Pending", "Accepted", null)]
+    [InlineData("status", "unrecognized", false, false, "Pending", "Accepted", null)]
+    [InlineData("status", "pending", true, false, "Accepted", "Accepted", null)]
+    [InlineData("enrollmentStatus", "accepted", false, false, "Accepted", "Accepted", null)]
+    [InlineData("status", "accepted", false, false, "Pending", "Accepted", "currentState")]
+    [InlineData("status", "ConditionallyAccepted", false, false, "Conditionally_Accepted", "Conditionally_Accepted", null)]
+    void should_run_the_enrollment_lifecycle(
+        string member,
+        string registeredState,
+        bool eligible,
+        bool noteBeforeRegistration,
+        string expected,
+        string acceptedState,
+        string? competingMember)
     {
         var source = $$"""
             module Admissions
@@ -41,19 +51,21 @@ public class when_resolving_the_activation_state : Specification
                   readmodel EnrollmentStatus
                     enrollmentId Uuid key
                     {{member}} String
+                    {{(competingMember is null ? "" : $"{competingMember} String")}}
                     eligible Bool
                   projection EnrollmentProjection => EnrollmentStatus
                     no automap
                     from EnrollmentRegistered
                       {{member}} = "{{registeredState}}"
+                      {{(competingMember is null ? "" : $"{competingMember} = \"{registeredState}\"")}}
                       eligible = eligible
                     {{(eligible ? $"from EnrollmentAccepted\n          {member} = \"accepted\"" : "")}}
 
             statemachine EnrollmentLifecycle
               follows EnrollmentStatus
               state Pending initial
-                on EnrollmentAccepted when eligible == true -> Accepted
-              state Accepted final
+                on EnrollmentAccepted when eligible == true -> {{acceptedState}}
+              state {{acceptedState}} final
                 entering invokes AcceptEnrollment
 
               specification AcceptingAnEnrollment

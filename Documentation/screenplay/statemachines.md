@@ -80,7 +80,9 @@ Transition lookup has a detail worth checking when you add states. A state allow
 
 A transition is therefore not restricted to the state it is written under. Write it under each state that should allow its target, and check the order of any competing transitions. If none qualifies, the event is ignored rather than rejected. After a restart, the current state is derived from the followed read model; it is never stored separately.
 
-The reference runner models one activation per instance. It reads the followed model after the first event that the projection or a transition handles, before evaluating transitions for that event. If the model declares exactly one required `String` field named `State` or `Status`, and its value matches a declared state name, the machine starts in that state. Both comparisons ignore case. Otherwise, it starts in the `initial` state. Later events refresh the model used by guards but do not reset the machine's state.
+The reference runner models one activation per instance. It reads the followed model after the first event that the projection or a transition handles, before evaluating transitions for that event. A required `String` field is a candidate if its name is `State`, `Status`, `CurrentState`, `CurrentStatus`, `<Prefix>State` or `<Prefix>Status`. The prefix is the machine name with a trailing `Lifecycle` or `StateMachine` removed if that leaves a nonempty name. For example, `EnrollmentLifecycle` can use `enrollmentStatus`.
+
+If exactly one field qualifies, its value selects the first declared state whose name or PascalCase form matches. Field names and state values are compared without regard to case. If no field qualifies, more than one qualifies, or the value does not match a state, the machine starts in the `initial` state. Later events refresh the model used by guards but do not reset the machine's state.
 
 ## Specifications
 

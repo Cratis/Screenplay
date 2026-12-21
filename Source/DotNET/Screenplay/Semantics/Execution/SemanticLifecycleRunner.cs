@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using Cratis.Screenplay.Api;
 
 namespace Cratis.Screenplay.Semantics.Execution;
 
@@ -36,6 +37,8 @@ public sealed record SemanticLifecycleSpecificationResult(string Owner, string N
 /// </remarks>
 public static class SemanticLifecycleRunner
 {
+    static readonly string[] _activationSuffixes = ["Lifecycle", "StateMachine"];
+
     enum RunEnd
     {
         NotStarted,
@@ -117,7 +120,7 @@ public static class SemanticLifecycleRunner
     {
         var problems = new List<string>();
         var state = machine.States.Single(candidate => candidate.IsInitial).Name;
-        var stateMember = plan.ReadModels.TryGetValue(machine.ReadModel, out var readModel) ? ActivationMember(readModel) : null;
+        var stateMember = plan.ReadModels.TryGetValue(machine.ReadModel, out var readModel) ? ActivationMember(machine, readModel) : null;
         var observedEvents = stateMember is null ? [] : ObservedEvents(plan, machine);
         var effects = ImmutableArray<SemanticStateEntry>.Empty;
         for (var index = 0; index < facts.Length; index++)
@@ -143,12 +146,14 @@ public static class SemanticLifecycleRunner
         return (state, effects, problems);
     }
 
-    static SemanticProperty? ActivationMember(SemanticReadModel model)
+    static SemanticProperty? ActivationMember(SemanticStateMachine machine, SemanticReadModel model)
     {
+        var suffix = _activationSuffixes.FirstOrDefault(candidate => machine.Name.Length > candidate.Length && machine.Name.EndsWith(candidate, StringComparison.Ordinal));
+        var prefix = suffix is null ? machine.Name : machine.Name[..^suffix.Length];
+        string[] names = ["State", "Status", "CurrentState", "CurrentStatus", $"{prefix}State", $"{prefix}Status"];
         var candidates = model.Properties.Where(property =>
             property.Type is { Kind: SemanticTypeReferenceKind.Primitive, Primitive: SemanticPrimitiveType.Text, IsOptional: false, IsCollection: false } &&
-            (string.Equals(property.Name, "State", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(property.Name, "Status", StringComparison.OrdinalIgnoreCase))).Take(2).ToArray();
+            names.Contains(property.Name, StringComparer.OrdinalIgnoreCase)).Take(2).ToArray();
         return candidates.Length == 1 ? candidates[0] : null;
     }
 
@@ -159,10 +164,15 @@ public static class SemanticLifecycleRunner
 
     static bool Observes(HashSet<SemanticId?> events, SemanticFact fact) => events.Contains(null) || events.Contains(fact.EventContract);
 
-    static string? ResolveActivationState(SemanticStateMachine machine, SemanticProperty member, Dictionary<SemanticId, SemanticValue>? values) =>
-        values?.GetValueOrDefault(member.Id) is SemanticTextValue text
-            ? machine.States.FirstOrDefault(candidate => string.Equals(candidate.Name, text.Value, StringComparison.OrdinalIgnoreCase))?.Name
-            : null;
+    static string? ResolveActivationState(SemanticStateMachine machine, SemanticProperty member, Dictionary<SemanticId, SemanticValue>? values)
+    {
+        if (values?.GetValueOrDefault(member.Id) is not SemanticTextValue text) return null;
+
+        // Match the generated reactor's invariant-uppercase lookup in declaration order.
+        var value = text.Value.ToUpperInvariant();
+        return machine.States.FirstOrDefault(candidate =>
+            candidate.Name.ToUpperInvariant() == value || ApiNames.Pascal(candidate.Name).ToUpperInvariant() == value)?.Name;
+    }
 
     static SemanticStateTransition? FindTransition(SemanticStateMachine machine, string state, SemanticFact fact, Dictionary<SemanticId, SemanticValue>? values)
     {
