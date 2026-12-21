@@ -23,6 +23,11 @@ public sealed partial class SemanticModelBinder
 
     private sealed partial class BindingContext
     {
+        /// <summary>
+        /// Gets a value indicating whether a numeric literal fell outside the Decimal range and was replaced by a placeholder.
+        /// </summary>
+        internal bool NumberLiteralOutOfRange { get; private set; }
+
         SemanticExpression? BindPropertyExpression(
             ExpressionSyntax expression,
             Dictionary<string, SemanticProperty> properties,
@@ -67,11 +72,6 @@ public sealed partial class SemanticModelBinder
             double.IsFinite(value) && Math.Truncate(value) == value
                 ? SemanticValue.Number(LowerNumberLiteral(() => (decimal)new BigInteger(value), expression.Location))
                 : BindLiteral(expression);
-
-        /// <summary>
-        /// Gets a value indicating whether a numeric literal fell outside the Decimal range and was replaced by a placeholder.
-        /// </summary>
-        internal bool NumberLiteralOutOfRange { get; private set; }
 
         decimal LowerNumberLiteral(Func<decimal> lower, SourceLocation location)
         {

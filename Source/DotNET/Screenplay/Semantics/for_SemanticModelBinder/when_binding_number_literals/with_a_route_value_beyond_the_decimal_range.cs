@@ -38,5 +38,5 @@ public class with_a_route_value_beyond_the_decimal_range : given.a_semantic_bind
 
     [Fact] void should_not_bind() => _result.Success.ShouldBeFalse();
     [Fact] void should_report_the_decimal_range_refusal() => _result.Diagnostics.ShouldContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && diagnostic.Severity == DiagnosticSeverity.Error);
-    [Fact] void should_refuse_the_specification() => _result.SpecificationRefusedValue!.RefusedSpecifications.Count().ShouldEqual(1);
+    [Fact] void should_refuse_the_specification() => _result.SpecificationRefusedValue!.RefusedSpecifications.Length.ShouldEqual(1);
 }
