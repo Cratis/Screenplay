@@ -104,7 +104,9 @@ try { await runTests({
     // A normal test exit alone cannot prove pending inspection completed after
     // actual installed disposal. Require test-owned evidence of the REAL reply's
     // late completion and zero installed UI calls; unsupported Windows roots skip.
-    if (suitesPassed && fs.existsSync(teardownEvidence)) {
+    if (caseName === 'occurrences') {
+        // This suite ends in a verified rename, not an intentionally held inspection.
+    } else if (suitesPassed && fs.existsSync(teardownEvidence)) {
         const teardown = JSON.parse(fs.readFileSync(teardownEvidence, 'utf8'));
         if (teardown.pending || teardown.error || teardown.timedOut !== false || teardown.actualStateQueryDispatched !== true || teardown.genuineReadResponseHeld !== true || teardown.actualRootWatchClosed !== true || teardown.pendingAtClose !== true || teardown.actualInspectionSettled !== true || teardown.exactBuffersAndDiskPreserved !== true || teardown.lateUi?.length !== 0 || teardown.applyFrames !== (caseName === 'dirty' ? 2 : 1)) {
             shutdownFailure = `Pending native inspection teardown is incomplete or unsafe: ${JSON.stringify(teardown)}; inspect ${evidence}`;
@@ -117,6 +119,7 @@ try { await runTests({
 if (shutdownFailure) throw new Error(shutdownFailure);
 }
 
+await runHost('occurrences');
 await runHost('dirty');
 await runHost('clean');
 for (const name of ['source', 'state', 'attachment']) await runHost(`missed-${name}`);

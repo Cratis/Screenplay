@@ -13,7 +13,7 @@ static class McpNotesArguments
     static string Selection(JsonElement arguments, string name, string fallback, string[] choices)
     {
         var value = McpJson.OptionalString(arguments, name) ?? fallback;
-        if (!choices.Contains(value, StringComparer.Ordinal)) throw new McpFailure($"Unsupported value for '{name}'.", -32602);
+        if (!choices.Contains(value, StringComparer.Ordinal)) throw McpFailure.UnsupportedValue(name, value, choices);
         return value;
     }
 }

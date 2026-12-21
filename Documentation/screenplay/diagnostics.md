@@ -11,7 +11,7 @@ A message is written for a person and gets reworded whenever a clearer wording i
 
 ## Valid forms
 
-Some diagnostics include a form you can adapt to your declarations, an explanatory hint, or both. The examples below are excerpts: names such as `LoanView` and `LoanId` refer to declarations in the surrounding model. When a diagnostic says “did you mean”, the editors can offer the type replacement as a quick fix.
+Some diagnostics include a form you can adapt to your declarations, an explanatory hint, or both. The examples below are excerpts: names such as `LoanView` and `LoanId` refer to declarations in the surrounding model. For an unknown name, the compiler can suggest a nearby declaration or field. An unrecognized construct in a slice, specification, projection or screen lists the expected keywords and can suggest a spelling correction. When the editor can verify an event name replacement, it prefers that quick fix to declaring a new event.
 
 ### PLAY0101
 
@@ -729,7 +729,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0124` | Error | <a id="play0124"></a>An `authentication` line carries anything beyond the keyword. |
 | `PLAY0125` | Error | <a id="play0125"></a>A document declares more than one authentication block, and a document has at most one. |
 | `PLAY0126` | Error | <a id="play0126"></a>A `provider` line is not `provider <Name>`. |
-| `PLAY0127` | Error | <a id="play0127"></a>A setting of a provider is not `<name> <value>`. |
+| `PLAY0127` | Retired | <a id="play0127"></a>No longer reported. An authentication provider with a configuration body is reported as `PLAY0183`. |
 
 ### Event seeding
 
@@ -756,7 +756,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0136` | Error | <a id="play0136"></a>A `reaction` line is not `reaction <Name>`. |
 | `PLAY0137` | Error | <a id="play0137"></a>A line in a reaction body is not a trigger the language reads. |
 | `PLAY0138` | Error | <a id="play0138"></a>A reaction states no trigger, so nothing ever sets it off. |
-| `PLAY0139` | Error | <a id="play0139"></a>A line in a reaction trigger body opens with a word a trigger declares nothing by. |
+| `PLAY0139` | Retired | <a id="play0139"></a>No longer reported. This code was never emitted and remains reserved. |
 
 ### Validation rules
 
@@ -1282,7 +1282,7 @@ itself what an unresolvable one means.
 | `PLAY0269` | Information | <a id="play0269"></a>Source syntax is explicitly deferred from the current backend semantic profile. Screens are deferred by default and can be admitted on request as ESM v42; see [UI contract](ui-contract.md#screens-in-the-executable-model). |
 | `PLAY0270` | Information | <a id="play0270"></a>Source syntax, including a valid persona, a query a performer answers (an opaque read, left out of the executable model), compliance reasons and event subject marks, is realization or authoring/operational metadata rather than portable behavior. Event `id` pins are executable stored names from ESM v16. |
 | `PLAY0271` | Information or error | <a id="play0271"></a>Source syntax keeps its legacy meaning and cannot be strengthened into ESM v1 implicitly, including command reads without `command reads protected`. Opted-in reads instead undergo `PLAY0781`–`PLAY0785` admission. |
-| `PLAY0272` | Error | <a id="play0272"></a>Source syntax requires an explicit reviewed semantic migration before binding. |
+| `PLAY0272` | Retired | <a id="play0272"></a>No longer reported. This code was never emitted and remains reserved. |
 | `PLAY0273` | Error | A read-model member references a known read-model shape outside the value-type namespace, reported at compile time and binding at the member's type reference with its original file/line/column and guidance to use a primitive, concept or top-level `type`. Semantic binding also rejects skipped slice-local `type` names and undeclared names at the member; compile-time validation does not. Also, syntax and identity information cannot produce a coherent semantic compilation, including reserved stored source `Default` or stream `All` names (also through `id` pins), stored-name collisions, an event-source `for` assertion without one unambiguous required scalar command destination type or a `produces` mapping, `then` event expectation, projection mapping, or constraint naming a property absent from the current event revision, an authorization policy, property rule or requirement referencing a generated value before generation, or a `produces` or `invokes` mapping that assigns a property of an incompatible type, such as an optional value into a required property; the diagnostic is located at the mapping and names the property and both types. |
 | `PLAY0274` | Error | <a id="play0274"></a>A syntax location cannot be mapped to a supplied semantic source document. |
 
@@ -1306,10 +1306,10 @@ Comparison operands must be required, including command properties and protected
 | Code | Severity | Reported when |
 |---|---|---|
 | `PLAY0277` | Error | <a id="play0277"></a>A `variant` line is not `variant <Name>`. |
-| `PLAY0278` | Error | <a id="play0278"></a>A variant declares no `enters on` event, so nothing ever activates it. |
+| `PLAY0278` | Retired | <a id="play0278"></a>No longer reported. A projection variant without an `enters on` event is reported as `PLAY0382`. |
 | `PLAY0279` | Error | <a id="play0279"></a>An `enters on` line is not `enters on <EventType> [key <expression>]`. |
 | `PLAY0280` | Error | <a id="play0280"></a>A `variant` is declared inside another variant, and variants do not nest. |
-| `PLAY0281` | Error | <a id="play0281"></a>Two variants of the same projection declare the same name. |
+| `PLAY0281` | Retired | <a id="play0281"></a>No longer reported. Duplicate variant names in one projection are reported as `PLAY0384`. |
 
 ### Opt-in completeness
 
@@ -2274,6 +2274,7 @@ Decision 0163 lets a graph query [collect nested rows](projections/graphs.md#col
 | `PLAY1221` | Error | <a id="play1221"></a>A rehearsal's `authorize`, or the `authorize` under its `overrides`, names a policy that is not declared. Declare it with `policy <Name>`. |
 | `PLAY1222` | Error | <a id="play1222"></a>A rehearsal's `authorize` names a policy with inputs or `reads`. Selecting a rehearsal has no command or query to supply them, so name a policy that decides from the caller alone. |
 | `PLAY1223` | Information | <a id="play1223"></a>A rehearsal declares neither `available` nor `authorize`, so nobody may select it outside Development. Add `available for <Audience>`, `authorize <Policy>` or both. |
+| `PLAY1259` | Error | <a id="play1259"></a>A rehearsal's `authorize`, or the `authorize` under its `overrides`, names a policy whose condition needs a subject, a command or query property, or recorded state. This applies even inside `not`, `and` or `or`. Name a policy that decides from the caller alone. |
 
 ## Roles
 
@@ -2285,6 +2286,7 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1225` | Error | <a id="play1225"></a>The same role is declared more than once. Role names compare case-sensitively, the way a policy compares the caller's roles. |
 | `PLAY1226` | Error | <a id="play1226"></a>A role carries itself, directly or through the roles it carries. The message names the cycle. |
 | `PLAY1227` | Warning | <a id="play1227"></a>The application declares roles, and a policy's `require role "<Name>"` or a role's `carries <Name>` names a role that is not declared. A role written `prefix:name`, such as `cratis-identity:access-administrator`, belongs to another system and is never reported. Declare the role with `role <Name>`. An application that declares no role is not checked. |
+| `PLAY1258` | Error | <a id="play1258"></a>A role that is not `operator only` carries an `operator only` role, directly or through other roles. Remove the carry, or mark the carrying role `operator only` if only the operator should be able to assign it. |
 
 ## Raw expressions
 
@@ -2338,9 +2340,14 @@ A retired code stays out of use forever.
 | Code | Retired in | Replacement |
 |---|---|---|
 | `PLAY0035` | Attached-handler admission (decision 0117) | Unconditional `produces` declares result contract v1 beside an attached or pending handler; unconstrained or unresolved attachments retain `PLAY0800`. |
+| `PLAY0127` | Provider configuration (PLAY0183) | A provider with a configuration body is `PLAY0183`. |
+| `PLAY0139` | Diagnostic catalogue cleanup | Never reported; the number remains reserved. |
 | `PLAY0176` | v4.25.0 | <a id="play0176"></a>Repeated reads without aliases are reported as `PLAY0410`. |
 | `PLAY0686` | v4.152.0 | Event rename pins that differ from the name are carried as `storedName` in ESM v16 (decision 0075); no warning is needed. |
 | `PLAY0224` | Screenplay 6 (outlets) | <a id="play0224"></a>A contribution to an outlet nothing declares is the error `PLAY0903`. |
+| `PLAY0272` | Diagnostic catalogue cleanup | Never reported; the number remains reserved. |
+| `PLAY0278` | Projection variants (PLAY0382) | A variant without an `enters on` event is `PLAY0382`. |
+| `PLAY0281` | Projection variants (PLAY0384) | Duplicate variant names in one projection are `PLAY0384`. |
 | `PLAY0740` | Screenplay 6 (outlets) | <a id="play0740"></a>Navigation regions are outlets; a malformed outlet is `PLAY0897` and the old header is `PLAY0894`. |
 | `PLAY0742` | Screenplay 6 (outlets) | <a id="play0742"></a>An outlet declared or changed twice is `PLAY0904`. |
 | `PLAY0745` | Screenplay 6 (outlets) | <a id="play0745"></a>A mode on a layout's outlet, or items under `inherits`, is `PLAY0897`. |

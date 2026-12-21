@@ -12,10 +12,8 @@ describe('when leaving nested projection contexts and a dedent is partial', () =
         markers = aProjectionValidator().validate(modelFor('projection Orders => Root\n  children children identified by id\n      childOnly = value\n    rootOnly = value\n  rootOnly = value'));
     });
 
-    it('should retain the observed child schema even after its indent entry is removed', () => {
-        markers.should.deep.equal([
-            { severity: 4, startLineNumber: 4, startColumn: 5, endLineNumber: 4, endColumn: 13, message: "Property 'rootOnly' not found in Child" },
-            { severity: 4, startLineNumber: 5, startColumn: 3, endLineNumber: 5, endColumn: 11, message: "Property 'rootOnly' not found in Child" },
-        ]);
+    it('should resolve properties against the child schema only while inside the scope', () => {
+        markers.should.have.length(1);
+        markers[0].should.include({ severity: 4, startLineNumber: 4, startColumn: 5, endLineNumber: 4, endColumn: 13 });
     });
 });

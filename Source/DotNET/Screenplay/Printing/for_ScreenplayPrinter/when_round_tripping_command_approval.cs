@@ -46,6 +46,56 @@ public class when_round_tripping_command_approval
         command.Authorize!.Location.Line.ShouldBeLessThan(command.Approve.Location.Line);
     }
 
+    [Fact]
+    void should_keep_an_optional_property_with_a_declared_by_type()
+    {
+        const string source = """
+            module M
+              feature F
+                slice StateChange S
+                  command Release
+                    approve by optional
+            concept by : String
+            """;
+        var compiler = new ScreenplayCompiler();
+        var parsed = compiler.Parse(source);
+        parsed.Success.ShouldBeTrue();
+        var command = parsed.Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single();
+        command.Approve.ShouldBeNull();
+        var property = command.Properties.Single();
+        property.Name.ShouldEqual("approve");
+        property.Type.Name.ShouldEqual("by");
+        property.Type.IsOptional.ShouldBeTrue();
+
+        var printed = new ScreenplayPrinter().Print(parsed.Value!);
+        var reparsed = compiler.Parse(printed);
+        reparsed.Success.ShouldBeTrue();
+        var roundTripped = reparsed.Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single();
+        roundTripped.Approve.ShouldBeNull();
+        roundTripped.Properties.Single().Type.IsOptional.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("", "optional")]
+    [InlineData("concept by : String\n", "Approver")]
+    void should_keep_approval_when_the_line_cannot_declare_a_property(string types, string approver)
+    {
+        var source = types + $$"""
+            policy {{approver}}
+              require role "reviewer"
+            module M
+              feature F
+                slice StateChange S
+                  command Release
+                    approve by {{approver}}
+            """;
+        var result = new ScreenplayCompiler().Compile(source);
+        result.Success.ShouldBeTrue();
+        var command = result.Value!.Modules.Single().Features.Single().Slices.Single().Commands.Single();
+        command.Approve!.By.ShouldEqual(approver);
+        command.Properties.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData(" ")]
     [InlineData("\u0085")]

@@ -7,7 +7,7 @@ import vectors from '../../Compiler/Conformance/diagnostics.json';
 import { WorkspaceApplication } from '../WorkspaceApplication';
 
 const refusalCode = (code: string) => /^PLAY053[89]$|^PLAY054[0-5]$/.test(code);
-const cases = vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => refusalCode(diagnostic.split('@')[0])));
+const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; files?: unknown }[] }).cases.filter(vector => vector.diagnostics.some(diagnostic => refusalCode(diagnostic.split('@')[0])));
 
 describe('when surfacing reaction refusal diagnostics in workspace files', () => {
     it('should cover every refusal and redelivery code', () => {

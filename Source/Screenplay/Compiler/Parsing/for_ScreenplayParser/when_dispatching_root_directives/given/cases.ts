@@ -322,8 +322,8 @@ export const rootDirectiveCases: readonly Case[] = [
         name: 'behavior',
         scope: [],
         source: 'behavior Confirm',
-        // Named behaviors are retained in the application while the Marker sibling still parses.
-        expected: 'commandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:1,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:0,workflows:0,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
+        // An empty behavior is retained with a warning while the Marker sibling still parses.
+        expected: 'warning PLAY0306 1:1 Behavior \'Confirm\' declares no bindings - nothing it is attached to will ever run anything\ncommandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:1,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:0,workflows:0,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
     },
     {
         name: 'exposure',
@@ -539,7 +539,7 @@ export const rootDirectiveCases: readonly Case[] = [
         name: 'placed in M.F: slice',
         scope: ['M', 'F'],
         source: 'slice StateChange S\n  value String',
-        expected: 'warning PLAY0029 2:3 Unknown construct \'value\' in slice \'S\'\ncommandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[M] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:0,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:0,workflows:0,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
+        expected: 'warning PLAY0029 2:3 Unknown construct \'value\' in slice \'S\' - expected description, documentation, file, purpose, available, provide, shows, operation, direction, public, event, command, query, projection, graph, capture, reaction, screen, uses, template, constraint, example, specification, readmodel, reducer\ncommandReadMode=none timeZone=none reaction=none domain=none imports=[] fileImports=[] concepts=[Marker] types=[] personas=[] modules=[M] counts={policies:0,purposes:0,stickyNotes:0,examples:0,seeds:0,uiProfiles:0,sampleDataPacks:0,themes:0,triggers:0,layouts:0,templates:0,behaviors:0,exposures:0,instanceContributions:0,declaredTriggers:0,systems:0,stateMachines:0,workflows:0,eventSources:0} present={authentication:false,onboarding:false,identity:false,context:false}'
     },
     {
         name: 'placed in M.F: description',

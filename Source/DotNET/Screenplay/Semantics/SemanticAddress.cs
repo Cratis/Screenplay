@@ -541,6 +541,8 @@ public sealed class SemanticAddress : IEquatable<SemanticAddress>
 
     internal static SemanticAddress FromCanonical(SemanticKind kind, ImmutableArray<SemanticAddressPart> parts) => Build(kind, parts);
 
+    internal static string ProjectionVariantName(string projection, string variant) => $"{projection.Length}:{projection}:{variant}";
+
     static SemanticAddress BuildApplicationDeclaration(SemanticKind kind, ApplicationIdentity application, string name) =>
         Build(kind, [ApplicationPart(application), Part(SemanticAddressPartKind.Declaration, name)]);
 

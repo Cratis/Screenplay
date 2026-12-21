@@ -419,7 +419,8 @@ GroupName      = RoleName ;
    belongs to another system and is never declared. A role cannot carry itself
    (PLAY1226). Once any role is declared, a policy 'role' condition or a
    'carries' line naming an undeclared role that is not prefix:name warns
-   (PLAY1227). See Documentation/screenplay/roles.md.                         *)
+   (PLAY1227). Only an 'operator only' role may carry another 'operator only'
+   role, directly or indirectly (PLAY1258). See Documentation/screenplay/roles.md. *)
 
 (* An InlineBlock or FileDirective policy body implements the same bool answer
    against PolicyContext as the PolicyExpr it stands in for -

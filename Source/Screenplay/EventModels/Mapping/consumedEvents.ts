@@ -3,11 +3,14 @@
 
 import { consumedEvents as eventsReadBy, dependencySourcesOf, ProjectionBlockSyntax, SliceSyntax } from '@cratis/screenplay-compiler';
 
-// The events a slice observes without producing them: those its projections and reducers consume, those its
-// captures read from `source events` and those its reactions are set off by. Each name appears once, compared without regard to case.
+// The events a slice observes without producing them: those its projections (including graphs) and reducers
+// consume, those its captures read from `source events` and those its reactions are set off by. Each name
+// appears once, compared without regard to case.
 export function consumedEvents(slice: SliceSyntax): string[] {
     const names = [
         ...slice.projections.flatMap(projection => projection.blocks.flatMap(eventsOf)),
+        ...(slice.graphProjections ?? []).flatMap(projection => projection.blocks
+            .flatMap(block => block.blocks.flatMap(handler => handler.kind === 'EverySyntax' ? [] : [handler.event]))),
         ...(dependencySourcesOf(slice).reducers ?? []).flatMap(reducer => reducer.rules.map(rule => rule.event)),
         ...capturedEvents(slice),
         ...slice.reactions.flatMap(reaction => reaction.triggers)

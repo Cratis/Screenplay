@@ -75,7 +75,7 @@ describe('when parsing slice members', () => {
     });
 
     it('should report the undeclared constraint property and the redundant key braces', () => {
-        result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`).should.deep.equal(['PLAY0824@33', 'PLAY0391@18']);
+        result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`).should.deep.equal(['PLAY0824@33', 'PLAY0391@18', 'PLAY0195@46']);
     });
 
     it('should read the command properties, including one named like a directive', () => {

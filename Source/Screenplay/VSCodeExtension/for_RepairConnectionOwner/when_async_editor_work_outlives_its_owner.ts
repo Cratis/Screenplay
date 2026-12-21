@@ -34,6 +34,7 @@ const host = vi.hoisted(() => ({
     documentListeners: new Set<(event: vscode.TextDocumentChangeEvent) => void>(),
     rootFsChanged: undefined as undefined | ((uri: vscode.Uri) => void), createRootFsWatcher: vi.fn(), replaced: new Set<string>(), inspected: [] as string[],
     openedDocument: undefined as undefined | ((document: vscode.TextDocument) => void), inspectionShown: true,
+    renameProvider: undefined as vscode.RenameProvider | undefined,
 }));
 vi.mock('node:path', async importOriginal => ({ ...await importOriginal<typeof import('node:path')>() }));
 vi.mock('vscode', () => ({
@@ -59,10 +60,10 @@ vi.mock('vscode', () => ({
         showWarningMessage: (...args: unknown[]) => host.warnings(...args), showInformationMessage: (...args: unknown[]) => host.information(...args),
         withProgress: (_options: unknown, run: (progress: object, cancellation: { onCancellationRequested(): { dispose(): void } }) => Promise<unknown>) => run({}, { onCancellationRequested: () => ({ dispose() {} }) }),
     },
-    languages: { createDiagnosticCollection: (name: string) => name === 'screenplay-csharp-verdicts' ? { clear() {}, delete() {}, set() {}, dispose() {} } : ({ clear: () => { if (host.diagnosticsDisposed) throw new Error('diagnostics already disposed'); host.clear(); }, dispose() { host.diagnosticsDisposed = true; } }), registerCodeActionsProvider: (_selector: unknown, provider: vscode.CodeActionProvider) => { host.provider = provider; return { dispose() {} }; } },
+    languages: { createDiagnosticCollection: (name: string) => name === 'screenplay-csharp-verdicts' ? { clear() {}, delete() {}, set() {}, dispose() {} } : ({ clear: () => { if (host.diagnosticsDisposed) throw new Error('diagnostics already disposed'); host.clear(); }, dispose() { host.diagnosticsDisposed = true; } }), registerCodeActionsProvider: (_selector: unknown, provider: vscode.CodeActionProvider) => { host.provider = provider; return { dispose() {} }; }, registerReferenceProvider: () => ({ dispose() {} }), registerRenameProvider: (_selector: unknown, provider: vscode.RenameProvider) => { host.renameProvider = provider; return { dispose() {} }; } },
     commands: { executeCommand: vi.fn(), registerCommand: (name: string, callback: (...args: unknown[]) => unknown) => { host.commands.set(name, callback); return { dispose() {} }; } },
     CodeActionKind: { QuickFix: {}, Refactor: { append: () => ({}) } },
-    Range: class {},
+    Range: class {}, WorkspaceEdit: class {},
     CodeAction: class { constructor(readonly title: string, readonly kind: unknown) {} },
 }));
 vi.mock('../RepairPreviewProvider', () => ({ RepairPreviewProvider: class {
@@ -85,6 +86,8 @@ vi.mock('../RepairSession', () => ({ RepairSession: class {
     preview = vi.fn(async () => ({ token: 'private-review', files: host.files }));
     apply = vi.fn(async () => {});
     trace = vi.fn(); inspectState = vi.fn(async () => ({ recovery: {} }));
+    occurrencesAt = vi.fn(async () => ({ target: { name: 'Orders', kind: 'module', handle: {} }, rename: { available: true, reason: null }, candidates: [], occurrences: [{ path: 'application.play', line: 1, column: 8, length: 6, role: 'Declaration' }] }));
+    adoptRenameTarget = vi.fn(() => 'rename-target'); previewRename = vi.fn(async () => ({ token: 'rename-review', files: host.files }));
     constructor(readonly launch: RepairLaunch, readonly environment: RepairEnvironment, readonly changed: () => void) { environment.check(); host.sessions.push(this); }
     invalidate() { ++this.epoch; this.changed(); }
 } }));
@@ -237,6 +240,20 @@ it.each([false, true])('offers the rename picker only when advertised (advertise
         onCancellationRequested: () => ({ dispose() {} }),
     } as unknown as vscode.CancellationToken);
     expect(actions).toEqual(advertised ? [expect.objectContaining({ command: expect.objectContaining({ command: 'screenplay.repair.rename', arguments: ['application.play', expect.any(Number)] }) })] : []);
+});
+it('keeps an F2 rename review when opening its diffs cancels the rename request', async () => {
+    await invoke('refresh');
+    const session = host.sessions[0];
+    session.renameAdvertised = true;
+    const listeners: (() => void)[] = [];
+    const token = { isCancellationRequested: false, onCancellationRequested: (listener: () => void) => { listeners.push(listener); return { dispose() {} }; } };
+    const cancel = () => { token.isCancellationRequested = true; listeners.forEach(listener => listener()); };
+    // VS Code cancels the rename request once the review diff editors take focus.
+    host.show.mockImplementation(async () => { cancel(); });
+    const document = { uri: { scheme: 'file', fsPath: path.join(host.root, 'application.play') } } as unknown as vscode.TextDocument;
+    await host.renameProvider!.provideRenameEdits(document, { line: 0, character: 8 } as vscode.Position, 'Sales', token as unknown as vscode.CancellationToken);
+    expect(host.token).toBe('rename-review');
+    expect(session.discard).not.toHaveBeenCalled();
 });
 it('reports failure of the deliberately selected reconnect generation', async () => {
     await invoke('refresh');

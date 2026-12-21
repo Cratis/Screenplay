@@ -483,6 +483,18 @@
                         "isOptional": false,
                         "name": "Decimal"
                       }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "détail",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": true,
+                        "name": "ExactFixture"
+                      }
                     }
                   ],
                   "response": null,
@@ -1672,6 +1684,17 @@
                         "kind": "PropertyMappingSyntax",
                         "property": "café",
                         "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": {
+                            "literalType": "ExactNumber",
+                            "value": "9007199254740993"
+                          }
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "détail",
+                        "source": {
                           "kind": "ObjectExpressionSyntax",
                           "members": [
                             {
@@ -1888,5 +1911,25 @@
       "name": "Remote"
     }
   ],
-  "types": []
+  "types": [
+    {
+      "kind": "TypeSyntax",
+      "description": null,
+      "name": "ExactFixture",
+      "properties": [
+        {
+          "kind": "PropertySyntax",
+          "isGenerated": false,
+          "isIdentifier": false,
+          "name": "nested",
+          "type": {
+            "kind": "TypeRefSyntax",
+            "isCollection": true,
+            "isOptional": false,
+            "name": "Decimal"
+          }
+        }
+      ]
+    }
+  ]
 }

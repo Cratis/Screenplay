@@ -143,7 +143,7 @@ export function parseTag(context: ParserContext, line: SourceLine, eventDeclarat
 
 export function parseReadModel(context: ParserContext, header: SourceLine): ReadModelSyntax {
     let bodyIndent: number | undefined;
-    let passive = false;
+    let passive: SourceLine | undefined;
     const streams: CommandStreamSyntax[] = [];
     const name = readModelHeader.exec(header.content)?.[1] ?? '';
     if (name === '') {
@@ -163,7 +163,7 @@ export function parseReadModel(context: ParserContext, header: SourceLine): Read
             if (passive) {
                 context.warning(DiagnosticCodes.RepeatedPassiveDirective, "A read model repeats 'passive'; the directive is idempotent.", locationOf(line));
             }
-            passive = true;
+            passive ??= line;
         } else if (firstWord(line.content) === 'passive' && ['true', 'false'].includes(line.content.slice('passive'.length).trim())) {
             context.error(DiagnosticCodes.InvalidPropertyDeclaration, `Invalid property '${line.content}' - expected '<name> <Type>'`, locationOf(line));
         } else if (isFileDirectiveAmongProperties(line)) {
@@ -190,7 +190,7 @@ export function parseReadModel(context: ParserContext, header: SourceLine): Read
     const stream = streams.find(route => route.propertyCandidate === null);
     const candidates = streams.filter(route => route !== stream);
     return { kind: 'ReadModelSyntax', name, properties, description, documentation, location: locationOf(header),
-        ...(passive ? { isPassive: true } : {}), ...(stream === undefined ? {} : { stream }),
+        ...(passive === undefined ? {} : { isPassive: true, directiveLocations: { passive: locationOf(passive) } }), ...(stream === undefined ? {} : { stream }),
         ...(candidates.length === 0 ? {} : { streamCandidates: candidates }) };
 }
 

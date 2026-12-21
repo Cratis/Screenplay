@@ -303,7 +303,7 @@ sealed class WorkspaceAuthoringTransaction(
         {
             var document = candidates[replacement.Document];
             intendedDocuments[document.Id] = replacement.Syntax;
-            candidates[document.Id] = WorkspaceAuthoringPrinter.Print(document.Id, document.StableKey, document.Path, document.Encoding, replacement.Syntax, formatting, _diagnostics, document, index.Placement(workspace.Documents.Single(original => original.Id == document.Id)), validatePlacement: false, candidates: index.StreamCandidates, sourceWitness: replacement.SourceWitness, sinks: sinks);
+            candidates[document.Id] = WorkspaceAuthoringPrinter.Print(document.Id, document.StableKey, document.Path, document.Encoding, replacement.Syntax, formatting, _diagnostics, document, index.Placement(workspace.Documents.Single(original => original.Id == document.Id)), validatePlacement: false, candidates: index.StreamCandidates, sourceWitness: replacement.SourceWitness, sinks: sinks, isRename: replacement.IsRename);
         }
 
         foreach (var creation in creations)

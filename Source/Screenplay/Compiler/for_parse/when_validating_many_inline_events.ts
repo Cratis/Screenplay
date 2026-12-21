@@ -80,7 +80,7 @@ describe('when validating many inline events', () => {
     it('should retain collision diagnostics for imports and inline siblings', () => {
         const source = document(2).replace('import Other.Imported0', 'import Other.Renamed0').replace('event Renamed1', 'event Renamed0');
         for (const result of [parse(source), compileApplication(new Map([['model.play', source]]))]) {
-            expect(result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`)).toEqual(['PLAY0473@9', 'PLAY0473@15']);
+            expect(result.diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`)).toEqual(['PLAY0473@9', 'PLAY0473@15', 'PLAY0290@1']);
         }
     });
 });

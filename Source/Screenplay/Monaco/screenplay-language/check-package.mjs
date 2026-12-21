@@ -64,7 +64,11 @@ export function checkRuntimeBudget(files) {
     // dependency changed and no dependency was bundled.
     // Raised again from 1_500_000 when the runtime reached 1_505_200 bytes: state machine and workflow validation
     // (lifecycle checks) in the bundled compiler; no package dependency changed and no dependency was bundled.
-    if (runtimeBytes > 1_600_000) throw new Error(`Monaco runtime bundle budget exceeded: ${runtimeBytes} bytes (a dependency may have been bundled into the runtime)`);
+    // Raised again from 1_600_000 when the runtime reached 1_600_704 bytes: the editor diagnostics parity ports
+    // (screen adoption, dialog targets, scoped read-model keys, $causedBy properties, interaction references and
+    // behaviors) in the bundled compiler; the largest modules are the compiler's own parsers and validators, no
+    // package dependency changed and no dependency was bundled.
+    if (runtimeBytes > 1_700_000) throw new Error(`Monaco runtime bundle budget exceeded: ${runtimeBytes} bytes (a dependency may have been bundled into the runtime)`);
     return { modules, runtimeBytes };
 }
 
@@ -129,7 +133,7 @@ export async function checkPackage() {
         }
         const smoke = await build({
             stdin: {
-                contents: `import { register, languageId, screenplayDarkThemeName } from '@cratis/screenplay-language'; console.log(register, languageId, screenplayDarkThemeName);`,
+                contents: `import { register, languageId, screenplayDarkThemeName, validateLines, diagnosticCodes } from '@cratis/screenplay-language'; console.log(register, languageId, screenplayDarkThemeName, validateLines, diagnosticCodes.unreachableSpecificationOutcome);`,
                 resolveDir: consumer,
             },
             absWorkingDir: consumer,
@@ -144,7 +148,7 @@ export async function checkPackage() {
             metafile: true,
         });
         const consumerBytes = smoke.outputFiles.reduce((sum, file) => sum + file.contents.length, 0);
-        console.log(`Monaco consumer smoke: register, languageId, screenplayDarkThemeName; ${consumerBytes} bundled bytes`);
+        console.log(`Monaco consumer smoke: register, languageId, screenplayDarkThemeName, validateLines, diagnosticCodes; ${consumerBytes} bundled bytes`);
         console.log(`Monaco module breakdown: ${modules.length} JavaScript files; largest ${modules[0].path}: ${modules[0].size} bytes`);
         for (const file of modules.slice(0, 10)) console.log(`  ${file.size} bytes ${file.path}`);
         console.log(`Monaco pack: ${entries.length} exports type-checked and bundled; ${runtimeBytes} runtime bytes; ${packed.size} packed bytes`);

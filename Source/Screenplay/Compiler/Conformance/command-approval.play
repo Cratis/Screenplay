@@ -12,3 +12,7 @@ module Ledger
         authorize SignedIn
         approve by Clerk
         produces event Released
+      command RequestRelease
+        approve by optional
+        produces event ReleaseRequested
+concept by : String

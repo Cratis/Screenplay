@@ -295,7 +295,7 @@ Ambiguous route/property syntax remains blocking; readiness never selects a rout
 | `slice-readiness` | Optional scope, document, paging, includeExecution, admission, expectedToolVersion, expectedTargetVersion | Six independent evidence steps per slice, pinned to one source revision |
 | `find-modeling-smells` | Optional scope/document, eventFanOutThreshold/propertyFanInThreshold | Information-level modeling questions; no compiler diagnostics |
 | `trace-lineage` | Required property or screen field `address`; optional `direction` (`upstream`, `downstream`, `both`), offset, limit, expectedSourceRevision | Paged hop tree from the subject to where its value goes and where it comes from, with closed roles and break statuses |
-| `diagnostics` | Optional `checks` (comma-separated names, codes, or `all`), `scope`, document | Paged diagnostics, severity counts, scoped declaration counts and affected scopes. [PLAY1220](../diagnostics.md#raw-expressions) is an ordinary warning, not an opt-in check or an automatic repair |
+| `diagnostics` | Optional `checks` (comma-separated names, codes, or `all`), `scope`, document | Paged diagnostics, severity counts, scoped declaration counts and affected scopes. [PLAY1220](../diagnostics.md#raw-expressions) is an ordinary warning, not an opt-in check or an automatic repair. [PLAY1259](../diagnostics.md#rehearsals) is an ordinary error on rehearsal selection and override policies that need command or query data |
 | `read-document` | Required relative `path` | Exact original UTF-8 byte pages |
 | `merged-document` | `view`: source, syntax or both | Canonical merged byte pages or explicitly requested typed AST |
 | `list-storylines` | Optional storyline `name` | Every storyline with its title, description and steps in order; each step has its kind, reference, note and status `resolved` (with the element's kind, address and location), `ambiguous` (with candidates) or `missing`. See [storylines](../storylines.md). |
@@ -468,9 +468,13 @@ Every page repeats a summary computed over the whole trace: `hopCount`, `complet
 
 Ordinary `diagnostics` includes [`PLAY0690`](../diagnostics.md#reducer-instance-identity) as a Warning, with the query or reducer's source location. It compares statically known nominal producer destinations after observer filtering. It does not bind the executable model, read reducer attachment contents or execute opaque code. Unknown provenance suppresses the conclusion that depends on it. Severity summaries, scope/document selection and paging use the same rules as other source diagnostics; no `checks` option is needed.
 
+### Role diagnostics
+
+Ordinary `diagnostics` reports [`PLAY1258`](../diagnostics.md#roles) as an error on an assignable role that carries an `operator only` role, directly or through other roles.
+
 ### Completeness diagnostics
 
-`diagnostics` accepts `checks: "data-bindings,input-surfaces,field-origins,query-keys,event-consumers,navigation"`, `"enum-pinning"` (or `"PLAY0671"`) or `"all"`. Unknown names are invalid parameters. Selected findings are warnings and information merged into the ordinary severity summary and paged, source-revision-bound response, including scope and document filtering. Checks run only without whole-application source errors; `completenessStatus` otherwise reports `completeness checks skipped: the model has N error(s)`. `completenessCoverage` is `structure only; a finding is a prompt to look`. See [Completeness checks](../completeness.md) for exact rules and exemptions. No executable admission or code analysis is implied.
+`diagnostics` accepts `checks` as comma-separated check names: `data-bindings`, `input-surfaces`, `field-origins`, `query-keys`, `event-consumers`, `navigation`, `personas`, `purposes`, `privilege` and `enum-pinning`, their diagnostic codes (for example `"PLAY0671"`), or `"all"`. An unknown name is an invalid parameter, and the error lists the accepted names. Selected findings are warnings and information merged into the ordinary severity summary and paged, source-revision-bound response, including scope and document filtering. Checks run only without whole-application source errors; `completenessStatus` otherwise reports `completeness checks skipped: the model has N error(s)`. `completenessCoverage` is `structure only; a finding is a prompt to look`. See [Completeness checks](../completeness.md) for exact rules and exemptions. No executable admission or code analysis is implied.
 
 ### Scoped diagnostics
 
@@ -827,6 +831,7 @@ arguments or failed requests, never successful partial batches.
 | `open-workspace` | None | `applicationName`, `path`, `workspaceJson`, `includeContent` |
 | `read-workspace` | `expectedRevision` | view (`source-map` for compiler source locations; `repairs` for typed diagnostic repairs; `implementation-requirements` for code attachment requirements; `executable-model` for canonical ESM bytes), offset, limit, `expectedModelRevision`, `expectedAttachmentManifestRevision`, `screens` |
 | `read-ast` | `expectedRevision` | documentId, path, kind, name, semanticId, view, includeContent, offset, limit |
+| `read-occurrences` | `expectedRevision` and one selection | `target` handle, or one of `path`/`documentId` and both `line`/`column`; `offset`, `limit` (1–200) |
 | `propose` | Expected workspace/catalog revisions, operations | Explicit migrations/retirements, includeContent; legacy single-operation form supported |
 | `propose-ast` | Expected revisions, formatting | operations, documents, validation, referencePolicy, migrations/retirements, includeContent |
 | `propose-source` | `expectedRevision`, `expectedCatalogRevision`, `formatting`, `documents` | validation (`Authoring` default or `Executable`), referencePolicy (`Safe` default or `Draft`), semanticRenames, eventRenames, retiredSemanticAddresses, retiredEventAddresses, includeContent |
@@ -999,6 +1004,20 @@ formatting, compilation and identity-migration checks still apply. Structural
 edits need explicit canonical formatting consent; trivia preservation never falls
 back silently. Review exact bytes, identities and `view: "semantic-diff"`, then
 use the ordinary journaled `apply`.
+
+## Rename occurrences
+
+Discover `read-occurrences` with `tools/list`; it is not part of v1
+`repair-capabilities`. Results carry workspace revisions, the selected `target`,
+`rename.available` and any `rename.reason`, ambiguous `candidates`, and a `page`
+of exact identifier spans. Each span includes `documentId`, `path`, a 1-based
+`line` and UTF-16 `column`, UTF-16 `length`, and `role` (`Declaration` or
+`Reference`). Continue at `page.nextOffset` using the same selection and revision.
+The read reports targets as unavailable if the rename requires canonical formatting
+or edits beyond identifier replacements and event pins. It returns no partial spans;
+use `propose-rename` to preview those changes. The read does not validate a
+replacement name or store a proposal. See
+[Rename without hand-editing references](authoring-tools.md#rename-without-hand-editing-references).
 
 ## Handler intent inventory
 

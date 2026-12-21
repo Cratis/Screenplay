@@ -8,7 +8,7 @@ import { DiagnosticCodes } from '../../Diagnostics/DiagnosticCodes';
 import { dependencySourcesOf } from '../../Syntax/DependencySources';
 
 should();
-const prefix = 'command reads protected\nmodule M\n  feature F\n    slice StateChange S\n      command C\n        id String identifier\n';
+const prefix = 'command reads protected\nmodule M\n  feature F\n    slice StateChange S\n      readmodel View\n        id String\n      command C\n        id String identifier\n';
 
 for (const [line, expected] of [
     ['reads View message "No such view"', 'No such view'],

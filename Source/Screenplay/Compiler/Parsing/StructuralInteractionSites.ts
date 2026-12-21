@@ -8,7 +8,8 @@ import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
 import { InteractionAncestor } from './InteractionAlternatives';
 import { InteractionUse } from './InteractionUse';
 import { ParserContext } from './ParserContext';
-
+import { mergeDialogNamedBehaviors, mergeStructuralDialogBindings } from './StructuralDialogBindings';
+import { mergeInteractionAttachments, mergeNamedInteractionBehaviors } from './StructuralInteractionAttachments';
 import { StructuralInteractionOwner } from './StructuralInteractionOwner';
 import { StructuralInteractionSite } from './StructuralInteractionSite';
 
@@ -46,6 +47,16 @@ export function mergeStructuralInteractions<T extends StructuralInteractionOwner
             diagnostics?.push({ code: DiagnosticCodes.DuplicateBehaviorAttachment, severity: 'warning', location: site.location,
                 message: `Behavior '${site.behavior}' is already attached to the ${merged.kind === 'ModuleSyntax' ? 'module' : 'feature'} '${'name' in merged ? merged.name : ''}' in '${duplicate.location.path ?? 'another file'}' - this repeated attachment is ignored` });
         } else kept.push(site);
+    }
+    const owners: readonly StructuralInteractionOwner[] = parts;
+    if (merged.kind === 'ApplicationSyntax') {
+        const applications = owners.filter(part => part.kind === 'ApplicationSyntax');
+        mergeDialogNamedBehaviors(merged, applications);
+        mergeNamedInteractionBehaviors(merged, applications);
+    } else {
+        const structures = owners.filter(part => part.kind !== 'ApplicationSyntax');
+        mergeStructuralDialogBindings(merged, structures);
+        mergeInteractionAttachments(merged, structures);
     }
     sites.set(merged, kept);
     return merged;

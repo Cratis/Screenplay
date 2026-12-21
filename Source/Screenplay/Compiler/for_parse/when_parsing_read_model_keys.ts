@@ -53,7 +53,7 @@ describe('when parsing read-model keys', () => {
         parse(prefix + '      query Find => Row optional\n' + body).diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.InvalidReadModelKeyLookup).should.be.true;
     });
     it('should capture reads mappings and walk them', () => {
-        const result = parse(prefix + '      command C\n        reads Row as row\n          by\n            period = month\n            id = id');
+        const result = parse(prefix + '      readmodel Row\n        id String key\n        period Int key\n      command C\n        id String\n        month Int\n        reads Row as row\n          by\n            period = month\n            id = id');
         result.diagnostics.should.be.empty;
         const read = dependencySourcesOf(result.value!.modules[0].features[0].slices[0].commands[0]).reads![0];
         read.byParts!.map(part => part.property).should.deep.equal(['period', 'id']);
@@ -65,7 +65,7 @@ describe('when parsing read-model keys', () => {
         visited.should.deep.equal(['period', 'id']);
     });
     it('should capture trigger reads', () => {
-        const result = parse(prefix + '      reaction R\n        when E\n          reads Row\n            by\n              period = month\n              id = id');
+        const result = parse('import External.Row\n' + prefix + '      reaction R\n        when Startup\n          reads Row\n            by\n              period = month\n              id = id');
         result.diagnostics.should.be.empty;
         dependencySourcesOf(result.value!.modules[0].features[0].slices[0].reactions[0].triggers[0]).reads![0].byParts!.length.should.equal(2);
     });

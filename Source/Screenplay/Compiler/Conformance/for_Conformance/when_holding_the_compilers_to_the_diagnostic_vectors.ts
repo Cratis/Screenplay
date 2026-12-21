@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { describe, it } from 'vitest';
 import { compileApplication } from '../../Files/PlayApplicationAssembly';
 import { DiagnosticArgument } from '../../Diagnostics/DiagnosticArgument';
-import { parseForAuthoring } from '../../ScreenplayCompiler';
+import { parseCaptureSource, parseForAuthoring, parseProjectionSource, parseSpecificationSource } from '../../ScreenplayCompiler';
 
 interface DiagnosticVector {
     readonly name: string;
@@ -15,6 +15,8 @@ interface DiagnosticVector {
     readonly messages?: readonly string[];
     readonly arguments?: readonly Readonly<Record<string, DiagnosticArgument>>[];
     readonly validate?: boolean;
+    readonly registeredTriggers?: readonly string[];
+    readonly sourceFamily?: 'projection' | 'capture' | 'specification';
     readonly files?: Readonly<Record<string, readonly string[]>>;
     readonly roots?: readonly string[];
     readonly locations?: readonly string[];
@@ -22,8 +24,15 @@ interface DiagnosticVector {
 }
 
 function diagnosticResult(vector: DiagnosticVector) {
-    return vector.files === undefined ? parseForAuthoring(vector.source.join('\n'), undefined, undefined, vector.validate === true)
-        : compileApplication(new Map(Object.entries(vector.files).map(([path, lines]) => [path, lines.join('\n')])), vector.roots);
+    const source = vector.source.join('\n');
+    switch (vector.sourceFamily) {
+        case 'projection': return parseProjectionSource(source);
+        case 'capture': return parseCaptureSource(source);
+        case 'specification': return parseSpecificationSource(source);
+    }
+    const triggers = vector.registeredTriggers === undefined ? undefined : new Map(vector.registeredTriggers.map(name => [name, null]));
+    return vector.files === undefined ? parseForAuthoring(source, undefined, undefined, vector.validate === true, undefined, undefined, triggers)
+        : compileApplication(new Map(Object.entries(vector.files).map(([path, lines]) => [path, lines.join('\n')])), vector.roots, undefined, undefined, triggers);
 }
 
 const filename = join(resolve(__dirname, '..'), 'diagnostics.json');
@@ -74,7 +83,7 @@ describe('when holding the compilers to the diagnostic vectors', () => {
             diagnostics.map(diagnostic => `${diagnostic.code}@${diagnostic.location.line}`)
                 .should.deep.equal(vector.diagnostics);
             if (vector.severities !== undefined) diagnostics.map(diagnostic => diagnostic.severity).should.deep.equal(vector.severities);
-            if (vector.locations !== undefined) diagnostics.map(diagnostic => `${diagnostic.location.path}:${diagnostic.location.line}:${diagnostic.location.column}`).should.deep.equal(vector.locations);
+            if (vector.locations !== undefined) diagnostics.map(diagnostic => `${diagnostic.location.path ?? ''}:${diagnostic.location.line}:${diagnostic.location.column}`).should.deep.equal(vector.locations);
             if (vector.arguments !== undefined) diagnostics.map(diagnostic => diagnostic.arguments ?? {}).should.deep.equal(vector.arguments);
             if (vector.messages !== undefined) diagnostics.map(diagnostic => diagnostic.message).should.deep.equal(vector.messages);
         });

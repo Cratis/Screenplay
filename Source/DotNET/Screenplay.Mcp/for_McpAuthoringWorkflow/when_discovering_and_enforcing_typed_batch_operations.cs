@@ -61,8 +61,18 @@ public class when_discovering_and_enforcing_typed_batch_operations : given.an_au
     void should_advertise_all_public_tools() => _tools.EnumerateArray().Select(tool => tool.GetProperty("name").GetString()).ShouldContainOnly(
         ["run-specifications", "repair-capabilities", "describe-application", "find-declaration", "search-declarations", "declaration-details", "dependencies", "dependency-graph", "find-references",
         "find-fixtures", "find-assertion-gaps", "slice-readiness", "find-specification-obligations", "find-modeling-smells", "trace-lineage", "processing-record", "merged-document", "read-document", "diagnostics", "migrate", "list-storylines", "ui-profiles", "recommend-layout", "syntax-schema",
-        "open-workspace", "list-release-baseline", "list-model-notes", "propose-model-notes", "workspace-state", "recover-workspace", "propose-rename", "propose-move", "propose-property", "read-workspace", "read-ast", "propose", "propose-number-enum-members", "propose-records", "propose-extract-inline-event", "propose-inline-event", "propose-repair", "propose-ast", "propose-source",
+        "open-workspace", "list-release-baseline", "list-model-notes", "propose-model-notes", "workspace-state", "recover-workspace", "propose-rename", "propose-move", "propose-property", "read-workspace", "read-ast", "read-occurrences", "propose", "propose-number-enum-members", "propose-records", "propose-extract-inline-event", "propose-inline-event", "propose-repair", "propose-ast", "propose-source",
         "expand-layout", "read-proposal", "export-workspace", "discard-proposal", "semantic-diff", "apply"]);
+    [Theory]
+    [InlineData("line")]
+    [InlineData("column")]
+    void should_advertise_positive_one_based_occurrence_coordinates(string coordinate)
+    {
+        var property = Schema("read-occurrences").GetProperty("properties").GetProperty(coordinate);
+        property.GetProperty("type").GetString().ShouldEqual("integer");
+        property.GetProperty("minimum").GetInt32().ShouldEqual(1);
+    }
+
     [Fact]
     void should_advertise_only_supported_extraction_formatting() => Schema("propose-extract-inline-event").GetProperty("properties").GetProperty("formatting")
         .GetProperty("enum").EnumerateArray().Select(value => value.GetString()).ToArray().ShouldEqual(["CanonicalizeTouchedDocuments"]);

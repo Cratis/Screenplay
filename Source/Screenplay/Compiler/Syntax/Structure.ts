@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { StorylineSyntax } from './Storylines';
 import type { AgentsSyntax } from './Agents';
 import type { AudienceSyntax, AvailabilitySyntax, AvailableSyntax } from './Availability';
@@ -200,7 +201,7 @@ export interface ApplicationSyntax extends SyntaxNode {
     readonly personas: readonly PersonaSyntax[];
 
     // Parser-owned typed trigger shapes for consistency checks, not part of the syntax wire projection.
-    readonly declaredTriggers?: readonly { readonly name: string; readonly data: readonly PropertySyntax[]; readonly untypedValues?: readonly string[] }[];
+    readonly declaredTriggers?: readonly { readonly name: string; readonly data: readonly PropertySyntax[]; readonly untypedValues?: readonly string[]; readonly location?: SourceLocation }[];
 
     // The files the document imports at its top level - whole documents, merged into the application.
     readonly fileImports: readonly FileImportSyntax[];

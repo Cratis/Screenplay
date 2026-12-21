@@ -149,6 +149,8 @@ Security exclusions never remove protection while retaining protected behavior. 
 
 This closure applies only to the compiler's intermediate syntax. Source documents remain unchanged. Consumers such as Stage that reparse original persona or onboarding metadata must separately constrain runtime identities and invitations; a successful admissible compilation does not establish runtime identity safety or authorize runtime activation.
 
+Persisted identities and event contracts remain assigned even when the compiler excludes their declarations. If a declaration was deleted from the source rather than excluded by the compiler, an assignment that still points to it fails compilation with `PLAY0273` and requires an explicit identity migration.
+
 ### Execution plan compilation
 
 `SemanticExecutionPlan` and `SemanticExecutionPlanCompilation` ship in `Cratis.Screenplay.Semantics.Execution`.

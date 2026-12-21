@@ -13,7 +13,7 @@ public class when_binding_rehearsal_access : given.a_semantic_binder
         audience Testers
 
         policy RehearsalUsers
-          require role "Tester"
+          require role "Tester" or claim "access" matches "rehearsal"
 
         rehearsal Staging
           available for Rehearsers
@@ -41,4 +41,20 @@ public class when_binding_rehearsal_access : given.a_semantic_binder
     [Fact] void should_carry_the_policy_overriding_requires() => Rehearsal("Staging").Overrides!.Policy.ShouldEqual("RehearsalUsers");
     [Fact] void should_leave_a_rehearsal_without_access_open_to_nobody() => (Rehearsal("Demo").Availability.IsEmpty && Rehearsal("Demo").Policy is null && Rehearsal("Demo").Overrides is null).ShouldBeTrue();
     [Fact] void should_round_trip_through_the_canonical_form() => SemanticModelSerializer.Serialize(SemanticModelSerializer.Deserialize(SemanticModelSerializer.Serialize(Model))).ShouldEqual(SemanticModelSerializer.Serialize(Model));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    void should_refuse_subject_dependent_policies_in_an_executable_model(bool forOverrides)
+    {
+        var rehearsal = Rehearsal("Staging");
+        var policy = new SemanticPolicy("OwnsAsset", new SemanticNotPolicyCondition(new SemanticClaimCondition("owner", SemanticClaimTargetKind.Subject, null)));
+        var restricted = forOverrides
+            ? rehearsal with { Overrides = rehearsal.Overrides! with { Policy = policy.Name } }
+            : rehearsal with { Policy = policy.Name };
+        var application = Model.Application with { Rehearsals = [restricted], Policies = Model.Application.Policies.Add(policy) };
+
+        Catch.Exception(() => ExecutableSemanticModel.Create(Model.LanguageVersion, Model.SemanticVersion, application))
+            .ShouldBeOfExactType<InvalidSemanticContract>();
+    }
 }

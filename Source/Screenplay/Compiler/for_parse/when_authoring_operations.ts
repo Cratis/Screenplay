@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { parse } from '../ScreenplayCompiler';
+import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { compileApplication } from '../Files/PlayApplicationAssembly';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
@@ -133,7 +134,7 @@ describe('when authoring operations', () => {
         const source = prefix + declaration + '      readmodel View\n        recipient String\n      command C\n        reads View as view\n        produces Send\n          recipient = view.recipient\n';
         expect(parse(source).diagnostics).toEqual([]);
         expect(parse(source.replace('view.recipient', 'view.missing')).diagnostics.map(diagnostic => diagnostic.code)).toContain('PLAY0501');
-        expect(parse(source.replace('      readmodel View\n        recipient String\n', '')) .diagnostics).toEqual([]);
+        expect(parse(source.replace('      readmodel View\n        recipient String\n', '')).diagnostics.map(diagnostic => diagnostic.code)).toEqual([DiagnosticCodes.UnknownReadModel]);
     });
     it('should attach exactly one wrapped or direct source to the owning phase', () => {
         const source = prefix + '      operation Send\n        uses Mailer\n        execute\n          description "Execute"\n          implementation\n            hint "One"\n            ```csharp\n            // unchanged\n            ```\n        compensate\n          file Undo.cs\n';
@@ -205,7 +206,7 @@ describe('when authoring operations', () => {
         const source = prefix + declaration + '      command C\n        recipient String\n        recipient Int\n        produces Send\n          recipient = recipient\n';
         expect(parse(source).diagnostics.filter(diagnostic => diagnostic.code === 'PLAY0501')).toEqual([]);
         const read = prefix + declaration + '      command C\n        reads External as view\n        produces Send\n          recipient = view\n';
-        expect(parse(read).diagnostics).toEqual([]);
+        expect(parse(read).diagnostics.map(diagnostic => diagnostic.code)).toEqual([DiagnosticCodes.UnknownReadModel]);
     });
     it('should validate required collection literals and recursive composites without claiming completeness', () => {
         const source = 'type Contact\n  name String\n' + prefix + '      operation Send\n        uses Mailer\n        contacts Contact[]\n      command C\n        produces Send\n          contacts\n            item\n              name = "Ada"\n';

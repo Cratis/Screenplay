@@ -93,7 +93,7 @@ static class McpModelQueries
         var checks = CompletenessChecks.None;
         if (McpJson.OptionalString(arguments, "checks") is { } value && !CompletenessChecks.TryParse(value, out checks))
         {
-            throw new McpFailure("Unknown completeness check. Expected comma-separated check names, diagnostic codes, or all.", -32602);
+            throw new McpFailure($"Unknown completeness check in '{value}'. Expected comma-separated names from: {string.Join(", ", CompletenessChecks.AcceptedNames.Where(name => !name.StartsWith("PLAY", StringComparison.Ordinal)))}, or their diagnostic codes.", -32602);
         }
 
         var additional = snapshot.Completeness(checks);

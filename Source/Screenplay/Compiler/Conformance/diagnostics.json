@@ -1,6 +1,61 @@
 {
     "description": "Guarded syntax-only fixtures use an external data shape so subject validation stays unknown. Invalid documents and the diagnostics both compilers report for them, as <code>@<line> in the order reported. The TypeScript compiler is held to it by Conformance/for_Conformance/when_holding_the_compilers_to_the_diagnostic_vectors and the C# compiler by Syntax/Serialization/for_SyntaxJson/when_holding_the_typescript_compiler_to_its_diagnostics. Each case only exercises what the TypeScript compiler reads; the constructs it skips are reported by the C# compiler alone. Cases with validate: true run C# Compile rather than Parse to include validation; TypeScript parse includes these checks.",
     "cases": [
+        {"name":"Scoped key diagnostics visit queries, reads, specification states, absences, and screens in that order","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      command Change","        resourceId String","        reads Row by resourceId","      screen Details","        data Row via query Find by resourceId","      query Find => Row optional","        by resourceId Int","      specification Existing","        given readmodel Row","          resourceId = \"r\"","        when query Find","          resourceId = 1","        then no result","      specification Missing","        then no readmodel Row for","          extra = \"r\"","          resourceId = \"r\""],"diagnostics":["PLAY0283@9","PLAY0661@12","PLAY0662@13","PLAY0661@9","PLAY0351@15","PLAY0661@21","PLAY0662@21","PLAY0661@11"],"messages":["Command 'Change' reads 'Row' by 'resourceId' of type 'String', which no declared query of that view accepts as its key","Read-model lookup is missing key parts: period.","Query key part 'resourceId' must name a key property with its required compatible type.","Read-model lookup is missing key parts: period.","Specification read model 'Row' must state key part 'period' in this block.","Read-model lookup is missing key parts: period.","Unknown key part 'extra'.","Read-model lookup is missing key parts: period."],"severities":["error","error","error","error","error","error","error","error"],"locations":[":9:9",":12:7",":13:9",":9:9",":15:9",":21:9",":21:9",":11:9"]},
+        {"name":"Complete reads use required nested properties of the declared types","validate":true,"source":["type Input","  period Int","module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      command Change","        resourceId String","        input Input","        reads Row","          by","            period = input.period","            resourceId = resourceId"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"Reads cannot use literals or paths through optional records","validate":true,"source":["type Input","  period Int","module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      command Change","        input Input optional","        reads Row","          by","            period = input.period","            resourceId = \"r\""],"diagnostics":["PLAY0662@13","PLAY0662@14"],"messages":["Read key part 'period' requires a required, noncollection property path of the key part's type, not a literal or unknown part.","Read key part 'resourceId' requires a required, noncollection property path of the key part's type, not a literal or unknown part."],"severities":["error","error"],"locations":[":13:13",":14:13"]},
+        {"name":"A reaction read sees only the selected values of an application trigger","validate":true,"source":["trigger Kick","  resourceId String","  period Int","module M","  feature F","    slice Automation S","      readmodel Row","        resourceId String key","        period Int key","      reaction R","        when Kick","          resourceId","          reads Row","            by","              resourceId = resourceId","              period = period"],"diagnostics":["PLAY0662@16"],"messages":["Read key part 'period' requires a required, noncollection property path of the key part's type, not a literal or unknown part."],"severities":["error"],"locations":[":16:15"]},
+        {"name":"A collection query may filter on a proper subset of the key","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      query Find => Row[]","        by resourceId String"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"Implicit query key agreement is set-based, with part order from the first query","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String","        period Int","      query Find => Row optional","        by","          period Int","          resourceId String","      query AlsoFind => Row optional","        by","          resourceId String","          period Int","      screen Details","        data Row via query Find"],"diagnostics":["PLAY0661@16"],"messages":["Read-model lookup is missing key parts: period, resourceId."],"severities":["error"],"locations":[":16:9"]},
+        {"name":"Conflicting single-instance query shapes do not infer a key","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String","        period Int","      query Find => Row optional","        by","          resourceId String","          period Int","      query Other => Row optional","        by resourceId String","      screen Details","        data Row via query Find"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"Screen navigation resolves the target and its data query in their own scopes","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      query Find => Row optional","        by","          resourceId String","          period Int","      screen Details","        data Row via query Find","    slice StateView Other","      screen Entry","        navigate to S.Details by resourceId"],"diagnostics":["PLAY0661@12","PLAY0661@15"],"messages":["Read-model lookup is missing key parts: resourceId, period.","Read-model lookup is missing key parts: period."],"severities":["error","error"],"locations":[":12:9",":15:9"]},
+        {"name":"A scalar removal key cannot replace the named parts","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Int key","        second Uuid key","      projection Rows => Row","        remove with A key $eventSourceId"],"diagnostics":["PLAY0661@9"],"messages":["A composite read-model projection requires an untyped block naming every key part."],"severities":["error"],"locations":[":9:9"]},
+        {"name":"Typed projection keys are refused on flat multipart keys","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Int key","        second Uuid key","      projection Rows => Row","        from A","          key Tuple","            first = 1","            second = $eventSourceId"],"diagnostics":["PLAY0662@10"],"messages":["Flat read-model key parts have no authored composite type."],"severities":["error"],"locations":[":10:11"]},
+        {"name":"Projection key literals use the key type, not a coerced type","validate":true,"source":["concept State : Enum","  active","module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Int key","        second Uuid key","        label String key","        flag Bool key","        state State key","      projection Rows => Row","        from A","          key","            first = 1","            second = \"{6bab8074-b1dd-11d2-860f-00c04f79e9f8}\"","            label = \"row\"","            flag = false","            state = \"active\""],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"Projection key literals reject unknown enum members and malformed UUIDs","validate":true,"source":["concept State : Enum","  active","module M","  feature F","    slice StateView S","      event A","      readmodel Row","        state State key","        uuid Uuid key","      projection Rows => Row","        remove with A","          key","            state = \"missing\"","            uuid = \"not-a-uuid\""],"diagnostics":["PLAY0662@13","PLAY0662@14"],"messages":["Projection key part 'state' must name one key property exactly once and use a compatible simple expression.","Projection key part 'uuid' must name one key property exactly once and use a compatible simple expression."],"severities":["error","error"],"locations":[":13:13",":14:13"]},
+        {"name":"A scalar absence fixture cannot identify a multipart row","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      specification Missing","        then no readmodel Row for \"r\""],"diagnostics":["PLAY0661@8"],"messages":["Read-model lookup is missing key parts: resourceId, period."],"severities":["error"],"locations":[":8:9"]},
+        {"name":"Projection key parts accept date text without a JavaScript-specific date format","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Date key","        second Uuid key","      projection Rows => Row","        from A","          key","            first = \"21 December 2026\"","            second = \"{0x6bab8074,0xb1dd,0x11d2,{0x86,0x0f,0x00,0xc0,0x4f,0x79,0xe9,0xf8}}\""],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"A reaction reading after an event sees the event payload","validate":true,"source":["module M","  feature F","    slice Automation S","      event Accepted","        resourceId String","        period Int","      readmodel Row","        resourceId String key","        period Int key","      reaction R","        when Accepted","          reads Row","            by","              resourceId = resourceId","              period = period"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"Navigation can use a scalar parameter for a single key and skip collection data","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","      query Many => Row[]","      query One => Row optional","        by resourceId String","      screen Details","        data Rows via query Many","        data Row via query One by resourceId","      screen Entry","        navigate to Details by resourceId"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"A by block cannot look up a view with one declared key","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int","      command Change","        resourceId String","        period Int","        reads Row","          by","            resourceId = resourceId","            period = period","      query Find => Row optional","        by","          resourceId String","          period Int"],"diagnostics":["PLAY0662@14","PLAY0662@17","PLAY0662@10","PLAY0662@13"],"messages":["A by block cannot look up a single-key view.","Query key part 'period' must name a key property with its required compatible type.","A by block cannot look up a single-key view.","Read key part 'period' requires a required, noncollection property path of the key part's type, not a literal or unknown part."],"severities":["error","error","error","error"],"locations":[":14:7",":17:11",":10:9",":13:13"]},
+        {"name":"Update-only projection handlers require a single key","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","        first Int","      readmodel Row","        first Int key","        second Uuid key","      projection Rows => Row","        from A key first update only"],"diagnostics":["PLAY1238@10"],"messages":["An update-only handler requires a single read-model identifier, not a composite identifier"],"severities":["error"],"locations":[":10:9"]},
+        {"name":"Projection keys reject wrong or unsupported literal types","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Int key","        second Int key","        tag Record key","      projection Rows => Row","        from A","          key","            first = true","            second = \"one\"","            tag = \"tag\"","type Record","  value String"],"diagnostics":["PLAY0662@12","PLAY0662@13","PLAY0662@14","PLAY0660@8"],"messages":["Projection key part 'first' must name one key property exactly once and use a compatible simple expression.","Projection key part 'second' must name one key property exactly once and use a compatible simple expression.","Projection key part 'tag' must name one key property exactly once and use a compatible simple expression.","A read-model key part must be required and noncollection, cannot combine modifiers, and a multipart key must have scalar parts."],"severities":["error","error","error","error"],"locations":[":12:13",":13:13",":14:13",":8:9"]},
+        {"name":"Single-instance queries without by omit all authored key parts","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      query Find => Row optional"],"diagnostics":["PLAY0661@7"],"messages":["Read-model lookup is missing key parts: resourceId, period."],"severities":["error"],"locations":[":7:7"]},
+        {"name":"Repeated key property declarations are rejected at the second declaration","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        resourceId String key","      event Added","      projection Rows => Row","        from Added","          key","            resourceId = $eventSourceId"],"diagnostics":["PLAY0660@6"],"messages":["Read-model key part 'resourceId' must be declared exactly once."],"severities":["error"],"locations":[":6:9"]},
+        {"name":"Projection key paths cannot traverse a scalar payload value","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","        item String","      readmodel Row","        first Int key","        second Uuid key","      projection Rows => Row","        from A","          key","            first = item.value","            second = $eventSourceId"],"diagnostics":["PLAY0662@12"],"messages":["Projection key part 'first' must name one key property exactly once and use a compatible simple expression."],"severities":["error"],"locations":[":12:13"]},
+        {"name":"Clock-triggered reads cannot use an event payload that is not present","validate":true,"source":["module M","  feature F","    slice Automation S","      readmodel Row","        resourceId String key","        period Int key","      reaction R","        every 15 minutes","          reads Row","            by","              resourceId = resourceId","              period = period"],"diagnostics":["PLAY0662@11","PLAY0662@12"],"messages":["Read key part 'resourceId' requires a required, noncollection property path of the key part's type, not a literal or unknown part.","Read key part 'period' requires a required, noncollection property path of the key part's type, not a literal or unknown part."],"severities":["error","error"],"locations":[":11:15",":12:15"]},
+        {"name":"Projection key parts cannot use a caused-by expression","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Int key","        second Uuid key","      projection Rows => Row","        from A","          key","            first = $causedBy.subject","            second = $eventSourceId"],"diagnostics":["PLAY0662@11"],"messages":["Projection key part 'first' must name one key property exactly once and use a compatible simple expression."],"severities":["error"],"locations":[":11:13"]},
+        {"name":"A reaction read can use authored typed trigger data","validate":true,"source":["module M","  feature F","    slice Automation S","      event Accepted","        resourceId String","        period Int","      readmodel Row","        resourceId String key","        period Int key","      reaction R","        when Accepted","          resourceId String","          period Int","          reads Row","            by","              resourceId = resourceId","              period = period"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"A scalar absence fixture still identifies a view with a single key","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","      specification Missing","        then no readmodel Row for \"r\""],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"A read of reducer output with no authored shape has no key parts to validate","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String key","        period Int key","      event Recorded","      reducer Build => Ledger","        on Recorded","      command Change","        resourceId String","        reads Ledger by resourceId"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"A query key cannot be inferred from a property missing from the view","validate":true,"source":["module M","  feature F","    slice StateView S","      readmodel Row","        resourceId String","        period Int","      query Find => Row optional","        by","          resourceId String","          label Int","      screen Details","        data Row via query Find"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"A projection reports the same incomplete key only once across events","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","        first String","      event B","        first String","      readmodel Row","        first String key","        second String key","      projection Rows => Row","        from A, B","          key","            first = first"],"diagnostics":["PLAY0661@13"],"messages":["Projection key is missing parts: second."],"severities":["error"],"locations":[":13:11"]},
+        {"name":"Projection key parts accept an unwrapped event-context number and the event source ID","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Int key","        second Uuid key","      projection Rows => Row","        from A","          key","            first = $eventContext.sequenceNumber","            second = $eventContext.EventSourceId.Value"],"diagnostics":[],"messages":[],"severities":[],"locations":[]},
+        {"name":"Projection key parts must match event-context types and leave no missing parts","validate":true,"source":["module M","  feature F","    slice StateView S","      event A","      readmodel Row","        first Int key","        second Uuid key","      projection Rows => Row","        from A","          key","            first = $eventContext.correlationId","            extra = $eventContext.occurred"],"diagnostics":["PLAY0662@11","PLAY0662@12","PLAY0661@10"],"messages":["Projection key part 'first' must name one key property exactly once and use a compatible simple expression.","Projection key part 'extra' must name one key property exactly once and use a compatible simple expression.","Projection key is missing parts: second."],"severities":["error","error","error"],"locations":[":11:13",":12:13",":10:11"]},
+        { "name": "Application trigger collides with an interaction kind", "source": ["trigger click", "behavior Handler", "  on click", "    navigate back", "trigger Click"], "diagnostics": ["PLAY0326@1"], "messages": ["A trigger named 'click' collides with the built-in interaction kind of the same name - 'on click' would mean the interaction, never this trigger"], "locations": [":1:1"], "severities": ["error"]  },
+        { "name": "Malformed behavior declaration and body", "source": ["behavior invalid-name", "  unknown directive", "    ignored", "  parameter invalid-name", "  parameter label String", "  parameter label String", "  order 2147483648", "  file"], "diagnostics": ["PLAY0300@1", "PLAY0302@2", "PLAY0303@4", "PLAY0304@6", "PLAY0305@7", "PLAY0302@8", "PLAY0306@1"], "messages": ["Invalid behavior declaration 'behavior invalid-name' - expected 'behavior <Name>'", "Unexpected 'unknown directive' in behavior body - expected description, parameter, order or 'on <trigger>'", "Invalid parameter declaration 'parameter invalid-name' - expected 'parameter <name> [<Type>]'", "A parameter named 'label' is already declared - parameter names must be unique within a behavior", "Invalid order 'order 2147483648' - expected 'order <number>'", "Unexpected 'file' in behavior body - expected description, parameter, order or 'on <trigger>'", "Behavior '' declares no bindings - nothing it is attached to will ever run anything"], "locations": [":1:1", ":2:3", ":4:3", ":6:3", ":7:3", ":8:3", ":1:1"], "severities": ["error", "error", "error", "error", "error", "error", "warning"] },
+        { "name": "Duplicate behavior follows diagnostics from the duplicate body", "source": ["behavior B", "  on load", "    navigate back", "behavior B"], "diagnostics": ["PLAY0306@4", "PLAY0301@4"], "messages": ["Behavior 'B' declares no bindings - nothing it is attached to will ever run anything", "A behavior named 'B' is already declared - behavior names must be unique"], "locations": [":4:1", ":4:1"], "severities": ["warning", "error"] },
+        { "name": "Missing actions and repeated interaction guards", "source": ["behavior B", "  on change", "    where item.enabled", "    where item.disabled", "  on load", "    navigate back"], "diagnostics": ["PLAY0309@4", "PLAY0308@2"], "messages": ["The binding already declares a 'where' guard - a binding has at most one", "'on change' declares no actions - a trigger with nothing to do is never what was meant"], "locations": [":4:5", ":2:3"], "severities": ["error", "error"] },
+        { "name": "Invalid action headers and binding recovery", "source": ["behavior B", "  on load", "    explode", "      navigate back", "    execute invalid-name", "    navigate sideways", "    open window", "    close window", "    refresh", "    set item.enabled", "    notify loud \"Ready\"", "    confirm \"Is this ready?", "    raise", "  on change", "    notify info \"Ready\""], "diagnostics": ["PLAY0310@3", "PLAY0311@5", "PLAY0312@6", "PLAY0313@7", "PLAY0313@8", "PLAY0314@9", "PLAY0315@10", "PLAY0316@11", "PLAY0317@12", "PLAY0318@13", "PLAY0308@2"], "messages": ["Unexpected 'explode' where an action was expected - expected execute, navigate, open dialog, close dialog, refresh, set, notify, confirm or raise", "Invalid execute action 'execute invalid-name' - expected 'execute <Command>'", "Invalid navigate action 'navigate sideways' - expected 'navigate to <Screen>' or 'navigate back'", "Invalid open dialog action 'open window' - expected 'open dialog <DialogTemplate>' or 'open dialog screen <Screen>'", "Invalid close action 'close window' - expected 'close dialog'", "Invalid refresh action 'refresh' - expected 'refresh <Query>'", "Invalid set action 'set item.enabled' - expected 'set <target> to <value>'", "Invalid notify action 'notify loud \"Ready\"' - expected 'notify <info|warning|error> \"<text>\"'", "Invalid confirm action 'confirm \"Is this ready?' - expected 'confirm \"<text>\"'", "Invalid raise action 'raise' - expected 'raise <ApplicationTrigger>'", "'on load' declares no actions - a trigger with nothing to do is never what was meant"], "locations": [":3:5", ":5:5", ":6:5", ":7:5", ":8:5", ":9:5", ":10:5", ":11:5", ":12:5", ":13:5", ":2:3"], "severities": ["error", "error", "error", "error", "error", "error", "error", "error", "error", "error", "error"] },
+        { "name": "Unexpected action children and impossible continuations", "validate": true, "source": ["screen Home", "  on load", "    navigate back", "      other directive", "        execute Missing", "      on result", "        execute Missing", "      on failure", "        execute Missing", "    notify info \"Ready\""], "diagnostics": ["PLAY0310@4", "PLAY0321@6", "PLAY0320@8", "PLAY1164@1"], "messages": ["Unexpected 'other directive' in 'navigate back' - expected 'with <name> from <binding>', 'on success', 'on failure' or 'on result'", "'on result' is only valid on 'open dialog' - 'navigate back' produces no result", "'on failure' is not valid on 'navigate back' - it has no outcome to branch on, so the continuation could never run", "Screen 'Home' is not adopted by any slice - it is design-only until a slice adds 'uses screen Home'"], "locations": [":4:7", ":6:7", ":8:7", ":1:1"], "severities": ["error", "error", "error", "information"] },
+        { "name": "Malformed behavior argument on a module", "source": ["behavior B", "  on load", "    navigate back", "module M", "  uses B", "    lonely"], "diagnostics": ["PLAY0323@6"], "messages": ["Invalid argument 'lonely' for behavior 'B' - expected '<parameter> <value>'"], "locations": [":6:5"], "severities": ["error"] },
+        { "name": "Interval floor on a form and a screen", "validate": true, "source": ["module M", "  form Editor for Save", "    on interval 1 second", "      notify info \"Ready\"", "  feature F", "    slice StateChange S", "      command Save", "screen Home", "  on interval 05 seconds", "    notify info \"Ready\"", "  on interval 24856 days", "    navigate back"], "diagnostics": ["PLAY0325@3", "PLAY0325@11", "PLAY1164@8"], "messages": ["An interval of 1 second is below the 5 second floor - a client cannot usefully honour it", "An interval of 24856 days is below the 5 second floor - a client cannot usefully honour it", "Screen 'Home' is not adopted by any slice - it is design-only until a slice adds 'uses screen Home'"], "locations": [":3:5", ":11:3", ":8:1"], "severities": ["warning", "warning", "information"] },
+        {"name":"A command cannot produce the asserted value from its stated inputs","validate":true,"source":["module Recording","  feature Entries","    slice Automation Record","      command RecordEntry","        note String","        produces EntryRecorded","          note = note","      event EntryRecorded","        note String","      specification RecordsTheAuthoredNote","        when RecordEntry","          note = \"authored\"","        then EntryRecorded","          note = \"different\""],"diagnostics":["PLAY0285@13"],"severities":["error"],"locations":[":13:9"],"messages":["Specification outcome 'EntryRecorded' cannot be produced by 'RecordEntry' from the stated 'when' values under its declared mappings"]},
+        {"name":"A command cannot produce the asserted value from its stated inputs — near miss","validate":true,"source":["module Recording","  feature Entries","    slice Automation Record","      command RecordEntry","        note String","        produces EntryRecorded","          note = note","      event EntryRecorded","        note String","      specification RecordsTheAuthoredNote","        when RecordEntry","          note = \"authored\"","        then EntryRecorded","          note = \"authored\""],"diagnostics":[]},
+        {"name":"A specification cannot claim an invocation made only in another slice","validate":true,"source":["module Entries","  feature Recording","    slice Automation First","      command RecordEntry","        produces EntryRecorded","      event EntryRecorded","      specification RecordsAnEntry","        when append Requested","        then invokes RecordEntry","    slice Automation Second","      event Requested","      reaction Recording","        when Requested","          invokes RecordEntry"],"diagnostics":["PLAY0816@9"],"severities":["error"],"locations":[":9:9"],"messages":["Specification 'RecordsAnEntry' states 'then invokes RecordEntry', but no reaction of its slice 'First' invokes 'RecordEntry'"]},
+        {"name":"A specification cannot claim an invocation made only in another slice — near miss","validate":true,"source":["module Entries","  feature Recording","    slice Automation First","      command RecordEntry","        produces EntryRecorded","      event EntryRecorded","      specification RecordsAnEntry","        when append Requested","        then invokes RecordEntry","      event Requested","      reaction Recording","        when Requested","          invokes RecordEntry"],"diagnostics":[]},
+        {"name":"An enum fixture must name a declared member","validate":true,"source":["concept Status : Enum","  active","  inactive","module Entries","  feature Recording","    slice Automation Record","      command RecordEntry","        status Status","        produces EntryRecorded","          status = status","      event EntryRecorded","        status Status","      specification RecordsAnEntry","        when RecordEntry","          status = \"missing\"","        then EntryRecorded"],"diagnostics":["PLAY0286@15"],"severities":["error"],"locations":[":15:11"],"messages":["Value 'missing' for 'status' is not a declared member of enum 'Status'"]},
+        {"name":"An enum fixture must name a declared member — near miss","validate":true,"source":["concept Status : Enum","  active","  inactive","module Entries","  feature Recording","    slice Automation Record","      command RecordEntry","        status Status","        produces EntryRecorded","          status = status","      event EntryRecorded","        status Status","      specification RecordsAnEntry","        when RecordEntry","          status = \"active\"","        then EntryRecorded"],"diagnostics":[]},
+        {"name":"A structured fixture member must be declared on its type","validate":true,"source":["type Detail","  note String","module Entries","  feature Recording","    slice Automation Record","      command RecordEntry","        detail Detail","        produces EntryRecorded","          detail = detail","      event EntryRecorded","        detail Detail","      specification RecordsAnEntry","        when RecordEntry","          detail","            unknown = \"authored\"","        then EntryRecorded"],"diagnostics":["PLAY0292@15"],"severities":["error"],"locations":[":15:13"],"messages":["Unknown property 'unknown' in structured value for 'Detail'"]},
+        {"name":"A structured fixture member must be declared on its type — near miss","validate":true,"source":["type Detail","  note String","module Entries","  feature Recording","    slice Automation Record","      command RecordEntry","        detail Detail","        produces EntryRecorded","          detail = detail","      event EntryRecorded","        detail Detail","      specification RecordsAnEntry","        when RecordEntry","          detail","            note = \"authored\"","        then EntryRecorded"],"diagnostics":[]},
+        {"name":"A structured fixture must use the declared value shape","validate":true,"source":["type Detail","  note String","module Entries","  feature Recording","    slice Automation Record","      command RecordEntry","        detail Detail","        produces EntryRecorded","          detail = detail","      event EntryRecorded","        detail Detail","      specification RecordsAnEntry","        when RecordEntry","          detail = \"authored\"","        then EntryRecorded"],"diagnostics":["PLAY0293@14"],"severities":["error"],"locations":[":14:11"],"messages":["Value for 'detail' must be an object"]},
+        {"name":"A structured fixture must use the declared value shape — near miss","validate":true,"source":["type Detail","  note String","module Entries","  feature Recording","    slice Automation Record","      command RecordEntry","        detail Detail","        produces EntryRecorded","          detail = detail","      event EntryRecorded","        detail Detail","      specification RecordsAnEntry","        when RecordEntry","          detail","            note = \"authored\"","        then EntryRecorded"],"diagnostics":[]},
+        {"name":"An undeclared trigger cannot be fired by a specification","validate":true,"source":["module Entries","  feature Recording","    slice Automation Record","      specification HandlesASignal","        when trigger MissingSignal","        then error"],"diagnostics":["PLAY0466@5"],"severities":["warning"],"locations":[":5:9"],"messages":["Unknown trigger 'MissingSignal' - declare it with 'trigger MissingSignal'"]},
+        {"name":"An undeclared trigger cannot be fired by a specification — near miss","validate":true,"source":["module Entries","  feature Recording","    slice Automation Record","      specification HandlesASignal","        when trigger Startup","        then error"],"diagnostics":[]},
+        {"name":"A trigger fixture cannot supply a value the trigger does not carry","validate":true,"source":["trigger Signal","  entry String","module Entries","  feature Recording","    slice Automation Record","      specification HandlesASignal","        when trigger Signal","          unknown = \"authored\"","        then error"],"diagnostics":["PLAY0466@8"],"severities":["warning"],"locations":[":8:11"],"messages":["Trigger 'Signal' carries no value 'unknown'"]},
+        {"name":"A trigger fixture cannot supply a value the trigger does not carry — near miss","validate":true,"source":["trigger Signal","  entry String","module Entries","  feature Recording","    slice Automation Record","      specification HandlesASignal","        when trigger Signal","          entry = \"authored\"","        then error"],"diagnostics":[]},
+        {"name":"A specification must refer to a declared capture","validate":true,"source":["module Entries","  feature Recording","    slice Translate ReceiveEntry","      direction inbound","      event EntryReceived","        id String","      capture Feed","        source file \"input.csv\"","        key id","        append EntryReceived","          id = $.id","      specification ReceivesAnEntry","        when capture MissingFeed","          id = \"entry\"","        then EntryReceived","          id = \"entry\""],"diagnostics":["PLAY0467@13"],"severities":["warning"],"locations":[":13:9"],"messages":["Unknown capture 'MissingFeed' - declare it with 'capture MissingFeed' in a slice"]},
+        {"name":"A specification must refer to a declared capture — near miss","validate":true,"source":["module Entries","  feature Recording","    slice Translate ReceiveEntry","      direction inbound","      event EntryReceived","        id String","      capture Feed","        source file \"input.csv\"","        key id","        append EntryReceived","          id = $.id","      specification ReceivesAnEntry","        when capture Feed","          id = \"entry\"","        then EntryReceived","          id = \"entry\""],"diagnostics":[]},
         {
             "name": "Lifecycle declarations are reported before their states and nodes",
             "validate": true,
@@ -1285,7 +1340,7 @@
         { "name": "Assembled capture input still rejects a wrong qualifier", "validate": true, "source": [], "files": { "capture.play": ["import \"events.play\"", "module Products", "  feature Catalog", "    slice Translate Facts", "      direction inbound", "      event ProductReceived", "        id String", "      capture Feed", "        source events", "          from Wrong.ProductPublished", "        key id", "        append ProductReceived", "          id = $.id"], "events.play": ["module Products", "  feature Catalog", "    slice StateChange Contracts", "      event ProductPublished from \"catalog\"", "        id String"] }, "roots": ["capture.play"], "diagnostics": ["PLAY0166@10"], "severities": ["error"], "locations": ["capture.play:10:11"] },
         { "name": "Read-model collection members cannot name read-model identities", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "      readmodel Child", "        value String"], "diagnostics": ["PLAY0273@5"], "messages": ["Read model 'Parent' member 'child' references unsupported type 'Child'. Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types."] },
         { "name": "Optional scalar read-model members cannot name read-model identities", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child optional", "      readmodel Child", "        value String"], "diagnostics": ["PLAY0273@5"], "messages": ["Read model 'Parent' member 'child' references unsupported type 'Child'. Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types."] },
-        { "name": "Slice-local types remain skipped with only a header warning at compile time", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "      type Child", "        value String"], "diagnostics": ["PLAY0029@6"], "messages": ["Unknown construct 'type' in slice 'View'"] },
+        { "name": "Slice-local types remain skipped with only a header warning at compile time", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "      type Child", "        value String"], "diagnostics": ["PLAY0029@6"], "messages": ["Unknown construct 'type' in slice 'View' - expected description, documentation, file, purpose, available, provide, shows, operation, direction, public, event, command, query, projection, graph, capture, reaction, screen, uses, template, constraint, example, specification, readmodel, reducer"] },
         { "name": "Read-model members accept forward top-level composite types", "validate": true, "source": ["module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]", "        scalar Child", "type Child", "  value String"], "diagnostics": [] },
         { "name": "Read-model member types resolve after file assembly", "source": [], "files": { "model.play": ["import \"values.play\"", "module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]"], "values.play": ["type Child", "  value String"] }, "roots": ["model.play"], "diagnostics": [] },
         { "name": "Missing assembled read-model member types are not rejected at compile time", "source": [], "files": { "model.play": ["import \"values.play\"", "module M", "  feature F", "    slice StateView View", "      readmodel Parent", "        child Child[]"], "values.play": ["type Other", "  value String"] }, "roots": ["model.play"], "locations": [], "diagnostics": [], "messages": [] },
@@ -1467,6 +1522,10 @@
         { "name": "Observer filters have no children", "source": ["eventsource Account", "module M", "  feature F", "    slice Automation S", "      event E", "      reaction R", "        from Account", "          streamId = \"period\"", "        when E"], "diagnostics": ["PLAY0665@8"] },
         { "name": "Observer filters refuse clocks", "validate": true, "source": ["eventsource Account", "module M", "  feature F", "    slice Automation S", "      reaction R", "        from Account", "        every 1 day"], "diagnostics": ["PLAY0665@7"] },
         { "name": "Observer filters resolve physical sources", "validate": true, "source": ["module M", "  feature F", "    slice Automation S", "      event E", "      reaction R", "        from Missing", "        when E"], "diagnostics": ["PLAY0665@6"] },
+        { "name": "A reaction filter excludes a different physical source", "validate": true, "source": ["eventsource Account", "  identifier String", "  stream Ledger", "eventsource Other", "  stream Ledger", "module M", "  feature F", "    slice StateChange Write", "      event Recorded", "      command Record", "        id String identifier", "        stream Account.Ledger", "        produces Recorded", "          for id", "    slice Automation Observe", "      reaction R", "        from Other", "        when Recorded"], "diagnostics": ["PLAY0666@17"], "locations": [":17:9"], "severities": ["warning"], "messages": ["The observer filter excludes every statically known producer of 'Recorded'."] },
+        { "name": "A reducer filter excludes an unrouted command", "validate": true, "source": ["eventsource Account", "  stream Ledger", "module M", "  feature F", "    slice StateChange Write", "      event Recorded", "      command Record", "        produces Recorded", "    slice StateView Observe", "      readmodel Row", "        id String", "      reducer Build => Row", "        from Account", "        on Recorded"], "diagnostics": ["PLAY0666@13"], "locations": [":13:9"], "severities": ["warning"], "messages": ["The observer filter excludes every statically known producer of 'Recorded'."] },
+        { "name": "A reaction filter accepts a matching effective production override", "validate": true, "source": ["eventsource Account", "  identifier String", "  stream Ledger", "  stream Receipts", "module M", "  feature F", "    slice StateChange Write", "      event Recorded", "      command Record", "        id String identifier", "        stream Account.Ledger", "        produces Recorded", "          for id", "          stream Account.Receipts", "    slice Automation Observe", "      reaction R", "        from Account.Receipts", "        when Recorded"], "diagnostics": [] },
+        { "name": "A reaction-only producer is excluded by a physical filter", "validate": true, "source": ["eventsource Account", "  stream Ledger", "module M", "  feature F", "    slice Automation S", "      event Started", "      event Recorded", "      reaction Record", "        when Started", "          produces Recorded", "      reaction Observe", "        from Account.Ledger", "        when Recorded"], "diagnostics": ["PLAY0666@12"], "locations": [":12:9"], "severities": ["warning"], "messages": ["The observer filter excludes every statically known producer of 'Recorded'."] },
         { "name": "Production routes can be redundant", "validate": true, "source": ["eventsource Account", "  identifier String", "  stream Transactions", "module M", "  feature F", "    slice StateChange S", "      command C", "        id String identifier", "        stream Account.Transactions", "        produces event E", "          stream Account.Transactions"], "diagnostics": ["PLAY0664@11"] },
         { "name": "Read-model key parts are required", "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String optional key"], "diagnostics": ["PLAY0660@5"] },
         { "name": "Read-model key parts are not collections", "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id String[] key"], "diagnostics": ["PLAY0660@5"] },
@@ -1583,6 +1642,7 @@
         { "name": "Type subjects refused", "validate": true, "source": ["type T", "  key String subject"], "diagnostics": ["PLAY0593@2"] },
         { "name": "Read model subjects not yet supported", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      readmodel R", "        key String subject"], "diagnostics": ["PLAY0594@5"] },
         { "name": "Read model reserved subject names refused", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      readmodel R", "        _subject String"], "diagnostics": ["PLAY1257@5"] },
+        { "name": "Rehearsal access conditions cannot use command or query data", "validate": true, "source": ["audience Testers", "policy OwnsAsset", "  require claim \"owner\" matches subject", "policy CanOverride", "  require authenticated and not (role \"Guest\" or claim \"owner\" matches asset.owner)", "rehearsal Staging", "  authorize OwnsAsset", "  overrides narrow for Testers", "    authorize CanOverride"], "diagnostics": ["PLAY1259@7", "PLAY1259@9"], "severities": ["error", "error"] },
         { "name": "Response subjects refused", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command C", "        key String", "        returns", "          key String subject = key"], "diagnostics": ["PLAY0593@7", "PLAY0486@6"] },
         { "name": "Event capture key is required on every event", "validate": true, "source": ["module M", "  feature F", "    slice Translate Receive", "      direction inbound", "      event Arrived from \"store\"", "        other String", "      capture Feed", "        source events", "          from Arrived", "        key id"], "diagnostics": ["PLAY0700@7"] },
         { "name": "Event source capture key is refused outside source events", "validate": true, "source": ["module M", "  feature F", "    slice Translate Receive", "      capture Feed", "        source webhook", "          path /feed", "        key id is event source"], "diagnostics": ["PLAY0809@4"] },
@@ -1828,7 +1888,7 @@
             "validate": true,
             "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Item", "        status String", "        ready Bool", "      query Details => Item", "      screen Details", "        data Item via query Details", "        on click", "          when item.status == \"open\"", "            notify info \"Open\"", "          when item.status == \"open\" and item.ready == true", "            notify info \"Ready\"", "        unexpected", "behavior Shared", "  on click", "    when item.ready == true", "      notify info \"First\"", "    when item.ready == true", "      notify info \"Second\""],
             "diagnostics": ["PLAY0103@15", "PLAY0347@20", "PLAY0347@13"],
-            "messages": ["Unexpected 'unexpected' in screen body", "This 'when' alternative is shadowed by earlier alternatives in this interaction", "This 'when' alternative is shadowed by earlier alternatives in this interaction"]
+            "messages": ["Unexpected 'unexpected' in screen body - expected description, sketch, mockup, image, available, fits, contribute, outlet, file, data, action, template, section, title, table, summary, component, toolbar, navigate, show, on, uses", "This 'when' alternative is shadowed by earlier alternatives in this interaction", "This 'when' alternative is shadowed by earlier alternatives in this interaction"]
         },
         {
             "name": "Guarded interactions preserve distinct alternatives and cover select and double click",
@@ -5197,7 +5257,7 @@
             ]
         },
         {
-            "name": "invalid when trigger",
+            "name": "invalid reaction trigger name",
             "source": [
                 "module A",
                 "  feature B",
@@ -7162,11 +7222,523 @@
         { "name": "A role declared twice", "validate": true, "source": ["role Maintainer", "role maintainer", "role Maintainer"], "diagnostics": ["PLAY1225@3"] },
         { "name": "Roles that carry themselves", "validate": true, "source": ["role Owner", "  carries Owner", "role Maintainer", "  carries Member", "role Member", "  carries Maintainer"], "diagnostics": ["PLAY1226@1", "PLAY1226@3", "PLAY1226@5"], "messages": ["Role 'Owner' carries itself (Owner -> Owner) - a role cannot carry itself, directly or through the roles it carries", "Role 'Maintainer' carries itself (Maintainer -> Member -> Maintainer) - a role cannot carry itself, directly or through the roles it carries", "Role 'Member' carries itself (Member -> Maintainer -> Member) - a role cannot carry itself, directly or through the roles it carries"] },
         { "name": "Undeclared roles a role carries and a policy requires", "validate": true, "source": ["role Maintainer", "  carries Steward", "  carries cratis-identity:access-administrator", "policy Maintainers", "  require role \"Maintainer\" or not role \"Auditor\""], "diagnostics": ["PLAY1227@2", "PLAY1227@5"] },
+        { "name": "An assignable role carries an operator-only role", "validate": true, "source": ["role Reader", "  carries Operator", "role Operator", "  operator only"], "diagnostics": ["PLAY1258@1"], "severities": ["error"] },
+        { "name": "An assignable role transitively carries an operator-only role across files", "source": [], "files": { "a.play": ["role Reader", "  carries Member"], "b.play": ["role Member", "  carries Operator", "role Operator", "  operator only"] }, "roots": ["a.play", "b.play"], "diagnostics": ["PLAY1258@1", "PLAY1258@1"], "locations": ["a.play:1:1", "b.play:1:1"], "severities": ["error", "error"] },
+        { "name": "A carry cycle containing an operator-only role", "validate": true, "source": ["role Reader", "  carries Operator", "role Operator", "  operator only", "  carries Reader"], "diagnostics": ["PLAY1226@1", "PLAY1258@1", "PLAY1226@3"] },
+        { "name": "Roles carry other roles with compatible assignment rules", "validate": true, "source": ["role Supervisor", "  operator only", "  carries Operator", "role Operator", "  operator only", "role Reader", "  carries Member", "role Member"], "diagnostics": [] },
         { "name": "Roles a policy requires are not checked while no role is declared", "validate": true, "source": ["policy Maintainers", "  require role \"Maintainer\""], "diagnostics": [] },
         { "name": "A policy group name must be quoted", "validate": true, "source": ["policy Staff", "  require group Finance"], "diagnostics": ["PLAY1233@2", "PLAY0114@1"] },
         { "name": "Malformed group declaration and description", "source": ["group", "group Finance", "  carries Auditor", "  description \"Text\"", "    nested", "  description \"Duplicate\""], "diagnostics": ["PLAY1234@1", "PLAY1234@3", "PLAY1234@5", "PLAY1234@6"] },
         { "name": "Groups compare case-sensitively", "validate": true, "source": ["group Finance", "group finance", "group Finance"], "diagnostics": ["PLAY1235@3"] },
         { "name": "Undeclared local group in a policy", "validate": true, "source": ["policy Finance", "  require group \"partner:Finance\" and (role \"Auditor\" or not group \"Finance\")"], "diagnostics": ["PLAY1236@2"] },
-        { "name": "A group owned by another system needs no declaration", "validate": true, "source": ["policy Finance", "  require group \"partner:Finance\""], "diagnostics": [] }
+        { "name": "A group owned by another system needs no declaration", "validate": true, "source": ["policy Finance", "  require group \"partner:Finance\""], "diagnostics": [] },
+        { "name": "Two projection-wide keys warn before the duplicate error", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        key first", "        key second", "        from E"], "diagnostics": ["PLAY0381@5", "PLAY0381@6", "PLAY0059@6"], "locations": [":5:9", ":6:9", ":6:9"], "messages": ["A projection-level key does not route events - declare the key on each 'from' (or its events)", "A projection-level key does not route events - declare the key on each 'from' (or its events)", "Duplicate key directive - a projection can only declare one key"], "severities": ["warning", "warning", "error"] },
+        { "name": "Keys on separate from handlers do not conflict", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        from E", "          key first", "        from F", "          key second"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Two keys on a from handler conflict", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        from E", "          key first", "          key second"], "diagnostics": ["PLAY0060@7"], "locations": [":7:11"], "messages": ["Duplicate key directive - a from block can only declare one key"] },
+        { "name": "A from handler accepts a single key", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        from E", "          key id"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "A projection-wide key does not route events", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        key id", "        from E"], "diagnostics": ["PLAY0381@5"], "locations": [":5:9"], "messages": ["A projection-level key does not route events - declare the key on each 'from' (or its events)"], "severities": ["warning"] },
+        { "name": "A key on the event routes it without a projection-wide key", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        from E key id"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Repeating automap in one block warns at the override", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        no automap", "        automap", "        from E"], "diagnostics": ["PLAY0452@6"], "locations": [":6:9"], "messages": ["Repeated automap directive in one block - the last setting wins"], "severities": ["warning"] },
+        { "name": "Automap can be overridden in a different block", "source": ["module M", "  feature F", "    slice StateView S", "      projection P", "        no automap", "        all", "          automap"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Two projections cannot build the same read model", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event F", "      readmodel Row", "        id String", "      projection First => Row", "        from E", "      projection Second => Row", "        from F"], "diagnostics": ["PLAY0191@10"], "locations": [":10:7"], "messages": ["Read model 'Row' is built more than once - a projection or a reducer builds it, and only one of them"] },
+        { "name": "Two projections may build different read models", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event F", "      readmodel Row", "        id String", "      projection First => Row", "        from E", "      readmodel Other", "        id String", "      projection Second => Other", "        from F"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Duplicate read models are reported at the repeated declaration", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event F", "      readmodel Row", "        id String", "      readmodel Row", "        id String"], "diagnostics": ["PLAY0192@8"], "locations": [":8:7"], "messages": ["Duplicate read model 'Row' - a read model is declared once"] },
+        { "name": "Read-model names compare case-sensitively", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event F", "      readmodel Row", "        id String", "      readmodel row", "        id String"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "A known child shape has an unpopulated field", "validate": true, "source": ["type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      event E", "        id String", "      readmodel Rows", "        lines Line[]", "      projection Rows", "        children lines identified by id", "          from E"], "diagnostics": ["PLAY0284@12"], "locations": [":12:9"], "messages": ["Projection block 'lines' never populates field 'label' of element type 'Line'"] },
+        { "name": "An explicit child mapping populates the otherwise missing field", "validate": true, "source": ["type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      event E", "        id String", "      readmodel Rows", "        lines Line[]", "      projection Rows", "        children lines identified by id", "          from E", "            label = \"item\""], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "A shared handler writes a field missing from a variant", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event Entered", "      readmodel Row", "        id String", "      projection P", "        from E", "          missing = \"recorded\"", "        variant Row", "          enters on Entered"], "diagnostics": ["PLAY0383@10"], "locations": [":10:11"], "messages": ["Shared handler maps 'missing', which variant 'Row' does not declare"] },
+        { "name": "A shared handler may write a field present on its variant", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event Entered", "      readmodel Row", "        id String", "      projection P", "        from E", "          id = \"recorded\"", "        variant Row", "          enters on Entered"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "A command-only model cannot be returned from a query", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        passive", "        id String", "      command Decide", "        id String", "        reads Row by id", "      query Find => Row[]"], "diagnostics": ["PLAY0859@10"], "locations": [":10:7"], "messages": ["Query 'Find' returns passive read model 'Row'; a passive read model is replayed for command decisions only and cannot be queried."] },
+        { "name": "A query can return the same shape when it is not passive", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id String", "      query Find => Row[]"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "A passive model needs a command reader", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        passive", "        id String"], "diagnostics": ["PLAY0860@5"], "locations": [":5:9"], "messages": ["Passive read model 'Row' is not read by any command."], "severities": ["warning"] },
+        { "name": "A command read uses a passive model", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        passive", "        id String", "      command Decide", "        id String", "        reads Row by id"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "An unmarked event is generation one", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event E"], "diagnostics": ["PLAY0447@5"], "locations": [":5:7"], "messages": ["Event 'E' is declared more than once without a generation marker in slice 'S' (both are generation 1)"] },
+        { "name": "Events may declare distinct consecutive generations", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event E generation 2"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Event generations may not skip a number", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event E generation 3"], "diagnostics": ["PLAY0448@5"], "locations": [":5:7"], "messages": ["Event 'E' in slice 'S' is missing generation 2 before generation 3"] },
+        { "name": "Event generations may be written out of numeric order", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E generation 2", "      event E generation 1"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "An event production writes an undeclared event field", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      event E", "        id String", "      command Make", "        id String", "        produces E", "          for id", "          missing = id"], "diagnostics": ["PLAY0287@10"], "locations": [":10:11"], "messages": ["Event 'E' declares no field 'missing'"] },
+        { "name": "An event production may write a declared event field", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      event E", "        id String", "      command Make", "        id String", "        produces E", "          for id", "          id = id"], "diagnostics": [], "locations": [], "messages": [] },
+        {
+            "name": "Projection expressions resolve caused-by paths against the catalog",
+            "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      projection P", "        from E", "          identity = $causedBy", "          owner = $causedBy.OnBehalfOf.Subject", "          name = $causedBy.displayName", "          label = `${$causedBy.onBehalfOf.} ${$causedBy.name.extra}`"],
+            "diagnostics": ["PLAY0151@9", "PLAY0151@10", "PLAY0151@10"],
+            "locations": [":9:11", ":10:11", ":10:11"],
+            "messages": ["Unknown $causedBy property 'displayName' - expected subject, name, userName, onBehalfOf", "Unknown $causedBy property 'onBehalfOf.' - expected subject, name, userName, onBehalfOf", "Unknown $causedBy property 'name.extra' - 'name' has no members"],
+            "severities": ["error", "error", "error"]
+        },
+        {
+            "name": "Update-only projection keys reject caused-by expressions without resolving their properties",
+            "sourceFamily": "projection",
+            "source": ["projection P", "  from E key $causedBy.owner update only", "  from F key true update only"],
+            "diagnostics": ["PLAY1238@2", "PLAY1238@3"],
+            "locations": [":2:3", ":3:3"]
+        },
+        {
+            "name": "Capture map sources report unknown caused-by paths before invalid child lines",
+            "sourceFamily": "capture",
+            "source": ["numbers exact", "capture C", "  map", "    owner = $causedBy.owner translate", "      bad translation", "    split $causedBy.name.extra by \" \"", "      bad target"],
+            "diagnostics": ["PLAY0151@4", "PLAY0081@5", "PLAY0151@6", "PLAY0083@7"],
+            "locations": [":4:5", ":5:7", ":6:5", ":7:7"],
+            "messages": ["Unknown $causedBy property 'owner' - expected subject, name, userName, onBehalfOf", "Invalid translation 'bad translation' - expected '\"<source>\" => <target>'", "Unknown $causedBy property 'name.extra' - 'name' has no members", "Invalid split target 'bad target' - expected a property path"],
+            "severities": ["error", "error", "error", "error"]
+        },
+        { "name": "The projection source names its expected header", "sourceFamily": "projection", "source": ["event E", "  id String", "projection P", "  from E"], "diagnostics": ["PLAY0054@1"], "locations": [":1:1"], "messages": ["Expected 'projection', got 'event'"] },
+        { "name": "The projection source accepts its own header", "sourceFamily": "projection", "source": ["projection P", "  from E"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "The capture source names its expected header", "sourceFamily": "capture", "source": ["event E", "  id String", "capture C"], "diagnostics": ["PLAY0076@1"], "locations": [":1:1"], "messages": ["Expected 'capture', got 'event'"] },
+        { "name": "The capture source accepts its own header", "sourceFamily": "capture", "source": ["capture C"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "The specification source names its expected header", "sourceFamily": "specification", "source": ["event E", "  id String", "specification S"], "diagnostics": ["PLAY0092@1"], "locations": [":1:1"], "messages": ["Expected 'specification', got 'event'"] },
+        { "name": "The specification source accepts its own header", "sourceFamily": "specification", "source": ["specification S"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Query and screen uses of a passive read model are reported before its missing command reader", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        passive", "        id String", "      query Find => Row", "      screen Row", "        data Row via query Find"], "diagnostics": ["PLAY0859@7", "PLAY0859@9", "PLAY0860@5"], "locations": [":7:7", ":9:9", ":5:9"], "messages": ["Query 'Find' returns passive read model 'Row'; a passive read model is replayed for command decisions only and cannot be queried.", "Screen data references passive read model 'Row'; a passive read model is replayed for command decisions only and cannot be shown.", "Passive read model 'Row' is not read by any command."], "severities": ["error", "error", "warning"] },
+        { "name": "An automapped join supplies its known child fields", "validate": true, "source": ["type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      event E", "        id String", "        label String", "      readmodel Rows", "        lines Line[]", "      projection Rows", "        children lines identified by id", "          join record on id", "            with E"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "An automapped join with an external event is not known to be incomplete", "validate": true, "source": ["import Other.External", "type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      event E", "        id String", "        label String", "      readmodel Rows", "        lines Line[]", "      projection Rows", "        children lines identified by id", "          join record on id", "            with External"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "A nested join cannot populate a nested field", "validate": true, "source": ["type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      event E", "        id String", "        label String", "      readmodel Rows", "        lines Line", "      projection Rows", "        nested lines", "          no automap", "          from E", "          join record on id", "            with E"], "diagnostics": ["PLAY0284@13", "PLAY0284@13"], "locations": [":13:9", ":13:9"], "messages": ["Projection block 'lines' never populates field 'id' of element type 'Line' (Chronicle does not currently apply joins inside 'nested' blocks; Cratis/Chronicle#4125)", "Projection block 'lines' never populates field 'label' of element type 'Line' (Chronicle does not currently apply joins inside 'nested' blocks; Cratis/Chronicle#4125)"] },
+        { "name": "An automapped from handler with an external event is not known to be incomplete", "validate": true, "source": ["import Other.External", "type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      event E", "        id String", "        label String", "      readmodel Rows", "        lines Line[]", "      projection Rows", "        children lines identified by id", "          from External"], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Two explicit declarations of the same generation conflict", "validate": true, "source": ["module M", "  feature F", "    slice StateView S", "      event E", "      event E generation 2", "      event E generation 2"], "diagnostics": ["PLAY0447@6"], "locations": [":6:7"], "messages": ["Event 'E' declares generation 2 more than once in slice 'S'"] },
+        { "name": "An all handler without automap supplies a child field through its mapping", "validate": true, "source": ["type Line", "  id String", "  label String", "module M", "  feature F", "    slice StateView S", "      event E", "        id String", "        label String", "      readmodel Rows", "        lines Line[]", "      projection Rows", "        children lines identified by id", "          no automap", "          from E", "          all", "            label = \"item\""], "diagnostics": [], "locations": [], "messages": [] },
+        { "name": "Malformed concurrency header", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency during calls", "          eventSource"], "diagnostics": ["PLAY0037@6"], "messages": ["Invalid concurrency declaration 'concurrency during calls' - expected 'concurrency'"], "severities": ["error"], "locations": [":6:9"] },
+        { "name": "Single populated concurrency block", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          eventSource"], "diagnostics": [] },
+        { "name": "Duplicate concurrency blocks", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          eventSource", "        concurrency", "          eventSource"], "diagnostics": ["PLAY0038@8"], "messages": ["Command 'Change' already declares a concurrency block - a command can have at most one"], "severities": ["error"], "locations": [":8:9"] },
+        { "name": "Unknown concurrency dimension", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          eventSource", "          eventStore"], "diagnostics": ["PLAY0039@8"], "messages": ["Unexpected 'eventStore' in concurrency block - expected eventSource, sourceType, streamType, streamId or events"], "severities": ["error"], "locations": [":8:11"] },
+        { "name": "Named concurrency dimension", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          eventSource", "          sourceType Register"], "diagnostics": [] },
+        { "name": "Malformed concurrency dimensions", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          eventSource Register", "          sourceType invalid-name", "          events lowercase"], "diagnostics": ["PLAY0040@7", "PLAY0040@8", "PLAY0040@9", "PLAY0171@6"], "messages": ["Invalid eventSource dimension 'eventSource Register' - expected 'eventSource'", "Invalid sourceType dimension 'sourceType invalid-name' - expected 'sourceType <Name>'", "Invalid events dimension 'events lowercase' - expected 'events <EventType>[, <EventType>]*'", "Empty 'concurrency' block - declare at least one of eventSource, sourceType, streamType, streamId or events"], "severities": ["error", "error", "error", "error"], "locations": [":7:11", ":8:11", ":9:11", ":6:9"] },
+        { "name": "Repeated concurrency dimensions", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          sourceType Register", "          sourceType Registers", "          events Stored", "          events Other"], "diagnostics": ["PLAY0041@8", "PLAY0041@10"], "messages": ["Duplicate 'sourceType' in concurrency block - each dimension can appear at most once", "Duplicate 'events' in concurrency block - each dimension can appear at most once"], "severities": ["error", "error"], "locations": [":8:11", ":10:11"] },
+        { "name": "Distinct concurrency dimensions", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency", "          sourceType Register", "          streamType Ledger", "          streamId Main"], "diagnostics": [] },
+        { "name": "Empty concurrency block", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        concurrency"], "diagnostics": ["PLAY0171@6"], "messages": ["Empty 'concurrency' block - declare at least one of eventSource, sourceType, streamType, streamId or events"], "severities": ["error"], "locations": [":6:9"] },
+        { "name": "Malformed read declarations", "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row as", "        reads Row as reads"], "diagnostics": ["PLAY0175@8", "PLAY0175@9"], "messages": ["Invalid reads declaration 'reads Row as' - expected 'reads <ReadModel> [as <alias>] [by <value>]'", "Invalid reads declaration 'reads Row as reads' - 'reads' cannot be used as a reads alias"], "severities": ["error", "error"], "locations": [":8:9", ":9:9"] },
+        { "name": "Valid aliased read by a declared property", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row as state by amount"], "diagnostics": [] },
+        { "name": "Read refusal text can contain a Unicode line separator", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row message \"No\u2028instance\""], "diagnostics": [] },
+        { "name": "Unknown read model and unknown source property", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        reads Unknown by absent"], "diagnostics": ["PLAY0177@6", "PLAY0178@6"], "messages": ["Unknown read model 'Unknown' - no projection in the document produces it", "Command 'Change' reads 'Unknown' by 'absent', which is not one of its properties"], "severities": ["warning", "warning"], "locations": [":6:9", ":6:9"] },
+        { "name": "Two reads of the same view need distinct aliases", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row", "        reads Row as amount", "        reads Row as amount"], "diagnostics": ["PLAY0410@8", "PLAY0412@9", "PLAY0411@10", "PLAY0412@10"], "messages": ["Command 'Change' reads 'Row' more than once; each read needs an alias", "Reads alias 'amount' conflicts with a property of command 'Change'", "Command 'Change' already uses reads alias 'amount'", "Reads alias 'amount' conflicts with a property of command 'Change'"], "severities": ["error", "error", "error", "error"], "locations": [":8:9", ":9:9", ":10:9", ":10:9"] },
+        { "name": "Distinct aliases do not collide with a command property", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        amount Int", "        reads Row as current", "        reads Row as previous", "        reads Row as baseline"], "diagnostics": [] },
+        { "name": "Missing condition in a requirement", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          require", "            message \"Positive amount\""], "diagnostics": ["PLAY0179@7"], "messages": ["Invalid requirement 'require' - expected 'require <condition>'"], "severities": ["error"], "locations": [":7:11"] },
+        { "name": "A requirement message and severity are accepted", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          require amount > 0", "            message \"Positive amount\"", "            severity warning"], "diagnostics": [] },
+        { "name": "Unexpected directive in a requirement", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          require amount > 0", "            otherwise \"Positive amount\""], "diagnostics": ["PLAY0180@8"], "messages": ["Unexpected 'otherwise \"Positive amount\"' in requirement body - expected 'message \"<text>\"' or 'message $strings.<key>'"], "severities": ["error"], "locations": [":8:13"] },
+        { "name": "Invalid and repeated requirement severity", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          require amount > 0", "            severity low", "            severity warning"], "diagnostics": ["PLAY0369@8", "PLAY0369@9"], "messages": ["Invalid requirement severity 'severity low' - expected severity information, warning or error", "A requirement can specify severity only once"], "severities": ["error", "error"], "locations": [":8:13", ":9:13"] },
+        { "name": "Validation target missing from a declared composite", "validate": true, "source": ["type Payload", "  count Int", "module M", "  feature F", "    slice StateChange S", "      command Change", "        data Payload", "        validate", "          data.missing min 1"], "diagnostics": ["PLAY0282@9"], "messages": ["Validation of 'data.missing' targets no declared field of command 'Change'"], "severities": ["error"], "locations": [":9:11"] },
+        { "name": "Validation may target a path in a declared composite", "validate": true, "source": ["type Payload", "  count Int", "module M", "  feature F", "    slice StateChange S", "      command Change", "        data Payload", "        validate", "          data.count min 1"], "diagnostics": [] },
+        { "name": "Single read key incompatible with a query key", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      query Find => Row", "        by id Int", "      command Change", "        keyValue String", "        reads Row by keyValue"], "diagnostics": ["PLAY0283@10"], "messages": ["Command 'Change' reads 'Row' by 'keyValue' of type 'String', which no declared query of that view accepts as its key"], "severities": ["error"], "locations": [":10:9"] },
+        { "name": "Single read key compatible with a query key", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      query Find => Row", "        by id Int", "      command Change", "        keyValue Int", "        reads Row by keyValue"], "diagnostics": [] },
+        { "name": "A query-less view without a declared key stays unknown", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      command Change", "        keyValue String", "        reads Row by keyValue"], "diagnostics": [] },
+        { "name": "Unresolved external field shape is not an unknown target", "validate": true, "source": ["import Other.Payload", "module M", "  feature F", "    slice StateChange S", "      command Change", "        data Payload", "        validate", "          data.count min 1"], "diagnostics": [] },
+        { "name": "A declared single view key needs no query to reject an incompatible read", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int key", "      command Change", "        keyValue String", "        reads Row by keyValue"], "diagnostics": ["PLAY0283@8"], "messages": ["Command 'Change' reads 'Row' by 'keyValue' of type 'String', which no declared query of that view accepts as its key"], "severities": ["error"], "locations": [":8:9"] },
+        { "name": "Any compatible query key is enough for an unkeyed view", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      readmodel Row", "        id Int", "      query FindById => Row", "        by id Int", "      query FindByLabel => Row", "        by label String", "      command Change", "        keyValue String", "        reads Row by keyValue"], "diagnostics": [] },
+        { "name": "Extra operand after not empty uses the unknown-rule diagnostic", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
+        { "name": "An unsupported not empty operand uses the unknown-rule diagnostic with native whitespace", "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty\u0085extra"], "diagnostics": ["PLAY0142@7"], "messages": ["Unknown validation rule 'not empty'"], "severities": ["error"], "locations": [":7:11"] },
+        { "name": "The not empty rule is accepted without an operand", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      command Change", "        amount Int", "        validate", "          amount not empty"], "diagnostics": [] },
+        {
+            "name": "Reaction trigger declaration diagnostics",
+            "source": [
+                "trigger",
+                "trigger Signal",
+                "trigger Signal",
+                "trigger click"
+            ],
+            "diagnostics": [
+                "PLAY0245@1",
+                "PLAY0247@3",
+                "PLAY0326@4"
+            ],
+            "messages": [
+                "Invalid trigger declaration 'trigger' - expected 'trigger <Name>'",
+                "A trigger named 'Signal' is already declared - trigger names must be unique",
+                "A trigger named 'click' collides with the built-in interaction kind of the same name - 'on click' would mean the interaction, never this trigger"
+            ],
+            "locations": [
+                ":1:1",
+                ":3:1",
+                ":4:1"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "error"
+            ]
+        },
+        {
+            "name": "Duplicate reaction condition",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        where ready == true",
+                "        where open == true",
+                "        when Startup"
+            ],
+            "diagnostics": [
+                "PLAY0252@6"
+            ],
+            "messages": [
+                "Reaction 'Handle' already declares a condition - write one condition, using 'and' or 'or' to combine"
+            ],
+            "locations": [
+                ":6:9"
+            ],
+            "severities": [
+                "error"
+            ]
+        },
+        {
+            "name": "Unknown reaction command and trigger",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Missing",
+                "          invokes Start"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0195@6",
+                "PLAY0248@5"
+            ],
+            "messages": [
+                "Unknown command 'Start' - declare it with 'command Start'",
+                "Unknown trigger 'Missing' - declare it with 'event Missing' or 'trigger Missing'"
+            ],
+            "locations": [
+                ":6:11",
+                ":5:9"
+            ],
+            "severities": [
+                "warning",
+                "warning"
+            ]
+        },
+        {
+            "name": "Unknown trigger value and reaction read key",
+            "source": [
+                "import External.Status",
+                "trigger Signal",
+                "  key Uuid",
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Signal",
+                "          missing",
+                "          reads Status by key",
+                "          reads String"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0442@10",
+                "PLAY0444@11",
+                "PLAY0251@9"
+            ],
+            "messages": [
+                "Reaction trigger reads 'Status' by 'key', which is not one of its values",
+                "Reaction trigger reads 'String' as a view; for a trigger value named 'reads', write '@reads String'",
+                "'Signal' carries no 'missing' - a reaction can only take values the occurrence provides"
+            ],
+            "locations": [
+                ":10:11",
+                ":11:11",
+                ":9:11"
+            ],
+            "severities": [
+                "warning",
+                "warning",
+                "warning"
+            ]
+        },
+        {
+            "name": "Clock trigger reads a key and takes a value",
+            "source": [
+                "import External.Status",
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        every 15 minutes",
+                "          key",
+                "          reads Status by key"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0443@8",
+                "PLAY0450@7"
+            ],
+            "messages": [
+                "Clock trigger reads 'Status' by 'key', but clock triggers take no values",
+                "Clock triggers take no values; remove 'key'"
+            ],
+            "locations": [
+                ":8:11",
+                ":7:11"
+            ],
+            "severities": [
+                "error",
+                "error"
+            ]
+        },
+        {
+            "name": "User and storyline references",
+            "source": [
+                "persona Clerk",
+                "user ola as Clerk",
+                "user ola as Missing",
+                "storyline Orders",
+                "  event Started",
+                "storyline Orders",
+                "  command Start"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0889@3",
+                "PLAY0888@3",
+                "PLAY0942@5",
+                "PLAY0943@6",
+                "PLAY0942@7"
+            ],
+            "messages": [
+                "User 'ola' is declared more than once",
+                "Unknown persona 'Missing' for user 'ola' - declare it with 'persona Missing'",
+                "Unknown event 'Started' - nothing in scope declares it",
+                "Storyline 'Orders' is declared more than once",
+                "Unknown command 'Start' - nothing in scope declares it"
+            ],
+            "locations": [
+                ":3:1",
+                ":3:1",
+                ":5:3",
+                ":6:1",
+                ":7:3"
+            ],
+            "severities": [
+                "error",
+                "error",
+                "warning",
+                "error",
+                "warning"
+            ]
+        },
+        {
+            "name": "Redundant import of a local concept",
+            "source": [
+                "import External.TrackingId",
+                "concept TrackingId : Uuid"
+            ],
+            "validate": true,
+            "diagnostics": [
+                "PLAY0290@1"
+            ],
+            "messages": [
+                "Import 'External.TrackingId' names 'TrackingId', which this application declares - the import has no effect"
+            ],
+            "locations": [
+                ":1:1"
+            ],
+            "severities": [
+                "warning"
+            ]
+        },
+        {
+            "name": "Registered reaction trigger does not declare a value shape",
+            "source": [
+                "module Orders",
+                "  feature Handling",
+                "    slice Automation Handle",
+                "      reaction Handle",
+                "        when Broker",
+                "          payload"
+            ],
+            "validate": true,
+            "registeredTriggers": [
+                "Broker"
+            ],
+            "diagnostics": []
+        },
+    {
+      "name": "Duplicate design declarations are reported before design-only screens",
+      "validate": true,
+      "source": ["shape Entry", "  value String", "shape Entry", "  value String", "screen Preview", "  data Entry[]", "  data Entry[]", "screen Preview"],
+      "diagnostics": ["PLAY1151@3", "PLAY1152@8", "PLAY1153@7", "PLAY1164@5", "PLAY1164@8"],
+      "severities": ["error", "error", "error", "information", "information"],
+      "locations": [":3:1", ":8:1", ":7:3", ":5:1", ":8:1"],
+      "messages": ["Duplicate shape 'Entry' - a shape is declared once", "Duplicate screen 'Preview' - a screen is declared once in a scope", "Screen 'Preview' needs 'Entry' more than once - tell the needs apart with 'data Entry[] as <alias>'", "Screen 'Preview' is not adopted by any slice - it is design-only until a slice adds 'uses screen Preview'", "Screen 'Preview' is not adopted by any slice - it is design-only until a slice adds 'uses screen Preview'"]
+    },
+    {
+      "name": "Provisions are checked in authored order before missing needs",
+      "validate": true,
+      "source": ["shape Entry", "  text String", "  amount Decimal", "screen Preview", "  data Entry[] as entries", "  data Entry[] as pending", "  data Row via query Find", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "        caption Int", "      query Find => Row optional", "        by id Uuid", "      uses screen Preview", "        data absent via query Find", "        data Row via query Find", "        data entries via query Find by wrong", "          extra from caption", "          text from caption", "        data entries via query Find", "      uses screen Preview"],
+      "diagnostics": ["PLAY1156@17", "PLAY1157@18", "PLAY1159@19", "PLAY1162@19", "PLAY1163@20", "PLAY1161@21", "PLAY1160@19", "PLAY1158@22", "PLAY1154@23", "PLAY1155@16"],
+      "severities": ["error", "error", "error", "error", "error", "error", "error", "error", "error", "warning"],
+      "locations": [":17:9", ":18:9", ":19:9", ":19:9", ":20:11", ":21:11", ":19:9", ":22:9", ":23:7", ":16:7"],
+      "messages": ["Screen 'Preview' does not need 'absent' - it needs 'entries', 'pending'", "Screen 'Preview' already sources 'Row' with its own 'data Row via query' - a provision never overrides a source the screen resolves", "Screen 'Preview' needs a list for 'entries', and query 'Find' returns a single value", "Query 'Find' has no parameter 'wrong' to supply with 'by wrong'", "Screen 'Preview' does not read 'extra' of 'entries', so there is nothing to map it to - it reads 'text', 'amount'", "'caption' of read model 'Row' is Int, and shape 'Entry' declares 'text' as String", "Read model 'Row' of query 'Find' has no 'amount' to provide 'amount' of 'entries' - add 'amount from <path>' under the provision if it is named differently", "Need 'entries' of screen 'Preview' is provided more than once", "Slice 'S' adopts screen 'Preview' more than once - adopt it once and put every provision under that line", "Screen 'Preview' needs 'pending' and slice 'S' does not provide it - add 'data pending via query <Query>' under 'uses screen Preview'"]
+    },
+    {
+      "name": "Typed adopted needs accept primitive-equivalent concept fields",
+      "validate": true,
+      "source": ["concept EntryText : String", "shape Entry", "  value String", "screen Preview", "  data Entry[]", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "        caption EntryText", "      query List => Row[]", "      uses screen Preview", "        data Entry via query List", "          value from caption"],
+      "diagnostics": [],
+      "severities": [],
+      "locations": [],
+      "messages": []
+    },
+    {
+      "name": "Dialog actions and toolbar items check fit and key bindings",
+      "validate": true,
+      "source": ["module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query Find => Row optional", "        by id Uuid", "      screen Preview", "        fits page", "        data Row via query Find by id", "        on click", "          open dialog screen Missing", "        toolbar row", "          item details dialog screen Preview", "            parameter wrong from item.id", "        on select", "          open dialog screen Preview", "            with id from item.id", "            with id from item.id"],
+      "diagnostics": ["PLAY1242@12", "PLAY1243@14", "PLAY1244@15", "PLAY1245@14", "PLAY1243@17", "PLAY1244@19"],
+      "severities": ["warning", "error", "error", "error", "error", "error"],
+      "locations": [":12:11", ":14:11", ":15:13", ":14:11", ":17:11", ":19:13"],
+      "messages": ["Dialog target 'Missing' does not resolve to exactly one screen - name or qualify the target screen", "Screen 'Preview' does not fit dialog", "Screen 'Preview' is not keyed by 'wrong'", "Opening screen 'Preview' as a dialog requires a binding for 'id'", "Screen 'Preview' does not fit dialog", "Screen dialog parameter 'id' is bound more than once"]
+    },
+    {
+      "name": "An adopted dialog detects keys that name different queries",
+      "validate": true,
+      "source": ["shape Entry", "  id Uuid", "screen Preview", "  fits dialog", "  data Entry as first", "  data Entry as second", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query Find => Row optional", "        by id Uuid", "      query FindAgain => Row optional", "        by id Uuid", "      uses screen Preview", "        data first via query Find by id", "        data second via query FindAgain by id", "      screen Browse", "        on click", "          open dialog screen Preview", "            with id from item.id"],
+      "diagnostics": ["PLAY1244@21"],
+      "severities": ["error"],
+      "locations": [":21:11"],
+      "messages": ["Dialog target 'Preview' uses key 'id' for more than one query - each dialog key must identify one query argument"]
+    },
+    {
+      "name": "A qualified dialog opener can select one screen",
+      "validate": true,
+      "source": ["behavior OpenPreview", "  on click", "    open dialog screen M.F.S.Preview", "module M", "  feature F", "    slice StateView S", "      screen Preview", "        fits dialog", "    slice StateView Other", "      screen Preview", "        fits page"],
+      "diagnostics": [],
+      "severities": [],
+      "locations": [],
+      "messages": []
+    },
+        {
+            "name": "Interaction references are reported in native traversal order",
+            "validate": true,
+            "source": [
+                "behavior CheckReferences",
+                "  on event MissingEvent",
+                "    execute MissingCommand",
+                "      on success",
+                "        refresh MissingQuery",
+                "      on failure",
+                "        raise MissingSignal",
+                "    open dialog MissingDialog",
+                "      on result",
+                "        navigate back",
+                "    navigate to MissingScreen",
+                "    close dialog",
+                "  on OtherSignal",
+                "    navigate back"
+            ],
+            "diagnostics": [
+                "PLAY0335@2",
+                "PLAY0330@3",
+                "PLAY0332@5",
+                "PLAY0334@7",
+                "PLAY0333@8",
+                "PLAY0331@11",
+                "PLAY0339@12",
+                "PLAY0334@13"
+            ],
+            "messages": [
+                "Unknown event 'MissingEvent' - nothing in scope declares it",
+                "Unknown command 'MissingCommand' - nothing in scope declares it",
+                "Unknown query 'MissingQuery' - nothing in scope declares it",
+                "Unknown trigger 'MissingSignal' - nothing in the document declares it",
+                "Unknown dialog template 'MissingDialog' - no module in the document declares it",
+                "Unknown screen 'MissingScreen' - nothing in scope declares it",
+                "Actions after an unconditional navigation never run - the screen they were written for is already gone",
+                "Unknown trigger 'OtherSignal' - nothing in the document declares it, and it is not a built-in interaction kind"
+            ],
+            "severities": [
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning",
+                "warning"
+            ],
+            "locations": [
+                ":2:3",
+                ":3:5",
+                ":5:9",
+                ":7:9",
+                ":8:5",
+                ":11:5",
+                ":12:5",
+                ":13:3"
+            ]
+        },
+        {
+            "name": "Behavior attachments check unknown uses and list missing arguments in ordinal order",
+            "validate": true,
+            "source": [
+                "behavior Save",
+                "  parameter zebra",
+                "  parameter alpha",
+                "  on submit",
+                "    execute zebra",
+                "layout Shell",
+                "  category Browsing",
+                "  main pane",
+                "  uses NotDeclared",
+                "  uses Save",
+                "    other 42"
+            ],
+            "diagnostics": [
+                "PLAY0336@9",
+                "PLAY0337@11",
+                "PLAY0338@10",
+                "PLAY0338@10"
+            ],
+            "messages": [
+                "Unknown behavior 'NotDeclared' - nothing in the document declares it",
+                "Behavior 'Save' declares no parameter 'other'",
+                "Behavior 'Save' declares a parameter 'alpha' this attachment supplies no value for",
+                "Behavior 'Save' declares a parameter 'zebra' this attachment supplies no value for"
+            ],
+            "severities": [
+                "warning",
+                "error",
+                "error",
+                "error"
+            ],
+            "locations": [
+                ":9:3",
+                ":11:5",
+                ":10:3",
+                ":10:3"
+            ]
+        },
+        {
+            "name": "Ambiguous interaction targets can be qualified",
+            "validate": true,
+            "source": [
+                "behavior Run",
+                "  on click",
+                "    execute Save",
+                "    execute B.Save",
+                "    execute Missing.Save",
+                "module First",
+                "  feature F",
+                "    slice StateChange A",
+                "      command Save",
+                "module Second",
+                "  feature F",
+                "    slice StateChange B",
+                "      command Save"
+            ],
+            "diagnostics": [
+                "PLAY0198@3",
+                "PLAY0330@5"
+            ],
+            "messages": [
+                "Ambiguous command 'Save' - it matches 2 declarations equally well (First.F.A, Second.F.B); qualify it to say which",
+                "Unknown command 'Missing.Save' - nothing in scope declares it"
+            ],
+            "severities": [
+                "warning",
+                "warning"
+            ],
+            "locations": [
+                ":3:5",
+                ":5:5"
+            ]
+        }
     ]
 }

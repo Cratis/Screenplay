@@ -114,6 +114,8 @@ internal static partial class WorkspaceIdentifierSpans
         (EventSourceSyntax, "name") => "eventsource",
         (EventStreamSyntax, "name") => "stream",
         (ConstraintSyntax, "name") => "constraint",
+        (SystemSyntax, "name") => "system",
+        (AbilitySyntax, "name") => "ability",
         (DialogTemplateSyntax, "name") => "dialog",
         (ScreenSyntax, "name") => "screen",
         (NamedTriggerSourceSyntax, "name") => "when",

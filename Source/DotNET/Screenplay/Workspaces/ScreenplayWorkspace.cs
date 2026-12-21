@@ -233,6 +233,12 @@ public sealed class ScreenplayWorkspace
     public WorkspaceAuthoringResult ProposeRename(WorkspaceRenameRequest request) =>
         new WorkspaceRefactoring(this).Rename(request);
 
+    /// <summary>Reads the source identifier spans a trivia-preserving rename would rewrite, without proposing changes.</summary>
+    /// <param name="request">The saved workspace revision and either a declaration handle or a position.</param>
+    /// <returns>The exact spans and bounded availability of a rename.</returns>
+    public WorkspaceRenameOccurrences FindRenameOccurrences(WorkspaceOccurrenceRequest request) =>
+        new WorkspaceRefactoring(this).FindOccurrences(request);
+
     /// <summary>
     /// Proposes moving every fragment of a logical slice or feature, preserving identities and behavior.
     /// </summary>

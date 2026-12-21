@@ -47,12 +47,7 @@ export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number
         sortOrder,
         externalEvents: slice.captures.map(capture => toCaptureSource(capture, scope)),
         events: eventsOf(slice, scope, owners),
-        queries: slice.queries.map(query => ({
-            id: scope.idOf('query', query.name),
-            name: query.name,
-            ...proseOf({ description: query.description }),
-            parameters: [query.by, ...query.byParts ?? [], ...query.filters].filter(parameter => parameter !== null).map(parameter => parameterOf(parameter, owners)),
-        }) satisfies QueryItemDocument),
+        queries: queriesOf(slice, scope, owners),
         actors: toUserExperience(slice.screens, audience),
         specifications: toSpecifications(slice.specifications, scope, owners, command?.id, readModel),
         commentCount: 0,
@@ -162,24 +157,44 @@ function withConstraints(event: EventItemDocument, constraints: readonly EventCo
     return event;
 }
 
-// The read model a State View shows: the one its projection builds, else the one its first query returns,
-// else the first it declares. Its shape is the declaration of that name when the slice has one, else what
-// the projection building it implies.
+function queriesOf(slice: SliceSyntax, scope: SliceScope, owners: EventOwners): QueryItemDocument[] {
+    return [...slice.queries, ...slice.graphQueries ?? []].map(query => ({
+        id: scope.idOf('query', query.name),
+        name: query.name,
+        ...proseOf(query),
+        parameters: [query.by, ...(query.kind === 'QuerySyntax' ? query.byParts ?? [] : []), ...query.filters]
+            .filter(parameter => parameter !== null).map(parameter => parameterOf(parameter, owners)),
+    }));
+}
+
+// A State View shows what its projection builds (including a graph), what its first query returns,
+// or the first read model it declares. The graph itself has no row schema.
 function readModelOf(slice: SliceSyntax, scope: SliceScope, owners: EventOwners): ReadModelItemDocument | undefined {
-    const name = slice.projections.find(projection => projection.readModel !== null)?.readModel
-        ?? slice.queries[0]?.returnType.name
-        ?? slice.readModels[0]?.name;
+    const projection = slice.projections.find(candidate => candidate.readModel !== null);
+    const graph = projection === undefined ? slice.graphProjections?.[0]?.graph : undefined;
+    if (graph !== undefined) return graphReadModelOf(slice, scope, graph);
+    const query = slice.queries[0] ?? slice.graphQueries?.[0];
+    const name = projection?.readModel ?? query?.returnType.name ?? slice.readModels[0]?.name;
     if (name === undefined || name.length === 0) {
         return undefined;
     }
     const declared = slice.readModels.find(readModel => readModel.name === name);
-    const projection = slice.projections.find(candidate => candidate.readModel === name);
     return {
         id: scope.idOf('readmodel', name),
         name,
         ...proseOf(declared),
         schema: declared !== undefined ? owners.schemas.forProperties(declared.properties)
             : projection !== undefined ? readModelSchemaFromProjection(projection, event => owners.schemaFor(event)) : {},
+        materializes: true,
+    };
+}
+
+function graphReadModelOf(slice: SliceSyntax, scope: SliceScope, name: string): ReadModelItemDocument {
+    return {
+        id: scope.idOf('readmodel', name),
+        name,
+        ...proseOf(slice.graphs?.find(graph => graph.name === name)),
+        schema: {},
         materializes: true,
     };
 }
