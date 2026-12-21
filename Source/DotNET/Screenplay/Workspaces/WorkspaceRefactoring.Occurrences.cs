@@ -61,12 +61,12 @@ internal sealed partial class WorkspaceRefactoring
     static IEnumerable<WorkspaceSyntaxEntry> RenameQualifiers(WorkspaceSyntaxEntry entry, WorkspaceSyntaxIndex index) =>
         Ancestors(entry, index).Where(ancestor => ancestor.Node is ModuleSyntax or FeatureSyntax or SliceSyntax).Reverse();
 
-    static IEnumerable<WorkspaceSyntaxEntry> BoundTargets(WorkspaceSyntaxIndex index, OccurrencePosition position, WorkspaceTriviaPrinter locator, string token)
+    static IEnumerable<WorkspaceSyntaxEntry> BoundTargets(WorkspaceSyntaxIndex index, OccurrencePosition position, WorkspaceTriviaPrinter locator, string token, string? rehearsalToken)
     {
         var bindings = new WorkspaceReferenceBindings(index, includeStreamIdParts: true, includeScreenRenameReferences: true);
         return from binding in bindings.Bindings
                let reference = binding.Reference
-               where reference.Entry.Handle.Document == position.Document.Id && reference.Text.Split('.').Contains(token, StringComparer.Ordinal)
+               where reference.Entry.Handle.Document == position.Document.Id && (reference.Text.Split('.').Contains(token, StringComparer.Ordinal) || (rehearsalToken is not null && reference.Text == rehearsalToken))
                from hit in locator.LocateIdentifier(reference.Path, reference.Text)
                let segment = SegmentAt(reference.Text, hit.Span, position)
                where segment >= 0
@@ -79,6 +79,22 @@ internal sealed partial class WorkspaceRefactoring
         if (!ContainsColumn(span, position)) return -1;
         var offset = position.Column - span.Column;
         return offset < text.Length && text[offset] != '.' ? text.AsSpan(0, offset).Count('.') : -1;
+    }
+
+    // A rehearsal name may contain hyphens; the plain token stops at them, so a rehearsal is also matched by this wider token.
+    static string? RehearsalTokenAt(OccurrencePosition position)
+    {
+        var token = WorkspaceSourceTokenizer.Tokenize(position.Document).Tokens.FirstOrDefault(token => token.Kind == WorkspaceSourceTokenKind.Text && ContainsColumn(token.Span, position));
+        if (token is null) return null;
+        var text = token.Text;
+        var offset = position.Column - token.Span.Column;
+        static bool NameCharacter(char character) => char.IsLetterOrDigit(character) || character is '_' or '-';
+        if (!NameCharacter(text[offset])) return null;
+        var start = offset;
+        var end = offset + 1;
+        while (start > 0 && NameCharacter(text[start - 1])) start--;
+        while (end < text.Length && NameCharacter(text[end])) end++;
+        return text[start..end];
     }
 
     static string? TokenAt(OccurrencePosition position)
@@ -96,6 +112,9 @@ internal sealed partial class WorkspaceRefactoring
         return text[start..end];
     }
 
+    static string? NamedBy(WorkspaceSyntaxEntry entry, string token, string? rehearsalToken) =>
+        entry.RenameName == token ? token : entry.Node is RehearsalSyntax && rehearsalToken is not null && entry.RenameName == rehearsalToken ? rehearsalToken : null;
+
     static bool HasPosition(WorkspaceOccurrence occurrence, OccurrencePosition position) => occurrence.DocumentId == position.Document.Id &&
         occurrence.Line == position.Line && occurrence.Column <= position.Column && position.Column < occurrence.Column + occurrence.Length;
 
@@ -105,12 +124,13 @@ internal sealed partial class WorkspaceRefactoring
     WorkspaceRenameOccurrences ReadPosition(WorkspaceSyntaxIndex index, OccurrencePosition position, ReleaseBaselineRead? baseline)
     {
         const string none = "No rename target at this source position.";
-        if (TokenAt(position) is not { } token) return OccurrencesRefused(none);
+        var rehearsalToken = RehearsalTokenAt(position);
+        if ((TokenAt(position) ?? rehearsalToken) is not { } token) return OccurrencesRefused(none);
         var entries = index.Entries.Where(entry => entry.Handle.Document == position.Document.Id).ToArray();
         var locator = WorkspaceTriviaPrinter.ForLocations(position.Document, entries);
-        var declarations = entries.Where(entry => Selectable(entry.Node) && entry.RenameName == token &&
-            locator.LocateIdentifier($"{entry.Handle.Path}/{IdentifierMember(entry)}", token).Any(hit => ContainsColumn(hit.Span, position)));
-        var selected = declarations.Concat(BoundTargets(index, position, locator, token)).DistinctBy(entry => (entry.Address, Handle: entry.Address is null ? entry.Handle : null)).ToArray();
+        var declarations = entries.Where(entry => Selectable(entry.Node) && NamedBy(entry, token, rehearsalToken) is { } name &&
+            locator.LocateIdentifier($"{entry.Handle.Path}/{IdentifierMember(entry)}", name).Any(hit => ContainsColumn(hit.Span, position)));
+        var selected = declarations.Concat(BoundTargets(index, position, locator, token, rehearsalToken)).DistinctBy(entry => (entry.Address, Handle: entry.Address is null ? entry.Handle : null)).ToArray();
         if (selected.Length == 1)
         {
             var report = PlanOccurrences(index, selected[0], baseline, ProbeName());
@@ -119,16 +139,16 @@ internal sealed partial class WorkspaceRefactoring
 
         if (selected.Length > 1) return Ambiguous(selected.Select(DescribeOccurrenceTarget));
 
-        return ReadRenameSpecificPosition(index, position, baseline, token);
+        return ReadRenameSpecificPosition(index, position, baseline, token, rehearsalToken);
     }
 
-    WorkspaceRenameOccurrences ReadRenameSpecificPosition(WorkspaceSyntaxIndex index, OccurrencePosition position, ReleaseBaselineRead? baseline, string token)
+    WorkspaceRenameOccurrences ReadRenameSpecificPosition(WorkspaceSyntaxIndex index, OccurrencePosition position, ReleaseBaselineRead? baseline, string token, string? rehearsalToken)
     {
         // Tone columns and provide context paths are not general reference bindings.
         // Spelling only shortlists possible plans; a patch is the proof.
         var probe = ProbeName();
         var matches = index.Entries.Where(entry => Selectable(entry.Node) &&
-                (entry.RenameName == token || (entry.Node is QueryToneSyntax tone && tone.ToneField == token)))
+                (NamedBy(entry, token, rehearsalToken) is not null || (entry.Node is QueryToneSyntax tone && tone.ToneField == token)))
             .DistinctBy(entry => (entry.Address, Handle: entry.Address is null ? entry.Handle : null))
             .Select(entry => PlanOccurrences(index, entry, baseline, probe))
             .Where(report => report.Occurrences.Any(occurrence => HasPosition(occurrence, position))).ToArray();

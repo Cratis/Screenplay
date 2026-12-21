@@ -345,7 +345,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
     static void RequireRenameNames(WorkspaceSyntaxEntry target, WorkspaceRenameRequest request)
     {
-        if (WorkspaceReferenceBindings.Name(target.Node) != request.ExpectedName || !Identifier(request.NewName))
+        if (WorkspaceReferenceBindings.Name(target.Node) != request.ExpectedName || !(target.Node is RehearsalSyntax ? RehearsalParser.IsValidName(request.NewName) : Identifier(request.NewName)))
         {
             throw new InvalidWorkspaceAuthoring("The expected name must match exactly and the new name must be one unqualified identifier (letters, digits, underscore).");
         }
