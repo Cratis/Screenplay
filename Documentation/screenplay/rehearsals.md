@@ -36,6 +36,7 @@ rehearsal Load-Test
 - **`grants <Audience>`** names a declared [audience](availability.md) (`PLAY1217`). Every caller in the rehearsal holds it.
 - **`suspends <PartPath>`** names a module, a feature or a slice from the module down, separated by `/`: `Payments`, `Payments/Settlement` or `Payments/Settlement/SettleInvoice`, with nested features in between (`PLAY1218`). The part, and everything beneath it, is not there in the rehearsal.
 - The description is shown to the people who switch to the rehearsal.
+- Renaming a rehearsal, with F2 in the editor or `propose-rename`, renames its declaration and every `setting … in <Rehearsal>` line together, including a hyphenated name such as `Load-Test`.
 
 ## Who may use a rehearsal
 
