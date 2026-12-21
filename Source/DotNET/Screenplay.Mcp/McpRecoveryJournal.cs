@@ -181,21 +181,14 @@ internal sealed partial class McpRecoveryJournal
         VerifyReleaseBaselineAccess();
     }
 
-    internal IEnumerable<string> OwnedDocumentPaths() => Before.Documents.Concat(After.Documents).Select(document => document.Path.Value).Distinct(StringComparer.Ordinal);
-
-    // An owned path is one this operation may write: a path in either snapshot, or a case alias of one that names the same entry.
-    internal bool Owns(string path, HashSet<string> owned) =>
-        owned.Contains(path) ||
-        owned.Any(candidate => candidate.Equals(path, StringComparison.OrdinalIgnoreCase) &&
-            McpDiskPaths.SameEntry(_root, _root.PathFor(PortablePlayPath.Parse(candidate)), _root.PathFor(PortablePlayPath.Parse(path))));
+    internal IEnumerable<PortablePlayPath> OwnedDocumentPaths() => Before.Documents.Concat(After.Documents).Select(document => document.Path).Distinct();
 
     // The restored root must match the original snapshot for the documents this operation owns; unrelated .play files are not its to judge.
     internal void VerifyRestoredDocuments()
     {
-        var owned = OwnedDocumentPaths().ToHashSet(StringComparer.Ordinal);
-        var current = _root.Read(allowEmpty: true).Where(document => Owns(document.Path.Value, owned)).ToDictionary(document => document.Path.Value, StringComparer.Ordinal);
-        if (current.Count != Before.Documents.Length || Before.Documents.Any(document =>
-            !current.TryGetValue(document.Path.Value, out var actual) || !McpManagedFiles.Equal([.. actual.Bytes], [.. document.Bytes])))
+        var current = ExistingOwnedDocumentPaths();
+        if (!current.SetEquals(Before.Documents.Select(document => document.Path.Value)) || Before.Documents.Any(document =>
+            !McpManagedFiles.Equal(McpManagedFiles.ReadPath(_root.PathFor(document.Path), McpRoot.MaximumFileBytes), [.. document.Bytes])))
         {
             throw new McpFailure("DiskDrift: the owned .play files or their exact bytes differ from the original workspace. Reopen before proposing changes.") { FailureKind = "DiskDrift" };
         }

@@ -10,6 +10,27 @@ internal sealed partial class McpRecoveryJournal
 {
     internal string StateRestoreStage => OperationPath(_root, Record.OperationId, "state-rollback");
 
+    // Only inspect names in owned parent directories, and retain the spelling on disk.
+    internal HashSet<string> ExistingOwnedDocumentPaths()
+    {
+        var existing = new HashSet<string>(StringComparer.Ordinal);
+        var rootPath = _root.DirectoryPath;
+        foreach (var paths in OwnedDocumentPaths().Select(path => _root.PathFor(path)).GroupBy(path => Path.GetDirectoryName(path)!))
+        {
+            if (!Directory.Exists(paths.Key) || McpDiskPaths.ActualPath(_root, paths.Key) is not { } parent)
+            {
+                continue;
+            }
+
+            var byName = paths.ToLookup(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase);
+            existing.UnionWith(Directory.EnumerateFileSystemEntries(parent)
+                .Where(entry => byName[Path.GetFileName(entry)].Any(path => path == entry || McpDiskPaths.SameEntry(_root, path, entry)))
+                .Select(entry => Path.GetRelativePath(rootPath, entry).Replace(Path.DirectorySeparatorChar, '/')));
+        }
+
+        return existing;
+    }
+
     internal static IEnumerable<string> PlannedPaths(McpRoot root, IMcpProposal proposal, string operationId)
     {
         foreach (var path in new[]

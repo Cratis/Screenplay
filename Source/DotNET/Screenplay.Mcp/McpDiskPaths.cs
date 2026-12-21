@@ -17,9 +17,11 @@ static class McpDiskPaths
         return firstName is not null && string.Equals(firstName, secondName, StringComparison.Ordinal);
     }
 
-    static string? ActualPath(McpRoot root, string path)
+    internal static string? ActualPath(McpRoot root, string path)
     {
         var current = root.DirectoryPath;
+        if (path == current) return current;
+
         foreach (var segment in Path.GetRelativePath(current, path).Split(Path.DirectorySeparatorChar))
         {
             var entries = Directory.EnumerateFileSystemEntries(current).ToArray();

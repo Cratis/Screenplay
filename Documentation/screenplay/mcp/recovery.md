@@ -173,11 +173,16 @@ To roll back an interrupted operation:
 4. Require `success: true` and `status: "RolledBack"` before reopening the model.
 
 Recovery preflights every affected file. Existing bytes must match a known before
-or after image; unexpected third-party content is never overwritten. A `.play` file that the
-operation does not own, such as one an editor created while apply ran, neither
-blocks rollback nor changes; the reopened model includes it. It restores
-and verifies original source bytes, identity state, any journaled notes sidecar,
-and preserved access settings. Reopening a server after an interrupted notes write
+image or an after image whose stage file is gone. If the stage is still present,
+apply did not install the destination, even if its bytes match. Unexpected
+third-party content is never overwritten. An unrelated `.play` file neither
+blocks rollback nor changes. If it is not in the restored identity mapping,
+`open-workspace` refuses with `IdentityMappingConflict`. Move the file out of the
+model root before reopening, or remove it if it is not needed. To include it in
+the model, reopen and submit an explicit add-document proposal with its source.
+
+Rollback restores and verifies original source bytes, identity state, any
+journaled notes sidecar, and preserved access settings. Reopening a server after an interrupted notes write
 uses the same explicit rollback procedure; it never regenerates or drops notes.
 The marker is removed only after verification and safe cleanup.
 

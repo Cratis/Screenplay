@@ -8,22 +8,27 @@ namespace Cratis.Screenplay.Mcp.for_McpDurableState;
 public class when_recovering_beside_an_unrelated_play_file : given.a_durable_workspace
 {
     const string Unrelated = "module Other\n";
-    McpRecoveryJournal _journal = null!;
+    string _operationId = null!;
     JsonElement _status;
     JsonElement _result;
+    JsonElement _opened;
 
     void Establish()
     {
-        _journal = Prepare();
-        Interrupt(_journal, installState: true);
+        var journal = Prepare();
+        _operationId = journal.Record.OperationId;
+        Interrupt(journal, installState: true);
         Directory.CreateDirectory(Path.Combine(RootPath, "notes"));
         File.WriteAllText(Path.Combine(RootPath, "notes", "unrelated.play"), Unrelated);
+        Connection = new(new McpTools(new McpRoot(RootPath)));
+        Initialize();
     }
 
     void Because()
     {
-        _status = JsonSerializer.SerializeToElement(new McpRecovery(Root, _journal).Status());
-        _result = Result(new McpWorkspaces(Root).Recover(Arguments(new { operationId = _journal.Record.OperationId })));
+        _status = Call("workspace-state").GetProperty("result").GetProperty("structuredContent").GetProperty("recovery");
+        _result = Call("recover-workspace", new { operationId = _operationId }).GetProperty("result").GetProperty("structuredContent");
+        _opened = Call("open-workspace").GetProperty("result");
     }
 
     [Fact] void should_allow_rollback() => _status.GetProperty("canRollback").GetBoolean().ShouldBeTrue();
@@ -33,4 +38,6 @@ public class when_recovering_beside_an_unrelated_play_file : given.a_durable_wor
     [Fact] void should_remove_new_source() => File.Exists(Path.Combine(RootPath, "renamed.play")).ShouldBeFalse();
     [Fact] void should_keep_the_unrelated_file() => File.ReadAllText(Path.Combine(RootPath, "notes", "unrelated.play")).ShouldEqual(Unrelated);
     [Fact] void should_remove_the_marker() => Files.Read(McpRecoveryJournal.FileName).ShouldBeNull();
+    [Fact] void should_refuse_reopening() => _opened.GetProperty("isError").GetBoolean().ShouldBeTrue();
+    [Fact] void should_report_the_unmapped_file_as_an_identity_mapping_conflict() => _opened.GetProperty("structuredContent").GetProperty("message").GetString()!.Split(':', 2)[0].ShouldEqual("IdentityMappingConflict");
 }
