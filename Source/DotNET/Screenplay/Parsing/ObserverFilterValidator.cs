@@ -61,15 +61,14 @@ internal static class ObserverFilterValidator
     // Every statically known producer route of every event, collected in one pass over the slices.
     sealed class ProducerIndex
     {
-        readonly Dictionary<EventSyntax, List<CommandStreamSyntax?>> _routes = new(ReferenceEqualityComparer.Instance);
-
         internal ProducerIndex(ConsistencyDeclarations declarations)
         {
+            var hasHandler = false;
             foreach (var (slice, scope) in declarations.Slices)
             {
                 foreach (var command in slice.Commands)
                 {
-                    if (command.Handler is not null) HasHandler = true;
+                    if (command.Handler is not null) hasHandler = true;
                     foreach (var produced in command.Produces) Add(declarations.Event(produced.Event, scope), produced.Stream ?? command.Stream);
                 }
                 foreach (var produced in slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(ReactionProductions.In)) Add(declarations.Event(produced.Event, scope), null);
@@ -82,16 +81,18 @@ internal static class ObserverFilterValidator
                     if (declarations.Event(target, scope) is { Visibility: EventVisibility.Public } @event) Add(@event, null);
                 }
             }
+
+            HasHandler = hasHandler;
         }
 
         internal bool HasHandler { get; }
 
-        internal Dictionary<EventSyntax, List<CommandStreamSyntax?>> RoutesByEvent => _routes;
+        internal Dictionary<EventSyntax, List<CommandStreamSyntax?>> RoutesByEvent { get; } = new(ReferenceEqualityComparer.Instance);
 
         void Add(EventSyntax? @event, CommandStreamSyntax? route)
         {
             if (@event is null) return;
-            if (!_routes.TryGetValue(@event, out var routes)) _routes[@event] = routes = [];
+            if (!RoutesByEvent.TryGetValue(@event, out var routes)) RoutesByEvent[@event] = routes = [];
             routes.Add(route);
         }
     }

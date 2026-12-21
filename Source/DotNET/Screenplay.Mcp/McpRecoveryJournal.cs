@@ -201,18 +201,6 @@ internal sealed partial class McpRecoveryJournal
         }
     }
 
-    void VerifyDocuments(bool applied)
-    {
-        if (applied)
-        {
-            _root.Verify(After);
-        }
-        else
-        {
-            VerifyRestoredDocuments();
-        }
-    }
-
     internal void Complete(bool applied)
     {
         VerifyMarker();
@@ -248,5 +236,17 @@ internal sealed partial class McpRecoveryJournal
         SyncCompletedDirectories(marker);
         VerifyMarker();
         File.Delete(marker);
+    }
+
+    void VerifyDocuments(bool applied)
+    {
+        if (applied)
+        {
+            _root.Verify(After);
+        }
+        else
+        {
+            VerifyRestoredDocuments();
+        }
     }
 }
