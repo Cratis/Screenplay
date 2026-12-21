@@ -70,7 +70,7 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
         RestoreState();
         RestoreNotes();
         RestoreReleaseBaseline();
-        root.Verify(journal.Before);
+        journal.VerifyRestoredDocuments();
         _files.Verify(McpState.FileName, journal.Record.BeforeState);
         journal.VerifyOriginalAccess();
         CleanupRestoreStages();
@@ -121,8 +121,10 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
     {
         journal.VerifyMarker();
         var paths = Paths().ToHashSet(StringComparer.Ordinal);
+
+        // A .play file this operation does not own is neither read as a conflict nor touched; only an alias of an owned entry under another name is.
         var actual = root.Read(allowEmpty: true);
-        if (actual.Any(document => !paths.Contains(document.Path.Value)))
+        if (actual.Any(document => !paths.Contains(document.Path.Value) && journal.Owns(document.Path.Value, paths)))
         {
             throw new McpFailure("RecoveryConflict: an unexpected .play file exists; no files were restored or removed.");
         }
@@ -214,5 +216,5 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
         return null;
     }
 
-    IEnumerable<string> Paths() => journal.Before.Documents.Concat(journal.After.Documents).Select(document => document.Path.Value).Distinct(StringComparer.Ordinal);
+    IEnumerable<string> Paths() => journal.OwnedDocumentPaths();
 }

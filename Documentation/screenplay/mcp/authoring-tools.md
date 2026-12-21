@@ -914,7 +914,7 @@ required for a normal fresh server session to retain identities.
 An external edit or stale revision rejects apply. Interrupted operations retain
 `.screenplay/pending.json`. Inspect `workspace-state` and explicitly call
 `recover-workspace` with the reported operation ID when rollback is safe.
-Unexpected external bytes block recovery rather than being overwritten. This is
+Unexpected external bytes at a path the operation owns block recovery rather than being overwritten; a `.play` file the operation does not own is left untouched and does not block it. This is
 not simultaneous crash-atomic visibility across filesystem paths.
 
 After a successful apply, old handles and outstanding proposals are stale. Read
