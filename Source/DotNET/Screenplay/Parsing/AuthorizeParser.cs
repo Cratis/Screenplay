@@ -68,10 +68,9 @@ internal static partial class AuthorizeParser
             mappings.Add(new(mapping.Groups[1].Value, mapping.Groups[2].Value, child.Location));
         }
 
-        if (mappings.Count > 0)
+        if (mappings.Count > 0 && requirement is not PolicyReferenceSyntax)
         {
-            if (requirement is PolicyReferenceSyntax reference) requirement = reference with { Mappings = mappings };
-            else context.Error(DiagnosticCodes.InvalidPolicyReference, "An input mapping block belongs to a single policy; write one 'authorize' line per policy to map its inputs.", mappings[0].Location);
+            context.Error(DiagnosticCodes.InvalidPolicyReference, "An input mapping block belongs to a single policy; write one 'authorize' line per policy to map its inputs.", mappings[0].Location);
         }
 
         return new AuthorizeSyntax(requirement, line.Location) { Mappings = mappings.Count == 0 ? null : mappings };
@@ -89,8 +88,14 @@ internal static partial class AuthorizeParser
         if (!new ConditionDepthBudget(context, next.Location).AllowsDepth(depth)) return null;
 
         var combined = (first.Mappings ?? []).Concat(next.Mappings ?? []).ToList();
-        return new AuthorizeSyntax(new LogicalPolicyRequirementSyntax(first.Requirement, LogicalOperator.And, next.Requirement, first.Location), first.Location) { Mappings = combined.Count == 0 ? null : combined };
+        var requirement = new LogicalPolicyRequirementSyntax(OwnMappings(first), LogicalOperator.And, OwnMappings(next), first.Location);
+        return new AuthorizeSyntax(requirement, first.Location) { Mappings = combined.Count == 0 ? null : combined };
     }
+
+    static PolicyRequirementSyntax OwnMappings(AuthorizeSyntax gate) =>
+        gate.Requirement is PolicyReferenceSyntax { Mappings: null } reference && gate.Mappings is { } mappings && mappings.Any()
+            ? reference with { Mappings = mappings }
+            : gate.Requirement;
 
     /// <summary>
     /// Finds where an implicit conjunction sits between adjacent operands in one line of an authorize.

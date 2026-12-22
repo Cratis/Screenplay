@@ -47,8 +47,16 @@ public sealed partial class SemanticModelBinder
             if (authorize is null) return null;
             var references = authorize.References().ToArray();
             var ownedMappings = references.Any(reference => reference.Mappings is not null);
-            PolicyInputMappingSyntax[] flatMappings = ownedMappings ? [] : authorize.Mappings?.ToArray() ?? [];
-            if (references.Length > 1 && flatMappings.GroupBy(mapping => mapping.Input, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } duplicate)
+            var flatMappings = authorize.Mappings?.ToArray() ?? [];
+            if (ownedMappings && flatMappings.Length > 0 &&
+                !flatMappings.Select(mapping => (mapping.Input, mapping.Property)).SequenceEqual(
+                    references.SelectMany(reference => reference.Mappings ?? []).Select(mapping => (mapping.Input, mapping.Property))))
+            {
+                Error(DiagnosticCodes.InvalidSemanticBinding, "The gate's input mappings do not match the mappings on its policy references in order.", authorize.Location);
+                return null;
+            }
+
+            if (!ownedMappings && references.Length > 1 && flatMappings.GroupBy(mapping => mapping.Input, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } duplicate)
             {
                 Error(DiagnosticCodes.InvalidSemanticBinding, $"Input '{duplicate.Key}' is mapped more than once without a policy reference for each mapping.", duplicate.Skip(1).First().Location);
                 return null;

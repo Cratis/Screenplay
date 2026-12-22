@@ -103,19 +103,40 @@ public class when_keeping_input_mappings_with_their_policy : given.a_semantic_bi
         var source = CommandGates("InRegion", duplicate ? "region = workRegion" : "");
         var syntax = new ScreenplayCompiler().Compile(source).Value!;
         var json = JsonNode.Parse(SyntaxJson.Serialize(syntax).GetRawText())!;
-        var gate = json["modules"]![0]!["features"]![0]!["slices"]![0]!["commands"]![0]!["authorize"]!;
-        var requirement = gate["requirement"]!;
+        var requirement = GateJson(json)["requirement"]!;
         requirement["left"]!.AsObject().Remove("mappings");
         requirement["right"]!.AsObject().Remove("mappings");
-        var restored = (ApplicationSyntax)SyntaxJson.Deserialize(JsonSerializer.SerializeToElement(json));
-        var catalog = SemanticIdentityCatalog.Empty(_applicationIdentity);
-        const string key = "application-document";
-        var document = SemanticSourceDocument.Create(catalog.ResolveDocument(key), key, "application.play", source);
-        var result = _binder.Bind("Projects", restored, SemanticDocumentSet.Create([document], catalog));
+        var result = BindSyntaxJson(json, source);
 
         if (duplicate) result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.InvalidSemanticBinding);
         else BoundMappings(result).ShouldEqual(["InRegion:homeRegion", "InRegion:homeRegion"]);
     }
+
+    [Fact]
+    void should_report_flat_mappings_in_a_different_order_from_their_references()
+    {
+        var source = CommandGates("InRegion", "region = workRegion");
+        var syntax = new ScreenplayCompiler().Compile(source).Value!;
+        var json = JsonNode.Parse(SyntaxJson.Serialize(syntax).GetRawText())!;
+        var gate = GateJson(json);
+        var flat = gate["mappings"]!;
+        gate["mappings"] = new JsonArray(flat[1]!.DeepClone(), flat[0]!.DeepClone());
+
+        var result = BindSyntaxJson(json, source);
+
+        result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.InvalidSemanticBinding);
+    }
+
+    CompilationResult<SemanticCompilation> BindSyntaxJson(JsonNode json, string source)
+    {
+        var restored = (ApplicationSyntax)SyntaxJson.Deserialize(JsonSerializer.SerializeToElement(json));
+        var catalog = SemanticIdentityCatalog.Empty(_applicationIdentity);
+        const string key = "application-document";
+        var document = SemanticSourceDocument.Create(catalog.ResolveDocument(key), key, "application.play", source);
+        return _binder.Bind("Projects", restored, SemanticDocumentSet.Create([document], catalog));
+    }
+
+    static JsonNode GateJson(JsonNode json) => json["modules"]![0]!["features"]![0]!["slices"]![0]!["commands"]![0]!["authorize"]!;
 
     static string CommandGates(string secondPolicy, string secondMapping) =>
         Policies + "\n" + Structure + $"\n        authorize InRegion\n          region = homeRegion\n        authorize {secondPolicy}" +

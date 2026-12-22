@@ -4,6 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from '../../ScreenplayCompiler';
 import { parseFolder } from '../../Files/PlayApplicationAssembly';
+import { mergeDocuments } from '../../Files/PlayFolderMerge';
+import { decodeExactSyntaxJson } from '../../Syntax/StrictSyntaxJson';
+import { ApplicationSyntax } from '../../Syntax/Structure';
 import { toSyntaxJson } from '../../Syntax/SyntaxJson';
 
 describe('when keeping input mappings with their policy', () => {
@@ -32,6 +35,20 @@ describe('when keeping input mappings with their policy', () => {
             kind: 'AuthorizeSyntax', mappings: [{ kind: 'PolicyInputMappingSyntax', input: 'region', property: 'homeRegion' }],
             requirement: { kind: 'PolicyReferenceSyntax', name: 'InRegion' },
         });
+    });
+
+    it('should keep the mappings when a deserialized gate and a parsed gate combine', () => {
+        const first = parse('numbers exact\nmodule Directory\n  authorize InRegion\n    region = homeRegion', 'home.play');
+        const restored = decodeExactSyntaxJson(JSON.stringify(toSyntaxJson(first.value))) as ApplicationSyntax;
+        const second = parse('numbers exact\nmodule Directory\n  authorize InRegion\n    region = workRegion', 'work.play');
+
+        const gate = mergeDocuments([{ ...first, value: restored }, second]).value.modules[0].authorize!;
+
+        expect(gate.requirement).toMatchObject({
+            left: { mappings: [{ property: 'homeRegion' }] },
+            right: { mappings: [{ property: 'workRegion' }] },
+        });
+        expect(gate.mappings?.map(mapping => mapping.property)).toEqual(['homeRegion', 'workRegion']);
     });
 
     it('should retain mappings from separate declarations of one module', () => {
