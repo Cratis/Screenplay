@@ -154,8 +154,14 @@ incorrect child types, invalid enums and illegal nulls are rejected.
 - `kind` identifies a concrete syntax type, such as `EventSyntax`.
 - Structural members use camelCase. A CLR member named `Kind` uses `syntaxKind`
   to avoid colliding with the discriminator.
-- Missing collections initialize empty; optional null collections normalize to
-  empty arrays. Required scalar values must be supplied according to the schema.
+- Missing collections generally initialize empty, and optional null collections
+  generally normalize to empty arrays. A policy reference's `mappings` stays
+  absent when omitted or null. In a gate with several references and explicit
+  mappings, the reference-level lists preserve which line supplied each mapping.
+  `AuthorizeSyntax.mappings` still lists all mappings in authored order. A gate
+  with just one reference keeps its mappings in that flat list in syntax JSON.
+  Older strict readers reject the reference-level member as unknown.
+  Required scalar values must be supplied according to the schema.
 - Source locations, description offsets and parsed comments are server-owned, not editable data.
 - Ordinary JSON numbers decode as finite `Double` literals in Legacy source trees,
   matching the Legacy parser. Other admitted numeric CLR literal types use typed
