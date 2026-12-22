@@ -262,8 +262,10 @@ This document is a showcase of the language, not of what runs today. The
 [preview constructs](../../.cratis/ai/rules/project/samples.md#preview-constructs) stay in dedicated fixtures
 because they refuse the whole model before binding. Other syntax kinds covered by focused, tested fixtures
 are pinned in `when_holding_invoicing_to_the_language`. This document compiles with no errors or warnings, but much
-of it is outside what the executable semantic model admits: imported events, reducers, performers, list
-queries, attached handlers, command `reads`, `pii` concepts and code policies among them. The `displayLabel`
+of it is outside what the executable semantic model admits. `SystemActivity` uses `include unmatched joins`
+to count `InvoicePaid` even if there is no existing activity row to hold the payment timestamp. The binder
+refuses this directive with `PLAY0268` (Cratis/Screenplay#1604). Other examples include imported events,
+reducers, performers, list queries, attached handlers, command `reads`, `pii` concepts and code policies. The `displayLabel`
 string template in the `InvoiceDetails` projection now binds as a text assignment in ESM v68.
 Clocks, triggers, captures and reactions are admitted as ESM v6 by
 [decision 0022](../../decisions/0022-esm-v6-time-triggers-captures-and-reactions-in-specifications.md), but
