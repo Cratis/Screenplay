@@ -14,6 +14,7 @@ public class when_editing_and_moving_with_mapped_authorization
     [InlineData(true)]
     public void should_keep_mappings_during_unrelated_edits_and_moves(bool repeated)
     {
+        const string Description = "An office was recorded";
         var source = """
             policy InRegion
               region String
@@ -35,8 +36,8 @@ public class when_editing_and_moving_with_mapped_authorization
         var application = ApplicationIdentity.Create("Directory");
         var document = WorkspaceDocument.Create("directory", PortablePlayPath.Parse("directory.play"), Encoding.UTF8.GetBytes(source));
         var workspace = ScreenplayWorkspace.Create("Directory", [document], SemanticIdentityCatalog.Empty(application));
-        var entry = WorkspaceSyntaxIndex.Create(workspace).Entries.Single(candidate => candidate.Node is PropertySyntax { Name: "label" });
-        var property = (PropertySyntax)entry.Node;
+        var entry = WorkspaceSyntaxIndex.Create(workspace).Entries.Single(candidate => candidate.Node is EventSyntax { Name: "OfficeRecorded" });
+        var recorded = (EventSyntax)entry.Node;
 
         var edited = workspace.ProposeAuthoring(new()
         {
@@ -44,7 +45,7 @@ public class when_editing_and_moving_with_mapped_authorization
             ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
             Formatting = WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments,
             Validation = WorkspaceAuthoringValidation.Authoring,
-            Operations = [new ReplaceWorkspaceNode(entry.Handle, property, property with { Name = "displayLabel" })]
+            Operations = [new ReplaceWorkspaceNode(entry.Handle, recorded, recorded with { Description = Description })]
         });
         var sourceSlice = SemanticAddress.ForSlice(application, "Directory", "Offices", "UpdateOffice");
         var destinationSlice = SemanticAddress.ForSlice(application, "Directory", "Offices", "CatalogOffice");
@@ -61,7 +62,7 @@ public class when_editing_and_moving_with_mapped_authorization
         Assert.True(moved.Accepted, string.Join(" | ", moved.Conflicts.Select(conflict => conflict.Message)));
         var editedEntries = WorkspaceSyntaxIndex.Create(edited.Workspace!).Entries;
         var movedEntries = WorkspaceSyntaxIndex.Create(moved.Workspace!).Entries;
-        editedEntries.Select(item => item.Node).OfType<PropertySyntax>().Select(item => item.Name).ShouldContain("displayLabel");
+        editedEntries.Select(item => item.Node).OfType<EventSyntax>().Single(item => item.Name == "OfficeRecorded").Description.ShouldEqual(Description);
         movedEntries.Select(item => item.Address).ShouldContain(SemanticAddress.ForEventContract(destinationSlice, "OfficeRecorded"));
         foreach (var entries in new[] { editedEntries, movedEntries })
         {
