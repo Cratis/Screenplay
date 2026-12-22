@@ -22,8 +22,7 @@ public class when_inspecting_a_retained_plan_during_recovery : given.a_durable_w
             expectedCatalogRevision = Original.IdentityCatalog.Revision.ToString(),
             operation = "move-document",
             documentId = Original.Documents.Single().Id.ToString(),
-            path = "renamed.play",
-            pinRepairEvidence = true
+            path = "renamed.play"
         }), expand: false));
         _proposalId = proposal.GetProperty("proposalId").GetString()!;
         _change = proposal.GetProperty("stateChange");
