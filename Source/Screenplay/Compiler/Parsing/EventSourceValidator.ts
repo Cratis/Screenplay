@@ -15,6 +15,7 @@ import { validateStreamIdParts } from './CompositeStreamIdValidator';
 import { ParserContext } from './ParserContext';
 import { compatibleValue, uniqueByName } from './ResponseValidator';
 import { validateSpecificationStreams } from './SpecificationStreamValidator';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 const sameExpression = (left: ExpressionSyntax | null | undefined, right: ExpressionSyntax | null | undefined): boolean =>
     left == null && right == null || left?.kind === 'PathExpressionSyntax' && right?.kind === 'PathExpressionSyntax' && left.path === right.path ||
@@ -23,11 +24,9 @@ const sameRoute = (left: CommandStreamSyntax, right: CommandStreamSyntax): boole
     sameExpression(left.streamId?.source, right.streamId?.source) && left.streamIdParts.length === right.streamIdParts.length &&
     left.streamIdParts.every(part => right.streamIdParts.some(other => part.property === other.property && sameExpression(part.source, other.source)));
 
-const primitives = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
-
 export function supportsStreamIdentity(type: TypeRefSyntax, application: ApplicationSyntax): boolean {
     const concepts = application.concepts.filter(concept => concept.name === type.name);
-    const primitive = concepts.length === 1 ? concepts[0].type : concepts.length === 0 && primitives.has(type.name) ? type.name : null;
+    const primitive = concepts.length === 1 ? concepts[0].type : concepts.length === 0 && primitiveTypeNamesIn(application).includes(type.name) ? type.name : null;
     return primitive === 'String' || primitive === 'Uuid' || primitive === 'Int' && concepts.length === 1 && concepts[0].values.length === 0;
 }
 
@@ -47,6 +46,7 @@ export function formatStreamIdLiteral(expression: ExpressionSyntax | null | unde
 export function validateEventSources(application: ApplicationSyntax, context: ParserContext): void {
     const concepts = uniqueByName(application.concepts);
     const composites = uniqueByName(application.types);
+    const primitives = new Set(primitiveTypeNamesIn(application));
     const known = new Set([...primitives, ...concepts.keys(), ...composites.keys()]);
     const compositeProperties = new Map([...composites].map(([name, type]) => [name, uniqueByName(type.properties)]));
     const compatible = (source: TypeRefSyntax, target: TypeRefSyntax): boolean | null => known.has(source.name) && known.has(target.name)

@@ -15,12 +15,15 @@ import { ParserContext } from './ParserContext';
 import { responseCommandResolver } from './ResponseCommandResolver';
 import { responseDateValue } from './ResponseDateValues';
 import { specificationCommandExamples } from './SpecificationCommandExamples';
+import { primitiveTypeNames, primitiveTypeNamesIn } from './PrimitiveNames';
+import { isTimeOfDay } from './TimeOfDay';
 
 const bareName = nativePattern(/^[A-Za-z_]\w*$/.source);
-const primitiveTypes = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
+const primitiveTypes = new Set(primitiveTypeNames);
 interface ScopedCommand { command: CommandSyntax; scope: readonly string[] }
 
 export function validateResponses(application: ApplicationSyntax, context: ParserContext, inputs: readonly InputUse[] = context.inputUses): void {
+    const primitives = new Set(primitiveTypeNamesIn(application));
     const effectiveCommand = specificationCommandExamples(application);
     const slices: { slice: SliceSyntax; scope: readonly string[] }[] = [];
     const collect = (feature: FeatureSyntax, parent: readonly string[]): void => {
@@ -85,7 +88,7 @@ export function validateResponses(application: ApplicationSyntax, context: Parse
         for (const property of command.properties) {
             if (!property.isGenerated) continue;
             const concept = concepts.get(property.type.name);
-            if (property.type.isOptional || property.type.isCollection || (concept === undefined ? primitiveTypes.has(property.type.name) || composites.has(property.type.name) || conceptNames.has(property.type.name) || readModels.has(property.type.name) : concept.type !== 'Uuid' && concept.generation == null)) context.error(DiagnosticCodes.InvalidGeneratedType, 'A generated property must be a required, noncollection generatable concept.', property.location);
+            if (property.type.isOptional || property.type.isCollection || (concept === undefined ? primitives.has(property.type.name) || composites.has(property.type.name) || conceptNames.has(property.type.name) || readModels.has(property.type.name) : concept.type !== 'Uuid' && concept.generation == null)) context.error(DiagnosticCodes.InvalidGeneratedType, 'A generated property must be a required, noncollection generatable concept.', property.location);
         }
         const response = command.response;
         if (response?.kind === 'ScalarCommandResponseSyntax') validateSource(response.source, null, command);
@@ -110,7 +113,7 @@ export function validateResponses(application: ApplicationSyntax, context: Parse
             const identifiers = [...declared.values()].filter(property => property.isIdentifier);
             if (action.for !== null && identifiers.length === 1 && identifiers[0].isGenerated) {
                 const type = identifiers[0].type;
-                const known = primitiveTypes.has(type.name) || concepts.has(type.name) || composites.has(type.name);
+                const known = primitives.has(type.name) || concepts.has(type.name) || composites.has(type.name);
                 if (known && (type.isOptional || type.isCollection || !['Uuid', 'String'].includes(concepts.get(type.name)?.type ?? '') || !compatibleValue(action.for, type, concepts, composites))) {
                     context.error(DiagnosticCodes.InvalidGeneratedFixture, "A generated identifier fixture must supply one compatible concrete UUID value through 'for'.", action.for.location);
                 }
@@ -195,6 +198,7 @@ export function compatibleValue(value: ExpressionSyntax, type: TypeRefSyntax, co
             case 'Decimal': return typeof value.value === 'number' ? Number.isFinite(value.value) : typeof value.value === 'object' && value.value !== null && value.value.literalType === 'ExactNumber';
             case 'Date': return typeof value.value === 'string' && responseDateValue(value.value, false);
             case 'DateTime': return typeof value.value === 'string' && responseDateValue(value.value, true);
+            case 'Time': return typeof value.value === 'string' && isTimeOfDay(value.value);
             default: return !primitiveTypes.has(primitive);
         }
     }

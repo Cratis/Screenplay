@@ -14,13 +14,14 @@ import { ParserContext } from './ParserContext';
 import { commandReadSources } from './CommandReadSources';
 import { compatibleValue, uniqueByName } from './ResponseValidator';
 import { specificationCommandExamples } from './SpecificationCommandExamples';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 export function validateOperations(application: ApplicationSyntax, context: ParserContext): void {
     const resolver = context.productions(application);
     const effectiveCommand = specificationCommandExamples(application);
     const concepts = uniqueByName(application.concepts);
     const composites = new Map([...uniqueByName(application.types)].map(([name, type]) => [name, uniqueByName(type.properties)]));
-    const known = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...concepts.keys(), ...composites.keys()]);
+    const known = new Set([...primitiveTypeNamesIn(application), ...concepts.keys(), ...composites.keys()]);
     const imported = new Set(application.imports.map(entry => entry.qualifiedName.split('.').at(-1)!));
     const imports = new Map<string, string[]>();
     for (const entry of application.imports) {

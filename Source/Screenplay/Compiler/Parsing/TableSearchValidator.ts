@@ -12,6 +12,7 @@ import type { ParserContext } from './ParserContext';
 import { isPerformedQuery } from './QueryParser';
 import { validateQueryRowFilters } from './QueryRowFilters';
 import { requireToneStatusColumn, validateQueryTone } from './QueryToneValidator';
+import { claimsTime, primitiveTypeNamesIn } from './PrimitiveNames';
 
 interface Scoped<T> { readonly node: T; readonly scope: readonly string[] }
 
@@ -27,9 +28,11 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
     const toned = queries.filter(({ node }) => node.tones !== undefined);
     const fixed = queries.flatMap(({ node, scope }) => node.rowFilters === undefined ? [] : [{ node, scope, rowFilters: node.rowFilters }]);
     if (filtered.length > 0 || toned.length > 0 || fixed.length > 0) {
-        const scalarTypes = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name)]);
+        const scalarTypes = new Set([...primitiveTypeNamesIn(application), ...application.concepts.map(concept => concept.name)]);
         const textTypes = new Set(['String', ...application.concepts.filter(concept => concept.type === 'String' && concept.values.length === 0).map(concept => concept.name)]);
-        const primitiveOf = (name: string): string => application.concepts.find(concept => concept.name === name)?.type ?? name;
+        // A composite type or import named 'Time' is not the primitive, so it names no primitive here.
+        const primitiveOf = (name: string): string | undefined => application.concepts.find(concept => concept.name === name)?.type ??
+            (name === 'Time' && claimsTime(application) ? undefined : name);
         for (const { node, scope } of toned) {
             const [model] = resolve(node.returnType.name, scope, models);
             validateQueryTone(node, model?.node, primitiveOf, context);

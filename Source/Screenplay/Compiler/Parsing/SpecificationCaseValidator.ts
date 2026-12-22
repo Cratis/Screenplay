@@ -19,8 +19,8 @@ import { compatibleValue } from './ResponseValidator';
 import { foldedSources } from './FoldedEventSources';
 import { specificationExamples } from './SpecificationCommandExamples';
 import { projectedEventSourceIdentity } from './ProjectedEventSourceIdentity';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
-const primitives = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
 // Stable selectors let RefusalDeclarations index each declaration kind once instead of once per lookup.
 const commandsOf = (slice: SliceSyntax) => slice.commands;
 const readModelsOf = (slice: SliceSyntax) => slice.readModels;
@@ -31,6 +31,7 @@ export function validateSpecificationCases(application: ApplicationSyntax, conte
     const declarations = new RefusalDeclarations(application, resolver);
     let catalog: EventSourceCatalog | undefined;
     const examples = specificationExamples(application), destinationType = eventDestinationTypes(application, declarations, resolver);
+    const primitives = new Set(primitiveTypeNamesIn(application));
     const knownType = (name: string) => primitives.has(name) || declarations.concepts.has(name) || declarations.types.has(name);
     const composites = new Map([...declarations.types].map(([name, type]) => [name, new Map(type.properties.map(property => [property.name, property]))]));
     const owners = standaloneSpecifications === undefined ? declarations.slices : [{ scope: [], slice: {

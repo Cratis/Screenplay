@@ -87,6 +87,7 @@ import { parsePlatform, readPlatformDeclaration } from './PlatformParser';
 import { parseTheme } from './ThemeParser';
 import type { DesignProfileFacts, DesignSystemSyntax, ThemeSyntax } from '../Syntax/DesignSystemSyntax';
 import { locationOf, SourceLine, startOf } from './SourceLine';
+import { primitiveTypeNames } from './PrimitiveNames';
 
 const domainPattern = pattern('^domain\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)$');
 const timeZonePattern = pattern(`^time\\s+zone\\s+(configurable\\s+default\\s+)?"(${stringBodyPattern})"$`);
@@ -100,7 +101,7 @@ const personaGoalPattern = pattern(`^goal\\s+"(${stringBodyPattern})"$`);
 const stickyNotePattern = pattern('^sticky\\s+note\\s+on\\s+(personas|eventsources|givencontexts|seeddata)$');
 const stickyNoteColourPattern = pattern('^colour\\s+(yellow|pink|green|blue)$');
 const tabIndentPattern = /^[ ]*\t/;
-const primitiveTypes = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime'];
+const primitiveTypes = primitiveTypeNames;
 
 // Top-level, module and feature constructs the C# compiler knows that this compiler does not model. They
 // are skipped whole, not reported.

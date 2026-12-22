@@ -68,6 +68,7 @@ import { recordAuthoredOrder } from './AuthoredOrder';
 import { selectOrderingRoot } from './OrderingRoot';
 import { timelineOrderDiagnostics } from './TimelineOrder';
 import { PlacedDocumentReuse } from './PlacedDocumentReuse';
+import { validateConceptBases } from '../Parsing/ConceptBaseValidator';
 
 // One .play document of a folder: its path relative to the folder, and its text.
 export interface PlayFileSource {
@@ -134,6 +135,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     context.interactionUses.push(...effectiveStructuralInteractions(merged.value).filter(site => 'behavior' in site),
         ...parsed.flatMap(document => document.interactionUses).filter(site => site.ancestors.some(ancestor => ancestor.keyword === 'screen')));
     context.continuationValues.push(...parsed.flatMap(document => document.continuationValues));
+    validateConceptBases(merged.value, context);
     validateUsers(merged.value, context);
     validateOutletPresentation(merged.value, context);
     validateTemplateCategories(merged.value, context);

@@ -20,6 +20,7 @@ import { LineReader } from './LineReader';
 import { compatibleValue, uniqueByName } from './ResponseValidator';
 import { expandEffectiveSpecificationExamples, specificationExamples } from './SpecificationCommandExamples';
 import { SpecificationEventSyntax } from '../Syntax/Specifications';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 interface Producer { event: EventSyntax; command: CommandSyntax | null; type: TypeRefSyntax | null; route?: CommandStreamSyntax | null }
 
@@ -65,7 +66,7 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
     const composites = uniqueByName(application.types);
     const properties = new Map([...composites].map(([name, type]) => [name, uniqueByName(type.properties)]));
     const compatible = (value: Parameters<typeof compatibleValue>[0], type: TypeRefSyntax): boolean => compatibleValue(value, type, concepts, properties);
-    const known = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...concepts.keys(), ...composites.keys()]);
+    const known = new Set([...primitiveTypeNamesIn(application), ...concepts.keys(), ...composites.keys()]);
     const nominallyCompatible = (source: TypeRefSyntax, target: TypeRefSyntax): boolean | null => known.has(source.name) && known.has(target.name)
         ? source.name === target.name && source.isCollection === target.isCollection && (!source.isOptional || target.isOptional) : null;
     const formatStreamId = (expression: ExpressionSyntax | null | undefined, type: TypeRefSyntax): string | null => formatSpecificationStreamId(expression, type, application);
