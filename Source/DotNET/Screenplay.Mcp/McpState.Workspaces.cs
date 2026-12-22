@@ -79,6 +79,31 @@ internal sealed partial class McpWorkspaces
         return McpJson.ToolResult(result, enforceBudget: false);
     }
 
+    static object IdentityStatus(byte[]? bytes)
+    {
+        if (bytes is null)
+        {
+            return new { status = "Absent", conflict = (string?)null };
+        }
+
+        try
+        {
+            var state = McpState.Deserialize(bytes);
+            return new
+            {
+                status = "Persisted",
+                state.ApplicationName,
+                applicationIdentity = state.Catalog.Application.ToString(),
+                catalogRevision = state.Catalog.Revision.ToString(),
+                documentCount = state.Mappings.Length
+            };
+        }
+        catch (Exception exception)
+        {
+            return new { status = "Conflict", conflict = exception.Message };
+        }
+    }
+
     object StateStatus(object recovery, string? pendingReason, McpStatePlan? plan, bool planMissing)
     {
         var persisted = new McpManagedFiles(Root).Read(McpState.FileName);
@@ -122,31 +147,6 @@ internal sealed partial class McpWorkspaces
         }
 
         return McpJson.ToolResult(new { exists = bytes is not null, stateRevision = revision, content = bytes is null ? null : McpPaging.Bytes(bytes, arguments, revision) });
-    }
-
-    static object IdentityStatus(byte[]? bytes)
-    {
-        if (bytes is null)
-        {
-            return new { status = "Absent", conflict = (string?)null };
-        }
-
-        try
-        {
-            var state = McpState.Deserialize(bytes);
-            return new
-            {
-                status = "Persisted",
-                state.ApplicationName,
-                applicationIdentity = state.Catalog.Application.ToString(),
-                catalogRevision = state.Catalog.Revision.ToString(),
-                documentCount = state.Mappings.Length
-            };
-        }
-        catch (Exception exception)
-        {
-            return new { status = "Conflict", conflict = exception.Message };
-        }
     }
 
     object? ContainerIdentityStatus(byte[]? persisted, string? pendingReason)

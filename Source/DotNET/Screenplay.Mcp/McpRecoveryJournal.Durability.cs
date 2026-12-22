@@ -51,6 +51,14 @@ internal sealed partial class McpRecoveryJournal
         }
     }
 
+    static void CheckSize(byte[] bytes)
+    {
+        if (bytes.Length > McpManagedFiles.MaximumJournalBytes)
+        {
+            throw new McpFailure("Recovery journal exceeds the bounded 64 MiB operation envelope; choose a smaller workspace.");
+        }
+    }
+
     void PublishMarker()
     {
         var anchor = _root.DirectoryPath;
@@ -80,14 +88,6 @@ internal sealed partial class McpRecoveryJournal
         {
             // No workspace file has been modified; retain the visible marker rather than assuming its publication is durable.
             throw new McpFailure($"RecoveryRequired: could not persist .screenplay/pending.json before apply. {failure.Message}") { FailureKind = "RecoveryRequired" };
-        }
-    }
-
-    static void CheckSize(byte[] bytes)
-    {
-        if (bytes.Length > McpManagedFiles.MaximumJournalBytes)
-        {
-            throw new McpFailure("Recovery journal exceeds the bounded 64 MiB operation envelope; choose a smaller workspace.");
         }
     }
 
