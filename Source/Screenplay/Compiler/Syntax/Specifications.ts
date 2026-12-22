@@ -192,7 +192,7 @@ export interface SpecificationCallerClaimSyntax extends SyntaxNode {
     readonly value: string;
 }
 
-// A specification of a slice.
+// An ordered sequence of steps across slices, declared in a feature.
 export interface ScenarioSyntax extends SyntaxNode {
     readonly kind: 'ScenarioSyntax';
     readonly name: string;
@@ -207,6 +207,7 @@ export interface ScenarioStepSyntax extends SyntaxNode {
     readonly body: SpecificationSyntax;
 }
 
+// A specification of a slice, and the shape a scenario holds its setup and step bodies in.
 export interface SpecificationSyntax extends SyntaxNode {
     readonly kind: 'SpecificationSyntax';
     readonly parameters?: readonly SpecificationParameterSyntax[];

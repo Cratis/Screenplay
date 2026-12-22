@@ -76,6 +76,8 @@ export const constructKeywords = [
     'navigation',
     'constraint',
     'specification',
+    'scenario',
+    'step',
     'case',
     'parameter',
     'example',

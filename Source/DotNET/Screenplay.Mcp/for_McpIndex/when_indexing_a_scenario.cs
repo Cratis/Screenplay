@@ -38,7 +38,8 @@ public class when_indexing_a_scenario
         report.Outcome.ShouldEqual("unbound");
         report.Executed.ShouldEqual(0);
         var refusal = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax);
-        refusal.Arguments.ShouldEqual(DiagnosticArguments.ForIssue("Cratis/Screenplay#394"));
+        refusal.Arguments["issue"].ShouldEqual(DiagnosticArguments.ForIssue("Cratis/Screenplay#394")["issue"]);
+        refusal.Arguments["subject"].ShouldEqual(DiagnosticArgument.Declaration("scenario", ["Orders", "Fulfillment", "OrderToDelivery"]));
         refusal.Location.Line.ShouldEqual(3);
     }
 }

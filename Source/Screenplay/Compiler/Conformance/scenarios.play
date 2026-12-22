@@ -20,7 +20,7 @@ module Orders
     slice StateChange Place
       command PlaceOrder
         orderId String identifier
-        produces OrderPlaced
+        produces OrderPlaced for orderId
           orderId = orderId
       event OrderPlaced
         orderId String
@@ -28,7 +28,7 @@ module Orders
     slice StateChange Pay
       command PayOrder
         orderId String identifier
-        produces OrderPaid
+        produces OrderPaid for orderId
           orderId = orderId
       event OrderPaid
         orderId String
@@ -36,7 +36,7 @@ module Orders
     slice StateChange Dispatch
       command DispatchOrder
         orderId String identifier
-        produces OrderDispatched
+        produces OrderDispatched for orderId
           orderId = orderId
       event OrderDispatched
         orderId String

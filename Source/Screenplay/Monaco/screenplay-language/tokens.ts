@@ -28,7 +28,7 @@ const clockRules: MonarchTokenRules = [
 // Maps a Screenplay inline code tag to the Monaco language id used for embedded highlighting.
 // Declaration registration must not globally reserve existing property names.
 // Ambiguous standalone operation headers are supplied by typed semantic tokens.
-const contextualConstructs = new Set(['operation', 'system', 'ability', 'eventsource', 'purpose', 'context', 'runs', 'time', 'statemachine', 'workflow', 'agents', 'platform', 'extension', 'setting', 'activation']);
+const contextualConstructs = new Set(['operation', 'system', 'ability', 'eventsource', 'purpose', 'context', 'runs', 'time', 'statemachine', 'workflow', 'agents', 'platform', 'extension', 'setting', 'activation', 'scenario', 'step']);
 
 const embeddedLanguages: Record<string, string> = {
     csharp: 'csharp',

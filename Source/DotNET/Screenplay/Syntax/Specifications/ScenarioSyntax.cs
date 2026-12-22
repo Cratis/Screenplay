@@ -17,5 +17,5 @@ public sealed record ScenarioSyntax(
     string Name,
     string? Description,
     SpecificationSyntax Given,
-    IReadOnlyList<ScenarioStepSyntax> Steps,
+    IEnumerable<ScenarioStepSyntax> Steps,
     SourceLocation Location) : SyntaxNode(Location);

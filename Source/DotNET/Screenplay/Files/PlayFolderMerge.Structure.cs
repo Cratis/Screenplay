@@ -133,7 +133,7 @@ internal static partial class PlayFolderMerge
         };
     }
 
-    static IReadOnlyList<ScenarioSyntax> MergeScenarios(IEnumerable<FeatureSyntax> parts, ParserContext context)
+    static ScenarioSyntax[] MergeScenarios(IEnumerable<FeatureSyntax> parts, ParserContext context)
     {
         var scenarios = parts.SelectMany(part => part.Scenarios).ToArray();
         var names = new HashSet<string>(StringComparer.Ordinal);

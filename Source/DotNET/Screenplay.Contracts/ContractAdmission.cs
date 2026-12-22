@@ -317,6 +317,8 @@ static class ContractAdmission
         new("type", "type Value\n  value String\n"),
         new("ui", "layout Shell\n  content\nui profile Web\n  target platform web\n  layout Shell\n"),
         new("feature", Slice),
+        new("scenario", Slice + Event + Command + "    scenario Journey\n      step Start\n        when Record\n          value = \"test\"\n        then Recorded\n          value = \"test\"\n"),
+        new("step", Slice + Event + Command + "    scenario Journey\n      step Start\n        when Record\n          value = \"test\"\n        then Recorded\n          value = \"test\"\n"),
         new("slice", Slice, [Slice.Replace("StateChange", "StateView", StringComparison.Ordinal), Slice.Replace("StateChange", "Automation", StringComparison.Ordinal), Slice.Replace("StateChange", "Translate", StringComparison.Ordinal)]),
         new(
             "capture",

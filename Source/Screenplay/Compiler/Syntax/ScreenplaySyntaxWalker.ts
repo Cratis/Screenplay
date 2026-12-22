@@ -326,8 +326,8 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
         syntax.features.forEach(node => this.visitFeature(node));
         syntax.contributions?.forEach(node => this.visitContribution(node));
         syntax.screens?.forEach(node => this.visitScreen(node));
-        syntax.slices.forEach(node => this.visitSlice(node));
         syntax.scenarios?.forEach(node => this.visitScenario(node));
+        syntax.slices.forEach(node => this.visitSlice(node));
         syntax.outlets?.forEach(node => this.visitOutlet(node));
     }
 
