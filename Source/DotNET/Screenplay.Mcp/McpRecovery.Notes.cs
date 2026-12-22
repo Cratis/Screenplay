@@ -10,7 +10,7 @@ internal sealed partial class McpRecovery
     void PreflightNotes()
     {
         if (journal.Record.Notes is not { } notes) return;
-        _ = ReadKnown(_files.PathFor(ModelNotesStore.FileName), notes.Before, notes.After);
+        _ = ReadDestination((_files.PathFor(ModelNotesStore.FileName), journal.NotesStage), (notes.Before, notes.After));
         CheckArtifact(journal.NotesStage, notes.After);
         CheckArtifact(journal.NotesBackup, notes.Before);
         CheckArtifact(journal.NotesRestoreStage, notes.Before);
@@ -21,7 +21,7 @@ internal sealed partial class McpRecovery
         if (journal.Record.Notes is not { } notes) return;
         journal.VerifyMarker();
         var path = _files.PathFor(ModelNotesStore.FileName);
-        var actual = ReadKnown(path, notes.Before, notes.After);
+        var actual = ReadDestination((path, journal.NotesStage), (notes.Before, notes.After));
         if (McpManagedFiles.Equal(actual, notes.Before))
         {
             notes.Access?.Restore(path);

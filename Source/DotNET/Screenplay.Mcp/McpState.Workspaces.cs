@@ -11,40 +11,27 @@ internal sealed partial class McpWorkspaces
     internal object State(JsonElement arguments)
     {
         var view = McpJson.OptionalString(arguments, "view") ?? "status";
-        _ = RefreshRootBindingConflict();
-        var files = new McpManagedFiles(Root);
-        var persisted = view == "status" || view == "persisted" ? files.Read(McpState.FileName) : null;
-        var proposal = McpJson.OptionalString(arguments, "proposalId") is null ? null : Proposal(arguments);
-        if (view != "status")
+        if (view is not ("status" or "persisted" or "before" or "after"))
         {
-            var bytes = view switch
-            {
-                "before" => StatePlan(proposal ?? throw new McpFailure("The before view requires proposalId.", -32602)).Before,
-                "after" => StatePlan(proposal ?? throw new McpFailure("The after view requires proposalId.", -32602)).After,
-                "persisted" => persisted,
-                _ => throw new McpFailure("State view must be status, persisted, before, or after.", -32602)
-            };
-            var revision = McpStatePlan.Revision(bytes);
-            if (McpJson.RequiredString(arguments, "expectedStateRevision") != revision)
-            {
-                throw new McpFailure("IdentityStateDrift: state pages must use the exact state revision reported by workspace-state or the proposal.");
-            }
-
-            return McpJson.ToolResult(new { exists = bytes is not null, stateRevision = revision, content = bytes is null ? null : McpPaging.Bytes(bytes, arguments, revision) });
+            throw new McpFailure("State view must be status, persisted, before, or after.", -32602);
         }
 
-        var status = new
+        var (operation, conflict) = PendingRecovery();
+        var pendingReason = operation is not null || conflict is not null
+            ? "RecoveryRequired: resolve the interrupted operation before inspecting the model."
+            : null;
+        if (pendingReason is null) _ = RefreshRootBindingConflict();
+
+        var proposalId = McpJson.OptionalString(arguments, "proposalId");
+        var plan = PlanForState(arguments, proposalId, pendingReason is not null);
+        var planMissing = proposalId is not null && plan is null;
+        if (view != "status" && !planMissing)
         {
-            exists = persisted is not null,
-            path = ".screenplay/identities.json",
-            stateRevision = McpStatePlan.Revision(persisted),
-            byteCount = persisted?.Length ?? 0,
-            identity = IdentityStatus(persisted),
-            containerIdentities = ContainerIdentityStatus(persisted),
-            recovery = RecoveryStatus(),
-            stateChange = proposal is null ? null : StatePlan(proposal).Describe()
-        };
-        return McpJson.ToolResult(WithRootBindingConflict(WithReleaseBaselineStatus(WithNotes(status, NotesApplication(persisted)), persisted)));
+            return StatePage(view, plan, arguments);
+        }
+
+        var recovery = operation?.Status() ?? new { pending = pendingReason is not null, operationId = (string?)null, canRollback = false, conflict };
+        return StateStatus(recovery, pendingReason, plan, planMissing);
     }
 
     internal object Recover(JsonElement arguments)
@@ -69,7 +56,9 @@ internal sealed partial class McpWorkspaces
                 failureKind = "RecoveryRequired",
                 operationId,
                 conflict = exception.Message,
-                recovery = "Marker and remaining backups retained. Restore unexpected external files separately, inspect workspace-state, then explicitly retry rollback."
+                recovery = string.Equals((exception as McpFailure)?.FailureKind, McpRecovery.InstallationEvidenceMissing, StringComparison.Ordinal)
+                    ? McpRecovery.InstallationEvidenceGuidance
+                    : "Marker and remaining backups retained. Restore unexpected external files separately, inspect workspace-state, then explicitly retry rollback."
             };
             return McpJson.ToolResult(failure, true, enforceBudget: false);
         }
@@ -115,8 +104,55 @@ internal sealed partial class McpWorkspaces
         }
     }
 
-    object? ContainerIdentityStatus(byte[]? persisted)
+    object StateStatus(object recovery, string? pendingReason, McpStatePlan? plan, bool planMissing)
     {
+        var persisted = new McpManagedFiles(Root).Read(McpState.FileName);
+        var status = new
+        {
+            exists = persisted is not null,
+            path = ".screenplay/identities.json",
+            stateRevision = McpStatePlan.Revision(persisted),
+            byteCount = persisted?.Length ?? 0,
+            identity = IdentityStatus(persisted),
+            containerIdentities = ContainerIdentityStatus(persisted, pendingReason),
+            recovery,
+            stateChange = plan?.Describe()
+        };
+        var response = WithReleaseBaselineStatus(WithNotes(status, NotesApplication(persisted)), persisted, pendingReason);
+        if (planMissing) response["stateChangeReason"] = "UnknownProposal: this connection has no retained identity state plan for the proposal.";
+        return McpJson.ToolResult(WithRootBindingConflict(response));
+    }
+
+    McpStatePlan? PlanForState(JsonElement arguments, string? proposalId, bool pending)
+    {
+        if (proposalId is null) return null;
+        if (!pending) return StatePlan(Proposal(arguments));
+
+        return _proposals.TryGetValue(proposalId, out var proposal) && _statePlans.TryGetValue(proposal, out var plan) ? plan : null;
+    }
+
+    object StatePage(string view, McpStatePlan? plan, JsonElement arguments)
+    {
+        var bytes = view switch
+        {
+            "persisted" => new McpManagedFiles(Root).Read(McpState.FileName),
+            "before" when plan is not null => plan.Before,
+            "after" when plan is not null => plan.After,
+            _ => throw new McpFailure($"The {view} view requires proposalId.", -32602)
+        };
+        var revision = McpStatePlan.Revision(bytes);
+        if (McpJson.RequiredString(arguments, "expectedStateRevision") != revision)
+        {
+            throw new McpFailure("IdentityStateDrift: state pages must use the exact state revision reported by workspace-state or the proposal.");
+        }
+
+        return McpJson.ToolResult(new { exists = bytes is not null, stateRevision = revision, content = bytes is null ? null : McpPaging.Bytes(bytes, arguments, revision) });
+    }
+
+    object? ContainerIdentityStatus(byte[]? persisted, string? pendingReason)
+    {
+        if (pendingReason is not null) return new { unavailable = true, reason = pendingReason };
+
         try
         {
             var workspace = persisted is null ? _workspace ?? OpenFromDisk(Root, Root.ApplicationName) : McpState.Deserialize(persisted).OpenForReleaseBaselineCheck(Root);
@@ -145,17 +181,17 @@ internal sealed partial class McpWorkspaces
     McpStatePlan StatePlan(IMcpProposal proposal) => _statePlans.TryGetValue(proposal, out var plan)
         ? plan : throw new McpFailure("UnknownProposal: no durable identity plan exists for this proposal.");
 
-    object RecoveryStatus()
+    (McpRecovery? Operation, string? Conflict) PendingRecovery()
     {
+        var root = Root;
         try
         {
-            var journal = McpRecoveryJournal.Load(Root);
-            return journal is null ? new { pending = false, operationId = (string?)null, canRollback = false, conflict = (string?)null }
-                : new McpRecovery(Root, journal).Status();
+            var journal = McpRecoveryJournal.Load(root);
+            return (journal is null ? null : new McpRecovery(root, journal), null);
         }
         catch (Exception exception)
         {
-            return new { pending = true, operationId = (string?)null, canRollback = false, conflict = exception.Message };
+            return (null, exception.Message);
         }
     }
 }

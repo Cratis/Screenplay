@@ -19,9 +19,11 @@ public class when_recovering_notes_with_new_container_identities : given.an_unbo
         var proposal = new McpNotesProposal(Split, new(null, bytes, ModelNotesStore.AbsentRevision, ModelNotesStore.Revision(bytes)));
         var journal = McpRecoveryJournal.Prepare(Root, proposal, new(EarlierState, McpState.Serialize(Split)));
         McpManagedFiles.WritePrivate(journal.NotesStage, bytes);
+        McpManagedFiles.WritePrivate(journal.StateStage, journal.Record.AfterState);
+        journal.SetStagesReady(true);
         File.Move(journal.NotesStage, Files.PathFor(ModelNotesStore.FileName));
         File.Move(Files.PathFor(McpState.FileName), journal.StateBackup);
-        McpManagedFiles.WritePrivate(Files.PathFor(McpState.FileName), journal.Record.AfterState);
+        File.Move(journal.StateStage, Files.PathFor(McpState.FileName));
         var recovered = new McpRecovery(Root, McpRecoveryJournal.Load(Root)!);
         if (unknownOutcome)
         {
