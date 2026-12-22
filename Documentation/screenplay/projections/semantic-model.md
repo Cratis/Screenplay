@@ -15,7 +15,7 @@ The grammar belongs to Screenplay, and Chronicle uses the Screenplay parser as i
 
 In practice that means:
 
-- **For single-key read models, every block is legal at every level.** Chronicle lowers the projection body, a `children` body and a `nested` body with one recursive switch and no per-level restrictions, so `join`, `every`, `all`, `remove with`, `remove via join` and `clear with` bind inside `children` and `nested` as well as at the top.
+- **For single-key read models, every block is legal at every level.** Chronicle lowers the projection body, a `children` body and a `nested` body with one recursive switch, so `join`, `every`, `all`, `remove with`, `remove via join` and `clear with` bind inside `children` and `nested` as well as at the top.
 - **The default key is the event source.** A `from` block without a key, and one with `key $eventSourceId`, are the same declaration. The key is resolved from the event's inline key, then the block's key, then the event source - never from a `key` written directly on the projection.
 - **`from A, B` is one transition per event**, and all of them share the block's mappings.
 - **`clear x` and `x = null` are one operation**, and **`count` is `increment`.**
@@ -160,6 +160,7 @@ Each of these is reported with a precise message rather than bound and ignored:
 | A number or Boolean literal key | Chronicle reads any key literal other than text as a property path. Write `key literal "…"`. |
 | `parent` outside `children` | Chronicle never reads it there. |
 | A second `every` or `all` on one level | Chronicle keeps only the last at the top and merges them below; the semantic model admits one. |
+| `include unmatched joins` | The compiler accepts it only in a root `all` block; the binder refuses it with `PLAY0268` (Cratis/Screenplay#1604). |
 | `sequence` | Which event sequence a projection observes is a realization concern, not portable behavior. |
 | Dynamic dictionary keys such as `counts.$eventContext.eventType.id` or `slots.$eventContent.slot`, and `remove <target>` | The semantic model has no dictionary-keyed target. |
 

@@ -62,7 +62,13 @@ public record EverySyntax(
 public record AllSyntax(
     IEnumerable<MappingSyntax> Mappings,
     AutoMapMode AutoMap,
-    SourceLocation Location) : ProjectionBlockSyntax(Location);
+    SourceLocation Location) : ProjectionBlockSyntax(Location)
+{
+    /// <summary>
+    /// Gets a value indicating whether to apply the mappings by event source for join-only events that match no instance.
+    /// </summary>
+    public bool IncludeUnmatchedJoins { get; init; }
+}
 
 /// <summary>
 /// Represents a <c>join</c> block enriching the read model with joined events.

@@ -37,7 +37,7 @@ public sealed partial class SemanticModelBinder
             var joinEvents = new HashSet<string>(StringComparer.Ordinal);
             foreach (var block in blocks)
             {
-                if (HasKeyParts(level) && block is not (FromSyntax or RemoveWithSyntax))
+                if (HasKeyParts(level) && block is not (FromSyntax or RemoveWithSyntax or AllSyntax { IncludeUnmatchedJoins: true }))
                 {
                     Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Projection block '{block.GetType().Name}' is not admitted on a composite-key read model.", block.Location);
                     continue;
@@ -49,6 +49,13 @@ public sealed partial class SemanticModelBinder
                         break;
                     case EverySyntax value:
                         every = BindEvery(every, value.Mappings, value.IncludeChildren, false, level, value.Location);
+                        break;
+                    case AllSyntax { IncludeUnmatchedJoins: true } value:
+                        Error(
+                            DiagnosticCodes.UnsupportedSemanticSyntax,
+                            "Projection 'include unmatched joins' is not admitted by the executable semantic model.",
+                            value.DirectiveLocations.GetValueOrDefault("include unmatched joins", value.Location),
+                            DiagnosticArguments.ForIssue("Cratis/Screenplay#1604"));
                         break;
                     case AllSyntax value when level.IsRoot:
                         every = BindEvery(every, value.Mappings, true, true, level, value.Location);

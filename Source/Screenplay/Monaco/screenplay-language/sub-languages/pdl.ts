@@ -7,6 +7,7 @@ import { SubLanguageDefinition } from '../sub-language-registry';
 // See https://www.cratis.io/chronicle/projections/projection-declaration-language/grammar/
 export const pdl: SubLanguageDefinition = {
     tokens: [
+        [/^\s*include unmatched joins(?=\s*(?:\/\/|$))/, 'keyword'],
         [
             /\b(?:description|from|every|all|nested|join|children|identified|by|key|parent|with|remove|via|clear|on|sequence|automap|no|exclude|literal|set|increment|decrement|add|subtract|count)\b/,
             'keyword',
