@@ -579,6 +579,8 @@ screen InvoiceDashboard
           on row-click navigate to InvoiceDetails by invoiceId
 ````
 
+Use the destination screen's data key after `by`. In the example, `InvoiceDetails` reads its data `by invoiceId`, and the selected row supplies that value. When a navigation supplies parameters but none matches a known key on the destination, the compiler warns with [`PLAY1265`](diagnostics.md#play1265). For a detail pane that stays beside the list, use [a slot that shows the selection](#a-slot-that-shows-the-selection) instead.
+
 ## Free screens: declare a screen first, let a slice adopt it
 
 A screen does not have to live in the slice that serves it. A designer can draw the invoice list before any slice exists,
@@ -587,9 +589,10 @@ level of a document, in a module or in a feature, and say what data it needs wit
 
 ```screenplay
 shape Invoice
-  number InvoiceNumber
-  amount Decimal
-  dueDate Date optional
+  invoiceId InvoiceId
+  number    InvoiceNumber
+  amount    Decimal
+  dueDate   Date optional
 
 screen InvoiceList
   title "Invoices"
@@ -597,7 +600,7 @@ screen InvoiceList
   table Invoice
     column number label "Number"
     column amount
-    on row-click navigate to InvoiceDetails by number
+    on row-click navigate to InvoiceDetails by invoiceId
 ```
 
 `data Invoice[]` with no `via query` is a **need**: data the screen reads and an adopting slice provides. A slice adopts the
@@ -608,9 +611,10 @@ module Invoicing
   feature Paying
     slice StateView ListInvoices
       readmodel InvoiceRow
+        invoiceId     InvoiceId
         invoiceNumber InvoiceNumber
-        amount Decimal
-        dueDate Date optional
+        amount        Decimal
+        dueDate       Date optional
       query ListInvoices => InvoiceRow[]
       uses screen InvoiceList
         data Invoice via query ListInvoices

@@ -4,6 +4,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, beforeAll, it } from 'vitest';
+import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { compileApplication } from '../Files/PlayApplicationAssembly';
 import { parse } from '../ScreenplayCompiler';
 import { portableMatchSuggestions } from '../Parsing/PortableMatchSuggestions';
 
@@ -39,6 +41,15 @@ describe('when parsing the repository samples', () => {
 
     it('should find the samples', () => {
         files.length.should.be.greaterThan(20);
+    });
+
+    it('should not report mismatched navigation keys in any published sample', () => {
+        const samples = join(repository, 'Samples');
+        const warnings = readdirSync(samples, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry => {
+            const sources = new Map(playFiles(join(samples, entry.name)).map(file => [file, readFileSync(file, 'utf8')]));
+            return compileApplication(sources).diagnostics.filter(diagnostic => diagnostic.code === DiagnosticCodes.NavigationParameterMissesScreenKey);
+        });
+        warnings.should.be.empty;
     });
 
     it('should report only the expected rejection and isolated-fragment diagnostics', () => {
@@ -88,6 +99,8 @@ describe('when parsing the repository samples', () => {
             ...[[24, 'help', 'Shop.Orders.PlaceOrder'], [28, 'cancel', 'CancelOrder'], [32, 'archive', 'CancelOrder'], [33, 'place', 'Shop.Orders.PlaceOrder']].map(([line, hook, slice]) => `${join(repository, 'Source/Screenplay/Compiler/Conformance/feature-toolbars.play')}:${line} PLAY0908 Hook '${hook}' opens slice '${slice}', which has no screen to open and cannot run - give the slice a screen - its input 'orderId' needs a form`),
             ...[[5, 'PLAY1237'], [10, 'PLAY1237'], [8, 'PLAY1237'], [19, 'PLAY1237'], [19, 'PLAY1208']].map(([line, code]) => `${identityAuthorization}:${line} ${code}`),
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/navigation-screen-targets.play')}:5 PLAY0903 The module 'Shop' changes outlet 'sidebar', which no layout or template declares - declare it with 'outlet sidebar of <kind>'`,
+            // The navigation fixture checks that the composite's key error is not also reported as a navigation warning.
+            `${join(repository, 'Source/Screenplay/Compiler/Conformance/navigation-target-keys.play')}:74 PLAY0661 Read-model lookup is missing key parts: partId.`,
             // The metadata-only fixture deliberately declares no operational public output.
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/public-events.play')}:6 PLAY0609 Outbound Translate slice 'PublishInvoice' must produce exactly one local public event type; found 0.`,
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/public-events.play')}:8 PLAY0448 Event 'InvoicePublished' in slice 'PublishInvoice' is missing generation 1 before generation 2`,

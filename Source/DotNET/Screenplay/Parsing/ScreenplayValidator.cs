@@ -270,9 +270,11 @@ internal static partial class ScreenplayValidator
             DialogTemplates = application.Modules.SelectMany(module => module.DialogTemplates ?? []).Select(template => template.Name).ToHashSet(StringComparer.Ordinal),
             Triggers = (application.Triggers ?? []).Select(trigger => trigger.Name).ToHashSet(StringComparer.Ordinal)
         };
-        var screenDialogs = new ScreenDialogTargetValidator(scopedScreens, scopedSlices, declarations, context);
+        var targetKeys = new ScreenTargetKeys(scopedScreens, scopedSlices, declarations);
+        var screenDialogs = new ScreenDialogTargetValidator(scopedScreens, targetKeys, context);
         new InteractionReferenceValidator(application, references, context, screenDialogs).Validate(scopedSlices);
         screenDialogs.ValidateFreeScreens();
+        new NavigationTargetValidator(targetKeys, declarations, context).VisitApplication(application);
         ValidateFormReferences(application, commandsByDeclaration, references, context);
         ValidateContributions(application, knownScreenDeclarations, context);
     }

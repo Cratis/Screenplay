@@ -217,6 +217,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
     const graphCollectCodes = new Set<string>([DiagnosticCodes.InvalidGraphCollect, DiagnosticCodes.GraphCollectTargetMismatch, DiagnosticCodes.NestedGraphCollect, DiagnosticCodes.GraphCollectQueryShape]);
     // Let the compiler report malformed shapes, screen adoptions and provision errors against the whole application.
     const freeScreenCodes = new Set<string>([
+        DiagnosticCodes.NavigationParameterMissesScreenKey,
         DiagnosticCodes.InvalidShapeDeclaration,
         DiagnosticCodes.InvalidScreenAdoption,
         DiagnosticCodes.DuplicateShape,

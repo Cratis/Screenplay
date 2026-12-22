@@ -578,6 +578,7 @@ export const diagnosticCodes = {
     invalidPlatformDeclaration: 'PLAY1260',
     platformRequiresPersonalAgentTokens: 'PLAY1261',
     unsupportedPlatformPreset: 'PLAY1262',
+    navigationParameterMissesScreenKey: 'PLAY1265',
 } as const;
 
 export type DiagnosticCode = (typeof diagnosticCodes)[keyof typeof diagnosticCodes];

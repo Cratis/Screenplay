@@ -5251,4 +5251,7 @@ public static class DiagnosticCodes
     /// <summary>The reserved standard OAuth platform profile is not yet supported.</summary>
     [DiagnosticHint("Use 'platform standard'; OAuth agent tokens are not supported.")]
     public const string UnsupportedPlatformPreset = "PLAY1262";
+
+    /// <summary>No supplied navigation parameter names an address key of the destination screen.</summary>
+    public const string NavigationParameterMissesScreenKey = "PLAY1265";
 }

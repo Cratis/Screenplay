@@ -1938,6 +1938,7 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY1260` | Error | <a id="play1260"></a>The `platform` declaration is malformed, has an indented body or repeats across the application. Write `platform standard` at most once at the application root, with no body. |
 | `PLAY1261` | Error | <a id="play1261"></a>`platform standard` requires a separate, explicitly authored `agents` block with `tokens personal`. The preset never adds agent exposure. |
 | `PLAY1262` | Error | <a id="play1262"></a>`platform standard-oauth` is reserved but refused until OAuth agent tokens are supported. Use `platform standard` with personal tokens instead. |
+| `PLAY1265` | Warning | <a id="play1265"></a>Navigation supplies parameters, but none names a known address key of the destination screen. Use the destination's data key as the parameter name. |
 
 ## Ability diagnostics
 
