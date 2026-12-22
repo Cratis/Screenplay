@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from '../../ScreenplayCompiler';
 import { parseFolder } from '../../Files/PlayApplicationAssembly';
 import { mergeDocuments } from '../../Files/PlayFolderMerge';
+import { DiagnosticCodes } from '../../Diagnostics/DiagnosticCodes';
 import { decodeExactSyntaxJson } from '../../Syntax/StrictSyntaxJson';
 import { ApplicationSyntax } from '../../Syntax/Structure';
 import { toSyntaxJson } from '../../Syntax/SyntaxJson';
@@ -49,6 +50,41 @@ describe('when keeping input mappings with their policy', () => {
             right: { mappings: [{ property: 'workRegion' }] },
         });
         expect(gate.mappings?.map(mapping => mapping.property)).toEqual(['homeRegion', 'workRegion']);
+    });
+
+    it.each([
+        ['mapped', '\n    region = homeRegion'],
+        ['unmapped', ''],
+    ])('should keep an identical %s gate once when merging decoded and parsed documents', (_kind, mapping) => {
+        const source = `numbers exact\nmodule Directory\n  authorize InRegion${mapping}`;
+        const first = parse(source, 'home.play');
+        const restored = decodeExactSyntaxJson(JSON.stringify(toSyntaxJson(first.value))) as ApplicationSyntax;
+        const second = parse(source, 'work.play');
+
+        const merged = mergeDocuments([{ ...first, value: restored }, second]);
+
+        expect(merged.diagnostics.filter(diagnostic => diagnostic.code === DiagnosticCodes.DuplicateAuthorizationAcrossFiles)).toHaveLength(1);
+        const gate = merged.value.modules[0].authorize!;
+        expect(gate.requirement).toMatchObject({ kind: 'PolicyReferenceSyntax', name: 'InRegion' });
+        expect(gate.mappings?.map(item => item.property) ?? []).toEqual(mapping ? ['homeRegion'] : []);
+    });
+
+    it('should keep the mapped reference when a decoded gate with a null flat list combines with it', () => {
+        const first = parse('numbers exact\nmodule Directory\n  authorize Staff', 'home.play');
+        const wire = JSON.stringify(toSyntaxJson(first.value), (_key, value: unknown) =>
+            typeof value === 'object' && value !== null && 'kind' in value && value.kind === 'AuthorizeSyntax'
+                ? { ...value, mappings: null }
+                : value);
+        const restored = decodeExactSyntaxJson(wire) as ApplicationSyntax;
+        const second = parse('numbers exact\nmodule Directory\n  authorize InRegion\n    region = workRegion', 'work.play');
+
+        const gate = mergeDocuments([{ ...first, value: restored }, second]).value.modules[0].authorize!;
+
+        expect(gate.requirement).toMatchObject({
+            left: { name: 'Staff' },
+            right: { name: 'InRegion', mappings: [{ input: 'region', property: 'workRegion' }] },
+        });
+        expect(gate.mappings?.map(item => item.property)).toEqual(['workRegion']);
     });
 
     it('should retain mappings from separate declarations of one module', () => {
