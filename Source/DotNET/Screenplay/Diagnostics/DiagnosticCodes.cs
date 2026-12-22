@@ -5052,4 +5052,7 @@ public static class DiagnosticCodes
     /// <summary>A rehearsal or its overrides names a policy whose condition needs a subject, artifact or recorded state.</summary>
     [DiagnosticHint("Name a policy that decides from the caller alone; a rehearsal has no subject, command or query.")]
     public const string RehearsalPolicyRequiresCommandOrQuery = "PLAY1259";
+
+    /// <summary>A query with a performer declares its own availability gate.</summary>
+    public const string PerformedQueryAvailabilityNotSupported = "PLAY1263";
 }

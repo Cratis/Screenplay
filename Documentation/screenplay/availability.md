@@ -47,7 +47,7 @@ module Fleet
 
 `for` and `with` combine names with `and`, `or`, `not` and parentheses, the way `authorize` combines policies. `not` binds tighter than `and`, which binds tighter than `or`, and applies to one audience name in a `for` line: `available for Plus and not Incident` and `available for not Incident` are valid; `not (Plus)`, `not not Plus` and `with not Open` are errors (`PLAY1171`). A `when` line is one condition and keeps its own `and` and `or`. A line holds one form; to mix forms, name them in an `availability` block and use `with`. Several `available` lines on one construct all have to hold.
 
-A gate is allowed on a module, feature, slice, command, query, screen and on a screen `action` or `data` element (see [Gate a screen element](#gate-a-screen-element)). Gates AND down the path from module to construct, and availability is decided **before** `authorize`: a part that is not available is refused as not available, which clients can tell apart from not allowed.
+A gate is allowed on a module, feature, slice, command, query without a `performer`, screen and on a screen `action` or `data` element (see [Gate a screen element](#gate-a-screen-element)). Gates AND down the path from module to construct, and availability is decided **before** `authorize`: a part that is not available is refused as not available, which clients can tell apart from not allowed. A query with a `performer` can inherit gates from its module, feature and slice, but cannot declare its own (`PLAY1263`). Put `available` on the enclosing slice, or answer the query without a performer.
 
 ## Gate a screen element
 
@@ -100,6 +100,7 @@ A screen action, a form or a reaction that `invokes` a command whose audiences c
 | `PLAY1139` | An invocation of a command that can be unavailable |
 | `PLAY1172` | The gate on a screen `action` or `data` element is broader than the command or query it binds |
 | `PLAY1140`, `PLAY1141` | An unexpected token or an unclosed parenthesis in a gate |
+| `PLAY1263` | A query with a `performer` declares its own `available` gate |
 
 ## How a refusal reads
 

@@ -602,6 +602,8 @@ The code decides what a performer returns, so no declarative shape can be execut
 
 The `QueryPerformer` requirement carries the query's shape, so a host can render the query without running it: the read model it returns (name, semantic identity and address), its cardinality (`One`, `ZeroOrOne` or `Many`, as for any other query), whether it is observable (`Live`) or a snapshot, the requirement's `ResultVersion` (2 for an observable collection, otherwise 1), and its caller-supplied arguments — each `by` key and key part, then each filter, with its type and whether it is optional. A performer query with a `by` or `filter` argument sourced from `$context` is refused with `PLAY0810`, naming the query and argument. Context-sourced performer arguments are not supported; use caller-supplied arguments instead. Other arguments sourced with `from`, such as literals, remain omitted from the shape. The shape lives only on the requirement: it is not part of the executable model, so it changes neither the canonical model bytes nor its version.
 
+A query with a `performer` cannot declare its own [`available` gate](availability.md) (`PLAY1263`). Put `available` on the enclosing slice, or answer the query without a performer. Gates on the enclosing module, feature and slice are still supported.
+
 A read model a performer composes therefore sits next to projected read models without making the application `unbound`. Specify the declarative part (the events that feed it) as usual; the performer's own logic is realization metadata that a test of the real code covers.
 
 A query is complete without a performer. The `performer` is realization metadata, not a precondition — see [Declarative first](grammar.md#declarative-first--file-is-never-required).
