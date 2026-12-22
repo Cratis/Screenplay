@@ -130748,6 +130748,28 @@
       "title": "No supplied navigation parameter names an address key of the destination screen.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1266",
+      "name": "ScreenSelectionMissingKey",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "The selected table row lacks the property that keys the shown screen.",
+      "reserved": false,
+      "retired": false
+    },
+    {
+      "code": "PLAY1267",
+      "name": "UnknownScreenLookupParameter",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A screen or form lookup names neither a query argument nor a read-model key.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [
