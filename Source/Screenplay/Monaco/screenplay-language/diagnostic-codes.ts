@@ -297,6 +297,7 @@ export const diagnosticCodes = {
     duplicateGroup: 'PLAY1235',
     undeclaredGroup: 'PLAY1236',
     identityDetailInAuthorization: 'PLAY1237',
+    invalidIncludeUnmatchedJoins: 'PLAY1264',
     invalidUpdateOnlyHandler: 'PLAY1238',
     updateOnlyOutsideProjectionRoot: 'PLAY1239',
     unsupportedCallerSourcedQueryPart: 'PLAY1240',

@@ -5252,6 +5252,10 @@ public static class DiagnosticCodes
     [DiagnosticHint("Use 'platform standard'; OAuth agent tokens are not supported.")]
     public const string UnsupportedPlatformPreset = "PLAY1262";
 
+    /// <summary>The unmatched-join directive is repeated or is not in a projection's root <c>all</c> block.</summary>
+    [DiagnosticHint("Keep one 'include unmatched joins' line, in the 'all' block at the root of the projection.")]
+    public const string InvalidIncludeUnmatchedJoins = "PLAY1264";
+
     /// <summary>No supplied navigation parameter names an address key of the destination screen.</summary>
     public const string NavigationParameterMissesScreenKey = "PLAY1265";
 }

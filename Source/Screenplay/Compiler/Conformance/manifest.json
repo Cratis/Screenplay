@@ -13,6 +13,7 @@
         { "name": "graph-queries", "path": "Source/Screenplay/Compiler/Conformance/graph-queries.play" },
         { "name": "graph-foreach", "path": "Source/Screenplay/Compiler/Conformance/graph-foreach.play" },
         { "name": "graph-collects", "path": "Source/Screenplay/Compiler/Conformance/graph-collects.play" },
+        { "name": "projection-unmatched-joins", "path": "Source/Screenplay/Compiler/Conformance/projection-unmatched-joins.play", "exactGolden": true },
         { "name": "projection-update-only", "path": "Source/Screenplay/Compiler/Conformance/projection-update-only.play", "exactGolden": true },
         { "name": "projection-parity", "path": "Source/Screenplay/Compiler/Conformance/projection-parity.play" },
         { "name": "projection-templates", "path": "Source/DotNET/Screenplay.CanonicalCorpus/Corpus/ProjectionTemplates/v68/source/module.play" },

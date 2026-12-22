@@ -77,7 +77,7 @@ module Projects
       readmodel ProjectView
         projectId Uuid
         name String
-      query GetProject => ProjectView
+      query GetProject => ProjectView optional
         by projectId Uuid
       screen ProjectTasks
         title "Project" from data ProjectView.name
@@ -402,7 +402,7 @@ module Catalog
     slice StateView ProductDetails
       readmodel ProductDetail
         sku String
-      query ProductBySku => ProductDetail
+      query ProductBySku => ProductDetail optional
         by sku String
       screen ProductDetails
         data ProductDetail via query ProductBySku by sku

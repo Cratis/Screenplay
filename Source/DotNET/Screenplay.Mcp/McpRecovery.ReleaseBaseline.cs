@@ -10,7 +10,7 @@ internal sealed partial class McpRecovery
     void PreflightReleaseBaseline()
     {
         if (journal.Record.ReleaseBaseline is not { } baseline) return;
-        _ = ReadKnown(_files.PathFor(ReleaseBaselineStore.FileName), baseline.Before, baseline.After);
+        _ = ReadDestination((_files.PathFor(ReleaseBaselineStore.FileName), journal.ReleaseBaselineStage), (baseline.Before, baseline.After));
         CheckArtifact(journal.ReleaseBaselineStage, baseline.After);
         CheckArtifact(journal.ReleaseBaselineBackup, baseline.Before);
         CheckArtifact(journal.ReleaseBaselineRestoreStage, baseline.Before);
@@ -21,7 +21,7 @@ internal sealed partial class McpRecovery
         if (journal.Record.ReleaseBaseline is not { } baseline) return;
         journal.VerifyMarker();
         var path = _files.PathFor(ReleaseBaselineStore.FileName);
-        var actual = ReadKnown(path, baseline.Before, baseline.After);
+        var actual = ReadDestination((path, journal.ReleaseBaselineStage), (baseline.Before, baseline.After));
         if (McpManagedFiles.Equal(actual, baseline.Before))
         {
             baseline.Access?.Restore(path);
