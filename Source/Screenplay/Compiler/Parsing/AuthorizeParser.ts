@@ -71,7 +71,7 @@ export function combineAuthorize(first: AuthorizeSyntax | null, next: AuthorizeS
 
 function ownMappings(gate: AuthorizeSyntax): PolicyRequirementSyntax {
     const { requirement, mappings } = gate;
-    return requirement.kind === 'PolicyReferenceSyntax' && requirement.mappings == null && mappings !== undefined && mappings.length > 0
+    return requirement.kind === 'PolicyReferenceSyntax' && requirement.mappings == null && mappings != null && mappings.length > 0
         ? { ...requirement, mappings }
         : requirement;
 }

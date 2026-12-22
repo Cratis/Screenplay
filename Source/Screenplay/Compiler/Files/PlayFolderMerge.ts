@@ -291,8 +291,10 @@ function sameRequirement(first: PolicyRequirementSyntax, second: PolicyRequireme
     return true;
 }
 
-function sameMappings(first: readonly PolicyInputMappingSyntax[] = [], second: readonly PolicyInputMappingSyntax[] = []): boolean {
-    return first.length === second.length && first.every((mapping, index) => mapping.input === second[index].input && mapping.property === second[index].property);
+function sameMappings(first?: readonly PolicyInputMappingSyntax[] | null, second?: readonly PolicyInputMappingSyntax[] | null): boolean {
+    const left = first ?? [];
+    const right = second ?? [];
+    return left.length === right.length && left.every((mapping, index) => mapping.input === right[index].input && mapping.property === right[index].property);
 }
 
 function firstOfEach<T>(items: readonly T[], key: (item: T) => string): T[] {
