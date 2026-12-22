@@ -152,6 +152,7 @@ internal static partial class PlayFolderMerge
         {
             var first = kept.Find(earlier =>
                 !string.Equals(earlier.Location.Path, authorization.Location.Path, StringComparison.Ordinal) &&
+                SameMappings(earlier.Mappings, authorization.Mappings) &&
                 SameRequirement(earlier.Requirement, authorization.Requirement));
             if (first is not null)
             {
@@ -165,25 +166,24 @@ internal static partial class PlayFolderMerge
             kept.Add(authorization);
         }
 
-        var requirement = WithoutComments(kept[0].Requirement);
+        var combined = kept[0] with { Requirement = WithoutComments(kept[0].Requirement) };
         foreach (var next in kept.Skip(1))
         {
-            var combined = AuthorizeParser.Combine(new AuthorizeSyntax(requirement, requirement.Location), next with { Requirement = WithoutComments(next.Requirement) }, context);
-            if (combined is null) return null;
-            requirement = combined.Requirement;
+            var gate = AuthorizeParser.Combine(combined, next with { Requirement = WithoutComments(next.Requirement) }, context);
+            if (gate is null) return null;
+            combined = gate;
         }
 
         // Every gate - kept or ignored - may carry comments on itself and on its requirements, for
-        // example on a second 'authorize' line folded into the first. The merged gate prints as one
-        // line, so all of them move onto it as leading lines: each file's comments together in source
-        // order, files in path order. Their source lines are file-local, so they all take the gate's
+        // example on a second 'authorize' line folded into the first. Move them onto the first
+        // printed line as leading comments: each file's comments together in source order, files in path order. Their source lines are file-local, so they all take the gate's
         // line; the printer then keeps them in this order.
         var line = kept[0].Location.Line;
         var comments = authorizations.OrderBy(authorization => authorization.Location.Path, StringComparer.Ordinal)
             .SelectMany(authorization => CommentsOf(authorization).OrderBy(comment => comment.Line))
             .Select(comment => comment with { Line = line, Placement = SourceCommentPlacement.Leading, AnchorLine = line });
 
-        return kept[0] with { Requirement = requirement, SourceComments = [.. comments] };
+        return kept[0] with { Requirement = combined.Requirement, Mappings = combined.Mappings, SourceComments = [.. comments] };
     }
 
     // Compare the bounded requirement trees directly: the transport serializer has a lower depth limit.
@@ -200,7 +200,8 @@ internal static partial class PlayFolderMerge
                 pending.Push((first.Right, second.Right));
             }
             else if (pair.Left is not PolicyReferenceSyntax firstReference || pair.Right is not PolicyReferenceSyntax secondReference ||
-                !string.Equals(firstReference.Name, secondReference.Name, StringComparison.Ordinal))
+                !string.Equals(firstReference.Name, secondReference.Name, StringComparison.Ordinal) ||
+                !SameMappings(firstReference.Mappings, secondReference.Mappings))
             {
                 return false;
             }
@@ -208,6 +209,10 @@ internal static partial class PlayFolderMerge
 
         return true;
     }
+
+    static bool SameMappings(IEnumerable<PolicyInputMappingSyntax>? left, IEnumerable<PolicyInputMappingSyntax>? right) =>
+        (left ?? []).Select(mapping => (mapping.Input, mapping.Property))
+            .SequenceEqual((right ?? []).Select(mapping => (mapping.Input, mapping.Property)));
 
     // Identical comments in different files are separate occurrences. Other parts' header comments move
     // above the combined declaration in file then source order; the owner's trailing comment stays inline.

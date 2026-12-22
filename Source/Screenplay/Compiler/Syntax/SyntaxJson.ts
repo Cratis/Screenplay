@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { SyntaxNode } from './SyntaxNode';
+import { AuthorizeSyntax, PolicyRequirementSyntax } from './Authorization';
 import { InvalidSyntaxJson } from './InvalidSyntaxJson';
 import { isExactNumberToken, parseExactNumber } from './ExactNumber';
 import { validateSyntaxInvariants } from './SyntaxInvariants';
@@ -118,6 +119,7 @@ const omittedWhenNull: Record<string, readonly string[]> = {
     ConceptSyntax: ['description', 'valueNumbers', 'generation'],
     GenerationSyntax: ['file', 'code'],
     PolicySyntax: ['description'],
+    PolicyReferenceSyntax: ['mappings'],
     IntervalConstraintSyntax: ['bufferBefore', 'bufferAfter', 'description'],
     FileConstraintSyntax: ['bufferBefore', 'bufferAfter', 'description'],
     UniqueEventConstraintSyntax: ['bufferBefore', 'bufferAfter', 'description'],
@@ -267,8 +269,34 @@ function validateClosedImplementationShapes(value: SyntaxNode): void {
     if (rule.code != null) validateClosedSyntaxMembers(rule.code, omitted);
 }
 
-function structuralMembers(value: SyntaxNode): Record<string, unknown> {
-    const structural = { ...value } as unknown as Record<string, unknown>;
+function referenceMappingCounts(requirement: PolicyRequirementSyntax): number[] {
+    if (requirement.kind === 'PolicyReferenceSyntax') return requirement.mappings == null ? [] : [requirement.mappings.length];
+    return referenceMappingCounts(requirement.left).concat(referenceMappingCounts(requirement.right));
+}
+
+function withoutReferenceMappings(requirement: PolicyRequirementSyntax): PolicyRequirementSyntax {
+    if (requirement.kind === 'PolicyReferenceSyntax') {
+        const reference = { ...requirement };
+        delete reference.mappings;
+        return reference;
+    }
+    return { ...requirement, left: withoutReferenceMappings(requirement.left), right: withoutReferenceMappings(requirement.right) };
+}
+
+function gateForWire(gate: AuthorizeSyntax): AuthorizeSyntax {
+    const requirement = gate.requirement;
+    if (requirement.kind === 'PolicyReferenceSyntax') {
+        // The flat member carries the complete mapping list for a single reference.
+        return requirement.mappings == null ? gate : { ...gate, mappings: requirement.mappings, requirement: withoutReferenceMappings(requirement) };
+    }
+    if ((gate.mappings?.length ?? 0) > 0) return gate;
+    const counts = referenceMappingCounts(requirement);
+    return counts.length > 0 && counts.every(count => count === 0) ? { ...gate, requirement: withoutReferenceMappings(requirement) } : gate;
+}
+
+function structuralMembers(value: SyntaxNode, complete: boolean): Record<string, unknown> {
+    const node = !complete && value.kind === 'AuthorizeSyntax' ? gateForWire(value as AuthorizeSyntax) : value;
+    const structural = { ...node } as unknown as Record<string, unknown>;
     if (value.kind === 'ApplicationSyntax' && structural.eventSources === undefined) structural.eventSources = [];
     if (value.kind === 'CommandSyntax' && structural.stream === undefined) structural.stream = null;
     if (value.kind === 'CommandSyntax' && structural.streamCandidates === undefined) structural.streamCandidates = [];
@@ -301,7 +329,7 @@ function writeNode(value: SyntaxNode, owningMode: string, complete: boolean): Sy
     validateClosedImplementationShapes(value);
     const result = Object.create(null) as Record<string, SyntaxJsonValue>;
     result.kind = value.kind;
-    const structural = structuralMembers(value);
+    const structural = structuralMembers(value, complete);
     for (const member of projectedMemberNames(value, structural, owningMode, complete)) {
         const memberValue = structural[member];
         if (isOmittedByDefault(value.kind, member, memberValue)) continue;

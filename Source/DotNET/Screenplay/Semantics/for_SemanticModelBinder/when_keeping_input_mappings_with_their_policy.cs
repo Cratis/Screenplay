@@ -126,9 +126,7 @@ public class when_keeping_input_mappings_with_their_policy : given.a_semantic_bi
 
     static IEnumerable<string> ReferenceMappings(ApplicationSyntax syntax)
     {
-        var requirement = SyntaxJson.Serialize(Gate(syntax)).GetProperty("requirement");
-        return new[] { requirement.GetProperty("left"), requirement.GetProperty("right") }.Select(reference =>
-            reference.TryGetProperty("mappings", out var mappings) ? mappings.EnumerateArray().Single().GetProperty("property").GetString()! : "");
+        return Gate(syntax).References().Select(reference => reference.Mappings?.Single().Property ?? "");
     }
 
     static IEnumerable<string> BoundMappings(CompilationResult<SemanticCompilation> result)

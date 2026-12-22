@@ -68,9 +68,10 @@ internal static partial class AuthorizeParser
             mappings.Add(new(mapping.Groups[1].Value, mapping.Groups[2].Value, child.Location));
         }
 
-        if (mappings.Count > 0 && requirement is not PolicyReferenceSyntax)
+        if (mappings.Count > 0)
         {
-            context.Error(DiagnosticCodes.InvalidPolicyReference, "An input mapping block belongs to a single policy; write one 'authorize' line per policy to map its inputs.", mappings[0].Location);
+            if (requirement is PolicyReferenceSyntax reference) requirement = reference with { Mappings = mappings };
+            else context.Error(DiagnosticCodes.InvalidPolicyReference, "An input mapping block belongs to a single policy; write one 'authorize' line per policy to map its inputs.", mappings[0].Location);
         }
 
         return new AuthorizeSyntax(requirement, line.Location) { Mappings = mappings.Count == 0 ? null : mappings };

@@ -48,10 +48,12 @@ export function parseAuthorize(context: ParserContext, line: SourceLine): Author
         context.reader.takeSignificant();
         mappings.push({ kind: 'PolicyInputMappingSyntax', input: mapping[1], property: mapping[2], location: locationOf(child) });
     }
-    if (mappings.length > 0 && requirement.kind !== 'PolicyReferenceSyntax') {
+    if (mappings.length === 0) return { kind: 'AuthorizeSyntax', requirement, location };
+    if (requirement.kind !== 'PolicyReferenceSyntax') {
         context.error(DiagnosticCodes.InvalidPolicyReference, 'An input mapping block belongs to a single policy; write one \'authorize\' line per policy to map its inputs.', mappings[0].location);
+        return { kind: 'AuthorizeSyntax', requirement, mappings, location };
     }
-    return { kind: 'AuthorizeSyntax', requirement, ...(mappings.length === 0 ? {} : { mappings }), location };
+    return { kind: 'AuthorizeSyntax', requirement: { ...requirement, mappings }, mappings, location };
 }
 
 // Several 'authorize' lines on one construct all have to hold, so they combine with 'and'.

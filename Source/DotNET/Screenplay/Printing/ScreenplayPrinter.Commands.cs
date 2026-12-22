@@ -301,14 +301,41 @@ public partial class ScreenplayPrinter
 
     void WriteAuthorize(ScreenplayWriter writer, AuthorizeSyntax authorize)
     {
-        writer.Line($"authorize {ScreenplaySyntaxText.PolicyRequirement(authorize.Requirement)}", authorize);
-        if (authorize.Mappings is null)
+        if (!HasOwnedMappings(authorize.Requirement))
         {
+            WriteAuthorizeLine(writer, authorize.Requirement, authorize.Mappings, authorize);
             return;
         }
 
+        var first = true;
+        foreach (var requirement in AuthorizationLines(authorize.Requirement))
+        {
+            WriteAuthorizeLine(writer, requirement, (requirement as PolicyReferenceSyntax)?.Mappings, first ? authorize : requirement);
+            first = false;
+        }
+    }
+
+    static IEnumerable<PolicyRequirementSyntax> AuthorizationLines(PolicyRequirementSyntax requirement)
+    {
+        if (requirement is not LogicalPolicyRequirementSyntax logical || !HasOwnedMappings(logical)) return [requirement];
+        if (logical.Operator != LogicalOperator.And) throw new UnsupportedSyntaxForPrinting("authorize input mappings", logical.Operator.ToString());
+        return AuthorizationLines(logical.Left).Concat(AuthorizationLines(logical.Right));
+    }
+
+    static bool HasOwnedMappings(PolicyRequirementSyntax requirement) => requirement switch
+    {
+        PolicyReferenceSyntax { Mappings: not null } => true,
+        LogicalPolicyRequirementSyntax logical => HasOwnedMappings(logical.Left) || HasOwnedMappings(logical.Right),
+        _ => false
+    };
+
+    static void WriteAuthorizeLine(ScreenplayWriter writer, PolicyRequirementSyntax requirement, IEnumerable<PolicyInputMappingSyntax>? mappings, SyntaxNode anchor)
+    {
+        writer.Line($"authorize {ScreenplaySyntaxText.PolicyRequirement(requirement)}", anchor);
+        if (mappings is null) return;
+
         using var indent = writer.Indent();
-        foreach (var mapping in authorize.Mappings)
+        foreach (var mapping in mappings)
         {
             writer.AssignmentLine(mapping.Input, mapping.Property, mapping);
         }

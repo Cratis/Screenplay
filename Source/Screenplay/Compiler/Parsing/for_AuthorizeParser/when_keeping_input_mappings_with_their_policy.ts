@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { describe, expect, it } from 'vitest';
-import { parse, parseFolder } from '../../ScreenplayCompiler';
+import { parse } from '../../ScreenplayCompiler';
+import { parseFolder } from '../../Files/PlayApplicationAssembly';
 import { toSyntaxJson } from '../../Syntax/SyntaxJson';
 
 describe('when keeping input mappings with their policy', () => {

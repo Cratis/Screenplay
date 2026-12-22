@@ -10,6 +10,7 @@ export type LogicalOperator = 'And' | 'Or';
 export interface PolicyReferenceSyntax extends SyntaxNode {
     readonly kind: 'PolicyReferenceSyntax';
     readonly name: string;
+    readonly mappings?: readonly PolicyInputMappingSyntax[];
 }
 
 // Two requirements joined by 'and' or 'or'. 'and' binds tighter than 'or', and parentheses group.
@@ -26,6 +27,7 @@ export type PolicyRequirementSyntax = PolicyReferenceSyntax | LogicalPolicyRequi
 export interface AuthorizeSyntax extends SyntaxNode {
     readonly kind: 'AuthorizeSyntax';
     readonly requirement: PolicyRequirementSyntax;
+    // The flat list in authored order, retained for consumers that do not inspect the references.
     readonly mappings?: readonly PolicyInputMappingSyntax[];
 }
 
