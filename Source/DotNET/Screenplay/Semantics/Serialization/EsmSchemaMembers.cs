@@ -118,7 +118,7 @@ internal static class EsmSchemaMembers
         ["Caller"] = "authenticated:b id:s userName:s roles:s[] claims:[]",
         ["CallerClaim"] = "type:s value:s",
         ["EventSourceDeclaration"] = "id:s name:s sourceKind:s identifierType:1 streams:[]",
-        ["EventStream"] = "id:s name:s streamKind:s streamIdType:1 streamIdParts:[]",
+        ["EventStream"] = "id:s name:s streamKind:s streamIdType:1 streamIdParts:[] streamIdPrefix:s",
         ["StreamIdPart"] = "name:s type:1",
         ["CommandRoute"] = "source:s stream:s streamId:1 streamIdParts:[]",
         ["RoutePart"] = "part:s value:1",

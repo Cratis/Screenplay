@@ -9,7 +9,7 @@ namespace Cratis.Screenplay.Semantics.Serialization;
 #pragma warning disable IDE0350 // Explicit ref reader parameters keep parsing delegates clear.
 internal static partial class SemanticModelRead
 {
-    static SemanticEventSource EventSourceDeclaration(ref Utf8JsonReader reader)
+    static SemanticEventSource EventSourceDeclaration(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "event source declaration");
         var seen = NewSeen();
@@ -26,7 +26,7 @@ internal static partial class SemanticModelRead
                 case "name": name = String(ref reader, property); break;
                 case "sourceKind": sourceKind = String(ref reader, property); break;
                 case "identifierType": RequiredToken(ref reader, JsonTokenType.StartObject, property); identifier = TypeReference(ref reader); break;
-                case "streams": streams = Array(ref reader, EventStream, property); break;
+                case "streams": streams = Array(ref reader, (ref Utf8JsonReader item) => EventStream(ref item, schemaVersion), property); break;
                 default: throw Unknown(property, "event source declaration");
             }
         }
@@ -35,7 +35,7 @@ internal static partial class SemanticModelRead
         return new(id, name!, sourceKind!, streams) { IdentifierType = identifier };
     }
 
-    static SemanticEventStream EventStream(ref Utf8JsonReader reader)
+    static SemanticEventStream EventStream(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "event stream");
         var seen = NewSeen();
@@ -44,6 +44,7 @@ internal static partial class SemanticModelRead
         string? streamKind = null;
         SemanticTypeReference? type = null;
         ImmutableArray<SemanticStreamIdPart> parts = [];
+        string? prefix = null;
         while (NextProperty(ref reader, seen, "event stream") is { } property)
         {
             switch (property)
@@ -56,12 +57,13 @@ internal static partial class SemanticModelRead
                     parts = Array(ref reader, StreamIdPart, property);
                     Required(parts.Length >= 2, "composite stream identity declaration");
                     break;
+                case "streamIdPrefix" when schemaVersion >= LanguageVersion.V87.Major: prefix = String(ref reader, property); break;
                 default: throw Unknown(property, "event stream");
             }
         }
         Required(id.IsSet && name is not null && streamKind is not null && (type is null || parts.IsEmpty), "event stream");
 
-        return new(id, name!, streamKind!) { StreamIdType = type, StreamIdParts = parts };
+        return new(id, name!, streamKind!) { StreamIdType = type, StreamIdParts = parts, StreamIdPrefix = prefix };
     }
 
     static SemanticStreamIdPart StreamIdPart(ref Utf8JsonReader reader)

@@ -84,10 +84,10 @@ public class event_route_models : Specification
             EventSources = legacy ? [] : [source ?? Source],
             Policies = [new("Authenticated", new SemanticAuthenticatedCondition())]
         };
-        var model = ExecutableSemanticModel.Create(
-            legacy ? LanguageVersion.V7 : LanguageVersion.V8,
-            legacy ? SemanticVersion.V7 : SemanticVersion.V8,
-            application);
+        var (languageVersion, semanticVersion) = EsmSchemaV87Support.UsesStreamIdPrefixes(application)
+            ? (LanguageVersion.V87, SemanticVersion.V87)
+            : legacy ? (LanguageVersion.V7, SemanticVersion.V7) : (LanguageVersion.V8, SemanticVersion.V8);
+        var model = ExecutableSemanticModel.Create(languageVersion, semanticVersion, application);
 
         return SemanticExecutionPlan.Compile(model).Plan!;
     }

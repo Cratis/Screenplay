@@ -359,6 +359,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v86: the Time of day primitive.</summary>
     public static readonly LanguageVersion V86 = new(86, 0);
 
+    /// <summary>ESM v87: stream id prefixes.</summary>
+    public static readonly LanguageVersion V87 = new(87, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -740,6 +743,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>ESM v86: the Time of day primitive.</summary>
     public static readonly SemanticVersion V86 = new(86, 0);
+
+    /// <summary>ESM v87: stream id prefixes.</summary>
+    public static readonly SemanticVersion V87 = new(87, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1580,7 +1586,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV86Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV87Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1593,7 +1599,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV86Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV87Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

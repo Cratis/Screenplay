@@ -29,7 +29,7 @@ public class with_stream_scoped_and_reducer_reads : Specification
                     Streams = [.. source.Streams.Select(stream => stream.StreamKind == "stored-balances" ? stream with { StreamIdPrefix = prefix } : stream)]
                 })]
             };
-            _plan = SemanticExecutionPlan.Compile(ExecutableSemanticModel.Create(model.LanguageVersion, model.SemanticVersion, application)).Plan!;
+            _plan = SemanticExecutionPlan.Compile(ExecutableSemanticModel.Create(LanguageVersion.V87, SemanticVersion.V87, application)).Plan!;
         }
         var world = selectedStreamExists ? Record(SemanticWorld.Empty, "A", "selected value") : SemanticWorld.Empty;
         world = Record(world, "B", "other value");

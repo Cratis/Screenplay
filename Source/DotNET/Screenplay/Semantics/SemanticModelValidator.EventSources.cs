@@ -5,6 +5,13 @@ namespace Cratis.Screenplay.Semantics;
 
 internal static partial class SemanticModelValidator
 {
+    static void ValidateStreamIdPrefixVersion(SemanticApplication application, SemanticVersion version) => ValidateFeatureVersion(
+        EsmSchemaV87Support.UsesStreamIdPrefixes(application),
+        version,
+        EsmSchemaV87Support.Semantic,
+        "An ESM v87 model must declare a stream id prefix.",
+        "A stream id prefix requires ESM v87.");
+
     private sealed partial class ValidationContext
     {
         void RegisterEventSources(SemanticApplication application)

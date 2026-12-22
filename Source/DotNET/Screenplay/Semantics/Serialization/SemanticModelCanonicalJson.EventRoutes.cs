@@ -44,6 +44,7 @@ public static partial class SemanticModelCanonicalJson
                 output.WriteEndObject();
             });
         }
+        if (stream.StreamIdPrefix is { } prefix) CanonicalJson.WriteString(writer, "streamIdPrefix", prefix);
         writer.WriteEndObject();
     }
 
