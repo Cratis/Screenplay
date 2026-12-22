@@ -68,9 +68,9 @@ A specification asserts the call with `then invokes <System>.<Ability>`.
 
 ## Attaching an entry body
 
-A bare `entering` followed by a C# fence or a `file` line attaches a pure body instead of a call. It gets a [typed context](context.md#typed-context-sidecars) for each event that can enter that state. Initializing the machine does not run an entry body. The body returns no result; assigning read-model fields or producing events or commands from it is not supported. Target execution requires a provider that supports the `StateEntryBody` role.
+A bare `entering` followed by a C# fence or a `file` line attaches a pure body instead of a call. It gets a [typed context](context.md#typed-context-sidecars) for each event that can enter that state. The body returns no result; assigning read-model fields or producing events or commands from it is not supported. Target execution requires a provider that supports the `StateEntryBody` role.
 
-The reference evaluator does not run the body. When the appended fact enters a state with a body, its specification reports the body as unevaluated and still checks the state and other declared entry effects. Unevaluated does not mean the body's behavior was verified. See decision [0191](https://github.com/Cratis/Screenplay/blob/main/decisions/0191-state-entry-body-role.md) for the contract.
+The reference evaluator does not run the body. When the appended fact causes the machine to enter a state with a body, its specification reports the body as unevaluated and still checks the state and other declared entry effects. Unevaluated does not mean the body's behavior was verified. See decision [0191](https://github.com/Cratis/Screenplay/blob/main/decisions/0191-state-entry-body-role.md) for the contract.
 
 ## What it means
 
@@ -80,15 +80,19 @@ Transition lookup has a detail worth checking when you add states. A state allow
 
 A transition is therefore not restricted to the state it is written under. Write it under each state that should allow its target, and check the order of any competing transitions. If none qualifies, the event is ignored rather than rejected. After a restart, the current state is derived from the followed read model; it is never stored separately.
 
+The reference runner models one activation per instance. It reads the followed model after the first event that the projection or a transition handles, before evaluating transitions for that event. A required `String` field is a candidate if its name is `State`, `Status`, `CurrentState`, `CurrentStatus`, `<Prefix>State` or `<Prefix>Status`. The prefix is the machine name with a trailing `Lifecycle` or `StateMachine` removed if that leaves a nonempty name. For example, `EnrollmentLifecycle` can use `enrollmentStatus`.
+
+If exactly one field qualifies, its value selects the first declared state whose name or PascalCase form matches. Field names and state values are compared without regard to case. The model-resolved state's entry effects run once on activation, before any transition for the same event. If no field qualifies, more than one qualifies, or the value does not match a state, the reference runner starts in the `initial` state without running its entry effects. Later events refresh the model used by guards but do not reset the machine's state.
+
 ## Specifications
 
-Write a specification inside the state machine to check a lifecycle outcome. Use `given <Event>` (with `for` and values) for history, then `when append <Event>` for the new fact. The expectations describe both the resulting state and any entry effects:
+Write a specification inside the state machine to check a lifecycle outcome. Use `given <Event>` (with `for` and values) for history, then `when append <Event>` for the new fact. The expectations describe the resulting state and the entry effects from the appended event, whether it activates the machine, triggers a transition or does both:
 
 | Line | Meaning |
 | --- | --- |
 | `then is <State>` | The instance is in the state after the event. |
-| `then invokes <Command>` | Entering the new state invoked the command. Every command invoked is stated, in order. |
-| `then starts <Workflow>` | Entering the new state started the workflow. Every workflow started is stated, in order. |
+| `then invokes <Command>` | Entering a state invoked the command. Every command invoked is stated, in order. |
+| `then starts <Workflow>` | Entering a state started the workflow. Every workflow started is stated, in order. |
 
 ```text
 specification AReturnWithoutAReasonIsIgnored
