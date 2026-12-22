@@ -22,7 +22,7 @@ describe('when authoring persona callers', () => {
         expect(exampleCompletions(source, 5, '  given caller as Pär')?.map(entry => entry.label)).toEqual(['Pärson']);
     });
     it('explains compile-time synthesis refusals', () => {
-        expect(hover(lines.map(line => line.replace('role "A" or role "B"', 'not role "A"')))).toContain('negation in policy Member');
+        expect(hover(lines.map(line => line.replace('role "A" or role "B"', 'not authenticated')))).toContain('negation in policy Member');
         expect(hover(lines.map(line => line.replace('role "A" or role "B"', 'claim "http://schemas.microsoft.com/ws/2008/06/identity/claims/role" matches "A"')))).toContain('roleClaim');
     });
     it('completes top-level personas in the caller slot', () => {
