@@ -10,6 +10,7 @@ export interface EventStreamSyntax extends SyntaxNode {
     readonly name: string;
     readonly streamId: TypeRefSyntax | null;
     readonly streamIdParts: EventStreamIdPartSyntax[];
+    readonly prefix?: string;
     readonly description: string | null;
     readonly id: string | null;
 }

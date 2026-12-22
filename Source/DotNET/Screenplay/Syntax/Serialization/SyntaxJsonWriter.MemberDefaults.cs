@@ -25,6 +25,7 @@ internal static partial class SyntaxJsonWriter
         ["specialCategory"] = node => node is ConceptAttributeSyntax,
         ["valueNumbers"] = node => node is ConceptSyntax,
         ["generation"] = node => node is ConceptSyntax,
+        ["prefix"] = node => node is EventStreamSyntax,
         ["file"] = node => node is GenerationSyntax,
         ["code"] = node => node is GenerationSyntax,
         ["partsKey"] = node => node is Projections.RemoveWithSyntax,

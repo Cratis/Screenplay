@@ -177,6 +177,10 @@ internal static partial class EventSourceValidator
         }
         ValidateType(stream.StreamId, true, application, context);
         var parts = stream.StreamIdParts.ToArray();
+        if (stream.Prefix is not null && ((stream.StreamId is null && parts.Length == 0) || !SemanticStreamIdFormatter.IsValidPrefix(stream.Prefix)))
+        {
+            context.Error(DiagnosticCodes.InvalidStreamIdPrefix, "A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.", stream.DirectiveLocations.GetValueOrDefault("prefix", stream.Location));
+        }
         if (parts.Length == 0) return;
         if (parts.Length < 2) context.Error(DiagnosticCodes.InvalidEventSourceDeclaration, "A composite stream id requires at least two named parts.", stream.DirectiveLocations.GetValueOrDefault("streamId", stream.Location));
         foreach (var duplicate in parts.GroupBy(part => part.Name, StringComparer.Ordinal).SelectMany(group => group.Skip(1)))

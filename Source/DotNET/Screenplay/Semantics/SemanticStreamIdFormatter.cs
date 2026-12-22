@@ -47,6 +47,8 @@ public static partial class SemanticStreamIdFormatter
         return true;
     }
 
+    internal static bool IsValidPrefix(string prefix) => !prefix.Any(char.IsControl) && TryFormatText(prefix, out _, out _);
+
     /// <summary>Accepts only authored N, D, B and P UUID forms.</summary>
     /// <param name="value">The authored UUID.</param>
     /// <param name="formatted">The lowercase D form, or null.</param>

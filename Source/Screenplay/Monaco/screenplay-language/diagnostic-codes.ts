@@ -298,6 +298,7 @@ export const diagnosticCodes = {
     undeclaredGroup: 'PLAY1236',
     identityDetailInAuthorization: 'PLAY1237',
     invalidIncludeUnmatchedJoins: 'PLAY1264',
+    invalidStreamIdPrefix: 'PLAY1269',
     invalidUpdateOnlyHandler: 'PLAY1238',
     updateOnlyOutsideProjectionRoot: 'PLAY1239',
     unsupportedCallerSourcedQueryPart: 'PLAY1240',

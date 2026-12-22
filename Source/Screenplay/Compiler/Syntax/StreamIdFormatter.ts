@@ -18,6 +18,11 @@ export function tryFormatText(value: string): StreamIdFormatResult {
     return { value, failure: null };
 }
 
+/** Checks the text of a fixed stream id prefix, not the key it precedes. */
+export function isValidStreamIdPrefix(prefix: string): boolean {
+    return !/\p{Cc}/u.test(prefix) && tryFormatText(prefix).failure === null;
+}
+
 /** Accepts only authored N, D, B and P UUID forms, returning lowercase D. */
 export function tryFormatUuidText(value: string): StreamIdFormatResult {
     if (!/^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}|\([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\))(?![\s\S])/i.test(value)) return { value: null, failure: StreamIdFormatFailure.MalformedUuid };

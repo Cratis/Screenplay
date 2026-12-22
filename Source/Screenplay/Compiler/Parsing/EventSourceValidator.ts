@@ -9,7 +9,7 @@ import { CommandStreamSyntax, EventSourceResolutionKind } from '../Syntax/EventS
 import { validateObserverFilters } from './ObserverFilterValidator';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { ExpressionSyntax, PropertyMappingSyntax } from '../Syntax/Expressions';
-import { StreamIdFormatResult, streamIdFailureMessage, tryFormatInteger, tryFormatText, tryFormatUuidText } from '../Syntax/StreamIdFormatter';
+import { isValidStreamIdPrefix, StreamIdFormatResult, streamIdFailureMessage, tryFormatInteger, tryFormatText, tryFormatUuidText } from '../Syntax/StreamIdFormatter';
 import { commandDestinationType } from './CommandDestinationTypes';
 import { validateStreamIdParts } from './CompositeStreamIdValidator';
 import { ParserContext } from './ParserContext';
@@ -79,6 +79,8 @@ export function validateEventSources(application: ApplicationSyntax, context: Pa
                 context.error(DiagnosticCodes.ReservedStoredName, `Stream '${source.name}.${stream.name}' has the reserved stored name 'All'; choose a stored name other than 'All'.`, stream.location);
             validateType(stream.streamId, true);
             const parts = stream.streamIdParts;
+            if (stream.prefix !== undefined && ((stream.streamId === null && parts.length === 0) || !isValidStreamIdPrefix(stream.prefix)))
+                context.error(DiagnosticCodes.InvalidStreamIdPrefix, 'A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.', stream.directiveLocations?.prefix ?? stream.location);
             if (parts.length > 0) {
                 if (parts.length < 2) context.error(DiagnosticCodes.InvalidEventSourceDeclaration, 'A composite stream id requires at least two named parts.', stream.directiveLocations?.streamId ?? stream.location);
                 for (const name of new Set(parts.map(part => part.name))) {
