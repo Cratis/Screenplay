@@ -22,11 +22,12 @@ export function synthesizePersonaCaller(persona: PersonaSyntax, application: App
     const policies: PolicySyntax[] = [];
     const refused = (refusal: PersonaCallerRefusal): PersonaCallerResult => ({ caller: null, contributions, refusal });
     if (persona.policies.length === 0) return refused({ policy: null, reason: 'noPolicies', location: persona.location });
+    const readsState = personaReadsState(persona, application);
     for (const name of persona.policies) {
         const policy = (application.policies ?? []).find(policy => policy.name === name);
         if (!policy) return refused({ policy: name, reason: 'unresolvedPolicy', location: persona.location });
         if (policy.condition === null || policy.code !== null || policy.file !== null) return refused({ policy: name, reason: 'opaqueImplementation', location: policy.location });
-        const not = negation(policy.condition);
+        const not = unsupportedNegation(policy.condition, readsState);
         if (not) return refused({ policy: name, reason: 'negation', location: not.location });
         policies.push(policy);
     }
@@ -37,6 +38,11 @@ export function synthesizePersonaCaller(persona: PersonaSyntax, application: App
     for (const policy of policies) {
         const refusal = complete(policy.condition!, policy.name, contributions);
         if (refusal) return refused(refusal);
+    }
+    // Every contribution is known now, so a role one policy requires and another excludes is caught whichever is declared first.
+    for (const policy of policies) {
+        const condition = policy.condition!;
+        if (!holds(condition, contributions)) return refused({ policy: policy.name, reason: 'negation', location: (violatedNegation(condition, contributions) ?? condition).location });
     }
     const roles = [...new Set(contributions.filter(atom => atom.kind === 'role').map(atom => atom.value))].sort(ordinal);
     const claims: SpecificationCallerClaimSyntax[] = [];
@@ -49,14 +55,51 @@ export function synthesizePersonaCaller(persona: PersonaSyntax, application: App
     return { caller: { kind: 'SpecificationCallerSyntax', authenticated: true, roles, claims, location: persona.location }, contributions, refusal: null };
 }
 
-function negation(condition: PolicyConditionSyntax): PolicyConditionSyntax | null {
-    return condition.kind === 'NotPolicyConditionSyntax' ? condition : condition.kind === 'LogicalPolicyConditionSyntax' ? negation(condition.left) ?? negation(condition.right) : null;
+/**
+ * Whether any policy of a persona reads state. Such a policy can need a caller identifier, which a synthesized caller does not
+ * have. One caller serves every policy of the persona, so a state read in one policy rules out `not` in all of them.
+ */
+export function personaReadsState(persona: PersonaSyntax, application: ApplicationSyntax): boolean {
+    return persona.policies.some(name => {
+        const condition = application.policies?.find(policy => policy.name === name)?.condition;
+        return condition ? conditionReadsState(condition) : false;
+    });
+}
+
+/** Finds a `not` persona synthesis refuses: over anything but roles, or in a persona that reads state. */
+export function unsupportedNegation(condition: PolicyConditionSyntax, readsState: boolean): PolicyConditionSyntax | null {
+    if (condition.kind === 'NotPolicyConditionSyntax') return !readsState && onlyRoles(condition.operand) ? null : condition;
+    return condition.kind === 'LogicalPolicyConditionSyntax' ? unsupportedNegation(condition.left, readsState) ?? unsupportedNegation(condition.right, readsState) : null;
+}
+
+function conditionReadsState(condition: PolicyConditionSyntax): boolean {
+    switch (condition.kind) {
+        case 'StateConditionSyntax': return true;
+        case 'NotPolicyConditionSyntax': return conditionReadsState(condition.operand);
+        case 'LogicalPolicyConditionSyntax': return conditionReadsState(condition.left) || conditionReadsState(condition.right);
+        default: return false;
+    }
+}
+
+function onlyRoles(condition: PolicyConditionSyntax): boolean {
+    switch (condition.kind) {
+        case 'RoleConditionSyntax': return true;
+        case 'NotPolicyConditionSyntax': return onlyRoles(condition.operand);
+        case 'LogicalPolicyConditionSyntax': return onlyRoles(condition.left) && onlyRoles(condition.right);
+        default: return false;
+    }
+}
+
+function violatedNegation(condition: PolicyConditionSyntax, values: readonly PersonaCallerContribution[]): PolicyConditionSyntax | null {
+    if (condition.kind === 'NotPolicyConditionSyntax') return holds(condition, values) ? null : condition;
+    return condition.kind === 'LogicalPolicyConditionSyntax' ? violatedNegation(condition.left, values) ?? violatedNegation(condition.right, values) : null;
 }
 
 function atom(condition: PolicyConditionSyntax, policy: string, values: PersonaCallerContribution[]): PersonaCallerRefusal | null {
     switch (condition.kind) {
         case 'AuthenticatedConditionSyntax': values.push({ kind: 'authenticated', value: 'true', type: null, policy, location: condition.location }); return null;
-        case 'AnonymousConditionSyntax': return null;
+        case 'AnonymousConditionSyntax':
+        case 'NotPolicyConditionSyntax': return null;
         case 'RoleConditionSyntax': values.push({ kind: 'role', value: condition.role, type: null, policy, location: condition.location }); return null;
         case 'GroupConditionSyntax': values.push({ kind: 'claim', value: condition.group, type: 'groups', policy, location: condition.location }); return null;
         case 'ClaimConditionSyntax':
@@ -72,6 +115,15 @@ function required(condition: PolicyConditionSyntax, policy: string, values: Pers
     return condition.kind !== 'LogicalPolicyConditionSyntax' ? atom(condition, policy, values) : condition.operator === 'Or' ? null : required(condition.left, policy, values) ?? required(condition.right, policy, values);
 }
 
+function holds(condition: PolicyConditionSyntax, values: readonly PersonaCallerContribution[]): boolean {
+    switch (condition.kind) {
+        case 'NotPolicyConditionSyntax': return !holds(condition.operand, values);
+        case 'LogicalPolicyConditionSyntax': return condition.operator === 'And' ? holds(condition.left, values) && holds(condition.right, values) : holds(condition.left, values) || holds(condition.right, values);
+        default: return satisfied(condition, values);
+    }
+}
+
+// A `not` never counts as satisfied while roles can still be added; holds() decides it on the finished caller.
 function satisfied(condition: PolicyConditionSyntax, values: readonly PersonaCallerContribution[]): boolean {
     switch (condition.kind) {
         case 'AuthenticatedConditionSyntax': return true;

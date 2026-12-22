@@ -406,7 +406,7 @@ export const specificationItems: CompletionEntry[] = [
     completionEntry('given clock', 'Explicit UTC instant required for a clock-using specification. Pair with given time zone (ESM v37).', 'given clock "${1:2026-10-02T09:00:00Z}"'),
     completionEntry('parameter', 'One typed value, supplied exactly once by every case.', 'parameter ${1:name} ${2:Type}'),
     completionEntry('case', 'One named complete set of concrete parameter values.', 'case ${1:Name}\n    ${2:parameter} = ${3:value}'),
-    completionEntry('given caller as', 'An authenticated deterministic witness of a top-level persona; no body. Use explicit callers for negation, ownership claims and implementations.', 'given caller as ${1:Persona}'),
+    completionEntry('given caller as', 'An authenticated deterministic witness of a top-level persona; no body. Use explicit callers for negation over anything but roles, ownership claims and implementations.', 'given caller as ${1:Persona}'),
     completionEntry('description', 'Authoring-only description of what this scenario demonstrates.', 'description "${1:rule or case witnessed}"'),
     completionEntry('when redelivered', 'Selects exactly one given event occurrence and delivers it again to one named event-trigger reaction; the event is not appended again. Executable from ESM v17.', 'when redelivered ${1:Event} to ${2:Reaction}\n    for ${3:value}'),
     completionEntry('given operation fails', 'Failure fixture leaf; not admitted by any supported executable model (ESM) version yet (PLAY0268).', 'given operation ${1:Name} fails'),
