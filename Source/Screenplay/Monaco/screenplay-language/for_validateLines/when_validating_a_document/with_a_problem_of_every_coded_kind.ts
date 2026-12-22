@@ -275,7 +275,10 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['module Billing', '  feature Invoices', '    slice StateView Lookup', '      readmodel Invoice', '        number String', '      query GetInvoice => Invoice optional', '        by number String', '      specification Rejection', '        when query GetInvoice', '          number = "A"', '        then error', '        then no result']));
         const literalOpener = ['module M', '  feature F', '    slice StateView S', '      readmodel Row', '        label String', '      event Recorded', '        label String', '      projection Project => Row', '        from Recorded', '          label = `\\${label}`'];
         issues.push(...validateLines(literalOpener, { compilerDiagnostics: parse(literalOpener.join('\n')).diagnostics }));
-        for (const code of [diagnosticCodes.describedCommandNotImplemented, diagnosticCodes.describedCommandWithoutProductions, diagnosticCodes.describedCommandCardinalityNotAdmitted, diagnosticCodes.commandHandlerRequiresAttachment, diagnosticCodes.contextSourcedPerformedQueryArgument,
+        const performedQuery = ['module M', '  feature F', '    slice StateView S', '      readmodel Row', '        name String', '      query Find => Row[]',
+            '        by name String from $identity.userName', '        performer', '          file Queries/Find.cs'];
+        issues.push(...validateLines(performedQuery));
+        for (const code of [diagnosticCodes.describedCommandNotImplemented, diagnosticCodes.describedCommandWithoutProductions, diagnosticCodes.describedCommandCardinalityNotAdmitted, diagnosticCodes.commandHandlerRequiresAttachment,
             diagnosticCodes.projectionTemplateTargetNotText, diagnosticCodes.projectionTemplateInKey, diagnosticCodes.projectionTemplateInGraphMapping, diagnosticCodes.projectionTemplateInEveryBlock, diagnosticCodes.projectionTemplatePartNotAdmitted]) {
             issues.push(...validateLines(['module M'], { compilerDiagnostics: [{ code, severity: 'error', message: 'C# binding disposition', location: { line: 1, column: 1 } }] }));
         }
