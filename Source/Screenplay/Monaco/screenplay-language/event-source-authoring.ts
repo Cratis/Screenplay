@@ -27,12 +27,15 @@ export function analyzeEventSources(lines: string[], symbols?: DocumentSymbols) 
 }
 
 export function eventSourceDetails(source: AuthoredEventSource, stream?: AuthoredStream): string {
+    const hasPrefix = stream ? stream.prefix != null : source.streams.some(candidate => candidate.prefix != null);
     return [`**${stream ? `stream ${source.name}.${stream.name}` : `eventsource ${source.name}`}**`,
         stream?.description ?? source.description ?? '',
         source.identifier ? `Identifier type: ${typeReferenceText(source.identifier)}` : 'No identifier type declared.',
         stream ? stream.streamIdParts.length > 0 ? `Stream id parts: ${stream.streamIdParts.map(part => `${part.name} ${typeReferenceText(part.type)}`).join(', ')}` : stream.streamId ? `Stream id type: ${typeReferenceText(stream.streamId)}` : 'Unkeyed stream.' : source.streams.map(stream => `${stream.name}${stream.streamIdParts.length > 0 ? ` — ${stream.streamIdParts.map(part => `${part.name} ${typeReferenceText(part.type)}`).join(', ')}` : stream.streamId ? ` — ${typeReferenceText(stream.streamId)}` : ' — unkeyed'}`).join('\n'),
-        stream?.prefix === undefined ? '' : `Stream id stored as ${JSON.stringify(stream.prefix)} + key.`,
-        (stream?.id ?? (!stream ? source.id : null)) ? 'Stored-name pin (rename-only metadata; not a semantic ID).' : '', eventSourceAvailability].filter(Boolean).join('\n\n');
+        stream?.prefix == null ? '' : `Stream id stored as ${JSON.stringify(stream.prefix)} + key.`,
+        (stream?.id ?? (!stream ? source.id : null)) ? 'Stored-name pin (rename-only metadata; not a semantic ID).' : '',
+        eventSourceAvailability,
+        hasPrefix ? 'Stream id prefixes require ESM v87.' : ''].filter(Boolean).join('\n\n');
 }
 
 export function eventSourceReferenceAt(lines: string[], line: number, start: number, end: number, symbols?: DocumentSymbols) {

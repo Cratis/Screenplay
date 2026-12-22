@@ -128,7 +128,7 @@ function validateSourceStream(node: SyntaxNode): void {
         else {
             collection(declaration.streamIdParts, 'EventStreamIdPartSyntax', 'Stream id parts must be a collection.');
             if (declaration.streamId !== null && declaration.streamIdParts.length > 0) refuse('A stream cannot declare both scalar and composite stream ids.');
-            if (declaration.prefix !== undefined && (typeof declaration.prefix !== 'string' || (declaration.streamId === null && declaration.streamIdParts.length === 0) || !isValidStreamIdPrefix(declaration.prefix)))
+            if (declaration.prefix != null && (typeof declaration.prefix !== 'string' || (declaration.streamId === null && declaration.streamIdParts.length === 0) || !isValidStreamIdPrefix(declaration.prefix)))
                 refuse('A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.');
             declaration.streamIdParts.forEach(part => validateSourceStream(part));
         }
