@@ -44,7 +44,7 @@ public sealed partial class SemanticModelBinder
                 match.IsOptional,
                 Node(match.Start),
                 [.. match.Hops.Select(hop => new SemanticGraphHop(hop.Alias, hop.Type, hop.Outgoing, Node(hop.Node)))])).ToImmutableArray();
-            var conditions = query.Conditions.Select(condition => condition.Value switch
+            var conditions = query.Conditions.Select(condition => CheckedTimeCondition(query, graphs.GetValueOrDefault(query.Graph), condition.Alias, condition.Property, condition.Value) switch
             {
                 PathExpressionSyntax argument => new SemanticGraphCondition(condition.Alias, condition.Property) { Argument = argument.Path },
                 LiteralExpressionSyntax literal => new SemanticGraphCondition(condition.Alias, condition.Property) { Literal = BindLiteral(literal) },

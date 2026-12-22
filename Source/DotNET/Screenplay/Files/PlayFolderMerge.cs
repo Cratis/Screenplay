@@ -38,7 +38,6 @@ internal static partial class PlayFolderMerge
         var validation = new ParserContext(new([]), languages: new ScreenplayLanguageRegistry(triggers: application.RegisteredTriggers?.Values)) { SourceOptions = application.SourceOptions };
         application = ScreenplayValidator.Validate(application, validation, allowUnresolvedPersonaPolicies);
 
-        
         // A document that declares 'Time' beside its own 'concept X : Time' has already said so.
         var reported = documents.SelectMany(document => document.Diagnostics)
             .Where(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownPrimitiveType)

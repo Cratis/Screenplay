@@ -44,12 +44,15 @@ internal static class WorkspaceTypeNameRepairs
 
     static (string?, SyntaxNode?) Replacement(WorkspaceSyntaxIndex index, SyntaxNode node) => node switch
     {
-        ConceptSyntax concept when NameSuggestions.Suggest(concept.Type, ConceptSyntax.PrimitiveTypes) is { } primitive =>
+        ConceptSyntax concept when NameSuggestions.Suggest(concept.Type, Primitives(index)) is { } primitive =>
             (primitive, concept with { Type = primitive }),
         PropertySyntax property when NameSuggestions.Suggest(property.Type.Name, TypeNames(index)) is { } type =>
             (type, property with { Type = property.Type with { Name = type } }),
         _ => (null, null)
     };
+
+    static IEnumerable<string> Primitives(WorkspaceSyntaxIndex index) =>
+        PrimitiveNames.Claims(index.Entries.Select(entry => entry.Node)) ? PrimitiveNames.Reserved : ConceptSyntax.PrimitiveTypes;
 
     static IEnumerable<string> TypeNames(WorkspaceSyntaxIndex index) => ConceptSyntax.PrimitiveTypes.Concat(
         index.Entries.Select(entry => entry.Node).OfType<ApplicationSyntax>().SelectMany(application =>

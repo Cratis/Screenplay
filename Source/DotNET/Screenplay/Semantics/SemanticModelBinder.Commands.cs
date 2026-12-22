@@ -257,7 +257,7 @@ public sealed partial class SemanticModelBinder
                     IdentityExpressionSyntax identity => BindProducedIdentity(identity, target.Type),
                     ClockOffsetExpressionSyntax or DateOfExpressionSyntax => BindClockMapping(mapping, commandProperties, target),
                     PathExpressionSyntax clockPath when IsBareClock(clockPath, commandProperties) => BindClockMapping(mapping, commandProperties, target),
-                    _ => BindExpression(mapping.Source, commandProperties, SemanticExpressionRootKind.Command, "produced event mapping", allowReadPaths: true)
+                    _ => BindExpression(CanonicalTimeSource(mapping.Source, target.Type), commandProperties, SemanticExpressionRootKind.Command, "produced event mapping", allowReadPaths: true)
                 };
                 if (source is not null)
                 {

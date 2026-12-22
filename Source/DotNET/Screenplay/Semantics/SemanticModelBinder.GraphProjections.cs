@@ -135,13 +135,13 @@ public sealed partial class SemanticModelBinder
 
             foreach (var mapping in mappings)
             {
-                if (properties.All(property => property.Name != mapping.Property))
+                if (properties.FirstOrDefault(property => property.Name == mapping.Property) is not { } target)
                 {
                     Error(DiagnosticCodes.InvalidSemanticBinding, $"Graph property '{mapping.Property}' not found.", mapping.Location);
                     continue;
                 }
 
-                if (BindGraphMapping(mapping, @event) is { } value) bound.Add(value);
+                if (BindGraphMapping(CheckedTimeMapping(mapping, target.Type), @event) is { } value) bound.Add(value);
             }
 
             return bound.ToImmutable();

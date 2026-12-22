@@ -148,7 +148,7 @@ public sealed partial class SemanticModelBinder
                     return value is null ? null : new(target.Path, operation, value);
                 }
 
-                if (BindProjectionValue(source, @event, "projection mapping") is not { } plain) return null;
+                if (BindProjectionValue(CanonicalTimeSource(source, target.Property.Type), @event, "projection mapping") is not { } plain) return null;
                 if (factor is null) return new(target.Path, operation, plain);
                 return BindProjectionValue(factor, @event, "projection mapping") is { } second ? new(target.Path, operation, plain) { Factor = second } : null;
             }
