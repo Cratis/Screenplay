@@ -7833,6 +7833,14 @@
                             "kind": "PathExpressionSyntax",
                             "path": "billingContact.email"
                           }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "remindAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "remindAt"
+                          }
                         }
                       ],
                       "tags": []
@@ -7862,6 +7870,18 @@
                         "isOptional": false,
                         "name": "BillingContact"
                       }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "remindAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Time"
+                      }
                     }
                   ],
                   "response": null,
@@ -7880,6 +7900,17 @@
                           "value": {
                             "kind": "PathExpressionSyntax",
                             "path": "email"
+                          }
+                        },
+                        {
+                          "kind": "ValidationRuleSyntax",
+                          "message": "Reminders are sent from 08:00",
+                          "property": "remindAt",
+                          "rule": "GreaterThanOrEqual",
+                          "severity": "Error",
+                          "value": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "08:00"
                           }
                         }
                       ]
@@ -7909,6 +7940,18 @@
                         "isCollection": false,
                         "isOptional": false,
                         "name": "EmailAddress"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "remindAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": true,
+                        "name": "Time"
                       }
                     }
                   ],
@@ -8016,6 +8059,14 @@
                             "kind": "LiteralExpressionSyntax",
                             "value": "grace@acme.test"
                           }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "remindAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "09:30"
+                          }
                         }
                       ]
                     }
@@ -8063,6 +8114,14 @@
                               }
                             }
                           ]
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "remindAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "09:30"
                         }
                       }
                     ]
@@ -8141,6 +8200,100 @@
                               }
                             }
                           ]
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "remindAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "09:30"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "InvoiceManager"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RejectingAReminderBeforeTheWorkingDay",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": "Reminders are sent from 08:00"
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "UpdateBillingContact",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "invoiceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "billingContact",
+                        "source": {
+                          "kind": "ObjectExpressionSyntax",
+                          "members": [
+                            {
+                              "kind": "ObjectMemberSyntax",
+                              "name": "name",
+                              "value": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": "Grace Hopper"
+                              }
+                            },
+                            {
+                              "kind": "ObjectMemberSyntax",
+                              "name": "email",
+                              "value": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": "grace@acme.test"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "remindAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "07:30"
                         }
                       }
                     ]

@@ -2121,18 +2121,22 @@ module Invoicing
       command UpdateBillingContact
         invoiceId      InvoiceId identifier
         billingContact BillingContact
+        remindAt       Time
 
         authorize CanManageInvoice
 
         validate
           billingContact.email matches email message "Must be a valid email address"
+          remindAt >= "08:00"   message "Reminders are sent from 08:00"
 
         produces BillingContactUpdated
           for invoiceId
           email = billingContact.email
+          remindAt = remindAt
 
       event BillingContactUpdated
-        email EmailAddress
+        email    EmailAddress
+        remindAt Time optional
 
       screen UpdateBillingContactScreen
         fits panel, dialog
@@ -2154,9 +2158,11 @@ module Invoicing
           billingContact
             name  = "Grace Hopper"
             email = "grace@acme.test"
+          remindAt = "09:30"
         then BillingContactUpdated
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
           email = "grace@acme.test"
+          remindAt = "09:30"
 
       specification RejectingAMalformedEmail
         given caller
@@ -2167,7 +2173,20 @@ module Invoicing
           billingContact
             name  = "Grace Hopper"
             email = "not-an-email"
+          remindAt = "09:30"
         then error "Must be a valid email address"
+
+      specification RejectingAReminderBeforeTheWorkingDay
+        given caller
+          authenticated
+          role "InvoiceManager"
+        when UpdateBillingContact
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          billingContact
+            name  = "Grace Hopper"
+            email = "grace@acme.test"
+          remindAt = "07:30"
+        then error "Reminders are sent from 08:00"
 
     // No screen: the row's 'Remind' hook runs it, because its one input comes from the selected row.
     slice StateChange SendInvoiceReminder
