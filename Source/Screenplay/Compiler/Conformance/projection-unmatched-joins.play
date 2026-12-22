@@ -1,0 +1,20 @@
+module Billing
+  feature Activity
+    slice StateChange RecordPayments
+      event PaymentRecorded
+        amount Decimal
+    slice StateView Audit
+      readmodel AuditModel
+        sourceId String key
+        eventCount Int
+        latestAmount Decimal optional
+      projection Audit => AuditModel
+        all
+          sourceId = $eventSourceId
+          count eventCount
+          include unmatched joins
+        join existingActivity on sourceId
+          with PaymentRecorded
+            latestAmount = amount
+      query ActivityBySource => AuditModel?
+        by sourceId String
