@@ -117,7 +117,7 @@ export class CompletionProvider implements languages.CompletionItemProvider {
         if ('include unmatched joins'.startsWith(context.textBeforeCursor.trimStart())) {
             const lines = model.getLinesContent();
             const chain = enclosingChain(lines, fenceMap(lines), position.lineNumber - 1, context.lineContent.search(/\S|$/));
-            const fallback = unmatchedJoinCompletion(chain, context.textBeforeCursor);
+            const fallback = unmatchedJoinCompletion(chain, context.textBeforeCursor, context.textAfterCursor);
             if (fallback) {
                 suggestions.push({
                     ...fallback.entry,
@@ -126,7 +126,7 @@ export class CompletionProvider implements languages.CompletionItemProvider {
                         startLineNumber: position.lineNumber,
                         endLineNumber: position.lineNumber,
                         startColumn: position.column - fallback.replaceLength,
-                        endColumn: position.column,
+                        endColumn: position.column + fallback.replaceAfterLength,
                     },
                 });
             }
