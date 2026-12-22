@@ -14,7 +14,7 @@ public class and_authorize_lines_repeat : given.a_compiler
     void should_join_them_with_and()
     {
         var result = _compiler.Compile(Policies + Command + "Anyone\n        authorize X\n        id String identifier");
-        Assert.True(result.Success, string.Join('\n', result.Diagnostics.Select(diagnostic => diagnostic.Message)));
+        result.Success.ShouldBeTrue();
     }
 
     [Fact]

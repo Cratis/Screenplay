@@ -21,13 +21,15 @@ public class and_anonymous_is_joined_with_and : given.a_compiler
     void should_accept_the_gate(string gate)
     {
         var result = _compiler.Compile(Policies + Command + gate + "\n        id String identifier");
-        Assert.True(result.Success, string.Join('\n', result.Diagnostics.Select(diagnostic => diagnostic.Message)));
+        result.Success.ShouldBeTrue();
     }
 
     [Fact]
     void should_leave_an_unknown_policy_to_be_reported_as_unknown()
     {
         var result = _compiler.Compile(Policies + Command + "Anyone and Missing\n        id String identifier");
-        result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldNotContain(DiagnosticCodes.AnonymousPolicyInCompositeGate);
+        var codes = result.Diagnostics.Select(diagnostic => diagnostic.Code).ToArray();
+        codes.ShouldContain(DiagnosticCodes.UnknownPolicy);
+        codes.ShouldNotContain(DiagnosticCodes.AnonymousPolicyInCompositeGate);
     }
 }

@@ -10,7 +10,7 @@ public class an_authorized_performed_query : for_SemanticModelBinder.given.a_sem
         policy Buyers
           require claim "role" matches "buyer"
         policy Anyone
-          require anonymous
+          require authenticated
         module Purchasing
           authorize Buyers
           feature Overview

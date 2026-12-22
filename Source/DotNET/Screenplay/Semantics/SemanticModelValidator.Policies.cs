@@ -176,6 +176,14 @@ internal static partial class SemanticModelValidator
                         application.Policies,
                         SemanticQueryArguments.KeyProperties(query));
                 }
+                foreach (var query in slice.PerformedQueries.IsDefault ? [] : slice.PerformedQueries)
+                {
+                    // Policies read a performed query's keys only, as for a keyed query.
+                    var keys = query.Arguments
+                        .Where(argument => argument is { Kind: SemanticPerformedQueryArgumentKind.Key, Type: not null })
+                        .Select(argument => new SemanticProperty(default, argument.Name, argument.Type!, false));
+                    ValidateEffectiveAuthorization(query.Authorization, application.Policies, keys);
+                }
                 foreach (var specification in slice.Specifications)
                 {
                     var authorizedCommand = specification.When is not null && slice.Commands.Any(command => command.Id == specification.When.Command && RequiresCaller(command.Authorization, application.Policies));

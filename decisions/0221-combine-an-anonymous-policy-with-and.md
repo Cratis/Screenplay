@@ -19,7 +19,7 @@ Item 2 of [0103](0103-admit-the-anonymous-policy-condition-in-esm-v31.md) requir
 
 ## Decision
 
-1. An `authorize` expression that names an anonymous policy is accepted when it is that single policy, or when every anonymous operand reaches the root through `and` only and at least one operand is not anonymous. Otherwise it reports `PLAY0806`.
+1. An `authorize` expression that names an anonymous policy is accepted when it is that single policy, or when every anonymous operand reaches the root through `and` only and at least one operand is not anonymous. Otherwise it reports `PLAY0806`. The executable model also refuses such a combination when a policy with input mappings is referenced more than once or maps one input twice.
 2. An anonymous policy anywhere below an `or` is refused, including where the result would be sound. The other operand of an `or` with an anonymous policy could never decide, so what the author wrote would be silently lost.
 3. An expression that names only anonymous policies is refused.
 4. The effective authorization of a command or query is held to the same rule. `PLAY0804`, `PLAY0805` and `PLAY0807` are unchanged, so an anonymous gate still cannot sit under or above another gate.

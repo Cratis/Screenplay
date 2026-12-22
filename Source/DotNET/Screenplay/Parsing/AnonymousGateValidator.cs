@@ -19,19 +19,13 @@ internal static class AnonymousGateValidator
 {
     internal static void Validate(ApplicationSyntax application, ParserContext context)
     {
-        var anonymous = application.Policies
-            .Where(policy => policy is { Condition: AnonymousConditionSyntax, Code: null, File: null })
-            .Select(policy => policy.Name)
-            .ToHashSet(StringComparer.Ordinal);
+        var anonymous = AnonymousPolicies(application);
         if (anonymous.Count == 0)
         {
             return;
         }
 
-        foreach (var module in application.Modules)
-        {
-            ValidateFeatures(module.Features, [module.Authorize], anonymous, context);
-        }
+        ValidateEnclosingGates(application, anonymous, context);
 
         foreach (var authorize in Gates(application).Where(authorize => !IsAccepted(authorize.Requirement, anonymous)))
         {
@@ -59,6 +53,34 @@ internal static class AnonymousGateValidator
         LogicalPolicyRequirementSyntax logical => ReferencesAnonymous(logical.Left, anonymous) || ReferencesAnonymous(logical.Right, anonymous),
         _ => false
     };
+
+    /// <summary>
+    /// Reports artifacts where an anonymous policy is not the only gate on the path, judged on the gates as written.
+    /// </summary>
+    /// <param name="application">The parsed application.</param>
+    /// <param name="context">The parser context collecting diagnostics.</param>
+    internal static void ValidateEnclosingGates(ApplicationSyntax application, ParserContext context)
+    {
+        var anonymous = AnonymousPolicies(application);
+        if (anonymous.Count > 0)
+        {
+            ValidateEnclosingGates(application, anonymous, context);
+        }
+    }
+
+    static void ValidateEnclosingGates(ApplicationSyntax application, HashSet<string> anonymous, ParserContext context)
+    {
+        foreach (var module in application.Modules)
+        {
+            ValidateFeatures(module.Features, [module.Authorize], anonymous, context);
+        }
+    }
+
+    static HashSet<string> AnonymousPolicies(ApplicationSyntax application) =>
+        application.Policies
+            .Where(policy => policy is { Condition: AnonymousConditionSyntax, Code: null, File: null })
+            .Select(policy => policy.Name)
+            .ToHashSet(StringComparer.Ordinal);
 
     static void ValidateFeatures(IEnumerable<FeatureSyntax> features, IReadOnlyList<AuthorizeSyntax?> enclosing, HashSet<string> anonymous, ParserContext context)
     {

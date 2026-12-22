@@ -21,6 +21,8 @@ public class when_deciding_whether_a_composite_is_accepted : Specification
     static SemanticLogicalAuthorization And(SemanticAuthorization left, SemanticAuthorization right) => new(left, SemanticLogicalOperator.And, right);
     static SemanticLogicalAuthorization Or(SemanticAuthorization left, SemanticAuthorization right) => new(left, SemanticLogicalOperator.Or, right);
     static bool Accepted(SemanticAuthorization authorization) => AnonymousComposites.IsAccepted(authorization, _policies);
+    static SemanticPolicyReference Mapping(params string[] properties) =>
+        new("X") { Mappings = [.. properties.Select(property => new SemanticPolicyInputMapping("account", property))] };
 
     [Fact] void should_accept_a_bare_anonymous_policy() => Accepted(_anyone).ShouldBeTrue();
     [Fact] void should_accept_anonymous_and_another() => Accepted(And(_anyone, _x)).ShouldBeTrue();
@@ -32,5 +34,9 @@ public class when_deciding_whether_a_composite_is_accepted : Specification
     [Fact] void should_refuse_anonymous_under_or_below_and() => Accepted(And(_anyone, Or(_anyone, _x))).ShouldBeFalse();
     [Fact] void should_refuse_anonymous_under_or_beside_another() => Accepted(And(_x, Or(_anyone, _y))).ShouldBeFalse();
     [Fact] void should_refuse_a_sound_and_under_or() => Accepted(Or(And(_anyone, _x), _y)).ShouldBeFalse();
+    [Fact] void should_refuse_a_composite_that_maps_one_input_to_two_properties() => Accepted(And(_anyone, Mapping("sourceId", "targetId"))).ShouldBeFalse();
+    [Fact] void should_refuse_a_composite_that_repeats_a_mapped_policy() => Accepted(And(_anyone, And(Mapping("sourceId"), Mapping("sourceId")))).ShouldBeFalse();
+    [Fact] void should_accept_a_composite_with_one_mapped_policy() => Accepted(And(_anyone, Mapping("sourceId"))).ShouldBeTrue();
+    [Fact] void should_leave_mappings_alone_without_an_anonymous_policy() => Accepted(And(Mapping("sourceId"), Mapping("targetId"))).ShouldBeTrue();
     [Fact] void should_not_be_admitted_by_the_default_version() => AnonymousComposites.AdmittedIn(default).ShouldBeFalse();
 }

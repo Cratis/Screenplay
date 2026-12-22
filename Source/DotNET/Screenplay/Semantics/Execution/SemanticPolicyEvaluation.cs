@@ -94,6 +94,9 @@ internal static class SemanticPolicyEvaluation
         if (authorization is SemanticPolicyReference reference)
         {
             var policy = application.Policies.Single(policy => policy.Name == reference.Name);
+
+            // As when it stands alone, an anonymous policy holds without consulting anything it declares.
+            if (policy.Condition is SemanticAnonymousCondition) return new(SemanticPolicyOutcome.Allow);
             if (policy.Condition is SemanticOpaquePolicyCondition opaque)
             {
                 return bodies.HasProvider

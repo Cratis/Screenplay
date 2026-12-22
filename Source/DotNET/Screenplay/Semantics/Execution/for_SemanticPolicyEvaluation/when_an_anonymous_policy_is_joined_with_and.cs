@@ -11,7 +11,8 @@ public class when_an_anonymous_policy_is_joined_with_and : Specification
         [
             new("Anyone", new SemanticAnonymousCondition()),
             new("SignedIn", new SemanticAuthenticatedCondition()),
-            new("Staff", new SemanticRoleCondition("Staff"))
+            new("Staff", new SemanticRoleCondition("Staff")),
+            new("Reading", new SemanticAnonymousCondition()) { Reads = [new("account", default, "accountId")] }
         ]
     };
 
@@ -31,6 +32,16 @@ public class when_an_anonymous_policy_is_joined_with_and : Specification
     [InlineData(false)]
     [InlineData(true)]
     void should_deny_a_missing_caller(bool anonymousLast) => Outcome("SignedIn", anonymousLast, null).ShouldEqual(SemanticPolicyOutcome.Deny);
+
+    [Fact]
+    void should_hold_the_anonymous_policy_without_reading_state() => SemanticPolicyEvaluation.Evaluate(
+        new SemanticLogicalAuthorization(new SemanticPolicyReference("Reading"), SemanticLogicalOperator.And, new SemanticPolicyReference("SignedIn")),
+        _application,
+        new(true, [], []),
+        new Dictionary<string, SemanticValue>(),
+        null,
+        [],
+        cancellationToken: TestContext.Current.CancellationToken).Outcome.ShouldEqual(SemanticPolicyOutcome.Allow);
 
     static SemanticPolicyOutcome Outcome(string other, bool anonymousLast, SemanticCaller? caller)
     {

@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Semantics;
@@ -35,6 +36,15 @@ public sealed partial class SemanticModelBinder
 
         static bool IsPolicyInputProperty(Dictionary<string, SemanticProperty> properties, string name) =>
             properties.GetValueOrDefault(name) is { IsGenerated: false };
+
+        // Supplied syntax may never have been validated, and binding joins the gates on a path into one expression,
+        // so the rule about enclosing gates can only be judged on the gates as written.
+        void ReportEnclosedAnonymousGates()
+        {
+            var gates = ParserContext.ForDiagnostics();
+            AnonymousGateValidator.ValidateEnclosingGates(syntax, gates);
+            foreach (var diagnostic in gates.Diagnostics) AddError(diagnostic);
+        }
 
         // Only an effective authorization that is exactly one anonymous policy runs without a caller.
         bool RequiresCaller(SemanticAuthorization? authorization) =>

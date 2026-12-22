@@ -340,6 +340,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             var applicationId = Resolve(applicationAddress, syntax.Location);
 
             ValidateComplianceAdmission();
+            ReportEnclosedAnonymousGates();
             ValidateClockOperandAdmission();
             var timeZone = BindApplicationTimeZone();
             BindApplicationContext();

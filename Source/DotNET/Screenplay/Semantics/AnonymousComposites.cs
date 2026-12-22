@@ -20,7 +20,8 @@ internal static class AnonymousComposites
     internal static bool Uses(SemanticApplication application) =>
         SemanticModelValidator.SlicesOf(application).Any(slice =>
             slice.Commands.Any(command => IsComposite(command.Authorization, application.Policies)) ||
-            slice.Queries.Any(query => IsComposite(query.Authorization, application.Policies)));
+            slice.Queries.Any(query => IsComposite(query.Authorization, application.Policies)) ||
+            (!slice.PerformedQueries.IsDefault && slice.PerformedQueries.Any(query => IsComposite(query.Authorization, application.Policies))));
 
     internal static bool IsAccepted(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies)
     {
@@ -28,7 +29,8 @@ internal static class AnonymousComposites
         var operands = Conjuncts(authorization).ToArray();
 
         return operands.All(operand => operand is SemanticPolicyReference || !ReferencesAnonymous(operand, policies)) &&
-            operands.Any(operand => !IsAnonymous(operand, policies));
+            operands.Any(operand => !IsAnonymous(operand, policies)) &&
+            (!ReferencesAnonymous(authorization, policies) || MapsEachInputOnce(authorization));
     }
 
     internal static bool IsAnonymous(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies) =>
@@ -40,6 +42,23 @@ internal static class AnonymousComposites
         SemanticPolicyReference => IsAnonymous(authorization, policies),
         SemanticLogicalAuthorization logical => ReferencesAnonymous(logical.Left, policies) || ReferencesAnonymous(logical.Right, policies),
         _ => false
+    };
+
+    // In a composite naming an anonymous policy, a policy with input mappings is referenced once and maps each input once.
+    static bool MapsEachInputOnce(SemanticAuthorization authorization)
+    {
+        var references = References(authorization).ToArray();
+
+        return references.All(reference => reference.Mappings.IsDefaultOrEmpty ||
+            (references.Count(other => other.Name == reference.Name) == 1 &&
+            reference.Mappings.Select(mapping => mapping.Input).Distinct(StringComparer.Ordinal).Count() == reference.Mappings.Length));
+    }
+
+    static IEnumerable<SemanticPolicyReference> References(SemanticAuthorization authorization) => authorization switch
+    {
+        SemanticPolicyReference reference => [reference],
+        SemanticLogicalAuthorization logical => References(logical.Left).Concat(References(logical.Right)),
+        _ => []
     };
 
     static bool IsComposite(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies) =>
