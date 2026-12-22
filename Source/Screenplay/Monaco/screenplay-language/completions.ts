@@ -186,7 +186,7 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
                     };
                 case 'entries':
                     return { suggestions: plan.entries.map(entry => snippet(entry, plan.replaceLength === undefined ? range : new monaco.Range(
-                        position.lineNumber, position.column - plan.replaceLength, position.lineNumber, word.endColumn
+                        position.lineNumber, position.column - plan.replaceLength, position.lineNumber, word.endColumn + (plan.replaceAfterLength ?? 0)
                     ))) };
             }
         },
