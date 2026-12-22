@@ -21,12 +21,12 @@
     },
     "onEnterRules": [
         {
-            "beforeText": "^\\s*(?:module|feature|slice\\s+\\w+|type|command(?!\\s+reads\\s+protected\\b)|event|readmodel|graph|node(?=\\s+\\w+\\s*$)|edge(?=\\s+\\w+)|reducer|projection|capture|reaction(?!\\s+batches\\b)|screen|dialog|form|contribute|specification|case|constraint|persona|policy|behavior|layout|theme|ui\\s+profile|trigger|authentication|onboarding|invite\\s+member|legal\\s+terms|emails|identity|context(?=\\s*(?:\\/\\/.*)?$)|seed|system|ability|eventsource|operation|screen\\s+template|dialog\\s+template|produces\\s+event|generate\\s+rule|validate|handler|on)\\b[^=]*$",
+            "beforeText": "^\\s*(?:module|feature|slice\\s+\\w+|type|command(?!\\s+reads\\s+(?:protected|legacy)\\b)|event|readmodel|graph|node(?=\\s+\\w+\\s*$)|edge(?=\\s+\\w+)|reducer|projection|capture|reaction(?!\\s+batches\\b)|screen|dialog|form|contribute|specification|case|constraint|persona|policy|behavior|layout|theme|ui\\s+profile|trigger|authentication|onboarding|invite\\s+member|legal\\s+terms|emails|identity|context(?=\\s*(?:\\/\\/.*)?$)|seed|system|ability|eventsource|operation|screen\\s+template|dialog\\s+template|produces\\s+event|generate\\s+rule|validate|handler|on)\\b[^=]*$",
             "action": { "indent": "indent" }
         }
     ],
     "indentationRules": {
-        "increaseIndentPattern": "^\\s*(module|feature|slice|policy|event|context(?=\\s*(?:\\/\\/.*)?$)|command(?!\\s+reads\\s+protected\\b)|screen|projection|capture|reaction(?!\\s+batches\\b)|trigger|constraint|layout|template|validate|produces|handler|rule|section|when|every|at)\\b.*$",
+        "increaseIndentPattern": "^\\s*(module|feature|slice|policy|event|context(?=\\s*(?:\\/\\/.*)?$)|command(?!\\s+reads\\s+(?:protected|legacy)\\b)|screen|projection|capture|reaction(?!\\s+batches\\b)|trigger|constraint|layout|template|validate|produces|handler|rule|section|when|every|at)\\b.*$",
         "decreaseIndentPattern": "(?!)"
     }
 }

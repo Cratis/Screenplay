@@ -99,13 +99,15 @@ AST JSON omits an empty collection and accepts older actions without the member 
 
 ## Protected command read mode
 
-`ApplicationSyntax.CommandReadMode` is a nullable init-only `CommandReadMode` enum, with the sole value `Protected`. Application-root `command reads protected` selects it; syntax JSON writes `commandReadMode: "Protected"` only when present. The scalar is visible to `VisitApplication`, not a child node, and duplicates or conflicting/non-root declarations report `PLAY0780`. Folder layout keeps it in the application root; imported commands inherit it. Preserve it during rewrites and source recovery.
+`ApplicationSyntax.CommandReadMode` is a nullable init-only `CommandReadMode` enum, with values `Protected` and `Legacy`. The root forms `command reads protected` and `command reads legacy` select the respective mode. Syntax JSON writes `commandReadMode: "Protected"` or `commandReadMode: "Legacy"`; it omits the member if neither was declared. The scalar is visible to `VisitApplication`, not a child node, and duplicates or conflicting/non-root declarations report `PLAY0780`. Folder layout keeps it in the application root; imported commands inherit it. Preserve it during rewrites and source recovery. Test for `Protected` rather than `CommandReadMode is not null` when deciding whether protection applies. `Legacy` is explicit, but does not enable protection.
 
 ESM v28 admits Uuid `==` and `!=` command conditions without changing AST kinds or adding ESM members or value variants. A literal stays a text constant, typed from the other condition operand only at v28 or later and checked as a canonical Uuid. Older readers and validators reject the shape. This does not change equality in specification expectations, keys or constraints. See [Uuid equality](commands.md#uuid-equality-in-command-conditions).
 
 ESM v26 admits chronological Date/DateTime command comparisons without changing AST kinds or adding ESM members or value variants. A literal stays a text constant, typed from the other condition operand or validation subject only at v26 or later. Canonical date text is `yyyy-MM-dd`; canonical DateTime text is UTC with seven fractional digits and `Z`. Older readers and validators reject the shape rather than interpreting it as text comparison. This does not change ordinal equality in specification expectations, keys or constraints. See [command date comparisons](commands.md#chronological-command-date-comparisons).
 
 ESM v25 writes the distinct optional final application member `commandReadMode: "protected"`, plus each command's admitted `reads` entries (`name`, `readModel`, `key`, `presence: "required"`). Read-path expressions record `kind: "readPath"`, `read` and the view `property` id; condition property operands carry the read name. Earlier ESM readers and programmatic validators reject these members instead of silently losing protection. Omission preserves earlier bytes, version and legacy refusals. Consumers must explicitly admit the version or refuse it; reference execution and target realization are separate verdicts.
+
+`Legacy` is a source preview. It is not an admissible value in any current ESM contract. The binder and canonical ESM writer refuse it rather than writing `protected` or omitting the mode.
 
 ## Generation rule bodies and checksum validation
 

@@ -179,7 +179,7 @@ public sealed record SemanticApplication(
     public SemanticReactionProductionMode? ReactionProductionMode { get; init; }
 
     /// <summary>
-    /// Gets the explicit protected command reads mode; absence preserves legacy refusals.
+    /// Gets the explicit command read mode; absence preserves legacy refusals.
     /// </summary>
     public SemanticCommandReadMode? CommandReadMode { get; init; }
 

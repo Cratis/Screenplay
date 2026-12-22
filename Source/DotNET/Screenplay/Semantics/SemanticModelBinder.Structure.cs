@@ -130,7 +130,7 @@ public sealed partial class SemanticModelBinder
                 return bound;
             }).ToImmutableArray();
             var readModels = (slice.ReadModels ?? []).Select(value => _readModelDeclarations[value].Model).ToImmutableArray();
-            var projections = slice.Projections.SelectMany(value => syntax.CommandReadMode is null ? BindProjections(address, value) : _decisionProjections[value]).ToImmutableArray();
+            var projections = slice.Projections.SelectMany(value => !ProtectedCommandReads ? BindProjections(address, value) : _decisionProjections[value]).ToImmutableArray();
             var reducers = BindReducers(address, slice);
             var queries = slice.Queries.Select(value => _queryDeclarations.GetValueOrDefault(value)).OfType<SemanticKeyedQuery>().ToImmutableArray();
             var performedQueries = slice.Queries.Select(value => _performedQueryEntries.GetValueOrDefault(value)).OfType<SemanticPerformedQuery>().ToImmutableArray();

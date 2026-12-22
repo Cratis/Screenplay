@@ -154,6 +154,13 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             return FailedBinding(context, failureDescriptors);
         }
 
+        // Preserve legacy read refusals above; only an otherwise bindable Legacy model reaches preview admission.
+        if (application.CommandReadMode == SemanticCommandReadMode.Legacy)
+        {
+            context.Error(DiagnosticCodes.UnsupportedSemanticSyntax, SemanticModelValidator.LegacyCommandReadsNotAdmitted, syntax.Location, DiagnosticArguments.ForIssue("Cratis/Screenplay#1007"));
+            return FailedBinding(context, failureDescriptors);
+        }
+
         var prepared = ApplyRequiredVersions(context, application, failureDescriptors);
         var (languageVersion, semanticVersion, failures) = ValidateAtRequiredVersion(prepared.Application, prepared.Language, prepared.Semantic, context.UtcAssessmentYear);
         if (!failures.IsEmpty)
@@ -428,7 +435,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             var concepts = syntax.Concepts.Select(BindConcept).ToImmutableArray();
             _boundConcepts = concepts.GroupBy(concept => concept.Id).ToDictionary(group => group.Key, group => group.First());
             var eventSources = BindEventSources(concepts);
-            if (syntax.CommandReadMode is not null)
+            if (ProtectedCommandReads)
             {
                 RegisterDecisionReadProjections(concepts);
             }
@@ -468,7 +475,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 ReactionProductionMode = syntax.ReactionProductionMode is null ? null : SemanticReactionProductionMode.Atomic,
                 TimeZone = timeZone,
                 ContextMembers = [.. _contextMembers],
-                CommandReadMode = syntax.CommandReadMode is null ? null : SemanticCommandReadMode.Protected
+                CommandReadMode = BindCommandReadMode(syntax.CommandReadMode)
             };
         }
 

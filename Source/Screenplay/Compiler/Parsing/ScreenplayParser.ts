@@ -314,10 +314,11 @@ function isRepeatedOrMisplaced(alreadyDeclared: boolean, state: RootState): bool
 }
 
 function parseRootCommandReads(context: ParserContext, line: SourceLine, state: RootState): void {
-    if (isRepeatedOrMisplaced(state.sawCommandReads, state) || !/^command\s+reads\s+protected$/.test(line.content)) {
-        context.error(DiagnosticCodes.InvalidCommandReadsDeclaration, "Declare 'command reads protected' once at the application root.", locationOf(line));
+    const match = /^command\s+reads\s+(protected|legacy)$/.exec(line.content);
+    if (isRepeatedOrMisplaced(state.sawCommandReads, state) || match === null) {
+        context.error(DiagnosticCodes.InvalidCommandReadsDeclaration, "Declare 'command reads protected' or 'command reads legacy' once at the application root.", locationOf(line));
     } else {
-        state.commandReadMode = CommandReadMode.Protected;
+        state.commandReadMode = match[1] === 'legacy' ? CommandReadMode.Legacy : CommandReadMode.Protected;
     }
     state.sawCommandReads = true;
 }

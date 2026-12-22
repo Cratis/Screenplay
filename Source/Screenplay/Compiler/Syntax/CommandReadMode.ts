@@ -3,4 +3,5 @@
 
 export enum CommandReadMode {
     Protected = 'Protected',
+    Legacy = 'Legacy',
 }

@@ -25,7 +25,7 @@ beforeAll(async () => {
 });
 
 describe('when highlighting protected command reads', () => {
-    it.each(['command reads protected', 'command reads protected // consistency'])('should highlight all preamble words in %s', line => {
+    it.each(['command reads protected', 'command reads protected // consistency', 'command reads legacy'])('should highlight all preamble words in %s', line => {
         const tokens = grammar.tokenizeLine(line, INITIAL).tokens;
         for (const column of [0, 8, 14]) {
             tokens.find(token => token.startIndex <= column && token.endIndex > column)!.scopes.some(scope => scope.startsWith('keyword.')).should.be.true;
@@ -41,7 +41,7 @@ describe('when highlighting protected command reads', () => {
         configuration.onEnterRules[0].beforeText.should.equal(blockHeaderPattern.source);
     });
 
-    it.each(['command reads protected', 'command  reads  protected // consistency'])('should not indent the preamble %s', line => {
+    it.each(['command reads protected', 'command  reads  protected // consistency', 'command  reads  legacy // opt-out'])('should not indent the preamble %s', line => {
         new RegExp(configuration.onEnterRules[0].beforeText).test(line).should.be.false;
         new RegExp(configuration.indentationRules.increaseIndentPattern).test(line).should.be.false;
     });

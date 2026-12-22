@@ -72,7 +72,7 @@ export function mergeDocuments(documents: readonly CompilationResult<Application
         `The folder already declares a design system in '${describe(designSystems[0].location.path)}' - a folder compiles to one application, which can have at most one`, extra.location));
     const readModes = applications.filter(application => application.commandReadMode != null);
     for (const extra of readModes.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidCommandReadsDeclaration,
-        "Declare 'command reads protected' once at the application root.", extra.location));
+        "Declare 'command reads protected' or 'command reads legacy' once at the application root.", extra.location));
     const zones = applications.filter(application => application.timeZone != null);
     for (const extra of zones.slice(1)) diagnostics.push(error(DiagnosticCodes.InvalidTimeZoneDeclaration,
         "Declare 'time zone' once at the application root.", extra.location));

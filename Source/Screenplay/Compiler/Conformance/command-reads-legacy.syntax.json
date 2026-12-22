@@ -1,0 +1,13 @@
+{
+  "kind": "ApplicationSyntax",
+  "commandReadMode": "Legacy",
+  "concepts": [],
+  "domain": null,
+  "eventSources": [],
+  "fileImports": [],
+  "imports": [],
+  "modules": [],
+  "personas": [],
+  "systems": [],
+  "types": []
+}

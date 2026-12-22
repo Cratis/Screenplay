@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Semantics;
 
@@ -34,7 +35,7 @@ public sealed partial class SemanticModelBinder
         (SemanticModelValidator.UsesUuidComparisons, LanguageVersion.V28, SemanticVersion.V28),
         (SemanticModelValidator.UsesCompositeReadModelKeys, LanguageVersion.V27, SemanticVersion.V27),
         (SemanticModelValidator.UsesDateComparisons, LanguageVersion.V26, SemanticVersion.V26),
-        (application => application.CommandReadMode is not null, LanguageVersion.V25, SemanticVersion.V25),
+        (application => application.CommandReadMode == SemanticCommandReadMode.Protected, LanguageVersion.V25, SemanticVersion.V25),
         (SemanticModelValidator.UsesTextRules, LanguageVersion.V24, SemanticVersion.V24),
         (SemanticModelValidator.UsesDescribedHandlers, LanguageVersion.V23, SemanticVersion.V23),
         (application => application.ReactionProductionMode is not null, LanguageVersion.V22, SemanticVersion.V22),
@@ -66,6 +67,14 @@ public sealed partial class SemanticModelBinder
         (context => context is { UsesV3: true }, LanguageVersion.V3, SemanticVersion.V3),
         (context => context is { UsesV2: true }, LanguageVersion.V2, SemanticVersion.V2)
     ];
+
+    static SemanticCommandReadMode? BindCommandReadMode(CommandReadMode? mode) => mode switch
+    {
+        null => null,
+        CommandReadMode.Protected => SemanticCommandReadMode.Protected,
+        CommandReadMode.Legacy => SemanticCommandReadMode.Legacy,
+        _ => throw new InvalidSemanticContract("Command read mode must be protected.")
+    };
 
     static (SemanticApplication Application, LanguageVersion Language, SemanticVersion Semantic, ImmutableArray<SemanticTypedContextDescriptor> Descriptors) ApplyRequiredVersions(
         BindingContext context,

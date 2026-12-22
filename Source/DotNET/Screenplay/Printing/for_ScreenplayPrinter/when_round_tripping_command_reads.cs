@@ -8,19 +8,21 @@ namespace Cratis.Screenplay.Printing.for_ScreenplayPrinter;
 
 public class when_round_tripping_command_reads : Specification
 {
-    [Fact]
-    void should_preserve_the_mode_through_ast_json_and_canonical_source()
+    [Theory]
+    [InlineData("protected", CommandReadMode.Protected)]
+    [InlineData("legacy", CommandReadMode.Legacy)]
+    void should_preserve_the_mode_through_ast_json_and_canonical_source(string spelling, CommandReadMode mode)
     {
         var compiler = new ScreenplayCompiler();
-        var parsed = compiler.Parse("reaction batches atomic\ncommand reads protected\nmodule M\n  feature F\n    slice StateChange S\n      command Submit\n        value String");
+        var parsed = compiler.Parse($"reaction batches atomic\ncommand reads {spelling}\nmodule M\n  feature F\n    slice StateChange S\n      command Submit\n        value String");
         parsed.Success.ShouldBeTrue();
         var json = SyntaxJson.Serialize(parsed.Value!);
-        json.GetProperty("commandReadMode").GetString().ShouldEqual("Protected");
+        json.GetProperty("commandReadMode").GetString().ShouldEqual(mode.ToString());
         var restored = (ApplicationSyntax)SyntaxJson.Deserialize(json);
-        restored.CommandReadMode.ShouldEqual(CommandReadMode.Protected);
+        restored.CommandReadMode.ShouldEqual(mode);
         var printer = new ScreenplayPrinter();
         var printed = printer.Print(restored);
-        printed.ShouldContain("command reads protected");
+        printed.ShouldContain($"command reads {spelling}");
         var reparsed = compiler.Parse(printed);
         reparsed.Success.ShouldBeTrue();
         SyntaxJson.Serialize(reparsed.Value!).GetRawText().ShouldEqual(json.GetRawText());

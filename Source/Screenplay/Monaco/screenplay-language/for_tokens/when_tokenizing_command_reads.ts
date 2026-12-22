@@ -31,7 +31,7 @@ function typeAt(tokens: { offset: number; type: string }[], column: number): str
 }
 
 describe('when tokenizing protected command reads', () => {
-    it.each(['command reads protected', 'command reads protected // consistency'])('should highlight every preamble word in %s', line => {
+    it.each(['command reads protected', 'command reads protected // consistency', 'command reads legacy'])('should highlight every preamble word in %s', line => {
         const [tokens] = tokenize([line]);
         for (const column of [0, 8, 14]) typeAt(tokens, column).should.equal('keyword.play');
     });

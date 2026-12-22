@@ -28,7 +28,7 @@ public sealed partial class SemanticModelBinder
                 Information(DiagnosticCodes.ReportOnlySemanticSyntax, $"Command '{command.Name}' description is authoring metadata.", command.Location);
             }
 
-            foreach (var reads in syntax.CommandReadMode is null ? command.Reads ?? [] : [])
+            foreach (var reads in !ProtectedCommandReads ? command.Reads ?? [] : [])
             {
                 Error(
                     DiagnosticCodes.PreservedLegacySemanticSyntax,
@@ -36,7 +36,7 @@ public sealed partial class SemanticModelBinder
                     reads.Location);
             }
 
-            if (command.Concurrency is not null && (syntax.CommandReadMode is null || !(command.Reads?.Any() ?? false)))
+            if (command.Concurrency is not null && (!ProtectedCommandReads || !(command.Reads?.Any() ?? false)))
             {
                 Error(
                     DiagnosticCodes.PreservedLegacySemanticSyntax,

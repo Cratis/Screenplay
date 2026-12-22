@@ -120,7 +120,7 @@
             "captures": { "1": { "name": "keyword.control.screenplay" }, "3": { "name": "keyword.other.screenplay" } }
         },
         "command-reads-preamble": {
-            "match": "^(command)(\\s+)(reads)(\\s+)(protected)(?=\\s*(?://.*)?$)",
+            "match": "^(command)(\\s+)(reads)(\\s+)(protected|legacy)(?=\\s*(?://.*)?$)",
             "captures": { "1": { "name": "keyword.control.screenplay" }, "3": { "name": "keyword.other.screenplay" }, "5": { "name": "keyword.other.screenplay" } }
         },
         "reaction-batches-preamble": {

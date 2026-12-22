@@ -20,7 +20,7 @@ public sealed partial class SemanticModelBinder
         Dictionary<SemanticId, SemanticConcept> _decisionReadConcepts = [];
         DiagnosticArgument? _decisionReadCommand;
 
-        bool ProtectedCommandReads => syntax.CommandReadMode is not null;
+        bool ProtectedCommandReads => syntax.CommandReadMode == CommandReadMode.Protected;
 
         void RegisterDecisionReadProjections(ImmutableArray<SemanticConcept> concepts)
         {
@@ -39,7 +39,7 @@ public sealed partial class SemanticModelBinder
             _ambiguousReadViews.Clear();
             var commandArgument = DiagnosticArgument.Declaration("command", [.. scope.Segments, command.Name]);
             _decisionReadCommand = commandArgument;
-            if (syntax.CommandReadMode is null)
+            if (!ProtectedCommandReads)
             {
                 foreach (var scopedRead in (command.Reads ?? []).Where(read => read.Stream is not null || read.AllStreams is not null))
                     Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A stream-scoped command read requires 'command reads protected'.", scopedRead.Location);

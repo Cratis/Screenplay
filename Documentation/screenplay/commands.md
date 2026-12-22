@@ -260,6 +260,14 @@ A view built by one unfiltered reducer can instead be read by key, without a str
 
 Application-root `command reads protected` opts the composed application into protected command reads (ESM v25), under [decision 0085](https://github.com/Cratis/Screenplay/blob/main/decisions/0085-admit-protected-command-reads-through-an-explicit-preamble.md), amending 0017. Declare it once, in the root document; imported commands inherit it. Duplicate, conflicting or non-root declarations report `PLAY0780`. Without it, legacy command reads retain `PLAY0271`, read paths retain `PLAY0268`, and unchanged models keep their bytes and version. A later version alone does not opt a model in.
 
+Use `command reads legacy` instead to explicitly opt out. The modes are mutually exclusive, even across files. The opt-out keeps the same read and read-path refusals as omission, but suppresses the recommendation and repair to opt into protection.
+
+```screenplay
+command reads legacy
+```
+
+The explicit opt-out is a source preview: it parses and prints, but an otherwise bindable model using it reports `PLAY0268` until an executable model version admits it. Omission is not a preview and retains its existing behavior.
+
 A protected read must meet all of these conditions:
 
 - Its view is built from a finite, non-empty set of event-log event types, with removal handling, keyed only by event-source identity.

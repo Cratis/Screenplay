@@ -225,8 +225,13 @@ public sealed partial class ScreenplayPrinter :
             return;
         }
 
-        if (value != CommandReadMode.Protected) throw new UnsupportedSyntaxForPrinting("command reads", value.ToString());
-        writer.Line("command reads protected");
+        var spelling = value switch
+        {
+            CommandReadMode.Protected => "protected",
+            CommandReadMode.Legacy => "legacy",
+            _ => throw new UnsupportedSyntaxForPrinting("command reads", value.ToString())
+        };
+        writer.Line($"command reads {spelling}");
         writer.Blank();
     }
 

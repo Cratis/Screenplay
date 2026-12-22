@@ -91,7 +91,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^()(agents)(?=\s*(?:\/\/.*)?$)/, ['white', { token: 'keyword', next: '@agentsBody.$1' }]],
             [/^(\s*)(context)(\s+)(from)\b/, ['white', 'keyword', 'white', 'keyword']],
             [/^(platform)(\s+)(standard(?:-oauth)?)\b/, ['keyword', 'white', 'keyword']],
-            [/^(command)(\s+)(reads)(\s+)(protected)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
+            [/^(command)(\s+)(reads)(\s+)(protected|legacy)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
             [/^(reaction)(\s+)(batches)(\s+)(atomic)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
             [/^(numbers)([ \t]+)(exact)(?=[ \t]*(?:(?:\/\/|#).*)?$)/, ['keyword', 'white', 'keyword']],
             [/^(eventsource)(\s+)([A-Za-z_]\w*)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'type.identifier']],

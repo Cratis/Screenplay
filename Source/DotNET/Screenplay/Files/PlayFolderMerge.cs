@@ -125,7 +125,7 @@ internal static partial class PlayFolderMerge
         var declared = applications.Where(application => application.CommandReadMode is not null).ToArray();
         foreach (var extra in declared.Skip(1))
         {
-            context.Error(DiagnosticCodes.InvalidCommandReadsDeclaration, "Declare 'command reads protected' once at the application root.", extra.Location);
+            context.Error(DiagnosticCodes.InvalidCommandReadsDeclaration, "Declare 'command reads protected' or 'command reads legacy' once at the application root.", extra.Location);
         }
 
         return declared.FirstOrDefault()?.CommandReadMode;

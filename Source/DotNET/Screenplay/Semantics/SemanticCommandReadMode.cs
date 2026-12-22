@@ -11,5 +11,10 @@ public enum SemanticCommandReadMode
     /// <summary>
     /// Reads enroll protected decision dependencies before command evaluation.
     /// </summary>
-    Protected
+    Protected,
+
+    /// <summary>
+    /// The application explicitly opts out of protected decision reads.
+    /// </summary>
+    Legacy
 }

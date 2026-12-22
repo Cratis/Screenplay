@@ -100,10 +100,11 @@ internal static partial class ScreenplayParser
 
     static void ParseRootCommandReads(ParserContext context, SourceLine line, RootBodyState state)
     {
-        var refused = IsRepeatedOrMisplaced(state.SawCommandReads, state) || !CommandReadsParser.IsProtected(line.Content);
-        if (DeclareOnce(context, line, refused, DiagnosticCodes.InvalidCommandReadsDeclaration, "Declare 'command reads protected' once at the application root."))
+        var mode = CommandReadsParser.ReadMode(line.Content);
+        var refused = IsRepeatedOrMisplaced(state.SawCommandReads, state) || mode is null;
+        if (DeclareOnce(context, line, refused, DiagnosticCodes.InvalidCommandReadsDeclaration, "Declare 'command reads protected' or 'command reads legacy' once at the application root."))
         {
-            state.CommandReadMode = CommandReadMode.Protected;
+            state.CommandReadMode = mode;
         }
 
         state.SawCommandReads = true;

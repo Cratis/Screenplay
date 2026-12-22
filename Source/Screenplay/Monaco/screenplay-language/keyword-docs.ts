@@ -95,6 +95,7 @@ export const keywordDocs: Record<string, string> = {
     projection: 'Declares how events project into a read model, using the embedded Projection Declaration Language (PDL).',
     capture: 'Converts external data into events, using the embedded Change Data Capture Language (CDL).',
     protected: 'Application-root `command reads protected` admits eligible command reads (ESM v25). Required absence rejects with Validation before derive/provide and requirements; a matching intervening fact yields Conflict/DecisionStateChanged without facts. Without the preamble, legacy reads retain their existing refusals. Targets must separately admit the version.',
+    legacy: 'Application-root `command reads legacy` explicitly opts out of protected command reads. Legacy reads and read paths remain refused; no opt-in repair is offered.',
     batches: 'Application-root `reaction batches atomic` opts into ESM v22 atomic direct and refusal-branch batches. Invoked commands remain separate transactions.',
     atomic: 'All productions in one reaction trigger occurrence or selected refusal branch are adopted together or not at all. Absence retains legacy per-fact semantics.',
     reaction: 'Behavior that runs when something happens. Lives inside Automation slices. A trigger with no body states intent on its own — `file`/code is optional realization metadata.',

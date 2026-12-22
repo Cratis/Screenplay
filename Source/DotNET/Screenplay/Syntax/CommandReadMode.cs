@@ -11,5 +11,10 @@ public enum CommandReadMode
     /// <summary>
     /// Command reads participate in protected decision consistency.
     /// </summary>
-    Protected
+    Protected,
+
+    /// <summary>
+    /// Command reads keep their legacy semantics without protected decision consistency.
+    /// </summary>
+    Legacy
 }

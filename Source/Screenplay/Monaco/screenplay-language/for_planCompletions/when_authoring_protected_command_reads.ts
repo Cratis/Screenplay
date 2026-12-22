@@ -19,7 +19,12 @@ describe('when authoring protected command reads', () => {
         hoverContent(['command reads protected'], 0, 'protected', 14, 23)!.should.contain('Conflict/DecisionStateChanged');
     });
 
-    it.each(['command reads protected', 'command  reads  protected // consistency'])('should not indent the preamble %s as a command body', line => {
+    it('should offer and explain the explicit opt-out', () => {
+        topLevelItems.find(entry => entry.label === 'command reads legacy')!.insertText.should.equal('command reads legacy');
+        (hoverContent(['command reads legacy'], 0, 'legacy', 14, 20) !== undefined).should.be.true;
+    });
+
+    it.each(['command reads protected', 'command  reads  legacy // opt-out'])('should not indent the preamble %s as a command body', line => {
         blockHeaderPattern.test(line).should.be.false;
         languageConfiguration.indentationRules!.increaseIndentPattern.test(line).should.be.false;
     });
@@ -80,8 +85,8 @@ describe('when authoring protected command reads', () => {
         plan.entries.map(entry => entry.label).should.contain('current.value');
     });
 
-    it('should not offer executable read paths without the preamble', () => {
-        const lines = [...model.slice(1), '          require '];
+    it.each(['', 'command reads legacy'])('should not offer executable read paths without protected mode (%s)', preamble => {
+        const lines = [...(preamble ? [preamble] : []), ...model.slice(1), '          require '];
         const plan = planCompletions(lines, lines.length - 1, lines.at(-1)!);
         if (plan.kind === 'entries') plan.entries.map(entry => entry.label).should.not.contain('current.value');
     });

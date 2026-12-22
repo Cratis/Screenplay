@@ -30,6 +30,8 @@ module Invoicing
 
 Here, `domain Sales` groups the file under Sales, while `module Invoicing` names its bounded context. The unquoted `import Customers.CustomerRegistered` refers to a contract from another bounded context. To bring in other `.play` files of the same application, quote a path or glob instead; [Imports](imports.md) explains the two forms.
 
+The application root can declare `command reads protected` or explicitly opt out with `command reads legacy`, but not both. Imported files share the root's choice. See [Command reads](commands.md#what-the-command-reads) for admission and the legacy source preview.
+
 ## A complete file
 
 This file declares a domain, the application preamble, shared concepts and a policy, then one module with a feature and a slice. It compiles with `screenplay application.play`.

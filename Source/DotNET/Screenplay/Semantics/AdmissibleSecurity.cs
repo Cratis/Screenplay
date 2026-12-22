@@ -21,7 +21,7 @@ sealed class AdmissibleSecurity(ApplicationSyntax syntax, AdmissibleSyntax index
         {
             if (!TryAttribute(error, plan)) return false;
         }
-        if (syntax.CommandReadMode is not null && !CloseReads(errors, plan)) return false;
+        if (syntax.CommandReadMode == CommandReadMode.Protected && !CloseReads(errors, plan)) return false;
         return SafeAfterPruning(index.Remove(plan.Removed));
     }
 

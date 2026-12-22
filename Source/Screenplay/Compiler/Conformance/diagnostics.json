@@ -1459,6 +1459,8 @@
         { "name": "Structured arguments on nonconcrete case values", "source": ["module M", "  feature F", "    slice StateChange S", "      specification X", "        parameter amount Int", "        case Small amount = case.amount", "        when Record amount = case.amount"], "diagnostics": ["PLAY0583@6", "PLAY0582@6"], "arguments": [{"text":{"kind":"text","value":"case.amount"}},{}] },
         { "name": "Command reads declaration cannot repeat", "source": ["command reads protected", "command reads protected"], "diagnostics": ["PLAY0780@2"] },
         { "name": "Command reads declaration cannot conflict", "source": ["command reads protected", "command reads legacy"], "diagnostics": ["PLAY0780@2"] },
+        { "name": "Protected command reads cannot follow legacy mode", "source": ["command reads legacy", "command reads protected"], "diagnostics": ["PLAY0780@2"], "severities": ["error"] },
+        { "name": "Legacy command reads cannot repeat", "source": ["command reads legacy", "command reads legacy"], "diagnostics": ["PLAY0780@2"], "severities": ["error"] },
         { "name": "Command reads mode is closed", "source": ["command reads unknown"], "diagnostics": ["PLAY0780@1"] },
         { "name": "Command reads mode cannot have extra words", "source": ["command reads protected extra"], "diagnostics": ["PLAY0780@1"] },
         { "name": "Reaction batches declaration cannot repeat", "source": ["reaction batches atomic", "reaction batches atomic"], "diagnostics": ["PLAY0693@2"] },

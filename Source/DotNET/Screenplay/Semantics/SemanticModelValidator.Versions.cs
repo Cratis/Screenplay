@@ -7,6 +7,8 @@ namespace Cratis.Screenplay.Semantics;
 
 internal static partial class SemanticModelValidator
 {
+    internal const string LegacyCommandReadsNotAdmitted = "Explicit legacy command reads are not admitted by any supported executable model (ESM) version yet (#1007).";
+
     internal static IEnumerable<SemanticSlice> SlicesOf(SemanticApplication application) =>
         application.Modules.SelectMany(module => module.Features).SelectMany(AllSlices);
 
@@ -214,15 +216,17 @@ internal static partial class SemanticModelValidator
 
     static void ValidateDecisionReadVersion(SemanticApplication application, SemanticVersion version)
     {
+        if (application.CommandReadMode == SemanticCommandReadMode.Legacy)
+            throw new InvalidSemanticContract(LegacyCommandReadsNotAdmitted);
         if (application.CommandReadMode is { } mode && mode != SemanticCommandReadMode.Protected)
             throw new InvalidSemanticContract("Command read mode must be protected.");
         ValidateFeatureVersion(
-            application.CommandReadMode is not null,
+            application.CommandReadMode == SemanticCommandReadMode.Protected,
             version,
             SemanticVersion.V25,
             "An ESM v25 model must explicitly select protected command reads.",
             "Protected command reads require ESM v25.");
-        if (application.CommandReadMode is null && SlicesOf(application).SelectMany(slice => slice.Commands).Any(command => !command.Reads.IsDefaultOrEmpty))
+        if (application.CommandReadMode != SemanticCommandReadMode.Protected && SlicesOf(application).SelectMany(slice => slice.Commands).Any(command => !command.Reads.IsDefaultOrEmpty))
             throw new InvalidSemanticContract("Command reads require the protected command read mode.");
     }
     static void ValidateDescribedHandlerVersion(SemanticApplication application, SemanticVersion version) =>

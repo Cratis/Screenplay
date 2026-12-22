@@ -45,11 +45,12 @@ ReactionBatchesPreamble = "reaction", "batches", "atomic", NL ;
    Imported reactions inherit the mode. Absence keeps legacy per-fact behavior;
    explicit presence selects ESM v22. It is not a reaction declaration. *)
 
-CommandReadsPreamble = "command", "reads", "protected", NL ;
+CommandReadsPreamble = "command", "reads", ( "protected" | "legacy" ), NL ;
 (* Application root only, once across composed documents (PLAY0780).
-   Imported commands inherit the mode; presence selects ESM v25.
+   Imported commands inherit the mode; protected selects ESM v25.
    The two behavioral preambles may appear in either order. This is not a
-   command declaration. Without it, legacy command reads remain refused. *)
+   command declaration. Legacy explicitly opts out and is a source preview.
+   With legacy or no preamble, unprotected command reads remain refused. *)
 
 TimeZoneDecl = "time", "zone", [ "configurable", "default" ], StringLiteral, NL ;
 (* At most once across composed application-root documents. ESM v37, decisions

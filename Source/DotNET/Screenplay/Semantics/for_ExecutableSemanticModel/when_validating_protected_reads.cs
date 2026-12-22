@@ -35,6 +35,7 @@ public class when_validating_protected_reads : Specification
     }
 
     [Fact] void should_require_the_preamble_at_v25() => Refuse(Application() with { CommandReadMode = null });
+    [Fact] void should_refuse_explicit_legacy_under_v25() => Refuse(Application() with { CommandReadMode = SemanticCommandReadMode.Legacy });
     [Fact] void should_refuse_unknown_modes() => Refuse(Application() with { CommandReadMode = (SemanticCommandReadMode)99 });
     [Fact] void should_refuse_reads_without_the_mode_in_an_earlier_version() => Refuse(Application() with { CommandReadMode = null }, SemanticVersion.V22);
     [Fact] void should_refuse_read_paths_in_an_earlier_version_even_without_read_entries() => Refuse(WithCommand(Application() with { CommandReadMode = null }, command => command with { Reads = [] }), SemanticVersion.V22);

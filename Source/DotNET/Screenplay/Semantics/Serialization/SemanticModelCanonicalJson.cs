@@ -178,12 +178,24 @@ public static partial class SemanticModelCanonicalJson
         WriteGraphs(writer, application, version);
         if (!application.EventSources.IsDefaultOrEmpty) WriteArray(writer, "eventSources", application.EventSources.OrderBy(_ => _.Id.ToString(), StringComparer.Ordinal), WriteEventSourceDeclaration);
         if (application.ReactionProductionMode is not null) writer.WriteString("reactionProductionMode", "atomic");
-        if (application.CommandReadMode is not null) writer.WriteString("commandReadMode", "protected");
+        WriteCommandReadMode(writer, application.CommandReadMode);
         WriteApplicationTimeZone(writer, application, version);
         WriteAgents(writer, application.Agents);
         WriteSystems(writer, application.Systems);
         WriteFreeScreens(writer, application, version, queries);
         writer.WriteEndObject();
+    }
+
+    static void WriteCommandReadMode(Utf8JsonWriter writer, SemanticCommandReadMode? readMode)
+    {
+        if (readMode is null) return;
+        var spelling = readMode switch
+        {
+            SemanticCommandReadMode.Protected => "protected",
+            SemanticCommandReadMode.Legacy => throw new InvalidSemanticContract(SemanticModelValidator.LegacyCommandReadsNotAdmitted),
+            _ => throw new InvalidSemanticContract("Command read mode must be protected.")
+        };
+        writer.WriteString("commandReadMode", spelling);
     }
 
     static void WriteConcept(Utf8JsonWriter writer, SemanticConcept concept)

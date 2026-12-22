@@ -51,7 +51,7 @@ public sealed partial class SemanticModelBinder
             {
                 PathExpressionSyntax path when properties.TryGetValue(path.Path, out var property) =>
                     SemanticExpression.Property(root, property.Id),
-                PathExpressionSyntax path when allowReadPaths && syntax.CommandReadMode is not null && path.Path.Contains('.') => BindReadMapping(path, description),
+                PathExpressionSyntax path when allowReadPaths && ProtectedCommandReads && path.Path.Contains('.') => BindReadMapping(path, description),
                 LiteralExpressionSyntax literal => SemanticExpression.FromValue(BindLiteral(literal)),
                 _ => UnsupportedExpression(expression, description)
             };
@@ -100,7 +100,7 @@ public sealed partial class SemanticModelBinder
             {
                 hint = expression switch
                 {
-                    PathExpressionSyntax when syntax.CommandReadMode is null => " Read-model paths require the 'command reads protected' preamble (#129).",
+                    PathExpressionSyntax when !ProtectedCommandReads => " Read-model paths require the 'command reads protected' preamble (#129).",
                     RawExpressionSyntax => " Computed values are not supported here; take the value as a command property (for example 'dueDate Date'). For a clock-relative date, use 'dueDate = today + 14 days'.",
                     _ => string.Empty
                 };
