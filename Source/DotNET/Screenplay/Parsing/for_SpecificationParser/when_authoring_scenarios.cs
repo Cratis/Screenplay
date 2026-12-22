@@ -73,4 +73,15 @@ public class when_authoring_scenarios
         var broken = compiler.Compile(Source.Replace(authored, unresolved, StringComparison.Ordinal));
         Assert.Contains(broken.Diagnostics, diagnostic => diagnostic.Code == DiagnosticCodes.InvalidSemanticBinding);
     }
+
+    [Theory]
+    [InlineData("when query Missing", DiagnosticCodes.InvalidSemanticBinding)]
+    [InlineData("when PlaceOrder step = \"first\"\n        then query Missing", DiagnosticCodes.InvalidSemanticBinding)]
+    [InlineData("when trigger Missing", DiagnosticCodes.UnknownSpecificationTrigger)]
+    [InlineData("when capture Missing", DiagnosticCodes.UnknownSpecificationCapture)]
+    void should_report_an_unknown_name_in_a_step(string step, string code)
+    {
+        var result = new ScreenplayCompiler().Compile(Source.Replace("when PlaceOrder step = \"first\"\n        then Placed", step, StringComparison.Ordinal));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code);
+    }
 }

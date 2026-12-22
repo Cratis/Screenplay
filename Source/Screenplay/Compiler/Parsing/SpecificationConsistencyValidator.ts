@@ -15,7 +15,7 @@ import { RefusalDeclarations } from './RefusalDeclarations';
 import { SpecificationAssignmentValidator } from './SpecificationAssignmentValidator';
 import { SpecificationCommandValues } from './SpecificationCommandValues';
 import { commandsOf, SpecificationOccurrenceReachability } from './SpecificationOccurrenceReachability';
-import { validateScenarioReferences } from './ScenarioReferenceValidator';
+import { scenarioBodies, validateScenarioReferences } from './ScenarioReferenceValidator';
 
 const queriesOf = (slice: SliceSyntax) => slice.queries;
 const hostTriggers = new Set(['Startup', 'Shutdown']);
@@ -48,6 +48,9 @@ class SpecificationConsistencyValidator {
         for (const { slice, scope } of this.declarations.slices) {
             for (const specification of slice.specifications) this.validateValuesOf(specification, slice, scope);
         }
+        for (const { body, scope } of scenarioBodies(this.declarations.application)) {
+            for (const query of body.thenQueries ?? []) this.validateQueryValues(scope, query, query.results);
+        }
     }
 
     private validateValuesOf(specification: SpecificationSyntax, slice: SliceSyntax, scope: readonly string[]): void {
@@ -61,7 +64,7 @@ class SpecificationConsistencyValidator {
         for (const step of [...specification.givenReadModels, ...specification.thenReadModels]) {
             this.assignments.validate(step.properties, this.shapes.viewProperties(step.name, scope));
         }
-        for (const query of specification.thenQueries ?? []) this.validateQueryValues(slice, query, query.results);
+        for (const query of specification.thenQueries ?? []) this.validateQueryValues(scope, query, query.results);
     }
 
     validateOutcomes(): void {
@@ -87,8 +90,9 @@ class SpecificationConsistencyValidator {
         const { application, slices } = this.declarations;
         const triggers = new Map((application.declaredTriggers ?? []).map(trigger => [trigger.name, trigger]));
         const captures = new Set(slices.flatMap(({ slice }) => slice.captures.map(capture => capture.name)));
-        for (const { slice } of slices) for (const specification of slice.specifications) {
-            if (specification.whenQuery !== null) this.validateQueryValues(slice, specification.whenQuery, specification.thenResults);
+        const specifications = slices.flatMap(({ slice, scope }) => slice.specifications.map(body => ({ body, scope })));
+        for (const { body: specification, scope } of [...specifications, ...scenarioBodies(application)]) {
+            if (specification.whenQuery !== null) this.validateQueryValues(scope, specification.whenQuery, specification.thenResults);
             if (specification.whenTrigger != null) {
                 const trigger = triggers.get(specification.whenTrigger.trigger);
                 const values = trigger === undefined ? undefined : [...trigger.data.map(property => property.name), ...(trigger.untypedValues ?? [])];
@@ -105,8 +109,8 @@ class SpecificationConsistencyValidator {
         }
     }
 
-    private validateQueryValues(slice: SliceSyntax, step: Pick<SpecificationQuerySyntax, 'query' | 'arguments'>, results: readonly SpecificationQueryResultSyntax[]): void {
-        const resolved = this.declarations.resolve(step.query, slice, queriesOf);
+    private validateQueryValues(from: readonly string[], step: Pick<SpecificationQuerySyntax, 'query' | 'arguments'>, results: readonly SpecificationQueryResultSyntax[]): void {
+        const resolved = this.declarations.resolveInScope(step.query, from, queriesOf);
         if (resolved === null) return;
         const query = resolved.node;
         const parameters = [...(query.by === null ? [] : [query.by]), ...(query.byParts ?? []), ...query.filters];

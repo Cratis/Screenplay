@@ -66,7 +66,7 @@ internal static partial class SpecificationValueConsistencyValidator
         ValidateQueries(specification, scope, declarations, context);
     }
 
-    static void ValidateQueries(SpecificationSyntax specification, DeclarationScope scope, ConsistencyDeclarations declarations, ParserContext context)
+    internal static void ValidateQueries(SpecificationSyntax specification, DeclarationScope scope, ConsistencyDeclarations declarations, ParserContext context)
     {
         foreach (var step in specification.ThenQueries)
         {

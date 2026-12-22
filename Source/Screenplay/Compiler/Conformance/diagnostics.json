@@ -6,6 +6,8 @@
         {"name":"Scenario step names are unique in a scenario","source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when Place","      step Start","        when Pay"],"diagnostics":["PLAY1271@6"],"severities":["error"],"locations":[":6:7"]},
         {"name":"A scenario needs a step","source":["module Orders","  feature Delivery","    scenario Ship"],"diagnostics":["PLAY1272@3"],"severities":["error"],"locations":[":3:5"]},
         {"name":"A scenario step needs an action","source":["module Orders","  feature Delivery","    scenario Ship","      step Start"],"diagnostics":["PLAY1273@4"],"severities":["error"],"locations":[":4:7"]},
+        {"name":"A scenario step cannot perform an undeclared query","validate":true,"source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when query Missing"],"diagnostics":["PLAY0273@5"],"severities":["error"],"locations":[":5:9"]},
+        {"name":"A scenario step cannot fire an undeclared trigger","validate":true,"source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when trigger Missing"],"diagnostics":["PLAY0466@5"],"severities":["warning"],"locations":[":5:9"]},
         {"name":"A scenario step has only one action","source":["module Orders","  feature Delivery","    scenario Ship","      step Start","        when Place","        when Pay"],"diagnostics":["PLAY1273@6"],"severities":["error"],"locations":[":6:9"]},
         {
             "name": "An observable performer query cannot declare its own availability",

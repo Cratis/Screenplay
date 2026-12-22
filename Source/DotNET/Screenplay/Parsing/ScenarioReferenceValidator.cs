@@ -32,6 +32,26 @@ internal sealed class ScenarioReferenceValidator(ConsistencyDeclarations declara
         {
             ValidateReference(step.Name, "read model", declarations.ViewProperties(step.Name, scope), [], step.Location);
         }
+
+        if (body.WhenQuery is { } query)
+        {
+            ValidateQuery(query.Query, query.Location, scope);
+        }
+
+        foreach (var step in body.ThenQueries)
+        {
+            ValidateQuery(step.Query, step.Location, scope);
+        }
+
+        SpecificationValueConsistencyValidator.ValidateQueries(body, scope, declarations, context);
+    }
+
+    void ValidateQuery(string name, SourceLocation location, DeclarationScope scope)
+    {
+        if (!incomplete && declarations.Resolve(name, scope, slice => slice.Queries, node => node.Name) is null)
+        {
+            context.Error(DiagnosticCodes.InvalidSemanticBinding, $"Specification query '{name}' is unresolved.", location);
+        }
     }
 
     void ValidateReference(string name, string kind, IEnumerable<PropertySyntax>? properties, IEnumerable<PropertyMappingSyntax> values, SourceLocation location)

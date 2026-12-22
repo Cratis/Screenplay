@@ -6,13 +6,14 @@ import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { PropertyMappingSyntax } from '../Syntax/Expressions';
 import { SpecificationSyntax } from '../Syntax/Specifications';
-import { FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
+import { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
 import { ProjectionShapes } from './ProjectionShapes';
 import { RefusalDeclarations } from './RefusalDeclarations';
 import { SpecificationAssignmentValidator } from './SpecificationAssignmentValidator';
 
 const commands = (slice: SliceSyntax) => slice.commands;
+const queries = (slice: SliceSyntax) => slice.queries;
 
 export function validateScenarioReferences(declarations: RefusalDeclarations, shapes: ProjectionShapes, context: ParserContext, incomplete: boolean): void {
     const assignments = new SpecificationAssignmentValidator(declarations, shapes, context);
@@ -41,16 +42,21 @@ export function validateScenarioReferences(declarations: RefusalDeclarations, sh
         for (const { name, location } of body.thenAbsentReadModels ?? []) {
             reference(name, 'read model', [], location, shapes.viewProperties(name, scope));
         }
-    };
-    const visit = (features: readonly FeatureSyntax[], parent: readonly string[]): void => {
-        for (const feature of features) {
-            const scope = [...parent, feature.name];
-            for (const scenario of feature.scenarios ?? []) {
-                validateBody(scenario.given, scope);
-                for (const step of scenario.steps) validateBody(step.body, scope);
+        for (const { query, location } of [...(body.whenQuery === null ? [] : [body.whenQuery]), ...(body.thenQueries ?? [])]) {
+            if (!incomplete && declarations.resolveInScope(query, scope, queries) === null) {
+                context.error(DiagnosticCodes.InvalidSemanticBinding, `Specification query '${query}' is unresolved.`, location);
             }
-            visit(feature.features, scope);
         }
     };
-    for (const module of declarations.application.modules) visit(module.features, [module.name]);
+    for (const { body, scope } of scenarioBodies(declarations.application)) validateBody(body, scope);
+}
+
+/** The shared setup and every step of each scenario, with the scope its references resolve from. */
+export function scenarioBodies(application: ApplicationSyntax): readonly { body: SpecificationSyntax; scope: readonly string[] }[] {
+    const collect = (features: readonly FeatureSyntax[], parent: readonly string[]): { body: SpecificationSyntax; scope: readonly string[] }[] => features.flatMap(feature => {
+        const scope = [...parent, feature.name];
+        const bodies = (feature.scenarios ?? []).flatMap(scenario => [scenario.given, ...scenario.steps.map(step => step.body)]);
+        return [...bodies.map(body => ({ body, scope })), ...collect(feature.features, scope)];
+    });
+    return application.modules.flatMap(module => collect(module.features, [module.name]));
 }
