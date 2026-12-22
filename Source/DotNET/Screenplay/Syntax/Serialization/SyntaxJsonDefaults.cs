@@ -14,6 +14,7 @@ internal static class SyntaxJsonDefaults
         CompositionDefaults.Omit(node, member, value) ||
         OmitScreenDefaults(node, member, value) ||
         OmitAbsentDefaultLocale(node, member, value) ||
+        OmitAbsentPlatform(node, member, value) ||
         OmitRehearsalDefaults(node, member, value) ||
         OmitTagExpectations(node, member, value);
 
@@ -37,6 +38,9 @@ internal static class SyntaxJsonDefaults
     // An application with no default locale writes no member, so every syntax that predates decision 0172 keeps its bytes.
     static bool OmitAbsentDefaultLocale(SyntaxNode node, string member, object? value) =>
         value is null && node is ApplicationSyntax && member == "defaultLocale";
+
+    static bool OmitAbsentPlatform(SyntaxNode node, string member, object? value) =>
+        value is null && node is ApplicationSyntax && member == "platform";
 
     // An application without rehearsals, a setting for production and a rehearsal without a description write no member, so every syntax that predates rehearsals keeps its bytes.
     // A rehearsal without access gates or overrides, and overrides without a policy, write no member, so every rehearsal that predates rehearsal access keeps its bytes.

@@ -5,7 +5,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { ConstraintSyntax, IntervalBuffer, IntervalConstraintSyntax } from '../Syntax/Constraints';
 import { dotNetWhitespace, pattern } from '../Text/patterns';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
-import { isFileDirective } from './FileReferences';
+import { isFileDirective, pathOf } from './FileReferences';
 import { firstWord } from './LineText';
 import { parseDescription } from './DescriptionParser';
 import { ParserContext } from './ParserContext';
@@ -130,7 +130,7 @@ function parseRule(context: ParserContext, name: string, line: SourceLine): Cons
     }
     if (isFileDirective(line)) {
         context.warning(DiagnosticCodes.FileConstraintOnlySupportsUniqueness, 'A file constraint can only declare unique constraints in Chronicle - declare them with \'unique ...\' so they are portable; a rule that is not uniqueness belongs in command validation or a \'require\' condition', location);
-        const path = line.content.substring('file'.length).trim();
+        const path = pathOf(line);
         return rule(name, location, { kind: 'FileConstraintSyntax', file: { kind: 'FileReferenceSyntax', path, location } });
     }
     context.error(DiagnosticCodes.InvalidConstraintBody, `Invalid constraint body '${line.content}'`, location);

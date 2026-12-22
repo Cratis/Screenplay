@@ -4,7 +4,7 @@
 import { StorylineSyntax } from '../Syntax/Storylines';
 import { BehaviorSyntax } from '../Syntax/Interactions';
 import { isBuiltInInteractionTriggerName, parseBehavior } from './InteractionParser';
-import type { AgentsSyntax } from '../Syntax/Agents';
+import type { AgentsSyntax, PlatformSyntax } from '../Syntax/Agents';
 import type { AudienceSyntax, AvailabilitySyntax } from '../Syntax/Availability';
 import { audienceLocationKey, parseAudienceDeclaration, parseAvailabilityDeclaration } from './AvailabilityParser';
 import { parseAgents } from './AgentsParser';
@@ -83,6 +83,7 @@ import { parseExample } from './SpecificationExampleParser';
 import { parseUiProfile } from './UiProfileLegacyLayout';
 import { parseDefaultLocaleTag, readDefaultLocaleDeclaration, skipDefaultLocaleBody } from './DefaultLocaleParser';
 import { parseDesignSystem } from './DesignSystemParser';
+import { parsePlatform, readPlatformDeclaration } from './PlatformParser';
 import { parseTheme } from './ThemeParser';
 import type { DesignProfileFacts, DesignSystemSyntax, ThemeSyntax } from '../Syntax/DesignSystemSyntax';
 import { locationOf, SourceLine, startOf } from './SourceLine';
@@ -145,6 +146,8 @@ interface RootState {
     sawTimeZone: boolean;
     defaultLocale: DefaultLocaleSyntax | null;
     sawDefaultLocale: boolean;
+    platform: PlatformSyntax | null;
+    sawPlatform: boolean;
     sawCommandReads: boolean;
     domain: DomainSyntax | null;
     sawOtherConstruct: boolean;
@@ -197,7 +200,7 @@ function createRootState(placement: PlayPlacement): RootState {
     return {
         placement, moduleBody, featureBody, placedBody: moduleBody ?? featureBody,
         identity: null, applicationContext: null, reactionProductionMode: null, sawReactionBatches: false, commandReadMode: null,
-        timeZone: null, sawTimeZone: false, defaultLocale: null, sawDefaultLocale: false, sawCommandReads: false, domain: null, sawOtherConstruct: false,
+        timeZone: null, sawTimeZone: false, defaultLocale: null, sawDefaultLocale: false, platform: null, sawPlatform: false, sawCommandReads: false, domain: null, sawOtherConstruct: false,
         imports: [], fileImports: [], concepts: [], types: [], systems: [], secrets: [], stateMachines: [], workflows: [], eventSources: [], modules: [],
         personas: [], users: [], storylines: [], shapes: [], screens: [], agents: null, sinks: [], stickyNotes: [], policies: [], purposes: [], provides: [], audiences: [], availabilities: [], rehearsals: [], roles: [], groups: [], seeds: [], examples: [], declaredTriggers: [], exposures: [], instanceContributions: [],
         themes: [], designSystems: [], designProfiles: [], behaviors: [], layouts: []
@@ -279,6 +282,11 @@ function dispatchRoot(context: ParserContext, line: SourceLine, state: RootState
         parseRootDefaultLocale(context, defaultLocale, state);
         return;
     }
+    const platform = isDocumentPlacement(state.placement) ? readPlatformDeclaration(line) : undefined;
+    if (platform !== undefined) {
+        parseRootPlatform(context, platform, state);
+        return;
+    }
     const keyword = firstWord(line.content);
     const preamble = preambleRules.find(rule => rule.matches(keyword, line, state));
     if (preamble !== undefined) {
@@ -337,6 +345,20 @@ function parseRootDefaultLocale(context: ParserContext, line: SourceLine, state:
         state.defaultLocale = { kind: 'DefaultLocaleSyntax', tag, location: locationOf(line) };
     }
     state.sawDefaultLocale = true;
+}
+
+function parseRootPlatform(context: ParserContext, line: SourceLine, state: RootState): void {
+    const hasBody = skipDefaultLocaleBody(context.reader, line.indent);
+    const declared = hasBody || state.sawPlatform ? null : parsePlatform(line);
+    if (declared === null) {
+        const message = hasBody
+            ? "A 'platform' declaration cannot have an indented body."
+            : "Declare 'platform standard' once at the application root; the only presets are 'standard' and 'standard-oauth'.";
+        context.error(DiagnosticCodes.InvalidPlatformDeclaration, message, locationOf(line));
+    } else {
+        state.platform = declared;
+    }
+    state.sawPlatform = true;
 }
 
 function parseRootReactionBatches(context: ParserContext, line: SourceLine, state: RootState): void {
@@ -460,7 +482,7 @@ function buildApplication(context: ParserContext, state: RootState): Application
         modules.unshift(place(placement, featureBody.build(context.start, true), context.start));
     }
     const { commandReadMode, timeZone, applicationContext, reactionProductionMode, identity, domain, imports, concepts, types, systems, stateMachines, workflows, eventSources, examples, personas, users, storylines, shapes, screens, sinks, policies, purposes, provides, seeds, declaredTriggers, fileImports, exposures, stickyNotes, instanceContributions, themes, designSystems, designProfiles } = state;
-    const root: ApplicationSyntax = resolveSinks({ kind: 'ApplicationSyntax', ...presentOnly('agents', state.agents), ...presentOnly('commandReadMode', commandReadMode), ...presentOnly('timeZone', timeZone), ...presentOnly('defaultLocale', state.defaultLocale), ...presentOnly('context', applicationContext), ...presentOnly('reactionProductionMode', reactionProductionMode), ...presentOnly('identity', identity), sourceOptions: context.sourceOptions, domain, imports, concepts, types, systems, ...nonEmptyOnly('stateMachines', stateMachines), ...nonEmptyOnly('workflows', workflows), eventSources, examples, modules, personas, policies, purposes, ...nonEmptyOnly('provides', provides), ...nonEmptyOnly('audiences', state.audiences), ...nonEmptyOnly('availabilities', state.availabilities), ...nonEmptyOnly('rehearsals', state.rehearsals), ...nonEmptyOnly('roles', state.roles), ...nonEmptyOnly('groups', state.groups), seeds, declaredTriggers, fileImports, ...nonEmptyOnly('exposures', exposures), ...nonEmptyOnly('users', users), ...nonEmptyOnly('storylines', storylines), ...nonEmptyOnly('shapes', shapes), ...nonEmptyOnly('screens', screens), ...nonEmptyOnly('behaviors', state.behaviors), ...nonEmptyOnly('layouts', state.layouts), ...nonEmptyOnly('sinks', sinks), ...nonEmptyOnly('secrets', state.secrets), ...nonEmptyOnly('stickyNotes', stickyNotes), ...nonEmptyOnly('instanceContributions', instanceContributions), ...nonEmptyOnly('themes', themes), ...nonEmptyOnly('designSystems', designSystems), ...nonEmptyOnly('designProfiles', designProfiles), location: context.start }, context);
+    const root: ApplicationSyntax = resolveSinks({ kind: 'ApplicationSyntax', ...presentOnly('agents', state.agents), ...presentOnly('commandReadMode', commandReadMode), ...presentOnly('timeZone', timeZone), ...presentOnly('defaultLocale', state.defaultLocale), ...presentOnly('platform', state.platform), ...presentOnly('context', applicationContext), ...presentOnly('reactionProductionMode', reactionProductionMode), ...presentOnly('identity', identity), sourceOptions: context.sourceOptions, domain, imports, concepts, types, systems, ...nonEmptyOnly('stateMachines', stateMachines), ...nonEmptyOnly('workflows', workflows), eventSources, examples, modules, personas, policies, purposes, ...nonEmptyOnly('provides', provides), ...nonEmptyOnly('audiences', state.audiences), ...nonEmptyOnly('availabilities', state.availabilities), ...nonEmptyOnly('rehearsals', state.rehearsals), ...nonEmptyOnly('roles', state.roles), ...nonEmptyOnly('groups', state.groups), seeds, declaredTriggers, fileImports, ...nonEmptyOnly('exposures', exposures), ...nonEmptyOnly('users', users), ...nonEmptyOnly('storylines', storylines), ...nonEmptyOnly('shapes', shapes), ...nonEmptyOnly('screens', screens), ...nonEmptyOnly('behaviors', state.behaviors), ...nonEmptyOnly('layouts', state.layouts), ...nonEmptyOnly('sinks', sinks), ...nonEmptyOnly('secrets', state.secrets), ...nonEmptyOnly('stickyNotes', stickyNotes), ...nonEmptyOnly('instanceContributions', instanceContributions), ...nonEmptyOnly('themes', themes), ...nonEmptyOnly('designSystems', designSystems), ...nonEmptyOnly('designProfiles', designProfiles), location: context.start }, context);
     if (context.authoredDeclarations) recordAuthoredDocument(root);
     return root;
 }

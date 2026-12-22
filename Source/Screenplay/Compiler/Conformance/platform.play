@@ -1,0 +1,20 @@
+platform standard
+
+policy Staff
+  require role "Staff"
+module Sales
+  authorize Staff
+  feature Invoices
+    slice StateChange Issuing
+      event InvoiceIssued
+        invoiceId String
+      command Issue
+        invoiceId String
+        produces InvoiceIssued
+          invoiceId = invoiceId
+
+agents
+  tokens personal
+  command Sales.Invoices.Issuing.Issue
+    scope write
+    description "Issue an invoice"

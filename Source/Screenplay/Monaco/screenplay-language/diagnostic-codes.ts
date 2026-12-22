@@ -575,6 +575,9 @@ export const diagnosticCodes = {
     unknownProvisionMapping: 'PLAY1163',
     designOnlyScreen: 'PLAY1164',
     invalidInvocationMapping: 'PLAY1165',
+    invalidPlatformDeclaration: 'PLAY1260',
+    platformRequiresPersonalAgentTokens: 'PLAY1261',
+    unsupportedPlatformPreset: 'PLAY1262',
 } as const;
 
 export type DiagnosticCode = (typeof diagnosticCodes)[keyof typeof diagnosticCodes];

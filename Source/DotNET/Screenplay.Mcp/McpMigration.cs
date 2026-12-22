@@ -75,15 +75,9 @@ static class McpMigration
         };
         if (report.Diagnostics.Count > 0)
         {
-            description["diagnostics"] = report.Diagnostics.Select(diagnostic => new
-            {
-                path = diagnostic.Location.Path,
-                code = diagnostic.Code,
-                severity = Severity(diagnostic),
-                line = diagnostic.Location.Line,
-                column = diagnostic.Location.Column,
-                message = diagnostic.Message
-            }).ToArray();
+            description["diagnostics"] = report.Diagnostics
+                .Select(diagnostic => DescribeDiagnostic(diagnostic, new() { ["path"] = diagnostic.Location.Path }))
+                .ToArray();
         }
 
         return description;
@@ -120,18 +114,24 @@ static class McpMigration
             after = change.Change.After
         }).ToArray(),
         reviews = file.Reviews.Select(review => new { line = review.Location.Line, column = review.Location.Column, message = review.Message }).ToArray(),
-        diagnostics = file.Diagnostics.Select(diagnostic => new
-        {
-            code = diagnostic.Code,
-            severity = Severity(diagnostic),
-            line = diagnostic.Location.Line,
-            column = diagnostic.Location.Column,
-            message = diagnostic.Message
-        }).ToArray(),
+        diagnostics = file.Diagnostics.Select(diagnostic => DescribeDiagnostic(diagnostic, new())).ToArray(),
         source = includeSource && file.Changed ? file.Migrated : null
     };
 
-    static string Severity(Diagnostic diagnostic) => diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning";
+    static Dictionary<string, object?> DescribeDiagnostic(Diagnostic diagnostic, Dictionary<string, object?> description)
+    {
+        description["code"] = diagnostic.Code;
+        description["severity"] = diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning";
+        description["line"] = diagnostic.Location.Line;
+        description["column"] = diagnostic.Location.Column;
+        description["message"] = diagnostic.Message;
+        if (diagnostic.Guidance is not null)
+        {
+            description["guidance"] = diagnostic.Guidance;
+        }
+
+        return description;
+    }
 
     static string Outcome(MigrationOutcome outcome) => outcome switch
     {

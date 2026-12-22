@@ -2,8 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import * as vscode from 'vscode';
-import { declarationHeaders, reactionReferenceAt, eventSourceIdentifier, eventSourceReferenceAt, analyzeOperations, fenceMap, languageId, operationReferenceAt, propertyChoiceReferenceAt, scanDocument, withoutComment } from '@cratis/screenplay-language';
+import { reactionReferenceAt, eventSourceIdentifier, eventSourceReferenceAt, analyzeOperations, fenceMap, languageId, operationReferenceAt, propertyChoiceReferenceAt, scanDocument, withoutComment } from '@cratis/screenplay-language';
 import { ApplicationIndex } from './ApplicationIndex';
+import { documentHeaders } from './DocumentHeaders';
 
 export function registerDefinitions(context: vscode.ExtensionContext, index: ApplicationIndex): void {
     context.subscriptions.push(vscode.languages.registerDefinitionProvider(languageId, {
@@ -47,7 +48,7 @@ export function registerDefinitions(context: vscode.ExtensionContext, index: App
             const events = scanDocument(lines).events.filter(event => event.name === eventName)
                 .map(event => new vscode.Location(document.uri, new vscode.Position(event.line, 0)));
             if (events.length > 0) return events;
-            return declarationHeaders(lines).filter(declaration => declaration.name === name)
+            return documentHeaders(document, lines).filter(declaration => declaration.name === name)
                 .map(declaration => new vscode.Location(document.uri, new vscode.Position(declaration.line, declaration.column)));
         },
     }));

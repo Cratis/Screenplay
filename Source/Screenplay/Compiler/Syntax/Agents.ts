@@ -24,3 +24,8 @@ export interface AgentsSyntax extends SyntaxNode {
     readonly tokens: AgentTokensSyntax | null;
     readonly operations: readonly AgentOperationSyntax[];
 }
+
+export interface PlatformSyntax extends SyntaxNode {
+    readonly kind: 'PlatformSyntax';
+    readonly preset: 'Standard' | 'StandardOAuth';
+}

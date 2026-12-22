@@ -107,6 +107,18 @@ Browser Monaco does not offer Find All References or rename. It reaches C# repai
 
 This boundary follows the TypeScript compiler's syntax/authoring scope, not executable admission: a check may be C#-only even when C# reports it before binding. See [Diagnostics](diagnostics.md) for conditions and severities, [guarded actions](screens.md) for their meaning, and [reaction refusals](reactions.md) for their executable admission boundary.
 
-## Retired diagnostics
+## Retired and reserved diagnostics
 
 PLAY0686 is no longer emitted: ESM v16 carries event `id` pins as stored type names. Both editors still preserve warnings supplied by earlier native compilers.
+
+The C# compiler keeps these codes reserved and does not report them, so neither compiler emits them. A code is never reused. The reason for each is in [Diagnostics](diagnostics.md).
+
+| Codes | Why neither compiler reports them |
+|---|---|
+| PLAY0035, PLAY0176 | Retained for compatibility: a handler may declare unconditional `produces`, and repeated reads without aliases are PLAY0410. |
+| PLAY0127, PLAY0139, PLAY0272 | Never reported, or replaced by PLAY0183 for an authentication provider with a configuration body. |
+| PLAY0224, PLAY0740, PLAY0742, PLAY0745–PLAY0747, PLAY0808 | Navigation regions and feature or module toolbars are outlets since Screenplay 6. Outlet diagnostics such as PLAY0897, PLAY0903, PLAY0904, PLAY0905 and PLAY0761 replace them. |
+| PLAY0278, PLAY0281 | Projection variant checks are now PLAY0382 and PLAY0384. |
+| PLAY0982 | ESM v79 gives performed and graph queries operation identities, so agents may expose them. |
+| PLAY1201 | Replaced by the diagnostics for specific refused template targets, placements and parts. |
+| PLAY0978–PLAY0979 | Reserved for model comparison reports of a newly exposed agent operation or a loosened agent token requirement. Compilation does not emit them. |

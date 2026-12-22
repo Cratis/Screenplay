@@ -39,6 +39,7 @@ export const constructKeywords = [
     'sticky',
     'authentication',
     'agents',
+    'platform',
     'onboarding',
     'context',
     'identity',

@@ -10,6 +10,7 @@ import { registerResponseTokens } from './ResponseTokens';
 import { registerHover } from './Hover';
 import { registerInlayHints } from './InlayHints';
 import { registerDefinitions } from './Definitions';
+import { registerDeclarationSymbols } from './DeclarationSymbols';
 import { registerCodeActions } from './CodeActions';
 import { registerDiagnostics } from './Diagnostics';
 import { registerFileLinks } from './FileLinks';
@@ -40,6 +41,7 @@ export function activate(context: vscode.ExtensionContext): { readonly repairObs
     registerResponseTokens(context, index);
     registerInlayHints(context, index);
     registerDefinitions(context, index);
+    registerDeclarationSymbols(context, index);
     registerDiagnostics(context, index);
     registerCodeActions(context, index);
     registerRepairCodeActions(context, index);

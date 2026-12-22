@@ -306,7 +306,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
             cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
-        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237)@/.test(diagnostic)));
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237|126[0-2])@/.test(diagnostic)));
         for (const vector of compilerVectors) {
             if (vector.files === undefined) {
                 issues.push(...validateLines(vector.source));

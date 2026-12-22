@@ -379,7 +379,7 @@ policy IsAdultCustomer
   ```
 
 policy IsWithinCreditLimit
-  file Policies/IsWithinCreditLimit.cs
+  file "Policies/IsWithinCreditLimit.cs"
 
 // A focused draft-creation witness uses portable positive policies. Broader
 // personas below include negation or ownership and keep explicit callers.
@@ -479,6 +479,9 @@ authentication
   provider GitHub
   provider OpenId name Partner
   provider OpenId name CustomerPortal
+
+// Record the standard profile without adding any agent access.
+platform standard
 
 // The agent can read the invoice list and register an invoice, but still needs the same staff policies as a person.
 agents
@@ -1612,7 +1615,7 @@ module Invoicing
           minimumPaymentDays = 0
         then InvoiceRegistered
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"
-          currency = "USD"
+          currency     = "USD"
           registeredBy = "Ada Clerk"
         then ProFormaInvoiceIssued
           for "5b1f2f7c-0f6c-4d3c-9f2f-1b1b7e0f0a11"

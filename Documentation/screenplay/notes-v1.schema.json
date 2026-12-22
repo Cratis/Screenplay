@@ -52,15 +52,23 @@
       "required": ["id", "kind", "text", "anchor", "lastAddress", "author", "createdAt", "refs", "resolution"],
       "properties": {
         "id": { "type": "string", "pattern": "^note_[A-Za-z0-9_-]{22}$" },
-        "kind": { "enum": ["question", "task", "note", "issue"] },
+        "kind": { "enum": ["question", "task", "note", "issue", "evidence"] },
         "text": { "$ref": "#/$defs/text" }, "anchor": { "$ref": "#/$defs/anchor" },
         "lastAddress": { "oneOf": [{ "$ref": "#/$defs/address" }, { "type": "null" }] },
         "author": { "$ref": "#/$defs/text" }, "createdAt": { "type": "string", "format": "date-time" },
         "refs": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/reference" } },
         "resolution": { "oneOf": [{ "$ref": "#/$defs/resolution" }, { "type": "null" }] }
       },
-      "if": { "properties": { "kind": { "const": "issue" } } },
-      "then": { "properties": { "refs": { "minItems": 1, "items": { "required": ["id", "tracker"] } } } }
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "issue" } } },
+          "then": { "properties": { "refs": { "minItems": 1, "items": { "required": ["id", "tracker"] } } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "evidence" } } },
+          "then": { "properties": { "refs": { "minItems": 1, "items": { "not": { "required": ["tracker"] } } } } }
+        }
+      ]
     }
   }
 }

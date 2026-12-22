@@ -35,7 +35,7 @@ internal static partial class ReadModelKeyValidator
 
         static bool IsImplicitSingleKey(PropertySyntax[] key, QuerySyntax query) => key.Length == 1 && !key[0].IsKey && !query.ByParts.Any();
 
-        void ValidateReadLookups(IEnumerable<ReadsSyntax> reads, IEnumerable<PropertySyntax> sources, DeclarationScope scope)
+        void ValidateReadLookups(IEnumerable<ReadsSyntax> reads, IEnumerable<PropertySyntax>? sources, DeclarationScope scope)
         {
             foreach (var read in reads) ValidateRead(read, sources, scope);
         }
@@ -73,7 +73,7 @@ internal static partial class ReadModelKeyValidator
             }
         }
 
-        void ValidateRead(ReadsSyntax read, IEnumerable<PropertySyntax> sources, DeclarationScope scope)
+        void ValidateRead(ReadsSyntax read, IEnumerable<PropertySyntax>? sources, DeclarationScope scope)
         {
             if (read.By is null && !read.ByParts.Any()) return;
             var key = _declarations.ViewKey(read.ReadModel, scope);
@@ -97,15 +97,17 @@ internal static partial class ReadModelKeyValidator
             if (key.Length > 1) Complete(key, read.By is null ? [] : [read.By], read.Location);
         }
 
-        void ValidateReadPart(PropertySyntax[] key, IEnumerable<PropertySyntax> sources, PropertyMappingSyntax part)
+        void ValidateReadPart(PropertySyntax[] key, IEnumerable<PropertySyntax>? sources, PropertyMappingSyntax part)
         {
             var target = key.FirstOrDefault(property => property.Name == part.Property);
-            var source = part.Source is PathExpressionSyntax path ? RequiredSource(sources, path.Path) : null;
-            if (!CompatibleKeyPart(source, target))
+            if (target is null || !MatchesReadSource(part.Source, sources, target))
             {
                 Invalid($"Read key part '{part.Property}' requires a required, noncollection property path of the key part's type, not a literal or unknown part.", part.Location);
             }
         }
+
+        bool MatchesReadSource(ExpressionSyntax expression, IEnumerable<PropertySyntax>? sources, PropertySyntax target) =>
+            expression is PathExpressionSyntax path && (sources is null || CompatibleKeyPart(RequiredSource(sources, path.Path), target));
 
         PropertySyntax? RequiredSource(IEnumerable<PropertySyntax> properties, string path)
         {
@@ -122,13 +124,15 @@ internal static partial class ReadModelKeyValidator
             return null;
         }
 
-        PropertySyntax[] TriggerProperties(ApplicationSyntax application, ReactionTriggerSyntax trigger, DeclarationScope scope)
+        PropertySyntax[]? TriggerProperties(ApplicationSyntax application, ReactionTriggerSyntax trigger, DeclarationScope scope)
         {
             var properties = trigger.Data.Where(datum => datum.Type is not null)
                 .Select(datum => new PropertySyntax(datum.Name, datum.Type!, datum.Location)).ToArray();
             if (trigger.Source is not NamedTriggerSourceSyntax named) return properties;
 
             var source = _declarations.Event(named.Name, scope)?.Properties;
+            if (source is null && application.Imports.Any(import => import.Name == named.Name)) return null;
+
             var triggerValues = (application.Triggers ?? []).SingleOrDefault(declared => declared.Name == named.Name)?.Data
                 .Where(datum => datum.Type is not null && trigger.Data.Any(selected => selected.Name == datum.Name))
                 .Select(datum => new PropertySyntax(datum.Name, datum.Type!, datum.Location));
