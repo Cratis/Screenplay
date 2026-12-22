@@ -204,3 +204,4 @@
 | [0215](0215-persona-callers-satisfy-role-exclusions.md) | Synthesize persona callers for policies that exclude roles | proposed | none | — | Cratis/Screenplay#1608 |
 | [0216](0216-keyed-queries-that-require-a-result-stay-refused.md) | Keyed queries that require a result stay refused | proposed | none | — | Cratis/Screenplay#1605 |
 | [0217](0217-csharp-result-form-of-compute-bodies.md) | A compute body with several outlets returns through one generated factory per outlet | proposed | none | — | Cratis/Screenplay#1606 |
+| [0218](0218-computed-query-day-differences.md) | A query can return the number of days between two dates | proposed | none | — | Cratis/Screenplay#1600 |
