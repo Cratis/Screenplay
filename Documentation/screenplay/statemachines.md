@@ -26,7 +26,7 @@ statemachine <Name>
 
 - Exactly one state is `initial`. Any number are `final`, and a final state has no transitions.
 - `on <Event> [when <condition>] -> <State>` is a transition. The condition is the [condition grammar](commands.md) of `produces when`, over the properties of the followed read model, as the read model is after the event. A condition over an optional property is refused when the model is bound: optional properties have no portable comparison.
-- `entering invokes <Command>` and `entering starts <Workflow>` say what entering the state does. Entering may run again on redelivery, so the command or workflow must be safe to repeat.
+- `entering invokes <Command>` and `entering starts <Workflow>` say what entering the state does. A deployed application can run entry effects again on redelivery or when the machine activates again, so receivers must be safe to repeat.
 
 The following lifecycle is an excerpt: `OrderProgress`, its events, `NotifyCustomer` and `FulfilOrder` must be declared elsewhere in the application. Read it alongside the [fulfilment workflow](workflows.md#syntax), which uses the same order subject.
 
@@ -82,7 +82,7 @@ A transition is therefore not restricted to the state it is written under. Write
 
 The reference runner models one activation per instance. It reads the followed model after the first event that the projection or a transition handles, before evaluating transitions for that event. A required `String` field is a candidate if its name is `State`, `Status`, `CurrentState`, `CurrentStatus`, `<Prefix>State` or `<Prefix>Status`. The prefix is the machine name with a trailing `Lifecycle` or `StateMachine` removed if that leaves a nonempty name. For example, `EnrollmentLifecycle` can use `enrollmentStatus`.
 
-If exactly one field qualifies, its value selects the first declared state whose name or PascalCase form matches. Field names and state values are compared without regard to case. The model-resolved state's entry effects run once on activation, before any transition for the same event. If no field qualifies, more than one qualifies, or the value does not match a state, the reference runner starts in the `initial` state without running its entry effects. Later events refresh the model used by guards but do not reset the machine's state.
+If exactly one field qualifies, its value selects the first declared state whose name or PascalCase form matches. Field names and state values are compared without regard to case. If no field qualifies, more than one qualifies, or the value does not match a state, the runner starts in the `initial` state. In either case, the activation state's entry effects run once, before any transition for the same event. Workflows triggered by entering that state also start on that event. Later events refresh the model used by guards but do not reset the machine's state.
 
 ## Specifications
 
