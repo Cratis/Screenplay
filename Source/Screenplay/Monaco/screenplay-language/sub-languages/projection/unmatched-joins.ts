@@ -7,10 +7,13 @@ const directive = 'include unmatched joins';
 const documentation = 'In a root all block, apply only the all mappings by event source when a join-only event matches no instance. The executable semantic model does not support this directive yet.';
 const entry = { label: directive, insertText: directive, documentation };
 
-export function unmatchedJoinCompletion(chain: readonly string[], textBefore: string) {
+export function unmatchedJoinCompletion(chain: readonly string[], textBefore: string, textAfter: string) {
     const prefix = textBefore.trimStart();
     if (chain[0] !== 'all' || chain[1] !== 'projection' || !directive.startsWith(prefix) || prefix === directive) return undefined;
-    return { entry, replaceLength: prefix.length };
+    // Accepting the directive also replaces an ending that is already written after the cursor.
+    const ending = withoutComment(textAfter).trimEnd();
+    const replaceAfterLength = directive.endsWith(ending) ? ending.length : /^\w*/.exec(ending)![0].length;
+    return { entry, replaceLength: prefix.length, replaceAfterLength };
 }
 
 export function unmatchedJoinHover(word: string, line: string, startColumn: number): string | undefined {
