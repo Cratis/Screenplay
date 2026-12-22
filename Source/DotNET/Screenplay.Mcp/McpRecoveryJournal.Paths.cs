@@ -28,39 +28,6 @@ internal sealed partial class McpRecoveryJournal
         return existing.Keys.ToHashSet(StringComparer.Ordinal);
     }
 
-    DirectoryInfo? OwnedParent(string path)
-    {
-        if (McpDiskPaths.ActualPath(_root, path) is not { } parent) return null;
-        McpManagedFiles.CheckExisting(parent);
-        return Directory.Exists(parent) ? new(parent) : null;
-    }
-
-    void VerifyOwnedAlias(KeyValuePair<string, string> entry)
-    {
-        var (name, actual) = entry;
-        var path = _root.PathFor(PortablePlayPath.Parse(name));
-        if (path != actual && !McpDiskPaths.SameEntry(_root, path, actual))
-        {
-            throw new McpFailure($"RecoveryConflict: '{actual}' cannot be addressed by its normalized name '{name}'.");
-        }
-    }
-
-    void AddOwnedEntries(DirectoryInfo parent, IEnumerable<string> paths, Dictionary<string, string> existing)
-    {
-        var rootPath = _root.DirectoryPath;
-        var byName = paths.ToLookup(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in Directory.EnumerateFileSystemEntries(parent.FullName))
-        {
-            var name = Path.GetRelativePath(rootPath, entry).Replace(Path.DirectorySeparatorChar, '/').Normalize();
-            var normalized = Path.GetFullPath(Path.Combine(rootPath, name));
-            if (!byName[Path.GetFileName(normalized)].Any(path => path == normalized || McpDiskPaths.SameEntry(_root, path, entry))) continue;
-            if (!existing.TryAdd(name, entry) && existing[name] != entry)
-            {
-                throw new McpFailure($"RecoveryConflict: two entries normalize to the same name '{name}'.");
-            }
-        }
-    }
-
     internal static IEnumerable<string> PlannedPaths(McpRoot root, IMcpProposal proposal, string operationId)
     {
         foreach (var path in new[]
@@ -122,6 +89,39 @@ internal sealed partial class McpRecoveryJournal
         .Distinct(StringComparer.Ordinal);
 
     internal string RestoreStage(int index) => RestorePath(_root, Record.OperationId, index);
+
+    DirectoryInfo? OwnedParent(string path)
+    {
+        if (McpDiskPaths.ActualPath(_root, path) is not { } parent) return null;
+        McpManagedFiles.CheckExisting(parent);
+        return Directory.Exists(parent) ? new(parent) : null;
+    }
+
+    void VerifyOwnedAlias(KeyValuePair<string, string> entry)
+    {
+        var (name, actual) = entry;
+        var path = _root.PathFor(PortablePlayPath.Parse(name));
+        if (path != actual && !McpDiskPaths.SameEntry(_root, path, actual))
+        {
+            throw new McpFailure($"RecoveryConflict: '{actual}' cannot be addressed by its normalized name '{name}'.");
+        }
+    }
+
+    void AddOwnedEntries(DirectoryInfo parent, IEnumerable<string> paths, Dictionary<string, string> existing)
+    {
+        var rootPath = _root.DirectoryPath;
+        var byName = paths.ToLookup(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in Directory.EnumerateFileSystemEntries(parent.FullName))
+        {
+            var name = Path.GetRelativePath(rootPath, entry).Replace(Path.DirectorySeparatorChar, '/').Normalize();
+            var normalized = Path.GetFullPath(Path.Combine(rootPath, name));
+            if (!byName[Path.GetFileName(normalized)].Any(path => path == normalized || McpDiskPaths.SameEntry(_root, path, entry))) continue;
+            if (!existing.TryAdd(name, entry) && existing[name] != entry)
+            {
+                throw new McpFailure($"RecoveryConflict: two entries normalize to the same name '{name}'.");
+            }
+        }
+    }
 
     static IEnumerable<string> NotesPaths(McpRoot root, IMcpProposal proposal, string operationId)
     {

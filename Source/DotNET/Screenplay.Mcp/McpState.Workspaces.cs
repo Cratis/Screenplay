@@ -34,6 +34,51 @@ internal sealed partial class McpWorkspaces
         return StateStatus(recovery, pendingReason, plan, planMissing);
     }
 
+    internal object Recover(JsonElement arguments)
+    {
+        var operationId = McpJson.RequiredString(arguments, "operationId");
+        var journal = McpRecoveryJournal.Load(Root) ?? throw new McpFailure("NoPendingOperation: there is no operation to roll back.");
+        if (operationId != journal.Record.OperationId)
+        {
+            throw new McpFailure("PendingOperationChanged: inspect workspace-state before recovering this operation.");
+        }
+
+        try
+        {
+            new McpRecovery(Root, journal).Rollback();
+        }
+        catch (Exception exception)
+        {
+            var failure = new
+            {
+                success = false,
+                status = "RecoveryRequired",
+                failureKind = "RecoveryRequired",
+                operationId,
+                conflict = exception.Message,
+                recovery = string.Equals((exception as McpFailure)?.FailureKind, McpRecovery.InstallationEvidenceMissing, StringComparison.Ordinal)
+                    ? McpRecovery.InstallationEvidenceGuidance
+                    : "Marker and remaining backups retained. Restore unexpected external files separately, inspect workspace-state, then explicitly retry rollback."
+            };
+            return McpJson.ToolResult(failure, true, enforceBudget: false);
+        }
+
+        _workspace = null;
+        _stateBytes = null;
+        _proposals.Clear();
+        _statePlans.Clear();
+        var result = new
+        {
+            success = true,
+            status = "RolledBack",
+            operationId,
+            verifiedDocuments = journal.Before.Documents.Length,
+            identityStateExists = journal.Record.BeforeState is not null,
+            recovery = "Original source bytes and identity state verified. Reopen the workspace."
+        };
+        return McpJson.ToolResult(result, enforceBudget: false);
+    }
+
     object StateStatus(object recovery, string? pendingReason, McpStatePlan? plan, bool planMissing)
     {
         var persisted = new McpManagedFiles(Root).Read(McpState.FileName);
@@ -77,51 +122,6 @@ internal sealed partial class McpWorkspaces
         }
 
         return McpJson.ToolResult(new { exists = bytes is not null, stateRevision = revision, content = bytes is null ? null : McpPaging.Bytes(bytes, arguments, revision) });
-    }
-
-    internal object Recover(JsonElement arguments)
-    {
-        var operationId = McpJson.RequiredString(arguments, "operationId");
-        var journal = McpRecoveryJournal.Load(Root) ?? throw new McpFailure("NoPendingOperation: there is no operation to roll back.");
-        if (operationId != journal.Record.OperationId)
-        {
-            throw new McpFailure("PendingOperationChanged: inspect workspace-state before recovering this operation.");
-        }
-
-        try
-        {
-            new McpRecovery(Root, journal).Rollback();
-        }
-        catch (Exception exception)
-        {
-            var failure = new
-            {
-                success = false,
-                status = "RecoveryRequired",
-                failureKind = "RecoveryRequired",
-                operationId,
-                conflict = exception.Message,
-                recovery = exception is McpFailure { FailureKind: McpRecovery.InstallationEvidenceMissing }
-                    ? McpRecovery.InstallationEvidenceGuidance
-                    : "Marker and remaining backups retained. Restore unexpected external files separately, inspect workspace-state, then explicitly retry rollback."
-            };
-            return McpJson.ToolResult(failure, true, enforceBudget: false);
-        }
-
-        _workspace = null;
-        _stateBytes = null;
-        _proposals.Clear();
-        _statePlans.Clear();
-        var result = new
-        {
-            success = true,
-            status = "RolledBack",
-            operationId,
-            verifiedDocuments = journal.Before.Documents.Length,
-            identityStateExists = journal.Record.BeforeState is not null,
-            recovery = "Original source bytes and identity state verified. Reopen the workspace."
-        };
-        return McpJson.ToolResult(result, enforceBudget: false);
     }
 
     static object IdentityStatus(byte[]? bytes)

@@ -7,6 +7,28 @@ namespace Cratis.Screenplay.Mcp;
 
 internal sealed partial class McpRecoveryJournal
 {
+    internal bool StageWasConsumed(string? stage) => Record.StagesReady && stage is not null && !IsPresent(stage);
+
+    internal void SetStagesReady(bool ready)
+    {
+        VerifyMarker();
+        var marker = _files.PathFor(FileName);
+
+        // Persist the stage entries and their new parent directories before publishing installation evidence.
+        // On rollback this instead persists restoration before invalidating that evidence and deleting unused stages.
+        SyncChangedDirectories(marker);
+        var record = Record with { StagesReady = ready };
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+        CheckSize(bytes);
+        McpManagedFiles.WritePrivate(JournalUpdate, bytes);
+        VerifyMarker();
+        File.Move(JournalUpdate, marker, overwrite: true);
+        Record = record;
+        _bytes = bytes;
+        VerifyMarker();
+        _syncDirectory?.Invoke(Path.GetDirectoryName(marker)!);
+    }
+
     static IEnumerable<string> DirectoryChain(string directory, string ancestor)
     {
         for (var current = directory; current is not null; current = Path.GetDirectoryName(current))
@@ -15,8 +37,6 @@ internal sealed partial class McpRecoveryJournal
             if (current == ancestor) yield break;
         }
     }
-
-    internal bool StageWasConsumed(string? stage) => Record.StagesReady && stage is not null && !IsPresent(stage);
 
     static bool IsPresent(string path)
     {
@@ -61,25 +81,6 @@ internal sealed partial class McpRecoveryJournal
             // No workspace file has been modified; retain the visible marker rather than assuming its publication is durable.
             throw new McpFailure($"RecoveryRequired: could not persist .screenplay/pending.json before apply. {failure.Message}") { FailureKind = "RecoveryRequired" };
         }
-    }
-
-    internal void SetStagesReady(bool ready)
-    {
-        VerifyMarker();
-        var marker = _files.PathFor(FileName);
-        // Persist the stage entries and their new parent directories before publishing installation evidence.
-        // On rollback this instead persists restoration before invalidating that evidence and deleting unused stages.
-        SyncChangedDirectories(marker);
-        var record = Record with { StagesReady = ready };
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
-        CheckSize(bytes);
-        McpManagedFiles.WritePrivate(JournalUpdate, bytes);
-        VerifyMarker();
-        File.Move(JournalUpdate, marker, overwrite: true);
-        Record = record;
-        _bytes = bytes;
-        VerifyMarker();
-        _syncDirectory?.Invoke(Path.GetDirectoryName(marker)!);
     }
 
     static void CheckSize(byte[] bytes)

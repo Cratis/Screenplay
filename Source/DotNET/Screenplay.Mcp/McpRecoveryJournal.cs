@@ -201,6 +201,7 @@ internal sealed partial class McpRecoveryJournal
         if (!applied)
         {
             VerifyOriginalAccess();
+
             // A restart after cleanup must not misread an uninstalled but discarded stage as an install.
             if (Record.StagesReady) SetStagesReady(false);
         }

@@ -31,8 +31,7 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
     internal void Rollback()
     {
         // No writes (including cleanup) until every path and artifact has passed the complete preflight.
-        var existing = Preflight();
-        foreach (var path in existing)
+        foreach (var path in Preflight())
         {
             journal.VerifyMarker();
             var before = Document(journal.Before, path);
