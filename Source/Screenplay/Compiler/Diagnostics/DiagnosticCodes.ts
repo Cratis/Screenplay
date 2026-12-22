@@ -967,5 +967,5 @@ export const DiagnosticCodes = {
     InvalidPlatformDeclaration: 'PLAY1260',
     PlatformRequiresPersonalAgentTokens: 'PLAY1261',
     UnsupportedPlatformPreset: 'PLAY1262',
-    InvalidIncludeUnmatchedJoins: 'PLAY1263',
+    InvalidIncludeUnmatchedJoins: 'PLAY1264',
 } as const;

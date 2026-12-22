@@ -5254,5 +5254,5 @@ public static class DiagnosticCodes
 
     /// <summary>The unmatched-join directive is repeated or is not in a projection's root <c>all</c> block.</summary>
     [DiagnosticHint("Keep one 'include unmatched joins' line, in the 'all' block at the root of the projection.")]
-    public const string InvalidIncludeUnmatchedJoins = "PLAY1263";
+    public const string InvalidIncludeUnmatchedJoins = "PLAY1264";
 }

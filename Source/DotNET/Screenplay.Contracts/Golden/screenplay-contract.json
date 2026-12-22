@@ -130727,7 +130727,7 @@
       "hint": "Use \u0027platform standard\u0027; OAuth agent tokens are not supported."
     },
     {
-      "code": "PLAY1263",
+      "code": "PLAY1264",
       "name": "InvalidIncludeUnmatchedJoins",
       "severity": "error",
       "severities": [

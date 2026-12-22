@@ -231,7 +231,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1260: {"hint": "Declare 'platform standard' once at the application root, without a body."},
     PLAY1261: {"hint": "Declare an explicit agents block with 'tokens personal' or remove the platform marker."},
     PLAY1262: {"hint": "Use 'platform standard'; OAuth agent tokens are not supported."},
-    PLAY1263: {"hint": "Keep one 'include unmatched joins' line, in the 'all' block at the root of the projection."},
+    PLAY1264: {"hint": "Keep one 'include unmatched joins' line, in the 'all' block at the root of the projection."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

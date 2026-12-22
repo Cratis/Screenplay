@@ -526,17 +526,17 @@
         {
             "name": "An all block in children cannot include unmatched joins",
             "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        children entries identified by id", "          all", "            include unmatched joins"],
-            "diagnostics": ["PLAY1263@7"]
+            "diagnostics": ["PLAY1264@7"]
         },
         {
             "name": "An all block in a nested object cannot include unmatched joins",
             "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        nested detail", "          all", "            include unmatched joins", "          from SomeEvent", "            amount = value"],
-            "diagnostics": ["PLAY1263@7"]
+            "diagnostics": ["PLAY1264@7"]
         },
         {
             "name": "A root all block includes unmatched joins only once",
             "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        all", "          include unmatched joins", "          include unmatched joins"],
-            "diagnostics": ["PLAY1263@7"]
+            "diagnostics": ["PLAY1264@7"]
         },
         {
             "name": "Update-only projection handler: inline payload key required",

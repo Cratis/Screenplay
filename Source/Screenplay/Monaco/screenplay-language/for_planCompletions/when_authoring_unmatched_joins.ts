@@ -27,6 +27,6 @@ describe('when authoring unmatched joins', () => {
 
     it('should report a repeated directive', () => {
         const lines = [...projection, '        all', `          ${directive}`, `          ${directive}`];
-        expect(validateLines(lines).filter(issue => issue.code === 'PLAY1263')).toHaveLength(1);
+        expect(validateLines(lines).filter(issue => issue.code === 'PLAY1264')).toHaveLength(1);
     });
 });
