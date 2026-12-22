@@ -20,6 +20,8 @@ public class when_recovering_an_interrupted_admission : for_McpDurableState.give
         McpManagedFiles.WritePrivate(Files.PathFor(ReleaseBaselineStore.FileName), _before);
         _journal = McpRecoveryJournal.Prepare(Root, new McpReleaseBaselineProposal(Original, _before, _after), new(OriginalState, OriginalState));
         McpManagedFiles.WritePrivate(_journal.ReleaseBaselineStage, _after);
+        McpManagedFiles.WritePrivate(_journal.StateStage, _journal.Record.AfterState);
+        _journal.SetStagesReady(true);
         File.Move(Files.PathFor(ReleaseBaselineStore.FileName), _journal.ReleaseBaselineBackup);
         File.Move(_journal.ReleaseBaselineStage, Files.PathFor(ReleaseBaselineStore.FileName));
     }

@@ -24,23 +24,27 @@ static class McpDiskPaths
 
         foreach (var segment in Path.GetRelativePath(current, path).Split(Path.DirectorySeparatorChar))
         {
-            var entries = Directory.EnumerateFileSystemEntries(current).ToArray();
-            var exact = entries.SingleOrDefault(entry => Path.GetFileName(entry).Equals(segment, StringComparison.Ordinal));
-            if (exact is not null)
-            {
-                current = exact;
-                continue;
-            }
-
-            var matches = entries.Where(entry => Path.GetFileName(entry).Equals(segment, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-            if (matches.Length != 1 || (!File.Exists(Path.Combine(current, segment)) && !Directory.Exists(Path.Combine(current, segment))))
-            {
-                return null;
-            }
-
-            current = matches[0];
+            var entry = FindEntry(current, segment);
+            if (entry is null) return null;
+            current = entry;
         }
 
         return current;
+    }
+
+    static string? FindEntry(string parent, string segment)
+    {
+        McpManagedFiles.CheckExisting(parent);
+        if (!Directory.Exists(parent)) return null;
+
+        var name = segment.Normalize();
+        var matches = Directory.EnumerateFileSystemEntries(parent)
+            .Select(path => (Path: path, Name: Path.GetFileName(path).Normalize()))
+            .Where(entry => entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var exact = matches.Where(entry => entry.Name == name).Take(2).ToArray();
+        if (exact.Length > 1) throw new McpFailure($"RecoveryConflict: entries in '{parent}' normalize to the same name '{segment}'.");
+        if (exact.Length == 1) return exact[0].Path;
+
+        return matches.Length == 1 && Path.Exists(Path.Combine(parent, segment)) ? matches[0].Path : null;
     }
 }

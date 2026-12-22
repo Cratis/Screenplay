@@ -19,6 +19,8 @@ public class when_recovering_beside_an_uninstalled_destination : given.a_durable
         var change = journal.Changes.Single();
         _externalBytes = [.. change.Entry.After!.Bytes];
         McpManagedFiles.WritePrivate(change.Stage!, _externalBytes);
+        McpManagedFiles.WritePrivate(journal.StateStage, journal.Record.AfterState);
+        journal.SetStagesReady(true);
         File.Move(Root.PathFor(change.Entry.Before!.Path), change.Backup!);
         File.WriteAllBytes(Root.PathFor(change.Entry.After!.Path), _externalBytes);
         Connection = new(new McpTools(new McpRoot(RootPath)));

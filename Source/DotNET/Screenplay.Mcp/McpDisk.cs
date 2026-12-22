@@ -50,6 +50,7 @@ internal sealed partial class McpDisk(McpRoot root, Action<string, string>? move
             verifyEvidence?.Invoke();
             journal.VerifyNotes(applied: false);
             journal.VerifyReleaseBaseline(applied: false);
+            journal.SetStagesReady(true);
             Backup(changes, journal);
             Install(changes, journal);
             InstallIdentityState(files, state, journal);

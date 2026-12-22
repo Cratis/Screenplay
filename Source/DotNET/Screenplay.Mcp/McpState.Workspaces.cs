@@ -33,6 +33,7 @@ internal sealed partial class McpWorkspaces
             return McpJson.ToolResult(new { exists = bytes is not null, stateRevision = revision, content = bytes is null ? null : McpPaging.Bytes(bytes, arguments, revision) });
         }
 
+        var recovery = RecoveryStatus(out var pendingReason);
         var status = new
         {
             exists = persisted is not null,
@@ -40,11 +41,11 @@ internal sealed partial class McpWorkspaces
             stateRevision = McpStatePlan.Revision(persisted),
             byteCount = persisted?.Length ?? 0,
             identity = IdentityStatus(persisted),
-            containerIdentities = ContainerIdentityStatus(persisted),
-            recovery = RecoveryStatus(),
+            containerIdentities = ContainerIdentityStatus(persisted, pendingReason),
+            recovery,
             stateChange = proposal is null ? null : StatePlan(proposal).Describe()
         };
-        return McpJson.ToolResult(WithRootBindingConflict(WithReleaseBaselineStatus(WithNotes(status, NotesApplication(persisted)), persisted)));
+        return McpJson.ToolResult(WithRootBindingConflict(WithReleaseBaselineStatus(WithNotes(status, NotesApplication(persisted)), persisted, pendingReason)));
     }
 
     internal object Recover(JsonElement arguments)
@@ -115,8 +116,10 @@ internal sealed partial class McpWorkspaces
         }
     }
 
-    object? ContainerIdentityStatus(byte[]? persisted)
+    object? ContainerIdentityStatus(byte[]? persisted, string? pendingReason)
     {
+        if (pendingReason is not null) return new { unavailable = true, reason = pendingReason };
+
         try
         {
             var workspace = persisted is null ? _workspace ?? OpenFromDisk(Root, Root.ApplicationName) : McpState.Deserialize(persisted).OpenForReleaseBaselineCheck(Root);
@@ -145,13 +148,16 @@ internal sealed partial class McpWorkspaces
     McpStatePlan StatePlan(IMcpProposal proposal) => _statePlans.TryGetValue(proposal, out var plan)
         ? plan : throw new McpFailure("UnknownProposal: no durable identity plan exists for this proposal.");
 
-    object RecoveryStatus()
+    object RecoveryStatus(out string? pendingReason)
     {
+        pendingReason = "RecoveryRequired: resolve the interrupted operation before inspecting the model.";
         try
         {
             var journal = McpRecoveryJournal.Load(Root);
-            return journal is null ? new { pending = false, operationId = (string?)null, canRollback = false, conflict = (string?)null }
-                : new McpRecovery(Root, journal).Status();
+            if (journal is not null) return new McpRecovery(Root, journal).Status();
+
+            pendingReason = null;
+            return new { pending = false, operationId = (string?)null, canRollback = false, conflict = (string?)null };
         }
         catch (Exception exception)
         {

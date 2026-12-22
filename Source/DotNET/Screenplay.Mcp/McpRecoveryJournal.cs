@@ -12,8 +12,8 @@ internal sealed partial class McpRecoveryJournal
     internal const string FileName = ModelRootMetadata.PendingOperationFileName;
     readonly McpRoot _root;
     readonly McpManagedFiles _files;
-    readonly byte[] _bytes;
     readonly Action<string>? _syncDirectory;
+    byte[] _bytes;
 
     McpRecoveryJournal(McpRoot root, McpRecoveryRecord record, byte[] bytes, IMcpProposal? known = null, Action<string>? syncDirectory = null)
     {
@@ -70,7 +70,7 @@ internal sealed partial class McpRecoveryJournal
         })];
     }
 
-    internal McpRecoveryRecord Record { get; }
+    internal McpRecoveryRecord Record { get; private set; }
     internal ScreenplayWorkspace Before { get; }
     internal ScreenplayWorkspace After { get; }
     internal McpDiskChange[] Changes { get; }
@@ -119,10 +119,7 @@ internal sealed partial class McpRecoveryJournal
             NotesRecord(proposal, files),
             ReleaseBaselineRecord(proposal, files));
         var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
-        if (bytes.Length > McpManagedFiles.MaximumJournalBytes)
-        {
-            throw new McpFailure("Recovery journal exceeds the bounded 64 MiB operation envelope; choose a smaller workspace.");
-        }
+        CheckSize(bytes);
 
         var journal = new McpRecoveryJournal(root, record, bytes, proposal, syncDirectory);
         files.Verify(McpState.FileName, state.Before);
@@ -204,6 +201,8 @@ internal sealed partial class McpRecoveryJournal
         if (!applied)
         {
             VerifyOriginalAccess();
+            // A restart after cleanup must not misread an uninstalled but discarded stage as an install.
+            if (Record.StagesReady) SetStagesReady(false);
         }
 
         foreach (var change in Changes)
@@ -226,7 +225,7 @@ internal sealed partial class McpRecoveryJournal
         }
 
         var marker = _files.PathFor(FileName);
-        SyncCompletedDirectories(marker);
+        SyncChangedDirectories(marker);
         VerifyMarker();
         File.Delete(marker);
     }

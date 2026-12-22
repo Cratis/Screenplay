@@ -125,7 +125,7 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
 
         VerifySources(paths, existing);
 
-        _ = ReadKnown(_files.PathFor(McpState.FileName), journal.Record.BeforeState, journal.Record.AfterState);
+        _ = ReadDestination((_files.PathFor(McpState.FileName), journal.StateStage), (journal.Record.BeforeState, journal.Record.AfterState));
         PreflightNotes();
         PreflightReleaseBaseline();
         foreach (var change in journal.Changes)
@@ -168,7 +168,7 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
     {
         journal.VerifyMarker();
         var path = _files.PathFor(McpState.FileName);
-        var actual = ReadKnown(path, journal.Record.BeforeState, journal.Record.AfterState);
+        var actual = ReadDestination((path, journal.StateStage), (journal.Record.BeforeState, journal.Record.AfterState));
         if (McpManagedFiles.Equal(actual, journal.Record.BeforeState))
         {
             journal.Record.StateAccess?.Restore(path);
@@ -200,17 +200,22 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
 
     byte[]? ReadDocument(PortablePlayPath path, string destination, byte[]? before)
     {
-        var actual = ReadKnown(destination, before, Document(journal.After, path), McpRoot.MaximumFileBytes);
-        if (actual is null || McpManagedFiles.Equal(actual, before)) return actual;
-
-        // Installation moves the stage into place. Matching bytes alone do not show that apply wrote them.
         var change = journal.Changes.FirstOrDefault(change => change.Entry.After?.Path == path)
             ?? journal.Changes.FirstOrDefault(change => change.Entry.Before?.Path == path);
-        if (change?.Stage is { } stage && File.Exists(stage))
+        return ReadDestination((destination, change?.Stage), (before, Document(journal.After, path)), McpRoot.MaximumFileBytes);
+    }
+
+    byte[]? ReadDestination((string Path, string? Stage) destination, (byte[]? Before, byte[]? After) images, int maximum = McpManagedFiles.MaximumStateBytes)
+    {
+        var actual = ReadKnown(destination.Path, images.Before, images.After, maximum);
+        if (actual is null || McpManagedFiles.Equal(actual, images.Before)) return actual;
+
+        if (!journal.StageWasConsumed(destination.Stage))
         {
-            throw new McpFailure($"RecoveryConflict: '{path}' was not installed; its stage still exists.");
+            throw new McpFailure($"RecoveryConflict: '{destination.Path}' matches the after image but the journal cannot show it was installed.");
         }
 
         return actual;
     }
+
 }
