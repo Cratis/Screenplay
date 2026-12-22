@@ -4,20 +4,16 @@
 import { describe, it } from 'vitest';
 import { DiagnosticCodes } from '../../Diagnostics/DiagnosticCodes';
 import { compileApplication } from '../../Files/PlayApplicationAssembly';
-import { compile } from '../../ScreenplayCompiler';
+import { parse } from '../../ScreenplayCompiler';
 
 const filtered = (literal: string) => `module Booking
   feature Slots
     slice StateView Openings
-      event SlotOpened
-        id Uuid
+      readmodel Slot
+        id Uuid key
         opens Time
       query Late => Slot[]
-        where "Late slots"
-          opens >= "${literal}"
-      projection Slot
-        from SlotOpened key id
-          opens = opens
+        filter opens >= "${literal}"
 `;
 
 const declared = 'module Booking\n  feature Slots\n    slice StateChange Open\n      event SlotOpened\n        opens Time\n';
@@ -25,14 +21,14 @@ const declared = 'module Booking\n  feature Slots\n    slice StateChange Open\n 
 describe('when compiling time of day values', () => {
     for (const literal of ['00:00', '23:59:59', '23:59:59.9999999']) {
         it(`should accept '${literal}'`, () => {
-            compile(filtered(literal)).diagnostics.should.be.empty;
+            parse(filtered(literal)).diagnostics.should.be.empty;
         });
     }
 
     for (const literal of ['24:00', '9:00', '09:60', '09:00:00.12345678', '09:00Z', '09:00\n', 'noon']) {
         it(`should refuse '${JSON.stringify(literal)}'`, () => {
             const source = filtered(JSON.stringify(literal).slice(1, -1));
-            compile(source).diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([DiagnosticCodes.InvalidQueryRowFilter]);
+            parse(source).diagnostics.map(diagnostic => diagnostic.code).should.deep.equal([DiagnosticCodes.InvalidQueryRowFilter]);
         });
     }
 
@@ -47,7 +43,7 @@ describe('when compiling time of day values', () => {
     });
 
     it('should keep an imported Time unresolved rather than a primitive', () => {
-        const result = compile(`import Contracts.Time\nconcept Shift : Time\n${declared}`);
+        const result = parse(`import Contracts.Time\nconcept Shift : Time\n${declared}`);
         result.diagnostics.map(diagnostic => diagnostic.code).should.include(DiagnosticCodes.UnknownPrimitiveType);
     });
 });
