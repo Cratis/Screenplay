@@ -73,6 +73,63 @@ public class when_resolving_the_activation_state : Specification
         AssertLifecyclePasses(source);
     }
 
+    [Theory]
+    [InlineData("stage", "accepted", null, false)]
+    [InlineData("status", "accepted", "currentState", false)]
+    [InlineData("status", "unrecognized", null, false)]
+    [InlineData("stage", "accepted", null, true)]
+    void should_run_initial_entry_effects_when_activation_falls_back(string member, string registeredState, string? competingMember, bool transitions)
+    {
+        var source = EnrollmentModel(member, registeredState, false, competingMember) + "\n\n" + $$"""
+            statemachine EnrollmentLifecycle
+              follows EnrollmentStatus
+              state Pending initial
+                entering invokes NoteEnrollment
+                on EnrollmentRegistered when eligible == true -> Accepted
+              state Accepted final
+                entering invokes AcceptEnrollment
+
+              specification RegisteringAnEnrollment
+                when append EnrollmentRegistered
+                  for "{{EnrollmentId}}"
+                  eligible = {{(transitions ? "true" : "false")}}
+                then is {{(transitions ? "Accepted" : "Pending")}}
+                then invokes NoteEnrollment
+                {{(transitions ? "then invokes AcceptEnrollment" : "")}}
+            """;
+
+        AssertLifecyclePasses(source);
+    }
+
+    [Theory]
+    [InlineData("EnrollmentAccepted", null, false, true)]
+    [InlineData("EnrollmentAccepted", "EnrollmentAccepted", false, false)]
+    [InlineData("EnrollmentAccepted", "EnrollmentNoted", false, true)]
+    [InlineData("EnrollmentAccepted", "EnrollmentAccepted", true, true)]
+    [InlineData("EnrollmentNoted", null, false, false)]
+    void should_only_run_initial_effects_on_the_first_observed_event_for_the_key(string appended, string? prior, bool otherKey, bool invokes)
+    {
+        const string otherEnrollmentId = "a38dde93-de87-461b-a542-8b096cbfa49e";
+        var given = prior is null ? "" : $"given {prior}\n      for \"{(otherKey ? otherEnrollmentId : EnrollmentId)}\"";
+        var source = EnrollmentModel("status", "pending", false, null) + "\n\n" + $$"""
+            statemachine EnrollmentLifecycle
+              follows EnrollmentStatus
+              state Pending initial
+                entering invokes NoteEnrollment
+                on EnrollmentAccepted when eligible == true -> Accepted
+              state Accepted final
+
+              specification NotingAnEnrollment
+                {{given}}
+                when append {{appended}}
+                  for "{{EnrollmentId}}"
+                then is Pending
+                {{(invokes ? "then invokes NoteEnrollment" : "")}}
+            """;
+
+        AssertLifecyclePasses(source);
+    }
+
     static string EnrollmentModel(string member, string registeredState, bool projectAcceptance, string? competingMember) =>
         $$"""
             module Admissions

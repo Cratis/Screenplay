@@ -101,7 +101,7 @@ The reference evaluator computes decisions from the subject read model and recor
 | Line | Meaning |
 | --- | --- |
 | `given <Event>` | A fact that already happened (with `for` and values). |
-| `when append <Event>` | The event that sets the run off: it starts the run when it matches an `on` trigger, or moves a state machine into the state a `when ... enters` trigger waits for. |
+| `when append <Event>` | The event that sets the run off: it starts the run when it matches an `on` trigger, or makes a state machine enter the state a `when ... enters` trigger waits for. The first event a machine observes also enters its starting state. If one event enters several states, the reference evaluator starts the run from the first matching trigger in declaration order. |
 | `when start <key>` | Starts the run by hand for the subject key, through a `manual` or scheduled trigger. |
 | `outcome <Node> <outlet>` | The outlet an action (`next`, `failed`, `refused`), wait (`resumed`, `expired`), approval (`approved`, `rejected`, `expired`) or foreach takes. An action defaults to `next`; a failed action invokes its command once per attempt. `refused` means the command was handed on and something rejected it; it is distinct from `failed`, which means the invocation itself broke, and a refused command is not retried. |
 | `then invokes <Command>` | A command was invoked. Every command invoked is stated, in order. |
