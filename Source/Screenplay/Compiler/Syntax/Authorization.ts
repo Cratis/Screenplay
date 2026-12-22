@@ -28,7 +28,7 @@ export interface AuthorizeSyntax extends SyntaxNode {
     readonly kind: 'AuthorizeSyntax';
     readonly requirement: PolicyRequirementSyntax;
     // The flat list in authored order, retained for consumers that do not inspect the references.
-    readonly mappings?: readonly PolicyInputMappingSyntax[] | null;
+    readonly mappings?: readonly PolicyInputMappingSyntax[];
 }
 
 // 'input = property' under a single-policy 'authorize': which property of the artifact fills a policy input.
