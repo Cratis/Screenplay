@@ -8,6 +8,8 @@ namespace Cratis.Screenplay.Semantics;
 
 public sealed partial class SemanticModelBinder
 {
+    internal const string NumberLiteralOutOfRangeReason = "A numeric literal in the concept's rules lies outside the ESM Decimal range (PLAY0268); rule proofs are not established.";
+
     internal static (SemanticConcept? Concept, IReadOnlyDictionary<SyntaxNode, SemanticValidationRule>? Rules, bool Generates, string? UnknownReason) InspectConceptGeneration(
         ApplicationSyntax application,
         ConceptSyntax concept,
@@ -27,7 +29,10 @@ public sealed partial class SemanticModelBinder
         {
             var (bound, rules, generates) = context.InspectConceptGeneration(concept);
 
-            return (bound, rules, generates, null);
+            // A rule whose literal lies outside the Decimal range binds to a placeholder; never prove it.
+            return context.NumberLiteralOutOfRange
+                ? (null, null, false, NumberLiteralOutOfRangeReason)
+                : (bound, rules, generates, null);
         }
         catch (InvalidSemanticContract exception)
         {
