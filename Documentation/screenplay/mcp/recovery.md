@@ -156,7 +156,10 @@ visible simultaneously. Other processes can observe intermediate files. Run
 apply with exclusive writer access to a trusted model root.
 
 `workspace-state` reports a pending `operationId`, whether rollback can currently
-be proven safe, and any conflict. The status call itself changes nothing.
+be proven safe, and any conflict. During recovery, proposal status and `before`
+and `after` views use the connection's retained identity state plan. If the
+connection has no plan for that `proposalId`, it returns recovery status with
+`stateChange: null` and a `stateChangeReason`. These calls change nothing.
 
 ## Explicit rollback
 
@@ -177,7 +180,9 @@ image or an after image whose stage file is gone and whose journal confirms
 staging finished before installation. Older journals without that confirmation
 cannot establish that apply installed an after image. After a real install,
 recovery cannot distinguish an external replacement with byte-for-byte identical
-proposal content.
+proposal content. On Windows, a power loss can leave the ready marker intact but
+lose a stage entry because the server cannot flush directories. Recovery may
+then mistake that missing stage for a completed install.
 
 An unrelated `.play` file neither blocks rollback nor changes. On reopening,
 `open-workspace` rejects a malformed or oversized file during source validation,
@@ -196,6 +201,12 @@ On conflict or uncertainty, the result remains `RecoveryRequired` and adds
 Preserve them. Move or restore competing external edits deliberately before
 requesting recovery again. Do not delete the
 marker merely to unblock the server.
+
+If recovery cannot establish that apply installed the named file: Keep the marker
+and remaining backups. Compare the named file with its backup, if one exists.
+If the file is yours, move it out of the model root before retrying. For an older
+operation, moving the named file aside lets rollback continue if there are no
+other conflicts.
 
 After a verified rollback, reopen the model and [create a fresh proposal](edit.md)
 if you still want the change. Do not retry an old plan against partially installed

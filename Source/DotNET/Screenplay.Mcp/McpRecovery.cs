@@ -7,6 +7,12 @@ namespace Cratis.Screenplay.Mcp;
 
 internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journal)
 {
+    internal const string InstallationEvidenceMissing = "InstallationEvidenceMissing";
+    internal const string InstallationEvidenceGuidance =
+        "Keep the marker and remaining backups. Compare the named file with its backup, if one exists. " +
+        "If the file is yours, move it out of the model root before retrying. " +
+        "For an older operation, moving the named file aside lets rollback continue if there are no other conflicts.";
+
     readonly McpManagedFiles _files = new(root);
 
     internal object Status()
@@ -212,10 +218,12 @@ internal sealed partial class McpRecovery(McpRoot root, McpRecoveryJournal journ
 
         if (!journal.StageWasConsumed(destination.Stage))
         {
-            throw new McpFailure($"RecoveryConflict: '{destination.Path}' matches the after image but the journal cannot show it was installed.");
+            throw new McpFailure($"RecoveryConflict: '{destination.Path}' matches the after image but the journal cannot show it was installed.")
+            {
+                FailureKind = InstallationEvidenceMissing
+            };
         }
 
         return actual;
     }
-
 }

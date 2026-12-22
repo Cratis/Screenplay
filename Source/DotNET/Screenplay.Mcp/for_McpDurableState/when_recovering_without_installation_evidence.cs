@@ -8,7 +8,7 @@ public class when_recovering_without_installation_evidence : given.a_durable_wor
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    void should_keep_a_matching_destination_without_a_durable_staging_record(bool legacyInstall)
+    void should_roll_back_only_after_the_matching_destination_is_moved_aside(bool legacyInstall)
     {
         var journal = Prepare();
         var change = journal.Changes.Single();
@@ -29,11 +29,30 @@ public class when_recovering_without_installation_evidence : given.a_durable_wor
         Connection = new(new McpTools(new McpRoot(RootPath)));
         Initialize();
         var recovery = Call("workspace-state").GetProperty("result").GetProperty("structuredContent").GetProperty("recovery");
-        var result = Call("recover-workspace", new { operationId = journal.Record.OperationId }).GetProperty("result");
+        var arguments = new { operationId = journal.Record.OperationId };
+        var result = Call("recover-workspace", arguments).GetProperty("result");
 
         recovery.GetProperty("canRollback").GetBoolean().ShouldBeFalse();
         result.GetProperty("isError").GetBoolean().ShouldBeTrue();
-        result.GetProperty("structuredContent").GetProperty("conflict").GetString()!.ShouldContain("RecoveryConflict");
+        var refusal = result.GetProperty("structuredContent");
+        refusal.GetProperty("conflict").GetString()!.ShouldContain(destination);
+        Files.Read(McpRecoveryJournal.FileName).ShouldNotBeNull();
         File.ReadAllBytes(destination).ShouldEqual(after.Bytes.ToArray());
+
+        var holdingDirectory = SpecFixtureDirectory.Create("mcp-recovery-external-file");
+        try
+        {
+            var saved = Path.Combine(holdingDirectory, "renamed.play");
+            File.Move(destination, saved);
+            var retried = Call("recover-workspace", arguments).GetProperty("result").GetProperty("structuredContent");
+
+            retried.GetProperty("status").GetString().ShouldEqual("RolledBack");
+            Workspace().Revision.ShouldEqual(Original.Revision);
+            File.ReadAllBytes(saved).ShouldEqual(after.Bytes.ToArray());
+        }
+        finally
+        {
+            SpecFixtureDirectory.Delete(holdingDirectory);
+        }
     }
 }
