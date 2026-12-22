@@ -60,6 +60,10 @@ issues the command and discovers its command-bound form. An action's `navigate t
 **after success**, never a route to that command's own input screen. For example, the action on
 `RegisterInvoiceScreen` can return to `InvoiceList` after registration.
 
+In `data ... via query ... by <param>`, `<param>` names both the incoming value and the query argument that receives it.
+Use the query's `by` or `filter` parameter, or the read model's key property. [`PLAY1267`](diagnostics.md#play1267)
+warns when the compiler can resolve the query and its declared single key but the name matches neither.
+
 Screen `data ... via query ... by value` and `navigate ... by value` remain scalar lookups. They cannot supply a composite read-model key to a single-instance query. The compiler reports `PLAY0661`; no automatic screen repair is offered. Collection queries may filter by a subset. See [Read-model keys](readmodels.md#keys).
 
 ### Pass a fixed query filter
@@ -422,6 +426,10 @@ A malformed `fits` line - an unknown place, one listed twice, a second `fits` li
 ### A slot that shows the selection
 
 `show <Screen> by <param> from <element>.selection`, in a template slot, shows another screen for the row a table or component on this screen has selected. With a routed slot (`detail pane routed by sku`), the selection is in the address, so a shared link opens the same row. The line must stand in a template slot, name a screen the document declares and a table or component on this screen, and key the shown screen by a parameter its data is keyed by (`PLAY0914`).
+
+For a table selection, that same parameter must also be a field on the selected row. [`PLAY1266`](diagnostics.md#play1266)
+warns when the table has a known row type without that field. Add the field to the row type or key the shown
+screen by a field the row has.
 
 ### Text bound to nothing
 

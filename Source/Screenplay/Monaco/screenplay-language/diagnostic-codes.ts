@@ -580,6 +580,8 @@ export const diagnosticCodes = {
     platformRequiresPersonalAgentTokens: 'PLAY1261',
     unsupportedPlatformPreset: 'PLAY1262',
     navigationParameterMissesScreenKey: 'PLAY1265',
+    screenSelectionMissingKey: 'PLAY1266',
+    unknownScreenLookupParameter: 'PLAY1267',
 } as const;
 
 export type DiagnosticCode = (typeof diagnosticCodes)[keyof typeof diagnosticCodes];

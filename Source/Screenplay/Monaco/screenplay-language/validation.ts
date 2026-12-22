@@ -218,6 +218,8 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
     // Let the compiler report malformed shapes, screen adoptions and provision errors against the whole application.
     const freeScreenCodes = new Set<string>([
         DiagnosticCodes.NavigationParameterMissesScreenKey,
+        DiagnosticCodes.ScreenSelectionMissingKey,
+        DiagnosticCodes.UnknownScreenLookupParameter,
         DiagnosticCodes.InvalidShapeDeclaration,
         DiagnosticCodes.InvalidScreenAdoption,
         DiagnosticCodes.DuplicateShape,

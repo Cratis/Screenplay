@@ -1940,6 +1940,8 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY1261` | Error | <a id="play1261"></a>`platform standard` requires a separate, explicitly authored `agents` block with `tokens personal`. The preset never adds agent exposure. |
 | `PLAY1262` | Error | <a id="play1262"></a>`platform standard-oauth` is reserved but refused until OAuth agent tokens are supported. Use `platform standard` with personal tokens instead. |
 | `PLAY1265` | Warning | <a id="play1265"></a>Navigation supplies parameters, but none names a known address key of the destination screen. Use the destination's data key as the parameter name. |
+| `PLAY1266` | Warning | <a id="play1266"></a>The selected table row has no property with the name that keys the shown screen. Add that property to the row type or key the shown screen by a property the row has. |
+| `PLAY1267` | Warning | <a id="play1267"></a>A screen data or form population lookup names neither a query argument nor the read-model key. Use a `by` or `filter` parameter of the query, or the read-model key property. |
 
 ## Ability diagnostics
 
