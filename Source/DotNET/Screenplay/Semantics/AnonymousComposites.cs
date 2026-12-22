@@ -44,14 +44,14 @@ internal static class AnonymousComposites
         _ => false
     };
 
-    // In a composite naming an anonymous policy, a policy with input mappings is referenced once and maps each input once.
+    // A composite naming an anonymous policy has at most one policy with input mappings, which maps each input once.
     static bool MapsEachInputOnce(SemanticAuthorization authorization)
     {
-        var references = References(authorization).ToArray();
+        var mapped = References(authorization).Where(reference => !reference.Mappings.IsDefaultOrEmpty).ToArray();
 
-        return references.All(reference => reference.Mappings.IsDefaultOrEmpty ||
-            (references.Count(other => other.Name == reference.Name) == 1 &&
-            reference.Mappings.Select(mapping => mapping.Input).Distinct(StringComparer.Ordinal).Count() == reference.Mappings.Length));
+        return mapped.Length == 0 ||
+            (mapped.Length == 1 &&
+            mapped[0].Mappings.Select(mapping => mapping.Input).Distinct(StringComparer.Ordinal).Count() == mapped[0].Mappings.Length);
     }
 
     static IEnumerable<SemanticPolicyReference> References(SemanticAuthorization authorization) => authorization switch
