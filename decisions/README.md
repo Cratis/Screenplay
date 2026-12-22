@@ -203,3 +203,4 @@
 | [0212](0212-backend-store-scope-is-the-application-boundary.md) | Backend store scope is the application boundary | accepted | none | 2026-12-20 | L0 (Cratis/Screenplay#1352) |
 | [0216](0216-keyed-queries-that-require-a-result-stay-refused.md) | Keyed queries that require a result stay refused | proposed | none | — | Cratis/Screenplay#1605 |
 | [0217](0217-csharp-result-form-of-compute-bodies.md) | A compute body with several outlets returns through one generated factory per outlet | proposed | none | — | Cratis/Screenplay#1606 |
+| [0221](0221-combine-an-anonymous-policy-with-and.md) | Combine an anonymous policy with other policies using `and` | proposed | none | — | Cratis/Arc#3974 |
