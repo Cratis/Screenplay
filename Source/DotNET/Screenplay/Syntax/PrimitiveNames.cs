@@ -24,7 +24,13 @@ static class PrimitiveNames
         application.Imports.Any(import => import.Origin is null && import.Name == Time);
 
     internal static bool Claims(IEnumerable<SyntaxNode> nodes) => nodes.Any(node =>
-        node is ConceptSyntax { Name: Time } or TypeSyntax { Name: Time } or ImportSyntax { Origin: null, Name: Time });
+        node switch
+    {
+        ConceptSyntax concept => string.Equals(concept.Name, Time, StringComparison.Ordinal),
+        TypeSyntax type => string.Equals(type.Name, Time, StringComparison.Ordinal),
+        ImportSyntax { Origin: null } import => string.Equals(import.Name, Time, StringComparison.Ordinal),
+        _ => false
+    });
 
     internal static IEnumerable<string> In(ApplicationSyntax application) =>
         Claims(application) ? Reserved : ConceptSyntax.PrimitiveTypes;

@@ -12,6 +12,9 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        static SemanticTypeReference? GraphKeyType(SemanticGraph graph, string label) =>
+            graph.Nodes.FirstOrDefault(node => node.Label == label)?.Properties.FirstOrDefault(property => property.IsKey)?.Type;
+
         SemanticGraphProjection? BindGraphProjection(GraphProjectionSyntax projection, SemanticId declaringSlice, Dictionary<string, SemanticGraph> graphs)
         {
             if (projection.File is not null)
@@ -50,9 +53,6 @@ public sealed partial class SemanticModelBinder
 
             return _diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before ? null : new(projection.Name, graph.Name, nodes.ToImmutable(), edges.ToImmutable()) { DeclaringSlice = declaringSlice };
         }
-
-        static SemanticTypeReference? GraphKeyType(SemanticGraph graph, string label) =>
-            graph.Nodes.FirstOrDefault(node => node.Label == label)?.Properties.FirstOrDefault(property => property.IsKey)?.Type;
 
         ImmutableArray<SemanticGraphHandler> BindGraphHandlers(IEnumerable<ProjectionBlockSyntax> blocks, ImmutableArray<SemanticGraphProperty> properties, GraphKeyTypes keys)
         {

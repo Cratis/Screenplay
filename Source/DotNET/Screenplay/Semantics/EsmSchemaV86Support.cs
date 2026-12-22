@@ -10,16 +10,16 @@ namespace Cratis.Screenplay.Semantics;
 /// <summary>Declares the version pairs of ESM schema v86, which admits the Time of day primitive.</summary>
 public static class EsmSchemaV86Support
 {
-    // The one place that states which version admits the Time primitive.
-    internal static LanguageVersion Language => LanguageVersion.V86;
-
-    internal static SemanticVersion Semantic => SemanticVersion.V86;
-
     /// <summary>Gets the language versions the schema declares.</summary>
     public static ImmutableArray<LanguageVersion> LanguageVersions { get; } = [.. EsmSchemaV85Support.LanguageVersions, Language];
 
     /// <summary>Gets the semantic versions the schema declares.</summary>
     public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV85Support.SemanticVersions, Semantic];
+
+    // The one place that states which version admits the Time primitive.
+    internal static LanguageVersion Language => LanguageVersion.V86;
+
+    internal static SemanticVersion Semantic => SemanticVersion.V86;
 
     /// <summary>Gets whether the schema declares a pair of versions.</summary>
     /// <param name="languageVersion">The language version.</param>
@@ -65,7 +65,7 @@ public static class EsmSchemaV86Support
     {
         var type = items.GetType();
         return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ImmutableArray<>) &&
-            (bool)type.GetProperty(nameof(ImmutableArray<object>.IsDefault))!.GetValue(items)!;
+            (bool)type.GetProperty(nameof(ImmutableArray<>.IsDefault))!.GetValue(items)!;
     }
 
     static bool IsContractShape(Type type) =>

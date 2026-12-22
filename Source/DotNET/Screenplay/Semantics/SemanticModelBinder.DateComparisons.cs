@@ -80,9 +80,12 @@ public sealed partial class SemanticModelBinder
             if (literal.Value is string text && SemanticDateComparison.Canonical(text, primitive) is { } canonical)
                 return SemanticValue.Text(canonical);
 
-            Error(DiagnosticCodes.InvalidSemanticBinding, primitive == SemanticPrimitiveType.Time
-                ? "A time comparison literal must be a time of day, 'HH:mm' to 'HH:mm:ss.fffffff', without an offset."
-                : "A date comparison literal must be a valid yyyy-MM-dd date or a DateTime with an explicit offset or Z.", literal.Location);
+            Error(
+                DiagnosticCodes.InvalidSemanticBinding,
+                primitive == SemanticPrimitiveType.Time
+                    ? "A time comparison literal must be a time of day, 'HH:mm' to 'HH:mm:ss.fffffff', without an offset."
+                    : "A date comparison literal must be a valid yyyy-MM-dd date or a DateTime with an explicit offset or Z.",
+                literal.Location);
             return null;
         }
     }

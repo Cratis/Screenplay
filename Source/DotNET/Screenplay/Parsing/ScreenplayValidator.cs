@@ -67,16 +67,6 @@ internal static partial class ScreenplayValidator
         return authored;
     }
 
-    // The parser admits every primitive name as a concept base; only the whole application knows whether it declares 'Time'.
-    static void ValidateConceptBases(ApplicationSyntax application, ParserContext context)
-    {
-        if (!PrimitiveNames.Claims(application)) return;
-        foreach (var concept in application.Concepts.Where(concept => concept.Type == PrimitiveNames.Time))
-        {
-            context.Error(DiagnosticCodes.UnknownPrimitiveType, $"Unknown primitive type '{concept.Type}' - this application declares 'Time' itself; expected {string.Join(", ", PrimitiveNames.Reserved)} or Enum", concept.Location);
-        }
-    }
-
     /// <summary>
     /// Yields every slice with the scope it sits in, outermost segment first.
     /// </summary>
@@ -189,6 +179,16 @@ internal static partial class ScreenplayValidator
         }
 
         context.Warning(unknownCode, $"Unknown {kind} '{reference}' - nothing in scope declares it{NameSuggestions.Suffix(reference, declarations.Select(declaration => declaration.Name))}", location);
+    }
+
+    // The parser admits every primitive name as a concept base; only the whole application knows whether it declares 'Time'.
+    static void ValidateConceptBases(ApplicationSyntax application, ParserContext context)
+    {
+        if (!PrimitiveNames.Claims(application)) return;
+        foreach (var concept in application.Concepts.Where(concept => concept.Type == PrimitiveNames.Time))
+        {
+            context.Error(DiagnosticCodes.UnknownPrimitiveType, $"Unknown primitive type '{concept.Type}' - this application declares 'Time' itself; expected {string.Join(", ", PrimitiveNames.Reserved)} or Enum", concept.Location);
+        }
     }
 
     static ApplicationSyntax EffectiveApplication(ApplicationSyntax application, EffectiveSpecificationApplication expansion) =>

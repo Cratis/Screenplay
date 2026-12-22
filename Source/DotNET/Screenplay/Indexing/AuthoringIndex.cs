@@ -247,14 +247,6 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
 
     internal void Initialize(ApplicationSyntax application) => Readiness = new(application);
 
-    // 'Time' is the primitive unless the application claims the name, so only a claimed use refers to anything.
-    void RemovePrimitiveTimeReferences()
-    {
-        if (_applications.Exists(application => PrimitiveNames.Claims(application))) return;
-        _references.RemoveAll(reference => reference.Name == PrimitiveNames.Time && reference.Kinds.Contains("Concept", StringComparer.Ordinal) &&
-            !_declarations.Exists(declaration => declaration.Name == reference.Name && reference.Kinds.Contains(declaration.Kind, StringComparer.Ordinal)));
-    }
-
     internal void Complete(ApplicationSyntax? application)
     {
         if (application is not null)
@@ -351,6 +343,14 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
         if (!targets.TryGetValue(reference.Name, out var scope)) return false;
 
         return scope.SequenceEqual(reference.Scope, StringComparer.Ordinal);
+    }
+
+    // 'Time' is the primitive unless the application claims the name, so only a claimed use refers to anything.
+    void RemovePrimitiveTimeReferences()
+    {
+        if (_applications.Exists(PrimitiveNames.Claims)) return;
+        _references.RemoveAll(reference => reference.Name == PrimitiveNames.Time && reference.Kinds.Contains("Concept", StringComparer.Ordinal) &&
+            !_declarations.Exists(declaration => declaration.Name == reference.Name && reference.Kinds.Contains(declaration.Kind, StringComparer.Ordinal)));
     }
 
     void RegisterReferences(SyntaxNode node)

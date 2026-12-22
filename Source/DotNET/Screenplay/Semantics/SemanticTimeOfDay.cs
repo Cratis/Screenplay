@@ -9,7 +9,7 @@ namespace Cratis.Screenplay.Semantics;
 /// The one reading of a time of day: authored <c>HH:mm</c>, <c>HH:mm:ss</c> or <c>HH:mm:ss.f</c> to seven fraction
 /// digits, and the canonical <c>HH:mm:ss.fffffff</c>, whose ordinal order is the order of the day.
 /// </summary>
-static partial class SemanticTimeOfDay
+internal static partial class SemanticTimeOfDay
 {
     internal static bool TryCanonical(string text, out string canonical)
     {
@@ -25,6 +25,6 @@ static partial class SemanticTimeOfDay
     internal static bool IsCanonical(string text) => TryCanonical(text, out var canonical) && canonical == text;
 
     // [0-9] rather than \d, which takes any Unicode digit; \z rather than $, which takes a trailing newline.
-    [GeneratedRegex(@"\A(?<hours>[01][0-9]|2[0-3]):(?<minutes>[0-5][0-9])(:(?<seconds>[0-5][0-9])(\.(?<fraction>[0-9]{1,7}))?)?\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(?<hours>[01][0-9]|2[0-3]):(?<minutes>[0-5][0-9])(:(?<seconds>[0-5][0-9])(\.(?<fraction>[0-9]{1,7}))?)?\z", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex Authored();
 }

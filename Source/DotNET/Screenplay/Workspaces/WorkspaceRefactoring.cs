@@ -599,7 +599,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
 
         // A concept's base is not a reference the rename rewrites, so freeing the name would hand it to the primitive.
         if (request.ExpectedName == PrimitiveNames.Time && request.NewName != PrimitiveNames.Time &&
-            index.Entries.Any(entry => entry.Node is ConceptSyntax { Type: PrimitiveNames.Time }))
+            index.Entries.Any(entry => entry.Node is ConceptSyntax concept && string.Equals(concept.Type, PrimitiveNames.Time, StringComparison.Ordinal)))
         {
             throw new InvalidWorkspaceAuthoring("Rename would turn the concept base 'Time' into the primitive 'Time'. Change the base first.");
         }
@@ -610,7 +610,9 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
             return;
         }
 
-        if (index.Entries.Any(entry => entry.Node is TypeRefSyntax { Name: PrimitiveNames.Time } or ConceptSyntax { Type: PrimitiveNames.Time }))
+        if (index.Entries.Any(entry =>
+                (entry.Node is TypeRefSyntax type && string.Equals(type.Name, PrimitiveNames.Time, StringComparison.Ordinal)) ||
+                (entry.Node is ConceptSyntax concept && string.Equals(concept.Type, PrimitiveNames.Time, StringComparison.Ordinal))))
         {
             throw new InvalidWorkspaceAuthoring("Rename would capture existing uses of the primitive 'Time'. Choose another name.");
         }

@@ -55,6 +55,10 @@ internal static class QueryToneValidator
         _ => []
     };
 
+    // A composite type or import named 'Time' is not the primitive, so it names no primitive here.
+    internal static string? Primitive(string type, ILookup<string, ConceptSyntax> concepts, bool timeIsPrimitive) =>
+        concepts[type].FirstOrDefault()?.Type ?? (type == PrimitiveNames.Time && !timeIsPrimitive ? null : type);
+
     static void ValidateQuery(QuerySyntax query, IEnumerable<PropertySyntax>? row, ILookup<string, ConceptSyntax> concepts, bool timeIsPrimitive, ParserContext context)
     {
         var tone = query.Tones.Single();
@@ -77,10 +81,6 @@ internal static class QueryToneValidator
             CheckComparison(comparison, type, type is null ? null : Primitive(type.Name, concepts, timeIsPrimitive), context);
         }
     }
-
-    // A composite type or import named 'Time' is not the primitive, so it names no primitive here.
-    internal static string? Primitive(string type, ILookup<string, ConceptSyntax> concepts, bool timeIsPrimitive) =>
-        concepts[type].FirstOrDefault()?.Type ?? (type == PrimitiveNames.Time && !timeIsPrimitive ? null : type);
 
     static void CheckComparison(ComparisonConditionSyntax comparison, TypeRefSyntax? type, string? primitive, ParserContext context)
     {

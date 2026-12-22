@@ -29,8 +29,10 @@ internal static class SemanticDateComparison
     internal static void ValidateConstant(SemanticValue? value, SemanticPrimitiveType primitive)
     {
         if (value is not SemanticTextValue text || Canonical(text.Value, primitive) != text.Value)
+        {
             throw new InvalidSemanticContract(primitive == SemanticPrimitiveType.Time
                 ? "A time comparison constant must use its canonical 'HH:mm:ss.fffffff' spelling."
                 : "A date comparison constant must use its canonical calendar date or UTC tick-precision instant spelling.");
+        }
     }
 }
