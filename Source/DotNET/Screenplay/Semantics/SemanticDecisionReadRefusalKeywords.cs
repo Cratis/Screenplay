@@ -52,7 +52,7 @@ public static class SemanticDecisionReadRefusalKeywords
         SemanticDecisionReadRefusal.Join => "The projection joins, including a removal join. A protected read is filled from the events of its own instance only. Remove 'join' and 'remove via join' from this read model, or read a separate read model without the join and keep the join in a list or view read model.",
         SemanticDecisionReadRefusal.Children => "The projection has children or nested scopes. Read a flat view; keep the nested shape in a separate read model.",
         SemanticDecisionReadRefusal.OpenSubscription => "The projection declares 'every' or 'all'. Replace it with explicit 'from <Event>' subscriptions.",
-        SemanticDecisionReadRefusal.PayloadKey => "An instance is routed by event payload instead of event-source identity. Key the view by '$eventSourceId'.",
+        SemanticDecisionReadRefusal.PayloadKey => "An instance is routed by event payload instead of event-source identity, so a competing change to it cannot be detected. Append a fact to the event source the view is keyed by and build the view from that fact, or key the view by '$eventSourceId'.",
         SemanticDecisionReadRefusal.ByParts => "The lookup or projection uses composite key parts. Use one single-part key.",
         SemanticDecisionReadRefusal.NoRemoval => "No removal event is declared for the view. Add 'remove with <Event>'.",
         SemanticDecisionReadRefusal.EmptyHandledSet => "The view handles no finite, nonempty set of events. Declare at least one 'from <Event>'.",

@@ -276,6 +276,66 @@ Decide records the unfiltered fact-log boundary and each read's key plus the vie
 
 A protected read decides over a key that arrives at run time, so the key itself can be one the event store cannot decide over. The shapes are: empty, whitespace-only, exactly `*`, containing `#` anywhere, and leading or trailing whitespace. Such a key, or any part of a composite key, behaves as a missing view: `Validation` with `<ReadModel> does not exist.`, decided before the world is consulted. This is the same keyless message as for an absent instance. It rejects even when the world holds an instance stored at that key. The message change is a major portable contract change. Published keyed vectors remain frozen, with exact dispositions and named runnable keyless replacements (`ProtectedReadReplacements.V25R2` and `RacesV1R3`). Only protected reads change; [decision 0171](https://github.com/Cratis/Screenplay/blob/main/decisions/0171-protected-read-refusals-omit-keys.md) supersedes the keyed refusal from 0091. Refused shapes, property-rule ordering, world preservation and the absence of command facts on refusal are unchanged. Hosts map their store's refusal to this outcome, and the [published vectors](interoperability.md#protected-reads-of-refused-keys) (`ProtectedCommandReadsCorpus.V25`) pin it.
 
+### Limit a count across many event sources
+
+Suppose a member may hold at most three loans at a time. Borrowing is recorded on the item, so each loan sits on a different event source, and a protected read cannot count across them. Record one fact on each event source instead, both in the same command: `ItemBorrowed` on the item and `LoanTaken` on the member. A view keyed by the member counts the member's own facts.
+
+`BorrowItem` guards the item and the member. These are excerpts from the [complete model](https://github.com/Cratis/Screenplay/blob/main/Documentation/screenplay/fixtures/member-loan-limit.play), which declares `command reads protected` and includes specifications:
+
+```screenplay
+command BorrowItem
+  itemId   ItemId identifier
+  memberId MemberId
+  reads ItemLoan as item by itemId
+  reads MemberLoans as loans by memberId
+  validate
+    require item.onLoan == false
+      message "The item is already on loan"
+    require loans.active < 3
+      message "A member may hold at most three loans"
+  produces ItemBorrowed
+    for itemId
+    memberId = memberId
+  produces LoanTaken
+    for memberId
+    itemId = itemId
+
+event ItemBorrowed
+  memberId MemberId
+
+event LoanTaken
+  itemId ItemId
+```
+
+`MemberLoans` counts the loans from events on the member's event source:
+
+```screenplay
+readmodel MemberLoans
+  id     MemberId key
+  active Int
+
+projection MemberLoansProjection => MemberLoans
+  no automap
+  from MemberRegistered
+    id     = $eventSourceId
+    active = 0
+  from LoanTaken
+    increment active
+  from LoanReturned
+    decrement active
+  remove with MemberRemoved
+```
+
+If two borrows for a member with two loans decide at the same time, both read `2`. The first to commit records both its facts. The second returns `Conflict` / `DecisionStateChanged` and records nothing, not even `ItemBorrowed`. The caller has to send it again, and the new decision reads `3` and is refused. Borrows of different items by different members do not conflict.
+
+The limit belongs to the command, not to the event store: only commands that make this read and require the limit are guarded. A reaction, an import or another command that appends `LoanTaken` without reading `MemberLoans` and requiring the limit can take a member past three.
+
+The count starts at registration. A protected read refuses a missing row, so `MemberRegistered` creates it with `active = 0` before the first loan. Keep the rules that stop the count from being reset or lowered by mistake: one registration per member and per item, no member removal while loans are active, no item removal while it is on loan, and a return only by the borrower. The count includes only recorded `LoanTaken` and `LoanReturned` facts. If your history holds loans only on items, backfilling the member facts is separate work.
+
+Do not count the item events directly. A `MemberLoans` view built from `ItemBorrowed` and keyed by `memberId` is refused with [`PLAY0781` / `payload-key`](diagnostics.md#protected-command-reads). Keying it by `$eventSourceId` instead counts per item, not per member.
+
+For a check that also covers writers that skip the command, consider a composite [unique constraint](constraints.md#unique-property-values) on member and loan slot, declared on the item's event and released by the return, because an event source holds only one value per constraint. It stops two items from claiming the same slot, but every writer still has to stay within slots 1 to 3, and choosing a taken slot is refused even when another is free.
+
 ### Deciding and committing from a host
 
 `SemanticEvaluator.Execute` decides and commits at one world. A host that appends to a real store has a window between the two, in which another writer can append, so it calls the two halves itself, under [decision 0089](https://github.com/Cratis/Screenplay/blob/main/decisions/0089-expose-the-reference-evaluators-decide-commit-split-to-hosts.md):
