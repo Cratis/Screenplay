@@ -382,7 +382,7 @@ policy IsWithinCreditLimit
   file "Policies/IsWithinCreditLimit.cs"
 
 // A focused draft-creation witness uses portable positive policies. Broader
-// personas below include negation or ownership and keep explicit callers.
+// personas below exclude a claim or check ownership and keep explicit callers.
 persona InvoiceDraftCreator
   description "Starts invoice drafts as invoice management staff"
   goal "Start a draft in seconds"
