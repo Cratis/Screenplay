@@ -27,6 +27,15 @@ describe('when restoring exact syntax', () => {
         JSON.stringify(toSyntaxJson(decodeExactSyntaxJson(wire))).should.equal(wire);
     });
 
+    it.each(['Protected', 'Legacy'])('should preserve the %s command read mode', commandReadMode => {
+        const wire = JSON.stringify(toSyntaxJson(read({ ...root(exact('1')) as object, commandReadMode })));
+        (JSON.parse(wire) as Record<string, unknown>).commandReadMode!.should.equal(commandReadMode);
+    });
+
+    it('should refuse an unknown command read mode', () => {
+        expect(() => read({ ...root(exact('1')) as object, commandReadMode: 'Unknown' })).toThrow(InvalidSyntaxJson);
+    });
+
     it.each(['1.0', '-0', '1e0', '01', '1e29', '0.00000000000000000000000000001', '79228162514264337593543950336', 'NaN'])('should reject noncanonical or out-of-domain exact text %s', text => {
         expect(() => read(root(exact(text)))).toThrow(InvalidSyntaxJson);
     });
