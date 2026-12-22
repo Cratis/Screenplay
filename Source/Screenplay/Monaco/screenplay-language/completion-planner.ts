@@ -19,6 +19,7 @@ import { CompletionEntry } from './completion-items';
 import { purposeItems } from './purpose-items';
 import { groupItems, rehearsalItems, rehearsalOverridesItems, roleItems } from './availability-items';
 import { readModelKeyCompletions } from './read-model-key-completions';
+import { admitsDayDifference, queryComputedFieldCompletions } from './query-computed-field-completions';
 import { commandReadCompletions } from './command-read-completions';
 import { designCompletions } from './design-completions';
 import { unmatchedJoinCompletion } from './sub-languages/projection/unmatched-joins';
@@ -207,7 +208,9 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             if (isTemplate(where.headers.find(candidate => isTemplate(candidate)))) return scope.templateItems;
             return chain.includes('screen') ? items.screenItems : [];
         case 'query':
-            return /\bgraph\s+/.test(header ?? '') ? items.queryItems : [...items.queryItems, items.callerSourcedQueryKey];
+            return /\bgraph\s+/.test(header ?? '') ? items.queryItems : [
+                ...items.queryItems, items.callerSourcedQueryKey, ...(admitsDayDifference(header) ? [items.queryComputedFieldItem] : []),
+            ];
         case 'given':
             if (/^given identity$/.test(header ?? '')) return [
                 { label: 'subject', insertText: 'subject "${1:clerk-1}"', documentation: 'Set the subject in this synthetic audit identity.' },
@@ -310,6 +313,8 @@ export function planCompletions(
 ): CompletionPlan {
     const fences = fenceMap(lines);
     if (fences[lineIndex] || withoutComment(textBefore).length < textBefore.length) return { kind: 'none' };
+    const computation = queryComputedFieldCompletions(lines, fences, lineIndex, textBefore, symbols);
+    if (computation !== undefined) return computation;
     const screenDialog = screenDialogCompletion(textBefore, nearestEnclosingLine(lines, fences, lineIndex, indentOf(textBefore)));
     if (screenDialog !== undefined) return screenDialog;
     if (/^\s*concept\s+[\p{L}\p{Mn}\p{Nd}\p{Pc}]+\s*:\s*\w+\s+(?:(?:pii|personal|secret)\s+)*\w*$/u.test(textBefore)) {
