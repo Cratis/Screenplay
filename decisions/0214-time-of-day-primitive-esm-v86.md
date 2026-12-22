@@ -1,12 +1,10 @@
 ---
 id: 0214
 title: Time of day is the Time primitive, admitted by ESM v86
-status: accepted
+status: proposed
 stage: none
 class: contract
 reversibility: costly
-decided: 2026-12-22
-decider: woksin (Cratis/Screenplay#1596)
 applies-to:
   - Documentation/screenplay/concepts.md
   - Documentation/screenplay/grammar.md
@@ -18,8 +16,6 @@ applies-to:
 ## Context
 
 [Cratis/Screenplay#1596](https://github.com/Cratis/Screenplay/issues/1596) asks for a time of day. Screenplay has `Date` and `DateTime`, so opening hours and similar values were `String`, with no validation or ordering. Applications may already declare a concept or type named `Time`.
-
-The recommended option was chosen under woksin's delegation of 2026-12-22: "you can decide and answer all that have clear recommendations or answers or deciisojns".
 
 ## Decision
 
@@ -33,7 +29,7 @@ The recommended option was chosen under woksin's delegation of 2026-12-22: "you 
 
 ## Options considered
 
-- **A. `Time` with declarations taking precedence (chosen):** matches `Date` and `DateTime` and changes no existing model. An author who declares `Time` cannot also use the primitive.
+- **A. `Time` with declarations taking precedence (proposed):** matches `Date` and `DateTime` and changes no existing model. An author who declares `Time` cannot also use the primitive.
 - **B. `TimeOfDay`:** says what it means and collides less, but does not match the existing names.
 - **C. Reserve `Time`:** one meaning everywhere, but it breaks applications that declare it.
 
