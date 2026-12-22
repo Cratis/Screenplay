@@ -31,7 +31,7 @@ import { validateScreenTitleBindings } from './Parsing/ScreenTitleBinding';
 import { validateTemplateCategories } from './Parsing/TemplateCategoryValidator';
 import { validateIdentity } from './Parsing/IdentityValidator';
 import { validateProvides } from './Parsing/ProvideValidator';
-import { validateAvailability, validateAvailabilityInvocations } from './Parsing/AvailabilityValidator';
+import { validateAvailability, validateAvailabilityInvocations, validatePerformedQueryAvailability } from './Parsing/AvailabilityValidator';
 import { validateDesignSystem } from './Parsing/DesignSystemValidator';
 import { validateApplicationHandlers } from './Parsing/CommandHandlerValidator';
 import { recordStructuralInteractions } from './Parsing/StructuralInteractionSites';
@@ -174,6 +174,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     const effective = expandSpecificationExamples(value);
     const productions = new AuthoringProductionResolver(effective);
     const declarations = new RefusalDeclarations(effective, productions);
+    validatePerformedQueryAvailability(declarations.slices, context);
     validateStorylines(value, declarations.slices, context);
     const shapes = projectionShapes(effective, declarations.slices);
     validateReadModelDeclarations(declarations.slices, context);

@@ -14,6 +14,7 @@ import { projectionShapes } from '../Parsing/ProjectionShapes';
 import { RefusalDeclarations } from '../Parsing/RefusalDeclarations';
 import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { validateOutletPresentation } from '../Parsing/OutletPresentationValidator';
+import { validatePerformedQueryAvailability } from '../Parsing/AvailabilityValidator';
 import { validateTemplateCategories } from '../Parsing/TemplateCategoryValidator';
 import { Diagnostic } from '../Diagnostics/Diagnostic';
 import { validateSpecificationCases } from '../Parsing/SpecificationCaseValidator';
@@ -149,6 +150,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     const effective = expandSpecificationExamples(merged.value);
     const productions = new AuthoringProductionResolver(effective);
     const declarations = new RefusalDeclarations(effective, productions);
+    validatePerformedQueryAvailability(declarations.slices, context);
     validateStorylines(merged.value, declarations.slices, context);
     const shapes = projectionShapes(effective, declarations.slices);
     validateReadModelDeclarations(declarations.slices, context);

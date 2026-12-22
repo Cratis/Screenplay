@@ -287,6 +287,7 @@ export const diagnosticCodes = {
     rehearsalPolicyRequiresArtifact: 'PLAY1222',
     rehearsalNotSelectable: 'PLAY1223',
     rehearsalPolicyRequiresCommandOrQuery: 'PLAY1259',
+    performedQueryAvailabilityNotSupported: 'PLAY1263',
     invalidRoleDeclaration: 'PLAY1224',
     duplicateRole: 'PLAY1225',
     roleCarriesItself: 'PLAY1226',
