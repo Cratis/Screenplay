@@ -139,6 +139,31 @@ The same calendar and captured instant apply to tones and fixed filters for that
 
 Declare at most one calendar, with no indented block. Write `tone` and `filter` at the same indentation as `calendar`. A malformed or duplicate declaration reports `PLAY1209`; the executable binder warns with the same code and omits the calendar when the query has no applicable clock operand, including performer-backed queries. Unknown IANA zones and undeclared context members are errors (`PLAY0852`, `PLAY0853`). Models with an effective query calendar select ESM v72; the versions and bytes of other models are unchanged.
 
+## Show how late something is
+
+No declarative query can yet return a number of days calculated from `today`. On an unkeyed declarative collection query, choose by what the reader needs:
+
+| The reader needs | Use |
+| --- | --- |
+| Only overdue items | `filter dueDate < today` |
+| Only items more than a week late | `filter dueDate < today - 7 days` |
+| A status such as "Late" on each row | A [`tone`](#row-tone) |
+| Days between two dates that never change again, such as due and returned | A [reducer](readmodels.md#reducers) that stores the difference |
+
+This query lists late loans and marks the ones that are more than a week late:
+
+```screenplay
+query OverdueLoans => observable OutstandingLoan[]
+  filter dueDate < today
+  tone lateness
+    danger "More than a week late" when dueDate < today - 7 days
+    otherwise warning "Late"
+```
+
+Query a read model that holds only open items, or add a filter that excludes closed ones. A returned loan keeps its due date and would otherwise stay in the list.
+
+Do not store a number calculated from today's date in a projection or reducer. It would be wrong the next day, and a replay could give another value. Do not append an event every day only to refresh the number either. Use a [scheduled reaction](reactions.md) when the business records something, such as a late fee.
+
 ## What the caller sees
 
 `authorize` says *who may call* a query. In the executable semantic model, declarative gates on optional keyed lookups, unkeyed list queries and keyed list queries run before the lookup. A keyed query compares a supplied caller against the effective `by` argument; an unkeyed list query has no query-key artifact. A missing caller or failed gate yields `Unauthorized`; module and feature gates also apply by AND. If evaluation reaches an opaque ESM v3 policy predicate, the reference evaluator returns `SemanticUnsupported` instead of guessing a decision. Caller-supplied equality filters on collection queries are admitted by ESM v14. Policies still see only the `by` argument, not filters. A policy that names a query filter reports `PLAY0273`; declare that argument with `by` instead to authorize by it. Explicit scopes and context-sourced filters remain authoring syntax and are not admitted into the reference evaluator. A performer-backed query is an opaque read (see [below](#a-query-a-performer-answers-is-an-opaque-read)). It says nothing about *what they get back* — and in a real application those are different questions. `All` and `Mine` may admit exactly the same callers and return entirely different rows, and that difference is the access model a reader needs.
