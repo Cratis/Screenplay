@@ -73,6 +73,7 @@ internal static class QueryToneValidator
 
         foreach (var comparison in tone.Cases.SelectMany(@case => Comparisons(@case.Condition)))
         {
+            if (QueryComputedFieldValidator.CheckUse(context, query.ComputedFields, comparison, "tone")) continue;
             CheckComparison(comparison, properties[comparison.Left].FirstOrDefault()?.Type, concepts, context);
         }
     }

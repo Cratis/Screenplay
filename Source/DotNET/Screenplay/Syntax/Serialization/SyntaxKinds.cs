@@ -264,6 +264,7 @@ internal static class SyntaxKinds
         typeof(QueryParameterSyntax),
         typeof(QueryRowFilterSyntax),
         typeof(QuerySyntax),
+        typeof(QueryComputedFieldSyntax),
         typeof(QueryToneSyntax),
         typeof(QueryToneCaseSyntax),
         typeof(RaiseTriggerActionSyntax),

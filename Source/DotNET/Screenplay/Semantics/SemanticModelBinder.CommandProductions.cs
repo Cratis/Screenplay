@@ -95,6 +95,15 @@ public sealed partial class SemanticModelBinder
                     DiagnosticArguments.ForIssue("Cratis/Screenplay#1166")));
             }
 
+            if (node is QueryComputedFieldSyntax)
+            {
+                Diagnostics.Add(Diagnostic.Error(
+                    DiagnosticCodes.UnsupportedSemanticSyntax,
+                    "Computed query fields are not admitted by any supported executable model (ESM) version yet (#1600).",
+                    node.Location,
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#1600")));
+            }
+
             // A model that declares an ability admits its systems (ESM v50, #1250); operations stay syntax-only until their own admission.
             if ((node is SystemSyntax && !abilitiesAdmitted) || node is OperationSyntax or OperationPhaseSyntax or SpecificationOperationFailureSyntax or SpecificationOperationSyntax or SpecificationCompensatedSyntax)
             {

@@ -7779,6 +7779,125 @@
                 ":3:5",
                 ":5:5"
             ]
+        },
+        {
+            "name": "query-computed-field-malformed",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Expected 'compute <field> = days from <date> to <date>' without an indented body"]
+        },
+        {
+            "name": "query-computed-field-offset",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today + 1 days"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Expected 'compute <field> = days from <date> to <date>' without an indented body"]
+        },
+        {
+            "name": "query-computed-field-clock-only",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from today to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["A computed query field needs at least one Date field; both operands cannot be 'today'"]
+        },
+        {
+            "name": "query-computed-field-missing-field",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from missing to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' needs a scalar Date field or 'today', not 'missing'"]
+        },
+        {
+            "name": "query-computed-field-collection-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from dates to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' needs a scalar Date field or 'today', not 'dates'"]
+        },
+        {
+            "name": "query-computed-field-datetime-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from issuedAt to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' cannot use DateTime operand 'issuedAt'; use Date fields"]
+        },
+        {
+            "name": "query-computed-field-non-date-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from number to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'daysLate' needs a scalar Date field or 'today', not 'number'"]
+        },
+        {
+            "name": "query-computed-field-read-model-conflict",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute number = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'number' conflicts with a read model field, tone or another computed field"]
+        },
+        {
+            "name": "query-computed-field-duplicate",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' conflicts with a read model field, tone or another computed field"]
+        },
+        {
+            "name": "query-computed-field-tone-conflict",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute dueStateTone = days from due to today", "        tone dueState", "          danger \"Late\" when due < today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Computed query field 'dueStateTone' conflicts with a read model field, tone or another computed field"]
+        },
+        {
+            "name": "query-computed-field-required-result",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary", "        by number String", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
+        },
+        {
+            "name": "query-computed-field-performed",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        performer", "          file invoices.cs", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
+        },
+        {
+            "name": "query-computed-field-computed-operand",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        compute window = days from daysLate to due"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'compute'"]
+        },
+        {
+            "name": "query-computed-field-used-in-filter",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter daysLate > 0"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-used-in-matching-filter",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter search String optional matching daysLate contains search"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-used-in-tone",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        tone dueState", "          danger \"Late\" when daysLate > 0"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'tone'"]
+        },
+        {
+            "name": "query-computed-field-graph",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        dates Date[]", "        issuedAt DateTime", "      query Invoices => InvoiceSummary[] graph InvoiceGraph", "        match i:Invoice", "        return", "          number = i.number", "        compute daysLate = days from due to today"],
+            "validate": false,
+            "diagnostics": ["PLAY1268@13"],
+            "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
         }
     ]
 }

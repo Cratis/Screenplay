@@ -26,7 +26,9 @@ public class when_holding_invoicing_to_the_language : Specification
         ("`system`, `operation`, operation specifications", 301,
             [("Documentation/screenplay/fixtures/operations.play", [typeof(OperationSyntax), typeof(OperationPhaseSyntax), typeof(SpecificationOperationFailureSyntax), typeof(SpecificationOperationSyntax), typeof(SpecificationCompensatedSyntax)])]),
         ("Operation-phase `invokes`, approval `via`, `$trigger` values, and `decide` reading an ability or compute node result", 1507,
-            [("Documentation/screenplay/fixtures/ability-invocations.play", [])])
+            [("Documentation/screenplay/fixtures/ability-invocations.play", [])]),
+        ("Query day differences with `compute`", 1600,
+            [("Source/Screenplay/Compiler/Conformance/query-computed-fields.play", [typeof(QueryComputedFieldSyntax)])])
     ];
 
     static readonly (Type Node, string Path, string Reason)[] CoveredElsewhere =

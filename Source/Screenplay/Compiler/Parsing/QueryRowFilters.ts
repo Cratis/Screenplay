@@ -8,6 +8,7 @@ import type { QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
 import { dotNetWhitespace, nativePattern } from '../Text/patterns';
 import { parseCondition } from './ConditionParser';
 import { ParserContext } from './ParserContext';
+import { rejectComputedFieldComparison } from './QueryComputedFieldValidator';
 import { isPerformedQuery } from './QueryParser';
 import { comparisons } from './QueryToneValidator';
 import { locationOf, type SourceLine } from './SourceLine';
@@ -45,6 +46,7 @@ export function validateQueryRowFilters(query: QuerySyntax, rowFilters: readonly
     if (model === undefined) return;
     for (const filter of rowFilters) {
         for (const comparison of comparisons(filter.condition)) {
+            if (rejectComputedFieldComparison(context, query, comparison, 'filter')) continue;
             const type = model.properties.find(property => property.name === comparison.left)?.type;
             const diagnostic = checkComparison(comparison, type, type === undefined ? undefined : primitiveOf(type.name));
             if (diagnostic !== undefined) context.error(diagnostic[0], diagnostic[1], comparison.location);

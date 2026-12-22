@@ -77,7 +77,12 @@ internal static class MatchingQueryFilterValidator
         {
             foreach (var filter in query.Filters)
             {
-                if (filter.Matching is { } match) ValidateMatch(filter, match, context);
+                if (filter.Matching is { } match)
+                {
+                    if (!Comparisons(match).Any(comparison => QueryComputedFieldValidator.CheckUse(context, query.ComputedFields, comparison, "filter", matching: true)))
+                        ValidateMatch(filter, match, context);
+                }
+                else if (QueryComputedFieldValidator.CheckUse(context, query.ComputedFields, filter.Name, "filter", filter.Location)) continue;
                 else if (SuggestBareFilter(filter) is { } suggestion)
                     context.Error(DiagnosticCodes.QueryFilterTargetsChildCollection, MissingProperty(query.Name, filter.Name, suggestion), filter.Location);
             }

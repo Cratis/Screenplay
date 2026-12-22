@@ -10,6 +10,7 @@ import type { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/S
 import { screenDirectives } from './OutletInventory';
 import type { ParserContext } from './ParserContext';
 import { isPerformedQuery } from './QueryParser';
+import { rejectComputedFieldComparison, rejectComputedFieldPath, validateQueryComputedFields } from './QueryComputedFieldValidator';
 import { validateQueryRowFilters } from './QueryRowFilters';
 import { requireToneStatusColumn, validateQueryTone } from './QueryToneValidator';
 
@@ -26,10 +27,15 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
     };
     const toned = queries.filter(({ node }) => node.tones !== undefined);
     const fixed = queries.flatMap(({ node, scope }) => node.rowFilters === undefined ? [] : [{ node, scope, rowFilters: node.rowFilters }]);
-    if (filtered.length > 0 || toned.length > 0 || fixed.length > 0) {
+    const computed = queries.filter(({ node }) => node.computedFields !== undefined);
+    if (filtered.length > 0 || toned.length > 0 || fixed.length > 0 || computed.length > 0) {
         const scalarTypes = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name)]);
         const textTypes = new Set(['String', ...application.concepts.filter(concept => concept.type === 'String' && concept.values.length === 0).map(concept => concept.name)]);
         const primitiveOf = (name: string): string => application.concepts.find(concept => concept.name === name)?.type ?? name;
+        for (const { node, scope } of computed) {
+            const found = resolve(node.returnType.name, scope, models);
+            validateQueryComputedFields(node, found.length === 1 ? found[0].node.properties : undefined, primitiveOf, context);
+        }
         for (const { node, scope } of toned) {
             const [model] = resolve(node.returnType.name, scope, models);
             validateQueryTone(node, model?.node, primitiveOf, context);
@@ -43,12 +49,14 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
             const model = found.length === 1 ? found[0].node : undefined;
             for (const filter of node.filters) {
                 if (filter.matching == null) {
+                    if (rejectComputedFieldPath(context, node, filter.name, 'filter', filter.location)) continue;
                     if (isPerformedQuery(node) || !node.returnType.isCollection || filter.source != null || node.by?.name === filter.name || model === undefined || model.properties.some(property => property.name === filter.name)) continue;
                     const path = membershipSuggestion(filter.name, filter.type, model, scalarTypes, propertiesOf);
                     if (path !== undefined) context.error(DiagnosticCodes.QueryFilterTargetsChildCollection, `Query '${node.name}' filter '${filter.name}' has no same-named read-model property; '${path.split('.')[0]}' is a collection: write 'matching ${path} contains ${filter.name}'`, filter.location);
                     continue;
                 }
                 const leaves = [...comparisons(filter.matching)];
+                if (leaves.some(leaf => rejectComputedFieldComparison(context, node, leaf, 'filter', true))) continue;
                 if ((leaves.length === 0 || leaves.some(leaf => !isMembership(leaf.left, model))) && !isText(filter.type, textTypes)) {
                     if (!mergedOnly) context.error(DiagnosticCodes.MatchingFilterNeedsText, `Matching filter '${filter.name}' requires a String or String concept`, filter.location);
                     continue;

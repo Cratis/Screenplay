@@ -10,6 +10,7 @@ import type { QuerySyntax } from '../Syntax/Queries';
 import type { SliceSyntax } from '../Syntax/Structure';
 import type { ParserContext } from './ParserContext';
 import { projectionShapes } from './ProjectionShapes';
+import { computedResultProperty } from './QueryComputedFieldValidator';
 import { queryToneFields } from './QueryToneValidator';
 import type { RefusalDeclarations } from './RefusalDeclarations';
 import { referenceDirectives, resolveScreen, ScopedScreen } from './ScopedScreens';
@@ -177,7 +178,7 @@ class ProvisionValidator {
         }
         const row = this.shapes.viewProperties(query.returnType.name, scope);
         if (row === null) return;
-        const properties = [...row, ...(query.tones ?? []).flatMap(queryToneFields)];
+        const properties = [...row, ...(query.tones ?? []).flatMap(queryToneFields), ...(query.computedFields ?? []).map(field => computedResultProperty(field, row))];
         const check = { query, need, provision, properties };
         for (const field of fields) this.checkField(check, field, explicit.get(field));
     }

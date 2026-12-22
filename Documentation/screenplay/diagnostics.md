@@ -599,6 +599,7 @@ These are structural findings, not legal verdicts. See [Processing purposes](pur
 | `PLAY1142` | Warning | <a id="play1142"></a>A projection or reducer copies a value whose concept is marked `secret` (including `pii secret`) into a read-model property, so the value becomes part of the read model and its query results. Reported for an explicit mapping whose target or source event property has a secret concept, for a property AutoMap fills from a same-named secret event property, and for a reducer that builds a read-model property with a secret concept. Metadata, literal and aggregate sources are not reported. The message names the projection or reducer, the concept and the read-model property path. There is no automatic repair: decide whether the read model needs the value at all. |
 | `PLAY1143` | Warning | <a id="play1143"></a>Opt-in `personas` check: every command and query a screen binds is definitely denied to every declared persona's synthesized caller, so the screen offers them nothing. |
 | `PLAY1264` | Error | <a id="play1264"></a>`include unmatched joins` appears more than once in an `all` block or in an `all` block below the root of a projection. There is no automated repair: removing or moving it would change which instances receive the mappings. |
+| `PLAY1268` | Error | <a id="play1268"></a>A query day difference is malformed, uses unsupported operands or a conflicting name, is declared on an unsupported query, or is used in a query filter, tone or another computed field. |
 
 ### Reducer instance identity
 

@@ -14,6 +14,7 @@ import { parseLiteral } from './ExpressionParser';
 import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
 import { parseTypeRef } from './PropertyLineParser';
+import { computedQueryShape } from './QueryComputedFieldParser';
 import { parseQueryParameter } from './QueryParser';
 import { locationOf, SourceLine } from './SourceLine';
 
@@ -56,6 +57,9 @@ export function parseGraphQuery(context: ParserContext, line: SourceLine): Graph
         } else if (word === 'filter') {
             const filter = parseQueryParameter(context, child, 'filter');
             if (filter !== undefined) filters.push(filter);
+        } else if (word === 'compute') {
+            context.error(DiagnosticCodes.InvalidQueryComputedField, computedQueryShape, locationOf(child));
+            context.skipBlock(child.indent);
         } else if (word === 'authorize') {
             authorize = combineAuthorize(authorize, parseAuthorize(context, child), context);
         } else if (word === 'match' || (word === 'optional' && child.content.startsWith('optional match '))) {

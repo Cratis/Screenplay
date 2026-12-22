@@ -52,6 +52,7 @@ internal static partial class SyntaxJsonWriter
     {
         ["collects"] = node => node is GraphQuerySyntax,
         ["tones"] = node => node is QuerySyntax,
+        ["computedFields"] = node => node is QuerySyntax,
         ["abilities"] = node => node is SystemSyntax,
         ["inputs"] = node => node is PolicySyntax,
         ["mappings"] = node => node is AuthorizeSyntax,

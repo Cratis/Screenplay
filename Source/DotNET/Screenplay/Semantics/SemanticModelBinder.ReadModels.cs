@@ -185,7 +185,7 @@ public sealed partial class SemanticModelBinder
             var keyParts = BindQueryKeyParts(address, query, readModel);
             var tone = BindQueryTone(query, readModel);
             var where = BindQueryRowFilters(query, readModel);
-            if (!SemanticClockUsage.UsesQueryClock(tone, where))
+            if (!SemanticClockUsage.UsesQueryClock(tone, where, query))
             {
                 WarnUnusedQueryCalendar(query);
                 calendar = null;

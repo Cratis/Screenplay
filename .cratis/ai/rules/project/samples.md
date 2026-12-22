@@ -61,6 +61,7 @@ outside `Samples/` so Invoicing continues to exercise its individual binding dis
 | `numbers exact` | #285 | `Source/Screenplay/Compiler/Conformance/exact-named-rule-intent.play` |
 | `system`, `operation`, operation specifications | #301 | `Documentation/screenplay/fixtures/operations.play` |
 | Operation-phase `invokes`, approval `via`, `$trigger` values, and `decide` reading an ability or compute node result | #1507 | `Documentation/screenplay/fixtures/ability-invocations.play` |
+| Query day differences with `compute` | #1600 | `Source/Screenplay/Compiler/Conformance/query-computed-fields.play` |
 
 `for_Samples/when_holding_invoicing_to_the_language` reflects over concrete syntax nodes and requires every
 kind missing from Invoicing to be classified exactly once as Preview, CoveredElsewhere (composition in a
