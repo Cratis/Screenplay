@@ -2127,11 +2127,11 @@ module Invoicing
 
         validate
           billingContact.email matches email message "Must be a valid email address"
-          remindAt >= "08:00"   message "Reminders are sent from 08:00"
+          remindAt >= "08:00"                message "Reminders are sent from 08:00"
 
         produces BillingContactUpdated
           for invoiceId
-          email = billingContact.email
+          email    = billingContact.email
           remindAt = remindAt
 
       event BillingContactUpdated
@@ -2161,7 +2161,7 @@ module Invoicing
           remindAt = "09:30"
         then BillingContactUpdated
           for "9c858901-8a57-4791-81fe-4c455b099bc9"
-          email = "grace@acme.test"
+          email    = "grace@acme.test"
           remindAt = "09:30"
 
       specification RejectingAMalformedEmail
