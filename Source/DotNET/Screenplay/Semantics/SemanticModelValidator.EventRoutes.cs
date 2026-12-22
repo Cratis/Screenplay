@@ -93,18 +93,18 @@ internal static partial class SemanticModelValidator
             var (_, stream) = SemanticEventRouting.Resolve(_eventRoutesApplication, route.Source, route.Stream);
             RequireObjects(route.StreamIdParts, nameof(route.StreamIdParts), "production stream identity part");
             ValidateRouteShape(stream, route.StreamId is not null, [.. route.StreamIdParts.Select(part => part.Part)]);
-            if (route.StreamId is { } expression) ValidateRouteMapping(command, expression, stream.StreamIdType!);
+            if (route.StreamId is { } expression) ValidateRouteMapping(command, expression, stream.StreamIdType!, stream.StreamIdPrefix);
             for (var index = 0; index < route.StreamIdParts.Length; index++)
             {
-                ValidateRouteMapping(command, route.StreamIdParts[index].Value, stream.StreamIdParts[index].Type);
+                ValidateRouteMapping(command, route.StreamIdParts[index].Value, stream.StreamIdParts[index].Type, stream.StreamIdPrefix, index);
             }
         }
 
-        void ValidateRouteMapping(SemanticCommand command, SemanticExpression expression, SemanticTypeReference type)
+        void ValidateRouteMapping(SemanticCommand command, SemanticExpression expression, SemanticTypeReference type, string? prefix, int? partIndex = null)
         {
             if (expression is SemanticValueExpression { Kind: SemanticExpressionKind.Value } literal)
             {
-                ValidateRouteLiteral(type, literal.Value);
+                ValidateRouteLiteral(type, literal.Value, prefix, partIndex);
                 return;
             }
             if (expression is not SemanticResolvedExpression { Kind: SemanticExpressionKind.Resolved, Root: SemanticExpressionRootKind.Command, Source: SemanticExpressionSourceKind.Property } reference ||
@@ -114,12 +114,14 @@ internal static partial class SemanticModelValidator
             }
         }
 
-        void ValidateRouteLiteral(SemanticTypeReference type, SemanticValue value)
+        void ValidateRouteLiteral(SemanticTypeReference type, SemanticValue value, string? prefix, int? partIndex)
         {
             _valueValidator.ValidateVariant(value);
-            var stream = new SemanticEventStream(default, "literal", "literal") { StreamIdType = type };
+            var stream = new SemanticEventStream(default, "literal", "literal") { StreamIdType = type, StreamIdPrefix = partIndex is null ? prefix : null };
             var source = new SemanticEventSource(default, "literal", "literal", []);
-            if (!SemanticEventRouting.TryFormat(source, stream, value, [], _eventRoutesApplication.Concepts, out _, out _))
+            // A composite delimiter separates parts without affecting NFC, but escaped part text can compose.
+            if (!SemanticEventRouting.TryFormat(source, stream, value, [], _eventRoutesApplication.Concepts, out var route, out _) ||
+                (prefix is not null && partIndex is not null && !SemanticStreamIdFormatter.TryPrefixCompositePart(prefix, partIndex == 0, route!.StreamId!, out _)))
             {
                 throw new InvalidSemanticContract("A stream identity literal must be a valid portable scalar value of its declared type.");
             }

@@ -67,7 +67,8 @@ public sealed partial class SemanticModelBinder
                     streams.Add(new(Resolve(SemanticAddress.ForEventStream(address, stream.Name), stream.Location), stream.Name, storedStream)
                     {
                         StreamIdType = scalar,
-                        StreamIdParts = parts
+                        StreamIdParts = parts,
+                        StreamIdPrefix = stream.Prefix
                     });
                 }
                 var bound = new SemanticEventSource(id, source.Name, stored, streams.ToImmutable())

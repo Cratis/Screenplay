@@ -5,6 +5,7 @@
 export enum StreamIdFormatFailure {
     Empty = 'Empty', NotNfc = 'NotNfc', LoneSurrogate = 'LoneSurrogate', OutOfRange = 'OutOfRange',
     NotIntegral = 'NotIntegral', MalformedUuid = 'MalformedUuid', Arity = 'Arity', Escape = 'Escape', Noncanonical = 'Noncanonical',
+    Prefix = 'Prefix',
 }
 
 export type StreamIdScalarKind = 'String' | 'Uuid' | 'Int';
@@ -21,6 +22,23 @@ export function tryFormatText(value: string): StreamIdFormatResult {
 /** Checks the text of a fixed stream id prefix, not the key it precedes. */
 export function isValidStreamIdPrefix(prefix: string): boolean {
     return !/\p{Cc}/u.test(prefix) && tryFormatText(prefix).failure === null;
+}
+
+/** Adds fixed text to a canonical key. Never normalizes the resulting identity. */
+export function tryPrefixStreamId(prefix: string | undefined, encoded: string): StreamIdFormatResult {
+    return prefix === undefined ? { value: encoded, failure: null } : tryFormatText(prefix + encoded);
+}
+
+/** Checks the stored id and removes the declared prefix once, using exact code-unit equality. */
+export function tryStripStreamIdPrefix(prefix: string, stored: string): StreamIdFormatResult {
+    if (!stored.startsWith(prefix)) return { value: null, failure: StreamIdFormatFailure.Prefix };
+    const formatted = tryFormatText(stored);
+    return formatted.failure === null ? { value: stored.slice(prefix.length), failure: null } : formatted;
+}
+
+/** Checks one literal part in its encoded form; only the first part borders the prefix. */
+export function tryPrefixStreamIdPart(prefix: string, first: boolean, canonical: string): StreamIdFormatResult {
+    return tryFormatText((first ? prefix : '') + encodeComposite([canonical]));
 }
 
 /** Accepts only authored N, D, B and P UUID forms, returning lowercase D. */
@@ -50,6 +68,7 @@ export function streamIdFailureMessage(failure: StreamIdFormatFailure): string {
         case StreamIdFormatFailure.Arity: return 'A composite stream id must match the declared part count of at least two.';
         case StreamIdFormatFailure.Escape: return 'A composite stream id permits only %25 and %7C escapes.';
         case StreamIdFormatFailure.Noncanonical: return 'A composite stream id part must use canonical scalar spelling.';
+        case StreamIdFormatFailure.Prefix: return 'A stream id must start with the prefix its stream declares.';
     }
 }
 

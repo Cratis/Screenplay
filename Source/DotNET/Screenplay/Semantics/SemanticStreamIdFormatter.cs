@@ -49,6 +49,9 @@ public static partial class SemanticStreamIdFormatter
 
     internal static bool IsValidPrefix(string prefix) => !prefix.Any(char.IsControl) && TryFormatText(prefix, out _, out _);
 
+    internal static bool TryPrefixCompositePart(string prefix, bool first, string canonical, out StreamIdFormatFailure failure) =>
+        TryFormatText((first ? prefix : string.Empty) + EncodeComposite([canonical]), out _, out failure);
+
     /// <summary>Accepts only authored N, D, B and P UUID forms.</summary>
     /// <param name="value">The authored UUID.</param>
     /// <param name="formatted">The lowercase D form, or null.</param>
@@ -179,6 +182,7 @@ public static partial class SemanticStreamIdFormatter
         StreamIdFormatFailure.Arity => "A composite stream id must match the declared part count of at least two.",
         StreamIdFormatFailure.Escape => "A composite stream id permits only %25 and %7C escapes.",
         StreamIdFormatFailure.Noncanonical => "A composite stream id part must use canonical scalar spelling.",
+        StreamIdFormatFailure.Prefix => "A stream id must start with the prefix its stream declares.",
         _ => string.Empty
     };
 

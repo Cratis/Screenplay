@@ -85,6 +85,11 @@ internal static partial class SemanticModelValidator
 
         void ValidateStreamIdentity(SemanticEventStream stream)
         {
+            if (stream.StreamIdPrefix is { } prefix && ((stream.StreamIdType is null && stream.StreamIdParts.IsEmpty) || !SemanticStreamIdFormatter.IsValidPrefix(prefix)))
+            {
+                throw new InvalidSemanticContract("A stream id prefix requires a stream key and nonempty Unicode NFC text without control characters.");
+            }
+
             if (stream.StreamIdType is { } type)
             {
                 ValidateStreamIdType(type);

@@ -13,13 +13,28 @@ public class with_stream_scoped_and_reducer_reads : Specification
     void Establish() => _plan = SemanticExecutionPlan.Compile(canonical_serialization_golden_vectors.CreateSemanticModelV75()).Plan!;
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    void should_not_read_a_value_from_another_stream_even_when_the_ordinary_row_has_it(bool selectedStreamExists)
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, "period:")]
+    [InlineData(true, "period:")]
+    void should_not_read_a_value_from_another_stream_even_when_the_ordinary_row_has_it(bool selectedStreamExists, string? prefix)
     {
+        if (prefix is not null)
+        {
+            var model = _plan.Model;
+            var application = model.Application with
+            {
+                EventSources = [.. model.Application.EventSources.Select(source => source with
+                {
+                    Streams = [.. source.Streams.Select(stream => stream.StreamKind == "stored-balances" ? stream with { StreamIdPrefix = prefix } : stream)]
+                })]
+            };
+            _plan = SemanticExecutionPlan.Compile(ExecutableSemanticModel.Create(model.LanguageVersion, model.SemanticVersion, application)).Plan!;
+        }
         var world = selectedStreamExists ? Record(SemanticWorld.Empty, "A", "selected value") : SemanticWorld.Empty;
         world = Record(world, "B", "other value");
         world.ReadModels.Single().Values.ShouldContain(value => value.Value == SemanticValue.Text("other value"));
+        world.Facts.Last().Route!.StreamId.ShouldEqual(prefix + "B");
 
         var result = _evaluator.Execute(_plan, world, Request("Approve"));
         if (selectedStreamExists)

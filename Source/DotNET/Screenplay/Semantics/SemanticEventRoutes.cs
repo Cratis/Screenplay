@@ -159,10 +159,11 @@ static class SemanticEventRouting
             }
             encoded = SemanticStreamIdFormatter.EncodeComposite(formatted);
         }
-        else if (scalar is not null || !parts.IsDefaultOrEmpty)
+        else if (scalar is not null || !parts.IsDefaultOrEmpty || stream.StreamIdPrefix is not null)
         {
             return false;
         }
+        if (stream.StreamIdPrefix is { } prefix && !SemanticStreamIdFormatter.TryFormatText(prefix + encoded, out encoded, out failure)) return false;
         route = new(source.SourceKind, stream.StreamKind, encoded);
         failure = StreamIdFormatFailure.None;
 
@@ -178,6 +179,18 @@ static class SemanticEventRouting
     {
         parts = null;
         failure = StreamIdFormatFailure.Arity;
+        if (stream.StreamIdPrefix is { } prefix)
+        {
+            if (stream.StreamIdType is null && stream.StreamIdParts.IsDefaultOrEmpty) return false;
+            if (!value.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                failure = StreamIdFormatFailure.Prefix;
+                return false;
+            }
+            if (!SemanticStreamIdFormatter.TryFormatText(value, out _, out failure)) return false;
+            value = value[prefix.Length..];
+            failure = StreamIdFormatFailure.Arity;
+        }
         if (stream.StreamIdType is { } type)
         {
             if (!stream.StreamIdParts.IsDefaultOrEmpty) return false;
