@@ -35,7 +35,7 @@ const RULE_LINE_PATTERN = /(?:^|\s)rule\s+[A-Za-z_]\w*(?:\s+severity\s+(?:inform
 
 export type CompletionPlan =
     | { kind: 'none' }
-    | { kind: 'entries'; entries: CompletionEntry[]; replaceLength?: number }
+    | { kind: 'entries'; entries: CompletionEntry[]; replaceLength?: number; replaceAfterLength?: number }
     | { kind: 'contextVariables'; replaceLength: number }
     | { kind: 'playFiles'; replaceLength: number }
     | { kind: 'policies' }
@@ -396,8 +396,8 @@ export function planCompletions(
     const effectiveIndent =
         textBefore.trim().length === 0 ? textBefore.length : indentOf(currentLine);
     const chain = enclosingChain(lines, fences, lineIndex, effectiveIndent);
-    const joinFallback = unmatchedJoinCompletion(chain, textBefore);
-    if (joinFallback?.replaceLength) return { kind: 'entries', entries: [joinFallback.entry], replaceLength: joinFallback.replaceLength };
+    const joinFallback = unmatchedJoinCompletion(chain, textBefore, currentLine.slice(textBefore.length));
+    if (joinFallback?.replaceLength) return { kind: 'entries', entries: [joinFallback.entry], replaceLength: joinFallback.replaceLength, replaceAfterLength: joinFallback.replaceAfterLength };
     const choiceEntries = propertyChoiceCompletions(lines, lineIndex, textBefore, symbols);
     if (choiceEntries && textBefore.trim()) return { kind: 'entries', entries: choiceEntries };
     const designEntries = designCompletions(lines, textBefore, chain);

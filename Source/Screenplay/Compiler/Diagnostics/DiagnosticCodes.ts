@@ -967,6 +967,10 @@ export const DiagnosticCodes = {
     InvalidPlatformDeclaration: 'PLAY1260',
     PlatformRequiresPersonalAgentTokens: 'PLAY1261',
     UnsupportedPlatformPreset: 'PLAY1262',
+    PerformedQueryAvailabilityNotSupported: 'PLAY1263',
     InvalidIncludeUnmatchedJoins: 'PLAY1264',
+    NavigationParameterMissesScreenKey: 'PLAY1265',
+    ScreenSelectionMissingKey: 'PLAY1266',
+    UnknownScreenLookupParameter: 'PLAY1267',
     InvalidQueryComputedField: 'PLAY1268',
 } as const;

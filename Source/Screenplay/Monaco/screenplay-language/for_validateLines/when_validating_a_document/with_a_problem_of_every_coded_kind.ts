@@ -218,7 +218,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['module M'], { compilerDiagnostics: nativeOnly.map(code => ({ code, severity: 'warning', message: 'C# finding', location: { line: 1, column: 1 } })) }));
         // A code can occur during parsing or later validation; retain every source instead of
         // assuming the first conformance case exercises the editor's parser-only diagnostics.
-        const routes = ['PLAY1238', 'PLAY1239', 'PLAY1246', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551', 'PLAY1252', 'PLAY1253', 'PLAY1254', 'PLAY1255', 'PLAY1258'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
+        const routes = ['PLAY1238', 'PLAY1239', 'PLAY1246', 'PLAY0660', 'PLAY0662', 'PLAY0663', 'PLAY0664', 'PLAY0665', 'PLAY0547', 'PLAY0548', 'PLAY0549', 'PLAY0550', 'PLAY0551', 'PLAY1252', 'PLAY1253', 'PLAY1254', 'PLAY1255', 'PLAY1258', 'PLAY1265', 'PLAY1266', 'PLAY1267'].flatMap(code => vectors.cases.filter(vector => vector.diagnostics.some(diagnostic => diagnostic.startsWith(code + '@'))).map(vector => vector.source));
         issues.push(...routes.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         const authorizationRefusal = [
             'policy Access',
@@ -306,7 +306,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
             cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
-        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237|126[0-24])@/.test(diagnostic)));
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237|126[0-4])@/.test(diagnostic)));
         for (const vector of compilerVectors) {
             if (vector.files === undefined) {
                 issues.push(...validateLines(vector.source));

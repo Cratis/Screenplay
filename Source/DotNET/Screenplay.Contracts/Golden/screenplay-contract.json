@@ -130727,6 +130727,18 @@
       "hint": "Use \u0027platform standard\u0027; OAuth agent tokens are not supported."
     },
     {
+      "code": "PLAY1263",
+      "name": "PerformedQueryAvailabilityNotSupported",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A query with a performer declares its own availability gate.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Move the \u0027available\u0027 lines from the query to its slice, feature or module."
+    },
+    {
       "code": "PLAY1264",
       "name": "InvalidIncludeUnmatchedJoins",
       "severity": "error",
@@ -130737,6 +130749,39 @@
       "reserved": false,
       "retired": false,
       "hint": "Keep one \u0027include unmatched joins\u0027 line, in the \u0027all\u0027 block at the root of the projection."
+    },
+    {
+      "code": "PLAY1265",
+      "name": "NavigationParameterMissesScreenKey",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "No supplied navigation parameter names an address key of the destination screen.",
+      "reserved": false,
+      "retired": false
+    },
+    {
+      "code": "PLAY1266",
+      "name": "ScreenSelectionMissingKey",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "The selected table row lacks the property that keys the shown screen.",
+      "reserved": false,
+      "retired": false
+    },
+    {
+      "code": "PLAY1267",
+      "name": "UnknownScreenLookupParameter",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A screen or form lookup names neither a query argument nor a read-model key.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [

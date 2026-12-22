@@ -199,6 +199,14 @@ on click
     with invoiceId from item.invoiceId
 ```
 
+To open a keyed page from a behavior, name the destination's key in the `with` line. For example, if `InvoiceDetails` reads its data `by invoiceId`, use `navigate to InvoiceDetails` with `with invoiceId from item.invoiceId` at an attachment that supplies the row. If no supplied name matches a known destination key, the compiler warns with `PLAY1265`.
+
+| Goal | Use |
+| --- | --- |
+| Act on a selected row | Declare an `action ... for item` to run a command for that row. |
+| Show the row beside the list | Use [`show ... by ... from ...selection`](screens.md#a-slot-that-shows-the-selection) in a template slot. |
+| Open the row's page | Navigate to the screen and pass the key its data reads. |
+
 A message operand may be a literal, a `$strings.` key, or the name of a parameter the attachment supplies — which is how one named behavior serves several call sites.
 
 ## Continuations
