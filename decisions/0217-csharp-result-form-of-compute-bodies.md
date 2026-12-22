@@ -26,7 +26,7 @@ The typed-context descriptor already carries the outlet names and the `returns` 
 2. **Several outlets.** The host generates a parameter named `result`, beside `context`. It has one method per declared outlet, and the body returns what the method answers: `return result.High(score: 80);`. Returning an object instead is refused.
 3. **Each method takes every `returns` field.** Parameters follow the declaration order and have the types the typed context gives them. An optional field has a nullable parameter; the body passes `null` rather than leaving it out. Arguments may be named or positional.
 4. **Names are the declared names, unchanged.** Outlet `high` gives `result.high(...)`, outlet `High` gives `result.High(...)`, and field `score` gives the parameter `score`. A name that is a C# keyword takes the `@` prefix.
-5. **A name C# cannot keep apart is refused.** Before compiling a body with several outlets, the host refuses the node when an outlet or a `returns` name is not a C# identifier, such as `"needs review"`, or when C# treats two outlets or two `returns` names as the same identifier (it ignores formatting characters and normalizes Unicode). The refusal states the names. The host never invents a spelling.
+5. **A name C# cannot keep apart is refused.** Before compiling a body with several outlets, the host refuses the node when an outlet or a `returns` name is not a C# identifier, such as `"needs review"`, is not in Unicode normalization form C, or when C# treats two outlets or two `returns` names as the same identifier (it ignores formatting characters). The refusal states the names. The host never invents a spelling.
 6. **The body's return type is the generated answer type.** Only the outlet methods create it, so `return result.ToString();` does not compile. Calling a method chooses nothing until its answer is returned. Returning null is a fault, and the result is Unsupported.
 7. **The generated types' names are not part of the contract.** They must not clash with a declared outlet or a type in the model. A body reaches them only through `result`.
 
@@ -48,7 +48,7 @@ Hosts refuse compute nodes with several outlets, as Stage does today.
 
 **Done when** `workflows.md` states both forms with an example of each.
 
-**Verify by** the documentation specifications, and by a host that renders `result` from the typed context and its own bindings for the model's types, including a `returns` field whose type is an enumeration, and that refuses the names in item 5 (Cratis/Stage#1325).
+**Verify by** the documentation specifications, and by a host that renders `result` from the typed context and its own bindings for the model's types, including a `returns` field whose type is an enumeration, and that refuses the names in item 5, including a decomposed `Café` (Cratis/Stage#1325).
 
 ## Consequences
 
