@@ -63,7 +63,7 @@ public sealed record SemanticFixtureRoutePart(string Part, SemanticValue Value);
 /// </summary>
 /// <param name="SourceKind">The stored source name.</param>
 /// <param name="StreamKind">The stored stream name.</param>
-/// <param name="StreamId">The canonical encoded key, or null for an unkeyed stream.</param>
+/// <param name="StreamId">The complete stored stream id, including any declared prefix, or null for an unkeyed stream.</param>
 public sealed record SemanticEventRoute(string SourceKind, string StreamKind, string? StreamId);
 
 [SuppressMessage("Usage", "MA0182", Justification = "Shared seam for the event routes admission batch; production callers join after the inert skeleton.")]

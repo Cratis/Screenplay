@@ -52,13 +52,20 @@ describe('when authoring stream id prefixes', () => {
     });
 
     it.each([
-        'prefix "p:"',
+        ['prefix "p:"', 'A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.', 4, 5],
+        ['streamId Season\n    prefix "p:"\n    prefix "q:"', 'Declare at most one \'prefix "<text>"\'.', 6, 5],
+        ['streamId Season\n    prefix "p:"\n      invalid child', 'This directive cannot have children.', 6, 7],
+        ['streamId Season\n    prefix "e\u0301"', 'A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.', 5, 5],
+    ] as const)('should report the exact diagnostic for %s', (stream, message, line, column) => {
+        expect(parse(source + stream).diagnostics.map(diagnostic => [
+            diagnostic.code, diagnostic.severity, diagnostic.message, diagnostic.location.line, diagnostic.location.column,
+        ])).toEqual([['PLAY1269', 'error', message, line, column]]);
+    });
+
+    it.each([
         'streamId Season\n    prefix ""',
         'streamId Season\n    prefix p',
         'streamId Season\n    prefix "p:" "q:"',
-        'streamId Season\n    prefix "p:"\n    prefix "q:"',
-        'streamId Season\n    prefix "p:"\n      invalid child',
-        'streamId Season\n    prefix "e\u0301"',
         'streamId Season\n    prefix "\\t"',
         'streamId Season\n    prefix "\\n"',
         'streamId Season\n    prefix "\u0085"',

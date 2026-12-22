@@ -24,13 +24,19 @@ public class when_authoring_stream_id_prefixes : given.a_compiler
     }
 
     [Theory]
-    [InlineData("prefix \"p:\"")]
+    [InlineData("prefix \"p:\"", "A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.", 4, 5)]
+    [InlineData("streamId Season\n    prefix \"p:\"\n    prefix \"q:\"", "Declare at most one 'prefix \"<text>\"'.", 6, 5)]
+    [InlineData("streamId Season\n    prefix \"p:\"\n      invalid child", "This directive cannot have children.", 6, 7)]
+    [InlineData("streamId Season\n    prefix \"e\u0301\"", "A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.", 5, 5)]
+    void should_report_the_exact_diagnostic_for_an_invalid_prefix(string stream, string message, int line, int column) =>
+        _compiler.Compile(Source + stream).Diagnostics.Select(diagnostic =>
+            (diagnostic.Code, diagnostic.Severity, diagnostic.Message, diagnostic.Location.Line, diagnostic.Location.Column))
+            .ShouldEqual([("PLAY1269", DiagnosticSeverity.Error, message, line, column)]);
+
+    [Theory]
     [InlineData("streamId Season\n    prefix \"\"")]
     [InlineData("streamId Season\n    prefix p")]
     [InlineData("streamId Season\n    prefix \"p:\" \"q:\"")]
-    [InlineData("streamId Season\n    prefix \"p:\"\n    prefix \"q:\"")]
-    [InlineData("streamId Season\n    prefix \"p:\"\n      invalid child")]
-    [InlineData("streamId Season\n    prefix \"e\u0301\"")]
     [InlineData("streamId Season\n    prefix \"\\t\"")]
     [InlineData("streamId Season\n    prefix \"\\n\"")]
     [InlineData("streamId Season\n    prefix \"\u0085\"")]
