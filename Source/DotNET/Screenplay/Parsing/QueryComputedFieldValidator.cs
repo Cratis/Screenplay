@@ -33,7 +33,7 @@ internal static class QueryComputedFieldValidator
     internal static bool CheckUse(ParserContext context, IEnumerable<QueryComputedFieldSyntax> fields, ComparisonConditionSyntax comparison, string directive, bool matching = false)
     {
         if (!fields.Any()) return false;
-        IEnumerable<string> paths = comparison.LeftExpression is { } left ? Paths(left) : [comparison.Left];
+        var paths = comparison.LeftExpression is { } left ? Paths(left) : [comparison.Left];
         if (!matching) paths = paths.Concat(Paths(comparison.Right).Where(path => path is not ("today" or "now")));
         return paths.Any(path => CheckUse(context, fields, path, directive, comparison.Location));
     }
@@ -77,7 +77,7 @@ internal static class QueryComputedFieldValidator
                 if (!names.Add(field.Field) || row?.Contains(field.Field) == true)
                     context.Error(Invalid, $"Computed query field '{field.Field}' conflicts with a read model field, tone or another computed field", field.Location);
 
-                if (field is { From: "today", To: "today" })
+                if (string.Equals(field.From, "today", StringComparison.Ordinal) && string.Equals(field.To, "today", StringComparison.Ordinal))
                     context.Error(Invalid, "A computed query field needs at least one Date field; both operands cannot be 'today'", field.Location);
 
                 ValidateOperand(field, field.From);
