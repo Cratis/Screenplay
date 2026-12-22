@@ -107,7 +107,7 @@ public class when_synthesizing_policy_witnesses : Specification
     {
         var policies = string.Join('\n', conditions.Select((condition, index) => $"policy P{index}\n  require {condition}"));
         var references = string.Join('\n', conditions.Select((_, index) => $"  policy P{index}"));
-        var compilation = new ScreenplayCompiler().Compile($"{policies}\npersona Person\n{references}");
+        var compilation = new ScreenplayCompiler().Compile($"group Guests\n{policies}\npersona Person\n{references}");
         compilation.Success.ShouldBeTrue();
         return PersonaCallers.Synthesize(compilation.Value!.Personas!.Single(), compilation.Value);
     }
