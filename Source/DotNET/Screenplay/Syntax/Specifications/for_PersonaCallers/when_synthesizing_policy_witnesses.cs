@@ -56,6 +56,25 @@ public class when_synthesizing_policy_witnesses : Specification
         result.Refusal!.Reason.ShouldEqual("negation");
     }
 
+    [Fact]
+    void should_refuse_an_exclusion_in_a_policy_that_reads_state()
+    {
+        var application = new ScreenplayCompiler().Compile("""
+            module M
+              feature F
+                slice StateView S
+                  readmodel Article
+                    slug String key
+                    author String
+            policy P
+              reads Article as article by slug
+              require not role "Guest" or article.author == $identity.id
+            persona Person
+              policy P
+            """).Value!;
+        PersonaCallers.Synthesize(application.Personas!.Single(), application).Refusal!.Reason.ShouldEqual("negation");
+    }
+
     [Fact] void should_name_the_policy_that_excludes_a_required_role() => Synthesize("role \"Guest\"", "role \"Clerk\" and not role \"Guest\"").Refusal!.Policy.ShouldEqual("P1");
 
     static PersonaCallerResult Synthesize(params string[] conditions)

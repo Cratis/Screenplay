@@ -213,7 +213,7 @@
             "name": "excluded role as an unchosen alternative",
             "source": [
                 "policy Member",
-                "  require role \"A\" or not role \"Other\"",
+                "  require role \"A\" or not (role \"Other\" and role \"Guest\")",
                 "policy Restricted",
                 "  require role \"A\"",
                 "persona Person",
@@ -237,7 +237,7 @@
                 {
                     "code": "PLAY0576",
                     "severity": "information",
-                    "message": "Persona 'Person' policy 'Member' has an unchosen buildable alternative 'not role \"Other\"'; add a policy that pins it.",
+                    "message": "Persona 'Person' policy 'Member' has an unchosen buildable alternative 'not (role \"Other\" and role \"Guest\")'; add a policy that pins it.",
                     "location": {
                         "line": 2,
                         "column": 3

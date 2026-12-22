@@ -54,10 +54,20 @@ export function synthesizePersonaCaller(persona: PersonaSyntax, application: App
     return { caller: { kind: 'SpecificationCallerSyntax', authenticated: true, roles, claims, location: persona.location }, contributions, refusal: null };
 }
 
-/** Finds a `not` over anything but roles, which persona synthesis refuses. */
-export function unsupportedNegation(condition: PolicyConditionSyntax): PolicyConditionSyntax | null {
-    if (condition.kind === 'NotPolicyConditionSyntax') return onlyRoles(condition.operand) ? null : condition;
-    return condition.kind === 'LogicalPolicyConditionSyntax' ? unsupportedNegation(condition.left) ?? unsupportedNegation(condition.right) : null;
+/** Finds a `not` persona synthesis refuses: over anything but roles, or in a policy that reads state. */
+export function unsupportedNegation(condition: PolicyConditionSyntax, inStatePolicy = readsState(condition)): PolicyConditionSyntax | null {
+    if (condition.kind === 'NotPolicyConditionSyntax') return !inStatePolicy && onlyRoles(condition.operand) ? null : condition;
+    return condition.kind === 'LogicalPolicyConditionSyntax' ? unsupportedNegation(condition.left, inStatePolicy) ?? unsupportedNegation(condition.right, inStatePolicy) : null;
+}
+
+// A policy that reads state can need a caller identifier, which a synthesized caller does not have.
+function readsState(condition: PolicyConditionSyntax): boolean {
+    switch (condition.kind) {
+        case 'StateConditionSyntax': return true;
+        case 'NotPolicyConditionSyntax': return readsState(condition.operand);
+        case 'LogicalPolicyConditionSyntax': return readsState(condition.left) || readsState(condition.right);
+        default: return false;
+    }
 }
 
 function onlyRoles(condition: PolicyConditionSyntax): boolean {

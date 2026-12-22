@@ -30,7 +30,7 @@ public static class PersonaCallers
             var policy = application.Policies.FirstOrDefault(policy => policy.Name == name);
             if (policy is null) return Refused(new(name, "unresolvedPolicy", persona.Location));
             if (policy.Condition is null || policy.Code is not null || policy.File is not null) return Refused(new(name, "opaqueImplementation", policy.Location));
-            if (UnsupportedNegation(policy.Condition) is { } not) return Refused(new(name, "negation", not.Location));
+            if (UnsupportedNegation(policy.Condition, ReadsState(policy.Condition)) is { } not) return Refused(new(name, "negation", not.Location));
             policies.Add(policy);
         }
 
@@ -66,11 +66,20 @@ public static class PersonaCallers
         return new(caller, contributions, ambiguities, null);
     }
 
-    static NotPolicyConditionSyntax? UnsupportedNegation(PolicyConditionSyntax condition) => condition switch
+    static NotPolicyConditionSyntax? UnsupportedNegation(PolicyConditionSyntax condition, bool readsState) => condition switch
     {
-        NotPolicyConditionSyntax not => OnlyRoles(not.Operand) ? null : not,
-        LogicalPolicyConditionSyntax logical => UnsupportedNegation(logical.Left) ?? UnsupportedNegation(logical.Right),
+        NotPolicyConditionSyntax not => !readsState && OnlyRoles(not.Operand) ? null : not,
+        LogicalPolicyConditionSyntax logical => UnsupportedNegation(logical.Left, readsState) ?? UnsupportedNegation(logical.Right, readsState),
         _ => null
+    };
+
+    // A policy that reads state can need a caller identifier, which a synthesized caller does not have.
+    static bool ReadsState(PolicyConditionSyntax condition) => condition switch
+    {
+        StateConditionSyntax => true,
+        NotPolicyConditionSyntax not => ReadsState(not.Operand),
+        LogicalPolicyConditionSyntax logical => ReadsState(logical.Left) || ReadsState(logical.Right),
+        _ => false
     };
 
     static bool OnlyRoles(PolicyConditionSyntax condition) => condition switch

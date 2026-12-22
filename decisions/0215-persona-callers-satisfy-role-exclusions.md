@@ -21,7 +21,7 @@ applies-to:
 
 This replaces the `not` part of rule 2 under "Synthesis" in 0042. Everything else there stays.
 
-1. A `not` is supported when it covers only roles: one role, or roles combined with `and`, `or`, `not` and grouping. Any other `not` is refused with `negation` wherever it occurs, also in an `or` alternative that is not chosen.
+1. A `not` is supported when it covers only roles: one role, or roles combined with `and`, `or`, `not` and grouping. A policy that reads state cannot use it, because it may need a caller id that a synthesized caller does not have. Any other `not` is refused with `negation` wherever it occurs, also in an `or` alternative that is not chosen.
 2. The caller is built from the positive conditions as before. A `not` adds no role or claim. It is a buildable alternative of an `or`, but it never makes an `or` count as already satisfied.
 3. Every policy is then evaluated against the finished caller. If one does not hold, synthesis is refused with `negation`, naming that policy.
 4. There is no search for another caller. If the leftmost choice conflicts with a `not`, synthesis is refused.
