@@ -273,10 +273,16 @@ EventSourceDecl = "eventsource", Ident, NL,
                             | SourceIdentifierDecl | EventStreamDecl | "position", Integer, Integer, NL }, DEDENT ] ;
 SourceIdentifierDecl = "identifier", QualifiedName, NL ;
 EventStreamDecl = "stream", Ident, NL,
-                  [ INDENT, { EventDescriptionDecl | EventIdDecl | StreamIdentifierDecl | StreamIdPartsDecl }, DEDENT ] ;
+                  [ INDENT, { EventDescriptionDecl | EventIdDecl | StreamIdentifierDecl | StreamIdPartsDecl
+                            | StreamIdPrefixDecl }, DEDENT ] ;
 StreamIdentifierDecl = "streamId", QualifiedName, NL ;
 StreamIdPartsDecl = "streamId", NL, INDENT, StreamIdPart, StreamIdPart, { StreamIdPart }, DEDENT ;
 StreamIdPart = Ident, QualifiedName, NL ;
+StreamIdPrefixDecl = "prefix", StringLiteral, NL ;
+(* At most one, only on a stream with a streamId: nonempty Unicode NFC text
+   without control characters or child lines (PLAY1269). The stored id is the
+   prefix followed by the canonical key, and the whole id must be NFC. A prefix
+   selects ESM v87. *)
 (* Parts have exact unique names and nonoptional scalar stream-id types, with no
    modifiers or children. Scalar and composite key forms are mutually exclusive.
    Declaration order is identity-bearing; changing a stored schema needs a new

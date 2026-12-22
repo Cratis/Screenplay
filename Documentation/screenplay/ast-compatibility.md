@@ -205,6 +205,14 @@ resolution against the assembled model, never by the parser. `CaptureEventsSourc
 
 `EventStreamIdPartSyntax(Name, Type, Location)` is additive. `EventStreamSyntax.StreamIdParts` contains declarations in identity-bearing declaration order. `CommandStreamSyntax.StreamIdParts` and `SpecificationStreamSyntax.StreamIdParts` contain `PropertyMappingSyntax` in authored mapping order. These init-only collections default to empty, including old JSON omissions; existing positional constructors and scalar members are unchanged. A nonempty parts list is mutually exclusive with `StreamId`. Part names are not workspace references; part types are ordinary type references. The walker visits parts, their types and route mappings. Composite stream ids are admitted by ESM v8. Models using them select that version; models without sources or routes retain their existing ESM version and bytes.
 
+## Stream id prefix member
+
+`EventStreamSyntax.Prefix` is a nullable init-only property (`prefix?` in
+TypeScript), never a new positional parameter. Syntax JSON omits it when absent,
+so existing documents keep their bytes. It is a literal string, not a reference.
+Preserve it when rewriting a stream: it is part of stored identity. Using it
+selects ESM v87.
+
 ## Caller expression node
 
 `IdentityExpressionSyntax(Path, Location)` is an additive expression kind for `$identity.<path>`.

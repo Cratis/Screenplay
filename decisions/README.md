@@ -204,3 +204,4 @@
 | [0214](0214-time-of-day-primitive-esm-v86.md) | Time of day is the Time primitive, admitted by ESM v86 | proposed | none | — | Cratis/Screenplay#1596 |
 | [0216](0216-keyed-queries-that-require-a-result-stay-refused.md) | Keyed queries that require a result stay refused | proposed | none | — | Cratis/Screenplay#1605 |
 | [0217](0217-csharp-result-form-of-compute-bodies.md) | A compute body with several outlets returns through one generated factory per outlet | proposed | none | — | Cratis/Screenplay#1606 |
+| [0219](0219-stream-id-prefixes-esm-v87.md) | A keyed stream may declare a stream id prefix, admitted by ESM v87 | proposed | none | — | Cratis/Screenplay#1429 |
