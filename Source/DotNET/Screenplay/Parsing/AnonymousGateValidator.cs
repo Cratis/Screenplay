@@ -33,6 +33,20 @@ internal static class AnonymousGateValidator
         }
     }
 
+    /// <summary>
+    /// Reports artifacts where an anonymous policy is not the only gate on the path, judged on the gates as written.
+    /// </summary>
+    /// <param name="application">The parsed application.</param>
+    /// <param name="context">The parser context collecting diagnostics.</param>
+    internal static void ValidateEnclosingGates(ApplicationSyntax application, ParserContext context)
+    {
+        var anonymous = AnonymousPolicies(application);
+        if (anonymous.Count > 0)
+        {
+            ValidateEnclosingGates(application, anonymous, context);
+        }
+    }
+
     static bool IsAccepted(PolicyRequirementSyntax requirement, HashSet<string> anonymous)
     {
         if (requirement is PolicyReferenceSyntax) return true;
@@ -53,20 +67,6 @@ internal static class AnonymousGateValidator
         LogicalPolicyRequirementSyntax logical => ReferencesAnonymous(logical.Left, anonymous) || ReferencesAnonymous(logical.Right, anonymous),
         _ => false
     };
-
-    /// <summary>
-    /// Reports artifacts where an anonymous policy is not the only gate on the path, judged on the gates as written.
-    /// </summary>
-    /// <param name="application">The parsed application.</param>
-    /// <param name="context">The parser context collecting diagnostics.</param>
-    internal static void ValidateEnclosingGates(ApplicationSyntax application, ParserContext context)
-    {
-        var anonymous = AnonymousPolicies(application);
-        if (anonymous.Count > 0)
-        {
-            ValidateEnclosingGates(application, anonymous, context);
-        }
-    }
 
     static void ValidateEnclosingGates(ApplicationSyntax application, HashSet<string> anonymous, ParserContext context)
     {

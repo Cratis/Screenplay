@@ -9,9 +9,23 @@ namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder;
 public class when_binding_a_performed_query_with_a_combined_anonymous_gate : given.a_semantic_binder
 {
     const string Source =
-        "policy Anyone\n  require anonymous\npolicy Staff\n  require role \"Staff\"\n" +
-        "module M\n  feature F\n    slice StateView S\n      readmodel R\n        id String\n" +
-        "      query Q => R[]\n        authorize Anyone\n        performer\n          file Queries/Q.cs";
+        """
+        policy Anyone
+          require anonymous
+        policy Staff
+          require role "Staff"
+        module Sales
+          feature Invoices
+            slice StateView Listing
+              readmodel Invoice
+                invoiceId Uuid key
+              query ByPerformer => Invoice[]
+                authorize Anyone
+                performer
+                  ```csharp
+                  return [];
+                  ```
+        """;
 
     ExecutableSemanticModel _model;
     SemanticApplication _combined;
