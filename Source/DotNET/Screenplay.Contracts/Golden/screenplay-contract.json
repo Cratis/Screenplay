@@ -130727,6 +130727,18 @@
       "hint": "Use \u0027platform standard\u0027; OAuth agent tokens are not supported."
     },
     {
+      "code": "PLAY1263",
+      "name": "PerformedQueryAvailabilityNotSupported",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A query with a performer declares its own availability gate.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Move the \u0027available\u0027 lines from the query to its slice, feature or module."
+    },
+    {
       "code": "PLAY1264",
       "name": "InvalidIncludeUnmatchedJoins",
       "severity": "error",

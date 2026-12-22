@@ -567,6 +567,7 @@ These are structural findings, not legal verdicts. See [Processing purposes](pur
 | `PLAY0052` | Error | <a id="play0052"></a>A performer names neither a `file` nor an inline code block. |
 | `PLAY0053` | Error | <a id="play0053"></a>A line in a performer body opens with a word a performer declares nothing by. |
 | `PLAY0810` | Error | <a id="play0810"></a>A performer query declares a `by` key, key part, or `filter` argument sourced from `$context` or `$identity`. The message and arguments name the query and argument. Use a caller-supplied argument instead. Both compilers report `$identity`; only native binding reports `$context`. |
+| `PLAY1263` | Error | <a id="play1263"></a>A query with a `performer` declares its own `available` gate. Put `available` on the enclosing slice, or answer the query without a performer. |
 
 ### Projections
 
