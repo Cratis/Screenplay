@@ -167,6 +167,15 @@ describe('when authoring source streams', () => {
         expect(complete(command.replace('Account.Transactions', 'Acc'), 'stream Acc', application)?.map(entry => entry.label)).toEqual([qualified]);
         expect(eventSourceReferenceAt(command.replace('Account.Transactions', qualified).split('\n'), 4, 18 + suffix.length, 30 + suffix.length * 2, application)?.target?.name).toBe('Transactions' + suffix);
     });
+    it('should resolve a renamed stream after an in-place same-length edit to another document', () => {
+        const lines = command.split('\n');
+        const application = symbols();
+        expect(analyzeEventSources(lines, application).resolve('Account', 'Transactions').state).toBe('unique');
+
+        const other = application.authoringDocuments[0];
+        other.source = other.source.replace('Transactions', 'Dispositions');
+        expect(analyzeEventSources(lines, application).resolve('Account', 'Transactions').state).toBe('notFound');
+    });
     it('should share one cached analysis across source consumers', () => {
         const lines = source.split('\n');
         expect(analyzeEventSources(lines)).toBe(analyzeEventSources(lines));

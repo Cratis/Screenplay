@@ -9,6 +9,8 @@ In Cratis Screenplay, event sources and streams classify where a command's event
 
 For order fulfilment, keep that storage question separate from automation: routing a payment fact does not start fulfilment by itself. A [reaction](reactions.md) can observe matching facts, while a [state machine](statemachines.md) follows the order's lifecycle and a [workflow](workflows.md) describes the process that continues from it. The banking example below shows the routing mechanics with account and month keys.
 
+Sources and streams route events inside the application's one event log; they do not select a store. A separate event store is a separate application, reached through public events; see [decision 0212](../../decisions/0212-backend-store-scope-is-the-application-boundary.md).
+
 The executable semantic model (ESM) admits source declarations, scalar and composite command routes, and specification routes from v8. ESM v10 adds production route overrides and observer filters. Models without these forms keep their existing versions, canonical bytes and outcomes. A renderer or other consumer must explicitly admit the contract; updating its package alone does not establish routing support.
 
 ## Declare a source and its streams

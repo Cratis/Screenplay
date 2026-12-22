@@ -19,6 +19,13 @@ internal sealed partial class McpWorkspaces
         var filter = McpNotesFilter.Read(arguments, workspace);
         var items = ModelNotesAnchors.Items(notes.Document!, workspace).Where(filter.Matches);
         var view = McpNotesArguments.View(arguments);
+        if (string.Equals(view, "evidence", StringComparison.Ordinal) || string.Equals(view, "evidence-gaps", StringComparison.Ordinal))
+        {
+            var document = notes.Document! with { Notes = [.. items.Where(item => item.Address is not null).Select(item => item.Note)] };
+            return EvidenceView(arguments, view, workspace.IdentityCatalog, notes with { Document = document });
+        }
+
+        if (arguments.TryGetProperty("evidenceIds", out _)) throw new McpFailure("evidenceIds applies only to the evidence views.", -32602);
         object page = view == "findings"
             ? McpPaging.Page(ModelNotesAnchors.Findings(notes.Document! with { Notes = [.. items.Select(item => item.Note)] }, workspace.IdentityCatalog, scope), arguments, notes.Revision!)
             : McpPaging.Page(items, arguments, notes.Revision!);
@@ -49,6 +56,16 @@ internal sealed partial class McpWorkspaces
         _statePlans.Add(proposal, state);
         _baselinePlans.Add(proposal, _planningBaseline ?? ReadBaselinePlan(workspace.IdentityCatalog.Application));
         return result;
+    }
+
+    static object EvidenceView(JsonElement arguments, string view, SemanticIdentityCatalog catalog, ModelNotesRead notes)
+    {
+        var evidenceIds = McpNotesArguments.EvidenceIds(arguments);
+        var coverage = ModelNotesEvidence.Coverage(notes.Document!, catalog, McpJson.OptionalString(arguments, "scope"));
+        var entries = view == "evidence-gaps" ? coverage.Where(entry => entry.Evidence.IsEmpty) : coverage;
+        var page = McpPaging.Page(entries, arguments, notes.Revision!);
+        var unusedEvidenceIds = evidenceIds?.Except(ModelNotesEvidence.Cited(notes.Document!), StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        return McpJson.ToolResult(new { notesRevision = notes.Revision, view, page, unusedEvidenceIds });
     }
 
     static void RefuseUnreadableNotes(ModelNotesRead notes)

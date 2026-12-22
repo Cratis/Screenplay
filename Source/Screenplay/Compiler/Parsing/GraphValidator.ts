@@ -4,7 +4,6 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax, ReadModelSyntax, TypeSyntax } from '../Syntax/Declarations';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { GraphEdgeBlockSyntax, GraphHandlerSyntax, GraphNodeBlockSyntax, GraphProjectionSyntax, GraphSyntax, SpecificationGraphSyntax } from '../Syntax/Graphs';
@@ -17,7 +16,7 @@ const primitives = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTim
 // Checks graph declarations, the graph projections that build them and the specification steps that assert
 // them against the whole document, as the C# graph validator does.
 export function validateGraphs(application: ApplicationSyntax, context: ParserContext): void {
-    const slices = new AuthoringProductionResolver(application).slices.map(({ slice }) => slice);
+    const slices = context.productions(application).slices.map(({ slice }) => slice);
     const graphs = slices.flatMap(slice => slice.graphs ?? []);
     for (const duplicate of duplicatesOf(graphs, graph => graph.name)) {
         context.error(DiagnosticCodes.DuplicateGraphElement, `Duplicate graph '${duplicate.name}' - a graph is declared once`, duplicate.location);

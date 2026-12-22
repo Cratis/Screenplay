@@ -13,6 +13,9 @@ public class a_projection_block_binder : for_SemanticModelBinder.given.a_semanti
         concept OrderId : Uuid
         concept CustomerId : Uuid
         concept ShipmentTime : DateTime
+        concept ShippingStatus : Enum
+          open
+          closed
         type OrderPart
           lineNumber Int
           quantity Int?
@@ -70,6 +73,7 @@ public class a_projection_block_binder : for_SemanticModelBinder.given.a_semanti
                 orderId OrderId
                 customerId CustomerId?
                 label String?
+                status ShippingStatus?
                 amount Int?
                 basis String?
                 total Decimal?

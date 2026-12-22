@@ -12,6 +12,7 @@ const cases = [
     ['concept Money : Decimal\n  validate\n    file Rules/Money.cs', 'Rules/Money.cs'],
     ['module M\n  feature F\n    slice StateChange S\n      command Pay\n        validate\n          file Rules/Pay.cs', 'Rules/Pay.cs'],
     ['module M\n  feature F\n    slice StateChange S\n      command Pay\n        validate\n          file Pay file.cs', 'Pay file.cs'],
+    ['module M\n  feature F\n    slice StateChange S\n      command Pay\n        validate\n          file "Pay file.cs"', 'Pay file.cs'],
 ];
 
 describe('when parsing imperative validation files', () => {
@@ -57,6 +58,12 @@ describe('when parsing imperative validation files', () => {
         expect(validation.kind).toBe('DeclarativeValidateSyntax');
         expect(validation.rules[0].property).toBe('other');
         expect(parsed.diagnostics.length).toBeGreaterThan(0);
+    });
+
+    it('should unescape a quoted validation file path', () => {
+        const parsed = parse(command(String.raw`file "Rules\\Pay.cs"`));
+        const validation = parsed.value!.modules[0].features[0].slices[0].commands[0].validations[0] as FileValidateSyntax;
+        expect(validation.file.path).toBe('Rules\\Pay.cs');
     });
 
     it('should leave the next command directive outside the include', () => {

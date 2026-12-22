@@ -1,12 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { unescapeString } from '@cratis/screenplay-compiler';
 import { fenceMap, firstWord, indentOf } from './document-context';
 
 // The keyword the directive opens with — the single word the language points at a file with.
 export const fileReferenceKeyword = 'file';
 
-// A `file <path>` directive, with the path exactly as written and the span it occupies on its line.
+// A `file <path>` directive, with the decoded path and the span it occupies on its line.
 // The span is measured against the raw line, and its columns are one-based like every other position
 // this package reports, so an editor places a range on it the same way it does a validation issue.
 export interface FileReference {
@@ -60,15 +61,19 @@ export function fileReferenceOn(line: string, lineIndex: number): FileReference 
     if (firstWord(content) !== fileReferenceKeyword) return undefined;
 
     const afterKeyword = content.slice(fileReferenceKeyword.length);
-    const path = afterKeyword.trim();
+    const authoredPath = afterKeyword.trim();
 
     // A bare `file` leaves the word available as a name to whatever the enclosing block reads a bare
     // word as, and a bare identifier after it is a property type rather than a path.
-    if (path.length === 0 || typeReferencePattern.test(path)) return undefined;
+    if (typeReferencePattern.test(authoredPath)) return undefined;
+    const path = authoredPath.length >= 2 && authoredPath.startsWith('"') && authoredPath.endsWith('"')
+        ? unescapeString(authoredPath.slice(1, -1))
+        : authoredPath;
+    if (path.length === 0) return undefined;
 
     const separatorLength = afterKeyword.length - afterKeyword.trimStart().length;
     const startColumn = indent + fileReferenceKeyword.length + separatorLength + 1;
-    return { path, line: lineIndex, startColumn, endColumn: startColumn + path.length };
+    return { path, line: lineIndex, startColumn, endColumn: startColumn + authoredPath.length };
 }
 
 // Every `file` directive in a document, in document order. Lines inside a code fence are skipped, so

@@ -75,6 +75,7 @@ internal sealed class InvocationMappingValidator(ApplicationSyntax application, 
         if (trigger.Source is not NamedTriggerSourceSyntax named) return [];
         var occurrence = declarations.Event(named.Name, scope);
         if (occurrence is not null) return occurrence.Properties;
+        if (application.Imports.Any(import => import.Name == named.Name)) return null;
         var declared = DeclaredSources(named.Name);
         if (declared is not null) return declared;
         if (context.Languages.Triggers.TryGetValue(named.Name, out var registered) && registered.Values is { } values)

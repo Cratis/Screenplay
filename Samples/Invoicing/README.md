@@ -36,7 +36,7 @@ The invoice list sends search text to `ListInvoices.search`. The query matches i
 
 ## Agents
 
-The root `agents` block lets personal-token callers discover `ListInvoices` with `scope read` and `RegisterInvoice` with `scope write`. These are the only exposed operations, and the caller must still satisfy the module, feature and operation authorization gates. A write token also satisfies the read scope. The block selects ESM v48; the showcase's other executable-admission refusals remain unchanged. See [Agents](../../Documentation/screenplay/agents.md).
+The [`platform standard` marker](../../Documentation/screenplay/platform.md) records the realization profile without adding any agent access. The root `agents` block lets personal-token callers discover `ListInvoices` with `scope read` and `RegisterInvoice` with `scope write`. These are the only exposed operations, and the caller must still satisfy the module, feature and operation authorization gates. A write token also satisfies the read scope. The block selects ESM v48; the showcase's other executable-admission refusals remain unchanged. See [Agents](../../Documentation/screenplay/agents.md).
 
 ## Sketches, mockups and linked copies
 
@@ -168,7 +168,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `concept` of every primitive, `Enum`, `pii`/`secret` with reasons, secret scope and personal-data special/criminal qualifiers, `file`, concept `validate` with `matches email`, `rule` with a `file` and an inline body, `severity` | Concepts |
 | `type` with `description`, `file`, optional and collection properties | Composite value types |
 | Component properties holding a list of objects and an empty list as indented [structured values](../../Documentation/screenplay/structured-values.md) | InvoiceList (`invoiceGrid` `columns`, `rowActions none`) |
-| `policy` with `require` (`authenticated`, `anonymous`, `role`, `group`, `claim … matches` a literal, `subject` or `$context` path, `not`/`and`/`or`/parentheses, continuation lines), inline ```` ```csharp ```` and `file` bodies | Authorization |
+| `policy` with `require` (`authenticated`, `anonymous`, `role`, `group`, `claim … matches` a literal, `subject` or `$context` path, `not`/`and`/`or`/parentheses, continuation lines), inline ```` ```csharp ```` and `file` bodies (with an optional quoted path on `IsWithinCreditLimit`) | Authorization |
 | A [`role`](../../Documentation/screenplay/roles.md) declaration for every role the policies require, with a `description`, roles it `carries` (declared, and Cratis Identity's `cratis-identity:access-reader` and `cratis-identity:access-administrator`) and `operator only`; only another `operator only` role may carry `Service` | `FinanceController`, `Service` |
 | A [`group`](../../Documentation/screenplay/groups.md) with a description, checked in a policy and supplied by a specification caller's `groups` claim | `FinanceTeam`, `IsFinanceDepartment` |
 | Typed specification `parameter`, named `case` and `case.<parameter>` values | StartingDraftsForCustomers |

@@ -42,6 +42,13 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
+            if (target.Type.Kind == SemanticTypeReferenceKind.Concept &&
+                _boundConcepts.TryGetValue(target.Type.Target, out var concept) && !concept.Values.IsDefaultOrEmpty)
+            {
+                Error(DiagnosticCodes.ProjectionTemplateTargetNotText, $"A projection template cannot assign enum property '{target.Name}'. Assign a declared enum value directly instead.", template.Location);
+                return null;
+            }
+
             var parts = ImmutableArray.CreateBuilder<SemanticProjectionTemplatePart>();
             foreach (var part in template.Parts)
             {

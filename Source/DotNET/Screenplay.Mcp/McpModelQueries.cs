@@ -57,7 +57,9 @@ static class McpModelQueries
         var name = McpJson.RequiredString(arguments, "name");
         var includeContent = McpJson.Boolean(arguments, "includeContent");
         var matches = Filter(DerivedMatches(snapshot.Index.Declarations, name), arguments).Where(declaration => declaration.Case is not null || declaration.Name == name || declaration.Address == name);
-        var page = McpPaging.Page(matches, declaration => includeContent ? declaration : McpReadResults.Summary(declaration), arguments, snapshot.SourceRevision);
+        var page = includeContent
+            ? McpPaging.BoundedSourcePage(matches, arguments, snapshot.SourceRevision)
+            : McpPaging.Page(matches, McpReadResults.Summary, arguments, snapshot.SourceRevision);
         return new
         {
             snapshot.Compilation.Success,

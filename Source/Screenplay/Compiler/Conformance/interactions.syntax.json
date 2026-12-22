@@ -87,7 +87,7 @@
                   "onFailure": [],
                   "onResult": [],
                   "onSuccess": [],
-                  "screen": "Details"
+                  "screen": "Café"
                 }
               ],
               "condition": {
@@ -608,7 +608,7 @@
                       "text": "Sibling"
                     }
                   ],
-                  "name": "Details"
+                  "name": "Café"
                 }
               ],
               "specifications": [],

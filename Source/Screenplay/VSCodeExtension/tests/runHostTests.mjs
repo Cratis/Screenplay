@@ -40,6 +40,9 @@ fs.writeFileSync(path.join(userData, 'User/settings.json'), JSON.stringify({
     'workbench.editorAssociations': { '*.play': 'default' }, 'files.autoSave': 'off', 'window.restoreWindows': 'none',
     'extensions.autoUpdate': false, 'extensions.autoCheckUpdates': false, 'update.mode': 'none',
     'chat.disableAIFeatures': true,
+    // The harness observes provider registration, so it must activate the extension itself. This hides the models
+    // from the workspaceContains startup search only; findFiles does not read search.exclude.
+    'search.exclude': { '**/*.play': true },
 }));
 const extensions = path.join(testRoot, 'extensions');
 let development = path.resolve('.');

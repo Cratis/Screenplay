@@ -12,9 +12,10 @@ static class McpNotesSchemas
     {
         ["anchor"] = Target,
         ["operations"] = () => BoundedArray(Operation(), 200, minimum: 1),
-        ["kind"] = () => McpAstSchemas.Choice("question", "task", "note", "issue"),
+        ["kind"] = () => McpAstSchemas.Choice("question", "task", "note", "issue", "evidence"),
         ["state"] = () => McpAstSchemas.Choice("open", "resolved", "orphaned", "all"),
-        ["view"] = () => McpAstSchemas.Choice("items", "findings")
+        ["view"] = () => McpAstSchemas.Choice("items", "findings", "evidence", "evidence-gaps"),
+        ["evidenceIds"] = () => BoundedArray(McpAstSchemas.String(), 10000)
     };
 
     internal static JsonObject? Argument(string tool, string property)
@@ -71,7 +72,7 @@ static class McpNotesSchemas
             {
                 ["operation"] = McpAstSchemas.Choice("add", "edit", "resolve", "reopen", "reanchor", "remove"),
                 ["id"] = McpAstSchemas.String(),
-                ["kind"] = McpAstSchemas.Choice("question", "task", "note", "issue"),
+                ["kind"] = McpAstSchemas.Choice("question", "task", "note", "issue", "evidence"),
                 ["text"] = McpAstSchemas.String(),
                 ["author"] = McpAstSchemas.String(),
                 ["refs"] = BoundedArray(Reference(), 100),
@@ -80,7 +81,7 @@ static class McpNotesSchemas
                 ["resolution"] = Resolution()
             },
             "operation");
-        schema["description"] = "add requires kind/text/author and exactly anchor or target; other operations require id. resolve requires resolution (server supplies at); reanchor requires exactly anchor or target. IDs and createdAt are server generated. Text is nonempty, trimmed, at most 16384 characters. No authoring-key or document anchors. An issue note links its anchor to issues in an external tracker: every ref names its tracker (github, jira, linear or other), id is the issue key and url its page.";
+        schema["description"] = "add requires kind/text/author and exactly anchor or target; other operations require id. resolve requires resolution (server supplies at); reanchor requires exactly anchor or target. IDs and createdAt are server generated. Text is nonempty, trimmed, at most 16384 characters. No authoring-key or document anchors. An issue note links its anchor to issues in an external tracker: every ref names its tracker (github, jira, linear or other), id is the issue key and url its page. An evidence note requires at least one ref with an evidence ID, optional URL and no tracker.";
         return schema;
     }
 }

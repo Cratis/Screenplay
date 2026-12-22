@@ -11,6 +11,7 @@ const host = vi.hoisted(() => ({
     documents: [] as Document[],
     readFile: undefined as unknown as (uri: { fsPath: string }) => Promise<Uint8Array>,
     closed: undefined as unknown as { fire(document: unknown): void; event: (listener: (document: unknown) => void) => { dispose(): void } },
+    opened: undefined as unknown as { fire(document: unknown): void; event: (listener: (document: unknown) => void) => { dispose(): void } },
 }));
 
 vi.mock('vscode', async importOriginal => {
@@ -18,6 +19,7 @@ vi.mock('vscode', async importOriginal => {
     const folder = { uri: stub.Uri.file('/repo') };
     const subscribe = () => ({ dispose() {} });
     host.closed = new stub.Emitter();
+    host.opened = new stub.Emitter();
     return {
         ...stub,
         EventEmitter: class extends stub.Emitter { dispose() {} },
@@ -26,11 +28,11 @@ vi.mock('vscode', async importOriginal => {
             workspaceFolders: [folder],
             get textDocuments() { return host.documents; },
             getWorkspaceFolder: () => folder,
-            findFiles: async () => ['/repo/model.play', '/repo/other.play', '/repo/third.play'].map(file => stub.Uri.file(file)),
+            findFiles: async () => ['/repo/model.play', '/repo/other.play'].map(file => stub.Uri.file(file)),
             fs: { readFile: (uri: { fsPath: string }) => host.readFile(uri) },
             createFileSystemWatcher: () => ({ onDidCreate: subscribe, onDidChange: subscribe, onDidDelete: subscribe, dispose() {} }),
             onDidChangeTextDocument: subscribe,
-            onDidOpenTextDocument: subscribe,
+            onDidOpenTextDocument: host.opened.event,
             onDidCloseTextDocument: host.closed.event,
             getConfiguration: () => ({ get: () => undefined }),
             onDidChangeConfiguration: subscribe,
@@ -39,8 +41,8 @@ vi.mock('vscode', async importOriginal => {
     };
 });
 
-// A buffer closed during a reload, reopened with unsaved edits while another file is read again and closed once
-// more before the reload publishes, has discarded its edits: the snapshot holds what is on disk.
+// Keep the first close's disk read pending while the document reopens with unsaved edits and closes again.
+// Neither the first read nor the discarded buffer may overwrite the second close's saved text.
 describe('when a buffer is reopened and closed again during a reload', () => {
     let published: string | undefined;
 
@@ -52,37 +54,45 @@ describe('when a buffer is reopened and closed again during a reload', () => {
             host.closed.fire(document);
         };
         const model = open('model');
-        const other = open('other');
-        host.documents = [model, other];
+        host.documents = [model];
         const gate = () => {
             let release!: () => void;
             const wait = new Promise<void>(resolve => { release = resolve; });
             return { release: () => release(), wait };
         };
-        const thirdRead = gate();
-        const modelRead = gate();
+        const scanStarted = gate();
+        const scan = gate();
+        const firstCloseStarted = gate();
+        const firstClose = gate();
+        let closes = 0;
         host.readFile = async uri => {
-            if (uri.fsPath === '/repo/third.play') await thirdRead.wait;
-            if (uri.fsPath === '/repo/model.play') await modelRead.wait;
-            if (uri.fsPath === '/repo/other.play') host.documents.forEach(close);
-            return new TextEncoder().encode(uri.fsPath === '/repo/other.play' ? 'concept Saved' : '');
+            if (uri.fsPath === '/repo/other.play') {
+                scanStarted.release();
+                await scan.wait;
+                return new TextEncoder().encode('');
+            }
+            if (++closes === 1) {
+                firstCloseStarted.release();
+                await firstClose.wait;
+                return new TextEncoder().encode('concept Superseded');
+            }
+            return new TextEncoder().encode('concept Saved');
         };
         const index = new ApplicationIndex();
-        const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
         const reload = index.load();
-        await tick();
+        await scanStarted.wait;
         close(model);
-        close(other);
-        thirdRead.release();
-        await tick();
-        // Reopened while model.play is read again, and closed again as soon as the file is read, whichever way it is read.
-        const reopened: Document = { ...other, getText: () => { close(reopened); return 'concept Discarded'; } };
+        scan.release();
+        await firstCloseStarted.wait;
+        const reopened = open('model');
         host.documents = [reopened];
-        modelRead.release();
+        host.opened.fire(reopened);
+        close(reopened);
+        firstClose.release();
         await reload;
 
-        published = (await index.applicationAt(vscode.Uri.file('/repo')))?.sources.find(source => source.path === 'other.play')?.source;
+        published = (await index.applicationAt(vscode.Uri.file('/repo')))?.sources.find(source => source.path === 'model.play')?.source;
         index.dispose();
     });
 
