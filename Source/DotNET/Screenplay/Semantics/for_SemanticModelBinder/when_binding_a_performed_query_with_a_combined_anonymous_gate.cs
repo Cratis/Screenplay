@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Semantics.Serialization;
 
@@ -65,8 +66,15 @@ public class when_binding_a_performed_query_with_a_combined_anonymous_gate : giv
     [Fact]
     void should_refuse_it_when_deserializing()
     {
-        var bytes = SemanticModelSerializer.Serialize(ExecutableSemanticModel.CreateValidated(_model.LanguageVersion, _model.SemanticVersion, _combined));
+        var restricted = Source
+            .Replace("require anonymous", "require authenticated", StringComparison.Ordinal)
+            .Replace("authorize Anyone", "authorize Anyone and Staff", StringComparison.Ordinal);
+        var json = Encoding.UTF8.GetString(SemanticModelSerializer.Serialize(Bind(restricted).Value!.Model));
+        var combined = json.Replace("\"kind\":\"authenticated\"", "\"kind\":\"anonymous\"", StringComparison.Ordinal);
 
-        Catch.Exception(() => SemanticModelSerializer.Deserialize(bytes)).ShouldBeOfExactType<InvalidSemanticContract>();
+        combined.ShouldNotEqual(json);
+        var exception = Catch.Exception(() => SemanticModelSerializer.Deserialize(Encoding.UTF8.GetBytes(combined)));
+        exception.ShouldBeOfExactType<InvalidSemanticContract>();
+        exception.Message.ShouldContain("An anonymous policy must be the whole effective authorization");
     }
 }
