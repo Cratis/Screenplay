@@ -1086,6 +1086,7 @@ Feature        = "feature", Ident, NL,
                    | DependsOnDecl
                    | FileImport
                    | Feature
+                   | ScenarioDecl
                    | SliceDecl
                    | ScreenDecl                       (* a free screen, adopted by slices *)
                    | ExampleDecl
@@ -1785,6 +1786,14 @@ ExampleDecl    = "example", Ident, ":", QualifiedName, NL,
    specifications in a standalone specification document. *)
 
 InlineFixtureAssignment = Path, "=", ConcreteValue ;
+
+ScenarioDecl  = "scenario", Ident, NL,
+                INDENT, [ DescriptionDecl ], { ScenarioSetup }, ScenarioStep, { ScenarioStep }, DEDENT ;
+ScenarioStep  = "step", Ident, NL,
+                INDENT, [ ScenarioCaller ], ScenarioAction, { SpecificationThen }, DEDENT ;
+ScenarioSetup = SpecificationGiven ;  (* only event, readmodel, caller, clock or capture *)
+ScenarioCaller = SpecificationGiven ; (* only caller or caller as *)
+ScenarioAction = SpecificationWhen ;   (* excludes when redelivered *)
 
 SpecificationDecl = "specification", Ident, NL,
                  INDENT, { DescriptionDecl | FileDirective | SpecificationParameter | SpecificationCase | SpecificationGiven | SpecificationWhen | SpecificationThen }, DEDENT ;

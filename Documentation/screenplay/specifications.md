@@ -7,7 +7,7 @@ description: "A Screenplay specification checks a slice's behavior with Given/Wh
 
 A Cratis Screenplay specification checks a slice's behavior against a concrete scenario. Use `given` to establish history or state, `when` to perform an action, and `then` to assert the facts, state or refusal you expect. For a read-only check, omit the action and assert the established state.
 
-Keep the `specification` inside the slice it describes, beside its commands, events and projections. Start with one accepted request, then add a refusal or missing-result case. The [example](#example) shows how the steps fit together; [query results](#query-results) covers reads. Each scenario exercises its own slice, not an end-to-end workflow across every slice in the application.
+Keep the `specification` inside the slice it describes, beside its commands, events and projections. Start with one accepted request, then add a refusal or missing-result case. The [example](#example) shows how the steps fit together; [query results](#query-results) covers reads. Each scenario exercises its own slice, not an end-to-end workflow across every slice in the application. To describe an ordered sequence across slices, use a [scenario](scenarios.md). Scenarios are an authoring preview.
 
 The runner consumes an executable semantic model (ESM), the normalized behavior contract produced from the source. Accepted syntax alone does not prove the runner can execute a construct.
 

@@ -36,6 +36,7 @@
         { "include": "#projection-block" },
         { "include": "#capture-block" },
         { "include": "#example-header" },
+        { "include": "#scenario-block" },
         { "include": "#specification-stream" },
         { "include": "#stream-id-parts" },
         { "include": "#declared-dependency" },
@@ -49,6 +50,21 @@
         { "include": "#common" }
     ],
     "repository": {
+        "scenario-block": {
+            "begin": "^([ \\t]*)(scenario)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+            "beginCaptures": { "2": { "name": "keyword.other.screenplay" }, "3": { "name": "entity.name.type.screenplay" } },
+            "while": "^(?=\\1[ \\t]+\\S|[ \\t]*$)",
+            "patterns": [
+                {
+                    "match": "^\\s*(step)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                { "include": "#description-block" },
+                { "include": "#specification-stream" },
+                { "include": "#keywords" },
+                { "include": "#common" }
+            ]
+        },
         "agents-block": {
             "begin": "^(agents)\\b(?=\\s*(?://.*)?$)",
             "beginCaptures": { "1": { "name": "keyword.control.screenplay" } },
