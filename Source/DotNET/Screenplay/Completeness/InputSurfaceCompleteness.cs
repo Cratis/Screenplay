@@ -14,8 +14,9 @@ static class InputSurfaceCompleteness
         var (_, screens, actions) = Surfaces(application, declarations);
         var forms = application.Modules.SelectMany(module => (module.Forms ?? []).Select(form =>
             Command(form.For, new([module.Name]), declarations))).OfType<CommandSyntax>().ToHashSet();
-        var pickerActions = PickerActions(screens, declarations).Select(entry => (Name: entry.Item.Target, entry.Scope,
-            entry.Command, entry.Item.Location, Supplied: entry.Item.Choices.Select(choice => choice.Property).Concat(entry.Item.Parameters.Select(parameter => parameter.Name))));
+        var pickerActions = ToolbarActions(screens, declarations).Where(entry => entry.Item.Choices.Any())
+            .Select(entry => (Name: entry.Item.Target, entry.Scope, entry.Command, entry.Item.Location,
+                Supplied: entry.Item.Choices.Select(choice => choice.Property).Concat(entry.Item.Parameters.Select(parameter => parameter.Name))));
         var inputSurfaces = actions.Select(entry => (Name: entry.Action.Command, entry.Scope,
             entry.Command, entry.Action.Location, Supplied: entry.Action.Inputs.Select(input => input.Name))).Concat(pickerActions);
         foreach (var entry in inputSurfaces.Where(entry => entry.Command is not null))
@@ -54,7 +55,7 @@ static class InputSurfaceCompleteness
             .SelectMany(action => action.Alternatives.Select(alternative => alternative.Command)
                 .Concat(action.Otherwise?.Command is { } fallback ? [fallback] : []))
             .Select(name => Command(name, entry.Scope, declarations))).OfType<CommandSyntax>());
-        issued.UnionWith(PickerActions(screens, declarations).Select(entry => entry.Command).OfType<CommandSyntax>());
+        issued.UnionWith(ToolbarActions(screens, declarations).Select(entry => entry.Command).OfType<CommandSyntax>());
         issued.UnionWith(executed);
         issued.UnionWith(Hooked(application));
         foreach (var command in declarations.Slices.Where(entry => entry.Slice.Type == SliceType.StateChange).SelectMany(entry => entry.Slice.Commands)
@@ -96,10 +97,10 @@ static class InputSurfaceCompleteness
         return (used, screens, actions);
     }
 
-    static IEnumerable<(ToolbarItemSyntax Item, DeclarationScope Scope, CommandSyntax? Command)> PickerActions(
+    static IEnumerable<(ToolbarItemSyntax Item, DeclarationScope Scope, CommandSyntax? Command)> ToolbarActions(
         IEnumerable<(ScreenSyntax Screen, DeclarationScope Scope)> screens,
         ConsistencyDeclarations declarations) => screens.SelectMany(entry => ScreenContainers.All(entry.Screen.Directives).OfType<ScreenToolbarSyntax>()
-            .SelectMany(toolbar => toolbar.Items.Where(item => item.Kind == ToolbarItemKind.Action && item.Choices.Any()))
+            .SelectMany(toolbar => toolbar.Items.Where(item => item.Kind == ToolbarItemKind.Action))
             .Select(item => (item, entry.Scope, Command(item.Target, entry.Scope, declarations))));
 
     // Context expressions in produces mappings do not make a caller-supplied property generated or bound.

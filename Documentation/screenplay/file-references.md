@@ -81,7 +81,7 @@ The `file` line is written directly under the header, after a `description` when
 
 ## The rules a path follows
 
-Write repository-relative paths, not absolute ones, so the reference is portable between machines. An absolute path reports [`PLAY0264`](diagnostics.md), a warning that does not prevent syntax compilation.
+Write repository-relative paths, not absolute ones, so the reference is portable between machines. Double quotes are optional: `file "Policies/Credit Limit.cs"` and `file Policies/Credit Limit.cs` refer to the same file. Quoted paths use [string escapes](grammar.md#string-escapes). An absolute path reports [`PLAY0264`](diagnostics.md), a warning that does not prevent syntax compilation.
 
 Syntax compilation does not open the referenced file. You can therefore read and check a `.play` document without the implementation's source tree. The standalone Tool and `PlayFileCompiler` compile syntax only and do not load attachments (#244).
 

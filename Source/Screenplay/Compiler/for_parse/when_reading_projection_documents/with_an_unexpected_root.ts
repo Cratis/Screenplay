@@ -13,7 +13,7 @@ describe('when reading projection source with an unexpected root', () => {
 
     it('should fail', () => result.success.should.equal(false));
     it('should return no roots', () => result.value.should.deep.equal([]));
-    it('should name the unexpected header keyword', () => result.diagnostics.should.deep.equal([{
+    it('should name the unexpected header keyword', () => result.diagnostics.map(({ guidance: _guidance, ...diagnostic }) => diagnostic).should.deep.equal([{
         severity: 'error', code: 'PLAY0054', message: "Expected 'projection', got 'unexpected'",
         location: { line: 1, column: 1, path: 'unexpected.play' }, arguments: {},
     }]));

@@ -3,7 +3,7 @@
 
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { StorylineSyntax } from './Storylines';
-import type { AgentsSyntax } from './Agents';
+import type { AgentsSyntax, PlatformSyntax } from './Agents';
 import type { AudienceSyntax, AvailabilitySyntax, AvailableSyntax } from './Availability';
 import type { RehearsalSyntax } from './Rehearsal';
 import type { RoleSyntax } from './Role';
@@ -180,6 +180,7 @@ export interface ApplicationSyntax extends SyntaxNode {
     readonly commandReadMode?: CommandReadMode | null;
     readonly timeZone?: TimeZoneSyntax | null;
     readonly defaultLocale?: DefaultLocaleSyntax | null;
+    readonly platform?: PlatformSyntax | null;
     readonly context?: ApplicationContextSyntax | null;
     readonly identity?: IdentitySyntax | null;
     readonly purposes?: readonly PurposeSyntax[];

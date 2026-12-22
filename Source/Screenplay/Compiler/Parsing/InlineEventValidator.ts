@@ -3,7 +3,6 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { requiresExplicitDestinations } from '../Syntax/ProductionDestinations';
 import { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
@@ -18,7 +17,7 @@ export function validateInlineEvents(application: ApplicationSyntax, context: Pa
     const eventCounts = new Map<string, number>();
     for (const event of slices.flatMap(eventDeclarations)) eventCounts.set(event.name, (eventCounts.get(event.name) ?? 0) + 1);
     const importedNames = new Set(application.imports.map(value => value.qualifiedName.split('.').at(-1)));
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     for (const { slice, command } of slices.flatMap(slice => slice.commands.map(command => ({ slice, command })))) {
         const events = command.produces.filter(production => resolver.isEventProduction(production, slice));
         const identifier = command.properties.find(property => property.isIdentifier)?.name;

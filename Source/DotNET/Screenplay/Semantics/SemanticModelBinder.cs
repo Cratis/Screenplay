@@ -559,6 +559,11 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
                 Information(Code, "Onboarding is realization metadata and is not part of ESM v1 behavior.", onboarding.Location);
             }
 
+            if (syntax.Platform is { } platform)
+            {
+                Information(Code, "The platform preset is realization metadata and is not part of ESM behavior.", platform.Location);
+            }
+
             ReportInformation(syntax.Seeds ?? [], Code, _ => "Event seeding is operational metadata and is not part of ESM v1 behavior.");
         }
 

@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { NavigationTargetSyntax } from '../Syntax/Outlets';
 import { ScreenSyntax } from '../Syntax/Screens';
 import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
@@ -21,7 +20,7 @@ export function createNavigationScreenTargetValidator(application: ApplicationSy
     const screens: ScopedScreen[] = [];
     const features = new Set<string>();
     const free: ScopedScreen[] = (application.screens ?? []).map(screen => ({ screen, scope: [] }));
-    const slices = new AuthoringProductionResolver(application).slices;
+    const slices = context.productions(application).slices;
     const collect = (declarations: readonly FeatureSyntax[], scope: readonly string[]): void => {
         for (const feature of declarations) {
             const path = [...scope, feature.name];

@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { ApplicationSyntax, SlicePlacementSyntax, SliceSyntax } from '../Syntax/Structure';
 import { dependencySourcesOf } from '../Syntax/DependencySources';
@@ -22,7 +21,7 @@ const keyword = (placement: SlicePlacementSyntax): string => placement.syntaxKin
 
 // Every 'shows' placement refers to one declaration elsewhere in the application (PLAY0954, PLAY0955).
 export function validateSlicePlacements(application: ApplicationSyntax, context: ParserContext): void {
-    const slices = new AuthoringProductionResolver(application).slices.map(entry => entry.slice);
+    const slices = context.productions(application).slices.map(entry => entry.slice);
     const imported = application.imports.map(entry => entry.qualifiedName.substring(entry.qualifiedName.lastIndexOf('.') + 1));
     const events = new Set([...slices.flatMap(slice => eventDeclarations(slice).map(event => event.name)), ...imported]);
     const readModels = new Set([...slices.flatMap(readModelsOf), ...imported]);

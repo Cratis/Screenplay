@@ -13,6 +13,8 @@ A message is written for a person and gets reworded whenever a clearer wording i
 
 Some diagnostics include a form you can adapt to your declarations, an explanatory hint, or both. The examples below are excerpts: names such as `LoanView` and `LoanId` refer to declarations in the surrounding model. For an unknown name, the compiler can suggest a nearby declaration or field. An unrecognized construct in a slice, specification, projection or screen lists the expected keywords and can suggest a spelling correction. When the editor can verify an event name replacement, it prefers that quick fix to declaring a new event.
 
+Every error code the editors surface has a hint or an example; a specification fails when a surfaced error has neither.
+
 ### PLAY0101
 
 ```play
@@ -1320,7 +1322,7 @@ These structural warnings run only when selected, after error-free whole-applica
 | `PLAY0530` | Warning (opt-in: `--check data-bindings`) | <a id="play0530"></a>Visible screen bindings share a name but disagree on cardinality, resolved query or `by` parameter. Identical rebinding and sibling sections are allowed. |
 | `PLAY0531` | Warning (opt-in: `--check data-bindings`) | <a id="play0531"></a>A screen binding's resolved read model or cardinality differs from its query's return. Optional and observable qualifiers are ignored; unresolved or ambiguous names are skipped. |
 | `PLAY0532` | Warning (opt-in: `--check input-surfaces`, C# only) | <a id="play0532"></a>An action has no module-level command-bound form or issuing screen in the command's own slice, and leaves at least one non-generated command property unbound. A row action with `with` bindings such as `with id from item.id` supplies its own input surface when the bindings cover every non-generated property. Post-action navigation does not supply input; a title-only screen does not issue a command. The TypeScript compiler does not report this warning. |
-| `PLAY0533` | Warning (on by default) | <a id="play0533"></a>A StateChange command has no used screen action, hook or attached behavior execute, and no reaction invokes it. A hook issues its slice's commands when it `runs`, or when it opens a slice that has a screen. Since Screenplay 6 the check runs with every model check and is no longer selected by `--check input-surfaces` or `--check PLAY0533`. A form alone is not an issuer; attached navigation or open dialog may reach an issuing screen. Automation and Translate commands are exempt. |
+| `PLAY0533` | Warning (on by default) | <a id="play0533"></a>A StateChange command has no used screen action (including a toolbar `item … action`), hook or attached behavior execute, and no reaction invokes it. A hook issues its slice's commands when it `runs`, or when it opens a slice that has a screen. Since Screenplay 6 the check runs with every model check and is no longer selected by `--check input-surfaces` or `--check PLAY0533`. A form alone is not an issuer; attached navigation or open dialog may reach an issuing screen. Automation and Translate commands are exempt. |
 | `PLAY0534` | Warning (opt-in: `--check field-origins`) | <a id="play0534"></a>A declared read model has no builder or performer, or a top-level field lacks an identity, mapping, compatible AutoMap source, child or nested target. Variants are checked independently, including entering-event AutoMap; the owning slice's keyed-query property counts as identity. Opaque builders and unknown coverage are skipped. |
 | `PLAY0535` | Warning (opt-in: `--check query-keys`) | <a id="play0535"></a>A query parameter cannot be held by its view's known identity or fields. Collection `by` parameters are held by a same-named compatible view field or composite key part, or by the identity; single-result `by` parameters must match the identity. Parameter optionality is ignored. Identity comes from the owning slice's unambiguous single-result keyed-query property or structurally resolved projection keys. Performer-served views, tenant-context parameters and unknown identity types are skipped. |
 | `PLAY0536` | Warning (opt-in: `--check event-consumers`) | <a id="play0536"></a>The newest generation of a local event has no declared projection, reducer, reaction, constraint or interaction consumer. Specifications and production do not count. Imported external contracts are exempt; legitimate terminal facts may still be reported. |
@@ -1909,7 +1911,7 @@ A `storyline` names an ordered path through the model. See [Storylines](storylin
 
 ## Agents
 
-An `agents` block is an explicit operation allowlist, not an authorization grant. See [Agents](agents.md).
+An `agents` block is an explicit operation allowlist, not an authorization grant. See [Agents](agents.md). The [platform preset](platform.md) checks the token kind without adding exposure.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
@@ -1933,6 +1935,9 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY0981` | Error | <a id="play0981"></a>An exposed query is scoped to `global`. Global queries cannot be exposed to agents. |
 | `PLAY0982` | Retired | <a id="play0982"></a>No longer reported. ESM v79 gives performed and graph queries operation identities, so an agent allowlist can expose them. The number stays reserved forever. |
 | `PLAY1167` | Warning | <a id="play1167"></a>An otherwise valid agents block exposes more than 20 distinct resolved queries and commands. Expose at most 20 focused operations to keep agent tool selection effective. The warning is attached to the block after imported references are resolved; it does not change compilation success, authorization or exported capabilities. Named text arguments `count` and `recommendedMaximum` give the decimal counts. |
+| `PLAY1260` | Error | <a id="play1260"></a>The `platform` declaration is malformed, has an indented body or repeats across the application. Write `platform standard` at most once at the application root, with no body. |
+| `PLAY1261` | Error | <a id="play1261"></a>`platform standard` requires a separate, explicitly authored `agents` block with `tokens personal`. The preset never adds agent exposure. |
+| `PLAY1262` | Error | <a id="play1262"></a>`platform standard-oauth` is reserved but refused until OAuth agent tokens are supported. Use `platform standard` with personal tokens instead. |
 
 ## Ability diagnostics
 
@@ -2066,7 +2071,7 @@ Dynamic dictionary keys, the `remove` mapping line and the ordering of a `childr
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1202` | Error | <a id="play1202"></a>Assign a scalar text property with `set` or `set once`. Templates cannot assign non-text, a collection, or an arithmetic operand. |
+| `PLAY1202` | Error | <a id="play1202"></a>Assign a scalar text property with `set` or `set once`. Templates cannot assign an enum, a non-text property, a collection, or an arithmetic operand. To assign an enum property, assign a declared value directly. |
 | `PLAY1203` | Error | <a id="play1203"></a>A key or parent key cannot use a template. Store the derived identity on the event and use that property as the key. |
 | `PLAY1204` | Error | <a id="play1204"></a>A graph projection cannot map a template. Store the derived text on the event and map the property. |
 | `PLAY1205` | Error | <a id="play1205"></a>`every` and `all` cannot map a template. Move the assignment to a `from` or `join` block. |

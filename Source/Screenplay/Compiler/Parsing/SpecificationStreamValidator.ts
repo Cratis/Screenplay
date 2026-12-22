@@ -3,7 +3,6 @@
 
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { CommandSyntax } from '../Syntax/Commands';
 import { EventSyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { EventSourceCatalog } from '../Syntax/EventSourceCatalog';
@@ -25,7 +24,7 @@ import { SpecificationEventSyntax } from '../Syntax/Specifications';
 interface Producer { event: EventSyntax; command: CommandSyntax | null; type: TypeRefSyntax | null; route?: CommandStreamSyntax | null }
 
 export function validateSpecificationStreams(application: ApplicationSyntax, context: ParserContext): void {
-    const rows = new AuthoringProductionResolver(application).slices.flatMap(({ slice }) => slice.specifications.flatMap(specification => specification.cases ?? []));
+    const rows = context.productions(application).slices.flatMap(({ slice }) => slice.specifications.flatMap(specification => specification.cases ?? []));
     if (rows.length === 0) return validateRoutes(application, context);
     const sink = new ParserContext(new LineReader([]));
     validateRoutes(application, sink);
@@ -49,7 +48,7 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
     const examples = specificationExamples(application).resolvedExamples;
     const expansion = expandEffectiveSpecificationExamples(application);
     application = expansion.application;
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const declarationSteps = new Set<SpecificationEventSyntax>();
     const exampleSpecifications = examples.flatMap(entry => {
         if (entry.kind !== 'event') {

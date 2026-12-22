@@ -34,6 +34,10 @@ public class when_initializing_a_model : Specification
         error.ToString().ShouldBeEmpty();
     }
 
+    [Fact]
+    void should_report_invalid_input_for_an_unknown_option() =>
+        ToolCommands.Run(["init", "--unknown"], TextWriter.Null, TextWriter.Null).ShouldEqual(2);
+
     [Theory]
     [InlineData(false, "application.play")]
     [InlineData(true, "existing.PLAY")]

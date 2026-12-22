@@ -28,7 +28,7 @@ const clockRules: MonarchTokenRules = [
 // Maps a Screenplay inline code tag to the Monaco language id used for embedded highlighting.
 // Declaration registration must not globally reserve existing property names.
 // Ambiguous standalone operation headers are supplied by typed semantic tokens.
-const contextualConstructs = new Set(['operation', 'system', 'ability', 'eventsource', 'purpose', 'context', 'runs', 'time', 'statemachine', 'workflow', 'agents', 'extension', 'setting', 'activation']);
+const contextualConstructs = new Set(['operation', 'system', 'ability', 'eventsource', 'purpose', 'context', 'runs', 'time', 'statemachine', 'workflow', 'agents', 'platform', 'extension', 'setting', 'activation']);
 
 const embeddedLanguages: Record<string, string> = {
     csharp: 'csharp',
@@ -90,6 +90,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^()(context)(?=\s*(?:\/\/.*)?$)/, ['white', { token: 'keyword', next: '@applicationContextBody.$1' }]],
             [/^()(agents)(?=\s*(?:\/\/.*)?$)/, ['white', { token: 'keyword', next: '@agentsBody.$1' }]],
             [/^(\s*)(context)(\s+)(from)\b/, ['white', 'keyword', 'white', 'keyword']],
+            [/^(platform)(\s+)(standard(?:-oauth)?)\b/, ['keyword', 'white', 'keyword']],
             [/^(command)(\s+)(reads)(\s+)(protected)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
             [/^(reaction)(\s+)(batches)(\s+)(atomic)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
             [/^(numbers)([ \t]+)(exact)(?=[ \t]*(?:(?:\/\/|#).*)?$)/, ['keyword', 'white', 'keyword']],
@@ -217,7 +218,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^\s*@[a-z_]\w*/, 'identifier'],
             [/@\w+/, 'annotation'],
             [
-                /[A-Z]\w*/,
+                new RegExp(`[A-Z][${bmpWordCharacters}]*`),
                 {
                     cases: {
                         '@sliceTypes': 'keyword.type',
@@ -227,7 +228,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
                 },
             ],
             [
-                /[a-z_]\w*/,
+                new RegExp(`[a-z_][${bmpWordCharacters}]*`),
                 {
                     cases: {
                         '@keywords': 'keyword',
@@ -330,6 +331,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
 
         handlerBody: [
             [/^(?!$S2[ \t]+|\s*$)/, { token: '@rematch', next: '@pop' }],
+            [/^(\s*)(may\s+produce)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword']],
             [/^(\s*)(implementation)(?=\s*(?:\/\/.*)?$)/, ['white', { token: 'keyword', next: '@implementationBody.$1' }]],
             { include: '@root' },
         ],

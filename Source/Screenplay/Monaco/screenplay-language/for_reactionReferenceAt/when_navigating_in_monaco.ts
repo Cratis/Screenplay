@@ -28,7 +28,7 @@ describe('when Monaco navigates a reaction occurrence', () => {
                 registerCompletionItemProvider() {}, registerInlineCompletionsProvider() {},
                 registerHoverProvider: (_language: string, provider: languages.HoverProvider) => { hover = provider; },
                 registerDefinitionProvider: (_language: string, provider: languages.DefinitionProvider) => { definition = provider; },
-                registerDocumentSemanticTokensProvider() {}, registerInlayHintsProvider() {}, registerCodeActionProvider() {}, registerDocumentFormattingEditProvider() {},
+                registerDocumentSymbolProvider() {}, registerDocumentSemanticTokensProvider() {}, registerInlayHintsProvider() {}, registerCodeActionProvider() {}, registerDocumentFormattingEditProvider() {},
             },
             editor: { getModels: () => [model], onDidCreateModel() {}, defineTheme() {}, setModelMarkers() {} },
         } as unknown as Monaco;

@@ -83,9 +83,16 @@ produces ProjectRegistered
 ```
 
 The detail type must be compatible with the event property. An optional detail needs an optional
-property. An anonymous caller or a missing claim has no value: the property stays absent if optional,
-or the command is rejected if required. The reference evaluator reads a claim from the caller, and
-reports unsupported only when a mapping reads a code or file detail it cannot execute.
+property. An absent detail leaves an optional event property absent and rejects a required mapping.
+An anonymous caller has no details.
+
+A .NET host can pass trusted values it resolved for the authenticated caller on
+`SemanticExecutionRequest.IdentityDetails`, keyed by detail name. Do not populate the dictionary from
+command input. A supplied entry takes precedence over the declared source; `SemanticValue.Null` means
+the detail is absent and does not fall back to the source. If the host omits the entry, the reference
+evaluator still reads claim sources from the caller and reports unsupported when a mapping reads a code
+or file source. The evaluator never runs the attached code itself. Supplying a query detail does not make
+its row or members mappable in v81. See [decision 0210](../../decisions/0210-host-resolved-identity-details.md).
 
 Authorization still uses token values. `PLAY1237` rejects a declared detail in a policy condition,
 a fixed row filter, an availability gate or a provide source, whether the path starts with `$identity`

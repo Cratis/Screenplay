@@ -10,6 +10,7 @@ public class projection_templates : given.a_projection_block_binder
     [Theory]
     [InlineData("from OrderShipped\n  events = `${carrier}`", DiagnosticCodes.ProjectionTemplateTargetNotText)]
     [InlineData("from OrderShipped\n  add total by `${carrier}`", DiagnosticCodes.ProjectionTemplateTargetNotText)]
+    [InlineData("from OrderShipped\n  status = `${carrier}`", DiagnosticCodes.ProjectionTemplateTargetNotText)]
     [InlineData("from OrderShipped key `${carrier}`", DiagnosticCodes.ProjectionTemplateInKey)]
     [InlineData("children lines identified by lineNumber\n  from LineAdded key lineNumber\n    parent `${orderId}`", DiagnosticCodes.ProjectionTemplateInKey)]
     [InlineData("every\n  label = `Each shipment`", DiagnosticCodes.ProjectionTemplateInEveryBlock)]
