@@ -5,7 +5,7 @@ description: Cratis Screenplay is a declarative .play language for modeling busi
 
 Cratis Screenplay is a declarative modeling language that describes events, commands, read models (queryable views of recorded facts), screens, and specifications in one portable `.play` model. People and AI agents can read the same description of a feature rather than piece its behavior together from separate implementation layers.
 
-Start with [Getting started](screenplay/getting-started.md) to model borrowing a library book and try editor highlighting, completions, and diagnostics. The tutorial ends with a model you can review; it does not deploy or run an application.
+Screenplay is optional: Arc and Chronicle work without it. Start with [Getting started](screenplay/getting-started.md) to model borrowing a library book and try editor highlighting, completions, and diagnostics. Then [verify your model](screenplay/verify-your-model.md) by running its specifications with the `screenplay` tool. Neither tutorial deploys or runs an application.
 
 When you choose a tool to execute or render a model, check which capabilities it supports. The compiler's executable semantic model (ESM) records versioned behavior that each consumer must preserve. Where Cratis Chronicle supplies runtime behavior, the ESM follows that meaning rather than letting each tool invent its own.
 
