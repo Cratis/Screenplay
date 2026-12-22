@@ -2599,7 +2599,7 @@
                   ],
                   "rowClick": {
                     "kind": "ScreenNavigateSyntax",
-                    "by": "number",
+                    "by": "invoiceId",
                     "parameters": [],
                     "route": null,
                     "screen": "InvoiceDetails"
@@ -10340,6 +10340,11 @@
                       "kind": "ScreenProvisionSyntax",
                       "by": null,
                       "mappings": [
+                        {
+                          "kind": "ScreenProvisionMappingSyntax",
+                          "field": "invoiceId",
+                          "path": "invoiceId"
+                        },
                         {
                           "kind": "ScreenProvisionMappingSyntax",
                           "field": "number",
@@ -25545,6 +25550,18 @@
       "description": "What the overview screens read of one invoice",
       "name": "InvoiceSummary",
       "properties": [
+        {
+          "kind": "PropertySyntax",
+          "isGenerated": false,
+          "isIdentifier": false,
+          "name": "invoiceId",
+          "type": {
+            "kind": "TypeRefSyntax",
+            "isCollection": false,
+            "isOptional": false,
+            "name": "InvoiceId"
+          }
+        },
         {
           "kind": "PropertySyntax",
           "isGenerated": false,
