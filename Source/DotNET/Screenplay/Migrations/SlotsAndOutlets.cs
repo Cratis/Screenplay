@@ -332,7 +332,7 @@ public class SlotsAndOutlets : IScreenplayMigration
             var anchor = existing?.Location.Line ?? items.Location.Line;
             var edits = new List<MigrationEdit>();
             outlet = UseOutlet(outlets, index, outlet, edits, anchor);
-            edits.AddRange(buttons.Select(button => new MoveBlock(button.Location.Line, anchor, button)));
+            edits.AddRange(buttons.Select(button => new MoveBlock(button.Location.Line, anchor, button) { AlignWithExistingChildren = existing is not null }));
             if (emptyToolbar is not null)
             {
                 edits.Add(new RemoveLine(emptyToolbar.Location.Line));

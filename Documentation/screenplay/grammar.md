@@ -24,12 +24,12 @@ Declarations and body directives can appear in any order unless a rule below sta
 (* Screenplay DSL — Full EBNF                                    *)
 (* ============================================================ *)
 
-Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], { Import | ConceptDecl | TypeDecl | RoleDecl | GroupDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
+Document       = [ NumericPreamble ], [ DomainDecl ], [ ReactionBatchesPreamble ], [ CommandReadsPreamble ], [ TimeZoneDecl ], [ DefaultLocaleDecl ], [ PlatformDecl ], { Import | ConceptDecl | TypeDecl | RoleDecl | GroupDecl | PolicyDecl | AudienceDecl | AvailabilityDecl | RehearsalDecl | PurposeDecl | ProvideDecl
                | PersonaDecl | UserDecl | StorylineDecl | ShapeDecl | ScreenDecl | SinkDecl | StickyNoteDecl | AuthenticationDecl | OnboardingDecl | IdentityDecl | ContextDecl | TriggerDecl | DesignSystemDecl | ThemeDecl
                | LayoutDecl | UiProfileDecl | BehaviorDecl | ExposureDecl | InstanceDecl
                | SystemDecl | SecretDecl | StateMachineDecl | WorkflowDecl | EventSourceDecl | ExampleDecl | Module | SeedDecl } ;
 
-(* At most one domain, authentication block, onboarding block and identity block. Put domain first; the compiler
+(* At most one domain, authentication block, onboarding block, identity block and platform declaration. Put domain first; the compiler
    reports PLAY0004 when it follows another application declaration. *)
 
 (* A document a FileImport placed in a module or feature holds, besides the
@@ -64,6 +64,11 @@ LanguageTag       = ? RFC 5646 langtag or privateuse, except grandfathered tags 
    A module or feature body rejects the declaration with its normal body diagnostic
    (PLAY0022 or PLAY0024). One of the model's .strings files must carry the locale
    (PLAY1174, checked where the files are known). Absence leaves the default to the host. *)
+
+PlatformDecl = "platform", ( "standard" | "standard-oauth" ), NL ;
+(* At the application root, at most once across composed documents (PLAY1260).
+   Realization metadata, outside the ESM. The standard profile requires an explicit
+   agents block with personal tokens (PLAY1261). The OAuth preset is refused (PLAY1262). *)
 
 NumericPreamble = "numbers", "exact", NL ;
 

@@ -60,6 +60,7 @@ internal static class SyntaxKinds
         typeof(CommandCalendarSyntax),
         typeof(DateOfExpressionSyntax),
         typeof(DefaultLocaleSyntax),
+        typeof(PlatformSyntax),
         typeof(SpecificationTimeZoneSyntax),
         typeof(TimeZoneSyntax),
         typeof(CaseValueExpressionSyntax),

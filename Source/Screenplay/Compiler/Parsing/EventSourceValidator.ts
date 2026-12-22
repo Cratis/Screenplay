@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { EventSourceCatalog } from '../Syntax/EventSourceCatalog';
 import { dependencySourcesOf } from '../Syntax/DependencySources';
@@ -102,7 +101,7 @@ export function validateEventSources(application: ApplicationSyntax, context: Pa
         return resolved.property === null ? resolved : { property: { ...resolved.property, type: { ...resolved.property.type, isCollection: property.type.isCollection || resolved.property.type.isCollection, isOptional: property.type.isOptional || resolved.property.type.isOptional } }, missing: false };
     };
     const catalog = new EventSourceCatalog(application);
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     validateObserverFilters(application, context, resolver);
     for (const { slice } of resolver.slices) {
         const decisionRoutes = [...slice.readModels.map(model => model.stream), ...slice.commands.flatMap(command => dependencySourcesOf(command).reads?.map(read => read.stream) ?? [])];

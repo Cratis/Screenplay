@@ -15,4 +15,17 @@ describe('when looking up a declaration', () => {
     it('finds a policy in another file', () => expect(application.declarationsOf('IsSpeaker')).toEqual([{ path: 'shared/access.play', line: 0, column: 7, keyword: 'policy' }]));
     it('finds every construct that bears the name', () => expect(application.declarationsOf('ReviewBoard').map((declaration) => declaration.keyword)).toEqual(['slice StateView', 'screen']));
     it('finds nothing for a name that is only referenced', () => expect(application.declarationsOf('ReviewDesk')).toEqual([]));
+
+    it('should retire declarations and authoring context after an edit or deletion', () => {
+        const edited = new WorkspaceApplication();
+        edited.set('events.play', 'event Entered');
+        expect(edited.symbolsExcept('use.play').events.map(event => event.name)).toEqual(['Entered']);
+        edited.set('events.play', 'event Left');
+        expect(edited.declarationsOf('Entered')).toEqual([]);
+        expect(edited.declarationsOf('Left').map(declaration => declaration.path)).toEqual(['events.play']);
+        expect(edited.symbolsExcept('use.play').events.map(event => event.name)).toEqual(['Left']);
+        edited.delete('events.play');
+        expect(edited.declarationsOf('Left')).toEqual([]);
+        expect(edited.symbolsExcept('use.play').events).toEqual([]);
+    });
 });

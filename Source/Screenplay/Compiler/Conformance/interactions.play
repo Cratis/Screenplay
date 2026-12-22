@@ -19,7 +19,7 @@ behavior ConfirmChanges
   on double click
     when item.status == "ready"
       execute Save
-      navigate to Details
+      navigate to Café
         with id from item.id
     when item.status == "new"
       open dialog Editor
@@ -68,7 +68,7 @@ module Work
 
   feature Items
     slice StateView Details
-      screen Details
+      screen Café
         on enter
           refresh Items
         uses ConfirmChanges

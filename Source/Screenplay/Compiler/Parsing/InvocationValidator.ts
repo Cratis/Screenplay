@@ -4,7 +4,6 @@
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { dependencySourcesOf } from '../Syntax/DependencySources';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { TypeRefSyntax } from '../Syntax/Declarations';
 import { ExpressionSyntax, PropertyMappingSyntax } from '../Syntax/Expressions';
 import { WorkflowNodeSyntax, WorkflowSyntax } from '../Syntax/Lifecycles';
@@ -33,7 +32,7 @@ export function validateInvocations(application: ApplicationSyntax, context: Par
         for (const ability of system.abilities) if (!abilities.has(`${system.name}.${ability.name}`)) abilities.set(`${system.name}.${ability.name}`, ability);
     }
 
-    const slices = new AuthoringProductionResolver(application).slices;
+    const slices = context.productions(application).slices;
     for (const { slice } of slices) {
         for (const trigger of slice.reactions.flatMap(reaction => reaction.triggers)) validateTrigger(trigger, abilities, concepts, context);
         for (const phase of operationDeclarations(slice).flatMap(operation => [operation.execute, operation.compensate])) {

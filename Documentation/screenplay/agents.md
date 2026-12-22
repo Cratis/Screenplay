@@ -5,6 +5,8 @@ Licensed under the MIT license. See LICENSE file in the project root for full li
 
 An `agents` block explicitly lists the queries and commands an agent may discover and call. Without a block, nothing is exposed. Exposure does not grant authorization: the caller must still satisfy the effective module, feature and operation `authorize` clauses.
 
+[The standard platform preset](platform.md) requires an explicit `agents` block with `tokens personal`. It does not add operations or change what authorizes them.
+
 ## Declare the allowlist
 
 Place at most one `agents` block at the application root, including across imported files. The following excerpt exposes the query and command declared in the v48 canonical fixture's `AgentSurface.Operations` feature:
@@ -27,6 +29,23 @@ Only `tokens personal` is supported. OAuth tokens and approval directives are re
 Exposing more than 20 distinct operations produces Warning `PLAY1167` on the `agents` block. Keep the allowlist focused to make agent tool selection effective. Both queries and commands count, including operations resolved from imported files; declarations left unexposed do not count. The recommendation is not a limit: the warning does not fail compilation, remove capabilities or change exported executable-model or manifest bytes. Invalid exposure entries keep their existing errors and suppress this advice until corrected.
 
 An operation with no effective authorization produces Warning `PLAY0980`: any token holder can call it. Add an appropriate `authorize` gate to protect it; adding an allowlist entry is not a substitute for that gate.
+
+## Start with an editor suggestion
+
+In VS Code or the Monaco Screenplay editor, invoke **Quick Fix** from the first
+line of a `.play` file at application scope (not a file imported into a module
+or feature). **Insert suggested read-only agents block** adds a starting
+allowlist if the application has eligible queries and no `agents` block. The
+suggestion runs offline and uses the documents known to the editor. It is an
+opt-in addition, not a diagnostic repair or an MCP repair.
+
+The block uses `tokens personal` and lists up to 20 declarative and graph
+queries with `scope read`. It never suggests commands, global queries or
+queries with a `performer`. It orders entries by fully qualified name and
+qualifies references only where the short name is ambiguous. If any suggested
+query lacks effective authorization, the action warns that any token holder
+can call it; `PLAY0980` still applies after insertion. Review the allowlist and
+its authorization before using it.
 
 ## Review exposure changes
 

@@ -964,5 +964,8 @@ export const DiagnosticCodes = {
     ReservedReadModelSubjectProperty: 'PLAY1257',
     AssignableRoleCarriesOperatorOnlyRole: 'PLAY1258',
     RehearsalPolicyRequiresCommandOrQuery: 'PLAY1259',
+    InvalidPlatformDeclaration: 'PLAY1260',
+    PlatformRequiresPersonalAgentTokens: 'PLAY1261',
+    UnsupportedPlatformPreset: 'PLAY1262',
     PerformedQueryAvailabilityNotSupported: 'PLAY1263',
 } as const;

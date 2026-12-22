@@ -250,11 +250,15 @@ static class ContractAdmission
                 by id String
         """;
 
+    internal const string PlatformBaseline = "policy Staff\n  require role \"Staff\"\nmodule M\n  authorize Staff\n  feature F\n    slice StateChange S\n" + Event + Command +
+        "agents\n  tokens personal\n  command M.F.S.Record\n    scope write\n    description \"Record a value\"\n";
+
     // Sources describe observable grammar forms, never expected admission, diagnostic or version facts.
     // Every published condition is a binding result for one of these sources, not a prose promise.
     internal static readonly Probe[] Probes =
     [
         new("agents", "agents\n  tokens personal\n", [Slice + Event + Command + "agents\n  tokens personal\n  command M.F.S.Record\n    scope write\n    description \"Record a value\"\n"], Baseline: string.Empty, VariantBaselines: [Slice + Event + Command]),
+        new("platform", "platform standard\n" + PlatformBaseline, Baseline: PlatformBaseline),
         new("authentication", "authentication\n  provider GitHub\n"),
         new("onboarding", "authentication\n  provider GitHub\nonboarding\n  signup open creates tenant\n", Baseline: "authentication\n  provider GitHub\n"),
         new(

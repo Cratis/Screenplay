@@ -37,13 +37,14 @@ internal static class ModelNotesValidation
     internal static void Note(ModelNote note)
     {
         NoteId(note.Id);
-        Choice(note.Kind, ["question", "task", "note", "issue"]);
+        Choice(note.Kind, ["question", "task", "note", "issue", "evidence"]);
         Text(note.Text);
         Text(note.Author);
         Anchor(note.Anchor);
         Instant(note.CreatedAt);
         References(note);
         if (note.Kind == "issue") IssueReferences(note);
+        if (note.Kind == "evidence") EvidenceReferences(note);
         ValidateOptional(note.LastAddress, Address);
         ValidateOptional(note.Resolution, Resolution);
     }
@@ -162,6 +163,11 @@ internal static class ModelNotesValidation
         note,
         "An issue note requires at least one reference, and every reference names its tracker: github, jira, linear or other.",
         [value => value.Refs.IsDefaultOrEmpty, value => value.Refs.Any(reference => reference.Tracker is null)]);
+
+    static void EvidenceReferences(ModelNote note) => RejectAny(
+        note,
+        "An evidence note requires at least one reference; evidence references name no tracker.",
+        [value => value.Refs.IsDefaultOrEmpty, value => value.Refs.Any(reference => reference.Tracker is not null)]);
 
     static void Url(string value)
     {

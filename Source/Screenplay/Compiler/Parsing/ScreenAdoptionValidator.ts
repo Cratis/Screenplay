@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import type { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import type { ScreenDataSyntax, ScreenDirectiveSyntax, ScreenNeedSyntax, ScreenSyntax } from '../Syntax/Screens';
 import type { ScreenProvisionSyntax, UsesScreenSyntax } from '../Syntax/Shapes';
@@ -138,8 +139,12 @@ class ProvisionValidator {
     }
 
     private checkQuery(screen: ScreenSyntax, need: Need, provision: ScreenProvisionSyntax, scope: readonly string[]): void {
-        const found = this.declarations.resolveInScope(provision.query, scope, queriesOf);
-        if (found === null) return;
+        const matches = this.declarations.matchesInScope(provision.query, scope, queriesOf);
+        if (matches.length !== 1) {
+            this.reportUnresolvedQuery(provision, matches);
+            return;
+        }
+        const found = matches[0];
         const query = found.node;
         if (query.returnType.isCollection !== need.type.isCollection) {
             const cardinality = (collection: boolean) => collection ? 'a list' : 'a single value';
@@ -149,6 +154,16 @@ class ProvisionValidator {
             this.context.error(DiagnosticCodes.UnknownProvisionParameter, `Query '${query.name}' has no parameter '${provision.by}' to supply with 'by ${provision.by}'`, provision.location);
         }
         this.checkFields(screen, need, provision, query, this.declarations.scopeOf(found.slice));
+    }
+
+    private reportUnresolvedQuery(provision: ScreenProvisionSyntax, matches: readonly { readonly scope: readonly string[] }[]): void {
+        if (matches.length === 0) {
+            const names = this.declarations.slices.flatMap(({ slice }) => slice.queries.map(query => query.name));
+            this.context.warning(DiagnosticCodes.UnknownQuery, `Unknown query '${provision.query}' - nothing in scope declares it${nameSuggestionSuffix(provision.query, names)}`, provision.location);
+            return;
+        }
+        const where = matches.map(match => match.scope.join('.')).join(', ');
+        this.context.warning(DiagnosticCodes.AmbiguousReference, `Ambiguous query '${provision.query}' - it matches ${matches.length} declarations equally well (${where}); qualify it to say which`, provision.location);
     }
 
     private checkFields(screen: ScreenSyntax, need: Need, provision: ScreenProvisionSyntax, query: QuerySyntax, scope: readonly string[]): void {

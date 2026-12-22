@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { ApplicationSyntax } from '../Syntax/Structure';
@@ -17,7 +16,7 @@ export function validateEventSubjects(application: ApplicationSyntax, context: P
             context.error(DiagnosticCodes.InvalidSubjectOwner, `The subject modifier is only valid on event properties, not ${owner} properties (decision 0008: one data subject per event).`, property.location);
     };
     for (const type of application.types) refuse(type.properties, 'type');
-    for (const { slice } of new AuthoringProductionResolver(application).slices) {
+    for (const { slice } of context.productions(application).slices) {
         for (const command of slice.commands) refuse(command.properties, 'command');
         for (const model of slice.readModels) {
             for (const property of model.properties.filter(property => property.isSubject))
