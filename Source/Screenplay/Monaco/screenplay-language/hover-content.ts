@@ -24,7 +24,7 @@ function contextualKeywordDoc(word: string, line: string, before: string, owner:
     if (owner === 'projection' && isUpdateOnlyWord(word, line, startColumn)) return keywordDocs['update only'];
     if (word === 'platform' && !/^platform(?:\s|:|$)/.test(line)) return undefined;
     const clockWord = ['today', 'now', 'date', 'of', 'clock', 'calendar', 'zone'].includes(word);
-    const property = before === '.' || /^\s*@?[a-z_]\w*\s+(?:String|Date|DateTime|Int|Bool)\b/.test(line);
+    const property = before === '.' || /^\s*@?[a-z_]\w*\s+(?:String|Date|DateTime|Time|Int|Bool)\b/.test(line);
     return clockWord && property ? undefined : keywordDocs[word];
 }
 

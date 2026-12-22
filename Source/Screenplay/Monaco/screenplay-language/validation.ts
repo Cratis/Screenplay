@@ -5,7 +5,7 @@ import { DiagnosticCodes, legacyOptionalTypeLength, nameSuggestionSuffix } from 
 import { ResponseAnalysis } from './ResponseAnalysis';
 import { AnalysisDiagnostic, responseAnalysis } from './response-analysis';
 import { validateInlineEvents } from './inline-event-validation';
-import { causedByProperties, contextRoots, identityProperties, primitiveTypes, sliceTypes } from './language';
+import { causedByProperties, contextRoots, identityProperties, primitiveTypes, primitiveTypesFor, sliceTypes } from './language';
 import { DiagnosticCode, diagnosticCodes } from './diagnostic-codes';
 import { enclosingChain, fenceMap, indentOf } from './document-context';
 import { providedValueAt } from './provided-values';
@@ -442,14 +442,19 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
         }
 
         const concept = trimmed.match(/^concept\s+\w+\s*:\s*(\w+)/);
-        if (concept && concept[1] !== 'Enum' && !primitiveTypes.includes(concept[1])) {
+        const available = primitiveTypesFor({
+            concepts: [...symbols.concepts, ...application.concepts],
+            types: [...symbols.types, ...application.types],
+            imports: [...symbols.imports, ...application.imports],
+        });
+        if (concept && concept[1] !== 'Enum' && !available.includes(concept[1])) {
             issues.push(
                 tokenIssue(
                     'error',
                     index,
                     line,
                     concept[1],
-                    `Unknown primitive type '${concept[1]}' — expected ${primitiveTypes.join(', ')} or Enum${nameSuggestionSuffix(concept[1], primitiveTypes) || '.'}`,
+                    `Unknown primitive type '${concept[1]}' — expected ${available.join(', ')} or Enum${nameSuggestionSuffix(concept[1], available) || '.'}`,
                     diagnosticCodes.unknownPrimitiveType,
                 ),
             );
