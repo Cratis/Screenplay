@@ -177,9 +177,9 @@ public static class SemanticLifecycleRunner
         if (member is null || values?.GetValueOrDefault(member.Id) is not SemanticTextValue text) return initial;
 
         // Match the generated reactor's invariant-uppercase lookup in declaration order.
-        var value = text.Value.ToUpperInvariant();
         return machine.States.FirstOrDefault(candidate =>
-            candidate.Name.ToUpperInvariant() == value || ApiNames.Pascal(candidate.Name).ToUpperInvariant() == value) ?? initial;
+            string.Equals(candidate.Name, text.Value, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(ApiNames.Pascal(candidate.Name), text.Value, StringComparison.OrdinalIgnoreCase)) ?? initial;
     }
 
     static SemanticStateTransition? FindTransition(SemanticStateMachine machine, string state, SemanticFact fact, Dictionary<SemanticId, SemanticValue>? values)
