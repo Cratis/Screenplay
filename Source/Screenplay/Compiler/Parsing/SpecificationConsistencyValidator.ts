@@ -15,6 +15,7 @@ import { RefusalDeclarations } from './RefusalDeclarations';
 import { SpecificationAssignmentValidator } from './SpecificationAssignmentValidator';
 import { SpecificationCommandValues } from './SpecificationCommandValues';
 import { commandsOf, SpecificationOccurrenceReachability } from './SpecificationOccurrenceReachability';
+import { validateScenarioReferences } from './ScenarioReferenceValidator';
 
 const queriesOf = (slice: SliceSyntax) => slice.queries;
 const hostTriggers = new Set(['Startup', 'Shutdown']);
@@ -26,6 +27,7 @@ export function validateSpecificationConsistency(declarations: RefusalDeclaratio
     // Editor fragments may not contain the imported declarations. Resolved assertions still get
     // type-checked; negative proofs that require the entire declaration inventory wait for assembly.
     const incomplete = deferImportedExampleTypes && (application.fileImports.length > 0 || application.modules.some(module => module.fileImports.length > 0 || hasFeatureImports(module.features)));
+    validateScenarioReferences(declarations, shapes, context, incomplete);
     validator.validateValues();
     if (!incomplete) validator.validateOutcomes();
     validator.validateActions(incomplete);

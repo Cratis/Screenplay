@@ -6,6 +6,7 @@ using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Serialization;
+using Cratis.Screenplay.Syntax.Specifications;
 
 namespace Cratis.Screenplay.Files;
 
@@ -121,6 +122,7 @@ internal static partial class PlayFolderMerge
             Behaviors = InlineBehaviorsOnce(parts.SelectMany(part => part.Behaviors), $"feature '{group.Key}'", context),
             UsedBehaviors = UsedBehaviorsOnce(parts.SelectMany(part => part.UsedBehaviors), $"feature '{group.Key}'", context),
             Features = MergeFeatures(parts.SelectMany(part => part.Features), context),
+            Scenarios = MergeScenarios(parts, context),
             Slices = DeclaredInOneFile(
                 parts.SelectMany(part => part.Slices),
                 slice => slice.Name,
@@ -129,6 +131,18 @@ internal static partial class PlayFolderMerge
                 context,
                 $"feature '{group.Key}'")
         };
+    }
+
+    static IReadOnlyList<ScenarioSyntax> MergeScenarios(IEnumerable<FeatureSyntax> parts, ParserContext context)
+    {
+        var scenarios = parts.SelectMany(part => part.Scenarios).ToArray();
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var scenario in scenarios)
+        {
+            SpecificationParser.CheckScenarioName(context, names, scenario.Name, "scenario", scenario.Location);
+        }
+
+        return scenarios;
     }
 
     /// <summary>

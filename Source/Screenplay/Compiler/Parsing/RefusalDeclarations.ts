@@ -74,6 +74,10 @@ export class RefusalDeclarations {
         return matches;
     }
 
+    eventInScope(name: string, scope: readonly string[]) {
+        return this.resolveInScope(name, scope, this.eventsOf)?.node ?? null;
+    }
+
     event(name: string, from: SliceSyntax) {
         let resolved = this.resolvedEvents.get(from);
         if (resolved === undefined) this.resolvedEvents.set(from, resolved = new Map());

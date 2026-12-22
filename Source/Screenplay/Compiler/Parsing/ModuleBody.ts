@@ -31,6 +31,7 @@ import { readStructuralBehavior, recordStructuralDialogBindings, readFormBinding
 import { InteractionAttachment, readInteractionAttachment, recordInteractionAttachments, FormInteractionAttachments, readFormInteractionAttachments } from './StructuralInteractionAttachments';
 import { firstWord } from './LineText';
 import { parseExample } from './SpecificationExampleParser';
+import { rejectMisplacedScenario } from './SpecificationParser';
 import { ParserContext } from './ParserContext';
 import { misplacedReactionIdentity } from './ReactionIdentityParser';
 import { locationOf, SourceLine } from './SourceLine';
@@ -74,6 +75,9 @@ export class ModuleBody {
     tryParse(context: ParserContext, line: SourceLine): boolean {
         const keyword = firstWord(line.content);
         switch (keyword) {
+            case 'scenario':
+            case 'step':
+                return rejectMisplacedScenario(context, line);
             case 'runs':
                 misplacedReactionIdentity(context, line);
                 return true;

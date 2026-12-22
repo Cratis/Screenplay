@@ -127,6 +127,11 @@ public record FeatureSyntax(
     IEnumerable<ContributionSyntax>? Contributions = null) : SyntaxNode(Location)
 {
     /// <summary>
+    /// Gets the cross-slice scenarios declared directly in this feature.
+    /// </summary>
+    public IEnumerable<ScenarioSyntax> Scenarios { get; init; } = [];
+
+    /// <summary>
     /// Gets the authoring-only markdown explaining this feature.
     /// </summary>
     public string? Documentation { get; init; }

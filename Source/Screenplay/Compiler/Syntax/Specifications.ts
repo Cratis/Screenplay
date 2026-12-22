@@ -193,6 +193,20 @@ export interface SpecificationCallerClaimSyntax extends SyntaxNode {
 }
 
 // A specification of a slice.
+export interface ScenarioSyntax extends SyntaxNode {
+    readonly kind: 'ScenarioSyntax';
+    readonly name: string;
+    readonly description: string | null;
+    readonly given: SpecificationSyntax;
+    readonly steps: readonly ScenarioStepSyntax[];
+}
+
+export interface ScenarioStepSyntax extends SyntaxNode {
+    readonly kind: 'ScenarioStepSyntax';
+    readonly name: string;
+    readonly body: SpecificationSyntax;
+}
+
 export interface SpecificationSyntax extends SyntaxNode {
     readonly kind: 'SpecificationSyntax';
     readonly parameters?: readonly SpecificationParameterSyntax[];
