@@ -150,7 +150,7 @@ export function validateEventSources(application: ApplicationSyntax, context: Pa
             } else if (expression.kind === 'LiteralExpressionSyntax' && expression.value !== null) {
                 const formatted = formatStreamIdLiteral(expression, target, application);
                 if (formatted?.failure != null) context.error(DiagnosticCodes.InvalidCommandStream, streamIdFailureMessage(formatted.failure), expression.location);
-                else if (!compatibleValue(expression, target, concepts, compositeProperties)) context.error(DiagnosticCodes.InvalidCommandStream, `Stream id value is incompatible with nominal type '${target.name}'.`, expression.location);
+                else if (!compatibleValue(expression, target, concepts, compositeProperties, primitives)) context.error(DiagnosticCodes.InvalidCommandStream, `Stream id value is incompatible with nominal type '${target.name}'.`, expression.location);
             } else if (['RawExpressionSyntax', 'ObjectExpressionSyntax', 'ListExpressionSyntax'].includes(expression.kind) || expression.kind === 'LiteralExpressionSyntax' && expression.value === null)
                 context.error(DiagnosticCodes.InvalidCommandStream, 'A stream id needs a scalar value source, not a raw expression, collection or absence.', expression.location);
         };

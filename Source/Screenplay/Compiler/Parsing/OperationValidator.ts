@@ -21,7 +21,8 @@ export function validateOperations(application: ApplicationSyntax, context: Pars
     const effectiveCommand = specificationCommandExamples(application);
     const concepts = uniqueByName(application.concepts);
     const composites = new Map([...uniqueByName(application.types)].map(([name, type]) => [name, uniqueByName(type.properties)]));
-    const known = new Set([...primitiveTypeNamesIn(application), ...concepts.keys(), ...composites.keys()]);
+    const primitives = new Set(primitiveTypeNamesIn(application));
+    const known = new Set([...primitives, ...concepts.keys(), ...composites.keys()]);
     const imported = new Set(application.imports.map(entry => entry.qualifiedName.split('.').at(-1)!));
     const imports = new Map<string, string[]>();
     for (const entry of application.imports) {
@@ -126,7 +127,7 @@ export function validateOperations(application: ApplicationSyntax, context: Pars
                 if (source !== null && known.has(source.name) && known.has(type.name) && (source.name !== type.name || source.isCollection !== type.isCollection || source.isOptional && !type.isOptional))
                     context.error(DiagnosticCodes.InvalidOperationMapping, `Source '${mapping.source.path}' is incompatible with input '${mapping.property}' of operation '${operation.name}'.`, mapping.source.location);
             } else if (['LiteralExpressionSyntax', 'ObjectExpressionSyntax', 'ListExpressionSyntax'].includes(mapping.source.kind)) {
-                if (!compatibleValue(mapping.source, target.type, concepts, composites) || required && !completeValue(mapping.source, target.type)) context.error(DiagnosticCodes.InvalidOperationMapping, `Value is incompatible with input '${mapping.property}' of operation '${operation.name}'.`, mapping.source.location);
+                if (!compatibleValue(mapping.source, target.type, concepts, composites, primitives) || required && !completeValue(mapping.source, target.type)) context.error(DiagnosticCodes.InvalidOperationMapping, `Value is incompatible with input '${mapping.property}' of operation '${operation.name}'.`, mapping.source.location);
             }
         }
         if (required) for (const input of operation.inputs) {

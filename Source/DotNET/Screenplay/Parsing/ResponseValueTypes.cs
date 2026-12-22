@@ -15,6 +15,7 @@ internal sealed partial class ResponseValueTypes
     readonly Dictionary<string, ConceptSyntax> _concepts;
     readonly Dictionary<string, Dictionary<string, PropertySyntax>> _types;
     readonly HashSet<string> _known;
+    readonly bool _timeIsPrimitive;
 
     internal ResponseValueTypes(ApplicationSyntax application)
     {
@@ -26,6 +27,7 @@ internal sealed partial class ResponseValueTypes
                 group => group.Single().Properties.GroupBy(property => property.Name, StringComparer.Ordinal)
                     .Where(properties => properties.Count() == 1).ToDictionary(properties => properties.Key, properties => properties.Single(), StringComparer.Ordinal),
                 StringComparer.Ordinal);
+        _timeIsPrimitive = !PrimitiveNames.Claims(application);
         _known = PrimitiveNames.In(application).Concat(_concepts.Keys).Concat(_types.Keys).ToHashSet(StringComparer.Ordinal);
     }
 
@@ -60,7 +62,8 @@ internal sealed partial class ResponseValueTypes
             "Decimal" => literal.Value is ExactNumber || (literal.Value is double number && double.IsFinite(number)),
             "Date" => literal.Value is string date && ResponseDateValues.Compatible(date, false),
             "DateTime" => literal.Value is string instant && ResponseDateValues.Compatible(instant, true),
-            "Time" => literal.Value is string time && SemanticTimeOfDay.TryCanonical(time, out _),
+            // An application's own 'Time', an import included, keeps the name and claims no literal shape.
+            "Time" when _timeIsPrimitive => literal.Value is string time && SemanticTimeOfDay.TryCanonical(time, out _),
             _ => !_known.Contains(type.Name) // Imported shapes stay unknown; never infer their type from the value.
         };
     }
