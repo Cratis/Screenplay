@@ -23,8 +23,7 @@ static class PrimitiveNames
         (application.Types ?? []).Any(type => type.Name == Time) ||
         application.Imports.Any(import => import.Origin is null && import.Name == Time);
 
-    internal static bool Claims(IEnumerable<SyntaxNode> nodes) => nodes.Any(node =>
-        node switch
+    internal static bool Claims(IEnumerable<SyntaxNode> nodes) => nodes.Any(node => node switch
     {
         ConceptSyntax concept => string.Equals(concept.Name, Time, StringComparison.Ordinal),
         TypeSyntax type => string.Equals(type.Name, Time, StringComparison.Ordinal),
