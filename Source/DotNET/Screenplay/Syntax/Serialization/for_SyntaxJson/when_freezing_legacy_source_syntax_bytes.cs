@@ -149,6 +149,16 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 var next = source.IndexOf("    // Another view with no events behind it", profile, StringComparison.Ordinal);
                 source = source.Remove(profile, next - profile);
 
+                // The time of day reminder (#1596) is covered by the current sample vectors.
+                var reminder = source.IndexOf("      specification RejectingAReminderBeforeTheWorkingDay\n", StringComparison.Ordinal);
+                var afterReminder = source.IndexOf("    // No screen: the row's 'Remind' hook", reminder, StringComparison.Ordinal);
+                source = source.Remove(reminder, afterReminder - reminder)
+                    .Replace("        remindAt       Time\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          remindAt >= \"08:00\"                message \"Reminders are sent from 08:00\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          remindAt = remindAt\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          remindAt = \"09:30\"\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("        remindAt Time optional\n", string.Empty, StringComparison.Ordinal);
+
                 // The living balance handler is pinned in the v82 and current conformance vectors.
                 source = source.Replace("from PaymentRecorded key invoiceId update only", "from PaymentRecorded key invoiceId", StringComparison.Ordinal);
 
