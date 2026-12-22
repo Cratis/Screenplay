@@ -67,12 +67,14 @@ query LiveOverdueInvoices => observable OverdueInvoicesReadModel[]
 Read it as the query yields *an observable list of overdue invoices*. Without the marker, the query is one-shot — the default, and what most reads are:
 
 ```screenplay
-query GetInvoice => InvoiceDetailsReadModel
+query GetInvoice => InvoiceDetailsReadModel optional
   description "One invoice with its lines, customer and shipping status"
   by invoiceId InvoiceId
 ```
 
-The marker qualifies only *how* the result arrives: `observable` composes with `[]` and `optional` (`observable InvoiceDetailsReadModel optional`), with `by` and `filter` parameters, and with `authorize`. A [screen](screens.md) binds to a live query exactly the way it binds to a one-shot one — `data <ReadModel> via query <QueryName>`. For `observable` with a `performer`, Stage admits the live collection shape over a projected read model through the [observable performer contract](#observable-performers). Live performers returning a single or optional read model remain unsupported.
+A lookup of one instance ends with `optional`, because no instance may have the requested key. The query then succeeds with no result. Without `optional`, the lookup is refused with `PLAY0268` when the model is bound. Queries with a [`performer`](#the-performer-block) and queries that [read a graph](projections/graphs.md#reading-a-graph) are not refused for leaving it out.
+
+`observable` qualifies only *how* the result arrives: `observable` composes with `[]` and `optional` (`observable InvoiceDetailsReadModel optional`), with `by` and `filter` parameters, and with `authorize`. A [screen](screens.md) binds to a live query exactly the way it binds to a one-shot one — `data <ReadModel> via query <QueryName>`. For `observable` with a `performer`, Stage admits the live collection shape over a projected read model through the [observable performer contract](#observable-performers). Live performers returning a single or optional read model remain unsupported.
 
 The result `=> observable optional` means an observable result whose type is named `optional`, not an optional result of a type named `observable`. The leading `observable` is read first. To make that result optional, write `=> observable optional optional`.
 
@@ -139,6 +141,31 @@ The same calendar and captured instant apply to tones and fixed filters for that
 
 Declare at most one calendar, with no indented block. Write `tone` and `filter` at the same indentation as `calendar`. A malformed or duplicate declaration reports `PLAY1209`; the executable binder warns with the same code and omits the calendar when the query has no applicable clock operand, including performer-backed queries. Unknown IANA zones and undeclared context members are errors (`PLAY0852`, `PLAY0853`). Models with an effective query calendar select ESM v72; the versions and bytes of other models are unchanged.
 
+## Show how late something is
+
+No declarative query can yet return a number of days calculated from `today`. On an unkeyed declarative collection query, choose by what the reader needs:
+
+| The reader needs | Use |
+| --- | --- |
+| Only overdue items | `filter dueDate < today` |
+| Only items more than a week late | `filter dueDate < today - 7 days` |
+| A status such as "Late" on each row | A [`tone`](#row-tone) |
+| Days between two dates that never change again, such as due and returned | A [reducer](readmodels.md#reducers) that stores the difference |
+
+This query lists late loans and marks the ones that are more than a week late:
+
+```screenplay
+query OverdueLoans => observable OutstandingLoan[]
+  filter dueDate < today
+  tone lateness
+    danger "More than a week late" when dueDate < today - 7 days
+    otherwise warning "Late"
+```
+
+Query a read model that holds only open items, or add a filter that excludes closed ones. A returned loan keeps its due date and would otherwise stay in the list.
+
+Do not store a number calculated from today's date in a projection or reducer. It would be wrong the next day, and a replay could give another value. Do not append an event every day only to refresh the number either. Use a [scheduled reaction](reactions.md) when the business records something, such as a late fee.
+
 ## What the caller sees
 
 `authorize` says *who may call* a query. In the executable semantic model, declarative gates on optional keyed lookups, unkeyed list queries and keyed list queries run before the lookup. A keyed query compares a supplied caller against the effective `by` argument; an unkeyed list query has no query-key artifact. A missing caller or failed gate yields `Unauthorized`; module and feature gates also apply by AND. If evaluation reaches an opaque ESM v3 policy predicate, the reference evaluator returns `SemanticUnsupported` instead of guessing a decision. Caller-supplied equality filters on collection queries are admitted by ESM v14. Policies still see only the `by` argument, not filters. A policy that names a query filter reports `PLAY0273`; declare that argument with `by` instead to authorize by it. Explicit scopes and context-sourced filters remain authoring syntax and are not admitted into the reference evaluator. A performer-backed query is an opaque read (see [below](#a-query-a-performer-answers-is-an-opaque-read)). It says nothing about *what they get back* — and in a real application those are different questions. `All` and `Mine` may admit exactly the same callers and return entirely different rows, and that difference is the access model a reader needs.
@@ -177,7 +204,7 @@ That query is already scoped to the current tenant. Nothing states it, because n
 
 A malformed lookup is not a missing instance. After authorization and argument shape checks, the reference evaluator validates the `by` key and every supplied filter value against the concept's rules, just as it validates command inputs. A rule violation returns `Validation`, carrying the first failure's message (including `$strings` keys) and every validation failure. Failure order is the key first, supplied filters in declaration order, and each concept's rules in declaration order. This applies in every ESM version without changing model bytes.
 
-An omitted optional filter is not validated. A supplied value with the wrong shape, including a null filter, still rejects as `Contract`. Authorization denial remains `Unauthorized` and happens first. An opaque concept rule returns `SemanticUnsupported` with the `Query` capability rather than inventing a result. A valid argument matching no instance still returns no result.
+An omitted optional filter is not validated. A supplied value with the wrong shape, including a null filter, still rejects as `Contract`. Authorization denial remains `Unauthorized` and happens first. An opaque concept rule returns `SemanticUnsupported` with the `Query` capability rather than inventing a result. A valid argument of an optional lookup or a collection query that matches no instance still succeeds with no result.
 
 From ESM v18, use one actionless query and `then error` to [specify a Validation rejection](specifications.md#query-validation-rejections); do not use `then no result` for a malformed concept value.
 
@@ -420,7 +447,7 @@ A bare filter that appears to target a child collection reports `PLAY1199` and s
 A single-instance query identified by a parameter:
 
 ```screenplay
-query GetInvoice => InvoiceDetailsReadModel
+query GetInvoice => InvoiceDetailsReadModel optional
   description "One invoice with its lines, customer and shipping status"
   by invoiceId InvoiceId
   authorize IsAuthenticated
