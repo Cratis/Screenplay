@@ -94,6 +94,13 @@ public sealed partial class SemanticModelBinder
 
         SemanticKeyedQuery? BindQuery(SemanticAddress slice, QuerySyntax query)
         {
+            if (AvailabilityValidator.PerformedQueryGateDiagnostic(query) is { } invalidGate)
+            {
+                _opaqueQueries.Add(query);
+                AddError(invalidGate);
+                return null;
+            }
+
             if (QueryRowFilterValidator.ShapeDiagnostic(query) is { } invalidFilter)
             {
                 AddError(invalidFilter);

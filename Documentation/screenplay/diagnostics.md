@@ -567,6 +567,7 @@ These are structural findings, not legal verdicts. See [Processing purposes](pur
 | `PLAY0052` | Error | <a id="play0052"></a>A performer names neither a `file` nor an inline code block. |
 | `PLAY0053` | Error | <a id="play0053"></a>A line in a performer body opens with a word a performer declares nothing by. |
 | `PLAY0810` | Error | <a id="play0810"></a>A performer query declares a `by` key, key part, or `filter` argument sourced from `$context` or `$identity`. The message and arguments name the query and argument. Use a caller-supplied argument instead. Both compilers report `$identity`; only native binding reports `$context`. |
+| `PLAY1263` | Error | <a id="play1263"></a>A query with a `performer` declares its own `available` gate. Put `available` on the enclosing slice, or answer the query without a performer. |
 
 ### Projections
 
@@ -1882,6 +1883,9 @@ Where a slice's screen fits, how a hook opens its slice and what a screen's elem
 | `PLAY0913` | Error | <a id="play0913"></a>Invalid choice: a malformed form-field `choose from query` line, a query that returns one result, or a missing show field. For a toolbar choice it also means the rows have no unique key of the input's concept or the query needs a caller-supplied parameter. An unknown query is `PLAY0196`. The TypeScript compiler checks choice syntax and command inputs but not query compatibility. |
 | `PLAY0914` | Error | <a id="play0914"></a>A `show <Screen> by <param> from <element>.selection` line is malformed, stands outside a template slot, names a screen the document does not declare or an element the screen does not have, or keys the shown screen by a parameter its data is not keyed by. |
 | `PLAY0915` | Error | <a id="play0915"></a>A button or toolbar item's `enabled when` reads `item`, but it acts `for screen`, so there is no item to read. |
+| `PLAY1265` | Warning | <a id="play1265"></a>Navigation supplies parameters, but none names a known address key of the destination screen. Use the destination's data key as the parameter name. |
+| `PLAY1266` | Warning | <a id="play1266"></a>The selected table row has no property with the name that keys the shown screen. Add that property to the row type or key the shown screen by a property the row has. |
+| `PLAY1267` | Warning | <a id="play1267"></a>A screen data or form population lookup names neither a query argument nor the property the read model declares as its `key`. A read model without a single declared `key` is not checked. Use a `by` or `filter` parameter of the query, or the read-model key property. |
 
 ## Sinks
 

@@ -139,6 +139,11 @@ internal static partial class ScreenplayValidator
         // parameters resolve against the document's own types.
         foreach (var query in slice.Queries)
         {
+            if (AvailabilityValidator.PerformedQueryGateDiagnostic(query) is { } diagnostic)
+            {
+                context.Add(diagnostic);
+            }
+
             var parameters = (query.By is null ? [] : new[] { query.By }).Concat(query.ByParts).Concat(query.Filters)
                 .Select(parameter => new PropertySyntax(parameter.Name, parameter.Type, parameter.Location));
             ValidatePropertyTypes(parameters, $"query '{query.Name}'", names.Types, context);

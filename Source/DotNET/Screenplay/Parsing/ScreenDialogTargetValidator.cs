@@ -11,12 +11,9 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 internal sealed class ScreenDialogTargetValidator(
     IReadOnlyList<ScopedScreen> screens,
-    IReadOnlyList<(SliceSyntax Slice, DeclarationScope Scope)> slices,
-    ConsistencyDeclarations declarations,
+    ScreenTargetKeys targetKeys,
     ParserContext context)
 {
-    readonly Declaration[] _names = [.. screens.Select(entry => new Declaration(entry.Screen.Name, entry.Scope))];
-
     internal void ValidateFreeScreens()
     {
         foreach (var entry in screens.Where(entry => !entry.InSlice)) new Openers(this, entry.Scope).VisitScreen(entry.Screen);
@@ -41,25 +38,21 @@ internal sealed class ScreenDialogTargetValidator(
 
     void Validate(string name, IEnumerable<(string Name, SourceLocation Location)> bindings, DeclarationScope scope, SourceLocation location)
     {
-        var resolution = ReferenceResolver.Resolve(name, scope, _names);
-        if (resolution.Resolved is not { } target)
+        if (targetKeys.Resolve(name, scope) is not { } entry)
         {
             context.Warning(DiagnosticCodes.UnknownDialogScreen, $"Dialog target '{name}' does not resolve to exactly one screen - name or qualify the target screen", location);
             return;
         }
 
-        var entry = screens[Array.IndexOf(_names, target)];
         if (entry.Screen.Fits.Any() && !entry.Screen.Fits.Contains(ScreenFit.Dialog))
         {
             context.Error(DiagnosticCodes.DialogScreenNotFitted, $"Screen '{name}' does not fit dialog", location);
         }
 
-        var dataKeys = ScreenplayValidator.AllDirectives(entry.Screen.Directives).OfType<ScreenDataSyntax>()
-            .Where(data => data.By is not null).Select(data => (Key: data.By!, data.Query, entry.Scope));
-        var keys = dataKeys.Concat(ProvisionKeys(entry, name, location)).ToLookup(source => source.Key, StringComparer.Ordinal);
+        var keys = Keys(entry, name, location).ToLookup(source => source.Key, StringComparer.Ordinal);
         foreach (var group in keys.Where(group => group.Skip(1).Any()))
         {
-            var queries = group.Select(source => ResolveQuery(source.Query, source.Scope))
+            var queries = group.Select(source => targetKeys.ResolveQuery(source.Query, source.Scope)?.Node)
                 .OfType<QuerySyntax>().Where(query => query.By?.Name == group.Key)
                 .Distinct<QuerySyntax>(ReferenceEqualityComparer.Instance);
             if (queries.Skip(1).Any())
@@ -71,30 +64,23 @@ internal sealed class ScreenDialogTargetValidator(
         ValidateBindings(name, keys.Select(group => group.Key).ToHashSet(StringComparer.Ordinal), bindings, location);
     }
 
-    IEnumerable<(string Key, string Query, DeclarationScope Scope)> ProvisionKeys(ScopedScreen target, string name, SourceLocation location)
+    IEnumerable<(string Key, string Query, DeclarationScope Scope)> Keys(ScopedScreen target, string name, SourceLocation location)
     {
-        foreach (var (provision, scope) in Provisions(target))
+        var directives = ScreenplayValidator.AllDirectives(target.Screen.Directives);
+        foreach (var (key, query, scope, need) in targetKeys.Sources(target, directives))
         {
-            if (provision.By is not { } key) continue;
-            if (ResolveQuery(provision.Query, scope) is { } query && query.ByParts.Any(part => part.Name == key))
+            if (key is null) continue;
+            if (need is not null && IsCompositeKeyPart(query, scope, key))
             {
-                context.Error(DiagnosticCodes.IncompleteReadModelKey, $"Dialog target '{name}' provides '{provision.Need}' using composite query key part '{key}' - a screen dialog needs a single query key", location);
+                context.Error(DiagnosticCodes.IncompleteReadModelKey, $"Dialog target '{name}' provides '{need}' using composite query key part '{key}' - a screen dialog needs a single query key", location);
             }
 
-            yield return (key, provision.Query, scope);
+            yield return (key, query, scope);
         }
     }
 
-    QuerySyntax? ResolveQuery(string name, DeclarationScope scope) =>
-        declarations.Resolve(name, scope, slice => slice.Queries, query => query.Name)?.Node;
-
-    IEnumerable<(ScreenProvisionSyntax Provision, DeclarationScope Scope)> Provisions(ScopedScreen target) => target.InSlice ? [] :
-        from entry in slices
-        from adoption in entry.Slice.UsedScreens
-        let resolved = ReferenceResolver.Resolve(adoption.Screen, entry.Scope, _names).Resolved
-        where resolved is { } declaration && ReferenceEquals(screens[Array.IndexOf(_names, declaration)].Screen, target.Screen)
-        from provision in adoption.Provisions
-        select (provision, entry.Scope);
+    bool IsCompositeKeyPart(string query, DeclarationScope scope, string key) =>
+        targetKeys.ResolveQuery(query, scope)?.Node.ByParts.Any(part => part.Name == key) == true;
 
     void ValidateBindings(string target, HashSet<string> required, IEnumerable<(string Name, SourceLocation Location)> bindings, SourceLocation location)
     {
