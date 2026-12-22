@@ -180,7 +180,9 @@ public sealed partial class SemanticModelBinder
                 _ => RejectNonportableValue(expression, context)
             };
 
-        SemanticValue BindSpecificationLiteral(LiteralExpressionSyntax literal, SemanticTypeReference target, SpecificationValueContext context) =>
+        // Graph specification values are not type-checked afterwards, so what is not a time of day is refused here.
+        SemanticValue? BindSpecificationLiteral(LiteralExpressionSyntax literal, SemanticTypeReference target, SpecificationValueContext context) =>
+            _bindingGraphSpecification && IsTimeTarget(target) ? BindDateLiteral(literal, SemanticPrimitiveType.Time) :
             BindSpecificationInstant(literal, target) ?? BindSpecificationTime(literal, target) ?? (context.RouteLiteral ? BindRouteLiteral(literal) : BindLiteral(literal));
 
         // Normalize instant spellings before falling back to ordinary or route literal binding.
