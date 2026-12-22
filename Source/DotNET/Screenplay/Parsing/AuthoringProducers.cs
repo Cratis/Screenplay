@@ -91,8 +91,8 @@ internal static class AuthoringProducers
             properties = declarations.Event(named.Name, scope)?.Properties;
             if (properties is null)
             {
-                var triggers = (application.Triggers ?? []).Where(item => item.Name == named.Name).ToArray();
-                if (triggers is [var declared]) properties = declared.Data.Where(datum => datum.Type is not null).Select(datum => new PropertySyntax(datum.Name, datum.Type!, datum.Location));
+                if (application.Imports.Any(import => import.Name == named.Name)) return null;
+                properties = DeclaredTriggerProperties(application, named.Name);
             }
         }
 
@@ -108,4 +108,9 @@ internal static class AuthoringProducers
 
         return type;
     }
+
+    static IEnumerable<PropertySyntax>? DeclaredTriggerProperties(ApplicationSyntax application, string name) =>
+        (application.Triggers ?? []).Where(item => item.Name == name).ToArray() is [var declared]
+            ? declared.Data.Where(datum => datum.Type is not null).Select(datum => new PropertySyntax(datum.Name, datum.Type!, datum.Location))
+            : null;
 }

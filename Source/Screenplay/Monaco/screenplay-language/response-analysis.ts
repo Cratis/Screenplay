@@ -14,6 +14,7 @@ import { AuthoredCommandRoute } from './AuthoredCommandRoute';
 import { AuthoredReadModelKeys } from './AuthoredReadModelKeys';
 import { AuthoringDocument } from './AuthoringDocument';
 import { OperationAnalysis, OperationDeclaration, OperationReference } from './OperationAnalysis';
+import { SharedAnalysisEngine, sharedAnalysis } from './shared-application-analysis';
 
 // Public editor shapes are structural: packed declarations never expose the private compiler.
 export type { AuthoringDocument } from './AuthoringDocument';
@@ -38,8 +39,19 @@ interface ChoiceCompletionAnalysis {
 }
 
 const revisionLimit = 64;
-const revisions = new Map<string, ReturnType<typeof analyze>>();
+const revisions = new Map<string, { sources: readonly (string | AuthoringDocument)[]; analysis: Analysis }>();
 const documentCache = new PlacedDocumentCache();
+const sourceWordLimit = 512;
+const sourceWords = new Map<string, ReadonlySet<string>>();
+
+function wordsIn(source: string): ReadonlySet<string> {
+    const cached = sourceWords.get(source);
+    if (cached !== undefined) sourceWords.delete(source);
+    const words = cached ?? new Set(source.match(/\w+/g) ?? []);
+    sourceWords.set(source, words);
+    if (sourceWords.size > sourceWordLimit) sourceWords.delete(sourceWords.keys().next().value!);
+    return words;
+}
 
 function authoringSource(lines: string[], headers: readonly string[]) {
     const fences = fenceMap(lines);
@@ -62,33 +74,40 @@ function authoringSource(lines: string[], headers: readonly string[]) {
     return { source, locations };
 }
 
-function analyze(lines: string[], otherSources: readonly (string | AuthoringDocument)[], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
-    const others = otherSources.map((document, index) => typeof document === 'string' ? { path: `other-${index}.play`, source: document } : document).filter(document => document.path !== path);
-    const documents: AuthoringDocument[] = [{ path, source: lines.join('\n'), placement, isPlacementResolved }, ...others];
+type Analysis = ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> };
+
+// The application-wide part of the analysis: everything that does not depend on which file is
+// being edited. projectAnalysis adds what is per path. The documents are parsed in the given
+// order; `collectedPaths` are the files whose commands, specifications and calendar reads are kept.
+function parseAuthoringApplication(documents: readonly AuthoringDocument[], collectedPaths: ReadonlySet<string>, capture?: (path: string, value: unknown) => void) {
     // Modules/features merge, but slices are real declarations: equal slice names discard later
     // documents. Share only fresh synthetic module/feature names, with a distinct synthetic slice
     // per fragment. This retains all commands for normal (including ambiguous) scope resolution,
     // without combining source texts or renaming real declarations/explicit placements. Reserve
     // source/placement names once so even a real Editor.Authoring.Fragment cannot collide.
-    const names = new Set(documents.flatMap(document => [...document.source.matchAll(/\w+/g)].map(match => match[0]).concat(document.placement ?? [])));
+    const names = new Set(documents.flatMap(document => document.placement ?? []));
+    const words = documents.map(document => wordsIn(document.source));
     const fresh = (prefix: string): string => {
         let name = prefix;
-        for (let suffix = 1; names.has(name); suffix++) name = `${prefix}${suffix}`;
+        for (let suffix = 1; names.has(name) || words.some(source => source.has(name)); suffix++) name = `${prefix}${suffix}`;
         names.add(name);
         return name;
     };
     const module = fresh('EditorAuthoring');
     const feature = fresh('FragmentFeature');
     const syntheticScopes = new Set([module, feature]);
+    // Fragment names follow the path order, so they do not depend on which file is current.
+    const fragmentOrder = documents.map((_, index) => index).sort((left, right) => documents[left].path < documents[right].path ? -1 : documents[left].path > documents[right].path ? 1 : left - right);
+    const fragments: string[] = [];
+    fragmentOrder.forEach((index, rank) => { fragments[index] = fresh(`Fragment${rank}`); });
     const preparedDocuments = documents.map((document, index) => {
-        const sourceLines = index === 0 ? lines : document.source.split('\n');
-        const fragment = fresh(`Fragment${index}`);
+        const sourceLines = document.source.split('\n');
+        const fragment = fragments[index];
         syntheticScopes.add(fragment);
         const prepared = document.placement?.length ? { source: document.source, locations: sourceLines.map((_, line) => ({ line: line + 1, column: 0 })) }
             : authoringSource(sourceLines, [`module ${module}`, `  feature ${feature}`, `    slice StateChange ${fragment}`]);
         return { ...document, ...prepared, placement: document.placement ?? [] };
     });
-    const prepared = preparedDocuments[0];
     const locations = new Map(preparedDocuments.map(document => [document.path, document.locations]));
     const reusable = new Set<PlacedPlayDocument>();
     const reusablePaths = new Set<string>();
@@ -101,16 +120,16 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
     }
     const reuse: PlacedDocumentReuse = {
         captured: (...args) => documentCache.captured(...args),
-        parsed: (document, fingerprint, languages, parse) => reusable.has(document) ? documentCache.parsed(document, fingerprint, languages, parse) : parse(),
+        parsed: (document, fingerprint, languages, parse) => {
+            const result = reusable.has(document) ? documentCache.parsed(document, fingerprint, languages, parse) : parse();
+            capture?.(document.path, result.value);
+            return result;
+        },
     };
-    // Put the buffer after its supplied context so duplicate real declarations are reported at
-    // the current source, not silently dropped from its source-local diagnostic view.
     // Editor context can omit imported declarations. Defer only those missing types; imports whose
     // targets are present in the merged inventory still receive declaration-dependent validation.
-    const parsed = parsePlacedDocuments([...preparedDocuments.slice(1), prepared], undefined, true, reuse);
-    const commands = new Map<number, CommandSyntax>();
-    const specifications = new Map<number, SpecificationSyntax>();
-    const calendarReads = new Map<number, string | null>();
+    const parsed = parsePlacedDocuments(preparedDocuments, undefined, true, reuse);
+    const collected = new Map([...collectedPaths].map(path => [path, { commands: new Map<number, CommandSyntax>(), specifications: new Map<number, SpecificationSyntax>(), calendarReads: new Map<number, string | null>() }]));
     const visited = new WeakSet<object>();
     const remap = (node: Record<string, unknown>, path: string, line: number, column: number): void => {
         const original = locations.get(path)?.[line - 1];
@@ -133,12 +152,16 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
             remap(node, node.path, node.line, node.column);
             return;
         }
+        const location = node.location as { path?: string; line: number } | undefined;
+        // Modules and features can combine declarations from different files, but a slice is
+        // kept whole. Only descend into other slices when their source locations need remapping.
+        if (node.kind === 'SliceSyntax' && location?.path !== undefined && !collectedPaths.has(location.path) && reusablePaths.has(location.path)) return;
         for (const child of Object.values(node)) walk(child);
-        if ((node.location as { path?: string; line: number } | undefined)?.path === path) {
-            if (node.kind === 'CommandSyntax') commands.set((node.location as { line: number }).line - 1, value as CommandSyntax);
-            if (node.kind === 'SpecificationSyntax') specifications.set((node.location as { line: number }).line - 1, value as SpecificationSyntax);
-            if (node.kind === 'CommandCalendarSyntax') calendarReads.set((node.location as { line: number }).line - 1, typeof node.contextMember === 'string' ? node.contextMember : null);
-        }
+        const own = location?.path === undefined ? undefined : collected.get(location.path);
+        if (own === undefined || location === undefined) return;
+        if (node.kind === 'CommandSyntax') own.commands.set(location.line - 1, value as CommandSyntax);
+        if (node.kind === 'SpecificationSyntax') own.specifications.set(location.line - 1, value as SpecificationSyntax);
+        if (node.kind === 'CommandCalendarSyntax') own.calendarReads.set(location.line - 1, typeof node.contextMember === 'string' ? node.contextMember : null);
     };
     walk(parsed.value);
     walk(parsed.physicalEventSources);
@@ -152,20 +175,59 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
         const original = documents.find(document => document.path === diagnostic.location.path)?.source.split('\n')[diagnostic.location.line - 1];
         return document?.locations.some(location => location.line === 0) && original !== undefined && indentOf(original) === 0;
     });
-    const diagnostics: Diagnostic[] = parsed.diagnostics.filter(diagnostic => diagnostic.location.path === path).flatMap(diagnostic => {
-        walk(diagnostic.location);
-        return diagnostic.location.line > 0 ? [diagnostic] : [];
-    });
     const productions = new AuthoringProductionResolver(parsed.value);
     for (const { slice } of productions.slices) for (const reducer of dependencySourcesOf(slice).reducers ?? []) walk(reducer);
+    const declarations: OperationDeclaration[] = productions.declarations.filter(declaration => declaration.kind === AuthoringProductionKind.Operation)
+        .map(declaration => ({ ...declaration.node as OperationSyntax, scope: declaration.scope.filter(segment => !syntheticScopes.has(segment)) }));
+    const declarationScopes = new Map(productions.declarations.map(declaration => [declaration.node.location, declaration.scope]));
+    const declarationsByLocation = new Map(declarations.map(declaration => [declaration.location, declaration]));
+    const sourceDeclarations = parsed.physicalEventSources.map(entry => entry.source);
+    const sourceCatalog = new EventSourceReadConfidence(parsed.physicalEventSources, parsed.sourceInventoryComplete && !unknownFragmentExtent);
+    const resolutions = new Map<string, ReturnType<EventSourceReadConfidence['resolve']>>();
+    const resolve = (source: string, stream?: string) => {
+        const key = JSON.stringify([source, stream]);
+        let result = resolutions.get(key);
+        if (!result) { result = sourceCatalog.resolve(source, stream); resolutions.set(key, result); }
+        return { ...result, source: result.state === 'unique' ? result.sources[0] : undefined, stream: result.state === 'unique' ? result.streams[0] : undefined };
+    };
+    const importedTypeReferences = new Set(parsed.value.imports.map(imported => imported.qualifiedName));
+    const targets = sourceDeclarations.flatMap(source => {
+        return source.streams.filter(stream => resolve(source.name, stream.name).state === 'unique' && !importedTypeReferences.has(`${source.name}.${stream.name}`)).map(stream => ({ name: `${source.name}.${stream.name}`, source, stream }));
+    });
+    const commandSlices = new Map(productions.slices.flatMap(({ slice }) => slice.commands.map(command => [command, slice] as const)));
+    const resolveCommand = responseCommandResolver(productions.slices.flatMap(({ slice, scope }) => slice.commands.map(command => ({ command, scope }))), parsed.value.imports);
+    const identityDetails = (parsed.value.identity?.details ?? []).map(detail => ({ name: detail.name, type: `${detail.type.name}${detail.type.isCollection ? '[]' : ''}${detail.type.isOptional ? ' optional' : ''}`, line: detail.location.line - 1 }));
+    const calendarMembers = ['timeZone', ...(parsed.value.context?.members.map(member => member.name) ?? [])];
+    const readModels = productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) })));
+    const choiceNames: ChoiceCompletionAnalysis['choiceNames'] = (kind, reference, scope) => {
+        if (kind !== 'query') {
+            const command = kind === 'command' ? resolveCommand(reference, scope) : toolbarChoiceCommand(productions.slices, reference);
+            return command?.properties.filter(property => !property.isGenerated).map(property => property.name) ?? [];
+        }
+        const queries = productions.slices.flatMap(({ slice, scope }) => slice.queries.map(node => ({ scope, node })));
+        const matches = choiceDeclarations(queries, entry => entry.node.name, reference, scope);
+        const query = matches.length === 1 ? matches[0] : undefined;
+        if (!query?.node.returnType.isCollection) return [];
+        const models = choiceDeclarations(readModels, entry => entry.model.name, query.node.returnType.name, query.scope, false);
+        return models.length === 1 ? models[0].model.properties.map(property => property.name) : [];
+    };
+    return { documents, preparedDocuments, parsed, productions, syntheticScopes, collected, walk, declarations, declarationScopes, declarationsByLocation, sourceDeclarations, resolve, targets, commandSlices, resolveCommand, identityDetails, calendarMembers, readModels, choiceNames };
+}
+
+type SharedParse = ReturnType<typeof parseAuthoringApplication>;
+
+function projectAnalysis(shared: SharedParse, path: string): Analysis {
+    const { documents, preparedDocuments, parsed, productions, syntheticScopes, walk, declarations, declarationScopes, declarationsByLocation, sourceDeclarations, resolve, targets, commandSlices, resolveCommand, identityDetails, calendarMembers, readModels, choiceNames } = shared;
+    const { commands, specifications, calendarReads } = shared.collected.get(path)!;
+    const prepared = preparedDocuments[documents.findIndex(document => document.path === path)];
+    const lines = documents.find(document => document.path === path)!.source.split('\n');
+    const diagnostics: Diagnostic[] = parsed.diagnostics.filter(diagnostic => diagnostic.location.path === path && diagnostic.location.line > 0);
     const operationProductionLines = new Set(productions.slices.flatMap(({ slice }) => [...slice.commands.flatMap(command => command.produces), ...slice.reactions.flatMap(reaction => reaction.triggers).flatMap(trigger => trigger.produces)]
         .filter(production => production.location.path === path && !productions.isEventProduction(production, slice))
         .map(production => production.location.line - 1)));
     // Rejected inline operation declarations have no syntax node, but the core parser still owns
     // the command-only kind fact. Retain it rather than suggesting an event declaration repair.
     for (const diagnostic of diagnostics) if (diagnostic.code === 'PLAY0499') operationProductionLines.add(diagnostic.location.line - 1);
-    const declarations: OperationDeclaration[] = productions.declarations.filter(declaration => declaration.kind === AuthoringProductionKind.Operation)
-        .map(declaration => ({ ...declaration.node as OperationSyntax, scope: declaration.scope.filter(segment => !syntheticScopes.has(segment)) }));
     const contexts = new Map<number, { scope: readonly string[]; commandLine?: number; operation?: OperationDeclaration; production?: OperationReference }>();
     // Index source ownership once per revision. Typed headers, not keyword-shaped properties,
     // define the ranges; greater-indented legacy properties remain leaves.
@@ -188,12 +250,10 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
             for (const line of range(command.location.line - 1)) contexts.set(line, { scope, commandLine: command.location.line - 1 });
         }
     }
-    const declarationScopes = new Map(productions.declarations.map(declaration => [declaration.node.location, declaration.scope]));
     for (const operation of declarations.filter(operation => operation.location.path === path)) {
         const scope = declarationScopes.get(operation.location)!;
         for (const line of range(operation.location.line - 1)) contexts.set(line, { ...contexts.get(line), scope, operation });
     }
-    const declarationsByLocation = new Map(declarations.map(declaration => [declaration.location, declaration]));
     const referenceLocation = (location: { path?: string; line: number; column: number }, name: string) => {
         const source = withoutComment(lines[location.line - 1] ?? '');
         const prefix = source.slice(location.column - 1).match(/^(?:given\s+operation|then\s+(?:operation|compensated))\s+/)?.[0];
@@ -237,19 +297,6 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
             });
         }
     };
-    const sourceDeclarations = parsed.physicalEventSources.map(entry => entry.source);
-    const sourceCatalog = new EventSourceReadConfidence(parsed.physicalEventSources, parsed.sourceInventoryComplete && !unknownFragmentExtent);
-    const resolutions = new Map<string, ReturnType<EventSourceReadConfidence['resolve']>>();
-    const resolve = (source: string, stream?: string) => {
-        const key = JSON.stringify([source, stream]);
-        let result = resolutions.get(key);
-        if (!result) { result = sourceCatalog.resolve(source, stream); resolutions.set(key, result); }
-        return { ...result, source: result.state === 'unique' ? result.sources[0] : undefined, stream: result.state === 'unique' ? result.streams[0] : undefined };
-    };
-    const importedTypeReferences = new Set(parsed.value.imports.map(imported => imported.qualifiedName));
-    const targets = sourceDeclarations.flatMap(source => {
-        return source.streams.filter(stream => resolve(source.name, stream.name).state === 'unique' && !importedTypeReferences.has(`${source.name}.${stream.name}`)).map(stream => ({ name: `${source.name}.${stream.name}`, source, stream }));
-    });
     const sourceContexts = new Map<number, EventSourceAnalysis['contexts'] extends ReadonlyMap<number, infer Context> ? Context : never>();
     const routes: AuthoredCommandRoute[] = [];
     for (const command of commands.values()) {
@@ -262,7 +309,6 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
             for (const line of range(command.stream.location.line - 1)) sourceContexts.set(line, { command, route: command.stream });
         }
     }
-    const commandSlices = new Map(productions.slices.flatMap(({ slice }) => slice.commands.map(command => [command, slice] as const)));
     for (const command of commands.values()) {
         const slice = commandSlices.get(command);
         if (!slice) continue;
@@ -321,7 +367,6 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
             return dependencyAnalysis.completions(line, qualifier, placement);
         },
     };
-    const resolveCommand = responseCommandResolver(productions.slices.flatMap(({ slice, scope }) => slice.commands.map(command => ({ command, scope }))), parsed.value.imports);
     const continuationResponses = new Map<number, readonly ContinuationResponseField[]>();
     for (const use of parsed.continuationValues.filter(use => use.location.path === path)) {
         const fields = new Map<string, ContinuationResponseField>();
@@ -338,23 +383,22 @@ function analyze(lines: string[], otherSources: readonly (string | AuthoringDocu
         }
         continuationResponses.set(use.location.line - 1, [...fields.values()]);
     }
-    const identityDetails = (parsed.value.identity?.details ?? []).map(detail => ({ name: detail.name, type: `${detail.type.name}${detail.type.isCollection ? '[]' : ''}${detail.type.isOptional ? ' optional' : ''}`, line: detail.location.line - 1 }));
-    const calendarContext = { members: ['timeZone', ...(parsed.value.context?.members.map(member => member.name) ?? [])], reads: calendarReads };
-    const readModels = productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) })));
-    const choiceNames: ChoiceCompletionAnalysis['choiceNames'] = (kind, reference, scope) => {
-        if (kind !== 'query') {
-            const command = kind === 'command' ? resolveCommand(reference, scope) : toolbarChoiceCommand(productions.slices, reference);
-            return command?.properties.filter(property => !property.isGenerated).map(property => property.name) ?? [];
-        }
-        const queries = productions.slices.flatMap(({ slice, scope }) => slice.queries.map(node => ({ scope, node })));
-        const matches = choiceDeclarations(queries, entry => entry.node.name, reference, scope);
-        const query = matches.length === 1 ? matches[0] : undefined;
-        if (!query?.node.returnType.isCollection) return [];
-        const models = choiceDeclarations(readModels, entry => entry.model.name, query.node.returnType.name, query.scope, false);
-        return models.length === 1 ? models[0].model.properties.map(property => property.name) : [];
-    };
+    const calendarContext = { members: calendarMembers, reads: calendarReads };
     return { identityDetails, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels, choiceNames, examples, personas: personaAnalysis(parsed.value, lines), dependencies };
 }
+
+function analyze(lines: string[], otherSources: readonly (string | AuthoringDocument)[], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): Analysis {
+    const others = otherSources.map((document, index) => typeof document === 'string' ? { path: `other-${index}.play`, source: document } : document).filter(document => document.path !== path);
+    // Put the buffer after its supplied context so duplicate real declarations are reported at
+    // the current source, not silently dropped from its source-local diagnostic view.
+    return projectAnalysis(parseAuthoringApplication([...others, { path, source: lines.join('\n'), placement, isPlacementResolved }], new Set([path])), path);
+}
+
+// One parse per registered application revision serves every file that cannot change its own result.
+const sharedEngine: SharedAnalysisEngine<SharedParse, Analysis> = {
+    parse: (documents, capture) => parseAuthoringApplication(documents, new Set(documents.map(document => document.path)), capture),
+    project: projectAnalysis,
+};
 
 function choiceDeclarations<T extends { scope: readonly string[] }>(declarations: readonly T[], nameOf: (entry: T) => string, name: string, scope: readonly string[], uniqueLocal = true) {
     const matches = declarations.filter(entry => nameOf(entry) === name || `${entry.scope.join('.')}.${nameOf(entry)}` === name);
@@ -363,13 +407,43 @@ function choiceDeclarations<T extends { scope: readonly string[] }>(declarations
     return (uniqueLocal ? local.length === 1 : local.length > 0) ? local : matches;
 }
 
-export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): ResponseAnalysis & ChoiceCompletionAnalysis & { readonly operations: OperationAnalysis; readonly eventSources: EventSourceAnalysis; readonly readModels: readonly AuthoredReadModelKeys[]; readonly examples: ExampleAnalysis; readonly personas: ReturnType<typeof personaAnalysis>; readonly dependencies: ReturnType<typeof dependencyTargetAnalysis> } {
-    const key = JSON.stringify([lines, otherSources, placement, path, isPlacementResolved]);
-    let analysis = revisions.get(key);
-    if (analysis === undefined) {
-        analysis = analyze(lines, otherSources, placement, path, isPlacementResolved);
-        if (revisions.size >= revisionLimit) revisions.delete(revisions.keys().next().value!);
-        revisions.set(key, analysis);
+// The VS Code workspace filters a fresh document array per request, and legacy Monaco sources can
+// also be freshly filtered. Mix lengths and a few characters without reading every source in full.
+function sourceFingerprint(sources: readonly (string | AuthoringDocument)[]): number {
+    let hash = sources.length;
+    for (const document of sources) {
+        if (document === undefined) continue;
+        const source = typeof document === 'string' ? document : document.source;
+        hash = Math.imul(hash ^ source.length ^ source.charCodeAt(0), 16777619);
+        hash = Math.imul(hash ^ source.charCodeAt(source.length >>> 1) ^ source.charCodeAt(source.length - 1), 16777619);
     }
+    return hash;
+}
+
+function sameSources(previous: readonly (string | AuthoringDocument)[], current: readonly (string | AuthoringDocument)[]): boolean {
+    for (let index = 0; index < previous.length; index++) {
+        const before = previous[index];
+        const after = current[index];
+        if (before === after) continue;
+        if (typeof before !== 'object' || typeof after !== 'object') return false;
+        if (before.path !== after.path || before.source !== after.source || before.isPlacementResolved !== after.isPlacementResolved ||
+            before.placement?.length !== after.placement?.length ||
+            before.placement?.some((part, index) => part !== after.placement?.[index])) return false;
+    }
+    return true;
+}
+
+export function responseAnalysis(lines: string[], otherSources: readonly (string | AuthoringDocument)[] = [], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): Analysis {
+    const shared = sharedAnalysis(sharedEngine, lines, otherSources, placement, path, isPlacementResolved);
+    if (shared !== undefined) return shared;
+    const key = JSON.stringify([lines, placement, path, isPlacementResolved, otherSources.length, sourceFingerprint(otherSources)]);
+    const revision = revisions.get(key);
+    // Check the exact values against a snapshot: a sampled fingerprint can collide, and the caller
+    // can update an array, document or placement in place without changing its identity.
+    if (revision && sameSources(revision.sources, otherSources)) return revision.analysis;
+    const sources = otherSources.map(document => typeof document === 'string' ? document : { ...document, placement: document.placement?.slice() });
+    const analysis = analyze(lines.slice(), sources, placement?.slice(), path, isPlacementResolved);
+    if (revisions.size >= revisionLimit && !revisions.has(key)) revisions.delete(revisions.keys().next().value!);
+    revisions.set(key, { sources, analysis });
     return analysis;
 }

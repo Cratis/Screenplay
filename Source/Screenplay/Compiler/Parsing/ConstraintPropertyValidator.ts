@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
@@ -10,7 +9,7 @@ import { ParserContext } from './ParserContext';
 // Mirrors ScreenplayValidator.ValidateConstraintProperties: direct fields only, across all generations.
 // Unknown/imported events, dotted paths and fields removed in a later generation remain C# binder checks.
 export function validateConstraintProperties(application: ApplicationSyntax, context: ParserContext): void {
-    const slices = new AuthoringProductionResolver(application).slices.map(entry => entry.slice);
+    const slices = context.productions(application).slices.map(entry => entry.slice);
     const events = slices.flatMap(eventDeclarations);
     for (const slice of slices) {
         for (const rule of slice.constraints.flatMap(constraint => [constraint, ...constraint.additionalRules])) {

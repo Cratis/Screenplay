@@ -37,6 +37,7 @@ async function runSuites(): Promise<void> {
         assert.ok(relative && !relative.startsWith('..') && !path.isAbsolute(relative), 'Production extension resolves from installed VSIX, not development sources');
         console.log(`INSTALLED VSIX production extension: ${extension.extensionPath}`);
     }
+    assert.equal(extension.isActive, false, 'The harness must observe provider registration before the extension activates');
     const controller = new NativeTestController(extension.extensionPath);
     await extension.activate();
     const hostCase = process.env.SCREENPLAY_REPAIR_HOST_CASE;

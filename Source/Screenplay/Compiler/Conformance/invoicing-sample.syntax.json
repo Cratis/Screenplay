@@ -25303,6 +25303,10 @@
       ]
     }
   ],
+  "platform": {
+    "kind": "PlatformSyntax",
+    "preset": "Standard"
+  },
   "purposes": [
     {
       "kind": "PurposeSyntax",

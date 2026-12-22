@@ -17,9 +17,10 @@ element is renamed or moved through the authoring tools.
 
 Use a question for an unresolved modeling choice, a task for work to do,
 a note for review context you want to retain, and an issue to link an element to
-the work item that tracks it in GitHub, Jira, Linear or another tracker. All four
-kinds can be open or resolved. They live in `.screenplay/notes.json`, a sidecar file kept alongside
-the model rather than inside `.play` syntax.
+the work item that tracks it in GitHub, Jira, Linear or another tracker. Use an
+`evidence` note to link a reverse-engineered element to the observations that support it.
+All kinds can be open or resolved. They live in `.screenplay/notes.json`, a sidecar
+file kept alongside the model rather than inside `.play` syntax.
 
 A `description` states what an element means. A `documentation` block explains
 reasoning without tracking open work. A decision record preserves a consequential
@@ -130,6 +131,35 @@ identity, the link survives renames and moves. `list-model-notes` with `kind: "i
 lists every link and `ref: "SHOP-77"` finds the elements an issue covers. The server
 never calls the tracker: keeping the issue's own status current is the tracker's job,
 and resolving the note records that the link no longer needs attention.
+
+## Record evidence for reverse-engineered elements
+
+Anchor an `evidence` note to the element you observed. Put the locator (such as a UI
+state, HTTP request, OpenAPI operation or source location) in `text`, and include
+at least one evidence ID in `refs`. A reference can have a `url`, but not a
+`tracker`. This excerpt shows the evidence fields of a note:
+
+```json
+{
+  "kind": "evidence",
+  "text": "Observed POST /api/projects in evidence.json",
+  "refs": [{ "id": "E-012" }, { "id": "E-044" }]
+}
+```
+
+The references follow the anchor when you rename or move the element. They never
+affect compilation, rendering or the executable semantic model (ESM).
+
+Use `list-model-notes` with `view: "evidence"` to see direct evidence for each
+slice, command, event, read model and specification in scope. A note on a slice
+does not count as evidence for its command. Resolved notes, including dismissed
+notes, do not count by default (`state: "open"`).
+
+To find elements with no counted evidence, call `list-model-notes` with
+`view: "evidence-gaps"`. Pass `evidenceIds: ["E-012", "E-044", "E-099"]` to also
+get `unusedEvidenceIds`: if the note above is the only counted note, the result
+contains `E-099`. The server uses the IDs you supply and never reads the evidence
+file or fetches a reference URL.
 
 ## Review and commit notes
 

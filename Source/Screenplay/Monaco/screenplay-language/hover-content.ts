@@ -23,6 +23,7 @@ import { unmatchedJoinHover } from './sub-languages/projection/unmatched-joins';
 
 function contextualKeywordDoc(word: string, line: string, before: string, owner: string, startColumn: number): string | undefined {
     if (owner === 'projection' && isUpdateOnlyWord(word, line, startColumn)) return keywordDocs['update only'];
+    if (word === 'platform' && !/^platform(?:\s|:|$)/.test(line)) return undefined;
     const clockWord = ['today', 'now', 'date', 'of', 'clock', 'calendar', 'zone'].includes(word);
     const property = before === '.' || /^\s*@?[a-z_]\w*\s+(?:String|Date|DateTime|Int|Bool)\b/.test(line);
     return clockWord && property ? undefined : keywordDocs[word];
@@ -77,6 +78,7 @@ export function hoverContent(
     if (['open', 'dialog', 'screen'].includes(word) && /^\s*(?:open|item\s+\w+)\s+dialog\s+screen\s+\w/.test(line)) {
         return `**Screen dialog** — ${keywordDocs['dialog screen']}`;
     }
+    if (['standard', 'oauth'].includes(word) && /^platform\s+standard(?:-oauth)?\b/.test(line)) return keywordDocs.platform;
     const inAgents = enclosingHeaders(lines, fences, lineIndex, indentOf(line)).includes('agents');
     if (inAgents && ['command', 'query', 'tokens', 'personal', 'scope', 'read', 'write', 'description'].includes(word)) return keywordDocs.agents;
     if (['choose', 'from', 'query', 'show'].includes(word) && /^\s*choose\s+\w+\s+from\s+query\s+/.test(line)) {
@@ -186,7 +188,7 @@ export function hoverContent(
         return `**optional** — ${keywordDocs.optional}`;
     }
 
-    if (word === 'implementation' || word === 'hint') {
+    if (word === 'implementation' || word === 'hint' || word === 'may' || word === 'produce') {
         const chain = enclosingChain(lines, fences, lineIndex, indentOf(line));
         const ruleContext = namedRuleContext(lines, lineIndex, indentOf(line));
         if ((word === 'implementation' && ruleContext === 'rule' && /^\s*implementation\s*$/.test(withoutComment(line))) ||
@@ -195,6 +197,9 @@ export function hoverContent(
         }
         if (word === 'implementation' && chain[0] === 'handler' && /^\s*implementation\s*$/.test(withoutComment(line))) {
             return `**implementation** — ${handlerIntentDocs.implementation}`;
+        }
+        if ((word === 'may' || word === 'produce') && chain[0] === 'handler' && /^\s*may\s+produce\s*$/.test(withoutComment(line))) {
+            return `**may produce** — ${handlerIntentDocs.mayProduce}`;
         }
         if (word === 'hint' && chain[0] === 'implementation' && chain[1] === 'handler' && /^\s*hint\s+"/.test(line)) {
             return `**hint** — ${handlerIntentDocs.hint}`;

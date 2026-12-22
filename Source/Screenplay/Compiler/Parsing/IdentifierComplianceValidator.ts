@@ -3,7 +3,6 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { EventSourceCatalog } from '../Syntax/EventSourceCatalog';
 import { EventSourceResolutionKind } from '../Syntax/EventSources';
@@ -16,7 +15,7 @@ export function validateIdentifierCompliance(application: ApplicationSyntax, con
     const personal = new Set(application.concepts.filter(concept => concept.attributes.some(attribute => attribute.name === 'pii')).map(concept => concept.name));
     const sensitive = new Set(application.concepts.filter(concept => concept.attributes.some(attribute => attribute.name === 'sensitive')).map(concept => concept.name));
     const types = uniqueByName(application.types);
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     const imports = new Set(application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!));
     const declaredTriggers = new Map<string, (readonly PropertySyntax[])[]>();
     for (const declared of application.declaredTriggers ?? []) {

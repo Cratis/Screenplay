@@ -48,6 +48,12 @@ export class RefusalDeclarations {
     }
 
     resolveInScope<T extends { readonly name: string }>(name: string, scope: readonly string[], select: (slice: SliceSyntax) => readonly T[]): { node: T; slice: SliceSyntax } | null {
+        const matches = this.matchesInScope(name, scope, select);
+        return matches.length === 1 ? matches[0] : null;
+    }
+
+    // Every declaration a reference could mean from the scope: none when it is unknown, more than one when it is ambiguous.
+    matchesInScope<T extends { readonly name: string }>(name: string, scope: readonly string[], select: (slice: SliceSyntax) => readonly T[]): readonly { node: T; slice: SliceSyntax; scope: readonly string[] }[] {
         const byName = this.index(select);
         const candidates = (reference: string) => {
             const parts = reference.split('.');
@@ -65,7 +71,7 @@ export class RefusalDeclarations {
             const imports = this.application.imports.filter(imported => imported.qualifiedName.split('.').at(-1) === name);
             if (imports.length === 1) matches = candidates(imports[0].qualifiedName);
         }
-        return matches.length === 1 ? matches[0] : null;
+        return matches;
     }
 
     event(name: string, from: SliceSyntax) {

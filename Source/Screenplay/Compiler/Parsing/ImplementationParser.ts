@@ -5,6 +5,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { CodeBlockSyntax, FileReferenceSyntax, HandlerSyntax, ImplementationHintSyntax, ImplementationSyntax } from '../Syntax/Implementations';
 import { isBlankImplementationHint } from '../Text/ImplementationHintText';
 import { unescapeString } from '../Text/StringLiteral';
+import { isFileDirective, pathOf } from './FileReferences';
 import { firstWord } from './LineText';
 import { ParserContext } from './ParserContext';
 import { parsePossibleEvents } from './PossibleEventsParser';
@@ -13,11 +14,11 @@ import { locationOf, SourceLine } from './SourceLine';
 // Match ImplementationHintText's White_Space set, not ECMAScript \s. A hint stays on one CR/LF-delimited source line.
 // eslint-disable-next-line no-control-regex -- The shared whitespace set deliberately includes U+0009 through U+000D.
 const hintPattern = new RegExp('^hint[\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+"((?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*)"$');
-export const isFile = (line: SourceLine): boolean => firstWord(line.content) === 'file' && line.content.substring(4).trim().length > 0;
+export const isFile = isFileDirective;
 export const isCode = (context: ParserContext, line: SourceLine): boolean => line.content.startsWith('```') || context.languages.has(line.content);
 
 export function parseFile(context: ParserContext, line: SourceLine): FileReferenceSyntax {
-    const path = line.content.substring(4).trim();
+    const path = pathOf(line);
     if (/^(?:[/\\]|[A-Za-z]:[/\\]|~[/\\])/.test(path)) {
         context.warning(DiagnosticCodes.AbsoluteFileReference, `'${path}' is an absolute path - a file reference is relative to the repository root, so it means the same thing on every machine`, locationOf(line));
     }

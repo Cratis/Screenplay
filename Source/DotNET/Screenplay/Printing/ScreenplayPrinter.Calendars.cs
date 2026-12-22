@@ -22,6 +22,19 @@ public sealed partial class ScreenplayPrinter
         writer.Blank();
     }
 
+    static void WritePlatform(ScreenplayWriter writer, PlatformSyntax? platform)
+    {
+        if (platform is null) return;
+        var preset = platform.Preset switch
+        {
+            PlatformPreset.Standard => "standard",
+            PlatformPreset.StandardOAuth => "standard-oauth",
+            _ => throw new UnsupportedSyntaxForPrinting("platform preset", platform.Preset.ToString())
+        };
+        writer.Line($"platform {preset}");
+        writer.Blank();
+    }
+
     static void WriteCalendar(ScreenplayWriter writer, CommandCalendarSyntax? calendar)
     {
         if (calendar is null) return;

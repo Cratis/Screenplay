@@ -12,6 +12,23 @@ public class when_formatting_a_source : Specification
     void Destroy() => SpecFixtureDirectory.Delete(_root);
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    void should_report_invalid_input_when_the_folder_has_no_play_files(bool check)
+    {
+        using var error = new StringWriter();
+
+        var exit = ToolCommands.Run(check ? ["format", _root, "--check"] : ["format", _root], TextWriter.Null, error);
+
+        exit.ShouldEqual(2);
+        error.ToString().ShouldContain(Path.GetFileName(_root));
+    }
+
+    [Fact]
+    void should_report_invalid_input_for_an_unknown_option() =>
+        ToolCommands.Run(["format", "--unknown"], TextWriter.Null, TextWriter.Null).ShouldEqual(2);
+
+    [Theory]
     [InlineData(false, false, "\r\n", true)]
     [InlineData(false, false, "\n", false)]
     [InlineData(false, true, "\n", true)]
@@ -38,6 +55,26 @@ public class when_formatting_a_source : Specification
         if (alreadyFormatted) output.ToString().ShouldBeEmpty();
         else output.ToString().ShouldContain("record.play");
         error.ToString().ShouldBeEmpty();
+    }
+
+    [Fact]
+    void should_format_an_imported_fragment_without_changing_the_importing_file()
+    {
+        const string application = "module Shop\n    feature Orders\n        import \"slices/list.play\"\n";
+        const string fragment = "slice StateView ListOrders\n    readmodel OrderRow\n        id Uuid\n    query ListOrders => OrderRow[]\n";
+        const string formatted = "slice StateView ListOrders\n  readmodel OrderRow\n    id Uuid\n  query ListOrders => OrderRow[]\n";
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "slices"));
+        var root = Path.Combine(_root, "application.play");
+        var path = Path.Combine(folder.FullName, "list.play");
+        File.WriteAllText(root, application);
+        File.WriteAllText(path, fragment);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        ToolCommands.Run(["format", path], output, error).ShouldEqual(0);
+
+        File.ReadAllText(path).ShouldEqual(formatted);
+        File.ReadAllText(root).ShouldEqual(application);
     }
 
     [Fact]

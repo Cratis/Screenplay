@@ -44,6 +44,17 @@ public class when_reading_by_a_composite_key : Specification
         result.Diagnostics.Any(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidReadModelKeyLookup).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData("import Vendor.Changed\n", 0)]
+    void should_check_declared_trigger_value_types_only_when_not_shadowed(string imports, int expectedErrors)
+    {
+        var result = _compiler.Compile(imports + "trigger Changed\n  resourceId String\n  period String\n" +
+            Source.Replace("slice StateChange", "slice Automation", StringComparison.Ordinal) +
+            "      reaction R\n        when Changed\n          resourceId\n          period\n          reads Row\n            by\n              resourceId = resourceId\n              period = period");
+        result.Diagnostics.Count(diagnostic => diagnostic.Code == DiagnosticCodes.InvalidReadModelKeyLookup).ShouldEqual(expectedErrors);
+    }
+
     [Fact]
     void should_allow_the_trigger_event_data()
     {
