@@ -1,0 +1,109 @@
+behavior OpenDetails
+  on select
+    navigate to Details
+      with id from item.id
+
+screen List
+  navigate to Details by id
+  table Records
+    column id
+    on row-click navigate to Details by id
+  table Records
+    column id
+    on row-click navigate to Details by recordId
+  table Records
+    column id
+    on row-click navigate to Unkeyed by id
+  table Records
+    column id
+    on row-click navigate to Details
+  table Records
+    column id
+    on row-click navigate to ContextDetails by id
+  table Records
+    column id
+    on row-click navigate to CompositeDetails by id
+  table Records
+    column id
+    on row-click navigate to TemplateDetails by id
+  table Records
+    column id
+    on row-click navigate to ComponentDetails by id
+  table Records
+    column id
+    on row-click navigate to AdoptedDetails by id
+  table Records
+    column id
+    on row-click navigate to Missing by id
+  table Records
+    column id
+    on row-click navigate to Ambiguous by id
+  toolbar
+    item details navigate to Details
+      parameter id from data item.id
+
+module Records
+  form EditRecord for Edit
+    on submit navigate to Details by id
+
+  screen AdoptedDetails
+    data Record
+
+  feature Views
+    slice StateView ShowRecords
+      readmodel Record
+        recordId String key
+      readmodel RecordPart
+        recordId String key
+        partId String key
+      query ById => Record optional
+        by recordId String
+      query FromContext => Record optional
+        by recordId String from $context.recordId
+      query ByParts => RecordPart optional
+        by
+          recordId String
+          partId String
+      screen Details
+        data Record via query ById by recordId
+      screen Unkeyed
+        title "Unkeyed"
+      screen ContextDetails
+        data Record via query FromContext by recordId
+      screen CompositeDetails
+        data RecordPart via query ByParts by recordId
+      screen TemplateDetails
+        template blueprint Cratis.Blueprint.Crm CrmContactPage version "^1.0"
+        data Record via query ById by recordId
+      screen ComponentDetails
+        data Record via query ById by recordId
+        component Cratis.Blueprint.Default.pageHeader recordHeader
+          property title = "Record"
+      uses screen AdoptedDetails
+        data Record via query ById by recordId
+
+  feature A
+    screen Ambiguous
+      data Record via query ById by recordId
+  feature B
+    screen Ambiguous
+      data Record via query ById by recordId
+  feature Editing
+    slice StateChange EditRecords
+      command Edit
+        id String
+      screen Editor
+        action "Edit"
+          when item.ready == true execute Edit
+          navigate to Details by id
+  feature Pairing
+    slice StateView ShowPairs
+      readmodel Pair
+        pairId String key
+      query PairById => Pair optional
+        by pairId String
+      screen PairDetails
+        data Pair via query PairById
+        data Record via query ById by recordId
+      screen PairList
+        navigate to PairDetails by pairId

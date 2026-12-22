@@ -85,6 +85,10 @@ The `for RegisterInvoice` binding connects this form to its command. An `action 
 
 Use `populate via query <Query> [by <param>]` to seed initial values from a query result, using the same shape as a screen's `data` directive. If the item is already bound in scope, use `populate from item` instead. That can reuse the row a table's `on row-click` navigated from without introducing a new binding mechanism; the name follows the ordinary [resolution rules](screens.md#how-a-name-resolves).
 
+`by <param>` names the incoming value and the query argument that receives it. Use a declared query
+parameter or the read-model key property; a known mismatch warns with `PLAY1267`, just
+as it does for screen data.
+
 ## Fields
 
 A bare `field <property>` binds straight to the command property of the same name. Three optional refinements adjust that:
