@@ -115,7 +115,8 @@ internal sealed class ScreenBindingValidator(ConsistencyDeclarations declaration
         if (row != source.Type.Name || !query.Node.ReturnType.IsCollection) return;
         if (declarations.ViewProperties(row, query.Scope) is not { } properties || !properties.Any() || properties.Any(property => property.Name == show.By)) return;
 
-        context.Warning(DiagnosticCodes.ScreenSelectionMissingKey,
+        context.Warning(
+            DiagnosticCodes.ScreenSelectionMissingKey,
             $"Cannot show '{show.Screen}' by '{show.By}' from '{show.Element}.selection': row type '{row}' has no property '{show.By}' - add the field to '{row}' or key the shown screen by a field the row has",
             show.Location);
     }
