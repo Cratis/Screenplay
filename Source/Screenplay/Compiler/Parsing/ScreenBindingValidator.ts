@@ -77,7 +77,7 @@ function checkShow(show: ScreenShowSyntax, { screen, elements, screens }: ShowSc
     const data = elements.filter((element): element is ScreenDataSyntax => element.kind === 'ScreenDataSyntax' && element.type.name === show.element);
     if (data.length !== 1) return;
     const source = resolveRows(data[0].query);
-    if (source === undefined || source.row !== data[0].type.name || source.properties === null || source.properties.some(property => property.name === show.by)) return;
+    if (source === undefined || source.row !== data[0].type.name || source.properties === null || source.properties.length === 0 || source.properties.some(property => property.name === show.by)) return;
 
     context.warning(DiagnosticCodes.ScreenSelectionMissingKey, `Cannot show '${show.screen}' by '${show.by}' from '${show.element}.selection': row type '${source.row}' has no property '${show.by}' - add the field to '${source.row}' or key the shown screen by a field the row has`, show.location);
 }

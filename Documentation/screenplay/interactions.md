@@ -199,7 +199,7 @@ on click
     with invoiceId from item.invoiceId
 ```
 
-To open a keyed page from a behavior, name the destination's key in the `with` line. For example, if `InvoiceDetails` reads its data `by invoiceId`, use `navigate to InvoiceDetails` with `with invoiceId from item.invoiceId` at an attachment that supplies the row. If no supplied name matches a known destination key, the compiler warns with [`PLAY1265`](diagnostics.md#play1265).
+To open a keyed page from a behavior, name the destination's key in the `with` line. For example, if `InvoiceDetails` reads its data `by invoiceId`, use `navigate to InvoiceDetails` with `with invoiceId from item.invoiceId` at an attachment that supplies the row. If no supplied name matches a known destination key, the compiler warns with `PLAY1265`.
 
 | Goal | Use |
 | --- | --- |

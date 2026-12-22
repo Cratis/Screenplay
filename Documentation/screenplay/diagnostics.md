@@ -1882,6 +1882,9 @@ Where a slice's screen fits, how a hook opens its slice and what a screen's elem
 | `PLAY0913` | Error | <a id="play0913"></a>Invalid choice: a malformed form-field `choose from query` line, a query that returns one result, or a missing show field. For a toolbar choice it also means the rows have no unique key of the input's concept or the query needs a caller-supplied parameter. An unknown query is `PLAY0196`. The TypeScript compiler checks choice syntax and command inputs but not query compatibility. |
 | `PLAY0914` | Error | <a id="play0914"></a>A `show <Screen> by <param> from <element>.selection` line is malformed, stands outside a template slot, names a screen the document does not declare or an element the screen does not have, or keys the shown screen by a parameter its data is not keyed by. |
 | `PLAY0915` | Error | <a id="play0915"></a>A button or toolbar item's `enabled when` reads `item`, but it acts `for screen`, so there is no item to read. |
+| `PLAY1265` | Warning | <a id="play1265"></a>Navigation supplies parameters, but none names a known address key of the destination screen. Use the destination's data key as the parameter name. |
+| `PLAY1266` | Warning | <a id="play1266"></a>The selected table row has no property with the name that keys the shown screen. Add that property to the row type or key the shown screen by a property the row has. |
+| `PLAY1267` | Warning | <a id="play1267"></a>A screen data or form population lookup names neither a query argument nor the property the read model declares as its `key`. A read model without a single declared `key` is not checked. Use a `by` or `filter` parameter of the query, or the read-model key property. |
 
 ## Sinks
 
@@ -1939,9 +1942,6 @@ An `agents` block is an explicit operation allowlist, not an authorization grant
 | `PLAY1260` | Error | <a id="play1260"></a>The `platform` declaration is malformed, has an indented body or repeats across the application. Write `platform standard` at most once at the application root, with no body. |
 | `PLAY1261` | Error | <a id="play1261"></a>`platform standard` requires a separate, explicitly authored `agents` block with `tokens personal`. The preset never adds agent exposure. |
 | `PLAY1262` | Error | <a id="play1262"></a>`platform standard-oauth` is reserved but refused until OAuth agent tokens are supported. Use `platform standard` with personal tokens instead. |
-| `PLAY1265` | Warning | <a id="play1265"></a>Navigation supplies parameters, but none names a known address key of the destination screen. Use the destination's data key as the parameter name. |
-| `PLAY1266` | Warning | <a id="play1266"></a>The selected table row has no property with the name that keys the shown screen. Add that property to the row type or key the shown screen by a property the row has. |
-| `PLAY1267` | Warning | <a id="play1267"></a>A screen data or form population lookup names neither a query argument nor the read-model key. Use a `by` or `filter` parameter of the query, or the read-model key property. |
 
 ## Ability diagnostics
 

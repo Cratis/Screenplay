@@ -40,7 +40,7 @@ internal sealed class ScreenLookupValidator(ConsistencyDeclarations declarations
         if (query.Performer is not null && query.By is null && !query.Filters.Any()) return;
 
         var key = declarations.ViewProperties(query.ReturnType.Name, queryScope)?.Where(property => property.IsKey).ToArray();
-        if (key is not [var property] || property.Name == by || context.Diagnostics.Any(diagnostic => diagnostic.Location == location)) return;
+        if (key is not [var property] || property.Name == by) return;
 
         context.Warning(DiagnosticCodes.UnknownScreenLookupParameter, $"Lookup by '{by}' does not name an argument of query '{name}' or a key property of '{query.ReturnType.Name}' - use a query parameter or the read-model key", location);
     }

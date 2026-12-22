@@ -51,6 +51,10 @@ internal sealed class NavigationTargetValidator(ScreenTargetKeys targets, Consis
         }
     }
 
+    static string[] OrderedNames(IEnumerable<string> names) => [.. names.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    static string Quote(IEnumerable<string> names) => string.Join(", ", names.Select(name => $"'{name}'"));
+
     void Within(string name, Action visit)
     {
         var previous = _scope;
@@ -95,8 +99,4 @@ internal sealed class NavigationTargetValidator(ScreenTargetKeys targets, Consis
     bool HasNonAddressKey(QuerySyntax query, DeclarationScope scope) =>
         query.By?.Source is not null || query.ByParts.Any() ||
         (!query.ReturnType.IsCollection && declarations.ViewKey(query.ReturnType.Name, scope).Length > 1);
-
-    static string[] OrderedNames(IEnumerable<string> names) => [.. names.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-
-    static string Quote(IEnumerable<string> names) => string.Join(", ", names.Select(name => $"'{name}'"));
 }

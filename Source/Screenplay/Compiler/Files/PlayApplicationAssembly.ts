@@ -191,7 +191,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateScreenDialogTargets(merged.value, targetKeys, screens, context);
     validateNavigationTargets(merged.value, targetKeys, new ReadModelKeyShapes(declarations, shapes), context);
     validateScreenBindings(declarations, shapes, targetKeys, context);
-    validateScreenLookups(merged.value, { screens, shapes, targets: targetKeys }, context, merged.diagnostics);
+    validateScreenLookups(merged.value, { screens, shapes, targets: targetKeys }, context);
     validatePersonaCallers(merged.value, context);
     validatePurposes(merged.value, context);
     const value = validateDependencyDeclarations(merged.value, context);

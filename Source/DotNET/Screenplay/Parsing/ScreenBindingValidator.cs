@@ -55,6 +55,18 @@ internal sealed class ScreenBindingValidator(ConsistencyDeclarations declaration
     static bool IsUnbound(ScreenComponentSyntax component) =>
         component.Context is null && !component.Properties.Any() && !component.Exposes.Any() && !component.Slots.Any() && !component.Behaviors.Any() && !component.UsedBehaviors.Any();
 
+    static IEnumerable<ScreenDirectiveSyntax> All(IEnumerable<ScreenDirectiveSyntax> directives) =>
+        directives.SelectMany(directive => All(Children(directive)).Prepend(directive));
+
+    static IEnumerable<ScreenDirectiveSyntax> Children(ScreenDirectiveSyntax directive) => directive switch
+    {
+        ScreenTemplateReferenceSyntax template => template.Slots.SelectMany(slot => slot.Directives),
+        ScreenSlotSyntax slot => slot.Directives,
+        ScreenSectionSyntax section => section.Directives,
+        ScreenComponentSyntax component => component.Slots.SelectMany(slot => slot.Directives),
+        _ => []
+    };
+
     void CheckShow(ScreenShowSyntax show, ScreenSyntax screen, List<ScreenDirectiveSyntax> elements, DeclarationScope scope)
     {
         var inSlot = screen.Directives.OfType<ScreenTemplateReferenceSyntax>().Any(template => template.Slots.Any(slot => slot.Directives.Contains(show)));
@@ -101,22 +113,10 @@ internal sealed class ScreenBindingValidator(ConsistencyDeclarations declaration
         if (sources is not [var source] || targets.ResolveQuery(source.Query, scope) is not { } query) return;
         var row = query.Node.ReturnType.Name;
         if (row != source.Type.Name || !query.Node.ReturnType.IsCollection) return;
-        if (declarations.ViewProperties(row, query.Scope) is not { } properties || properties.Any(property => property.Name == show.By)) return;
+        if (declarations.ViewProperties(row, query.Scope) is not { } properties || !properties.Any() || properties.Any(property => property.Name == show.By)) return;
 
         context.Warning(DiagnosticCodes.ScreenSelectionMissingKey,
             $"Cannot show '{show.Screen}' by '{show.By}' from '{show.Element}.selection': row type '{row}' has no property '{show.By}' - add the field to '{row}' or key the shown screen by a field the row has",
             show.Location);
     }
-
-    static IEnumerable<ScreenDirectiveSyntax> All(IEnumerable<ScreenDirectiveSyntax> directives) =>
-        directives.SelectMany(directive => All(Children(directive)).Prepend(directive));
-
-    static IEnumerable<ScreenDirectiveSyntax> Children(ScreenDirectiveSyntax directive) => directive switch
-    {
-        ScreenTemplateReferenceSyntax template => template.Slots.SelectMany(slot => slot.Directives),
-        ScreenSlotSyntax slot => slot.Directives,
-        ScreenSectionSyntax section => section.Directives,
-        ScreenComponentSyntax component => component.Slots.SelectMany(slot => slot.Directives),
-        _ => []
-    };
 }
