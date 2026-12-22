@@ -255,7 +255,6 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 .Replace(",\"generationMode\":\"Unspecified\",\"layout\":null", string.Empty, StringComparison.Ordinal)
                 .Replace(",\"icons\":[]", string.Empty, StringComparison.Ordinal)
                 .Replace(",\"category\":null", string.Empty, StringComparison.Ordinal)
-                .Replace(",\"includeUnmatchedJoins\":false", string.Empty, StringComparison.Ordinal)
                 .Replace(",\"templateType\":null", string.Empty, StringComparison.Ordinal)
                 .Replace(",\"exposes\":[]", string.Empty, StringComparison.Ordinal)
                 .Replace(",\"recursiveSlots\":[]", string.Empty, StringComparison.Ordinal)

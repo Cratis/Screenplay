@@ -88,7 +88,7 @@ FromAllBlock    = "all", NL,
                     { MappingLine },
                     [ "include", "unmatched", "joins", NL ],
                   DEDENT ] ;
-(* include unmatched joins is allowed only at the root of a projection. *)
+(* include unmatched joins may appear on any line of the block, once, and only at the root of a projection. *)
 
 FromEventBlock  = "from", EventSpec, { ",", EventSpec },
                   NL,

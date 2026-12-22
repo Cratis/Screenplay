@@ -91,6 +91,7 @@ internal static partial class SyntaxJsonWriter
         (ConceptAttributeSyntax, "criminal") or
         (ReadModelSyntax, "isPassive") or
         (Projections.FromSyntax, "updateOnly") or
+        (Projections.AllSyntax, "includeUnmatchedJoins") or
         (PropertySyntax, "isSubject" or "isKey") or
         (Specifications.SpecificationSyntax, "thenNoEvents");
 

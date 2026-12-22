@@ -534,6 +534,11 @@
             "diagnostics": ["PLAY1263@7"]
         },
         {
+            "name": "A root all block includes unmatched joins only once",
+            "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        all", "          include unmatched joins", "          include unmatched joins"],
+            "diagnostics": ["PLAY1263@7"]
+        },
+        {
             "name": "Update-only projection handler: inline payload key required",
             "source": ["module Billing", "  feature Balance", "    slice StateView Balance", "      projection Balance", "        from Payment key $eventSourceId update only", "          paid = amount"],
             "diagnostics": ["PLAY1238@5"]

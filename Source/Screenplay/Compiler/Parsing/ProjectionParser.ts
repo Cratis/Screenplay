@@ -154,7 +154,7 @@ function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boole
                 }
                 return true;
             });
-            return { kind: 'AllSyntax', autoMap, includeUnmatchedJoins, mappings, location };
+            return { kind: 'AllSyntax', autoMap, ...(includeUnmatchedJoins ? { includeUnmatchedJoins: true } : {}), mappings, location };
         }
         case 'join':
             return parseJoin(context, line);

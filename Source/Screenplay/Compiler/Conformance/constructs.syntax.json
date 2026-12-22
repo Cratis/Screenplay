@@ -1120,7 +1120,6 @@
                     {
                       "kind": "AllSyntax",
                       "autoMap": "Inherit",
-                      "includeUnmatchedJoins": false,
                       "mappings": [
                         {
                           "kind": "SetMappingSyntax",

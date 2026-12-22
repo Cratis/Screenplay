@@ -73,7 +73,7 @@ export interface EverySyntax extends SyntaxNode {
 export interface AllSyntax extends SyntaxNode {
     readonly kind: 'AllSyntax';
     readonly autoMap: AutoMapMode;
-    readonly includeUnmatchedJoins: boolean;
+    readonly includeUnmatchedJoins?: boolean;
     readonly mappings: readonly MappingSyntax[];
 }
 
