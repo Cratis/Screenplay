@@ -182,13 +182,7 @@ static class SemanticEventRouting
         if (stream.StreamIdPrefix is { } prefix)
         {
             if (stream.StreamIdType is null && stream.StreamIdParts.IsDefaultOrEmpty) return false;
-            if (!value.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                failure = StreamIdFormatFailure.Prefix;
-                return false;
-            }
-            if (!SemanticStreamIdFormatter.TryFormatText(value, out _, out failure)) return false;
-            value = value[prefix.Length..];
+            if (!SemanticStreamIdFormatter.TryStripPrefix(value, prefix, out value, out failure)) return false;
             failure = StreamIdFormatFailure.Arity;
         }
         if (stream.StreamIdType is { } type)

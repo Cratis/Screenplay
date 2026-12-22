@@ -95,6 +95,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^(reaction)(\s+)(batches)(\s+)(atomic)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
             [/^(numbers)([ \t]+)(exact)(?=[ \t]*(?:(?:\/\/|#).*)?$)/, ['keyword', 'white', 'keyword']],
             [/^(eventsource)(\s+)([A-Za-z_]\w*)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'type.identifier']],
+            [/^([ \t]+)(prefix)(?=[ \t]+")/, ['white', 'keyword']],
             [/^(system)(\s+)([A-Z]\w*)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'type.identifier']],
             // An ability sits under a system. Its effect class is a keyword; 'answers later' is contextual, so an input called answers keeps its name.
             [/^(\s*)(ability)(\s+)([A-Z]\w*)(\s+)(safe|idempotent|once)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'type.identifier', 'white', 'keyword']],

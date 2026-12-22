@@ -131,7 +131,7 @@ internal sealed class SpecificationStreamValidator
     {
         if (stream.StreamIdParts.Any())
         {
-            EventSourceValidator.ValidateParts(stream, route.StreamIdParts, route.StreamId is not null, route.Location, DiagnosticCodes.InvalidSpecificationStreamRoute, _context, ValidateLiteral);
+            EventSourceValidator.ValidateParts(stream, route.StreamIdParts, route.StreamId is not null, route.Location, DiagnosticCodes.InvalidSpecificationStreamRoute, _context, (mapping, target, index) => ValidateLiteral(mapping, target, stream.Prefix, index));
             return;
         }
         if (route.StreamIdParts.Any())
@@ -143,7 +143,7 @@ internal sealed class SpecificationStreamValidator
         {
             _context.Error(DiagnosticCodes.InvalidSpecificationStreamRoute, stream.StreamId is null ? "An unkeyed stream cannot take a streamId mapping." : "This keyed stream requires a streamId mapping.", route.Location);
         }
-        if (route.StreamId is { } mapping) ValidateLiteral(mapping, stream.StreamId);
+        if (route.StreamId is { } mapping) ValidateLiteral(mapping, stream.StreamId, stream.Prefix);
     }
 
     void ValidateIdentity(SpecificationRouteOccurrence occurrence, SpecificationStreamSyntax route, Producer[] producers, TypeRefSyntax? identifier)
@@ -184,9 +184,9 @@ internal sealed class SpecificationStreamValidator
     bool ContradictsIdentity(Producer producer, LiteralExpressionSyntax identity, TypeRefSyntax? identifier) =>
         producer.Type is { } type && (identifier is not null ? _declarations.Compatible(type, identifier) == false : !_values.Compatible(identity, type));
 
-    void ValidateLiteral(PropertyMappingSyntax mapping, TypeRefSyntax? target)
+    void ValidateLiteral(PropertyMappingSyntax mapping, TypeRefSyntax? target, string? prefix, int? partIndex = null)
     {
-        EventSourceValidator.FormatLiteral(mapping.Source, target, _application, out var failure);
+        var failure = EventSourceValidator.CheckLiteral(mapping.Source, target, _application, prefix, partIndex);
         if (failure != StreamIdFormatFailure.None)
         {
             _context.Error(DiagnosticCodes.InvalidSpecificationStreamRoute, SemanticStreamIdFormatter.FailureMessage(failure), mapping.Source.Location);

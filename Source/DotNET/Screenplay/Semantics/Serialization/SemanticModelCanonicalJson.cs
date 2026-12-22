@@ -75,6 +75,12 @@ public static partial class SemanticModelCanonicalJson
 
     internal static byte[] Serialize(ExecutableSemanticModel model)
     {
+        // Until the v87 wire contract is admitted, the executable graph can run but cannot be exported losslessly.
+        if (model.Application.EventSources.Any(source => source.Streams.Any(stream => stream.StreamIdPrefix is not null)))
+        {
+            throw new InvalidSemanticContract("A stream id prefix requires ESM v87.");
+        }
+
         SemanticModelValidator.Validate(model.Application, model.SemanticVersion);
         var expected = SemanticRevision.Compute(SerializeWithoutRevision(model.LanguageVersion, model.SemanticVersion, model.Application));
         if (model.Revision != expected)

@@ -169,6 +169,7 @@ describe('when validating a document with a problem of every coded kind', () => 
             ['eventsource Account', '  stream Other', 'command C', '  stream Account.Missing'],
             ['import Account.Transactions', 'type Transactions', '  value String', 'eventsource Account', '  stream Transactions', 'command C', '  stream Account.Transactions'],
             ['eventsource Account', '  stream Transactions', '    streamId Int'],
+            ['eventsource Account', '  stream Transactions', '    prefix "unkeyed:"'],
             ['eventsource Account', '  id "Account"'],
         ];
         issues.push(...sources.flatMap(lines => validateLines(lines)));

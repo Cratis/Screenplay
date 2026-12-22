@@ -132,7 +132,7 @@ internal static partial class EventSourceValidator
                     route.Location,
                     DiagnosticCodes.InvalidCommandStream,
                     context,
-                    (mapping, target) => ValidateMapping(command, mapping, target));
+                    (mapping, target, index) => ValidateMapping(command, mapping, target, stream.Prefix, index));
                 return;
             }
             if (route.StreamIdParts.Any())
@@ -154,12 +154,12 @@ internal static partial class EventSourceValidator
                     context.Error(DiagnosticCodes.InvalidCommandStream, "This keyed stream requires a streamId mapping.", route.Location);
                     break;
                 case ({ } target, { } mapping):
-                    ValidateMapping(command, mapping, target);
+                    ValidateMapping(command, mapping, target, stream.Prefix);
                     break;
             }
         }
 
-        void ValidateMapping(CommandSyntax command, PropertyMappingSyntax mapping, TypeRefSyntax target)
+        void ValidateMapping(CommandSyntax command, PropertyMappingSyntax mapping, TypeRefSyntax target, string? prefix, int? partIndex = null)
         {
             switch (mapping.Source)
             {
@@ -167,10 +167,12 @@ internal static partial class EventSourceValidator
                     ValidatePath(command, path, target);
                     break;
                 case LiteralExpressionSyntax { Value: not null } literal:
-                    ValidateLiteral(literal, target);
+                    ValidateLiteral(literal, target, prefix, partIndex);
                     break;
                 case RawExpressionSyntax or ObjectExpressionSyntax or ListExpressionSyntax or LiteralExpressionSyntax { Value: null }:
-                    context.Error(DiagnosticCodes.InvalidCommandStream, "A stream id needs a scalar value source, not a raw expression, collection or absence.", mapping.Source.Location);
+                    var hint = mapping.Source is RawExpressionSyntax && Primitive(target, application) == "String"
+                        ? " Declare 'prefix \"<text>\"' on the stream when every id shares fixed text." : string.Empty;
+                    context.Error(DiagnosticCodes.InvalidCommandStream, "A stream id needs a scalar value source, not a raw expression, collection or absence." + hint, mapping.Source.Location);
                     break;
             }
         }
@@ -200,9 +202,9 @@ internal static partial class EventSourceValidator
             return source;
         }
 
-        void ValidateLiteral(LiteralExpressionSyntax literal, TypeRefSyntax target)
+        void ValidateLiteral(LiteralExpressionSyntax literal, TypeRefSyntax target, string? prefix, int? partIndex)
         {
-            FormatLiteral(literal, target, application, out var failure);
+            var failure = CheckLiteral(literal, target, application, prefix, partIndex);
             if (failure != StreamIdFormatFailure.None) context.Error(DiagnosticCodes.InvalidCommandStream, SemanticStreamIdFormatter.FailureMessage(failure), literal.Location);
             else if (!_values.Compatible(literal, target)) context.Error(DiagnosticCodes.InvalidCommandStream, $"Stream id value is incompatible with nominal type '{target.Name}'.", literal.Location);
         }

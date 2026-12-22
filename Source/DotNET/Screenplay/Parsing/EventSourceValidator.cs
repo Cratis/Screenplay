@@ -30,7 +30,7 @@ internal static partial class EventSourceValidator
         _ => false
     };
 
-    internal static void ValidateParts(EventStreamSyntax stream, IEnumerable<PropertyMappingSyntax> mappings, bool scalar, SourceLocation location, string code, ParserContext context, Action<PropertyMappingSyntax, TypeRefSyntax> validate)
+    internal static void ValidateParts(EventStreamSyntax stream, IEnumerable<PropertyMappingSyntax> mappings, bool scalar, SourceLocation location, string code, ParserContext context, Action<PropertyMappingSyntax, TypeRefSyntax, int> validate)
     {
         if (scalar)
         {
@@ -46,8 +46,10 @@ internal static partial class EventSourceValidator
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var mapping in mapped)
         {
-            var part = parts.FirstOrDefault(part => part.Name == mapping.Property);
-            ValidatePartMapping(part, mapping, names, (code, context, validate));
+            var index = Array.FindIndex(parts, part => part.Name == mapping.Property);
+            if (index < 0) context.Error(code, $"Unknown stream id part '{mapping.Property}'.", mapping.Location);
+            else if (!names.Add(mapping.Property)) context.Error(code, $"Stream id part '{mapping.Property}' is mapped more than once.", mapping.Location);
+            else validate(mapping, parts[index].Type, index);
         }
     }
 
@@ -118,12 +120,13 @@ internal static partial class EventSourceValidator
     static bool SamePart(PropertyMappingSyntax part, PropertyMappingSyntax other) =>
         part.Property == other.Property && SameExpression(part.Source, other.Source);
 
-    static void ValidatePartMapping(EventStreamIdPartSyntax? part, PropertyMappingSyntax mapping, HashSet<string> names, (string Code, ParserContext Context, Action<PropertyMappingSyntax, TypeRefSyntax> Validate) validation)
+    internal static StreamIdFormatFailure CheckLiteral(ExpressionSyntax expression, TypeRefSyntax? type, ApplicationSyntax application, string? prefix, int? partIndex)
     {
-        var (code, context, validate) = validation;
-        if (part is null) context.Error(code, $"Unknown stream id part '{mapping.Property}'.", mapping.Location);
-        else if (!names.Add(mapping.Property)) context.Error(code, $"Stream id part '{mapping.Property}' is mapped more than once.", mapping.Location);
-        else validate(mapping, part.Type);
+        var key = FormatLiteral(expression, type, application, out var failure);
+        if (key is null || prefix is null || !SemanticStreamIdFormatter.IsValidPrefix(prefix)) return failure;
+        if (partIndex is null) SemanticStreamIdFormatter.TryFormatText(prefix + key, out _, out failure);
+        else SemanticStreamIdFormatter.TryPrefixCompositePart(prefix, partIndex == 0, key, out failure);
+        return failure;
     }
 
     static bool IsNonScalar(TypeRefSyntax type, ApplicationSyntax application) =>

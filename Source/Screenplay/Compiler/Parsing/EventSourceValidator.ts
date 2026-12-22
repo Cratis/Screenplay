@@ -9,7 +9,7 @@ import { CommandStreamSyntax, EventSourceResolutionKind } from '../Syntax/EventS
 import { validateObserverFilters } from './ObserverFilterValidator';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { ExpressionSyntax, PropertyMappingSyntax } from '../Syntax/Expressions';
-import { isValidStreamIdPrefix, StreamIdFormatResult, streamIdFailureMessage, tryFormatInteger, tryFormatText, tryFormatUuidText } from '../Syntax/StreamIdFormatter';
+import { isValidStreamIdPrefix, StreamIdFormatResult, streamIdFailureMessage, tryFormatInteger, tryFormatText, tryFormatUuidText, tryPrefixStreamId, tryPrefixStreamIdPart } from '../Syntax/StreamIdFormatter';
 import { commandDestinationType } from './CommandDestinationTypes';
 import { validateStreamIdParts } from './CompositeStreamIdValidator';
 import { ParserContext } from './ParserContext';
@@ -41,6 +41,12 @@ export function formatStreamIdLiteral(expression: ExpressionSyntax | null | unde
         return tryFormatInteger(BigInt(value.value), false);
     }
     return null;
+}
+
+export function checkStreamIdLiteral(expression: ExpressionSyntax, type: TypeRefSyntax | null, application: ApplicationSyntax, prefix: string | undefined, partIndex?: number): StreamIdFormatResult | null {
+    const key = formatStreamIdLiteral(expression, type, application);
+    if (key === null || key.failure !== null || prefix === undefined || !isValidStreamIdPrefix(prefix)) return key;
+    return partIndex === undefined ? tryPrefixStreamId(prefix, key.value) : tryPrefixStreamIdPart(prefix, partIndex === 0, key.value);
 }
 
 export function validateEventSources(application: ApplicationSyntax, context: ParserContext): void {
@@ -143,18 +149,22 @@ export function validateEventSources(application: ApplicationSyntax, context: Pa
             const matches = allocated ? primitive === null ? null : primitive === 'Uuid' : compatible(destination, source.identifier);
             if (matches === false) context.error(DiagnosticCodes.InvalidCommandStream, `Command production destination does not have the source's nominal identifier type '${source.identifier.name}'. The stream does not supply a destination.`, production?.stream?.location ?? produced.for?.location ?? produced.location);
         }
-        const validateMapping = (mapping: PropertyMappingSyntax, target: TypeRefSyntax): void => {
+        const validateMapping = (mapping: PropertyMappingSyntax, target: TypeRefSyntax, partIndex?: number): void => {
             const expression = mapping.source;
             if (expression.kind === 'PathExpressionSyntax') {
                 const resolved = pathProperty(command.properties, expression.path);
                 if (resolved.missing || resolved.property !== null && compatible(resolved.property.type, target) === false)
                     context.error(DiagnosticCodes.InvalidCommandStream, `Stream id source '${expression.path}' is absent or incompatible with nominal type '${target.name}'.`, expression.location);
             } else if (expression.kind === 'LiteralExpressionSyntax' && expression.value !== null) {
-                const formatted = formatStreamIdLiteral(expression, target, application);
+                const formatted = checkStreamIdLiteral(expression, target, application, stream.prefix, partIndex);
                 if (formatted?.failure != null) context.error(DiagnosticCodes.InvalidCommandStream, streamIdFailureMessage(formatted.failure), expression.location);
                 else if (!compatibleValue(expression, target, concepts, compositeProperties, primitives)) context.error(DiagnosticCodes.InvalidCommandStream, `Stream id value is incompatible with nominal type '${target.name}'.`, expression.location);
-            } else if (['RawExpressionSyntax', 'ObjectExpressionSyntax', 'ListExpressionSyntax'].includes(expression.kind) || expression.kind === 'LiteralExpressionSyntax' && expression.value === null)
-                context.error(DiagnosticCodes.InvalidCommandStream, 'A stream id needs a scalar value source, not a raw expression, collection or absence.', expression.location);
+            } else if (['RawExpressionSyntax', 'ObjectExpressionSyntax', 'ListExpressionSyntax'].includes(expression.kind) || expression.kind === 'LiteralExpressionSyntax' && expression.value === null) {
+                const text = concepts.get(target.name)?.type ?? (primitives.has(target.name) ? target.name : null);
+                const hint = expression.kind === 'RawExpressionSyntax' && text === 'String'
+                    ? ' Declare \'prefix "<text>"\' on the stream when every id shares fixed text.' : '';
+                context.error(DiagnosticCodes.InvalidCommandStream, 'A stream id needs a scalar value source, not a raw expression, collection or absence.' + hint, expression.location);
+            }
         };
         if (stream.streamIdParts.length > 0) {
             validateStreamIdParts(stream, route.streamIdParts, route.streamId !== null, route.location, DiagnosticCodes.InvalidCommandStream, context, validateMapping);

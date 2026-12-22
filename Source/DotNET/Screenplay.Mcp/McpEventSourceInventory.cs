@@ -43,7 +43,7 @@ sealed class McpEventSourceInventory
 
     internal bool AmbiguousOwner(WorkspaceSyntaxEntry entry) => Confidence(entry).State == "ambiguous";
 
-    internal object Summary(WorkspaceSyntaxEntry entry) => new
+    internal object Summary(WorkspaceSyntaxEntry entry) => WithStreamIdPrefix(new
     {
         authoringKey = Key(entry),
         keyKind = "logical-authoring-only",
@@ -67,7 +67,15 @@ sealed class McpEventSourceInventory
         syntaxOnly = Readiness.SyntaxOnly(entry.Node),
         executionAvailable = _workspace.Compilation.Success,
         executionReadiness = Readiness.ExecutionReadiness(entry.Node)
-    };
+    }, entry.Node);
+
+    internal static object WithStreamIdPrefix(object summary, object syntax)
+    {
+        if (syntax is not EventStreamSyntax { Prefix: { } prefix }) return summary;
+        var details = JsonSerializer.SerializeToNode(summary, McpJson.Options)!.AsObject();
+        details.Add("streamIdPrefix", prefix);
+        return details;
+    }
 
     internal IEnumerable<object> Details(WorkspaceSyntaxEntry entry)
     {

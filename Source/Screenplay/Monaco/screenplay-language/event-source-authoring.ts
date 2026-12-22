@@ -9,6 +9,8 @@ import { isSourceStreamName, isSourceStreamTypeName, sourceStreamPattern } from 
 import { DocumentSymbols, symbolsForBuffer } from './symbols';
 import { responseAnalysis } from './response-analysis';
 import { typeReferenceText } from './TypeReferenceSymbol';
+import { streamIdPrefixItem } from './completion-items';
+import { streamIdPrefixDoc } from './keyword-docs';
 
 export const eventSourceAvailability = 'Event sources, streams and declarative command routes are admitted in executable semantic model (ESM) v8. A route classifies events; it does not supply an identity destination. Property-path mappings remain unadmitted (PLAY0268); command handlers require a constrained implementation attachment (PLAY0800).';
 
@@ -29,6 +31,7 @@ export function eventSourceDetails(source: AuthoredEventSource, stream?: Authore
         stream?.description ?? source.description ?? '',
         source.identifier ? `Identifier type: ${typeReferenceText(source.identifier)}` : 'No identifier type declared.',
         stream ? stream.streamIdParts.length > 0 ? `Stream id parts: ${stream.streamIdParts.map(part => `${part.name} ${typeReferenceText(part.type)}`).join(', ')}` : stream.streamId ? `Stream id type: ${typeReferenceText(stream.streamId)}` : 'Unkeyed stream.' : source.streams.map(stream => `${stream.name}${stream.streamIdParts.length > 0 ? ` — ${stream.streamIdParts.map(part => `${part.name} ${typeReferenceText(part.type)}`).join(', ')}` : stream.streamId ? ` — ${typeReferenceText(stream.streamId)}` : ' — unkeyed'}`).join('\n'),
+        stream?.prefix === undefined ? '' : `Stream id stored as ${JSON.stringify(stream.prefix)} + key.`,
         (stream?.id ?? (!stream ? source.id : null)) ? 'Stored-name pin (rename-only metadata; not a semantic ID).' : '', eventSourceAvailability].filter(Boolean).join('\n\n');
 }
 
@@ -81,6 +84,9 @@ export function eventSourceHover(lines: string[], line: number, start: number, e
         if (part.location.line === line + 1 && start === part.location.column && end === start + part.property.length)
             return `Authored stream id part **${part.property}**. ${context?.event ? `Concrete literal. ${specificationRouteAvailability}` : eventSourceAvailability}`;
     }
+    if (context?.stream && /^\s*prefix\s+"/.test(withoutComment(lines[line] ?? '')) && start === indentOf(lines[line]) + 1 && end === start + 6 &&
+        enclosingChain(lines, fenceMap(lines), line, indentOf(lines[line]))[0] === 'stream')
+        return `**prefix** — ${streamIdPrefixDoc}`;
     const declaration = context?.stream ?? context?.source;
     if (declaration) {
         const name = eventSourceIdentifier(declaration.location, declaration.name, lines.join('\n'));
@@ -255,6 +261,7 @@ export function eventSourceCompletions(lines: string[], line: number, before: st
                 .filter((name, index, names) => isSourceStreamTypeName(name) && names.indexOf(name) === index).map(name => ({ label: name, insertText: name, documentation: eventSourceAvailability }));
         }
         if (/^\s*$/.test(before)) return ownsStream ? [
+            ...(chain[0] === 'stream' && context.stream!.directiveLocations?.prefix === undefined ? [streamIdPrefixItem] : []),
             { label: 'streamId', insertText: 'streamId ${1:Type}', documentation: eventSourceAvailability },
             { label: 'streamId parts', insertText: 'streamId\n  ${1:first} ${2:Type}\n  ${3:second} ${4:Type}', documentation: eventSourceAvailability },
             { label: 'description', insertText: 'description "${1:Description}"', documentation: 'Authored description.' }

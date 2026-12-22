@@ -21,7 +21,7 @@ static class McpDeclarationDetails
         var view = McpJson.OptionalString(arguments, "view") ?? "summary";
         var details = view switch
         {
-            "summary" => new
+            "summary" => McpEventSourceInventory.WithStreamIdPrefix(new
             {
                 propertyCount = Properties(declaration.Syntax).Count(),
                 syntaxOnly = readiness.SyntaxOnly(declaration.Syntax),
@@ -53,7 +53,7 @@ static class McpDeclarationDetails
                 parameters = (declaration.Syntax as SpecificationSyntax)?.Parameters.Select(parameter => new { parameter.Name, parameter.Type }),
                 caseCount = (declaration.Syntax as SpecificationSyntax)?.Cases.Count(),
                 availableViews = Views(declaration.Syntax)
-            },
+            }, declaration.Syntax),
             "properties" when declaration.Syntax is CommandSyntax or EventSyntax or ReadModelSyntax or TypeSyntax => McpPaging.Page(
                 Properties(declaration.Syntax),
                 property => new
