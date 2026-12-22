@@ -113,7 +113,10 @@ internal sealed partial class WorkspaceRefactoring
     }
 
     static string? NamedBy(WorkspaceSyntaxEntry entry, string token, string? rehearsalToken) =>
-        entry.RenameName == token ? token : entry.Node is RehearsalSyntax && rehearsalToken is not null && entry.RenameName == rehearsalToken ? rehearsalToken : null;
+        entry.RenameName == token ? token : RehearsalNamedBy(entry, rehearsalToken);
+
+    static string? RehearsalNamedBy(WorkspaceSyntaxEntry entry, string? rehearsalToken) =>
+        entry.Node is RehearsalSyntax && rehearsalToken is not null && entry.RenameName == rehearsalToken ? rehearsalToken : null;
 
     static bool HasPosition(WorkspaceOccurrence occurrence, OccurrencePosition position) => occurrence.DocumentId == position.Document.Id &&
         occurrence.Line == position.Line && occurrence.Column <= position.Column && position.Column < occurrence.Column + occurrence.Length;
