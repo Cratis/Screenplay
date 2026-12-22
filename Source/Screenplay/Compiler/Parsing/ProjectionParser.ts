@@ -142,8 +142,19 @@ function parseBlock(context: ParserContext, line: SourceLine, nestedScope: boole
             return { kind: 'EverySyntax', includeChildren, autoMap, mappings, location };
         }
         case 'all': {
-            const { autoMap, mappings } = parseMappingBlock(context, line);
-            return { kind: 'AllSyntax', autoMap, mappings, location };
+            let includeUnmatchedJoins = false;
+            const { autoMap, mappings } = parseMappingBlock(context, line, child => {
+                if (child.content !== 'include unmatched joins') {
+                    return false;
+                }
+                if (!rootScope || includeUnmatchedJoins) {
+                    context.error(DiagnosticCodes.InvalidIncludeUnmatchedJoins, "'include unmatched joins' is only valid once in an 'all' block at the root of a projection", locationOf(child));
+                } else {
+                    includeUnmatchedJoins = true;
+                }
+                return true;
+            });
+            return { kind: 'AllSyntax', autoMap, includeUnmatchedJoins, mappings, location };
         }
         case 'join':
             return parseJoin(context, line);

@@ -86,7 +86,9 @@ FromAllBlock    = "all", NL,
                   [ INDENT,
                     [ "automap" | "no", "automap", NL ],
                     { MappingLine },
+                    [ "include", "unmatched", "joins", NL ],
                   DEDENT ] ;
+(* include unmatched joins is allowed only at the root of a projection. *)
 
 FromEventBlock  = "from", EventSpec, { ",", EventSpec },
                   NL,

@@ -19,6 +19,7 @@ import { typeReferenceText } from './TypeReferenceSymbol';
 import { eventAnalysisSource } from './event-analysis-source';
 import { getSubLanguage } from './sub-language-registry';
 import { attributeDocs, contextVariableDocs, handlerIntentDocs, keywordDocs, specialCategoryDocs, specificationKeywordDocs } from './keyword-docs';
+import { unmatchedJoinHover } from './sub-languages/projection/unmatched-joins';
 
 function contextualKeywordDoc(word: string, line: string, before: string, owner: string, startColumn: number): string | undefined {
     if (owner === 'projection' && isUpdateOnlyWord(word, line, startColumn)) return keywordDocs['update only'];
@@ -296,6 +297,8 @@ export function hoverContent(
     }
 
     if (word === 'optional' || word === 'generated' || word === 'returns') return null;
+    const fallbackDoc = chain[0] === 'all' && chain.includes('projection') ? unmatchedJoinHover(word, line, startColumn) : undefined;
+    if (fallbackDoc) return fallbackDoc;
     const keywordDoc = contextualKeywordDoc(word, line, before, chain[0], startColumn);
     if (keywordDoc) return `**${word}** — ${keywordDoc}`;
 

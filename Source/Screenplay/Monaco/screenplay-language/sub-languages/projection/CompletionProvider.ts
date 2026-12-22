@@ -4,6 +4,8 @@
 import type { editor, languages, IRange, Position } from 'monaco-editor';
 import type { JsonSchema, JsonSchemaProperty, ReadModelInfo } from './index';
 import { eventContextMembers, eventContextMembersAfter } from '../../event-context';
+import { enclosingChain, fenceMap } from '../../document-context';
+import { unmatchedJoinCompletion } from './unmatched-joins';
 
 interface CompletionContext {
     lineContent: string;
@@ -112,6 +114,23 @@ export class CompletionProvider implements languages.CompletionItemProvider {
             this.addStatementCompletions(suggestions, context, activeSchema);
         }
 
+        if ('include unmatched joins'.startsWith(context.textBeforeCursor.trimStart())) {
+            const lines = model.getLinesContent();
+            const chain = enclosingChain(lines, fenceMap(lines), position.lineNumber - 1, context.lineContent.search(/\S|$/));
+            const fallback = unmatchedJoinCompletion(chain, context.textBeforeCursor);
+            if (fallback) {
+                suggestions.push({
+                    ...fallback.entry,
+                    kind: 14, // Keyword
+                    range: {
+                        startLineNumber: position.lineNumber,
+                        endLineNumber: position.lineNumber,
+                        startColumn: position.column - fallback.replaceLength,
+                        endColumn: position.column,
+                    },
+                });
+            }
+        }
         return { suggestions };
     }
 

@@ -4646,9 +4646,10 @@ module Invoicing
       description "How busy each invoice, payment and customer is - every event, per event source"
 
       readmodel SourceActivityReadModel
-        sourceId     String
-        totalEvents  Int
-        lastOccurred DateTime optional
+        sourceId          String
+        totalEvents       Int
+        lastOccurred      DateTime optional
+        lastInvoicePaidAt DateTime optional
 
       query GetSourceActivity => observable SourceActivityReadModel optional
         by sourceId String
@@ -4662,6 +4663,11 @@ module Invoicing
           sourceId     = $eventSourceId
           lastOccurred = $eventContext.occurred
           count totalEvents
+          // Count a payment even when there is no existing activity row to enrich.
+          include unmatched joins
+        join existingInvoiceActivity on sourceId
+          with InvoicePaid
+            lastInvoicePaidAt = paidAt
 
       screen SystemActivity
         title "Activity"
