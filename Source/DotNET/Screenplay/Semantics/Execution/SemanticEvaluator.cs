@@ -68,9 +68,6 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         return DecideWithCancellation(plan, world, request, cancellationToken).Commit(world);
     }
 
-    internal SemanticBodyExecutionRun? BeginBodyRun(SemanticApplication application, CancellationToken cancellationToken) =>
-        _providerFactory is null ? null : new(_providerFactory, application, _bodies, cancellationToken);
-
     /// <summary>
     /// Establishes reference world state from existing facts in occurrence order.
     /// </summary>
@@ -329,6 +326,9 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
             _ => (command.Properties.Any(property => property.IsGenerated && property.IsIdentifier) ? allocatedType : command.Destination?.Type ?? allocatedType) ??
                 throw new InvalidSemanticContract("A v2 fact requires a typed state-change destination.")
         };
+
+    internal SemanticBodyExecutionRun? BeginBodyRun(SemanticApplication application, CancellationToken cancellationToken) =>
+        _providerFactory is null ? null : new(_providerFactory, application, _bodies, cancellationToken);
 
     static SemanticValue OccurrenceField(SemanticEventContextValueKind kind, SemanticCommandOccurrence? occurrence, SemanticCausedBy? auditIdentity) => kind switch
     {
