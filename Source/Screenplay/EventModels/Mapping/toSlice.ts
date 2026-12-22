@@ -48,7 +48,7 @@ export function toSlice(slice: SliceSyntax, scope: SliceScope, sortOrder: number
         externalEvents: slice.captures.map(capture => toCaptureSource(capture, scope)),
         events: eventsOf(slice, scope, owners),
         queries: queriesOf(slice, scope, owners),
-        actors: toUserExperience(slice.screens, scope.path, audience),
+        actors: toUserExperience(slice.screens, audience),
         specifications: toSpecifications(slice.specifications, scope, owners, command?.id, readModel),
         commentCount: 0,
     };

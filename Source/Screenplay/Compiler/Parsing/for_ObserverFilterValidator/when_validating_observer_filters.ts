@@ -61,4 +61,18 @@ describe('when validating observer filters against producer routes', () => {
         parse(source).diagnostics.filter(({ code }) => code === DiagnosticCodes.ObserverFilterExcludesEveryProducer)
             .map(({ severity, location }) => [severity, location.line, location.column]).should.deep.equal([['warning', 15, 9]]);
     });
+
+    it('should warn only at the filter that excludes every producer when several filtered reactions share an event', () => {
+        const source = [...header, localEvent, ...routedCommand,
+            '      reaction Follow', '        from Account.Ledger', '        when Recorded',
+            '      reaction Skip', '        from Account.Archive', '        when Recorded'].join('\n');
+        parse(source).diagnostics.filter(({ code }) => code === DiagnosticCodes.ObserverFilterExcludesEveryProducer)
+            .map(({ location }) => location.line).should.deep.equal([header.length + 1 + routedCommand.length + 4 + 1]);
+    });
+
+    it('should count a producer declared in a slice after the observer', () => {
+        const source = [...header, localEvent, '      reaction Observe', '        from Account.Archive', '        when Recorded',
+            '    slice StateChange Later', '      command Archive', '        id String identifier', '        stream Account.Archive', '        produces Recorded'].join('\n');
+        parse(source).diagnostics.filter(({ code }) => code === DiagnosticCodes.ObserverFilterExcludesEveryProducer).should.be.empty;
+    });
 });

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { AuthorizeSyntax } from '../Syntax/Authorization';
 import { AvailableSyntax } from '../Syntax/Availability';
@@ -166,8 +167,22 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
         ...(tone === undefined ? {} : { tones: [tone] }),
         location: locationOf(line),
     };
-    if (performed) performedQueries.add(query);
+    if (performed) {
+        performedQueries.add(query);
+        validatePerformedQueryArguments(context, query);
+    }
     return query;
+}
+
+function validatePerformedQueryArguments(context: ParserContext, query: QuerySyntax): void {
+    const keys = query.by === null ? query.byParts ?? [] : [query.by];
+    for (const parameter of [...keys, ...query.filters]) {
+        // The legacy $context check remains in the native binder.
+        if (parameter.source?.kind !== 'IdentityExpressionSyntax') continue;
+        context.error(DiagnosticCodes.ContextSourcedPerformedQueryArgument,
+            `Query '${query.name}' argument '${parameter.name}' is sourced from context, which is not supported for performer queries; use a caller-supplied argument instead.`,
+            parameter.location, { ...diagnosticText('query', query.name), ...diagnosticText('argument', parameter.name) });
+    }
 }
 
 export const parseQueryParameter = (context: ParserContext, line: SourceLine, keyword: string): QueryParameterSyntax | undefined => parseParameter(context, line, keyword);
