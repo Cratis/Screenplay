@@ -25,12 +25,13 @@ public static class PersonaCallers
         var policies = new List<PolicySyntax>();
         PersonaCallerResult Refused(PersonaCallerRefusal refusal) => new(null, contributions, ambiguities, refusal);
         if (!persona.Policies.Any()) return Refused(new(null, "noPolicies", persona.Location));
+        var readsState = persona.Policies.Any(name => application.Policies.FirstOrDefault(policy => policy.Name == name)?.Condition is { } condition && ReadsState(condition));
         foreach (var name in persona.Policies)
         {
             var policy = application.Policies.FirstOrDefault(policy => policy.Name == name);
             if (policy is null) return Refused(new(name, "unresolvedPolicy", persona.Location));
             if (policy.Condition is null || policy.Code is not null || policy.File is not null) return Refused(new(name, "opaqueImplementation", policy.Location));
-            if (UnsupportedNegation(policy.Condition, ReadsState(policy.Condition)) is { } not) return Refused(new(name, "negation", not.Location));
+            if (UnsupportedNegation(policy.Condition, readsState) is { } not) return Refused(new(name, "negation", not.Location));
             policies.Add(policy);
         }
 
@@ -73,7 +74,8 @@ public static class PersonaCallers
         _ => null
     };
 
-    // A policy that reads state can need a caller identifier, which a synthesized caller does not have.
+    // A policy that reads state can need a caller identifier, which a synthesized caller does not have. One caller serves every
+    // policy of the persona, so a state read in one policy rules out 'not' in all of them.
     static bool ReadsState(PolicyConditionSyntax condition) => condition switch
     {
         StateConditionSyntax => true,

@@ -5,7 +5,7 @@ import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PersonaSyntax } from '../Syntax/Authorization';
 import { PersonaCallerContribution } from '../Syntax/PersonaCallerContribution';
 import { PolicyConditionSyntax } from '../Syntax/Policies';
-import { synthesizePersonaCaller, unsupportedNegation } from '../Syntax/PersonaCallers';
+import { personaReadsState, synthesizePersonaCaller, unsupportedNegation } from '../Syntax/PersonaCallers';
 import { ApplicationSyntax } from '../Syntax/Structure';
 
 interface Ambiguity {
@@ -18,7 +18,8 @@ interface Ambiguity {
 // locally, retaining partial ambiguities on refusal, without changing persona synthesis or its API.
 export function personaAmbiguities(persona: PersonaSyntax, application: ApplicationSyntax): readonly Ambiguity[] {
     const policies = persona.policies.map(name => application.policies?.find(policy => policy.name === name));
-    const refusedBeforeChoices = policies.some(policy => !policy || policy.condition === null || policy.code !== null || policy.file !== null || unsupportedNegation(policy.condition) !== null);
+    const readsState = personaReadsState(persona, application);
+    const refusedBeforeChoices = policies.some(policy => !policy || policy.condition === null || policy.code !== null || policy.file !== null || unsupportedNegation(policy.condition, readsState) !== null);
     if (refusedBeforeChoices) return [];
     const required: PersonaCallerContribution[] = [];
     for (const policy of policies) if (!requiredAtoms(policy!.condition!, policy!.name, required, application)) return [];

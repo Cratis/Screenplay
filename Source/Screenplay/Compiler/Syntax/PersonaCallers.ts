@@ -22,11 +22,12 @@ export function synthesizePersonaCaller(persona: PersonaSyntax, application: App
     const policies: PolicySyntax[] = [];
     const refused = (refusal: PersonaCallerRefusal): PersonaCallerResult => ({ caller: null, contributions, refusal });
     if (persona.policies.length === 0) return refused({ policy: null, reason: 'noPolicies', location: persona.location });
+    const readsState = personaReadsState(persona, application);
     for (const name of persona.policies) {
         const policy = (application.policies ?? []).find(policy => policy.name === name);
         if (!policy) return refused({ policy: name, reason: 'unresolvedPolicy', location: persona.location });
         if (policy.condition === null || policy.code !== null || policy.file !== null) return refused({ policy: name, reason: 'opaqueImplementation', location: policy.location });
-        const not = unsupportedNegation(policy.condition);
+        const not = unsupportedNegation(policy.condition, readsState);
         if (not) return refused({ policy: name, reason: 'negation', location: not.location });
         policies.push(policy);
     }
@@ -54,18 +55,28 @@ export function synthesizePersonaCaller(persona: PersonaSyntax, application: App
     return { caller: { kind: 'SpecificationCallerSyntax', authenticated: true, roles, claims, location: persona.location }, contributions, refusal: null };
 }
 
-/** Finds a `not` persona synthesis refuses: over anything but roles, or in a policy that reads state. */
-export function unsupportedNegation(condition: PolicyConditionSyntax, inStatePolicy = readsState(condition)): PolicyConditionSyntax | null {
-    if (condition.kind === 'NotPolicyConditionSyntax') return !inStatePolicy && onlyRoles(condition.operand) ? null : condition;
-    return condition.kind === 'LogicalPolicyConditionSyntax' ? unsupportedNegation(condition.left, inStatePolicy) ?? unsupportedNegation(condition.right, inStatePolicy) : null;
+/**
+ * Whether any policy of a persona reads state. Such a policy can need a caller identifier, which a synthesized caller does not
+ * have. One caller serves every policy of the persona, so a state read in one policy rules out `not` in all of them.
+ */
+export function personaReadsState(persona: PersonaSyntax, application: ApplicationSyntax): boolean {
+    return persona.policies.some(name => {
+        const condition = application.policies?.find(policy => policy.name === name)?.condition;
+        return condition ? conditionReadsState(condition) : false;
+    });
 }
 
-// A policy that reads state can need a caller identifier, which a synthesized caller does not have.
-function readsState(condition: PolicyConditionSyntax): boolean {
+/** Finds a `not` persona synthesis refuses: over anything but roles, or in a persona that reads state. */
+export function unsupportedNegation(condition: PolicyConditionSyntax, readsState: boolean): PolicyConditionSyntax | null {
+    if (condition.kind === 'NotPolicyConditionSyntax') return !readsState && onlyRoles(condition.operand) ? null : condition;
+    return condition.kind === 'LogicalPolicyConditionSyntax' ? unsupportedNegation(condition.left, readsState) ?? unsupportedNegation(condition.right, readsState) : null;
+}
+
+function conditionReadsState(condition: PolicyConditionSyntax): boolean {
     switch (condition.kind) {
         case 'StateConditionSyntax': return true;
-        case 'NotPolicyConditionSyntax': return readsState(condition.operand);
-        case 'LogicalPolicyConditionSyntax': return readsState(condition.left) || readsState(condition.right);
+        case 'NotPolicyConditionSyntax': return conditionReadsState(condition.operand);
+        case 'LogicalPolicyConditionSyntax': return conditionReadsState(condition.left) || conditionReadsState(condition.right);
         default: return false;
     }
 }

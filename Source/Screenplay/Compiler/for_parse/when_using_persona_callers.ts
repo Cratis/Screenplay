@@ -81,6 +81,10 @@ describe('when using persona callers', () => {
         expect(application.policies![0].condition?.kind).toBe('LogicalPolicyConditionSyntax');
         expect(synthesizePersonaCaller(application.personas[0], application).refusal?.reason).toBe('negation');
     });
+    it.each([['Reader', 'Excluder'], ['Excluder', 'Reader']])('refuses an exclusion when another policy reads state, declared as %s then %s', (first, second) => {
+        const application = parse(`module M\n  feature F\n    slice StateView S\n      readmodel Article\n        slug String key\n        author String\npolicy Reader\n  reads Article as article by slug\n  require role "Clerk" or article.author == $identity.id\npolicy Excluder\n  require not role "Guest"\npersona Person\n  policy ${first}\n  policy ${second}`).value;
+        expect(synthesizePersonaCaller(application.personas[0], application).refusal).toMatchObject({ policy: 'Excluder', reason: 'negation' });
+    });
     it('names the policy that excludes a required role', () => expect(synthesize('role "Guest"', 'role "Clerk" and not role "Guest"').refusal?.policy).toBe('P1'));
     it('uses the first unbuildable reason', () => expect(synthesize('claim "http://schemas.microsoft.com/ws/2008/06/identity/claims/role" matches "A" or claim "owner" matches subject').refusal?.reason).toBe('roleClaim'));
     it('refuses policyless personas', () => expect(synthesize().refusal?.reason).toBe('noPolicies'));
