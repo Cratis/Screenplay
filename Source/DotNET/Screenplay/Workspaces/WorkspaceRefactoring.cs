@@ -472,6 +472,11 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     {
         var declaration = binding.Target!;
         var entry = declaration.Entry!;
+        if (binding.Reference.Domain == WorkspaceReferenceDomain.Rehearsal)
+        {
+            return IsRenameTarget(rename.Target, entry) ? rename.Request.NewName : binding.Reference.Text;
+        }
+
         var scope = WorkspaceReferenceBindings.Scope(entry, index).Segments.ToArray();
         var ancestors = RenameQualifiers(entry, index).ToArray();
         for (var position = 0; position < ancestors.Length; position++)
