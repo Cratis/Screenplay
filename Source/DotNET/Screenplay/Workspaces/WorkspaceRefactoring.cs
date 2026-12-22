@@ -592,7 +592,19 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     static void RejectPrimitiveTimeCapture(WorkspaceSyntaxIndex index, DeclarationRename rename)
     {
         var (target, request) = rename;
-        if (target.Node is not (ConceptSyntax or TypeSyntax) || request.NewName != PrimitiveNames.Time ||
+        if (target.Node is not (ConceptSyntax or TypeSyntax))
+        {
+            return;
+        }
+
+        // A concept's base is not a reference the rename rewrites, so freeing the name would hand it to the primitive.
+        if (request.ExpectedName == PrimitiveNames.Time && request.NewName != PrimitiveNames.Time &&
+            index.Entries.Any(entry => entry.Node is ConceptSyntax { Type: PrimitiveNames.Time }))
+        {
+            throw new InvalidWorkspaceAuthoring("Rename would turn the concept base 'Time' into the primitive 'Time'. Change the base first.");
+        }
+
+        if (request.NewName != PrimitiveNames.Time ||
             PrimitiveNames.Claims(index.Entries.Select(entry => entry.Node)))
         {
             return;
