@@ -126440,7 +126440,7 @@
       "severities": [
         "error"
       ],
-      "title": "An authorize line combines an anonymous policy with another policy.",
+      "title": "An authorize line combines an anonymous policy through or, or combines only anonymous policies.",
       "reserved": false,
       "retired": false
     },

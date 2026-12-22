@@ -2178,7 +2178,7 @@ public static class DiagnosticCodes
     /// <summary>A policy negates the <c>anonymous</c> condition.</summary>
     public const string NegatedAnonymousPolicy = "PLAY0805";
 
-    /// <summary>An <c>authorize</c> line combines an anonymous policy with another policy.</summary>
+    /// <summary>An <c>authorize</c> line combines an anonymous policy through <c>or</c>, or combines only anonymous policies.</summary>
     public const string AnonymousPolicyInCompositeGate = "PLAY0806";
 
     /// <summary>An anonymous gate is under, or above, another gate on a command's or query's authorization path.</summary>

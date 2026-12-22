@@ -25,19 +25,8 @@ internal static partial class SemanticModelValidator
             _ => false
         };
 
-        static bool IsAnonymous(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies) =>
-            authorization is SemanticPolicyReference reference &&
-            policies.Any(policy => policy.Name == reference.Name && policy.Condition is SemanticAnonymousCondition);
-
-        static bool ReferencesAnonymous(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies) => authorization switch
-        {
-            SemanticPolicyReference => IsAnonymous(authorization, policies),
-            SemanticLogicalAuthorization logical => ReferencesAnonymous(logical.Left, policies) || ReferencesAnonymous(logical.Right, policies),
-            _ => false
-        };
-
         static bool RequiresCaller(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies) =>
-            authorization is not null && !IsAnonymous(authorization, policies);
+            authorization is not null && !AnonymousComposites.IsAnonymous(authorization, policies);
 
         void ValidatePolicyCondition(SemanticPolicyCondition? condition, HashSet<string> identityDetails, bool allowOpaque = true)
         {
@@ -76,7 +65,10 @@ internal static partial class SemanticModelValidator
 
         void ValidateEffectiveAuthorization(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies, IEnumerable<SemanticProperty> properties)
         {
-            if (ReferencesAnonymous(authorization, policies) && !IsAnonymous(authorization, policies))
+            var accepted = AnonymousComposites.AdmittedIn(_semanticVersion)
+                ? AnonymousComposites.IsAccepted(authorization, policies)
+                : AnonymousComposites.IsAnonymous(authorization, policies) || !AnonymousComposites.ReferencesAnonymous(authorization, policies);
+            if (!accepted)
             {
                 throw new InvalidSemanticContract("An anonymous policy must be the whole effective authorization of a command or query.");
             }

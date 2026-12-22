@@ -7,12 +7,13 @@ using Cratis.Screenplay.Syntax;
 namespace Cratis.Screenplay.Parsing;
 
 /// <summary>
-/// Holds an anonymous policy to being the whole effective authorization of every command and query it gates.
+/// Holds an anonymous policy to being the only gate on every command and query it gates, combined with other policies
+/// through <c>and</c> only.
 /// </summary>
 /// <remarks>
 /// The reference semantics AND every gate on a command's path, while a generated application lets
 /// <c>[AllowAnonymous]</c> override <c>[Authorize]</c>. Refusing an anonymous gate next to any other gate keeps the
-/// two in agreement.
+/// two in agreement. Within one 'authorize' the rule of <see cref="Semantics.AnonymousComposites"/> applies.
 /// </remarks>
 internal static class AnonymousGateValidator
 {
@@ -32,11 +33,32 @@ internal static class AnonymousGateValidator
             ValidateFeatures(module.Features, [module.Authorize], anonymous, context);
         }
 
-        foreach (var authorize in Gates(application).Where(authorize => authorize.Requirement is not PolicyReferenceSyntax && authorize.References().Any(policy => anonymous.Contains(policy.Name))))
+        foreach (var authorize in Gates(application).Where(authorize => !IsAccepted(authorize.Requirement, anonymous)))
         {
-            context.Error(DiagnosticCodes.AnonymousPolicyInCompositeGate, "An anonymous policy admits every caller and must be the whole 'authorize' line; do not combine it with another policy", authorize.Location);
+            context.Error(DiagnosticCodes.AnonymousPolicyInCompositeGate, "An anonymous policy admits every caller; combine it only through 'and' with a policy that is not anonymous", authorize.Location);
         }
     }
+
+    static bool IsAccepted(PolicyRequirementSyntax requirement, HashSet<string> anonymous)
+    {
+        if (requirement is PolicyReferenceSyntax) return true;
+        var operands = Conjuncts(requirement).ToArray();
+
+        return operands.All(operand => operand is PolicyReferenceSyntax || !ReferencesAnonymous(operand, anonymous)) &&
+            operands.Any(operand => operand is not PolicyReferenceSyntax reference || !anonymous.Contains(reference.Name));
+    }
+
+    static IEnumerable<PolicyRequirementSyntax> Conjuncts(PolicyRequirementSyntax requirement) =>
+        requirement is LogicalPolicyRequirementSyntax { Operator: LogicalOperator.And } logical
+            ? Conjuncts(logical.Left).Concat(Conjuncts(logical.Right))
+            : [requirement];
+
+    static bool ReferencesAnonymous(PolicyRequirementSyntax requirement, HashSet<string> anonymous) => requirement switch
+    {
+        PolicyReferenceSyntax reference => anonymous.Contains(reference.Name),
+        LogicalPolicyRequirementSyntax logical => ReferencesAnonymous(logical.Left, anonymous) || ReferencesAnonymous(logical.Right, anonymous),
+        _ => false
+    };
 
     static void ValidateFeatures(IEnumerable<FeatureSyntax> features, IReadOnlyList<AuthorizeSyntax?> enclosing, HashSet<string> anonymous, ParserContext context)
     {
