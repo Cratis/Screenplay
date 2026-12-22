@@ -26,6 +26,7 @@ public class at_each_type_position : given.a_time_model
     [InlineData("Time", "")]
     [InlineData("OpeningHour", "concept OpeningHour : Time")]
     [InlineData("String", "type Hours\n  opens Time")]
+    [InlineData("String", "trigger Startup\n  at Time")]
     public void should_select_v86(string type, string declaration)
     {
         var result = Bind(Model(type, declaration));
