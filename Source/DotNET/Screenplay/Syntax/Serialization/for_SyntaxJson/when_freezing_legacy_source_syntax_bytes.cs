@@ -19,6 +19,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "property-choices",
 
         "command-reads",
+        "command-reads-legacy",
         "condition-arithmetic",
         "query-row-filters",
         "query-calendars",
