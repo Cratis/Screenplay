@@ -277,6 +277,8 @@ internal static partial class ScreenplayValidator
         new NavigationTargetValidator(targetKeys, declarations, context).VisitApplication(application);
         ValidateFormReferences(application, commandsByDeclaration, references, context);
         ValidateContributions(application, knownScreenDeclarations, context);
+        new ScreenBindingValidator(declarations, targetKeys, context).Validate();
+        ScreenLookupValidator.Validate(application, scopedScreens, declarations, targetKeys, context);
     }
 
     static void ValidatePresentation(ApplicationSyntax application, ParserContext context)
@@ -289,7 +291,6 @@ internal static partial class ScreenplayValidator
         OutletValidator.Validate(application, context);
         ToolbarButtonValidator.Validate(application, context);
         HookValidator.Validate(application, context);
-        ScreenBindingValidator.Validate(application, context);
         FormFieldChoices.Validate(application, context);
         CompositionValidator.Validate(application, context);
     }

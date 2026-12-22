@@ -4,7 +4,7 @@
 import type { SourceLocation } from '../Diagnostics/SourceLocation';
 import type { BehaviorSyntax } from '../Syntax/Interactions';
 import type { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/Structure';
-import { pattern } from '../Text/patterns';
+import { dotNetWhitespace, nativePattern, pattern } from '../Text/patterns';
 import { parseInlineBehavior } from './InteractionParser';
 import { LineReader } from './LineReader';
 import { ParserContext } from './ParserContext';
@@ -15,6 +15,7 @@ interface FormBindings {
     readonly path?: string;
     readonly behaviors: readonly BehaviorSyntax[];
     readonly onSubmit?: { readonly screen: string; readonly by: string; readonly location: SourceLocation };
+    readonly populate?: { readonly query: string; readonly by: string; readonly location: SourceLocation };
 }
 
 interface DialogBindings {
@@ -30,6 +31,8 @@ const formHeader = pattern('^form\\s+([A-Za-z_]\\w*)\\s+for\\s+[A-Za-z_]\\w*(?:\
 const formSubmitNavigation = pattern('^on\\s+submit\\s+navigate\\b');
 const keyedFormNavigation = pattern('^on\\s+submit\\s+navigate\\s+to\\s+(\\w+(?:\\.\\w+)*)\\s+by\\s+(\\w+)$');
 const onHeader = pattern('^on\\s+');
+const populateHeader = pattern('^populate(?:\\s|$)');
+const keyedPopulate = nativePattern(`^populate${dotNetWhitespace}+via${dotNetWhitespace}+query${dotNetWhitespace}+(\\w+(?:\\.\\w+)*)${dotNetWhitespace}+by${dotNetWhitespace}+(\\w+)$`);
 
 export function dialogNamedBehaviors(application: ApplicationSyntax): readonly BehaviorSyntax[] {
     return namedBehaviors.get(application) ?? application.behaviors ?? [];
@@ -88,6 +91,8 @@ export function readFormBindings(context: ParserContext, [header, ...body]: read
     if (match === null) return undefined;
     const behaviors: BehaviorSyntax[] = [];
     let onSubmit: FormBindings['onSubmit'];
+    let populate: FormBindings['populate'];
+    let hasPopulate = false;
     for (let index = 0; index < body.length;) {
         const directive = body[index];
         let end = index + 1;
@@ -95,11 +100,15 @@ export function readFormBindings(context: ParserContext, [header, ...body]: read
         if (formSubmitNavigation.test(directive.content)) {
             const navigation = keyedFormNavigation.exec(directive.content);
             onSubmit = navigation === null ? undefined : { screen: navigation[1], by: navigation[2], location: locationOf(directive) };
+        } else if (!hasPopulate && populateHeader.test(directive.content)) {
+            hasPopulate = true;
+            const lookup = keyedPopulate.exec(directive.content);
+            if (lookup !== null) populate = { query: lookup[1], by: lookup[2], location: locationOf(directive) };
         } else if (onHeader.test(directive.content)) {
             const behavior = readStructuralBehavior(context, body.slice(index, end));
             if (behavior !== undefined) behaviors.push(behavior);
         }
         index = end;
     }
-    return { name: match[1], path: header.path, behaviors, onSubmit };
+    return { name: match[1], path: header.path, behaviors, onSubmit, populate };
 }

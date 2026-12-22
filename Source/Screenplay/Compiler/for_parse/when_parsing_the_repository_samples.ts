@@ -43,11 +43,13 @@ describe('when parsing the repository samples', () => {
         files.length.should.be.greaterThan(20);
     });
 
-    it('should not report mismatched navigation keys in any published sample', () => {
+    it('should not report mismatched navigation or lookup names in any published sample', () => {
         const samples = join(repository, 'Samples');
         const warnings = readdirSync(samples, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry => {
             const sources = new Map(playFiles(join(samples, entry.name)).map(file => [file, readFileSync(file, 'utf8')]));
-            return compileApplication(sources).diagnostics.filter(diagnostic => diagnostic.code === DiagnosticCodes.NavigationParameterMissesScreenKey);
+            return compileApplication(sources).diagnostics.filter(diagnostic =>
+                diagnostic.code === DiagnosticCodes.NavigationParameterMissesScreenKey ||
+                diagnostic.code === DiagnosticCodes.ScreenSelectionMissingKey || diagnostic.code === DiagnosticCodes.UnknownScreenLookupParameter);
         });
         warnings.should.be.empty;
     });

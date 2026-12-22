@@ -10,25 +10,23 @@ namespace Cratis.Screenplay.Parsing;
 /// Checks what a slice screen's elements are bound to: <c>show &lt;Screen&gt; by &lt;param&gt; from &lt;element&gt;.selection</c>
 /// lines, and components bound to nothing.
 /// </summary>
-internal static class ScreenBindingValidator
+internal sealed class ScreenBindingValidator(ConsistencyDeclarations declarations, ScreenTargetKeys targets, ParserContext context)
 {
+    readonly List<ScreenSyntax> _screens = declarations.Slices.SelectMany(entry => entry.Slice.Screens).ToList();
+
     /// <summary>
     /// Checks every slice screen of an application.
     /// </summary>
-    /// <param name="application">The <see cref="ApplicationSyntax"/> to check.</param>
-    /// <param name="context">The <see cref="ParserContext"/> to report to.</param>
-    public static void Validate(ApplicationSyntax application, ParserContext context)
+    public void Validate()
     {
-        var slices = ToolbarButtonValidator.AllSlices(application).ConvertAll(entry => entry.Slice);
-        var screens = slices.SelectMany(slice => slice.Screens).ToList();
-        foreach (var slice in slices)
+        foreach (var (slice, scope) in declarations.Slices)
         {
             foreach (var screen in slice.Screens)
             {
                 var elements = All(screen.Directives).ToList();
                 foreach (var show in elements.OfType<ScreenShowSyntax>())
                 {
-                    CheckShow(show, screen, elements, screens, context);
+                    CheckShow(show, screen, elements, scope);
                 }
 
                 if (!DisplaysData(slice, elements))
@@ -57,7 +55,7 @@ internal static class ScreenBindingValidator
     static bool IsUnbound(ScreenComponentSyntax component) =>
         component.Context is null && !component.Properties.Any() && !component.Exposes.Any() && !component.Slots.Any() && !component.Behaviors.Any() && !component.UsedBehaviors.Any();
 
-    static void CheckShow(ScreenShowSyntax show, ScreenSyntax screen, List<ScreenDirectiveSyntax> elements, List<ScreenSyntax> screens, ParserContext context)
+    void CheckShow(ScreenShowSyntax show, ScreenSyntax screen, List<ScreenDirectiveSyntax> elements, DeclarationScope scope)
     {
         var inSlot = screen.Directives.OfType<ScreenTemplateReferenceSyntax>().Any(template => template.Slots.Any(slot => slot.Directives.Contains(show)));
         if (!inSlot)
@@ -67,20 +65,20 @@ internal static class ScreenBindingValidator
         }
 
         var name = show.Screen.Split('.')[^1];
-        var target = screens.Find(candidate => candidate.Name == name);
+        var target = _screens.Find(candidate => candidate.Name == name);
         if (target is null)
         {
             context.Error(DiagnosticCodes.InvalidScreenShow, $"Screen '{screen.Name}' shows screen '{show.Screen}', which the document does not declare", show.Location);
             return;
         }
 
-        var hasElement = elements.Exists(element => element switch
+        var sources = elements.Where(element => element switch
         {
             ScreenTableSyntax table => table.Target == show.Element,
             ScreenComponentSyntax component => component.Name == show.Element,
             _ => false
-        });
-        if (!hasElement)
+        }).ToArray();
+        if (sources.Length == 0)
         {
             context.Error(DiagnosticCodes.InvalidScreenShow, $"Screen '{screen.Name}' shows '{show.Screen}' from '{show.Element}.selection', but has no table or component '{show.Element}'", show.Location);
             return;
@@ -90,7 +88,24 @@ internal static class ScreenBindingValidator
         if (keys.Count > 0 && !keys.Contains(show.By, StringComparer.Ordinal))
         {
             context.Error(DiagnosticCodes.InvalidScreenShow, $"Screen '{screen.Name}' shows '{show.Screen}' by '{show.By}', but '{show.Screen}' is keyed by {string.Join(", ", keys.Select(key => $"'{key}'"))}", show.Location);
+            return;
         }
+
+        if (keys.Count == 0 || sources is not [ScreenTableSyntax table]) return;
+        if (ReferenceEquals(targets.Resolve(show.Screen, scope)?.Screen, target)) CheckSelectionRow(show, table, elements, scope);
+    }
+
+    void CheckSelectionRow(ScreenShowSyntax show, ScreenTableSyntax table, IEnumerable<ScreenDirectiveSyntax> elements, DeclarationScope scope)
+    {
+        var sources = elements.OfType<ScreenDataSyntax>().Where(data => data.Type.Name == table.Target).ToArray();
+        if (sources is not [var source] || targets.ResolveQuery(source.Query, scope) is not { } query) return;
+        var row = query.Node.ReturnType.Name;
+        if (row != source.Type.Name || !query.Node.ReturnType.IsCollection) return;
+        if (declarations.ViewProperties(row, query.Scope) is not { } properties || properties.Any(property => property.Name == show.By)) return;
+
+        context.Warning(DiagnosticCodes.ScreenSelectionMissingKey,
+            $"Cannot show '{show.Screen}' by '{show.By}' from '{show.Element}.selection': row type '{row}' has no property '{show.By}' - add the field to '{row}' or key the shown screen by a field the row has",
+            show.Location);
     }
 
     static IEnumerable<ScreenDirectiveSyntax> All(IEnumerable<ScreenDirectiveSyntax> directives) =>

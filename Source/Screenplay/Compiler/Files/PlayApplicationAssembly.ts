@@ -33,6 +33,8 @@ import { validateScreenDialogTargets } from '../Parsing/ScreenDialogTargetValida
 import { ScreenTargetKeys } from '../Parsing/ScreenTargetKeys';
 import { ReadModelKeyShapes } from '../Parsing/ReadModelKeyShapes';
 import { validateNavigationTargets } from '../Parsing/NavigationTargetValidator';
+import { validateScreenBindings } from '../Parsing/ScreenBindingValidator';
+import { validateScreenLookups } from '../Parsing/ScreenLookupValidator';
 import { validateScreenTitleBindings } from '../Parsing/ScreenTitleBinding';
 import { LineReader } from '../Parsing/LineReader';
 import { CommandStreamCandidates } from '../Parsing/CommandStreamCandidates';
@@ -188,6 +190,8 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     const targetKeys = new ScreenTargetKeys(declarations, screens);
     validateScreenDialogTargets(merged.value, targetKeys, screens, context);
     validateNavigationTargets(merged.value, targetKeys, new ReadModelKeyShapes(declarations, shapes), context);
+    validateScreenBindings(declarations, shapes, targetKeys, context);
+    validateScreenLookups(merged.value, { screens, shapes, targets: targetKeys }, context, merged.diagnostics);
     validatePersonaCallers(merged.value, context);
     validatePurposes(merged.value, context);
     const value = validateDependencyDeclarations(merged.value, context);

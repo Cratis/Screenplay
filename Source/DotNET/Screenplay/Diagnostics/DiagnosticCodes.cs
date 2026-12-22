@@ -5258,4 +5258,10 @@ public static class DiagnosticCodes
 
     /// <summary>No supplied navigation parameter names an address key of the destination screen.</summary>
     public const string NavigationParameterMissesScreenKey = "PLAY1265";
+
+    /// <summary>The selected table row lacks the property that keys the shown screen.</summary>
+    public const string ScreenSelectionMissingKey = "PLAY1266";
+
+    /// <summary>A screen or form lookup names neither a query argument nor a read-model key.</summary>
+    public const string UnknownScreenLookupParameter = "PLAY1267";
 }

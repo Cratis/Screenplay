@@ -969,4 +969,6 @@ export const DiagnosticCodes = {
     UnsupportedPlatformPreset: 'PLAY1262',
     InvalidIncludeUnmatchedJoins: 'PLAY1264',
     NavigationParameterMissesScreenKey: 'PLAY1265',
+    ScreenSelectionMissingKey: 'PLAY1266',
+    UnknownScreenLookupParameter: 'PLAY1267',
 } as const;

@@ -25,6 +25,8 @@ import { validateScreenDialogTargets } from './Parsing/ScreenDialogTargetValidat
 import { ScreenTargetKeys } from './Parsing/ScreenTargetKeys';
 import { ReadModelKeyShapes } from './Parsing/ReadModelKeyShapes';
 import { validateNavigationTargets } from './Parsing/NavigationTargetValidator';
+import { validateScreenBindings } from './Parsing/ScreenBindingValidator';
+import { validateScreenLookups } from './Parsing/ScreenLookupValidator';
 import { validateScreenTitleBindings } from './Parsing/ScreenTitleBinding';
 import { validateTemplateCategories } from './Parsing/TemplateCategoryValidator';
 import { validateIdentity } from './Parsing/IdentityValidator';
@@ -204,6 +206,8 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     const targetKeys = new ScreenTargetKeys(declarations, screens);
     validateScreenDialogTargets(value, targetKeys, screens, context);
     validateNavigationTargets(value, targetKeys, new ReadModelKeyShapes(declarations, shapes), context);
+    validateScreenBindings(declarations, shapes, targetKeys, context);
+    validateScreenLookups(value, { screens, shapes, targets: targetKeys }, context);
     validatePersonaCallers(value, context);
     validateAgents(value, context, true);
     validatePlatform(value, context, true);
