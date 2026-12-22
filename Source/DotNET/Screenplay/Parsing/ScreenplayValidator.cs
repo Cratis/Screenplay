@@ -43,6 +43,7 @@ internal static partial class ScreenplayValidator
             .ToList();
         var names = DocumentNames.Of(application, slices);
 
+        ValidateConceptBases(application, context);
         ValidateDeclarations(application, slices, names, allowUnresolvedPersonaPolicies, context);
         ValidateSlices(application, slices, names, context);
         SlicePlacementValidator.Validate(slices, names, context);
@@ -64,6 +65,16 @@ internal static partial class ScreenplayValidator
         if (!deferImportedExampleTypes || !application.FileImports.Any()) CommandApprovalValidator.Validate(application, slices, context);
 
         return authored;
+    }
+
+    // The parser admits every primitive name as a concept base; only the whole application knows whether it declares 'Time'.
+    static void ValidateConceptBases(ApplicationSyntax application, ParserContext context)
+    {
+        if (!PrimitiveNames.Claims(application)) return;
+        foreach (var concept in application.Concepts.Where(concept => concept.Type == PrimitiveNames.Time))
+        {
+            context.Error(DiagnosticCodes.UnknownPrimitiveType, $"Unknown primitive type '{concept.Type}' - this application declares 'Time' itself; expected {string.Join(", ", PrimitiveNames.Reserved)} or Enum", concept.Location);
+        }
     }
 
     /// <summary>

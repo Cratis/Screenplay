@@ -32,7 +32,9 @@ public sealed partial class SemanticModelBinder
 
         public bool IsText => Primitive == SemanticPrimitiveType.Text && Values.IsEmpty;
 
-        public bool IsDate => Primitive is SemanticPrimitiveType.Date or SemanticPrimitiveType.DateTime;
+        public bool IsDate => SemanticDateComparison.IsDate(Primitive);
+
+        public bool IsChronological => SemanticDateComparison.IsChronological(Primitive);
     }
 
     private sealed partial class BindingContext

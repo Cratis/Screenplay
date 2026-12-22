@@ -247,6 +247,14 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
 
     internal void Initialize(ApplicationSyntax application) => Readiness = new(application);
 
+    // 'Time' is the primitive unless the application claims the name, so only a claimed use refers to anything.
+    void RemovePrimitiveTimeReferences()
+    {
+        if (_applications.Exists(application => PrimitiveNames.Claims(application))) return;
+        _references.RemoveAll(reference => reference.Name == PrimitiveNames.Time && reference.Kinds.Contains("Concept", StringComparer.Ordinal) &&
+            !_declarations.Exists(declaration => declaration.Name == reference.Name && reference.Kinds.Contains(declaration.Kind, StringComparer.Ordinal)));
+    }
+
     internal void Complete(ApplicationSyntax? application)
     {
         if (application is not null)
@@ -255,6 +263,7 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
         }
 
         SpecializeProjectionTargets();
+        RemovePrimitiveTimeReferences();
         _declarations.AddRange([.. LogicalReadModels.From(_declarations)]);
         var productions = new ProductionInventory([.. _declarations]);
         var sources = _declarations.Where(declaration => declaration.Kind == "EventSource" && declaration.Scope.Length == 0)

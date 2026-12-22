@@ -339,7 +339,7 @@ internal static class ScreenAdoptionValidator
     static bool SameType(ApplicationSyntax application, TypeRefSyntax provided, TypeRefSyntax declared)
     {
         string Underlying(string name) => application.Concepts.FirstOrDefault(concept => concept.Name == name && !concept.IsEnum)?.Type ?? name;
-        var known = ConceptSyntax.PrimitiveTypes.Concat(application.Concepts.Select(concept => concept.Name)).Concat((application.Types ?? []).Select(type => type.Name)).ToHashSet(StringComparer.Ordinal);
+        var known = PrimitiveNames.In(application).Concat(application.Concepts.Select(concept => concept.Name)).Concat((application.Types ?? []).Select(type => type.Name)).ToHashSet(StringComparer.Ordinal);
         if (!known.Contains(provided.Name) || !known.Contains(declared.Name))
         {
             return true;

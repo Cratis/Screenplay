@@ -23,10 +23,11 @@ internal sealed class ConsistencyDeclarations(ApplicationSyntax application, IRe
         .Concat(application.Concepts.Select(concept => concept.Name)).Concat((application.Types ?? []).Select(type => type.Name))
         .ToHashSet(StringComparer.Ordinal);
     readonly Dictionary<(string Name, DeclarationScope Scope), EventSyntax?> _resolvedEvents = [];
+    readonly HashSet<string> _primitives = PrimitiveNames.In(application).ToHashSet(StringComparer.Ordinal);
     readonly ILookup<string, TypeSyntax> _typesByName = (application.Types ?? []).ToLookup(type => type.Name, StringComparer.Ordinal);
-    readonly HashSet<string> _knownTypes = ConceptSyntax.PrimitiveTypes.Concat(application.Concepts.Select(concept => concept.Name))
+    readonly HashSet<string> _knownTypes = PrimitiveNames.In(application).Concat(application.Concepts.Select(concept => concept.Name))
         .Concat((application.Types ?? []).Select(type => type.Name)).ToHashSet(StringComparer.Ordinal);
-    readonly HashSet<string> _scalarTypes = ConceptSyntax.PrimitiveTypes.Concat(application.Concepts.Select(concept => concept.Name)
+    readonly HashSet<string> _scalarTypes = PrimitiveNames.In(application).Concat(application.Concepts.Select(concept => concept.Name)
         .Except((application.Types ?? []).Select(type => type.Name), StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal);
     readonly ILookup<string, (ReadModelSyntax Node, Declaration Declaration)> _viewsByName = slices.SelectMany(entry => (entry.Slice.ReadModels ?? [])
         .Select(node => (Node: node, Declaration: new Declaration(node.Name, entry.Scope)))).ToLookup(entry => entry.Node.Name, StringComparer.Ordinal);
@@ -246,6 +247,8 @@ internal sealed class ConsistencyDeclarations(ApplicationSyntax application, IRe
     }
 
     internal ReferenceResolver.Resolution ResolveAuthoringDeclaration(string name, DeclarationScope scope, IReadOnlyList<Declaration> declarations) => ResolveDeclaration(name, scope, declarations);
+
+    internal bool IsPrimitive(string type) => _primitives.Contains(type);
 
     // A concept wraps exactly one primitive, so nothing sits below a primitive, a concept or an enum. A name that
     // is also a composite type is ambiguous and stays unknown.

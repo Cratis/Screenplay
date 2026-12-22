@@ -46,7 +46,8 @@ public sealed partial class SemanticModelBinder
             // Gate the whole comparison before checking literals, so refused positions report only PLAY0268.
             if (!admitted)
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "Date comparisons require same-primitive scalar required command properties or a literal in require or produces when; read paths, context and today are not admitted.", comparison.Location);
+                var word = primitive == SemanticPrimitiveType.Time ? "Time" : "Date";
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"{word} comparisons require same-primitive scalar required command properties or a literal in require or produces when; read paths, context and today are not admitted.", comparison.Location);
                 return null;
             }
 
@@ -65,7 +66,8 @@ public sealed partial class SemanticModelBinder
             var kind = Kind(rule.Rule);
             if (!property.IsSet || subject.IsCollection || !SemanticDateComparison.IsComparison(kind) || rule.Value is not LiteralExpressionSyntax literal)
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "Date validation comparisons require a command or property rule with a literal operand; concept rules, property references and today are not admitted.", rule.Location);
+                var word = subject.Primitive == SemanticPrimitiveType.Time ? "Time" : "Date";
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"{word} validation comparisons require a command or property rule with a literal operand; concept rules, property references and today are not admitted.", rule.Location);
                 return null;
             }
 
@@ -78,7 +80,9 @@ public sealed partial class SemanticModelBinder
             if (literal.Value is string text && SemanticDateComparison.Canonical(text, primitive) is { } canonical)
                 return SemanticValue.Text(canonical);
 
-            Error(DiagnosticCodes.InvalidSemanticBinding, "A date comparison literal must be a valid yyyy-MM-dd date or a DateTime with an explicit offset or Z.", literal.Location);
+            Error(DiagnosticCodes.InvalidSemanticBinding, primitive == SemanticPrimitiveType.Time
+                ? "A time comparison literal must be a time of day, 'HH:mm' to 'HH:mm:ss.fffffff', without an offset."
+                : "A date comparison literal must be a valid yyyy-MM-dd date or a DateTime with an explicit offset or Z.", literal.Location);
             return null;
         }
     }

@@ -45,7 +45,7 @@ internal sealed partial class WorkspaceReferenceBindings
 
     static IEnumerable<WorkspaceReferenceDeclaration> Declarations(WorkspaceSyntaxIndex index)
     {
-        foreach (var primitive in ConceptSyntax.PrimitiveTypes)
+        foreach (var primitive in PrimitiveNames.Claims(index.Entries.Select(entry => entry.Node)) ? PrimitiveNames.Reserved : ConceptSyntax.PrimitiveTypes)
         {
             yield return new($"primitive:{primitive}", primitive, new([]), WorkspaceReferenceDomain.Type, null);
             yield return new($"primitive:{primitive}", primitive, new([]), WorkspaceReferenceDomain.Fixture, null);

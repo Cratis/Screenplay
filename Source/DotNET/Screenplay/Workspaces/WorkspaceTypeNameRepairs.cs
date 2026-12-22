@@ -15,7 +15,7 @@ internal static class WorkspaceTypeNameRepairs
 
     internal static bool CanRetain(ApplicationSyntax application, Diagnostic diagnostic) =>
         diagnostic.Code == DiagnosticCodes.UnknownPrimitiveType && application.Concepts.Any(concept =>
-            concept.Location == diagnostic.Location && NameSuggestions.Suggest(concept.Type, ConceptSyntax.PrimitiveTypes) is not null);
+            concept.Location == diagnostic.Location && NameSuggestions.Suggest(concept.Type, PrimitiveNames.In(application)) is not null);
 
     internal static ImmutableArray<WorkspaceDiagnosticRepair> Find(WorkspaceSyntaxIndex index, WorkspaceRevision revision, Diagnostic diagnostic, bool verify)
     {

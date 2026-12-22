@@ -87,6 +87,6 @@ public sealed partial class SemanticModelBinder
         }
 
         bool IsPrimitiveOrConcept(string name) =>
-            Array.Exists(["Uuid", "String", "Int", "Decimal", "Bool", "Date", "DateTime"], primitive => primitive == name) || _concepts.ContainsKey(name);
+            PrimitiveNames.Reserved.Contains(name) || _concepts.ContainsKey(name) || (name == PrimitiveNames.Time && !_timeIsClaimed);
     }
 }

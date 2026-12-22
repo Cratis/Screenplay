@@ -181,7 +181,7 @@ public sealed partial class SemanticModelBinder
             };
 
         SemanticValue BindSpecificationLiteral(LiteralExpressionSyntax literal, SemanticTypeReference target, SpecificationValueContext context) =>
-            BindSpecificationInstant(literal, target) ?? (context.RouteLiteral ? BindRouteLiteral(literal) : BindLiteral(literal));
+            BindSpecificationInstant(literal, target) ?? BindSpecificationTime(literal, target) ?? (context.RouteLiteral ? BindRouteLiteral(literal) : BindLiteral(literal));
 
         // Normalize instant spellings before falling back to ordinary or route literal binding.
         SemanticValue? BindSpecificationInstant(LiteralExpressionSyntax literal, SemanticTypeReference target)
@@ -192,6 +192,21 @@ public sealed partial class SemanticModelBinder
             }
 
             return TryParseSpecificationInstant(text, out var instant) ? FormatSpecificationInstant(instant) : null;
+        }
+
+        // Short spellings bind to the canonical time of day; anything else is left for the type check to refuse.
+        SemanticValue? BindSpecificationTime(LiteralExpressionSyntax literal, SemanticTypeReference target)
+        {
+            var primitive = target.Kind switch
+            {
+                SemanticTypeReferenceKind.Primitive => target.Primitive,
+                SemanticTypeReferenceKind.Concept => ConceptShape(target.Target).Primitive,
+                _ => SemanticPrimitiveType.Unknown
+            };
+
+            return primitive == SemanticPrimitiveType.Time && literal.Value is string text && SemanticTimeOfDay.TryCanonical(text, out var time)
+                ? SemanticValue.Text(time)
+                : null;
         }
 
         SemanticValue? BindStructuredValue(ObjectExpressionSyntax expression, SemanticTypeReference target, SpecificationValueContext context)

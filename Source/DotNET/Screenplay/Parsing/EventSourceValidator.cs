@@ -86,7 +86,7 @@ internal static partial class EventSourceValidator
 
         if (concepts is [var concept]) return concept.Type;
 
-        return concepts.Length == 0 && ConceptSyntax.PrimitiveTypes.Contains(type.Name) ? type.Name : null;
+        return concepts.Length == 0 && type.Name != PrimitiveNames.Time && ConceptSyntax.PrimitiveTypes.Contains(type.Name) ? type.Name : null;
     }
 
     internal static string? FormatLiteral(ExpressionSyntax? expression, TypeRefSyntax? type, ApplicationSyntax application, out StreamIdFormatFailure failure)

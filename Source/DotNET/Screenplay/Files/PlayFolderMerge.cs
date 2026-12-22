@@ -38,7 +38,14 @@ internal static partial class PlayFolderMerge
         var validation = new ParserContext(new([]), languages: new ScreenplayLanguageRegistry(triggers: application.RegisteredTriggers?.Values)) { SourceOptions = application.SourceOptions };
         application = ScreenplayValidator.Validate(application, validation, allowUnresolvedPersonaPolicies);
 
-        return new(application, [.. documents.SelectMany(document => document.Diagnostics), .. context.Diagnostics, .. validation.Diagnostics, .. ProductionDestinationDiagnostics.In(application)]);
+        
+        // A document that declares 'Time' beside its own 'concept X : Time' has already said so.
+        var reported = documents.SelectMany(document => document.Diagnostics)
+            .Where(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownPrimitiveType)
+            .Select(diagnostic => diagnostic.Location).ToHashSet();
+        var merged = validation.Diagnostics.Where(diagnostic => diagnostic.Code != DiagnosticCodes.UnknownPrimitiveType || !reported.Contains(diagnostic.Location));
+
+        return new(application, [.. documents.SelectMany(document => document.Diagnostics), .. context.Diagnostics, .. merged, .. ProductionDestinationDiagnostics.In(application)]);
     }
 
     static ApplicationSyntax MergeApplications(IReadOnlyList<ApplicationSyntax> applications, ParserContext context)

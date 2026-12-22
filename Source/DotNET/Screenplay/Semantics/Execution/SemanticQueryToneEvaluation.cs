@@ -26,7 +26,7 @@ internal sealed class SemanticQueryToneEvaluation(SemanticKeyedQuery query, Sema
 
     static Dictionary<SemanticId, SemanticPrimitiveType> DateMembers(SemanticExecutionPlan plan, SemanticId model) =>
         plan.ReadModels[model].Properties.Select(property => (property.Id, Primitive: SemanticDateComparisons.Primitive(plan.Model.Application, property.Type)))
-            .Where(pair => SemanticDateComparison.IsDate(pair.Primitive)).ToDictionary(pair => pair.Id, pair => pair.Primitive);
+            .Where(pair => SemanticDateComparison.IsChronological(pair.Primitive)).ToDictionary(pair => pair.Id, pair => pair.Primitive);
 
     static bool Matches(SemanticCondition condition, SemanticConditionInputs inputs) => condition switch
     {

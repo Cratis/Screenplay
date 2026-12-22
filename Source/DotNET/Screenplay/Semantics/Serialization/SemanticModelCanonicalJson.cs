@@ -21,7 +21,8 @@ public static partial class SemanticModelCanonicalJson
         [SemanticPrimitiveType.DecimalNumber] = "decimal",
         [SemanticPrimitiveType.Boolean] = "boolean",
         [SemanticPrimitiveType.Date] = "date",
-        [SemanticPrimitiveType.DateTime] = "dateTime"
+        [SemanticPrimitiveType.DateTime] = "dateTime",
+        [SemanticPrimitiveType.Time] = "time"
     }.ToFrozenDictionary();
 
     static readonly FrozenDictionary<SemanticExpressionKind, string> _expressionKindNames = new Dictionary<SemanticExpressionKind, string>
