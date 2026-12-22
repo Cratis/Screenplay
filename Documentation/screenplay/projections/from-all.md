@@ -43,7 +43,24 @@ projection ActivityFeed => ActivityFeedModel
 
 `UserRegistered` sets `recentUsers` as well as running the shared mappings. An event type without its own handler still updates the count and timestamp on the instance keyed by its source. Despite the name `totalSystemEvents`, this example keeps per-source counts. `recentUsers` holds the latest mapped `name`, not a collection of users.
 
-When a named handler declares a key, its key selects the affected instance. The event-source default applies to event types without a handler. A join event that matches no instance does not fall back to creating one under its own source. Do not assume that adding `all` overrides your existing routing.
+When a named handler declares a key, its key selects the affected instance. The event-source default applies to event types without a handler. By default, an event type handled only by a `join` updates nothing when the join matches no instance.
+
+## Count events when a join finds no match
+
+Add `include unmatched joins` once inside a projection's root `all` block to keep those events in the per-source count:
+
+```pdl
+projection ActivityFeed => ActivityFeedModel
+  all
+    count totalEvents
+    include unmatched joins
+
+  join Customer on customerId
+    with CustomerRenamed
+      customerName = name
+```
+
+If a `CustomerRenamed` event matches no instance and only a join handles that event type, the instance keyed by the event source receives the `all` mappings, not the join mappings. A matching join routes the event as usual. The directive represents Chronicle’s root `FromEvery.UnmatchedJoinFallback` setting. The executable semantic model refuses it with `PLAY0268` (Cratis/Screenplay#1604).
 
 ## Difference Between `all` and `every`
 

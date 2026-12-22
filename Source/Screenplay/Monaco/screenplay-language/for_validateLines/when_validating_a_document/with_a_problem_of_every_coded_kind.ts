@@ -275,7 +275,10 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...validateLines(['module Billing', '  feature Invoices', '    slice StateView Lookup', '      readmodel Invoice', '        number String', '      query GetInvoice => Invoice optional', '        by number String', '      specification Rejection', '        when query GetInvoice', '          number = "A"', '        then error', '        then no result']));
         const literalOpener = ['module M', '  feature F', '    slice StateView S', '      readmodel Row', '        label String', '      event Recorded', '        label String', '      projection Project => Row', '        from Recorded', '          label = `\\${label}`'];
         issues.push(...validateLines(literalOpener, { compilerDiagnostics: parse(literalOpener.join('\n')).diagnostics }));
-        for (const code of [diagnosticCodes.describedCommandNotImplemented, diagnosticCodes.describedCommandWithoutProductions, diagnosticCodes.describedCommandCardinalityNotAdmitted, diagnosticCodes.commandHandlerRequiresAttachment, diagnosticCodes.contextSourcedPerformedQueryArgument,
+        const performedQuery = ['module M', '  feature F', '    slice StateView S', '      readmodel Row', '        name String', '      query Find => Row[]',
+            '        by name String from $identity.userName', '        performer', '          file Queries/Find.cs'];
+        issues.push(...validateLines(performedQuery));
+        for (const code of [diagnosticCodes.describedCommandNotImplemented, diagnosticCodes.describedCommandWithoutProductions, diagnosticCodes.describedCommandCardinalityNotAdmitted, diagnosticCodes.commandHandlerRequiresAttachment,
             diagnosticCodes.projectionTemplateTargetNotText, diagnosticCodes.projectionTemplateInKey, diagnosticCodes.projectionTemplateInGraphMapping, diagnosticCodes.projectionTemplateInEveryBlock, diagnosticCodes.projectionTemplatePartNotAdmitted]) {
             issues.push(...validateLines(['module M'], { compilerDiagnostics: [{ code, severity: 'error', message: 'C# binding disposition', location: { line: 1, column: 1 } }] }));
         }
@@ -303,7 +306,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
             cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
-        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237|126[0-2])@/.test(diagnostic)));
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237|126[0-24])@/.test(diagnostic)));
         for (const vector of compilerVectors) {
             if (vector.files === undefined) {
                 issues.push(...validateLines(vector.source));

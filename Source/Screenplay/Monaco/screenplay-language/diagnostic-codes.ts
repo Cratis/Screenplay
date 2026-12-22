@@ -147,7 +147,7 @@ export const diagnosticCodes = {
     duplicateEventInProjectionScope: 'PLAY0801',
     reservedStoredName: 'PLAY0802',
     ambiguousMatchPattern: 'PLAY0803',
-    contextSourcedPerformedQueryArgument: 'PLAY0810', // C# only
+    contextSourcedPerformedQueryArgument: 'PLAY0810', // $context checks are C# only
     describedCommandNotImplemented: 'PLAY0695', // C# only
     describedCommandWithoutProductions: 'PLAY0696', // C# only
     describedCommandCardinalityNotAdmitted: 'PLAY0697', // C# only
@@ -297,6 +297,7 @@ export const diagnosticCodes = {
     duplicateGroup: 'PLAY1235',
     undeclaredGroup: 'PLAY1236',
     identityDetailInAuthorization: 'PLAY1237',
+    invalidIncludeUnmatchedJoins: 'PLAY1264',
     invalidUpdateOnlyHandler: 'PLAY1238',
     updateOnlyOutsideProjectionRoot: 'PLAY1239',
     unsupportedCallerSourcedQueryPart: 'PLAY1240',

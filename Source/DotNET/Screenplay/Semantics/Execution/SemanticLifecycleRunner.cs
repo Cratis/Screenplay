@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using Cratis.Screenplay.Api;
 
 namespace Cratis.Screenplay.Semantics.Execution;
 
@@ -26,15 +27,19 @@ public sealed record SemanticLifecycleSpecificationResult(string Owner, string N
 /// Runs the specifications of state machines and workflows in the reference evaluator.
 /// </summary>
 /// <remarks>
-/// A state machine is derived from the facts: for each event it takes the first declared transition on the event whose guard
-/// holds over the followed read model as it is after the event and whose target the current state allows (a state allows the
-/// targets of the transitions declared under it); anything else is ignored. A workflow run is stepped deterministically:
+/// A state machine resolves its starting state from the followed read model after the first event it observes, falling back
+/// to the initial state. It records entry into that state before evaluating transitions for that event. For each event it takes
+/// the first declared transition whose guard holds over the followed read model after the event and whose target the current
+/// state allows (the targets of the transitions declared under it).
+/// A workflow run is stepped deterministically:
 /// decisions are computed from the subject read model, actions send their command, and a wait or approval takes the outlet the
 /// specification states with <c>outcome</c> or, with none, suspends the run. A state-entry body triggered by the appended fact
 /// is reported as unevaluated, not as a failure.
 /// </remarks>
 public static class SemanticLifecycleRunner
 {
+    static readonly string[] _activationSuffixes = ["Lifecycle", "StateMachine"];
+
     enum RunEnd
     {
         NotStarted,
@@ -79,7 +84,7 @@ public static class SemanticLifecycleRunner
     /// <param name="machine">The state machine.</param>
     /// <param name="facts">The facts in order.</param>
     /// <param name="key">The identity of the instance.</param>
-    /// <returns>The current state and the entering effects of the last fact.</returns>
+    /// <returns>The current state and the effects of every state entered on the last fact, activation first.</returns>
     public static (string State, ImmutableArray<SemanticStateEntry> Effects) Derive(SemanticExecutionPlan plan, SemanticStateMachine machine, ImmutableArray<SemanticFact> facts, SemanticValue key)
     {
         var derived = DeriveState(plan, machine, facts, key);
@@ -112,25 +117,69 @@ public static class SemanticLifecycleRunner
         }
     }
 
-    static (string State, ImmutableArray<SemanticStateEntry> Effects, List<string> Problems) DeriveState(SemanticExecutionPlan plan, SemanticStateMachine machine, ImmutableArray<SemanticFact> facts, SemanticValue key)
+    static (string State, ImmutableArray<SemanticStateEntry> Effects, List<string> Problems, bool Activated, ImmutableArray<string> Entered) DeriveState(
+        SemanticExecutionPlan plan, SemanticStateMachine machine, ImmutableArray<SemanticFact> facts, SemanticValue key)
     {
         var problems = new List<string>();
-        var state = machine.States.Single(candidate => candidate.IsInitial).Name;
+        var state = machine.States.Single(candidate => candidate.IsInitial);
+        var stateMember = plan.ReadModels.TryGetValue(machine.ReadModel, out var readModel) ? ActivationMember(machine, readModel) : null;
+        var observedEvents = ObservedEvents(plan, machine);
+        var activated = false;
         var effects = ImmutableArray<SemanticStateEntry>.Empty;
+        var entered = ImmutableArray<string>.Empty;
         for (var index = 0; index < facts.Length; index++)
         {
             effects = [];
+            entered = [];
             var fact = facts[index];
             if (!SemanticValueRules.AreEqual(fact.Destination, key)) continue;
             var (values, problem) = ModelValues(plan, machine.ReadModel, facts[..(index + 1)], key);
             if (problem is not null) problems.Add(problem);
-            var transition = FindTransition(machine, state, fact, values);
+
+            // The reactor delivers projection and transition events. Only the first delivery activates the instance.
+            if (!activated && Observes(observedEvents, fact))
+            {
+                state = ResolveActivationState(machine, stateMember, values, state);
+                activated = true;
+                effects = state.Entering;
+                entered = [state.Name];
+            }
+            var transition = FindTransition(machine, state.Name, fact, values);
             if (transition is null) continue;
-            state = transition.To;
-            effects = machine.States.Single(candidate => candidate.Name == state).Entering;
+            state = machine.States.Single(candidate => candidate.Name == transition.To);
+            effects = effects.AddRange(state.Entering);
+            entered = entered.Add(state.Name);
         }
 
-        return (state, effects, problems);
+        return (state.Name, effects, problems, activated, entered);
+    }
+
+    static SemanticProperty? ActivationMember(SemanticStateMachine machine, SemanticReadModel model)
+    {
+        var suffix = _activationSuffixes.FirstOrDefault(candidate => machine.Name.Length > candidate.Length && machine.Name.EndsWith(candidate, StringComparison.Ordinal));
+        var prefix = suffix is null ? machine.Name : machine.Name[..^suffix.Length];
+        string[] names = ["State", "Status", "CurrentState", "CurrentStatus", $"{prefix}State", $"{prefix}Status"];
+        var candidates = model.Properties.Where(property =>
+            property.Type is { Kind: SemanticTypeReferenceKind.Primitive, Primitive: SemanticPrimitiveType.Text, IsOptional: false, IsCollection: false } &&
+            names.Contains(property.Name, StringComparer.OrdinalIgnoreCase)).Take(2).ToArray();
+        return candidates.Length == 1 ? candidates[0] : null;
+    }
+
+    static HashSet<SemanticId?> ObservedEvents(SemanticExecutionPlan plan, SemanticStateMachine machine) =>
+        plan.Projections.Values.Where(projection => projection.Target == SemanticProjectionTargetKind.ReadModel && projection.ReadModel == machine.ReadModel)
+            .SelectMany(projection => projection.GetAffectedInstances()).Select(affected => affected.EventContract)
+            .Concat(machine.Transitions.Select(transition => (SemanticId?)transition.Event)).ToHashSet();
+
+    static bool Observes(HashSet<SemanticId?> events, SemanticFact fact) => events.Contains(null) || events.Contains(fact.EventContract);
+
+    static SemanticState ResolveActivationState(SemanticStateMachine machine, SemanticProperty? member, Dictionary<SemanticId, SemanticValue>? values, SemanticState initial)
+    {
+        if (member is null || values?.GetValueOrDefault(member.Id) is not SemanticTextValue text) return initial;
+
+        // Match the generated reactor's invariant-uppercase lookup in declaration order.
+        return machine.States.FirstOrDefault(candidate =>
+            string.Equals(candidate.Name, text.Value, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(ApiNames.Pascal(candidate.Name), text.Value, StringComparison.OrdinalIgnoreCase)) ?? initial;
     }
 
     static SemanticStateTransition? FindTransition(SemanticStateMachine machine, string state, SemanticFact fact, Dictionary<SemanticId, SemanticValue>? values)
@@ -153,7 +202,7 @@ public static class SemanticLifecycleRunner
         var facts = Facts(plan, specification, out var rejection);
         if (rejection is not null) return new(machine.Name, specification.Name, [rejection]);
         var key = facts[^1].Destination;
-        var (state, effects, problems) = DeriveState(plan, machine, facts, key);
+        var (state, effects, problems, _, _) = DeriveState(plan, machine, facts, key);
         failures.AddRange(problems.Distinct());
         foreach (var expectation in specification.Then.Where(expectation => expectation.Kind == SemanticLifecycleExpectationKind.State))
         {
@@ -172,9 +221,15 @@ public static class SemanticLifecycleRunner
             Unevaluated =
             [
                 .. effects.Where(effect => effect.Kind == SemanticStateEntryKind.RunBody)
-                    .Select(effect => $"State '{state}' of '{machine.Name}' runs entering body {effect.RequirementId}, which the reference evaluator does not evaluate.")
+                    .Select(effect => UnevaluatedStateBody(machine, effect))
             ]
         };
+    }
+
+    static string UnevaluatedStateBody(SemanticStateMachine machine, SemanticStateEntry effect)
+    {
+        var state = machine.States.First(candidate => candidate.Entering.Contains(effect));
+        return $"State '{state.Name}' of '{machine.Name}' runs entering body {effect.RequirementId}, which the reference evaluator does not evaluate.";
     }
 
     static ImmutableArray<string> RunWorkflow(SemanticExecutionPlan plan, SemanticWorkflow workflow, SemanticLifecycleSpecification specification, SemanticComputeBodyExecution computes, CancellationToken cancellationToken)
@@ -231,8 +286,10 @@ public static class SemanticLifecycleRunner
         var machine = plan.Model.Application.StateMachines.FirstOrDefault(candidate => candidate.Name == node.StateMachine);
         if (machine is null || machine.ReadModel != workflow.Subject) return false;
         var key = after[^1].Destination;
-        var before = after[..^1];
-        return Derive(plan, machine, before, key).State != node.State && Derive(plan, machine, after, key).State == node.State;
+        var current = DeriveState(plan, machine, after, key);
+        if (!current.Entered.Contains(node.State!)) return false;
+        var previous = DeriveState(plan, machine, after[..^1], key);
+        return !previous.Activated || previous.State != node.State;
     }
 
     static string[] ExpectedAbilities(SemanticLifecycleSpecification specification) =>

@@ -35,6 +35,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "graph-foreach",
         "graph-collects",
         "projection-parity",
+        "projection-unmatched-joins",
         "reaction-batches",
         "identity",
         "application-context",
@@ -151,6 +152,12 @@ public partial class when_freezing_legacy_source_syntax_bytes
 
                 // The living balance handler is pinned in the v82 and current conformance vectors.
                 source = source.Replace("from PaymentRecorded key invoiceId update only", "from PaymentRecorded key invoiceId", StringComparison.Ordinal);
+
+                // Unmatched join-only events have their own conformance vector; the frozen SystemActivity predates them.
+                source = source
+                    .Replace("        lastInvoicePaidAt DateTime optional\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          include unmatched joins\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("        join existingInvoiceActivity on sourceId\n          with InvoicePaid\n            lastInvoicePaidAt = paidAt\n", string.Empty, StringComparison.Ordinal);
 
                 // The living sample no longer calls a host-language function for total; still parse and protect the legacy mapping.
                 const string dueDateMapping = "          dueDate        = dueDate";

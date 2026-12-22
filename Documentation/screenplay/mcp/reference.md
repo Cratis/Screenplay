@@ -1128,6 +1128,8 @@ no open workspace. Its `structuredContent` identifies
 The [narrow response schema](https://github.com/Cratis/Screenplay/blob/main/Documentation/screenplay/mcp/repair-capabilities-v1.schema.json) covers capabilities,
 evidence metadata and the failure discriminator, not every MCP feature.
 
+`PLAY1264` has no repair capability. Moving or removing `include unmatched joins` requires a decision about which instances should receive the mappings.
+
 `PLAY0787` offers a canonical-formatting repair from an exact deprecated Studio text-rule pattern to the equivalent ordinal literal comparison, preserving the rule's message and severity. Discovery is read-only; review the revision-bound proposal before explicit apply.
 
 The `diagnostics` and `executable-diagnostics` views expose optional [diagnostic guidance](../diagnostics.md#valid-forms). `propose-repair` can replace an unknown type for `PLAY0008`, `PLAY0165` or `PLAY0273` when there is a verified suggestion. Other occurrences of those codes do not offer a type replacement.

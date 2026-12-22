@@ -22274,6 +22274,7 @@
                     {
                       "kind": "AllSyntax",
                       "autoMap": "Inherit",
+                      "includeUnmatchedJoins": true,
                       "mappings": [
                         {
                           "kind": "SetMappingSyntax",
@@ -22288,6 +22289,24 @@
                           "property": "totalEvents"
                         }
                       ]
+                    },
+                    {
+                      "kind": "JoinSyntax",
+                      "events": [
+                        {
+                          "kind": "JoinEventSyntax",
+                          "autoMap": "Inherit",
+                          "event": "InvoicePaid",
+                          "mappings": [
+                            {
+                              "kind": "SetMappingSyntax",
+                              "property": "lastInvoicePaidAt"
+                            }
+                          ]
+                        }
+                      ],
+                      "on": "sourceId",
+                      "property": "existingInvoiceActivity"
                     }
                   ],
                   "name": "SystemActivity",
@@ -22364,6 +22383,18 @@
                       "isGenerated": false,
                       "isIdentifier": false,
                       "name": "lastOccurred",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": true,
+                        "name": "DateTime"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "lastInvoicePaidAt",
                       "type": {
                         "kind": "TypeRefSyntax",
                         "isCollection": false,
@@ -25369,7 +25400,7 @@
           "audience": "Preview"
         }
       ],
-      "name": "Staging",
+      "name": "Mail-Sandbox",
       "overrides": {
         "kind": "RehearsalOverridesSyntax",
         "authorize": {
@@ -26285,7 +26316,7 @@
         {
           "kind": "SystemSettingSyntax",
           "name": "apiKey",
-          "rehearsal": "Staging",
+          "rehearsal": "Mail-Sandbox",
           "secret": "MailerSandboxApiKey",
           "value": null,
           "valueKind": null
@@ -26300,7 +26331,7 @@
         {
           "kind": "SystemSettingSyntax",
           "name": "senderName",
-          "rehearsal": "Staging",
+          "rehearsal": "Mail-Sandbox",
           "secret": null,
           "value": "Invoicing (staging)",
           "valueKind": "string"

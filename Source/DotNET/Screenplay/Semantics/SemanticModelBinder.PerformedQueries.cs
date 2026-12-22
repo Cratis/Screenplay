@@ -22,7 +22,7 @@ public sealed partial class SemanticModelBinder
             if (query.Performer is null) return true;
 
             var keys = query.By is null ? query.ByParts : [query.By, .. query.ByParts];
-            var parameters = keys.Concat(query.Filters).Where(parameter => parameter.Source is ContextExpressionSyntax).ToArray();
+            var parameters = keys.Concat(query.Filters).Where(parameter => parameter.Source is ContextExpressionSyntax or IdentityExpressionSyntax).ToArray();
             foreach (var parameter in parameters)
             {
                 _opaqueQueries.Add(query);

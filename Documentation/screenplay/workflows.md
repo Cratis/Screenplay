@@ -90,6 +90,44 @@ A host runs a compute body through `ISemanticBodyExecutionProvider.ComputeAsync`
 | Result | `SemanticComputeBodyResult.Computed(outlet, returned)`: the chosen outlet and one value per declared `returns` field. The outlet may be omitted only when the node has the single outlet `next`. A missing, undeclared or duplicated field, an undeclared outlet, a fault or a timeout makes the result Unsupported. |
 | Typed context | The sidecar descriptor for the `WorkflowCompute` role, written at typed-context contract revision 6 only when such a descriptor exists, lists the context members, the declared outlets and the `returns` fields with their types. Other sidecars keep their bytes. |
 
+### What the C# body returns
+
+With the single outlet `next`, return an object with exactly the declared `returns` names:
+
+````play
+compute Risk
+  returns
+    score Int
+  ```csharp
+  return new { score = context.Subject?.Total > 10_000 ? 80 : 10 };
+  ```
+  next -> CheckRisk
+````
+
+With two or more outlets, the body also receives `result`, which has one method per outlet. Return what the method for the chosen outlet answers:
+
+````play
+compute Risk
+  returns
+    score Int
+  ```csharp
+  return context.Subject?.Total > 10_000
+      ? result.High(score: 80)
+      : result.Low(score: 10);
+  ```
+  High -> AskManager
+  Low -> SendInvoice
+````
+
+- Every method takes all the `returns` fields, in the order you declare them. Pass `null` for an optional field without a value. An undeclared outlet or a missing field does not compile.
+- Methods and parameters use the names you declared, unchanged: an outlet `high` is `result.high(...)`. Put `@` before a name that is a C# keyword, as in `result.@default(...)`.
+- Name the outlets and `returns` fields as C# identifiers. A host refuses the node if a name, such as `"needs review"`, is not one, or if C# cannot tell two names apart.
+- Returning an object is not allowed when the node has several outlets.
+
+A host generates `result` from the `compute` member of the typed-context descriptor, which lists the outlets and the `returns` fields with their types, and from the C# types it uses for the model. The provider then answers `SemanticComputeBodyResult.Computed(outlet, returned)` with the declared outlet name.
+
+Screenplay checks the outlets and the `returns` fields. The host compiles the body, so an error in the C# appears there. A host may not support compute nodes yet.
+
 The reference evaluator runs a body when the host supplies a provider and a resolved, content-verified attachment: `SemanticLifecycleRunner.RunAll(model, evaluator, cancellationToken)`, which the MCP specification run uses. With a provider, the node takes the outlet its body chooses, and an `outcome <Node> <outlet>` the specification states for it must agree with the body or the specification fails. A body the provider cannot run fails the specification with the provider's diagnostic. Without a provider, the specification's `outcome`, or the single `next` outlet, decides as before.
 
 ## Specifications
@@ -101,7 +139,7 @@ The reference evaluator computes decisions from the subject read model and recor
 | Line | Meaning |
 | --- | --- |
 | `given <Event>` | A fact that already happened (with `for` and values). |
-| `when append <Event>` | The event that sets the run off: it starts the run when it matches an `on` trigger, or moves a state machine into the state a `when ... enters` trigger waits for. |
+| `when append <Event>` | The event that sets the run off: it starts the run when it matches an `on` trigger, or makes a state machine enter the state a `when ... enters` trigger waits for. The first event a machine observes also enters its starting state. If one event enters several states, the reference evaluator starts the run from the first matching trigger in declaration order. |
 | `when start <key>` | Starts the run by hand for the subject key, through a `manual` or scheduled trigger. |
 | `outcome <Node> <outlet>` | The outlet an action (`next`, `failed`, `refused`), wait (`resumed`, `expired`), approval (`approved`, `rejected`, `expired`) or foreach takes. An action defaults to `next`; a failed action invokes its command once per attempt. `refused` means the command was handed on and something rejected it; it is distinct from `failed`, which means the invocation itself broke, and a refused command is not retried. |
 | `then invokes <Command>` | A command was invoked. Every command invoked is stated, in order. |

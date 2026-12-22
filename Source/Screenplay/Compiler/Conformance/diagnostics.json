@@ -524,6 +524,21 @@
             "diagnostics": ["PLAY0386@8"]
         },
         {
+            "name": "An all block in children cannot include unmatched joins",
+            "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        children entries identified by id", "          all", "            include unmatched joins"],
+            "diagnostics": ["PLAY1264@7"]
+        },
+        {
+            "name": "An all block in a nested object cannot include unmatched joins",
+            "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        nested detail", "          all", "            include unmatched joins", "          from SomeEvent", "            amount = value"],
+            "diagnostics": ["PLAY1264@7"]
+        },
+        {
+            "name": "A root all block includes unmatched joins only once",
+            "source": ["module Billing", "  feature Activity", "    slice StateView Audit", "      projection Audit", "        all", "          include unmatched joins", "          include unmatched joins"],
+            "diagnostics": ["PLAY1264@7"]
+        },
+        {
             "name": "Update-only projection handler: inline payload key required",
             "source": ["module Billing", "  feature Balance", "    slice StateView Balance", "      projection Balance", "        from Payment key $eventSourceId update only", "          paid = amount"],
             "diagnostics": ["PLAY1238@5"]
@@ -1575,6 +1590,9 @@
         { "name": "Identity built-ins cannot be redeclared", "validate": true, "source": ["identity", "  id String from claim \"id\""], "diagnostics": ["PLAY0640@2"] },
         { "name": "Identity query references resolve", "validate": true, "source": ["identity", "  department String from query Missing by $identity.id"], "diagnostics": ["PLAY0641@2"] },
         { "name": "Identity query sources require by", "source": ["identity", "  department String from query Missing"], "diagnostics": ["PLAY0643@2"] },
+        { "name": "A performer query cannot source a single key from identity", "bind": true, "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceFigures", "      readmodel InvoiceFigures", "        invoiceId String key", "        name String", "      query NamedFigures => InvoiceFigures[]", "        by name String from $identity.userName", "        performer", "          file Queries/NamedFigures.cs"], "diagnostics": ["PLAY0810@8"], "severities": ["error"], "arguments": [{ "query": { "kind": "text", "value": "NamedFigures" }, "argument": { "kind": "text", "value": "name" } }] },
+        { "name": "A performer query cannot source a composite key part from identity", "bind": true, "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceFigures", "      readmodel InvoiceFigures", "        invoiceId String key", "        name String", "      query NamedFigures => InvoiceFigures[]", "        by", "          name String from $identity.id", "          invoiceId String", "        performer", "          file Queries/NamedFigures.cs"], "diagnostics": ["PLAY0810@9"], "severities": ["error"] },
+        { "name": "A performer query cannot source a filter from identity", "bind": true, "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceFigures", "      readmodel InvoiceFigures", "        invoiceId String key", "        name String", "      query NamedFigures => InvoiceFigures[]", "        performer", "          file Queries/NamedFigures.cs", "        filter name String from $identity.userName"], "diagnostics": ["PLAY0810@10"], "severities": ["error"] },
         { "name": "A policy cannot read a declared identity detail", "validate": true, "source": ["policy P", "  require claim \"department\" matches $identity.department", "identity", "  department String from claim \"department\""], "diagnostics": ["PLAY1237@2"], "severities": ["error"], "arguments": [{ "detail": { "kind": "text", "value": "department" }, "position": { "kind": "text", "value": "a policy" } }] },
         { "name": "A fixed row filter cannot read an identity detail", "validate": true, "source": ["identity", "  department String from claim \"department\"", "module M", "  feature F", "    slice StateView S", "      readmodel Person", "        department String", "      query People => Person[]", "        filter department == $identity.department"], "diagnostics": ["PLAY1237@9", "PLAY1208@9"] },
         { "name": "An availability declaration cannot read an identity detail", "validate": true, "source": ["identity", "  department String from claim \"department\"", "availability Departments", "  when $identity.department == \"Finance\""], "diagnostics": ["PLAY1237@4"] },

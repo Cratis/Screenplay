@@ -27,6 +27,7 @@ public class when_compiling_all_block : given.a_compiler
     [Fact] void should_succeed() => _result.Success.ShouldBeTrue();
     [Fact] void should_have_no_diagnostics() => _result.Diagnostics.ShouldBeEmpty();
     [Fact] void should_parse_the_all_block() => _all.ShouldNotBeNull();
+    [Fact] void should_not_include_unmatched_joins_by_default() => _all.IncludeUnmatchedJoins.ShouldBeFalse();
     [Fact] void should_have_two_mappings() => _all.Mappings.Count().ShouldEqual(2);
     [Fact] void should_have_count_mapping() => _all.Mappings.OfType<CountMappingSyntax>().Single().Property.ShouldEqual("eventCount");
     [Fact] void should_have_set_mapping() => _all.Mappings.OfType<SetMappingSyntax>().Single().Property.ShouldEqual("lastOccurred");

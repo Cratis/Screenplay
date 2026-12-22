@@ -172,6 +172,7 @@ const omittedWhenDefault: Record<string, Record<string, unknown>> = {
     PropertySyntax: { isSubject: false },
     ReadModelSyntax: { isPassive: false },
     FromSyntax: { updateOnly: false },
+    AllSyntax: { includeUnmatchedJoins: false },
     SpecificationSyntax: { thenNoEvents: false },
     LayoutSyntax: { restrictsScopes: false },
     ScreenTemplateSyntax: { restrictsScopes: false },
