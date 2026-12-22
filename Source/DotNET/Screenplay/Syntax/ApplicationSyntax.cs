@@ -89,6 +89,11 @@ public record ApplicationSyntax(
     public DefaultLocaleSyntax? DefaultLocale { get; init; }
 
     /// <summary>
+    /// Gets the application's explicit realization profile marker, if one was declared.
+    /// </summary>
+    public PlatformSyntax? Platform { get; init; }
+
+    /// <summary>
     /// Gets the application's named time-zone context members.
     /// </summary>
     public ApplicationContextSyntax? Context { get; init; }

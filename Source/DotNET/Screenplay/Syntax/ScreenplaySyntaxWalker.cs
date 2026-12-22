@@ -84,6 +84,12 @@ public abstract partial class ScreenplaySyntaxWalker
     public virtual void VisitDefaultLocale(DefaultLocaleSyntax syntax) => VisitNode(syntax);
 
     /// <summary>
+    /// Visits a <see cref="PlatformSyntax"/> node.
+    /// </summary>
+    /// <param name="syntax">The <see cref="PlatformSyntax"/> to visit.</param>
+    public virtual void VisitPlatform(PlatformSyntax syntax) => VisitNode(syntax);
+
+    /// <summary>
     /// Visits a <see cref="DomainSyntax"/> node.
     /// </summary>
     /// <param name="syntax">The <see cref="DomainSyntax"/> to visit.</param>

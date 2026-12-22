@@ -3,7 +3,6 @@
 
 import { diagnosticText } from '../Diagnostics/DiagnosticArgument';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { AuthoringProductionResolver } from '../Syntax/AuthoringProductionResolver';
 import type { EventSyntax, PropertySyntax } from '../Syntax/Declarations';
 import type { ExpressionSyntax, PropertyMappingSyntax } from '../Syntax/Expressions';
 import type { ApplicationSyntax } from '../Syntax/Structure';
@@ -11,7 +10,7 @@ import type { ParserContext } from './ParserContext';
 
 export function validateClockMappings(application: ApplicationSyntax, context: ParserContext): void {
     const primitive = (type: string) => application.concepts.find(concept => concept.name === type)?.type ?? type;
-    const resolver = new AuthoringProductionResolver(application);
+    const resolver = context.productions(application);
     for (const { slice } of resolver.slices) {
         for (const command of slice.commands) {
             for (const production of command.produces) {

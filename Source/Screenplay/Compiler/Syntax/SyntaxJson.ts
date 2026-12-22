@@ -98,7 +98,7 @@ function dataArray<T>(): T[] {
 
 // Members omitted from the wire form when null (or undefined), by node kind.
 const omittedWhenNull: Record<string, readonly string[]> = {
-    ApplicationSyntax: ['identity', 'reactionProductionMode', 'commandReadMode', 'timeZone', 'defaultLocale', 'context', 'agents'],
+    ApplicationSyntax: ['identity', 'reactionProductionMode', 'commandReadMode', 'timeZone', 'defaultLocale', 'platform', 'context', 'agents'],
     CommandSyntax: ['calendar'],
     QuerySyntax: ['calendar'],
     ComparisonConditionSyntax: ['leftExpression'],

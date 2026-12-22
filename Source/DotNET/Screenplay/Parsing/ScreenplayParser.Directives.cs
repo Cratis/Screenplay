@@ -21,6 +21,7 @@ internal static partial class ScreenplayParser
         new("command", (line, _) => CommandReadsParser.IsDeclaration(line.Content), ParseRootCommandReads),
         new("time", (line, _) => TimeZoneParser.IsDeclaration(line.Content), ParseRootTimeZone),
         new("default", (line, state) => state.Placement.IsDocument && DefaultLocaleParser.IsDeclaration(line.Content), ParseRootDefaultLocale),
+        new("platform", (_, state) => state.Placement.IsDocument, ParseRootPlatform),
         new("reaction", null, ParseRootReactionBatches),
         new("domain", null, ParseRootDomain),
         new("import", (line, _) => FileImportParser.IsFileImport(line.Content), ParseRootFileImport),
@@ -76,8 +77,10 @@ internal static partial class ScreenplayParser
 
     static void DispatchRoot(ParserContext context, SourceLine line, RootBodyState state)
     {
-        // FirstWord only splits on space; the default locale declaration also permits other .NET whitespace.
-        var keyword = DefaultLocaleParser.IsDeclaration(line.Content) ? "default" : LineText.FirstWord(line.Content);
+        // FirstWord only splits on space; default locale and platform also permit other .NET whitespace.
+        var keyword = LineText.FirstWord(line.Content);
+        if (DefaultLocaleParser.IsDeclaration(line.Content)) keyword = "default";
+        else if (PlatformParser.IsDeclaration(line.Content)) keyword = "platform";
         foreach (var rule in _rootRules)
         {
             if (rule.Matches(keyword, line, state))
@@ -138,6 +141,26 @@ internal static partial class ScreenplayParser
         }
 
         state.SawDefaultLocale = true;
+    }
+
+    static void ParseRootPlatform(ParserContext context, SourceLine line, RootBodyState state)
+    {
+        var hasBody = context.TryPeekChild(line.Indent, out _);
+        context.SkipBlock(line.Indent);
+        var declared = hasBody || state.SawPlatform ? null : PlatformParser.Parse(line);
+        if (declared is null)
+        {
+            var message = hasBody
+                ? "A 'platform' declaration cannot have an indented body."
+                : "Declare 'platform standard' once at the application root; the only presets are 'standard' and 'standard-oauth'.";
+            context.Error(DiagnosticCodes.InvalidPlatformDeclaration, message, line.Location);
+        }
+        else
+        {
+            state.Platform = declared;
+        }
+
+        state.SawPlatform = true;
     }
 
     static void ParseRootReactionBatches(ParserContext context, SourceLine line, RootBodyState state)
@@ -294,6 +317,10 @@ internal static partial class ScreenplayParser
 
         public bool SawDefaultLocale { get; set; }
 
+        public PlatformSyntax? Platform { get; set; }
+
+        public bool SawPlatform { get; set; }
+
         public List<ImportSyntax> Imports { get; } = [];
 
         public List<ConceptSyntax> Concepts { get; } = [];
@@ -412,6 +439,7 @@ internal static partial class ScreenplayParser
                 CommandReadMode = CommandReadMode,
                 TimeZone = TimeZone,
                 DefaultLocale = DefaultLocale,
+                Platform = Platform,
                 Context = ApplicationContext,
                 SourceOptions = context.SourceOptions,
                 Purposes = Purposes,

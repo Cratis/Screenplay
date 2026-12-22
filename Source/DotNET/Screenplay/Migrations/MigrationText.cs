@@ -105,7 +105,8 @@ internal static class MigrationText
             var start = CommentsAbove(lines, move.Line);
             var end = BlockEnd(parsed, move.Line);
             var indent = parsed[move.Line - 1].Indent;
-            var delta = parsed[move.After - 1].Indent - parsed[Parent(parsed, move.Line) - 1].Indent;
+            var destinationEnd = BlockEnd(parsed, move.After);
+            var delta = MoveIndentDelta(parsed, move, destinationEnd);
             var moved = new List<string>();
             for (var line = start; line <= end; line++)
             {
@@ -122,7 +123,7 @@ internal static class MigrationText
                     : Reindent(sourceLine.Raw, delta));
             }
 
-            Append(BlockEnd(parsed, move.After), moved);
+            Append(destinationEnd, moved);
         }
 
         void Exists(int line)
@@ -161,6 +162,17 @@ internal static class MigrationText
         }
 
         return last;
+    }
+
+    static int MoveIndentDelta(IReadOnlyList<SourceLine> lines, MoveBlock move, int destinationEnd)
+    {
+        if (move.AlignWithExistingChildren && destinationEnd > move.After)
+        {
+            var firstChild = lines.Skip(move.After).First(line => !line.IsBlank);
+            return firstChild.Indent - lines[move.Line - 1].Indent;
+        }
+
+        return lines[move.After - 1].Indent - lines[Parent(lines, move.Line) - 1].Indent;
     }
 
     static int Parent(IReadOnlyList<SourceLine> lines, int line)

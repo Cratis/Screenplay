@@ -190,6 +190,7 @@ public sealed partial class ScreenplayPrinter :
 
         WriteTimeZone(writer, application.TimeZone);
         WriteDefaultLocale(writer, application.DefaultLocale);
+        WritePlatform(writer, application.Platform);
         WriteApplicationContext(writer, application.Context);
 
         WriteFileImports(writer, application.FileImports);

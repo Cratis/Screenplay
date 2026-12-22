@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { AgentOperationSyntax, AgentTokensSyntax, AgentsSyntax } from './Agents';
+import type { AgentOperationSyntax, AgentTokensSyntax, AgentsSyntax, PlatformSyntax } from './Agents';
 import type { PersonaSyntax, StickyNoteSyntax, UserSyntax } from './Authorization';
 import type { DefaultLocaleSyntax, TimeZoneSyntax } from './Calendar';
 import type { ClaimIdentitySourceSyntax } from './ClaimIdentitySourceSyntax';
@@ -46,6 +46,7 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
         if (syntax.domain !== null) this.visitDomain(syntax.domain);
         if (syntax.timeZone != null) this.visitTimeZone(syntax.timeZone);
         if (syntax.defaultLocale != null) this.visitDefaultLocale(syntax.defaultLocale);
+        if (syntax.platform != null) this.visitPlatform(syntax.platform);
         if (syntax.context != null) this.visitApplicationContext(syntax.context);
         syntax.imports.forEach(node => this.visitImport(node));
         syntax.fileImports.forEach(node => this.visitFileImport(node));
@@ -375,4 +376,6 @@ export abstract class ScreenplaySyntaxWalker extends ScreenPresentationSyntaxWal
     visitTimeZone(syntax: TimeZoneSyntax): void { this.visitNode(syntax); }
 
     visitDefaultLocale(syntax: DefaultLocaleSyntax): void { this.visitNode(syntax); }
+
+    visitPlatform(syntax: PlatformSyntax): void { this.visitNode(syntax); }
 }

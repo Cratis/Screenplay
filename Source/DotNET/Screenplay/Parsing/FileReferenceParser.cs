@@ -4,6 +4,7 @@
 using System.Text.RegularExpressions;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
+using Cratis.Screenplay.Text;
 
 namespace Cratis.Screenplay.Parsing;
 
@@ -45,7 +46,7 @@ internal static partial class FileReferenceParser
     /// existed keeps meaning what it meant.
     /// </remarks>
     public static bool IsDirectiveAmongProperties(SourceLine line) =>
-        IsDirective(line) && !TypeReferenceRegex().IsMatch(PathOf(line));
+        IsDirective(line) && !TypeReferenceRegex().IsMatch(AuthoredPathOf(line));
 
     /// <summary>
     /// Parses a <c>file</c> directive from its line.
@@ -54,7 +55,7 @@ internal static partial class FileReferenceParser
     /// <param name="line">The consumed <see cref="SourceLine"/> holding the directive.</param>
     /// <returns>The parsed <see cref="FileReferenceSyntax"/>.</returns>
     /// <remarks>
-    /// The path is carried verbatim. Whether it resolves is not the compiler's question - a document is read
+    /// A quoted path is decoded here. Whether it resolves is not the compiler's question - a document is read
     /// where the tree is not present - so a path is never held against a file system here. An absolute one is
     /// a different matter: it is wrong without looking anything up, because it names a place on one machine.
     /// It is reported as a warning rather than an error, so a document carrying one still compiles.
@@ -87,7 +88,7 @@ internal static partial class FileReferenceParser
     /// Reads the path of a <c>file</c> directive without consuming it, or an empty string when the line is not one.
     /// </summary>
     /// <param name="line">The <see cref="SourceLine"/> to look at.</param>
-    /// <returns>The authored path.</returns>
+    /// <returns>The decoded path.</returns>
     public static string PathOfDirective(SourceLine line) => PathOf(line);
 
     /// <summary>
@@ -111,7 +112,13 @@ internal static partial class FileReferenceParser
         return Parse(context, line);
     }
 
-    static string PathOf(SourceLine line) =>
+    static string PathOf(SourceLine line)
+    {
+        var path = AuthoredPathOf(line);
+        return path.Length >= 2 && path[0] == '"' && path[^1] == '"' ? StringLiteral.Unescape(path[1..^1]) : path;
+    }
+
+    static string AuthoredPathOf(SourceLine line) =>
         LineText.FirstWord(line.Content) == Keyword ? line.Content[Keyword.Length..].Trim() : string.Empty;
 
     [GeneratedRegex(@"^[A-Za-z_]\w*(?:\[\])?(?:\?|\s+optional)?$", RegexOptions.NonBacktracking)]

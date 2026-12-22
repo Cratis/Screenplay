@@ -282,6 +282,8 @@ Inside the quotes of an `import`, completion offers the `.play` paths of the wor
 
 **Go to Definition** works across those files. On any name the model declares - a concept, policy, command, read model, query, screen, screen or dialog template, form, behavior, trigger, event and the rest - it opens the file that declares it, at the declaration. A name that is only referenced (`template ReviewDesk`, `authorize IsSpeaker`, `navigate to TalkList`) leads to its declaration, and a name no file declares leads nowhere.
 
+Use **Outline**, breadcrumbs or **Go to Symbol in Editor** to navigate declarations in the current file. The outline follows indentation: modules contain features, features contain slices, and slices contain declarations such as commands, events and read models. **Go to Symbol in Workspace** searches declarations across indexed `.play` files, including unsaved edits. The Monaco language service also offers **Go to Symbol in Editor** for the current model.
+
 An `authorize` expression is read the way the compiler reads it: `and`, `or` and `not` are operators and parentheses group, so only the policy names are checked against the declared policies.
 
 ## Strings files
@@ -326,6 +328,13 @@ The repairs preserve quoted reasons, comments, spacing and line endings, and ver
 that reparsing preserves the syntax and removes the selected diagnostics. Nothing
 is saved automatically, and stale buffer versions are refused. Monaco offers the
 same verified actions without a .NET process.
+
+## Agents quick fix
+
+To add a starting read-only allowlist, invoke **Quick Fix** on the first line of
+an application-scope `.play` file and choose **Insert suggested read-only agents
+block**. See [the agents suggestion](agents.md#start-with-an-editor-suggestion)
+for eligibility and authorization warnings.
 
 ## Event quick fixes
 

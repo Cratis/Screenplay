@@ -132,8 +132,16 @@ export function specificationCommandExamples(application: ApplicationSyntax): (a
     return specificationExamples(application).command;
 }
 
+// Validators and dependency analysis share the effective syntax for the same authored application.
+const expandedApplications = new WeakMap<ApplicationSyntax, ApplicationSyntax>();
+
 export function expandSpecificationExamples(application: ApplicationSyntax): ApplicationSyntax {
-    return expandEffectiveSpecificationExamples(application).application;
+    let expanded = expandedApplications.get(application);
+    if (expanded === undefined) {
+        expanded = expandEffectiveSpecificationExamples(application).application;
+        expandedApplications.set(application, expanded);
+    }
+    return expanded;
 }
 
 export function expandEffectiveSpecificationExamples(application: ApplicationSyntax): EffectiveSpecificationApplication {

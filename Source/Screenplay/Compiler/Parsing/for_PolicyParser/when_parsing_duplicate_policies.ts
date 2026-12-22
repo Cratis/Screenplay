@@ -12,7 +12,7 @@ describe('when parsing duplicate policies', () => {
     it('should report an error at the second declaration', () => {
         const result = parse(source, 'policies.play');
         result.success.should.be.false;
-        result.diagnostics.should.deep.equal([{
+        result.diagnostics.map(({ guidance: _guidance, ...diagnostic }) => diagnostic).should.deep.equal([{
             code: DiagnosticCodes.DuplicateDeclaration,
             severity: 'error',
             arguments: {},

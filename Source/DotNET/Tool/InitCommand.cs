@@ -26,7 +26,7 @@ static class InitCommand
         if (target is null)
         {
             error.WriteLine($"Usage: {CliCommandCatalog.Init.Usage}");
-            return 1;
+            return 2;
         }
 
         try
