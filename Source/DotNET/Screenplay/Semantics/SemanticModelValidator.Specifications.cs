@@ -12,6 +12,13 @@ internal static partial class SemanticModelValidator
         "An ESM v85 model must declare a specification audit identity fixture.",
         "A specification audit identity fixture requires ESM v85.");
 
+    static void ValidateTimeOfDayVersion(SemanticApplication application, SemanticVersion version) => ValidateFeatureVersion(
+        EsmSchemaV86Support.UsesTimeOfDay(application),
+        version,
+        EsmSchemaV86Support.Semantic,
+        "An ESM v86 model must declare a Time of day.",
+        "The Time primitive requires ESM v86.");
+
     private sealed partial class ValidationContext
     {
         static bool IsActionEvent(SemanticSpecification specification, HashSet<SemanticId>? producedEvents, SemanticSpecificationEvent value) =>
