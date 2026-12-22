@@ -172,11 +172,13 @@ the markers do not rely on color.
   Reordering, collapsing and status changes are not changes. Editing a `description` or
   `documentation` is a change, so a proposal that only edits prose marks the element that
   carries it **Changed**.
-- Some things the board draws have no marker of their own: queries, screens and their
-  prototypes, specifications, operations, the automation trigger, and the persona lanes. A change in
+- Some things the board draws have no marker of their own: queries, screens,
+  specifications, operations, the automation trigger, and the persona lanes. A change in
   one of them marks the element that holds it as **Changed**: the slice for a query,
   screen, specification, operation or trigger, and the first module of the lanes for a persona.
-  A slice that adds a screen is therefore **Changed**, not **Added** on the screen.
+  Adding or removing a role's screen marks the slice **Changed**. Editing an existing
+  screen, for example its heading, does not mark the slice: the board draws only a
+  placeholder window to show that the role has a screen, not the screen's design.
 
 The toolbar says how much each view marks, for example **Proposed · 3 added,
 1 changed** and **Current · 2 removed**. A view with nothing to mark keeps its plain
