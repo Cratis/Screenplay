@@ -59,6 +59,7 @@ public static class SemanticLifecycleRunner
     /// <returns>One result per specification.</returns>
     /// <remarks>
     /// With a provider, a compute node takes the outlet its body chooses; an <c>outcome</c> the specification states for the node must agree with it.
+    /// An evaluator created from a provider factory gets one provider for the whole call, created only when a specified workflow has a compute node and disposed before the method returns.
     /// A body the provider cannot run makes the specification unsupported-as-failure with the diagnostic. Without a provider the specification's <c>outcome</c>, or the single <c>next</c> outlet, is used.
     /// </remarks>
     public static ImmutableArray<SemanticLifecycleSpecificationResult> RunAll(ExecutableSemanticModel model, ISemanticEvaluator? evaluator, CancellationToken cancellationToken)
@@ -68,7 +69,8 @@ public static class SemanticLifecycleRunner
         if (application.StateMachines.All(machine => machine.Specifications.IsDefaultOrEmpty) && application.Workflows.All(workflow => workflow.Specifications.IsDefaultOrEmpty)) return [];
         var compilation = SemanticExecutionPlan.CompileForSpecifications(model);
         AppendStateMachineResults(application, compilation, results);
-        AppendWorkflowResults(application, compilation, SemanticComputeBodyExecution.For(evaluator), results, cancellationToken);
+        using var bodies = RunsComputeBodies(application) ? SemanticComputeBodyExecution.BeginRun(evaluator, application, cancellationToken) : null;
+        AppendWorkflowResults(application, compilation, SemanticComputeBodyExecution.For(bodies?.Evaluator ?? evaluator), results, cancellationToken);
         return results.ToImmutable();
     }
 
@@ -85,6 +87,9 @@ public static class SemanticLifecycleRunner
         var derived = DeriveState(plan, machine, facts, key);
         return (derived.State, derived.Effects);
     }
+
+    static bool RunsComputeBodies(SemanticApplication application) => application.Workflows.Any(workflow =>
+        !workflow.Specifications.IsDefaultOrEmpty && workflow.Nodes.Any(node => node.Kind == SemanticWorkflowNodeKind.Compute));
 
     static void AppendStateMachineResults(SemanticApplication application, SemanticExecutionPlanCompilation compilation, ImmutableArray<SemanticLifecycleSpecificationResult>.Builder results)
     {

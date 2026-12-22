@@ -68,6 +68,9 @@ public sealed partial class SemanticEvaluator : ISemanticEvaluator
         return DecideWithCancellation(plan, world, request, cancellationToken).Commit(world);
     }
 
+    internal SemanticBodyExecutionRun? BeginBodyRun(SemanticApplication application, CancellationToken cancellationToken) =>
+        _providerFactory is null ? null : new(_providerFactory, application, _bodies, cancellationToken);
+
     /// <summary>
     /// Establishes reference world state from existing facts in occurrence order.
     /// </summary>
