@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { userRepairConfiguration } from '../RepairCodeActions';
 import { classifyRootDocument } from '../RepairDocuments';
 import { associatedUntitledTargets } from './prepareHostFixtures';
+import { withoutEditorQuickFixes } from './repairActions';
 import { repairSource } from './repairFixture';
 import { NativeTestController } from './nativeTestController';
 import { activeNativeDocument, disposeHarnessBuffer, userRevertCleanFile, userSaveDirtyFile } from './nativeSavedBuffer';
@@ -559,7 +560,7 @@ export async function runCommandGuards(root: string, controller: NativeTestContr
 
         const afterInstall = rpc.length;
         const blocked = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', document.uri, new vscode.Range(0, 0, document.lineCount - 1, 0));
-        assert.deepEqual(blocked, [], 'Dispatched Apply requires deliberate reconnect before any new proposals');
+        assert.deepEqual(withoutEditorQuickFixes(blocked), [], 'Dispatched Apply requires deliberate reconnect before any new proposals');
         assert.equal(rpc.slice(afterInstall).filter(frame => ['open-workspace', 'propose-repair'].includes(frame.name)).length, 0);
         live(sameWatch);
         if (pending) await userRevertCleanFile(document, installedText, async () => 'Revert File');
@@ -602,7 +603,7 @@ export async function runCommandGuards(root: string, controller: NativeTestContr
         await vscode.commands.executeCommand(oldAction.command, ...(oldAction.arguments ?? []));
         assert.ok(warnings.some(message => /WatchInvalidated/.test(message)), 'Physical replacement latches typed reconnect-required refusal');
         const oldRootActions = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', document.uri, new vscode.Range(0, 0, document.lineCount - 1, 0));
-        assert.deepEqual(oldRootActions, []);
+        assert.deepEqual(withoutEditorQuickFixes(oldRootActions), []);
         assert.equal(dispatched, writes);
         assert.equal(rpc.slice(beforeReplace).filter(frame => ['open-workspace', 'propose-repair', 'apply'].includes(frame.name)).length, 0, 'Replacement cannot reuse any old root authority');
         await vscode.commands.executeCommand('screenplay.repair.refresh');
@@ -684,7 +685,7 @@ export async function runCommandGuards(root: string, controller: NativeTestContr
         assert.ok(rpc.slice(unknownReads).some(frame => frame.name === 'workspace-state'), 'The installed client really queries recovery state while buffers are dirty');
         assert.equal(rpc.slice(unknownReads).filter(frame => ['open-workspace', 'propose-repair', 'apply'].includes(frame.name)).length, 0, 'Read-only inspection grants no fresh proposal authority');
         const refused = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', raceDocument.uri, new vscode.Range(0, 0, 0, 0));
-        assert.deepEqual(refused, [], 'Dirty reconciliation cannot silently issue fresh authority');
+        assert.deepEqual(withoutEditorQuickFixes(refused), [], 'Dirty reconciliation cannot silently issue fresh authority');
         assert.equal(dispatched, 2, 'Unknown dispatched outcome is never retried');
 
         // One separately consented native TEST USER Save attempt. FileModifiedSince

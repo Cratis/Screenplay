@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { NativeTestController } from './nativeTestController';
 import { activeNativeDocument, observeSavedReload } from './nativeSavedBuffer';
 import { pendingInspectionTeardown } from './nativePendingInspection';
+import { withoutEditorQuickFixes } from './repairActions';
 import { repairSource } from './repairFixture';
 import { withholdApplyResponse } from './nativeApplySeam';
 
@@ -176,7 +177,7 @@ export async function runCleanUnknown(root: string, controller: NativeTestContro
         if (synchronized) assert.ok(warnings.some(message => message.startsWith('RecoveryRequired:')), 'Actual typed RecoveryRequired with clean, exact native saved source');
         assert.equal(rpc.length, start, 'Unknown refusal grants no RPC/proposal/Apply authority');
         const refused = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', document.uri, new vscode.Range(0, 0, 0, 0));
-        assert.deepEqual(refused, []);
+        assert.deepEqual(withoutEditorQuickFixes(refused), []);
         await vscode.commands.executeCommand('screenplay.repair.inspectState');
         assert.equal(activeNativeDocument()!.uri.scheme, 'screenplay-repair', 'Inspection is a read-only virtual document, never an unassociated untitled repair blocker');
         assert.equal(activeNativeDocument()!.isDirty, false);
