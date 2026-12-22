@@ -11,7 +11,7 @@ public class when_a_persona_refusal_keeps_other_fixtures_readable : given.a_conn
 
     void Establish() => File.WriteAllText(Path.Combine(RootPath, "application.play"), """
         policy Restricted
-          require not role "A"
+          require not authenticated
         persona Person
           policy Restricted
         module M

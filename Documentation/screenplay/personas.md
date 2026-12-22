@@ -77,7 +77,19 @@ For `given caller as Accountant`, Screenplay builds one concrete caller that sat
 
 Operand order therefore matters. The `InvoiceManager` above gets only the `InvoiceManager` role, while `Accountant` already has the required `Accountant` role and needs no extra role. Roles are de-duplicated and sorted ordinally. Claims are de-duplicated by type (ordinal ignoring case) and value (ordinal), then sorted in that order. The specification proves the outcome for this one deterministic minimal witness, not for every caller fitting the persona.
 
-Synthesis refuses a persona without policies, any policy containing `not`, and inline or file implementation policies. A subject, path or `$` claim target refuses synthesis only when needed. Claims whose type equals `http://schemas.microsoft.com/ws/2008/06/identity/claims/role`, ordinal ignoring case, are never synthesized; a bare `"role"` claim type is not this URI. An `or` skips an alternative needing an unsupported claim and reports the first unbuildable alternative's refusal if none is buildable. Use an explicit `given caller` for these cases; refusal is a binding error, never a guessed runtime allow or deny.
+A policy can also exclude roles. The `not` adds nothing to the caller:
+
+```screenplay
+policy ClerksOnly
+  require role "Clerk" and not role "Guest"
+
+persona Clerk
+  policy ClerksOnly
+```
+
+The caller for `Clerk` has only the role `Clerk`. When the caller is complete, Screenplay checks it against every policy of the persona. If another policy requires `Guest`, no caller fits both and synthesis is refused. Screenplay does not try other alternatives of an `or` to avoid such a conflict.
+
+Synthesis refuses a persona without policies and inline or file implementation policies. It refuses `not` over anything but roles, such as `not claim`, `not group` or `not authenticated`, even in an unused `or` alternative. A subject, path or `$` claim target refuses synthesis only when needed. Claims whose type equals `http://schemas.microsoft.com/ws/2008/06/identity/claims/role`, ordinal ignoring case, are never synthesized; a bare `"role"` claim type is not this URI. An `or` skips an alternative needing an unsupported claim and reports the first unbuildable alternative's refusal if none is buildable. Use an explicit `given caller` for these cases; refusal is a binding error, never a guessed runtime allow or deny.
 
 Hover and MCP `declaration-details` with `kind: "Persona"`, `view: "caller"` show the synthesized caller, its policy contributions, or the refusal. `find-fixtures` reports persona origins. The opt-in [completeness](completeness.md) check `personas` reports unused personas, commands or queries definitely denied to every synthesized persona, and unpinned buildable alternatives. Ordinary compilation does not run it.
 

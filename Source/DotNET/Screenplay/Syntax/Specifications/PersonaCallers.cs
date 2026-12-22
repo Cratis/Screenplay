@@ -30,7 +30,7 @@ public static class PersonaCallers
             var policy = application.Policies.FirstOrDefault(policy => policy.Name == name);
             if (policy is null) return Refused(new(name, "unresolvedPolicy", persona.Location));
             if (policy.Condition is null || policy.Code is not null || policy.File is not null) return Refused(new(name, "opaqueImplementation", policy.Location));
-            if (Negation(policy.Condition) is { } not) return Refused(new(name, "negation", not.Location));
+            if (UnsupportedNegation(policy.Condition) is { } not) return Refused(new(name, "negation", not.Location));
             policies.Add(policy);
         }
 
@@ -42,6 +42,15 @@ public static class PersonaCallers
         foreach (var policy in policies)
         {
             if (Complete(policy.Condition!, policy.Name, contributions, required, ambiguities) is { } refusal) return Refused(refusal);
+        }
+
+        // Every contribution is known now, so a role one policy requires and another excludes is caught whichever is declared first.
+        foreach (var policy in policies)
+        {
+            if (!Holds(policy.Condition!, contributions))
+            {
+                return Refused(new(policy.Name, "negation", (ViolatedNegation(policy.Condition!, contributions) ?? policy.Condition!).Location));
+            }
         }
 
         var roles = contributions.Where(value => value.Kind == "role").Select(value => value.Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
@@ -57,10 +66,25 @@ public static class PersonaCallers
         return new(caller, contributions, ambiguities, null);
     }
 
-    static NotPolicyConditionSyntax? Negation(PolicyConditionSyntax condition) => condition switch
+    static NotPolicyConditionSyntax? UnsupportedNegation(PolicyConditionSyntax condition) => condition switch
     {
-        NotPolicyConditionSyntax not => not,
-        LogicalPolicyConditionSyntax logical => Negation(logical.Left) ?? Negation(logical.Right),
+        NotPolicyConditionSyntax not => OnlyRoles(not.Operand) ? null : not,
+        LogicalPolicyConditionSyntax logical => UnsupportedNegation(logical.Left) ?? UnsupportedNegation(logical.Right),
+        _ => null
+    };
+
+    static bool OnlyRoles(PolicyConditionSyntax condition) => condition switch
+    {
+        RoleConditionSyntax => true,
+        NotPolicyConditionSyntax not => OnlyRoles(not.Operand),
+        LogicalPolicyConditionSyntax logical => OnlyRoles(logical.Left) && OnlyRoles(logical.Right),
+        _ => false
+    };
+
+    static NotPolicyConditionSyntax? ViolatedNegation(PolicyConditionSyntax condition, IReadOnlyList<PersonaCallerContribution> values) => condition switch
+    {
+        NotPolicyConditionSyntax not => Holds(not, values) ? null : not,
+        LogicalPolicyConditionSyntax logical => ViolatedNegation(logical.Left, values) ?? ViolatedNegation(logical.Right, values),
         _ => null
     };
 
@@ -72,6 +96,7 @@ public static class PersonaCallers
                 values.Add(new("authenticated", "true", null, policy, condition.Location));
                 return null;
             case AnonymousConditionSyntax:
+            case NotPolicyConditionSyntax:
                 return null;
             case RoleConditionSyntax role:
                 values.Add(new("role", role.Role, null, policy, condition.Location));
@@ -96,6 +121,15 @@ public static class PersonaCallers
         _ => Atom(condition, policy, values)
     };
 
+    static bool Holds(PolicyConditionSyntax condition, IReadOnlyList<PersonaCallerContribution> values) => condition switch
+    {
+        NotPolicyConditionSyntax not => !Holds(not.Operand, values),
+        LogicalPolicyConditionSyntax { Operator: LogicalOperator.And } logical => Holds(logical.Left, values) && Holds(logical.Right, values),
+        LogicalPolicyConditionSyntax logical => Holds(logical.Left, values) || Holds(logical.Right, values),
+        _ => Satisfied(condition, values)
+    };
+
+    // A 'not' never counts as satisfied while roles can still be added; Holds decides it on the finished caller.
     static bool Satisfied(PolicyConditionSyntax condition, IReadOnlyList<PersonaCallerContribution> values) => condition switch
     {
         AuthenticatedConditionSyntax => true,

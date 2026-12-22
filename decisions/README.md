@@ -201,3 +201,4 @@
 | [0210](0210-host-resolved-identity-details.md) | Pass host-resolved identity details to command execution | accepted | implemented | 2026-12-18 | woksin (Cratis/Screenplay#1529) |
 | [0211](0211-rename-occurrences-share-the-rename-plan.md) | Derive rename occurrences from the C# rename plan | proposed | none | — | Cratis/Screenplay#1562 |
 | [0212](0212-backend-store-scope-is-the-application-boundary.md) | Backend store scope is the application boundary | accepted | none | 2026-12-20 | L0 (Cratis/Screenplay#1352) |
+| [0215](0215-persona-callers-satisfy-role-exclusions.md) | Synthesize persona callers for policies that exclude roles | proposed | none | — | Cratis/Screenplay#1608 |
