@@ -94,6 +94,10 @@ Invoice status, payment terms and payment method pin their current zero-based po
 
 Registering an invoice demonstrates a value offset: `dueDate >= today + minimumPaymentDays days`. This requires ESM v69; hosts that do not admit v69 must refuse the model rather than ignore the payment window.
 
+## Times of day
+
+`UpdateBillingContact` takes `remindAt Time`, a time of day with no date or offset, and refuses anything earlier with `remindAt >= "08:00"`. `UpdatingTheBillingContact` and `RejectingAReminderBeforeTheWorkingDay` write times in the short `"09:30"` spelling, which compares equal to `"09:30:00"`. `Time` selects provisional ESM v86, so hosts that do not admit it must refuse the model. Other sample refusals still prevent whole-model executable binding.
+
 ## Uuid comparisons
 
 `RegisterInvoice` refuses the nil customer with `require customerId != "00000000-0000-0000-0000-000000000000"`. ESM v28 admits `==` and `!=` between Uuid values (primitives, concepts or identities) in command `require` and `produces when`, and a literal must be in canonical lowercase hyphenated spelling (anything else reports `PLAY0273`). When both sides are concepts they must be the same concept, so a customer cannot be compared with an invoice identity. Ordering, optional operands and Uuid validation rules stay refused. Other sample refusals still prevent whole-model executable binding.
