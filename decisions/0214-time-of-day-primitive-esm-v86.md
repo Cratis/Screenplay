@@ -1,10 +1,12 @@
 ---
 id: 0214
 title: Time of day is the Time primitive, admitted by ESM v86
-status: proposed
+status: accepted
 stage: none
 class: contract
 reversibility: costly
+decided: 2026-12-22
+decider: woksin (Cratis/Screenplay#1596)
 applies-to:
   - Documentation/screenplay/concepts.md
   - Documentation/screenplay/grammar.md
@@ -29,7 +31,7 @@ applies-to:
 
 ## Options considered
 
-- **A. `Time` with declarations taking precedence (proposed):** matches `Date` and `DateTime` and changes no existing model. An author who declares `Time` cannot also use the primitive.
+- **A. `Time` with declarations taking precedence (chosen):** matches `Date` and `DateTime` and changes no existing model. An author who declares `Time` cannot also use the primitive.
 - **B. `TimeOfDay`:** says what it means and collides less, but does not match the existing names.
 - **C. Reserve `Time`:** one meaning everywhere, but it breaks applications that declare it.
 
