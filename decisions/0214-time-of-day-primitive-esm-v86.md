@@ -19,6 +19,8 @@ applies-to:
 
 [Cratis/Screenplay#1596](https://github.com/Cratis/Screenplay/issues/1596) asks for a time of day. Screenplay has `Date` and `DateTime`, so opening hours and similar values were `String`, with no validation or ordering. Applications may already declare a concept or type named `Time`.
 
+The recommended option was chosen under woksin's delegation of 2026-12-22: "you can decide and answer all that have clear recommendations or answers or deciisojns".
+
 ## Decision
 
 1. `Time` is a primitive type name, not a keyword.
