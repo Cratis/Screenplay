@@ -31,6 +31,7 @@
                 ]
             },
             "diagnostics": ["PLAY1263@12"],
+            "messages": ["Query 'ListProducts' cannot declare 'available' with a performer. Put 'available' on the enclosing slice, or answer the query without a performer."],
             "severities": ["error"],
             "locations": ["catalog.play:12:9"]
         },
@@ -39,6 +40,7 @@
             "validate": true,
             "source": ["audience Paused", "module Catalog", "  feature Inventory", "    slice StateView Browse", "      readmodel Product", "        name String", "      query ListProducts => Product[]", "        performer", "          file Queries/ListProducts.cs", "        available for not Paused"],
             "diagnostics": ["PLAY1263@10"],
+            "messages": ["Query 'ListProducts' cannot declare 'available' with a performer. Put 'available' on the enclosing slice, or answer the query without a performer."],
             "severities": ["error"],
             "locations": [":10:9"]
         },
