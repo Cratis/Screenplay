@@ -25,7 +25,8 @@ internal static partial class WorkspaceIdentifierSpans
     {
         if (identifierOffset is { } offset)
         {
-            return Find(line, expected).Where(span => span.Offset == offset);
+            var candidates = IsRehearsalName(node, member) ? FindRehearsalName(new ReferenceSearch(member, line, expected)) : Find(line, expected);
+            return candidates.Where(span => span.Offset == offset);
         }
 
         return WorkspaceProvideSpans.Find(node, member, line, expected)
@@ -179,9 +180,26 @@ internal static partial class WorkspaceIdentifierSpans
     {
         (IntervalConstraintSyntax, not "name") when !search.Member.StartsWith("releasedBy/", StringComparison.Ordinal) => FindIntervalReference(search),
         (EventStreamIdPartSyntax, "name") => FindStreamPart(search),
+        (RehearsalSyntax or SystemSettingSyntax, "name" or "rehearsal") when IsRehearsalName(node, search.Member) => FindRehearsalName(search),
         (CaseValueExpressionSyntax, "parameter") => Find(search.Line, $"case.{search.Expected}").Select(span => (span.Offset + 5, span.Length - 5)),
         _ => FindHeaderReference(node, search)
     };
+
+    // A rehearsal name may contain hyphens, which no other identifier does, so it is read by its own shape rather than by Find.
+    static bool IsRehearsalName(SyntaxNode node, string member) => (node, member) is (RehearsalSyntax, "name") or (SystemSettingSyntax, "rehearsal");
+
+    static IEnumerable<(int Offset, int Length)> FindRehearsalName(ReferenceSearch search)
+    {
+        var line = WithoutComment(search.Line);
+        var group = (search.Member == "name" ? RehearsalDeclarationRegex().Match(line) : RehearsalSettingRegex().Match(line)).Groups["name"];
+        return group.Success && group.Value == search.Expected ? [(group.Index, group.Length)] : [];
+    }
+
+    [GeneratedRegex(@"^rehearsal\s+(?<name>[A-Za-z][A-Za-z0-9-]*)\s*$", RegexOptions.NonBacktracking)]
+    private static partial Regex RehearsalDeclarationRegex();
+
+    [GeneratedRegex(@"^setting\s+[A-Za-z_]\w*\s+in\s+(?<name>[A-Za-z][A-Za-z0-9-]*)", RegexOptions.NonBacktracking)]
+    private static partial Regex RehearsalSettingRegex();
 
     static IEnumerable<(int Offset, int Length)> FindStreamPart(ReferenceSearch search)
     {

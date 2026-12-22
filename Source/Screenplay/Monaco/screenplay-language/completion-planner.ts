@@ -21,6 +21,7 @@ import { groupItems, rehearsalItems, rehearsalOverridesItems, roleItems } from '
 import { readModelKeyCompletions } from './read-model-key-completions';
 import { commandReadCompletions } from './command-read-completions';
 import { designCompletions } from './design-completions';
+import { unmatchedJoinCompletion } from './sub-languages/projection/unmatched-joins';
 
 // Matches a validation rule line ending in "rule <Name>" (optionally followed by a
 // message clause) - both the command form ("<property> rule <Name>") and the
@@ -390,6 +391,8 @@ export function planCompletions(
     const effectiveIndent =
         textBefore.trim().length === 0 ? textBefore.length : indentOf(currentLine);
     const chain = enclosingChain(lines, fences, lineIndex, effectiveIndent);
+    const joinFallback = unmatchedJoinCompletion(chain, textBefore);
+    if (joinFallback?.replaceLength) return { kind: 'entries', entries: [joinFallback.entry], replaceLength: joinFallback.replaceLength };
     const choiceEntries = propertyChoiceCompletions(lines, lineIndex, textBefore, symbols);
     if (choiceEntries && textBefore.trim()) return { kind: 'entries', entries: choiceEntries };
     const designEntries = designCompletions(lines, textBefore, chain);
@@ -561,5 +564,5 @@ export function planCompletions(
     }
     const entries = completionEntriesFor(chain, { headers, document: [...lines, ...(symbols?.authoringSources ?? []).flatMap(source => source.split('\n'))] });
     const expansion = chain[0] === 'command' ? structureCompletion(lines, lineIndex, ' '.repeat(effectiveIndent), '', symbols) : null;
-    return { kind: 'entries', entries: expansion ? [expansionEntry(expansion.text, effectiveIndent), ...entries] : [...(choiceEntries ?? []), ...entries] };
+    return { kind: 'entries', entries: expansion ? [expansionEntry(expansion.text, effectiveIndent), ...entries] : [...(choiceEntries ?? []), ...(joinFallback ? [joinFallback.entry] : []), ...entries] };
 }

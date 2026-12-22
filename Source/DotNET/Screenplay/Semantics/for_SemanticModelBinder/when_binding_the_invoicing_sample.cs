@@ -96,6 +96,16 @@ public class when_binding_the_invoicing_sample : given.a_semantic_binder
     }
 
     [Fact]
+    void should_refuse_the_living_samples_unmatched_join_fallback()
+    {
+        var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;
+        var source = File.ReadAllText(Path.Combine(root, "Samples/Invoicing/invoicing.play"));
+        var diagnostics = Bind(source).Diagnostics;
+        diagnostics.Count(diagnostic => diagnostic.Code == Unsupported && diagnostic.Severity == DiagnosticSeverity.Error &&
+            diagnostic.Arguments.TryGetValue("issue", out var issue) && issue.Value.GetString() == "Cratis/Screenplay#1604").ShouldEqual(1);
+    }
+
+    [Fact]
     void should_admit_the_living_samples_fixed_query_filters_and_query_calendar()
     {
         var root = Directory.GetParent(DocumentationExamples.Root())!.FullName;

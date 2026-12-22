@@ -104,7 +104,7 @@ internal static partial class ProjectionParser
             case "every":
                 return ParseEvery(context, line);
             case "all":
-                return ParseAll(context, line);
+                return ParseAll(context, line, rootScope);
             case "join":
                 return ParseJoin(context, line);
             case "children":
@@ -247,12 +247,31 @@ internal static partial class ProjectionParser
         return new(mappings, includeChildren, autoMap, line.Location) { DirectiveLocations = directiveLocations, ParsedAutoMapMode = autoMap };
     }
 
-    static AllSyntax ParseAll(ParserContext context, SourceLine line)
+    static AllSyntax ParseAll(ParserContext context, SourceLine line, bool rootScope)
     {
+        const string directive = "include unmatched joins";
         var autoMap = AutoMapMode.Inherit;
         var directiveLocations = new Dictionary<string, SourceLocation>();
-        var mappings = ParseMappingBlock(context, line, ref autoMap, directiveLocations, _ => false);
-        return new(mappings, autoMap, line.Location) { DirectiveLocations = directiveLocations, ParsedAutoMapMode = autoMap };
+        var mappings = ParseMappingBlock(context, line, ref autoMap, directiveLocations, child =>
+        {
+            if (child.Content != directive)
+            {
+                return false;
+            }
+
+            if (!rootScope || !directiveLocations.TryAdd(directive, child.Location))
+            {
+                context.Error(DiagnosticCodes.InvalidIncludeUnmatchedJoins, "'include unmatched joins' is only valid once in an 'all' block at the root of a projection", child.Location);
+            }
+
+            return true;
+        });
+        return new(mappings, autoMap, line.Location)
+        {
+            IncludeUnmatchedJoins = directiveLocations.ContainsKey(directive),
+            DirectiveLocations = directiveLocations,
+            ParsedAutoMapMode = autoMap
+        };
     }
 
     static JoinSyntax ParseJoin(ParserContext context, SourceLine line)

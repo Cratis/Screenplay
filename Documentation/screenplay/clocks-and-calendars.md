@@ -293,5 +293,5 @@ A host that does not support a version must refuse the model. See [interoperabil
 ## Limits
 
 - Redelivery of a reaction reuses the instant but resolves the zone again, so a changed zone can change the result. Zones change rarely and this is accepted.
-- No operand reads the clock in a projection, a concept rule, a reaction `where` or a screen. A projection does not refresh on the clock.
+- No operand reads the clock in a projection, a concept rule, a reaction `where` or a screen. A projection does not refresh on the clock. See [show how late something is](queries.md#show-how-late-something-is) for what a query can do instead.
 - Clock-triggered work is a [reaction trigger](reactions.md), not a clock operand. A clock operand writes no event and schedules nothing.

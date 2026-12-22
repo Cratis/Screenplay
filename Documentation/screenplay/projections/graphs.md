@@ -196,6 +196,7 @@ module Organization
 - Not in this version (`PLAY0885`): variable-length paths, `or`, ranges, functions and aggregates. There is no engine-native query text.
 - `return` can also [collect nested rows](#collect-nested-rows) along an edge from the root, with `<property> = collect <root> -TYPE-> <alias>:<Label>`.
 - A specification asserts it with `then query <Name>` after `given graph`, or after events a projection turns into nodes and edges. `given clock "<instant>"` sets `$eventContext.occurred` for those events; without it the reference runner uses a fixed instant.
+- A query that returns one read model can match nothing. The reference runner then returns no row and reports no error, with or without `optional`. Write `optional` so the caller knows the result can be missing.
 
 
 ## Collect nested rows

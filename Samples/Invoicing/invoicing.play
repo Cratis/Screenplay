@@ -291,9 +291,9 @@ system Mailer
   description "The transactional mail service that sends invoices and receipts"
   extension "ghcr.io/cratis/extension-mail" version 2
   setting apiKey from secret MailerApiKey
-  setting apiKey in Staging from secret MailerSandboxApiKey
+  setting apiKey in Mail-Sandbox from secret MailerSandboxApiKey
   setting senderName = "Invoicing"
-  setting senderName in Staging = "Invoicing (staging)"
+  setting senderName in Mail-Sandbox = "Invoicing (staging)"
   setting retries = 3
   setting trackOpens = false
   activation on demand idle after 10 minutes
@@ -457,7 +457,7 @@ availability AuditTrailEnabled
 // setting can have its own value in it; without one the rehearsal uses the production value.
 // Who may select it is gated like a command: available to preview tenants by their production grants,
 // then authorized for invoicing staff. Accountants may switch parts off while trying it out.
-rehearsal Staging
+rehearsal Mail-Sandbox
   description "Try invoicing against the mail sandbox before it reaches customers"
   available for Preview
   authorize IsInvoicingStaff
@@ -4668,9 +4668,10 @@ module Invoicing
       description "How busy each invoice, payment and customer is - every event, per event source"
 
       readmodel SourceActivityReadModel
-        sourceId     String
-        totalEvents  Int
-        lastOccurred DateTime optional
+        sourceId          String
+        totalEvents       Int
+        lastOccurred      DateTime optional
+        lastInvoicePaidAt DateTime optional
 
       query GetSourceActivity => observable SourceActivityReadModel optional
         by sourceId String
@@ -4684,6 +4685,11 @@ module Invoicing
           sourceId     = $eventSourceId
           lastOccurred = $eventContext.occurred
           count totalEvents
+          // Count a payment even when there is no existing activity row to enrich.
+          include unmatched joins
+        join existingInvoiceActivity on sourceId
+          with InvoicePaid
+            lastInvoicePaidAt = paidAt
 
       screen SystemActivity
         title "Activity"

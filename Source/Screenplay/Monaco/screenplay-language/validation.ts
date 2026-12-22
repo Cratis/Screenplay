@@ -302,7 +302,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.MissingEventGeneration, DiagnosticCodes.RepeatedProjectionAutoMap, DiagnosticCodes.PassiveReadModelObserved,
         DiagnosticCodes.UnreachableSpecificationOutcome, DiagnosticCodes.UnknownSpecificationEnumMember, DiagnosticCodes.UnknownStructuredValueMember,
         DiagnosticCodes.IncompatibleStructuredValue, DiagnosticCodes.UnknownSpecificationTrigger, DiagnosticCodes.UnknownSpecificationCapture, DiagnosticCodes.UnreachableSpecificationInvocation,
-        DiagnosticCodes.PassiveReadModelNotRead,
+        DiagnosticCodes.PassiveReadModelNotRead, DiagnosticCodes.InvalidIncludeUnmatchedJoins,
     ]);
     const forwardedCodeSets = [reactionAndReferenceCodes, generationCodes, enumerationCodes, complianceCodes, optionalCodes, policyCodes, consistencyCodes, expectedConstructCodes, timelineCodes, dependencyCodes, authoringCodes, graphCollectCodes, freeScreenCodes, screenTitleCodes, interactionCodes, interactionSyntaxCodes, lifecycleCodes, projectionDeclarationCodes, commandDeclarationCodes, individuallyForwardedCodes];
     const unknownEventLines = new Set<number>();

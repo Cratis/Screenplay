@@ -1416,6 +1416,10 @@
             "patterns": [
                 { "include": "#description-block" },
                 {
+                    "match": "^[ \\t]*(?:all|include unmatched joins)(?=[ \\t]*(?://.*)?$)",
+                    "name": "keyword.other.pdl.screenplay"
+                },
+                {
                     "comment": "The update only from suffix is executable from ESM v82.",
                     "match": "^[ \\t]*(from)[ \\t]+@?\\w+(?:\\.@?\\w+)*[ \\t]+(key)[ \\t]+@?\\w+(?:\\.@?\\w+)*[ \\t]+(update[ \\t]+only)(?=[ \\t]*(?://.*)?$)",
                     "captures": {

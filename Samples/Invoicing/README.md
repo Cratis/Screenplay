@@ -179,7 +179,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `persona` with single-line and fenced descriptions; `given caller as` with a deterministic authenticated witness | Authorization; StartingAnInvoiceDraft |
 | `authentication` with named providers | Authorization |
 | `audience` and `availability` (`for`, `when`), persona `audience` lines, a module `provide` and `available for` (including `not <Audience>`) / `available when` / `available with` gates, which [decide before `authorize`](../../Documentation/screenplay/availability.md), and an `available` gate on a screen `data` element that narrows what its query allows | Authorization; Auditing |
-| A [`rehearsal`](../../Documentation/screenplay/rehearsals.md) with a `description` and a preset that `grants` an audience and `suspends` a module | `Staging` |
+| A [`rehearsal`](../../Documentation/screenplay/rehearsals.md) with a `description` and a preset that `grants` an audience and `suspends` a module | `Mail-Sandbox` |
 | A module `provide` whose value comes from a file (`Provides/CreditCeiling.cs`) and one from an inline `csharp` block: implementation attachments the reference evaluator treats as opaque (ESM v55) | Invoicing |
 | `onboarding` with open self-signup, tenant and member invitations, legal terms, an offering and email templates; the sender and mail server are [environment values](../../Documentation/screenplay/environments.md) | Authorization |
 | `trigger` with `description`, `file`, typed and untyped values | Triggers |
@@ -266,8 +266,10 @@ This document is a showcase of the language, not of what runs today. The
 [preview constructs](../../.cratis/ai/rules/project/samples.md#preview-constructs) stay in dedicated fixtures
 because they refuse the whole model before binding. Other syntax kinds covered by focused, tested fixtures
 are pinned in `when_holding_invoicing_to_the_language`. This document compiles with no errors or warnings, but much
-of it is outside what the executable semantic model admits: imported events, reducers, performers, list
-queries, attached handlers, command `reads`, `pii` concepts and code policies among them. The `displayLabel`
+of it is outside what the executable semantic model admits. `SystemActivity` uses `include unmatched joins`
+to count `InvoicePaid` even if there is no existing activity row to hold the payment timestamp. The binder
+refuses this directive with `PLAY0268` (Cratis/Screenplay#1604). Other examples include imported events,
+reducers, performers, list queries, attached handlers, command `reads`, `pii` concepts and code policies. The `displayLabel`
 string template in the `InvoiceDetails` projection now binds as a text assignment in ESM v68.
 Clocks, triggers, captures and reactions are admitted as ESM v6 by
 [decision 0022](../../decisions/0022-esm-v6-time-triggers-captures-and-reactions-in-specifications.md), but

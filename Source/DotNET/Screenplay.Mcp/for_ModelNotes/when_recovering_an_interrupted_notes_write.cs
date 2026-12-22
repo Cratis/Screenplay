@@ -15,6 +15,8 @@ public class when_recovering_an_interrupted_notes_write : given.a_notes_workspac
         var proposal = new McpNotesProposal(Original, new(NotesBytes, after, ModelNotesStore.Revision(NotesBytes), ModelNotesStore.Revision(after)));
         _journal = McpRecoveryJournal.Prepare(Root, proposal, new(OriginalState, OriginalState));
         McpManagedFiles.WritePrivate(_journal.NotesStage, after);
+        McpManagedFiles.WritePrivate(_journal.StateStage, _journal.Record.AfterState);
+        _journal.SetStagesReady(true);
         File.Move(Files.PathFor(ModelNotesStore.FileName), _journal.NotesBackup);
         File.Move(_journal.NotesStage, Files.PathFor(ModelNotesStore.FileName));
     }
