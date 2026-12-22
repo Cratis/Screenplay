@@ -119,6 +119,8 @@ query StaleOverdueInvoices => observable InvoiceListReadModel[]
 
 `==`, `!=`, `<`, `<=`, `>` and `>=` compare a scalar row field to a literal or a clock operand. Combine comparisons with `and`, `or` and parentheses; separate filter lines are ANDed. A missing or null field does not match an ordinary comparison; `field == null` explicitly matches absence.
 
+A fixed filter or tone compares a [`Time`](concepts.md#time-of-day) field with a quoted time of day; `today` and `now` do not apply to it.
+
 `today` is a `Date` in the selected calendar (UTC by default), with optional whole-day offsets. `now` is the evaluation instant, with optional fixed offsets in whole days (24 hours), hours or minutes. Compare `DateTime` fields with `now`, not `today`. `date of`, value offsets and arithmetic are not admitted in fixed filters. `now` remains unavailable in tones.
 
 The host applies fixed filters after authorization, caller filters and narrowing, but before tones, without changing row order. Capture one clock per evaluation and reevaluate observable results when data or the clock boundary can change membership; neither the browser nor a projection should decide membership. The reference runner evaluates on query execution. Specifications fix the instant with `given clock` and may override the zone with `given time zone`. For a trusted per-user zone, use a query calendar. Clock-triggered projection refresh is not part of this contract. Runtimes without v71 support must refuse the form; use a `performer` for host-owned filtering.

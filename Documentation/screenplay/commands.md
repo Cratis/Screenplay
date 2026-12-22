@@ -664,6 +664,8 @@ command KeepWindow
     to >= "2026-01-01T00:00:00Z"
 ```
 
+A [`Time`](concepts.md#time-of-day) compares by time within one day (ESM v86); a `validate` rule takes a literal right operand for it.
+
 `Date` compares calendar dates without a time zone. `DateTime` compares UTC instants at tick precision (seven fractional digits), including equality between different offsets naming the same instant. Literals bind to canonical text: `yyyy-MM-dd` or UTC with seven fractional digits and `Z`. An invalid date literal or a DateTime literal without an offset reports `PLAY0273`. A refused comparison reports only `PLAY0268`, without checking its literals.
 
 Every DateTime input property used by a comparison must carry an offset or `Z`. Input validation rejects a missing offset with a Validation outcome before any rule runs, even when a condition short-circuits or a production is skipped. Targets apply this before deserialization can attach a local offset. A target that cannot preserve tick precision refuses the comparison; JavaScript `Date` alone is insufficient. Client validators omit date ordering rules. Specification `then` matching, read-model keys, constraints and freshness keep ordinal equality. `$context`, protected read paths, `today`, mixed Date/DateTime operands and reaction `where` remain refused.

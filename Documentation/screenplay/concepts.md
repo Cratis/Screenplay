@@ -29,7 +29,31 @@ The optional `file` line names the repository relative file this declaration is 
 
 ## Primitive types
 
-`Uuid`, `String`, `Int`, `Decimal`, `Bool`, `Date`, `DateTime`
+`Uuid`, `String`, `Int`, `Decimal`, `Bool`, `Date`, `DateTime`, `Time`
+
+### Time of day
+
+`Time` is a time of day with no date and no zone. Write it as a quoted `HH:mm`, `HH:mm:ss` or `HH:mm:ss.f` with one to seven fraction digits, from `00:00` to `23:59:59.9999999`. `24:00`, an offset, `Z` and a leap second are refused, and values are never rounded or trimmed. The executable model stores `HH:mm:ss.fffffff`, so text order is time order. There is no wrap at midnight: `23:00` is greater than `01:00`.
+
+```play
+concept OpeningTime : Time
+```
+
+A concept, type or enum that your application declares as `Time`, in any of its files, keeps the name: `Time` then refers to your declaration, and `concept Shift : Time` is refused with `PLAY0008`. A contract import named `Time` stays an unresolved import; it does not become the primitive.
+
+Using the primitive selects ESM v86.
+
+You can compare a `Time` with a literal in `require`, `produces when`, fixed query filters and query tones, and in command and property `validate` rules. `require` and `produces when` also compare two required scalar `Time` command properties. These are refused:
+
+| Use | Diagnostic |
+| --- | --- |
+| Comparing `Time` with `DateTime`, or a comparison rule on a concept over `Time` | `PLAY0268` |
+| `today`, `now`, offsets and `date of` | `PLAY0268` |
+| A clock mapping onto a `Time` property | `PLAY1181` |
+| Interval constraint endpoints | `PLAY1211` |
+| A `Time` event subject | `PLAY0591` |
+
+A `Time` also cannot be an event source or stream id, a caller-sourced query key or part of a projection text template. There is no time arithmetic and no way to combine a `Date` with a `Time`.
 
 ## Attributes
 
