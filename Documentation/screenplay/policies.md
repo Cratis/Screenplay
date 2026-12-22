@@ -287,13 +287,13 @@ module Catalog
 
 Stage renders this declaration as `[AllowAnonymous]`, but a host-wide sign-in requirement can still restrict access before the operation is reached. In Stage's generated host, configuring Microsoft Entra ID sign-in enables such a perimeter. Check the host's authentication settings as well as the policy when an intended public operation requires sign-in.
 
-Because it lets everyone in, an anonymous policy is the whole authorization of what it gates:
+Because it lets everyone in, an anonymous policy is restricted in what it can be combined with:
 
 - `anonymous` is the only condition on its `require` line. Combining it with another condition reports `PLAY0804`, and `not anonymous` reports `PLAY0805` - write `require authenticated` instead.
-- An `authorize` line that names an anonymous policy names nothing else (`PLAY0806`).
+- An `authorize` expression may join an anonymous policy with other policies through `and`, such as `authorize Anyone and Staff`. The anonymous policy always holds, so the others decide: a caller without the role, or without an identity, is refused. At least one operand has to be a policy that is not anonymous. An anonymous policy under an `or`, or an expression naming only anonymous policies, reports `PLAY0806`. Repeated `authorize` lines on one declaration combine with `and`, so the same rule applies to them.
 - A command or query gated by an anonymous policy has no other gate on its module, its feature or itself (`PLAY0807`). Gates combine with `and`, while `[AllowAnonymous]` in a generated application overrides `[Authorize]`; refusing the mix keeps the model and the application in agreement. Put the anonymous gate on the public commands and queries, and keep the other gates on the rest.
 
-A specification for a command or query gated only by an anonymous policy may leave out `given caller`, as `AVisitorRegistersInterest` does; one that gives a caller is checked the same way. A model with an anonymous policy uses ESM v31 ([decision 0103](https://github.com/Cratis/Screenplay/blob/main/decisions/0103-admit-the-anonymous-policy-condition-in-esm-v31.md)).
+A specification for a command or query gated only by one anonymous policy may leave out `given caller`, as `AVisitorRegistersInterest` does; one that gives a caller is checked the same way. A model with an anonymous policy uses ESM v31 ([decision 0103](https://github.com/Cratis/Screenplay/blob/main/decisions/0103-admit-the-anonymous-policy-condition-in-esm-v31.md)).
 
 ## Examples
 

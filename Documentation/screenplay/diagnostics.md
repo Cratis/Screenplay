@@ -722,7 +722,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0441` | Error | <a id="play0441"></a>A policy has more than one `require` line; combine the conditions with `and`/`or` in one `require`. |
 | `PLAY0804` | Error | <a id="play0804"></a>A policy combines `anonymous` with another condition in its `require` line. `anonymous` admits every caller, so it must be the whole condition. |
 | `PLAY0805` | Error | <a id="play0805"></a>A policy negates `anonymous`. Write `require authenticated` for a policy that refuses callers without an identity. |
-| `PLAY0806` | Error | <a id="play0806"></a>An `authorize` line combines an anonymous policy with another policy. An anonymous policy is the whole authorization of what it gates. |
+| `PLAY0806` | Error | <a id="play0806"></a>An `authorize` expression names an anonymous policy under an `or`, or names only anonymous policies in a combination. Join it through `and` with a policy that is not anonymous. |
 | `PLAY0807` | Error | <a id="play0807"></a>A command or query is gated by an anonymous policy and by another `authorize` on its module, its feature or itself. The reference semantics combine gates with `and`, while a generated `[AllowAnonymous]` overrides `[Authorize]`; refusing the mix keeps them in agreement. Move the anonymous gate to the commands and queries that are public. |
 
 ### Authentication

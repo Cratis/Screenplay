@@ -82,7 +82,7 @@ The TypeScript compiler does not compute these checks. Some cover a context not 
 | PLAY0187–PLAY0190 | TypeScript retains reducer targets, rule event references and filters for authoring checks, but does not perform the native reducer header and rule-body syntax checks. |
 | PLAY0050–PLAY0053 | The TypeScript parser treats query performer bodies as opaque. |
 | PLAY0195 (screen command references) | The native parser and validator check commands invoked from screens. The TypeScript checks do not cover this native diagnostic context. |
-| PLAY0806–PLAY0807 | The native compiler resolves an `anonymous` policy across composite and enclosing authorization gates. The shared PLAY0804 and PLAY0805 checks cover combining and negating `anonymous` conditions. |
+| PLAY0806–PLAY0807 | The native compiler resolves an `anonymous` policy in `and` and `or` combinations and across enclosing authorization gates. The shared PLAY0804 and PLAY0805 checks cover combining and negating `anonymous` conditions. |
 | PLAY0269–PLAY0271, PLAY0274 | The semantic binder classifies deferred, report-only and preserved legacy syntax, and checks that semantic locations map to supplied source documents. |
 | PLAY0288–PLAY0289 | Native workspace operations report source normalization after printing and an empty authoring workspace. A buffer parse does neither. |
 | PLAY0350, PLAY0352–PLAY0357, PLAY0389 | Executable specification binding admits nulls and actionless specifications, resolves structured values and string keys, and checks authorized actions for a caller fixture. TypeScript can check the shared actionless-query shape but does not bind specifications. |

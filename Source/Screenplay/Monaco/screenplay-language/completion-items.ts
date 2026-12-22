@@ -493,7 +493,7 @@ export const ruleItems: CompletionEntry[] = [
 export const policyItems: CompletionEntry[] = [
     completionEntry('description', 'Report-only description; does not supply an implementation.', 'description "${1:authorization intent}"'),
     completionEntry('require authenticated', 'Requires an authenticated caller.'),
-    completionEntry('require anonymous', 'Admits every caller, including one without an identity. Stands alone, and must be the only gate on the commands and queries it authorizes.'),
+    completionEntry('require anonymous', 'Admits every caller, including one without an identity. Stands alone in require. In authorize, join it with other policies through and only; no other gate may enclose it.'),
     completionEntry('require role', 'Requires the caller to have a role.', 'require role "${1:role}"'),
     completionEntry('require group', 'Requires the caller to belong to a group.', 'require group "${1:Name}"'),
     completionEntry('require not role', 'Excludes callers with a role. Add authenticated to require a signed-in caller.', 'require not role "${1:role}"'),

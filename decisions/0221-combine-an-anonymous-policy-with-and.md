@@ -23,7 +23,7 @@ Item 2 of [0103](0103-admit-the-anonymous-policy-condition-in-esm-v31.md) requir
 2. An anonymous policy anywhere below an `or` is refused, including where the result would be sound. The other operand of an `or` with an anonymous policy could never decide, so what the author wrote would be silently lost.
 3. An expression that names only anonymous policies is refused.
 4. The effective authorization of a command or query is held to the same rule. `PLAY0804`, `PLAY0805` and `PLAY0807` are unchanged, so an anonymous gate still cannot sit under or above another gate.
-5. The executable semantic model keeps the authored combination. A command or query that uses one selects ESM v91. Every other model keeps the version and bytes it selects today.
+5. The executable semantic model keeps the authored combination. A command or query that uses one selects ESM v92. Every other model keeps the version and bytes it selects today.
 
 Items 1, 3, 4 and 5 of 0103 are unchanged.
 
@@ -42,12 +42,12 @@ The combination stays refused.
 
 ## Verification
 
-**Done when** `authorize Anyone and Staff` binds to ESM v91, a caller without the role and a caller without an identity are both refused, and every expression with an anonymous policy under `or` reports `PLAY0806`.
+**Done when** `authorize Anyone and Staff` binds to the new version, a caller without the role and a caller without an identity are both refused, and every expression with an anonymous policy under `or` reports `PLAY0806`.
 
 **Verify by** the compiler, binder and policy evaluation specifications, and by the earlier golden vectors staying byte-identical.
 
 ## Consequences
 
-- Consumers admit ESM v91 before they can use a combination, and must never emit `[AllowAnonymous]` for one.
+- Consumers admit the new version before they can use a combination, and must never emit `[AllowAnonymous]` for one.
 - Repeated `authorize` lines on one declaration combine with `and`, so `authorize Anyone` followed by `authorize Staff` is accepted and only staff get in.
 - A graph query's own `authorize` is not checked by `PLAY0806`, `PLAY0807` or the executable model. This record does not change that.
