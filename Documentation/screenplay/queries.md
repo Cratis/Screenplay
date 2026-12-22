@@ -72,7 +72,7 @@ query GetInvoice => InvoiceDetailsReadModel optional
   by invoiceId InvoiceId
 ```
 
-A lookup of one instance ends with `optional`, because no instance may have the requested key. The query then succeeds with no result. A declarative query that returns one read model without `optional` is refused with `PLAY0268` when the model is bound. A query with a [`performer`](#the-performer-block) can leave it out.
+A lookup of one instance ends with `optional`, because no instance may have the requested key. The query then succeeds with no result. Without `optional`, the lookup is refused with `PLAY0268` when the model is bound. Queries with a [`performer`](#the-performer-block) and queries that [read a graph](projections/graphs.md#reading-a-graph) are not refused for leaving it out.
 
 `observable` qualifies only *how* the result arrives: `observable` composes with `[]` and `optional` (`observable InvoiceDetailsReadModel optional`), with `by` and `filter` parameters, and with `authorize`. A [screen](screens.md) binds to a live query exactly the way it binds to a one-shot one — `data <ReadModel> via query <QueryName>`. For `observable` with a `performer`, Stage admits the live collection shape over a projected read model through the [observable performer contract](#observable-performers). Live performers returning a single or optional read model remain unsupported.
 

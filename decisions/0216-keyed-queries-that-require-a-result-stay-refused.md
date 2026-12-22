@@ -14,9 +14,9 @@ applies-to:
 
 ## Context
 
-A keyed query in the executable semantic model can have the cardinality `One`, "exactly one result". No rule says what it answers when no instance has the key ([#1605](https://github.com/Cratis/Screenplay/issues/1605)).
+A keyed query over a read model (`SemanticKeyedQuery`) in the executable semantic model can have the cardinality `One`, "exactly one result". No rule says what it answers when no instance has the key ([#1605](https://github.com/Cratis/Screenplay/issues/1605)).
 
-- Source text cannot produce it. The binder refuses a declarative query that returns one read model without `optional` (`PLAY0268`).
+- Source text cannot produce it. The binder refuses such a query when it returns one read model without `optional` (`PLAY0268`). Graph queries and queries with a `performer` are separate kinds, described below.
 - Only constructed models and models from earlier versions contain it, including published golden models. They can be read, but the execution plan refuses the query as `UnsupportedQuery`.
 - Stage waits for this answer before it runs or permanently refuses these queries ([Cratis/Stage#551](https://github.com/Cratis/Stage/issues/551)).
 
