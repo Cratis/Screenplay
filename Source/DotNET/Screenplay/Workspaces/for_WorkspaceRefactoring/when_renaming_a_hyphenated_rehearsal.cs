@@ -22,35 +22,34 @@ public class when_renaming_a_hyphenated_rehearsal : given.a_refactoring_workspac
                 produces E
               event E
         """;
-    WorkspaceAuthoringResult _result = null!;
-
-    void Establish() => Workspace = ScreenplayWorkspace.Create("Records", [Document("records", "application.play", Source)], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Records")));
-
-    void Because()
+    [Theory]
+    [InlineData("Load-Test")]
+    [InlineData("DRY-RUN")]
+    void should_rename_the_declaration_and_every_setting_in_it(string newName)
     {
-        var document = Workspace.Documents.Single();
+        var workspace = ScreenplayWorkspace.Create("Records", [Document("records", "application.play", Source)], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Records")));
+        var document = workspace.Documents.Single();
         var lines = document.Text.Split('\n');
         var line = Array.FindIndex(lines, text => text.Contains("in dry-run", StringComparison.Ordinal));
-        var occurrences = Workspace.FindRenameOccurrences(new()
+        var occurrences = workspace.FindRenameOccurrences(new()
         {
-            ExpectedRevision = Workspace.Revision,
+            ExpectedRevision = workspace.Revision,
             Path = document.Path,
             Line = line + 1,
             Column = lines[line].IndexOf("dry-run", StringComparison.Ordinal) + 1
         });
-        _result = Workspace.ProposeRename(new()
+        var result = workspace.ProposeRename(new()
         {
-            ExpectedRevision = Workspace.Revision,
-            ExpectedCatalogRevision = Workspace.IdentityCatalog.Revision,
+            ExpectedRevision = workspace.Revision,
+            ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
             Target = occurrences.Target!.Handle,
             ExpectedName = occurrences.Target.Name,
-            NewName = "Load-Test"
+            NewName = newName
         });
-    }
 
-    [Fact] void should_accept() => _result.Accepted.ShouldBeTrue();
-    [Fact]
-    void should_rename_the_declaration_and_every_setting_in_it() => _result.Workspace.Documents.Single().Text.ShouldEqual(Source
-        .Replace("rehearsal Dry-Run", "rehearsal Load-Test", StringComparison.Ordinal)
-        .Replace("in dry-run", "in Load-Test", StringComparison.Ordinal));
+        result.Accepted.ShouldBeTrue();
+        result.Workspace.Documents.Single().Text.ShouldEqual(Source
+            .Replace("rehearsal Dry-Run", $"rehearsal {newName}", StringComparison.Ordinal)
+            .Replace("in dry-run", $"in {newName}", StringComparison.Ordinal));
+    }
 }
