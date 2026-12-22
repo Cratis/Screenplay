@@ -130725,6 +130725,18 @@
       "reserved": false,
       "retired": false,
       "hint": "Use \u0027platform standard\u0027; OAuth agent tokens are not supported."
+    },
+    {
+      "code": "PLAY1263",
+      "name": "InvalidIncludeUnmatchedJoins",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "The unmatched-join directive is repeated or is not in a projection\u0027s root all block.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Keep one \u0027include unmatched joins\u0027 line, in the \u0027all\u0027 block at the root of the projection."
     }
   ],
   "mcpTools": [
