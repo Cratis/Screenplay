@@ -96,3 +96,14 @@ module Records
         action "Edit"
           when item.ready == true execute Edit
           navigate to Details by id
+  feature Pairing
+    slice StateView ShowPairs
+      readmodel Pair
+        pairId String key
+      query PairById => Pair optional
+        by pairId String
+      screen PairDetails
+        data Pair via query PairById
+        data Record via query ById by recordId
+      screen PairList
+        navigate to PairDetails by pairId

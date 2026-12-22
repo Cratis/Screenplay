@@ -2286,7 +2286,6 @@ module Invoicing
           number from invoiceNumber
       uses screen InvoiceInbox
         data InvoiceSummary via query ListInvoices
-          invoiceId from invoiceId
           number from invoiceNumber
 
       specification ClassifyAnInvoiceOnItsDueDate

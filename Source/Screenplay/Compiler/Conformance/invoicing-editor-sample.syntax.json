@@ -10342,11 +10342,6 @@
                       "mappings": [
                         {
                           "kind": "ScreenProvisionMappingSyntax",
-                          "field": "invoiceId",
-                          "path": "invoiceId"
-                        },
-                        {
-                          "kind": "ScreenProvisionMappingSyntax",
                           "field": "number",
                           "path": "invoiceNumber"
                         }

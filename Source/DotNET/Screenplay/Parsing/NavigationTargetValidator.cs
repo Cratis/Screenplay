@@ -86,6 +86,7 @@ internal sealed class NavigationTargetValidator(ScreenTargetKeys targets, Consis
         {
             if (targets.ResolveQuery(source.Query, source.Scope) is not { } query || HasNonAddressKey(query.Node, query.Scope)) return [];
             if (source.Key is { } key) keys.Add(key);
+            else if (query.Node.By is not null || query.Node.Filters.Any()) return [];
         }
 
         return OrderedNames(keys);

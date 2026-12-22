@@ -130725,6 +130725,17 @@
       "reserved": false,
       "retired": false,
       "hint": "Use \u0027platform standard\u0027; OAuth agent tokens are not supported."
+    },
+    {
+      "code": "PLAY1265",
+      "name": "NavigationParameterMissesScreenKey",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "No supplied navigation parameter names an address key of the destination screen.",
+      "reserved": false,
+      "retired": false
     }
   ],
   "mcpTools": [

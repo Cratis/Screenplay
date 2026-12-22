@@ -111,6 +111,7 @@ class NavigationTargets extends ScreenplaySyntaxWalker {
             const query = this.targets.resolveQuery(source.query, source.scope);
             if (query === null || this.hasNonAddressKey(query.node, query.scope)) return [];
             if (source.name !== null) keys.push(source.name);
+            else if (query.node.by !== null || query.node.filters.length > 0) return [];
         }
         return orderedNames(keys);
     }
