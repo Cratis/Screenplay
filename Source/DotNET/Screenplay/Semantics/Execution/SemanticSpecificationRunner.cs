@@ -552,7 +552,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
             {
                 for (var fact = 0; fact < actual.Length; fact++)
                 {
-                    if (visited[fact] || !FactMatches(expected[expectation], actual[fact], routes[expectation])) continue;
+                    if (visited[fact] || !FactMatches(plan, expected[expectation], actual[fact], routes[expectation])) continue;
                     visited[fact] = true;
                     if (assignments[fact] < 0 || Assign(assignments[fact], visited))
                     {
@@ -568,8 +568,8 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         var remaining = actual.ToList();
         for (var index = 0; index < expected.Length; index++)
         {
-            var matched = inAnyOrder ? remaining.FindIndex(fact => FactMatches(expected[index], fact, routes[index])) : index;
-            if (matched < 0 || !FactMatches(expected[index], inAnyOrder ? remaining[matched] : actual[index], routes[index]))
+            var matched = inAnyOrder ? remaining.FindIndex(fact => FactMatches(plan, expected[index], fact, routes[index])) : index;
+            if (matched < 0 || !FactMatches(plan, expected[index], inAnyOrder ? remaining[matched] : actual[index], routes[index]))
             {
                 failures.Add(differences?.Fact(expected[index], inAnyOrder ? UniqueCandidate(expected[index], remaining) : actual[index], index) ?? FactMismatch(index));
             }
@@ -586,8 +586,9 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         return candidates.Length == 1 ? candidates[0] : null;
     }
 
-    static bool FactMatches(SemanticSpecificationEvent expected, SemanticFact actual, SemanticEventRoute? route) =>
-        expected.EventContract == actual.EventContract && ValuesEqual(expected.Values, actual.Values) &&
+    static bool FactMatches(SemanticExecutionPlan plan, SemanticSpecificationEvent expected, SemanticFact actual, SemanticEventRoute? route) =>
+        expected.EventContract == actual.EventContract &&
+        SemanticSpecificationFactAssertions.ValuesMatch(plan.Events[expected.EventContract].Properties, expected.Values, actual.Values) &&
         SemanticSpecificationFactAssertions.RouteMatches(expected, actual, route) &&
         SemanticSpecificationFactAssertions.ContextMatches(expected, actual);
 
