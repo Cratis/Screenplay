@@ -12,6 +12,9 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        static SemanticTypeReference? GraphKeyType(SemanticGraph graph, string label) =>
+            graph.Nodes.FirstOrDefault(node => node.Label == label)?.Properties.FirstOrDefault(property => property.IsKey)?.Type;
+
         SemanticGraphProjection? BindGraphProjection(GraphProjectionSyntax projection, SemanticId declaringSlice, Dictionary<string, SemanticGraph> graphs)
         {
             if (projection.File is not null)
@@ -33,10 +36,14 @@ public sealed partial class SemanticModelBinder
                 switch (block)
                 {
                     case GraphNodeBlockSyntax node when graph.Nodes.FirstOrDefault(candidate => candidate.Label == node.Label) is { } declared:
-                        nodes.Add(new(node.Label, BindGraphHandlers(node.Blocks, declared.Properties)));
+                        nodes.Add(new(node.Label, BindGraphHandlers(node.Blocks, declared.Properties, new(Key: GraphKeyType(graph, node.Label)))));
                         break;
                     case GraphEdgeBlockSyntax edge when graph.Edges.FirstOrDefault(candidate => candidate.Type == edge.Type) is { } declared:
-                        edges.Add(new(edge.Type, BindGraphHandlers(edge.Blocks, declared.Properties)));
+                        var identity = declared.Properties.FirstOrDefault(property => property.Name == declared.IdentifiedBy)?.Type;
+                        edges.Add(new(edge.Type, BindGraphHandlers(edge.Blocks, declared.Properties, new(
+                            Source: GraphKeyType(graph, declared.Source),
+                            Target: GraphKeyType(graph, declared.Target),
+                            Identity: identity))));
                         break;
                     default:
                         Error(DiagnosticCodes.InvalidSemanticBinding, $"Graph projection '{projection.Name}' builds an element graph '{graph.Name}' does not declare.", block.Location);
@@ -47,7 +54,7 @@ public sealed partial class SemanticModelBinder
             return _diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before ? null : new(projection.Name, graph.Name, nodes.ToImmutable(), edges.ToImmutable()) { DeclaringSlice = declaringSlice };
         }
 
-        ImmutableArray<SemanticGraphHandler> BindGraphHandlers(IEnumerable<ProjectionBlockSyntax> blocks, ImmutableArray<SemanticGraphProperty> properties)
+        ImmutableArray<SemanticGraphHandler> BindGraphHandlers(IEnumerable<ProjectionBlockSyntax> blocks, ImmutableArray<SemanticGraphProperty> properties, GraphKeyTypes keys)
         {
             var every = blocks.OfType<EverySyntax>().SelectMany(block => block.Mappings).ToArray();
             var handlers = ImmutableArray.CreateBuilder<SemanticGraphHandler>();
@@ -56,11 +63,11 @@ public sealed partial class SemanticModelBinder
                 switch (block)
                 {
                     case GraphFromSyntax from when _events.TryGetValue(ShortName(from.Event), out var @event):
-                        handlers.Add(BindGraphUpsertHandler(from, @event, every, properties));
+                        handlers.Add(BindGraphUpsertHandler(from, @event, every, properties, keys));
                         _graphForEach = null;
                         break;
                     case GraphRemoveSyntax remove when _events.TryGetValue(ShortName(remove.Event), out var @event):
-                        handlers.Add(BindGraphRemoveHandler(remove, @event));
+                        handlers.Add(BindGraphRemoveHandler(remove, @event, keys));
                         _graphForEach = null;
                         break;
                     case GraphFromSyntax or GraphRemoveSyntax:
@@ -72,28 +79,28 @@ public sealed partial class SemanticModelBinder
             return handlers.ToImmutable();
         }
 
-        SemanticGraphHandler BindGraphUpsertHandler(GraphFromSyntax from, BoundEvent @event, MappingSyntax[] every, ImmutableArray<SemanticGraphProperty> properties)
+        SemanticGraphHandler BindGraphUpsertHandler(GraphFromSyntax from, BoundEvent @event, MappingSyntax[] every, ImmutableArray<SemanticGraphProperty> properties, GraphKeyTypes keys)
         {
             var forEach = BeginGraphForEach(from.ForEach, @event, from.Location);
             return new(@event.Contract.Id, BindGraphMappings([.. every, .. from.Mappings], properties, @event))
             {
-                Key = BindGraphValue(from.Key, @event),
-                Source = BindGraphValue(from.Source, @event),
-                Target = BindGraphValue(from.Target, @event),
-                Identity = BindGraphValue(from.Identity, @event),
+                Key = BindGraphValue(from.Key, keys.Key, @event),
+                Source = BindGraphValue(from.Source, keys.Source, @event),
+                Target = BindGraphValue(from.Target, keys.Target, @event),
+                Identity = BindGraphValue(from.Identity, keys.Identity, @event),
                 ForEach = forEach
             };
         }
 
-        SemanticGraphHandler BindGraphRemoveHandler(GraphRemoveSyntax remove, BoundEvent @event)
+        SemanticGraphHandler BindGraphRemoveHandler(GraphRemoveSyntax remove, BoundEvent @event, GraphKeyTypes keys)
         {
             var forEach = BeginGraphForEach(remove.ForEach, @event, remove.Location);
             return new(@event.Contract.Id, [])
             {
-                Key = BindGraphValue(remove.Key, @event),
-                Source = BindGraphValue(remove.Source, @event),
-                Target = BindGraphValue(remove.Target, @event),
-                Identity = BindGraphValue(remove.Identity, @event),
+                Key = BindGraphValue(remove.Key, keys.Key, @event),
+                Source = BindGraphValue(remove.Source, keys.Source, @event),
+                Target = BindGraphValue(remove.Target, keys.Target, @event),
+                Identity = BindGraphValue(remove.Identity, keys.Identity, @event),
                 Removes = true,
                 Detach = remove.Detach,
                 ForEach = forEach
@@ -121,8 +128,8 @@ public sealed partial class SemanticModelBinder
             return property.Id;
         }
 
-        SemanticProjectionValue? BindGraphValue(ExpressionSyntax? expression, BoundEvent @event) =>
-            expression is null ? null : BindKeyValue(expression, @event, "graph key");
+        SemanticProjectionValue? BindGraphValue(ExpressionSyntax? expression, SemanticTypeReference? target, BoundEvent @event) =>
+            expression is null ? null : BindKeyValue(target is null ? expression : CheckedTimeSource(expression, target), @event, "graph key");
 
         ImmutableArray<SemanticGraphMapping> BindGraphMappings(MappingSyntax[] mappings, ImmutableArray<SemanticGraphProperty> properties, BoundEvent @event)
         {
@@ -135,13 +142,13 @@ public sealed partial class SemanticModelBinder
 
             foreach (var mapping in mappings)
             {
-                if (properties.All(property => property.Name != mapping.Property))
+                if (properties.FirstOrDefault(property => property.Name == mapping.Property) is not { } target)
                 {
                     Error(DiagnosticCodes.InvalidSemanticBinding, $"Graph property '{mapping.Property}' not found.", mapping.Location);
                     continue;
                 }
 
-                if (BindGraphMapping(mapping, @event) is { } value) bound.Add(value);
+                if (BindGraphMapping(CheckedTimeMapping(mapping, target.Type), @event) is { } value) bound.Add(value);
             }
 
             return bound.ToImmutable();
@@ -188,5 +195,12 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
         }
+
+        // The declared types a graph handler's keys, endpoints and identity are compared as; null where the handler's element has none.
+        sealed record GraphKeyTypes(
+            SemanticTypeReference? Key = null,
+            SemanticTypeReference? Source = null,
+            SemanticTypeReference? Target = null,
+            SemanticTypeReference? Identity = null);
     }
 }

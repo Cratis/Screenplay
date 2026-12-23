@@ -17,11 +17,12 @@ import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
 import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
 import { identityProperties } from './ExpressionParser';
 import { ParserContext } from './ParserContext';
+import { primitiveTypeNames } from './PrimitiveNames';
 
 export function validateIdentity(application: ApplicationSyntax, context: ParserContext): void {
     const details = application.identity?.details ?? [];
     const names = new Set(details.map(detail => detail.name));
-    const known = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name), ...application.types.map(type => type.name), ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!) ]);
+    const known = new Set([...primitiveTypeNames, ...application.concepts.map(concept => concept.name), ...application.types.map(type => type.name), ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!) ]);
     const resolver = context.productions(application);
     for (const { slice } of resolver.slices) {
         for (const model of slice.readModels) known.add(model.name);

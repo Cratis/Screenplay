@@ -33,10 +33,12 @@ public class when_marking_event_subjects : given.a_compiler
     [InlineData("Bool")]
     [InlineData("Date")]
     [InlineData("DateTime")]
+    [InlineData("Time")]
     [InlineData("Value", "concept Value : Decimal\n")]
     [InlineData("Value", "concept Value : Bool\n")]
     [InlineData("Value", "concept Value : Date\n")]
     [InlineData("Value", "concept Value : DateTime\n")]
+    [InlineData("Value", "concept Value : Time\n")]
     [InlineData("Value", "concept Value : Enum\n  one\n")]
     [InlineData("Value", "type Value\n  key String\n")]
     void should_refuse_nonidentity_targets(string type, string declarations = "") =>

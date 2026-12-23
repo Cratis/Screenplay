@@ -98,6 +98,7 @@ import { firstWord } from './Parsing/LineText';
 import { SourceLine, locationOf } from './Parsing/SourceLine';
 import { DiagnosticCodes } from './Diagnostics/DiagnosticCodes';
 import { timelineOrderDiagnostics } from './Files/TimelineOrder';
+import { validateConceptBases } from './Parsing/ConceptBaseValidator';
 
 // What compiling produced: the syntax tree, and the diagnostics found on the way. A tree is always
 // produced, so a document with errors still shows everything that could be read.
@@ -142,6 +143,7 @@ export function parseForAuthoring(source: string, path?: string, placement: Play
 }
 
 function validateApplicationContracts(value: ApplicationSyntax, context: ParserContext, registeredTriggers?: RegisteredTriggerShapes): ApplicationSyntax {
+    validateConceptBases(value, context);
     validateApplicationHandlers(value, context);
     validateIdentity(value, context);
     validateOutletPresentation(value, context);

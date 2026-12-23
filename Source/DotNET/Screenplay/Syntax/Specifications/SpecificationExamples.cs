@@ -212,7 +212,7 @@ public static partial class SpecificationExamples
         {
             var example = (SpecificationExampleSyntax)entry.Node;
             if (_entries.Exists(other => other.Kind != "example" && other.Declaration.Name == example.Name) ||
-                _application.Imports.Any(import => import.Name == example.Name) || ConceptSyntax.PrimitiveTypes.Contains(example.Name))
+                _application.Imports.Any(import => import.Name == example.Name) || PrimitiveNames.In(_application).Contains(example.Name))
             {
                 _context.Error(DiagnosticCodes.SpecificationExampleNameCollision, $"Example '{example.Name}' collides with a type name; choose a distinct example name.", example.Location, DiagnosticArguments.Empty.With("example", DiagnosticArgument.Text(example.Name)));
             }

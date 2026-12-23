@@ -15,12 +15,15 @@ import { ParserContext } from './ParserContext';
 import { responseCommandResolver } from './ResponseCommandResolver';
 import { responseDateValue } from './ResponseDateValues';
 import { specificationCommandExamples } from './SpecificationCommandExamples';
+import { primitiveTypeNames, primitiveTypeNamesIn } from './PrimitiveNames';
+import { isTimeOfDay } from './TimeOfDay';
 
 const bareName = nativePattern(/^[A-Za-z_]\w*$/.source);
-const primitiveTypes = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
+const primitiveTypes = new Set(primitiveTypeNames);
 interface ScopedCommand { command: CommandSyntax; scope: readonly string[] }
 
 export function validateResponses(application: ApplicationSyntax, context: ParserContext, inputs: readonly InputUse[] = context.inputUses): void {
+    const primitives = new Set(primitiveTypeNamesIn(application));
     const effectiveCommand = specificationCommandExamples(application);
     const slices: { slice: SliceSyntax; scope: readonly string[] }[] = [];
     const collect = (feature: FeatureSyntax, parent: readonly string[]): void => {
@@ -85,7 +88,7 @@ export function validateResponses(application: ApplicationSyntax, context: Parse
         for (const property of command.properties) {
             if (!property.isGenerated) continue;
             const concept = concepts.get(property.type.name);
-            if (property.type.isOptional || property.type.isCollection || (concept === undefined ? primitiveTypes.has(property.type.name) || composites.has(property.type.name) || conceptNames.has(property.type.name) || readModels.has(property.type.name) : concept.type !== 'Uuid' && concept.generation == null)) context.error(DiagnosticCodes.InvalidGeneratedType, 'A generated property must be a required, noncollection generatable concept.', property.location);
+            if (property.type.isOptional || property.type.isCollection || (concept === undefined ? primitives.has(property.type.name) || composites.has(property.type.name) || conceptNames.has(property.type.name) || readModels.has(property.type.name) : concept.type !== 'Uuid' && concept.generation == null)) context.error(DiagnosticCodes.InvalidGeneratedType, 'A generated property must be a required, noncollection generatable concept.', property.location);
         }
         const response = command.response;
         if (response?.kind === 'ScalarCommandResponseSyntax') validateSource(response.source, null, command);
@@ -110,15 +113,15 @@ export function validateResponses(application: ApplicationSyntax, context: Parse
             const identifiers = [...declared.values()].filter(property => property.isIdentifier);
             if (action.for !== null && identifiers.length === 1 && identifiers[0].isGenerated) {
                 const type = identifiers[0].type;
-                const known = primitiveTypes.has(type.name) || concepts.has(type.name) || composites.has(type.name);
-                if (known && (type.isOptional || type.isCollection || !['Uuid', 'String'].includes(concepts.get(type.name)?.type ?? '') || !compatibleValue(action.for, type, concepts, composites))) {
+                const known = primitives.has(type.name) || concepts.has(type.name) || composites.has(type.name);
+                if (known && (type.isOptional || type.isCollection || !['Uuid', 'String'].includes(concepts.get(type.name)?.type ?? '') || !compatibleValue(action.for, type, concepts, composites, primitives))) {
                     context.error(DiagnosticCodes.InvalidGeneratedFixture, "A generated identifier fixture must supply one compatible concrete UUID value through 'for'.", action.for.location);
                 }
             }
             const names = new Set<string>();
             for (const fixture of action.generatedValues ?? []) {
                 const property = declared.get(fixture.property);
-                if (names.has(fixture.property) || property === undefined || !property.isGenerated || property.isIdentifier || !compatibleValue(fixture.source, property.type, concepts, composites)) context.error(DiagnosticCodes.InvalidGeneratedFixture, 'A generated fixture must uniquely supply a compatible value for a nonidentifier generated command property.', fixture.location);
+                if (names.has(fixture.property) || property === undefined || !property.isGenerated || property.isIdentifier || !compatibleValue(fixture.source, property.type, concepts, composites, primitives)) context.error(DiagnosticCodes.InvalidGeneratedFixture, 'A generated fixture must uniquely supply a compatible value for a nonidentifier generated command property.', fixture.location);
                 names.add(fixture.property);
             }
         }
@@ -129,7 +132,7 @@ export function validateResponses(application: ApplicationSyntax, context: Parse
         const response = command.response;
         const declared = properties.get(command)!;
         if (expectation.kind === 'ScalarSpecificationReturnSyntax' && response?.kind === 'ScalarCommandResponseSyntax' && declared.has(response.source.property)) {
-            if (!compatibleValue(expectation.value, declared.get(response.source.property)!.type, concepts, composites)) context.error(DiagnosticCodes.InvalidReturnExpectation, "The expected return value must match the response source's type.", expectation.location);
+            if (!compatibleValue(expectation.value, declared.get(response.source.property)!.type, concepts, composites, primitives)) context.error(DiagnosticCodes.InvalidReturnExpectation, "The expected return value must match the response source's type.", expectation.location);
         } else if (expectation.kind === 'RecordSpecificationReturnSyntax' && response?.kind === 'RecordCommandResponseSyntax') {
             if (expectation.fields.length === 0) context.error(DiagnosticCodes.InvalidReturnExpectation, 'A record return expectation requires at least one field.', expectation.location);
             const fields = responseFields.get(command)!;
@@ -137,7 +140,7 @@ export function validateResponses(application: ApplicationSyntax, context: Parse
             for (const field of expectation.fields) {
                 const contract = fields.get(field.property);
                 const property = contract === undefined ? undefined : declared.get(contract.source.property);
-                if (asserted.has(field.property) || property === undefined || !compatibleValue(field.source, property.type, concepts, composites)) context.error(DiagnosticCodes.InvalidReturnExpectation, 'A return assertion must uniquely name a response field and supply a compatible concrete value.', field.location);
+                if (asserted.has(field.property) || property === undefined || !compatibleValue(field.source, property.type, concepts, composites, primitives)) context.error(DiagnosticCodes.InvalidReturnExpectation, 'A return assertion must uniquely name a response field and supply a compatible concrete value.', field.location);
                 asserted.add(field.property);
             }
         } else {
@@ -175,13 +178,13 @@ export function uniqueByName<T extends { readonly name: string }>(items: readonl
     return result;
 }
 
-export function compatibleValue(value: ExpressionSyntax, type: TypeRefSyntax, concepts: ReadonlyMap<string, ConceptSyntax>, composites: ReadonlyMap<string, ReadonlyMap<string, PropertySyntax>>): boolean {
+export function compatibleValue(value: ExpressionSyntax, type: TypeRefSyntax, concepts: ReadonlyMap<string, ConceptSyntax>, composites: ReadonlyMap<string, ReadonlyMap<string, PropertySyntax>>, primitives: ReadonlySet<string> = primitiveTypes): boolean {
     if (value.kind === 'LiteralExpressionSyntax' && value.value === null) return type.isOptional;
-    if (type.isCollection) return value.kind === 'ListExpressionSyntax' && value.items.every(item => compatibleValue(item, { ...type, isCollection: false, isOptional: false }, concepts, composites));
+    if (type.isCollection) return value.kind === 'ListExpressionSyntax' && value.items.every(item => compatibleValue(item, { ...type, isCollection: false, isOptional: false }, concepts, composites, primitives));
     const properties = composites.get(type.name);
     if (properties !== undefined) return value.kind === 'ObjectExpressionSyntax' && value.members.every(member => {
         const property = properties.get(member.name);
-        return property !== undefined && compatibleValue(member.value, property.type, concepts, composites);
+        return property !== undefined && compatibleValue(member.value, property.type, concepts, composites, primitives);
     });
     const concept = concepts.get(type.name);
     const primitive = concept?.type ?? type.name;
@@ -195,10 +198,12 @@ export function compatibleValue(value: ExpressionSyntax, type: TypeRefSyntax, co
             case 'Decimal': return typeof value.value === 'number' ? Number.isFinite(value.value) : typeof value.value === 'object' && value.value !== null && value.value.literalType === 'ExactNumber';
             case 'Date': return typeof value.value === 'string' && responseDateValue(value.value, false);
             case 'DateTime': return typeof value.value === 'string' && responseDateValue(value.value, true);
+            // An application's own 'Time', an import included, keeps the name and claims no literal shape.
+            case 'Time': return primitives.has(primitive) ? typeof value.value === 'string' && isTimeOfDay(value.value) : concept === undefined;
             default: return !primitiveTypes.has(primitive);
         }
     }
-    return !primitiveTypes.has(primitive) && concept === undefined;
+    return !primitives.has(primitive) && concept === undefined;
 }
 
 // Shared with ResponseValueTypes.cs: 32 hex digits (N), hyphenated UUIDs (D), or D wrapped in

@@ -52,6 +52,9 @@ public sealed partial class SemanticModelBinder
             "DateTime" => SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.DateTime, type.IsCollection, type.IsOptional),
             _ when _concepts.TryGetValue(type.Name, out var concept) => SemanticTypeReference.ForConcept(concept.Id, type.IsCollection, type.IsOptional),
             _ when _types.TryGetValue(type.Name, out var composite) => SemanticTypeReference.ForCompositeType(composite.Id, type.IsCollection, type.IsOptional),
+
+            // Last, so an application's own 'Time' keeps the name; an imported one has no shape and stays unresolved.
+            PrimitiveNames.Time when !_timeIsClaimed => SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Time, type.IsCollection, type.IsOptional),
             _ => throw new InvalidSemanticContract($"Type reference '{type.Name}' is unresolved during semantic binding{TypeSuggestion(type.Name)}")
         };
 
@@ -72,6 +75,7 @@ public sealed partial class SemanticModelBinder
             "Bool" => SemanticPrimitiveType.Boolean,
             "Date" => SemanticPrimitiveType.Date,
             "DateTime" => SemanticPrimitiveType.DateTime,
+            "Time" => SemanticPrimitiveType.Time,
             _ => throw new InvalidSemanticContract($"Primitive type '{value}' is unsupported during semantic binding.")
         };
 
