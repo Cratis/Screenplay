@@ -99,7 +99,7 @@ public class when_binding_an_event_routed_by_another_slice : given.a_semantic_bi
 
     [Theory]
     [InlineData("itemId ItemId identifier")]
-    [InlineData("memberId MemberId identifier\n                itemId ItemId")]
+    [InlineData("memberId MemberId identifier\n        itemId ItemId")]
     void should_prefer_the_projected_identity_to_a_lifecycle_subject_when_commands_route_the_event_by_different_types(string renewProperties)
     {
         var source = Source("String", "Uuid", Kari);
