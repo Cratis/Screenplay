@@ -521,8 +521,13 @@ public sealed partial class SemanticModelBinder
         }
 
         // A producer can live in another slice, and reactions and captures can append events too.
-        SemanticTypeReference? FindSpecificationProducerType(string eventName) =>
-            UniqueSpecificationSourceType(CommandEventSourceTypes(eventName)) ?? UniqueSpecificationSourceType(ProducerEventSourceTypes(eventName, []));
+        // Like the validator, producers that disagree leave the choice to the projected identity, even when the commands alone agree.
+        SemanticTypeReference? FindSpecificationProducerType(string eventName)
+        {
+            if (UniqueSpecificationSourceType(ProducerEventSourceTypes(eventName, [])) is { } type) return type;
+
+            return UniqueSpecificationSourceType(CommandEventSourceTypes(eventName)) is { } commandType ? ProjectedEventSourceType(eventName) ?? commandType : null;
+        }
 
         SemanticTypeReference? BindForeignSpecificationSourceType(ExpressionSyntax expression)
         {

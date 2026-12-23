@@ -55,9 +55,7 @@ public class when_binding_an_event_routed_by_another_slice : given.a_semantic_bi
 
     [Fact]
     void should_type_a_named_example_the_same_way() =>
-        ShouldPass(Source("String", "Uuid", Kari)
-            .Replace("      specification Returning", $"      example KarisLoan : LoanTaken\n        for {Kari}\n        itemId = \"11111111-1111-4111-8111-000000000001\"\n      specification Returning")
-            .Replace($"given LoanTaken\n          for {Kari}\n          itemId = \"11111111-1111-4111-8111-000000000001\"", "given KarisLoan"));
+        ShouldPass(WithExample(Source("String", "Uuid", Kari), Kari));
 
     [Fact]
     void should_type_an_event_a_reaction_appends_to_the_same_source() =>
@@ -73,6 +71,33 @@ public class when_binding_an_event_routed_by_another_slice : given.a_semantic_bi
         """);
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    void should_use_the_projected_identity_when_a_reaction_routes_the_event_by_another_type(bool asExample)
+    {
+        const string item = "\"11111111-1111-4111-8111-000000000001\"";
+        var source = Source("String", "Uuid", item) + """
+
+            slice Automation ImportLoan
+              event LoanImported
+                item ItemId
+              reaction ImportLoan
+                when LoanImported
+                  produces LoanTaken
+                    for item
+                    itemId = item
+            slice StateView LoanOverview
+              readmodel Loan
+                id ItemId key
+                count Int
+              projection LoanProjection => Loan
+                from LoanTaken key $eventSourceId
+                  increment count
+        """;
+        ShouldPass(asExample ? WithExample(source, item) : source);
+    }
+
+    [Theory]
     [InlineData("Uuid", Kari, "found 'kari'")]
     [InlineData("String", "42", "found 42")]
     void should_refuse_a_value_of_another_type_and_name_the_event_and_both_types(string memberType, string member, string found)
@@ -82,6 +107,15 @@ public class when_binding_an_event_routed_by_another_slice : given.a_semantic_bi
         diagnostic.Message.ShouldContain("'LoanTaken'");
         diagnostic.Message.ShouldContain("'MemberId'");
         diagnostic.Message.ShouldContain(found);
+    }
+
+    static string WithExample(string source, string member)
+    {
+        const string values = "itemId = \"11111111-1111-4111-8111-000000000001\"";
+        var given = $"given LoanTaken\n          for {member}\n          {values}";
+        source.ShouldContain(given);
+        return source.Replace(given, "given SavedLoan")
+            .Replace("      specification Returning", $"      example SavedLoan : LoanTaken\n        for {member}\n        {values}\n      specification Returning");
     }
 
     void ShouldPass(string source)

@@ -61,9 +61,7 @@ public sealed partial class SemanticModelBinder
                     var localTypes = useSlices.SelectMany(slice => slice.Commands).Select(command => _exampleCommands.GetValueOrDefault(command))
                         .OfType<SemanticCommand>().SelectMany(command => command.Produces.Where(produced => _events.TryGetValue(eventName, out var declaration) && produced.EventContract == declaration.Contract.Id)
                             .Select(produced => SemanticModelValidator.ProducedEventSourceType(command, produced))).OfType<SemanticTypeReference>().Distinct().ToArray();
-                    var producerTypes = localTypes.Length == 1 ? localTypes : CommandEventSourceTypes(eventName);
-                    if (producerTypes.Length != 1) producerTypes = ProducerEventSourceTypes(eventName, []);
-                    destinationType = producerTypes.Length == 1 ? producerTypes[0] : ProjectedEventSourceType(eventName);
+                    destinationType = UniqueSpecificationSourceType(localTypes) ?? FindSpecificationProducerType(eventName) ?? ProjectedEventSourceType(eventName);
                 }
 
                 if (destinationType is null or { IsCollection: true } or { IsOptional: true })
