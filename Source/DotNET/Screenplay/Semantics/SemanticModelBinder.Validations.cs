@@ -52,7 +52,7 @@ public sealed partial class SemanticModelBinder
         };
 
         static bool BindsDateComparison(ValidationRuleSyntax rule, SemanticId property, ValidationSubject subject, SemanticValidationRuleKind kind) =>
-            subject.IsDate && property.IsSet && SemanticDateComparison.IsComparison(kind) && rule.Value is LiteralExpressionSyntax;
+            subject.IsChronological && property.IsSet && SemanticDateComparison.IsComparison(kind) && rule.Value is LiteralExpressionSyntax;
 
         /// <summary>
         /// Binds one declarative rule to ESM, or reports precisely why it cannot bind.

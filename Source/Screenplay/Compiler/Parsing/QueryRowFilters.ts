@@ -11,6 +11,7 @@ import { ParserContext } from './ParserContext';
 import { isPerformedQuery } from './QueryParser';
 import { comparisons } from './QueryToneValidator';
 import { locationOf, type SourceLine } from './SourceLine';
+import { isTimeOfDay } from './TimeOfDay';
 
 const unsupportedOperands = "Query filters admit literals, 'today' with whole days and 'now' with whole days, hours or minutes; date of, value offsets and arithmetic are not admitted (#1229)";
 const invalidFilter = DiagnosticCodes.InvalidQueryRowFilter;
@@ -36,7 +37,7 @@ export function parseQueryRowFilter(context: ParserContext, line: SourceLine, te
     return undefined;
 }
 
-export function validateQueryRowFilters(query: QuerySyntax, rowFilters: readonly QueryRowFilterSyntax[], model: ReadModelSyntax | undefined, primitiveOf: (type: string) => string, context: ParserContext): void {
+export function validateQueryRowFilters(query: QuerySyntax, rowFilters: readonly QueryRowFilterSyntax[], model: ReadModelSyntax | undefined, primitiveOf: (type: string) => string | undefined, context: ParserContext): void {
     if (!query.returnType.isCollection || query.by !== null || (query.byParts?.length ?? 0) > 0 || isPerformedQuery(query)) {
         context.error(invalidFilter, 'Fixed query filters require an unkeyed declarative read-model collection query', rowFilters[0].location);
         return;
@@ -69,6 +70,9 @@ function checkComparison(comparison: ComparisonConditionSyntax, type: TypeRefSyn
     }
     if (clock === 'today' && primitive !== 'Date') return [invalidFilter, `Query filter comparison with 'today' requires a Date field, not '${left}'`];
     if (clock === 'now' && primitive !== 'DateTime') return [invalidFilter, `Query filter comparison with 'now' requires a DateTime field, not '${left}'`];
+    if (primitive === 'Time' && right.kind === 'LiteralExpressionSyntax' && right.value !== null && !(typeof right.value === 'string' && isTimeOfDay(right.value))) {
+        return [invalidFilter, "A query filter compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"];
+    }
     if (right.kind === 'LiteralExpressionSyntax' && typeof right.value === 'number' && (!Number.isFinite(right.value) || Math.abs(right.value) >= decimalExclusiveLimit)) {
         return [invalidFilter, 'Query filter numeric literal is outside the portable Decimal range'];
     }

@@ -9,8 +9,8 @@ import { InteractionArgumentSyntax } from '../Syntax/Screens';
 import { SliceSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
 import { RefusalDeclarations } from './RefusalDeclarations';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
-const primitives = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
 
 export function viewProperties(name: string, slice: SliceSyntax | undefined, declarations: RefusalDeclarations): readonly PropertySyntax[] | null {
     return declarations.resolve(name, slice, candidate => candidate.readModels)?.node.properties ?? null;
@@ -42,7 +42,7 @@ export function validateItemPath(path: string, location: SourceLocation, propert
         const type = matches[0].type;
         properties = declarations.types.get(type.name)?.properties ?? viewProperties(type.name, slice, declarations);
         if (properties === null) {
-            if (primitives.has(type.name) || declarations.application.concepts.some(concept => concept.name === type.name) && !declarations.application.types.some(composite => composite.name === type.name)) {
+            if (primitiveTypeNamesIn(declarations.application).includes(type.name) || declarations.application.concepts.some(concept => concept.name === type.name) && !declarations.application.types.some(composite => composite.name === type.name)) {
                 context.warning(DiagnosticCodes.UnknownActionSubjectField, `Subject field '${path}' continues past scalar '${segment}'`, location);
             }
             return null;

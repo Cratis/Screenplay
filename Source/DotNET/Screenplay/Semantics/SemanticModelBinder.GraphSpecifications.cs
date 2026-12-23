@@ -13,6 +13,8 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        bool _bindingGraphSpecification;
+
         static bool HasNonGraphSteps(SpecificationSyntax specification) =>
             specification is { When: not null } or { WhenQuery: not null } or { WhenClock: not null } or { WhenTrigger: not null } or { WhenCapture: not null } ||
             specification.ThenEvents.Any() || (specification.ThenReadModels ?? []).Any() || specification.ThenErrors.Any();
@@ -21,6 +23,7 @@ public sealed partial class SemanticModelBinder
         {
             var before = _diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
             var text = SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text);
+            _bindingGraphSpecification = true;
             var given = specification.Given.Select(step => BindSpecificationEvent(step, commands, historicalFact: true, subjectKey: text))
                 .OfType<SemanticSpecificationEvent>().ToImmutableArray();
             var appended = specification.WhenAppended is { } append ? BindSpecificationEvent(append, commands, subjectKey: text) : null;
@@ -34,6 +37,7 @@ public sealed partial class SemanticModelBinder
 
             var givenGraphs = specification.GivenGraphs.Select(step => BindGraphStep(step, graphs)).OfType<SemanticGraphStep>().ToImmutableArray();
             var thenGraphs = specification.ThenGraphs.Select(step => BindGraphStep(step, graphs)).OfType<SemanticGraphStep>().ToImmutableArray();
+            _bindingGraphSpecification = false;
             if (_diagnostics.Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) > before) return null;
 
             return new SemanticGraphSpecification(slice.Name, specification.Name, given)

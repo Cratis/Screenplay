@@ -48,7 +48,12 @@ public enum SemanticPrimitiveType
     /// <summary>
     /// A date and time value.
     /// </summary>
-    DateTime = 6
+    DateTime = 6,
+
+    /// <summary>
+    /// A time of day without a date or an offset, written <c>HH:mm:ss.fffffff</c>.
+    /// </summary>
+    Time = 7
 }
 
 /// <summary>

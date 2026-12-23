@@ -251,8 +251,8 @@ export function eventSourceCompletions(lines: string[], line: number, before: st
         if (partType || (ownsStream ? streamTypePrefix : identifierTypePrefix).test(before)) {
             const typed = responseAnalysis(lines, symbols.authoringDocuments ?? [], symbols.authoringPlacement, symbols.authoringPath);
             const streamId = partType || /^\s*streamId\b/.test(before);
-            return [...(streamId ? ['String', 'Uuid'] : ['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']), ...typed.operations.concepts.filter(concept => !streamId || ['String', 'Uuid', 'Int'].includes(concept.type) && concept.values.length === 0).map(concept => concept.name)]
-                .filter(isSourceStreamTypeName).map(name => ({ label: name, insertText: name, documentation: eventSourceAvailability }));
+            return [...(streamId ? ['String', 'Uuid'] : ['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', 'Time']), ...typed.operations.concepts.filter(concept => !streamId || ['String', 'Uuid', 'Int'].includes(concept.type) && concept.values.length === 0).map(concept => concept.name)]
+                .filter((name, index, names) => isSourceStreamTypeName(name) && names.indexOf(name) === index).map(name => ({ label: name, insertText: name, documentation: eventSourceAvailability }));
         }
         if (/^\s*$/.test(before)) return ownsStream ? [
             { label: 'streamId', insertText: 'streamId ${1:Type}', documentation: eventSourceAvailability },

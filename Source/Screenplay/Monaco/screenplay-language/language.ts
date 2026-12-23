@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import type { DocumentSymbols } from './symbols';
 import type { languages } from 'monaco-editor';
 
 export type Monaco = typeof import('monaco-editor');
@@ -403,7 +404,15 @@ export const identityProperties = ['id', 'name', 'userName', 'isAuthenticated', 
 
 export const sliceTypes = ['StateChange', 'StateView', 'Automation', 'Translate'];
 
-export const primitiveTypes = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime'];
+export const primitiveTypes = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', 'Time'];
+
+// An application's own concept, type or import named 'Time' keeps the name from the primitive.
+export function primitiveTypesFor(symbols: Pick<DocumentSymbols, 'concepts' | 'types' | 'imports'>): string[] {
+    const claimed = symbols.concepts.some(concept => concept.name === 'Time') ||
+        symbols.types.some(type => type.name === 'Time') ||
+        symbols.imports.some(imported => imported.shortName === 'Time');
+    return claimed ? primitiveTypes.filter(name => name !== 'Time') : primitiveTypes;
+}
 
 export const conceptAttributes = ['pii', 'personal', 'secret'];
 

@@ -35,6 +35,9 @@ internal sealed class InvocationValidator
     internal static void Validate(ApplicationSyntax application, ConsistencyDeclarations declarations, ParserContext context)
     {
         _concepts = application.Concepts.GroupBy(concept => concept.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Type, StringComparer.Ordinal);
+
+        // A composite type or import named 'Time' holds no primitive literal to check.
+        if (PrimitiveNames.Claims(application)) _concepts.TryAdd(PrimitiveNames.Time, string.Empty);
         new InvocationValidator(application, context).ValidateApplication(application, declarations);
     }
 

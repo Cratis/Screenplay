@@ -77,7 +77,7 @@ export function operationCompletions(lines: string[], line: number, before: stri
             return properties.map(property => ({ label: property.name, insertText: property.name, documentation: `${typeReferenceText(property.type)}${property.isGenerated ? ' — generated source, not request input' : ''}. ${operationAvailability}` }));
         }
         if (operation && /^\s*@?[a-z_]\w*\s+[\w.]+(?:\[\])?\s+\w*$/.test(before)) return [{ label: 'optional', insertText: 'optional', documentation: 'Allows absence of the complete operation input value.' }];
-        if (/^\s*@?[a-z_]\w*\s+[\w.[\]?]*$/.test(before) && operation) return [...operations.concepts.map(concept => concept.name), ...operations.types.map(type => type.name), 'String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime'].map(name => ({ label: name, insertText: name, documentation: 'Operation input type.' }));
+        if (/^\s*@?[a-z_]\w*\s+[\w.[\]?]*$/.test(before) && operation) return [...operations.concepts.map(concept => concept.name), ...operations.types.map(type => type.name), 'String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', 'Time'].filter((name, index, names) => names.indexOf(name) === index).map(name => ({ label: name, insertText: name, documentation: 'Operation input type.' }));
         if (operation) return operationItems;
         return mappedOperation.inputs.map(input => ({ label: input.name, insertText: `${input.name} = \${1:source}`, documentation: `${typeReferenceText(input.type)}. ${operationAvailability}` }));
     }

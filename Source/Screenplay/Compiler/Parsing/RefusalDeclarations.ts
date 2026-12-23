@@ -6,8 +6,8 @@ import { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { ApplicationSyntax, SliceSyntax } from '../Syntax/Structure';
 import { uniqueByName } from './ResponseValidator';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
-const primitives = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
 
 // The scoped declaration facts used by the C# refusal and redelivery consistency validators.
 export class RefusalDeclarations {
@@ -27,6 +27,7 @@ export class RefusalDeclarations {
         this.scopes = new Map(this.slices.map(entry => [entry.slice, entry.scope]));
         this.types = uniqueByName(application.types);
         this.concepts = uniqueByName(application.concepts);
+        const primitives = primitiveTypeNamesIn(application);
         this.knownTypes = new Set([...primitives, ...application.types.map(type => type.name), ...application.concepts.map(concept => concept.name)]);
         this.scalarTypes = new Set([...primitives, ...application.concepts.filter(concept => !application.types.some(type => type.name === concept.name)).map(concept => concept.name)]);
         this.events = new Map(this.slices.map(({ slice }) => {

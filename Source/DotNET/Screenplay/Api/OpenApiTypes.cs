@@ -31,6 +31,9 @@ static class OpenApiTypes
         SemanticPrimitiveType.Boolean => new() { ["type"] = "boolean" },
         SemanticPrimitiveType.Date => new() { ["type"] = "string", ["format"] = "date" },
         SemanticPrimitiveType.DateTime => new() { ["type"] = "string", ["format"] = "date-time" },
+
+        // Not 'format: time', which is RFC 3339 full-time and requires an offset.
+        SemanticPrimitiveType.Time => new() { ["type"] = "string", ["pattern"] = "^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][.][0-9]{7}$" },
         _ => new() { ["type"] = "string" }
     };
 }

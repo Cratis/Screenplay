@@ -593,6 +593,36 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
     }
 
+    // Naming a concept or type 'Time' takes the name away from the primitive for the whole application.
+    static void RejectPrimitiveTimeCapture(WorkspaceSyntaxIndex index, DeclarationRename rename)
+    {
+        var (target, request) = rename;
+        if (target.Node is not (ConceptSyntax or TypeSyntax))
+        {
+            return;
+        }
+
+        // A concept's base is not a reference the rename rewrites, so freeing the name would hand it to the primitive.
+        if (request.ExpectedName == PrimitiveNames.Time && request.NewName != PrimitiveNames.Time &&
+            index.Entries.Any(entry => entry.Node is ConceptSyntax concept && string.Equals(concept.Type, PrimitiveNames.Time, StringComparison.Ordinal)))
+        {
+            throw new InvalidWorkspaceAuthoring("Rename would turn the concept base 'Time' into the primitive 'Time'. Change the base first.");
+        }
+
+        if (request.NewName != PrimitiveNames.Time ||
+            PrimitiveNames.Claims(index.Entries.Select(entry => entry.Node)))
+        {
+            return;
+        }
+
+        if (index.Entries.Any(entry =>
+                (entry.Node is TypeRefSyntax type && string.Equals(type.Name, PrimitiveNames.Time, StringComparison.Ordinal)) ||
+                (entry.Node is ConceptSyntax concept && string.Equals(concept.Type, PrimitiveNames.Time, StringComparison.Ordinal))))
+        {
+            throw new InvalidWorkspaceAuthoring("Rename would capture existing uses of the primitive 'Time'. Choose another name.");
+        }
+    }
+
     static bool HasNamedSibling(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, string newName) =>
         Siblings(index, target).Any(entry => entry.Node.GetType() == target.Node.GetType() && WorkspaceReferenceBindings.Name(entry.Node) == newName);
 
@@ -664,6 +694,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
         }
 
         RejectScopedRenameCollisions(index, rename, propertyOwner);
+        RejectPrimitiveTimeCapture(index, rename);
         var eventSource = RequireUniqueEventSource(index, target);
         RejectSinkOrSecretCollision(index, target, request);
         RejectRehearsalName(index, target, request.NewName);

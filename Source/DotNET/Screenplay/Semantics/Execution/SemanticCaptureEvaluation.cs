@@ -442,6 +442,12 @@ internal static partial class SemanticCaptureEvaluation
 
                 return SemanticValue.Text(instant.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
             }
+            if (primitive == SemanticPrimitiveType.Time && value is SemanticTextValue written)
+            {
+                return SemanticTimeOfDay.TryCanonical(written.Value, out var time)
+                    ? SemanticValue.Text(time)
+                    : throw new InvalidSemanticContract("A capture Time field must contain a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'.");
+            }
 
             return value;
         }

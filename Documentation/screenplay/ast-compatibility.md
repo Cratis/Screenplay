@@ -256,3 +256,9 @@ A consumer that does these five things is affected by a Screenplay release only 
 strings. Syntax JSON omits `givenIdentity` when absent, preserving existing
 syntax bytes. An explicit fixture selects ESM v85 without changing the caller
 fixture or persona contract.
+
+## Time of day (v86)
+
+`Time` is a new primitive type name, not a new syntax node: type references and
+concept bases carry it as text, so syntax bytes do not change. An application
+that already declares its own `Time` keeps its meaning and version.
