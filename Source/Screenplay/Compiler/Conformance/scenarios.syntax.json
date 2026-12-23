@@ -253,7 +253,29 @@
                   "description": null,
                   "handler": null,
                   "name": "PlaceOrder",
-                  "produces": [],
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "OrderPlaced",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "orderId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "orderId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "orderId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
                   "properties": [
                     {
                       "kind": "PropertySyntax",
@@ -322,7 +344,29 @@
                   "description": null,
                   "handler": null,
                   "name": "PayOrder",
-                  "produces": [],
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "OrderPaid",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "orderId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "orderId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "orderId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
                   "properties": [
                     {
                       "kind": "PropertySyntax",
@@ -391,7 +435,29 @@
                   "description": null,
                   "handler": null,
                   "name": "DispatchOrder",
-                  "produces": [],
+                  "produces": [
+                    {
+                      "kind": "ProducesSyntax",
+                      "event": "OrderDispatched",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "orderId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "orderId",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "orderId"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    }
+                  ],
                   "properties": [
                     {
                       "kind": "PropertySyntax",
