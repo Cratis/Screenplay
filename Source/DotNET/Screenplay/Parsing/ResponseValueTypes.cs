@@ -62,6 +62,7 @@ internal sealed partial class ResponseValueTypes
             "Decimal" => literal.Value is ExactNumber || (literal.Value is double number && double.IsFinite(number)),
             "Date" => literal.Value is string date && ResponseDateValues.Compatible(date, false),
             "DateTime" => literal.Value is string instant && ResponseDateValues.Compatible(instant, true),
+
             // An application's own 'Time', an import included, keeps the name and claims no literal shape.
             "Time" when _timeIsPrimitive => literal.Value is string time && SemanticTimeOfDay.TryCanonical(time, out _),
             _ => !_known.Contains(type.Name) // Imported shapes stay unknown; never infer their type from the value.
