@@ -65,6 +65,8 @@ sealed class SemanticValueValidator(
     IReadOnlyDictionary<SemanticId, SemanticCompositeType> types,
     bool memoize = false)
 {
+    const string SpecificationEventSource = "specification event source";
+
     readonly HashSet<ValidatedComposite>? _validated = memoize ? [] : null;
 
     public void Validate(SemanticValue value, SemanticTypeReference target, string description) =>
@@ -72,6 +74,9 @@ sealed class SemanticValueValidator(
 
     public void ValidateProperty(SemanticValue value, SemanticProperty property, string owner) =>
         Validate(value, property.Type, new($"{owner} property '{property.Name}'", property.Name), 0);
+
+    public void ValidateSpecificationEventSource(SemanticValue value, SemanticTypeReference target, string? eventName) =>
+        Validate(value, target, new(SpecificationEventSource, EventName: eventName), 0);
 
     public void ValidateVariant(SemanticValue value) => ValidateVariant(value, 0);
 
@@ -83,6 +88,9 @@ sealed class SemanticValueValidator(
     public string EventSourceTypeRequirement(SemanticTypeReference? requiredType) => requiredType is null
         ? "A specification event source must have the required scalar destination type."
         : $"A specification event source must be a single '{DescribeType(requiredType)}' value; write 'for' with one value of that type.";
+
+    public string EventSourceMismatch(SemanticTypeReference requiredType, string eventName, string found) =>
+        $"The event source of '{eventName}' must be a single '{DescribeType(requiredType)}' value, but found {found}; write 'for' with one value of that type.";
 
     public SemanticTypeReference? TypeOf(SemanticValue value)
     {
@@ -160,8 +168,8 @@ sealed class SemanticValueValidator(
         if (!compatible)
         {
             if (location.Member is not null) throw PropertyMismatch(value, target, location, primitive);
-            throw new InvalidSemanticContract(location.Description == "specification event source"
-                ? EventSourceTypeRequirement(target)
+            throw new InvalidSemanticContract(location.Description == SpecificationEventSource
+                ? EventSourceValueMismatch(value, target, location)
                 : $"A {location.Description} is incompatible with its target type.");
         }
 
@@ -173,6 +181,10 @@ sealed class SemanticValueValidator(
             throw new InvalidSemanticContract($"A {location.Description} targets an enumeration concept but is not a declared value.");
         }
     }
+
+    string EventSourceValueMismatch(SemanticValue value, SemanticTypeReference target, SemanticValueLocation location) => location.EventName is { } eventName
+        ? EventSourceMismatch(target, eventName, SemanticPropertyTypeMismatch.Received(value, target.Kind == SemanticTypeReferenceKind.Concept ? concepts.GetValueOrDefault(target.Target) : null))
+        : EventSourceTypeRequirement(target);
 
     InvalidSemanticContract RequiredValueMismatch(SemanticTypeReference target, SemanticValueLocation location) =>
         location.Member is not null && IsScalarType(target)

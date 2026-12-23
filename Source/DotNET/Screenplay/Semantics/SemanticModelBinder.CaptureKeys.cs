@@ -16,7 +16,7 @@ public sealed partial class SemanticModelBinder
         // Commands retain their established identity. Otherwise every capture must agree on a scalar event key.
         SemanticTypeReference CaptureEventSourceType(string eventName, HashSet<string>? visited = null)
         {
-            var types = CommandEventSourceTypes(eventName);
+            var types = CommandEventSourceTypes(eventName, byIdentifier: true);
             if (AllSlices().SelectMany(entry => entry.Slice.Commands).Any(command => command.Produces.Any(produced => ShortName(produced.Event) == eventName)))
                 return types.Length == 1 ? types[0] : SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text);
             var captures = AllSlices().SelectMany(entry => entry.Slice.Captures).Where(capture => CaptureAppends(capture).Any(append => ShortName(append.Event) == eventName)).ToArray();
@@ -24,7 +24,7 @@ public sealed partial class SemanticModelBinder
             var distinct = keys.OfType<SemanticTypeReference>().Distinct().ToArray();
             if (keys.Length == 0 || keys.Any(type => type is null) || distinct.Length != 1)
                 return SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text);
-            var producers = ProducerEventSourceTypes(eventName, visited ?? [], includeCaptures: false);
+            var producers = ProducerEventSourceTypes(eventName, visited ?? [], byIdentifier: true, includeCaptures: false);
             return producers.All(type => type == distinct[0]) ? distinct[0] : SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text);
         }
 
@@ -46,22 +46,30 @@ public sealed partial class SemanticModelBinder
             return types.Length == 1 ? types[0] : null;
         }
 
-        SemanticTypeReference[] CommandEventSourceTypes(string eventName) =>
+        // A capture append stores its inferred type in the canonical model, so captures keep the inference published models were
+        // written with. Everything else follows the property each 'for' names, as the validator does.
+        SemanticTypeReference[] CommandEventSourceTypes(string eventName, bool byIdentifier = false) =>
             [.. AllSlices().SelectMany(entry => entry.Slice.Commands)
                 .SelectMany(command => command.Produces.Where(produced => ShortName(produced.Event) == eventName)
-                    .Select(produced => command.Properties.Any(property => property.IsGenerated && property.IsIdentifier) && produced.For is PathExpressionSyntax route
-                        ? command.Properties.SingleOrDefault(property => property.Name == route.Path)
-                        : command.Properties.SingleOrDefault(property => property.IsIdentifier)))
+                    .Select(produced => DestinationProperty(command, produced, byIdentifier)))
                 .Where(property => property is not null)
                 .Select(property => BindTypeReference(property!.Type))
                 .Distinct()];
 
+        static PropertySyntax? DestinationProperty(CommandSyntax command, ProducesSyntax produced, bool byIdentifier)
+        {
+            var routed = produced.For is PathExpressionSyntax route ? command.Properties.FirstOrDefault(property => property.Name == route.Path) : null;
+            if (produced.For is PathExpressionSyntax && command.Properties.Any(property => property.IsGenerated && property.IsIdentifier)) return routed;
+
+            return !byIdentifier && routed is { IsIdentifier: false } ? routed : command.Properties.SingleOrDefault(property => property.IsIdentifier);
+        }
+
         // The event-source types every producer of an event gives it - commands, reactions, event projections and captures - read from
         // the syntax, so a specification can type 'for' on an event whichever slice produces it.
-        SemanticTypeReference[] ProducerEventSourceTypes(string eventName, HashSet<string> visited, bool includeCaptures = true)
+        SemanticTypeReference[] ProducerEventSourceTypes(string eventName, HashSet<string> visited, bool byIdentifier = false, bool includeCaptures = true)
         {
             visited.Add(eventName);
-            var types = CommandEventSourceTypes(eventName).ToList();
+            var types = CommandEventSourceTypes(eventName, byIdentifier).ToList();
             foreach (var reaction in AllSlices().SelectMany(entry => entry.Slice.Reactions))
             {
                 foreach (var trigger in reaction.Triggers)
@@ -83,14 +91,14 @@ public sealed partial class SemanticModelBinder
                                 types.Add(SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text));
                                 break;
                             case null when named is not null && _events.ContainsKey(ShortName(named)) && !visited.Contains(ShortName(named)):
-                                types.AddRange(ProducerEventSourceTypes(ShortName(named), visited));
+                                types.AddRange(ProducerEventSourceTypes(ShortName(named), visited, byIdentifier));
                                 break;
                         }
                     }
                 }
             }
 
-            types.AddRange(FoldedProducerTypes(eventName, visited));
+            types.AddRange(FoldedProducerTypes(eventName, visited, byIdentifier));
             var appended = AllSlices().SelectMany(entry => entry.Slice.Captures)
                 .SelectMany(capture => capture.Appends
                     .Concat(capture.Children.SelectMany(children => children.Appends))
