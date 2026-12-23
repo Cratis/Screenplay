@@ -10,6 +10,13 @@ namespace Cratis.Screenplay.Parsing;
 
 internal static partial class ScreenParser
 {
+    enum SubjectClauseKind
+    {
+        None,
+        Action,
+        Selection
+    }
+
     static ScreenActionSubjectKind? ParseSubjectClause(SubjectClauseRequest request, out string header, out string? label)
     {
         header = request.Line.Content;
@@ -101,13 +108,6 @@ internal static partial class ScreenParser
 
     [GeneratedRegex(@"^for\s+(item|screen)$", RegexOptions.NonBacktracking)]
     private static partial Regex SubjectClauseRegex();
-
-    enum SubjectClauseKind
-    {
-        None,
-        Action,
-        Selection
-    }
 
     sealed record SubjectClauseRequest(ParserContext Context, SourceLine Line, SubjectClauseKind Kind, Func<string, bool> IsHeader);
 }
