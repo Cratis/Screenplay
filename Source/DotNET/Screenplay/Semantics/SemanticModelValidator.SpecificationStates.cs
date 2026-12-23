@@ -30,7 +30,7 @@ internal static partial class SemanticModelValidator
             if (value.EventSource is not null)
             {
                 ValidateForeignFixtureSource(value.EventSource, value.EventContract);
-                ValidateEventSource(value.EventSource, FixtureEventSourceType(value.Route, value.EventContract));
+                ValidateEventSource(value.EventSource, FixtureEventSourceType(value.Route, value.EventContract), _events[value.EventContract].Name);
             }
         }
 
@@ -56,14 +56,17 @@ internal static partial class SemanticModelValidator
             }
         }
 
-        void ValidateEventSource(SemanticEventSourceIdentity source, SemanticTypeReference? requiredType)
+        void ValidateEventSource(SemanticEventSourceIdentity source, SemanticTypeReference? requiredType, string? eventName = null)
         {
             if (source.Type.IsCollection || source.Type.IsOptional || (requiredType is not null && source.Type != requiredType))
             {
-                throw new InvalidSemanticContract(_valueValidator.EventSourceTypeRequirement(requiredType));
+                throw new InvalidSemanticContract(requiredType is not null && eventName is not null
+                    ? _valueValidator.EventSourceMismatch(requiredType, eventName, $"'{_valueValidator.DescribeType(source.Type)}'")
+                    : _valueValidator.EventSourceTypeRequirement(requiredType));
             }
 
-            ValidateValue(source.Value, source.Type, "specification event source");
+            _valueValidator.ValidateSpecificationEventSource(source.Value, source.Type, eventName);
+            UsesExactNumberLiterals = UsesExactNumberLiterals || ContainsExactNumberLiteral(source.Value);
         }
 
         void ValidateSpecificationReadModel(SemanticSpecificationReadModel state, bool requireExact, bool requireIdentifier, SemanticKeyedQuery? query = null)

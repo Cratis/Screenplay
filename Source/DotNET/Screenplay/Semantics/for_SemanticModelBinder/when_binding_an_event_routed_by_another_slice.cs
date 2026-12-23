@@ -1,0 +1,96 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Semantics.Execution;
+
+namespace Cratis.Screenplay.Semantics.for_SemanticModelBinder;
+
+public class when_binding_an_event_routed_by_another_slice : given.a_semantic_binder
+{
+    const string Kari = "\"kari\"";
+    const string KariId = "\"33333333-3333-4333-8333-000000000003\"";
+
+    static string Source(string memberType, string itemType, string member, string action = "given LoanTaken") => $$"""
+        concept ItemId   : {{itemType}}
+        concept MemberId : {{memberType}}
+        module Lending
+          feature Loans
+            slice StateChange BorrowItem
+              command BorrowItem
+                itemId   ItemId identifier
+                memberId MemberId
+                produces ItemBorrowed
+                  for itemId
+                  memberId = memberId
+                produces LoanTaken
+                  for memberId
+                  itemId = itemId
+              event ItemBorrowed
+                memberId MemberId
+              event LoanTaken
+                itemId ItemId
+            slice StateChange ReturnItem
+              command ReturnItem
+                itemId   ItemId identifier
+                produces ItemReturned
+                  for itemId
+              event ItemReturned
+              specification Returning
+                {{action}}
+                  for {{member}}
+                  itemId = "11111111-1111-4111-8111-000000000001"
+                when ReturnItem
+                  itemId = "11111111-1111-4111-8111-000000000001"
+                then ItemReturned
+                  for "11111111-1111-4111-8111-000000000001"
+        """;
+
+    [Theory]
+    [InlineData("String", "Uuid", Kari)]
+    [InlineData("String", "String", Kari)]
+    [InlineData("Uuid", "Uuid", KariId)]
+    void should_type_the_given_by_the_property_the_producing_command_routes_it_to(string memberType, string itemType, string member) =>
+        ShouldPass(Source(memberType, itemType, member));
+
+    [Fact]
+    void should_type_a_named_example_the_same_way() =>
+        ShouldPass(Source("String", "Uuid", Kari)
+            .Replace("      specification Returning", $"      example KarisLoan : LoanTaken\n        for {Kari}\n        itemId = \"11111111-1111-4111-8111-000000000001\"\n      specification Returning")
+            .Replace($"given LoanTaken\n          for {Kari}\n          itemId = \"11111111-1111-4111-8111-000000000001\"", "given KarisLoan"));
+
+    [Fact]
+    void should_type_an_event_a_reaction_appends_to_the_same_source() =>
+        ShouldPass(Source("String", "Uuid", Kari, "given LoanCounted") + """
+
+            slice Automation CountLoan
+              event LoanCounted
+                itemId ItemId
+              reaction CountLoan
+                when LoanTaken
+                  produces LoanCounted
+                    itemId = itemId
+        """);
+
+    [Theory]
+    [InlineData("Uuid", Kari, "found 'kari'")]
+    [InlineData("String", "42", "found 42")]
+    void should_refuse_a_value_of_another_type_and_name_the_event_and_both_types(string memberType, string member, string found)
+    {
+        var diagnostic = Bind(Source(memberType, "Uuid", member)).Diagnostics.Single(value => value.Severity == DiagnosticSeverity.Error);
+        diagnostic.Code.ShouldEqual(DiagnosticCodes.InvalidSemanticBinding);
+        diagnostic.Message.ShouldContain("'LoanTaken'");
+        diagnostic.Message.ShouldContain("'MemberId'");
+        diagnostic.Message.ShouldContain(found);
+    }
+
+    void ShouldPass(string source)
+    {
+        var result = Bind(source);
+        Assert.True(result.Success, string.Join('\n', result.Diagnostics.Select(value => value.Message)));
+        var plan = SemanticExecutionPlan.Compile(result.Value!.Model).Plan!;
+        var run = new SemanticSpecificationRunner().Run(plan, plan.Specifications.Values.Single().Id);
+        run.Failures.ShouldBeEmpty();
+        run.Passed.ShouldBeTrue();
+    }
+}

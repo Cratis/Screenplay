@@ -13,10 +13,10 @@ public sealed partial class SemanticModelBinder
 
         // An outbound event projection publishes the facts it folds, so those facts' source types are the event's.
         // The sources are snapshotted before recursing, so a fact visited by a sibling recursion is still followed.
-        SemanticTypeReference[] FoldedProducerTypes(string eventName, HashSet<string> visited)
+        SemanticTypeReference[] FoldedProducerTypes(string eventName, HashSet<string> visited, bool forCapture)
         {
             var sources = FoldedEventSources(eventName).Where(source => !visited.Contains(source)).ToArray();
-            return [.. sources.SelectMany(source => ProducerEventSourceTypes(source, visited))];
+            return [.. sources.SelectMany(source => ProducerEventSourceTypes(source, visited, forCapture))];
         }
 
         // Indexed once per binding pass rather than scanning every projection for every producer lookup.
