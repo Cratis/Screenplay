@@ -1055,6 +1055,7 @@ A `version` range that is not one Scene understands is `PLAY0721`, as for any te
 | `PLAY0242` | Error | <a id="play0242"></a>A `place` line is not `place <Slot> hidden` or `place <Slot> at x,y size w,h`. |
 | `PLAY0243` | Error | <a id="play0243"></a>A `variant` places (or hides) the same slot more than once. |
 | `PLAY0244` | Warning | <a id="play0244"></a>A `freeform` arrangement's `variant` does not mention (place or hide) a slot another variant of the same arrangement places. |
+| `PLAY1274` | Warning | <a id="play1274"></a>A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places, so the content is not shown. Place the slot in the arrangement or use a slot it places. A slot that a variant hides is not reported. |
 
 ### Public event boundaries
 

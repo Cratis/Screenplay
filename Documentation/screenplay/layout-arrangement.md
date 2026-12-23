@@ -92,6 +92,10 @@ The screen template 'DashboardCanvas' has a variant for width compact, height re
 that does not mention slot 'x' - place it or declare it 'hidden'
 ```
 
+## Place every slot you use
+
+A layout or template can declare a slot its arrangement never places. Content in that slot is not shown. The compiler warns with [`PLAY1274`](diagnostics.md#arrangement) when a screen template fits such a slot or a screen fills one. A slot is fine when any `when` override or `variant` places it, or when a variant hides it with `place <Slot> hidden`. If several layouts or templates declare the slot, a template that fits it is reported only when none of them places it.
+
 ## `flow` vs. `freeform` — pick one per arrangement
 
 An arrangement uses one mode for the whole structure, not a different mode per slot. If a responsive shell needs a coordinate-positioned region, split it into two structures: use `flow` for the shell and fill one slot with a screen whose template uses `freeform`. Mixing the two modes inside one arrangement is not supported.
