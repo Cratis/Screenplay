@@ -16,7 +16,7 @@ internal sealed partial class ActionSubjectResolver
         var inputs = CommandInputs(command, context.Scope);
         var properties = Properties(context.Data, context.Scope);
         var identifiers = inputs.Where(EligibleIdentifier).ToArray();
-        var item = context.Data is [{ Type.IsCollection: true }] && identifiers is [var identifier] && Keys(identifier, properties).Length == 1;
+        var item = context.Data is [{ Type.IsCollection: true, QueryData: not null }] && identifiers is [var identifier] && Keys(identifier, properties).Length == 1;
         var inferred = item ? ScreenActionSubjectKind.Item : ScreenActionSubjectKind.Screen;
         _diagnostics.Add(new(DiagnosticSeverity.Information, DiagnosticCodes.InferredActionSubject, $"Action '{command}' infers 'for {inferred.ToString().ToLowerInvariant()}' from its declared data and identifier types", context.Location));
         ReportMigration(command, bound, context, item);
@@ -27,7 +27,7 @@ internal sealed partial class ActionSubjectResolver
 
     void ReportMigration(string command, IEnumerable<string> bound, ActionSubjectContext context, bool item)
     {
-        if (context.Data is not [{ Type.IsCollection: true }]) return;
+        if (context.Data is not [{ Type.IsCollection: true, QueryData: not null }]) return;
         var properties = Properties(context.Data, context.Scope);
         var inputs = CommandInputs(command, context.Scope).Where(input => !input.IsGenerated && !bound.Contains(input.Name)).ToArray();
         var legacy = inputs.SelectMany(input => properties.Where(property => string.Equals(input.Name, property.Name, StringComparison.OrdinalIgnoreCase)).Select(property => $"{input.Name} from item.{property.Name}")).ToArray();
@@ -43,14 +43,16 @@ internal sealed partial class ActionSubjectResolver
         var result = authored.ToList();
         if (context.Data.Count != 1) return [.. result];
         var properties = Properties(context.Data, context.Scope);
+        var allowKeys = context.Data[0].QueryData is not null;
         foreach (var input in CommandInputs(command, context.Scope).Where(input => !input.IsGenerated))
         {
             if (chosen?.Contains(input.Name) == true || result.Exists(argument => argument.Name == input.Name)) continue;
-            if (Binding(input, properties) is { } property)
+            var candidates = BindingCandidates(input, properties, allowKeys);
+            if (candidates is [var property])
             {
                 result.Add(new(input.Name, $"item.{property.Name}", context.Location));
             }
-            else if (Keys(input, properties).Length > 1)
+            else if (candidates.Length > 1)
             {
                 _diagnostics.Add(new(DiagnosticSeverity.Warning, DiagnosticCodes.AmbiguousActionInputBinding, $"Input '{input.Name}' of action '{command}' matches several declared key fields - write an explicit binding", context.Location));
             }
@@ -59,20 +61,26 @@ internal sealed partial class ActionSubjectResolver
         return [.. result];
     }
 
-    PropertySyntax? Binding(PropertySyntax input, PropertySyntax[] properties)
+    PropertySyntax? Binding(PropertySyntax input, PropertySyntax[] properties) =>
+        BindingCandidates(input, properties, allowKeys: true) is [var property] ? property : null;
+
+    PropertySyntax[] BindingCandidates(PropertySyntax input, PropertySyntax[] properties, bool allowKeys)
     {
         var named = properties.Where(property => property.Name == input.Name && _declarations.Compatible(property.Type, input.Type) == true).ToArray();
-        if (named is [var property]) return property;
-        return Keys(input, properties) is [var key] ? key : null;
+        if (named.Length == 1) return named;
+        return allowKeys ? Keys(input, properties) : [];
     }
 
     PropertySyntax[] Keys(PropertySyntax input, PropertySyntax[] properties) => EligibleIdentifier(input)
         ? [.. properties.Where(property => property.IsKey && SameConcept(input, property))]
         : [];
 
-    PropertySyntax[] Properties(IReadOnlyList<ScreenDataSyntax> subjects, DeclarationScope scope) => subjects.Count == 1
-        ? _declarations.ViewProperties(subjects[0].Type.Name, scope)?.ToArray() ?? []
-        : [];
+    PropertySyntax[] Properties(IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope) => subjects switch
+    {
+        [{ QueryData: not null } data] => _declarations.ViewProperties(data.Type.Name, scope)?.ToArray() ?? [],
+        [var need] => _declarations.ShapeProperties(need.Type)?.ToArray() ?? [],
+        _ => []
+    };
 
     PropertySyntax[] CommandInputs(string name, DeclarationScope scope) => _declarations.Resolve(name, scope, slice => slice.Commands, command => command.Name)?.Node.Properties.ToArray() ?? [];
 
