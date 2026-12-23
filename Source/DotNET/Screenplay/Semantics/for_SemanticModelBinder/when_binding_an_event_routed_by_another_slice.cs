@@ -97,6 +97,57 @@ public class when_binding_an_event_routed_by_another_slice : given.a_semantic_bi
         ShouldPass(asExample ? WithExample(source, item) : source);
     }
 
+    [Fact]
+    void should_prefer_the_projected_identity_to_a_lifecycle_subject_when_commands_route_the_event_by_different_types()
+    {
+        var source = Source("String", "Uuid", Kari);
+        source = source[..source.IndexOf("      specification Returning", StringComparison.Ordinal)] + """
+            slice StateChange RenewItem
+              command RenewItem
+                itemId ItemId identifier
+                produces LoanTaken
+                  for itemId
+                  itemId = itemId
+            slice StateChange OpenDesk
+              command OpenDesk
+                deskId DeskId identifier
+                produces DeskOpened
+                  for deskId
+              event DeskOpened
+            slice StateView Desks
+              readmodel Desk
+                id DeskId key
+                openings Int
+              projection DeskProjection => Desk
+                from DeskOpened key $eventSourceId
+                  increment openings
+            slice StateView LoanOverview
+              readmodel Loan
+                id ItemId key
+                count Int
+              projection LoanProjection => Loan
+                from LoanTaken key $eventSourceId
+                  increment count
+        concept DeskId : String
+        statemachine DeskLifecycle
+          follows Desk
+          state Closed initial
+            on DeskOpened -> Open
+          state Open final
+          specification Opening
+            given LoanTaken
+              for "11111111-1111-4111-8111-000000000001"
+              itemId = "11111111-1111-4111-8111-000000000001"
+            when append DeskOpened
+              for "front"
+            then state Open
+        """;
+        var result = Bind(source);
+        Assert.True(result.Success, string.Join('\n', result.Diagnostics.Select(value => value.Message)));
+        var specification = SemanticLifecycleRunner.RunAll(result.Value!.Model).Single();
+        specification.Failures.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("Uuid", Kari, "found 'kari'")]
     [InlineData("String", "42", "found 42")]

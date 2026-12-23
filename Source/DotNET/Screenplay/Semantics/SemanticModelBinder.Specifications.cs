@@ -521,12 +521,13 @@ public sealed partial class SemanticModelBinder
         }
 
         // A producer can live in another slice, and reactions and captures can append events too.
-        // Like the validator, producers that disagree leave the choice to the projected identity, even when the commands alone agree.
+        // Like the validator, producers that disagree leave the choice to the projected identity.
+        // Commands whose identifiers agree do so before a lifecycle subject's key, which stands in only when no producer defines a type.
         SemanticTypeReference? FindSpecificationProducerType(string eventName)
         {
             if (UniqueSpecificationSourceType(ProducerEventSourceTypes(eventName, [])) is { } type) return type;
 
-            return UniqueSpecificationSourceType(CommandEventSourceTypes(eventName)) is { } commandType ? ProjectedEventSourceType(eventName) ?? commandType : null;
+            return UniqueSpecificationSourceType(CommandEventSourceTypes(eventName, byIdentifier: true)) is { } identifierType ? ProjectedEventSourceType(eventName) ?? identifierType : null;
         }
 
         SemanticTypeReference? BindForeignSpecificationSourceType(ExpressionSyntax expression)
