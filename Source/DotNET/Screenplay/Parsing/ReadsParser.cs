@@ -35,14 +35,14 @@ internal static partial class ReadsParser
             RejectChildren(context, line);
             context.Error(
                 DiagnosticCodes.InvalidReadsDeclaration,
-                $"Invalid reads declaration '{line.Content}' - expected 'reads <ReadModel> [as <alias>] [by <value>]'",
+                $"Invalid reads declaration '{line.Content}' - {Expected(line.Content)}",
                 line.Location);
             context.SkipBlock(line.Indent);
             return null;
         }
 
         var alias = match.Groups[2];
-        if (alias.Success && (alias.Value == "as" || alias.Value == "by" || alias.Value == "reads"))
+        if (alias.Success && IsReservedAlias(alias.Value))
         {
             RejectChildren(context, line);
             context.Error(
@@ -134,6 +134,18 @@ internal static partial class ReadsParser
         }
     }
 
+    static bool IsReservedAlias(string alias) => alias is "as" or "by" or "reads";
+
+    static string Expected(string content)
+    {
+        var match = CapitalizedAliasRegex().Match(content);
+        if (!match.Success) return "expected 'reads <ReadModel> [as <alias>] [by <value>]'";
+
+        var written = match.Groups[1].Value;
+        var alias = char.ToLowerInvariant(written[0]) + written[1..];
+        return $"the alias '{written}' must start with a lowercase letter{(IsReservedAlias(alias) ? string.Empty : $"; write '{alias}'")}";
+    }
+
     static string? ParseMessage(ParserContext context, SourceLine line, Group clause, bool canRefuse)
     {
         if (!clause.Success) return null;
@@ -164,6 +176,9 @@ internal static partial class ReadsParser
 
     [GeneratedRegex(@"^reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([a-z_]\w*))?(?:\s+(message(?:\s.*)?))?$", RegexOptions.NonBacktracking)]
     private static partial Regex ReadsRegex();
+
+    [GeneratedRegex(@"^reads\s+[A-Z]\w*\s+as\s+([A-Z]\w*)(?:\s+by\s+[a-z_]\w*)?(?:\s+message(?:\s.*)?)?$", RegexOptions.NonBacktracking)]
+    private static partial Regex CapitalizedAliasRegex();
 
     [GeneratedRegex("^(?:\"(" + StringLiteral.BodyPattern + ")\"|(\\$strings\\.\\S+))$", RegexOptions.NonBacktracking)]
     private static partial Regex MessageRegex();
