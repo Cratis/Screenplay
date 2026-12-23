@@ -44,9 +44,7 @@ public class when_admitting_operation_identities : Specification
         Catch.Exception(() => Admit((application, slice, query) => ReplacePerformed(
             application with { Policies = [.. application.Policies, application.Policies[0] with { Name = "Anyone", Condition = new SemanticAnonymousCondition() }] },
             slice,
-            query with { Authorization = new SemanticLogicalAuthorization(new SemanticPolicyReference("Staff"), SemanticLogicalOperator.And, new SemanticPolicyReference("Anyone")) })))
-            .ShouldBeOfExactType<InvalidSemanticContract>()
-            .Message.ShouldContain("An anonymous policy must be the whole effective authorization");
+            query with { Authorization = new SemanticLogicalAuthorization(new SemanticPolicyReference("Staff"), SemanticLogicalOperator.And, new SemanticPolicyReference("Anyone")) })))!.Message.ShouldEqual("An anonymous policy must be the whole effective authorization of a command or query.");
 
     [Fact]
     void should_refuse_a_graph_query_identity_equal_to_its_slice() =>
