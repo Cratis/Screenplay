@@ -836,7 +836,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 
 | Code | Severity | Reported when |
 |---|---|---|
-| `PLAY0175` | Error | <a id="play0175"></a>A `reads` line is not `reads <ReadModel> [as <alias>] [by <value>]` (or the header of a child `by` mapping block), or uses `as`, `by`, or `reads` as an alias. Under a reaction trigger, a bare `reads` line suggests `@reads` for a value named `reads`. |
+| `PLAY0175` | Error | <a id="play0175"></a>A `reads` line is not `reads <ReadModel> [as <alias>] [by <value>]` (or the header of a child `by` mapping block), or uses `as`, `by`, or `reads` as an alias. An alias starts with a lowercase letter: write `reads Account as other`, not `reads Account as Other`. Under a reaction trigger, a bare `reads` line suggests `@reads` for a value named `reads`. |
 | `PLAY0177` | Warning | <a id="play0177"></a>A command or reaction trigger reads a read model no projection in the document produces. |
 | `PLAY0178` | Warning | <a id="play0178"></a>The `by` of a command's `reads` declaration does not name a property of the command. |
 | `PLAY0442` | Warning | <a id="play0442"></a>A reaction trigger reads by a value it does not take. |
