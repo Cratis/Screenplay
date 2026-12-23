@@ -23,7 +23,7 @@ public class with_a_prefixed_stream_literal : given.a_semantic_binder
                     id String identifier
                     stream Account.Ledger
                       streamId = "\u0301x"
-                    produces event E
+                    produces event EntryRecorded
                       value String = id
             """;
         var result = Bind(source.Replace("\\u0301", "\u0301", StringComparison.Ordinal));
