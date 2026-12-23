@@ -16,4 +16,6 @@ public class InvalidSemanticContract(string message) : Exception(message)
     internal ImmutableArray<IdentityMigrationIssue> IdentityMigrationIssues { get; init; } = [];
 
     internal ImmutableArray<string> Members { get; init; } = [];
+
+    internal SemanticTypeReference? RejectedNumericType { get; init; }
 }

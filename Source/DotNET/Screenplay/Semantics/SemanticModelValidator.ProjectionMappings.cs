@@ -298,7 +298,10 @@ internal static partial class SemanticModelValidator
         {
             if (type?.IsCollection != false || UnderlyingPrimitive(type) is not (SemanticPrimitiveType.WholeNumber or SemanticPrimitiveType.DecimalNumber))
             {
-                throw new InvalidSemanticContract($"A {description} must be one numeric value.");
+                throw new InvalidSemanticContract($"A {description} must be one numeric value.")
+                {
+                    RejectedNumericType = type
+                };
             }
         }
     }

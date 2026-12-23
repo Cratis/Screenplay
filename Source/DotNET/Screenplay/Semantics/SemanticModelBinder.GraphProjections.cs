@@ -13,15 +13,28 @@ public sealed partial class SemanticModelBinder
     private sealed partial class BindingContext
     {
         readonly Dictionary<object, SourceLocation> _graphLocations = new(ReferenceEqualityComparer.Instance);
-        readonly HashSet<SemanticGraphMapping> _graphEveryMappings = new(ReferenceEqualityComparer.Instance);
+        readonly Dictionary<SemanticGraphMapping, MappingSyntax> _graphEveryMappings = new(ReferenceEqualityComparer.Instance);
 
         internal IEnumerable<SemanticModelValidator.SemanticValidationFailure> WithoutRepeatedGraphEveryFailures(
             ImmutableArray<SemanticModelValidator.SemanticValidationFailure> failures)
         {
-            // Every mapping is copied into each handler, but identical failures describe one authored mapping.
-            var reported = new HashSet<(SourceLocation Location, string Message)>();
-            return failures.Where(failure => failure.Source is not SemanticGraphMapping mapping || !_graphEveryMappings.Contains(mapping) ||
-                reported.Add((_graphLocations[mapping], failure.Message)));
+            // One authored mapping is copied into each handler. Its location need not be unique after syntax transport.
+            var reported = new Dictionary<MappingSyntax, HashSet<(string Message, SemanticTypeReference? RejectedNumericType)>>(ReferenceEqualityComparer.Instance);
+            foreach (var failure in failures)
+            {
+                if (failure.Source is SemanticGraphMapping mapping && _graphEveryMappings.TryGetValue(mapping, out var authored))
+                {
+                    if (!reported.TryGetValue(authored, out var signatures))
+                    {
+                        signatures = [];
+                        reported.Add(authored, signatures);
+                    }
+
+                    if (!signatures.Add((failure.Message, failure.RejectedNumericType))) continue;
+                }
+
+                yield return failure;
+            }
         }
 
         static SemanticTypeReference? GraphKeyType(SemanticGraph graph, string label) =>
@@ -171,7 +184,7 @@ public sealed partial class SemanticModelBinder
                 if (BindGraphMapping(CheckedTimeMapping(mapping, target.Type), @event) is { } value)
                 {
                     _graphLocations.Add(value, mapping.Location);
-                    if (index < everyCount) _graphEveryMappings.Add(value);
+                    if (index < everyCount) _graphEveryMappings.Add(value, mapping);
                     bound.Add(value);
                 }
             }
