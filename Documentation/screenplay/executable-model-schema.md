@@ -148,7 +148,7 @@ A renderer must open the target over the active screen without leaving it. `clos
 ## Stream id prefixes (v87)
 
 A model with a [stream id prefix](event-sources.md#stream-id-prefixes) selects
-ESM v87. An event stream then carries the optional `streamIdPrefix` string as its
+[ESM v87](esm/esm-v87.schema.json). An event stream then carries the optional `streamIdPrefix` string as its
 last member. Command routes and specification routes keep their key values; the
 stored id is the prefix followed by the canonical key, and the whole id must be
 Unicode NFC. Consumers must refuse v87 if they cannot apply the prefix, rather
