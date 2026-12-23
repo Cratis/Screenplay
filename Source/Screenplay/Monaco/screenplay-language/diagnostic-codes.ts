@@ -287,6 +287,7 @@ export const diagnosticCodes = {
     rehearsalPolicyRequiresArtifact: 'PLAY1222',
     rehearsalNotSelectable: 'PLAY1223',
     rehearsalPolicyRequiresCommandOrQuery: 'PLAY1259',
+    performedQueryAvailabilityNotSupported: 'PLAY1263',
     invalidRoleDeclaration: 'PLAY1224',
     duplicateRole: 'PLAY1225',
     roleCarriesItself: 'PLAY1226',
@@ -580,6 +581,9 @@ export const diagnosticCodes = {
     invalidPlatformDeclaration: 'PLAY1260',
     platformRequiresPersonalAgentTokens: 'PLAY1261',
     unsupportedPlatformPreset: 'PLAY1262',
+    navigationParameterMissesScreenKey: 'PLAY1265',
+    screenSelectionMissingKey: 'PLAY1266',
+    unknownScreenLookupParameter: 'PLAY1267',
 } as const;
 
 export type DiagnosticCode = (typeof diagnosticCodes)[keyof typeof diagnosticCodes];
