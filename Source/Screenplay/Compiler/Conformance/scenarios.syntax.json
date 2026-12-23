@@ -71,14 +71,13 @@
                         "kind": "SpecificationEventSyntax",
                         "eventType": "OrderPlaced",
                         "for": null,
-                        "inlineProperty": "orderId",
                         "values": [
                           {
                             "kind": "PropertyMappingSyntax",
-                            "property": "orderId",
+                            "property": "product",
                             "source": {
                               "kind": "LiteralExpressionSyntax",
-                              "value": "order-1"
+                              "value": "Lamp"
                             }
                           }
                         ]
@@ -95,7 +94,6 @@
                       "commandType": "PlaceOrder",
                       "for": null,
                       "generatedValues": [],
-                      "inlineProperty": "orderId",
                       "values": [
                         {
                           "kind": "PropertyMappingSyntax",
@@ -103,6 +101,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "order-1"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "product",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Lamp"
                           }
                         }
                       ]
@@ -133,14 +139,13 @@
                         "kind": "SpecificationEventSyntax",
                         "eventType": "OrderPaid",
                         "for": null,
-                        "inlineProperty": "orderId",
                         "values": [
                           {
                             "kind": "PropertyMappingSyntax",
-                            "property": "orderId",
+                            "property": "amount",
                             "source": {
                               "kind": "LiteralExpressionSyntax",
-                              "value": "order-1"
+                              "value": 250
                             }
                           }
                         ]
@@ -157,7 +162,6 @@
                       "commandType": "PayOrder",
                       "for": null,
                       "generatedValues": [],
-                      "inlineProperty": "orderId",
                       "values": [
                         {
                           "kind": "PropertyMappingSyntax",
@@ -165,6 +169,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "order-1"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "amount",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 250
                           }
                         }
                       ]
@@ -195,14 +207,13 @@
                         "kind": "SpecificationEventSyntax",
                         "eventType": "OrderDispatched",
                         "for": null,
-                        "inlineProperty": "orderId",
                         "values": [
                           {
                             "kind": "PropertyMappingSyntax",
-                            "property": "orderId",
+                            "property": "carrier",
                             "source": {
                               "kind": "LiteralExpressionSyntax",
-                              "value": "order-1"
+                              "value": "Bring"
                             }
                           }
                         ]
@@ -219,7 +230,6 @@
                       "commandType": "DispatchOrder",
                       "for": null,
                       "generatedValues": [],
-                      "inlineProperty": "orderId",
                       "values": [
                         {
                           "kind": "PropertyMappingSyntax",
@@ -227,6 +237,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "order-1"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "carrier",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Bring"
                           }
                         }
                       ]
@@ -266,10 +284,10 @@
                       "mappings": [
                         {
                           "kind": "PropertyMappingSyntax",
-                          "property": "orderId",
+                          "property": "product",
                           "source": {
                             "kind": "PathExpressionSyntax",
-                            "path": "orderId"
+                            "path": "product"
                           }
                         }
                       ],
@@ -282,6 +300,18 @@
                       "isGenerated": false,
                       "isIdentifier": true,
                       "name": "orderId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "product",
                       "type": {
                         "kind": "TypeRefSyntax",
                         "isCollection": false,
@@ -312,7 +342,7 @@
                       "kind": "PropertySyntax",
                       "isGenerated": false,
                       "isIdentifier": false,
-                      "name": "orderId",
+                      "name": "product",
                       "type": {
                         "kind": "TypeRefSyntax",
                         "isCollection": false,
@@ -357,10 +387,10 @@
                       "mappings": [
                         {
                           "kind": "PropertyMappingSyntax",
-                          "property": "orderId",
+                          "property": "amount",
                           "source": {
                             "kind": "PathExpressionSyntax",
-                            "path": "orderId"
+                            "path": "amount"
                           }
                         }
                       ],
@@ -378,6 +408,18 @@
                         "isCollection": false,
                         "isOptional": false,
                         "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "amount",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Decimal"
                       }
                     }
                   ],
@@ -403,12 +445,12 @@
                       "kind": "PropertySyntax",
                       "isGenerated": false,
                       "isIdentifier": false,
-                      "name": "orderId",
+                      "name": "amount",
                       "type": {
                         "kind": "TypeRefSyntax",
                         "isCollection": false,
                         "isOptional": false,
-                        "name": "String"
+                        "name": "Decimal"
                       }
                     }
                   ],
@@ -448,10 +490,10 @@
                       "mappings": [
                         {
                           "kind": "PropertyMappingSyntax",
-                          "property": "orderId",
+                          "property": "carrier",
                           "source": {
                             "kind": "PathExpressionSyntax",
-                            "path": "orderId"
+                            "path": "carrier"
                           }
                         }
                       ],
@@ -464,6 +506,18 @@
                       "isGenerated": false,
                       "isIdentifier": true,
                       "name": "orderId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "carrier",
                       "type": {
                         "kind": "TypeRefSyntax",
                         "isCollection": false,
@@ -494,7 +548,7 @@
                       "kind": "PropertySyntax",
                       "isGenerated": false,
                       "isIdentifier": false,
-                      "name": "orderId",
+                      "name": "carrier",
                       "type": {
                         "kind": "TypeRefSyntax",
                         "isCollection": false,

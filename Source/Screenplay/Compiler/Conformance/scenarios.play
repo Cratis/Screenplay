@@ -8,38 +8,50 @@ module Orders
     scenario OrderToDelivery
       description "An order is placed, paid and dispatched."
       step PlacingTheOrder
-        when PlaceOrder orderId = "order-1"
-        then OrderPlaced orderId = "order-1"
+        when PlaceOrder
+          orderId = "order-1"
+          product = "Lamp"
+        then OrderPlaced
+          product = "Lamp"
       step PayingForIt
-        when PayOrder orderId = "order-1"
-        then OrderPaid orderId = "order-1"
+        when PayOrder
+          orderId = "order-1"
+          amount = 250
+        then OrderPaid
+          amount = 250
       step DispatchingIt
-        when DispatchOrder orderId = "order-1"
-        then OrderDispatched orderId = "order-1"
+        when DispatchOrder
+          orderId = "order-1"
+          carrier = "Bring"
+        then OrderDispatched
+          carrier = "Bring"
 
     slice StateChange Place
       command PlaceOrder
         orderId String identifier
+        product String
         produces OrderPlaced
           for orderId
-          orderId = orderId
+          product = product
       event OrderPlaced
-        orderId String
+        product String
 
     slice StateChange Pay
       command PayOrder
         orderId String identifier
+        amount Decimal
         produces OrderPaid
           for orderId
-          orderId = orderId
+          amount = amount
       event OrderPaid
-        orderId String
+        amount Decimal
 
     slice StateChange Dispatch
       command DispatchOrder
         orderId String identifier
+        carrier String
         produces OrderDispatched
           for orderId
-          orderId = orderId
+          carrier = carrier
       event OrderDispatched
-        orderId String
+        carrier String
