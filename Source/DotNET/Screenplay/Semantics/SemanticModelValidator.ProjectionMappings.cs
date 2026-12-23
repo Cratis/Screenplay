@@ -92,7 +92,7 @@ internal static partial class SemanticModelValidator
                 return;
             }
 
-            if (value is SemanticProjectionEventContextValue)
+            if (value is SemanticProjectionEventContextValue && !untyped)
             {
                 if (identity.IsCollection || UnderlyingPrimitive(identity) != type!.Primitive)
                 {

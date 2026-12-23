@@ -30,4 +30,20 @@ public class when_reading_incompatible_graph_projection_types : for_SemanticMode
         var bytes = for_UnknownPreservingSemanticModelReader.given.documents.Seal(document);
         Catch.Exception(() => StrictSemanticDocument.Read(bytes)).ShouldBeOfExactType<InvalidSemanticContract>();
     }
+
+    [Theory]
+    [InlineData("eventSourceId", true)]
+    [InlineData("occurred", false)]
+    void should_check_an_event_context_key_only_when_its_type_is_known(string path, bool accepted)
+    {
+        var model = Compile(when_checking_graph_projection_types.Source);
+        var document = JsonNode.Parse(SemanticModelSerializer.Serialize(model))!.AsObject();
+        var handler = document["application"]!["graphProjections"]![0]!["nodes"]![0]!["handlers"]![0]!;
+        handler["key"] = new JsonObject { ["kind"] = "eventContext", ["path"] = path };
+
+        var bytes = for_UnknownPreservingSemanticModelReader.given.documents.Seal(document);
+        var failure = Catch.Exception(() => StrictSemanticDocument.Read(bytes));
+        (failure is null).ShouldEqual(accepted);
+        if (!accepted) failure.ShouldBeOfExactType<InvalidSemanticContract>();
+    }
 }
