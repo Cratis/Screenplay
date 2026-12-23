@@ -59,7 +59,7 @@ An unsupported read-model member type may suggest a primitive. For example, repl
 returned Bool
 ```
 
-Primitive types are Uuid, String, Int, Decimal, Bool, Date and DateTime; declare other types with `concept <Name> : <Primitive>` or a top-level `type`.
+Primitive types are Uuid, String, Int, Decimal, Bool, Date, DateTime and Time; declare other types with `concept <Name> : <Primitive>` or a top-level `type`.
 
 ### PLAY0351
 
@@ -465,7 +465,7 @@ remove duplicate route headers before export.
 | `PLAY0570` | Error | <a id="play0570"></a>Invalid personal-data qualifier or unknown Art. 9(1) category. |
 | `PLAY0571` | Error | <a id="play0571"></a>A concept declares more than one `pii special` category. |
 | `PLAY0590` | Error | <a id="play0590"></a>An event marks more than one data-subject property; each extra mark names the first. Choose one; no automatic repair is safe. |
-| `PLAY0591` | Error | <a id="play0591"></a>A subject must be a required scalar String, Uuid or their concepts, or an Int-backed concept. Optional values, collections, composites, bare Int, enums, Decimal, Bool, Date and DateTime are refused. |
+| `PLAY0591` | Error | <a id="play0591"></a>A subject must be a required scalar String, Uuid or their concepts, or an Int-backed concept. Optional values, collections, composites, bare Int, enums, Decimal, Bool, Date, DateTime and Time are refused. |
 | `PLAY0592` | Error | <a id="play0592"></a>A subject concept is pii or secret; EventContext.Subject is plaintext. Use a surrogate identity. |
 | `PLAY0593` | Error | <a id="play0593"></a>The subject modifier belongs only to event properties, not commands, types, operation inputs, trigger or reaction data or response fields (decision 0008). |
 | `PLAY0594` | Error | <a id="play0594"></a>Read model subject marks are not yet supported (decision 0209, #559). |

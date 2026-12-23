@@ -157,7 +157,7 @@ internal sealed class SliceReferences(string? readModel = null) : ScreenplaySynt
     /// <inheritdoc/>
     public override void VisitNode(SyntaxNode node)
     {
-        if (node is TypeRefSyntax type && !ConceptSyntax.PrimitiveTypes.Contains(type.Name, StringComparer.Ordinal)) _shared.Add(("type", type.Name));
+        if (node is TypeRefSyntax type && !PrimitiveNames.Reserved.Contains(type.Name, StringComparer.Ordinal)) _shared.Add(("type", type.Name));
         if (node is PolicyReferenceSyntax policy) _shared.Add(("policy", policy.Name));
         var reference = node switch
         {

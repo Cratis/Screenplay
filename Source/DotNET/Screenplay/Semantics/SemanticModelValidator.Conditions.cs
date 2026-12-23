@@ -71,7 +71,7 @@ internal static partial class SemanticModelValidator
             var left = ConditionOperandType(comparison.Left, properties);
             var right = ConditionOperandType(comparison.Right, properties);
             var leftPrimitive = UnderlyingPrimitive(left);
-            if (SemanticDateComparison.IsDate(leftPrimitive) && _semanticVersion.IsAtLeast(SemanticVersion.V26))
+            if (SemanticDateComparison.IsChronological(leftPrimitive) && _semanticVersion.IsAtLeast(SemanticVersion.V26))
             {
                 ValidateDateCondition(comparison, left, right, leftPrimitive, allowCommandComparisons);
                 return;

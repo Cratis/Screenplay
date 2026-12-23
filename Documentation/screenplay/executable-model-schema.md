@@ -145,6 +145,15 @@ Navigation with `opens: "screen-dialog"` identifies the destination screen by se
 
 A renderer must open the target over the active screen without leaving it. `close dialog` dismisses only the innermost dialog and returns nothing. If a renderer cannot honor these semantics, it must refuse the model with a typed reason. Models without screen-dialog navigation keep their previous version and canonical bytes.
 
+## Time of day (v86)
+
+A model that uses the [`Time`](concepts.md#time-of-day) primitive selects ESM v86.
+The primitive discriminator is `"time"`, and every value is text in the form
+`HH:mm:ss.fffffff`. Consumers must keep all seven fraction digits and must
+refuse v86 rather than read a `Time` as another type. Models that do not use the
+primitive keep their previous version and canonical bytes. The OpenAPI mapping
+is `type: string` with a `pattern`, not `format: time`, which requires an offset.
+
 ## Specification audit identity (v85)
 
 An explicit `given identity` selects [ESM v85](esm/esm-v85.schema.json). A

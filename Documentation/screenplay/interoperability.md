@@ -351,6 +351,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 83.0 | Caller-sourced query keys and portable graph authorization fixtures ([schema](esm/esm-v83.schema.json)). | 83 | [0206](../../decisions/0206-caller-sourced-query-keys-esm-v83.md) | `full-esm-v83.json` |
 | 84.0 | Screens opened as dialogs with typed open-time parameters ([schema](esm/esm-v84.schema.json)). | 84 | [0207](../../decisions/0207-screens-opened-as-dialogs-esm-v84.md) |
 | 85.0 | Explicit specification audit identity fixtures ([schema](esm/esm-v85.schema.json)). | 85 | [0125](../../decisions/0125-explicit-synthetic-caller-identity-fixtures.md) | `full-esm-v85.json` |
+| 86.0 | The `Time` time-of-day primitive. | 86 | [0214](../../decisions/0214-time-of-day-primitive-esm-v86.md) | |
 
 `from Event key property update only` selects ESM v82. The canonical scoped transition adds `updateOnly: true`; ordinary transitions and models without this form keep their prior bytes and versions. A target must either preserve existing-row-only behavior without backfill, or explicitly refuse the form. Stage must refuse the Cratis target until Chronicle can run it without backfill.
 

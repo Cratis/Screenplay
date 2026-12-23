@@ -24,6 +24,7 @@ describe('when shaping properties', () => {
             '  node Node',
             '  when DateTime',
             '  day Date',
+            '  opensAt Time',
             '  flag Bool',
             '  count Int',
             '  key Guid',
@@ -34,7 +35,7 @@ describe('when shaping properties', () => {
     });
 
     it('should require only what is not optional', () => {
-        (schema.required as string[]).should.deep.equal(['status', 'amount', 'node', 'when', 'day', 'flag', 'count', 'key', 'other']);
+        (schema.required as string[]).should.deep.equal(['status', 'amount', 'node', 'when', 'day', 'opensAt', 'flag', 'count', 'key', 'other']);
     });
 
     it('should shape every kind of type', () => {
@@ -48,6 +49,8 @@ describe('when shaping properties', () => {
             },
             when: { type: 'string', format: 'date-time' },
             day: { type: 'string', format: 'date' },
+            // No 'format: time': that is RFC 3339 full-time and requires an offset.
+            opensAt: { type: 'string' },
             flag: { type: 'boolean' },
             count: { type: 'integer' },
             key: { type: 'string', format: 'uuid' },

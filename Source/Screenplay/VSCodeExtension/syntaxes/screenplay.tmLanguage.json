@@ -1143,7 +1143,7 @@
                     "name": "support.class.slice-type.screenplay"
                 },
                 {
-                    "match": "\\b(Uuid|String|Int|Decimal|Bool|Date|DateTime|Enum)\\b",
+                    "match": "\\b(Uuid|String|Int|Decimal|Bool|Date|DateTime|Time|Enum)\\b",
                     "name": "support.type.primitive.screenplay"
                 },
                 {

@@ -12,6 +12,7 @@ import { KeySyntax, ProjectionBlockSyntax } from '../Syntax/Projections';
 import { ApplicationSyntax, SliceSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
 import { uniqueByName } from './ResponseValidator';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 // The property path before a dynamic dictionary key ('.$'), or the whole target when it has none.
 function baseProperty(target: string): string {
@@ -48,7 +49,7 @@ export function validateProjectionTargets(application: ApplicationSyntax, contex
     const imported = new Set(application.imports.map(entry => entry.qualifiedName));
     const events = new Set([...slices.flatMap(({ slice }) => eventDeclarations(slice).map(event => event.name)), ...application.imports.map(entry => entry.qualifiedName.split('.').at(-1)!)]);
     const types = uniqueByName(application.types);
-    const scalar = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name)].filter(name => !types.has(name)));
+    const scalar = new Set([...primitiveTypeNamesIn(application), ...application.concepts.map(concept => concept.name)].filter(name => !types.has(name)));
     const property = (properties: readonly PropertySyntax[] | null, path: string): { value: PropertySyntax | null; missing: boolean } => {
         const [name, ...rest] = path.split('.');
         if (properties === null) return { value: null, missing: false };

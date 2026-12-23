@@ -383,7 +383,9 @@ ConceptRule    = ( RuleOp | ConceptChecksum ), [ "severity", ValidationSeverity 
                    [ INDENT, RuleImplementation, DEDENT ] ;
 
 PrimitiveType  = "Uuid" | "String" | "Int" | "Decimal" | "Bool"
-               | "Date" | "DateTime" ;
+               | "Date" | "DateTime" | "Time" ;
+(* A locally declared concept, type or enum named Time takes the name from the primitive.
+   Time is written "HH:mm", "HH:mm:ss" or "HH:mm:ss.fffffff" and selects ESM v86. *)
 
 Attribute      = AttributeName | "@pii" | "@sensitive" ;
 AttributeName  = "pii" | "personal" | "secret" | "sensitive" ;

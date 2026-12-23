@@ -6,7 +6,7 @@ import { CompletionEntry, optionalTypeItems } from './completion-items';
 import { DocumentSymbols, PropertySymbol, propertyTypeReference, scanDocument } from './symbols';
 import { typeReferenceText } from './TypeReferenceSymbol';
 import { responseAvailability, responseAnalysis } from './response-analysis';
-import { primitiveTypes } from './language';
+import { primitiveTypesFor } from './language';
 
 export function responseCompletions(lines: string[], line: number, before: string, symbols: DocumentSymbols): CompletionEntry[] | null {
     const fences = fenceMap(lines);
@@ -47,7 +47,7 @@ export function responseCompletions(lines: string[], line: number, before: strin
         }
         if (chain[0] === 'returns') {
             if (/=\s*@?\w*$/.test(before)) return command.properties.map(property => entry(property));
-            if (/^\s*@?[a-z_]\w*\s+[\w.]*$/.test(before)) return [...symbols.concepts.map(concept => concept.name), ...symbols.types.map(type => type.name), ...primitiveTypes].map(name => ({ label: name, insertText: name, documentation: `Explicit response type must exactly match the source. ${responseAvailability}` }));
+            if (/^\s*@?[a-z_]\w*\s+[\w.]*$/.test(before)) return [...symbols.concepts.map(concept => concept.name), ...symbols.types.map(type => type.name), ...primitiveTypesFor(symbols)].map(name => ({ label: name, insertText: name, documentation: `Explicit response type must exactly match the source. ${responseAvailability}` }));
             return command.properties.map(property => entry(property, `${property.name} = ${property.name}`));
         }
     }

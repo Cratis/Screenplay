@@ -4,6 +4,7 @@
 import { PropertySyntax, TypeSyntax } from '../Syntax/Declarations';
 import { ApplicationSyntax, SliceSyntax } from '../Syntax/Structure';
 import { uniqueByName } from './ResponseValidator';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 /** A property a path resolved to, or why it did not resolve. */
 export interface ResolvedProperty {
@@ -31,7 +32,7 @@ export interface ProjectionShapes {
  */
 export function projectionShapes(application: ApplicationSyntax, slices: readonly { slice: SliceSyntax; scope: readonly string[] }[]): ProjectionShapes {
     const types = uniqueByName(application.types);
-    const scalar = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name)].filter(name => !types.has(name)));
+    const scalar = new Set([...primitiveTypeNamesIn(application), ...application.concepts.map(concept => concept.name)].filter(name => !types.has(name)));
     const property = (properties: readonly PropertySyntax[] | null, path: string): ResolvedProperty => {
         const [name, ...rest] = path.split('.');
         if (properties === null) return { value: null, missing: false };
