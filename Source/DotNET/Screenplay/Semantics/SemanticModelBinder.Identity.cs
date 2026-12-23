@@ -16,7 +16,9 @@ public sealed partial class SemanticModelBinder
         readonly Dictionary<SemanticId, SourceLocation> _declarationLocations = [];
 
         internal SourceLocation FailureLocation(SemanticModelValidator.SemanticValidationFailure failure) =>
-            SemanticModelBinder.FailureLocation(failure, _declarationLocations, syntax.Location);
+            failure.Source is { } source && _graphLocations.TryGetValue(source, out var location)
+                ? location
+                : SemanticModelBinder.FailureLocation(failure, _declarationLocations, syntax.Location);
 
         SemanticProperty BindProperty(SemanticAddress owner, PropertySyntax property, bool isIdentifier, bool commandProperty = false)
         {
