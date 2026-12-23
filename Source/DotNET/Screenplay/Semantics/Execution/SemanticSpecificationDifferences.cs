@@ -17,7 +17,7 @@ internal sealed class SemanticSpecificationDifferences(SemanticExecutionPlan pla
         if (actual is null) return $"{label}: no matching occurrence.";
         if (actual.EventContract != expected.EventContract) return $"{label}: expected {declaration.Name}, actual {plan.Events[actual.EventContract].Name}.";
 
-        var changes = ChangedProperties(declaration.Properties, expected.Values, actual.Values, exactly: true).ToList();
+        var changes = ChangedProperties(declaration.Properties, expected.Values, actual.Values, exactly: true, omittedIsNull: true).ToList();
         if (DescribeTagDifference(expected, actual) is { } tags)
         {
             changes.Add(tags);
@@ -84,12 +84,14 @@ internal sealed class SemanticSpecificationDifferences(SemanticExecutionPlan pla
         ImmutableArray<SemanticProperty> declarations,
         ImmutableArray<SemanticPropertyValue> expected,
         ImmutableArray<SemanticPropertyValue> actual,
-        bool exactly)
+        bool exactly,
+        bool omittedIsNull = false)
     {
         foreach (var property in declarations)
         {
             var expectedValue = expected.FirstOrDefault(value => value.TargetProperty == property.Id)?.Value;
             var actualValue = actual.FirstOrDefault(value => value.TargetProperty == property.Id)?.Value;
+            if (omittedIsNull && expectedValue is null && SemanticSpecificationFactAssertions.IsOmittedOptional(property, actualValue)) continue;
             if (PropertyDiffers(expectedValue, actualValue, exactly))
             {
                 yield return $"{property.Name}: {_values.Change(expectedValue, actualValue, property.Type)}";
