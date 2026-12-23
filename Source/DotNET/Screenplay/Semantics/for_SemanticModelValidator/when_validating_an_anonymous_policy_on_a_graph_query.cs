@@ -24,7 +24,8 @@ public class when_validating_an_anonymous_policy_on_a_graph_query : for_Semantic
     [InlineData(SemanticLogicalOperator.And)]
     [InlineData(SemanticLogicalOperator.Or)]
     void should_refuse_it_beside_another_policy(SemanticLogicalOperator combined) =>
-        Validating(new SemanticLogicalAuthorization(_anyone, combined, _staff)).ShouldBeOfExactType<InvalidSemanticContract>();
+        Validating(new SemanticLogicalAuthorization(_anyone, combined, _staff)).ShouldBeOfExactType<InvalidSemanticContract>()
+            .Message.ShouldContain("An anonymous policy must be the whole effective authorization");
 
     Exception? Validating(SemanticAuthorization authorization) => Catch.Exception(() => SemanticModelValidator.Validate(
         _model.Application with { GraphQueries = [_model.Application.GraphQueries.Single() with { Authorization = authorization }] },

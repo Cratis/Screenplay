@@ -40,6 +40,15 @@ public class when_admitting_operation_identities : Specification
             .ShouldBeOfExactType<InvalidSemanticContract>();
 
     [Fact]
+    void should_refuse_a_performed_query_that_combines_an_anonymous_policy() =>
+        Catch.Exception(() => Admit((application, slice, query) => ReplacePerformed(
+            application with { Policies = [.. application.Policies, application.Policies[0] with { Name = "Anyone", Condition = new SemanticAnonymousCondition() }] },
+            slice,
+            query with { Authorization = new SemanticLogicalAuthorization(new SemanticPolicyReference("Staff"), SemanticLogicalOperator.And, new SemanticPolicyReference("Anyone")) })))
+            .ShouldBeOfExactType<InvalidSemanticContract>()
+            .Message.ShouldContain("An anonymous policy must be the whole effective authorization");
+
+    [Fact]
     void should_refuse_a_graph_query_identity_equal_to_its_slice() =>
         Catch.Exception(() => Admit((application, slice, _) => application with { GraphQueries = [application.GraphQueries[0] with { Id = slice.Id }, .. application.GraphQueries.Skip(1)] }))
             .ShouldBeOfExactType<InvalidSemanticContract>();
