@@ -33,7 +33,10 @@ public class when_reading_toolbar_selection : Specification
     [Fact]
     void should_refuse_executable_export_for_a_dialog_screen_that_requires_selection()
     {
-        var admission = ExecutableScreens.Admit(Workspace(Source.Replace("navigate to BookDetails[subject]", "dialog screen BookDetails for item", StringComparison.Ordinal)));
+        var source = Source
+            .Replace("navigate to BookDetails[subject]", "dialog screen BookDetails for item", StringComparison.Ordinal)
+            .Replace("    parameter bookId from item.bookId", string.Empty, StringComparison.Ordinal);
+        var admission = ExecutableScreens.Admit(Workspace(source));
         admission.Success.ShouldBeFalse();
         Assert.Contains("for item", Assert.Single(admission.Refusals), StringComparison.Ordinal);
     }
