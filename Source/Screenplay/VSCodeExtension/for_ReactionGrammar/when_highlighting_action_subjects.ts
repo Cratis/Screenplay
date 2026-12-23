@@ -12,7 +12,7 @@ const source = readFileSync(new URL('../../Compiler/Conformance/action-subjects/
 const relevant = (code: string) => /^PLAY08(?:1[7-9]|2[01])$/.test(code);
 
 describe('when highlighting action subjects', () => {
-    for (const line of ['action Retry for item', 'action "Choose" for screen', 'action $strings.choose for item', 'item retry action Work.Items.Retry for screen']) {
+    for (const line of ['action Retry for item', 'action "Choose" for screen', 'action $strings.choose for item', 'item retry action Work.Items.Retry for screen', 'item open navigate to Details for item', 'item open dialog Confirm for item', 'item open dialog screen Details for item']) {
         it(`should highlight the contextual clause in ${line}`, () => {
             const match = clauses.map(rule => rule.exec(line)).find(match => match !== null)!;
             expect(match).not.toBeUndefined();

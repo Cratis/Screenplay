@@ -41,7 +41,9 @@ Decision 0110 adds nullable init-only `Subject` properties to `ScreenActionSynta
 `ScreenGuardedActionSyntax` and `ToolbarItemSyntax`, plus ordered init-only `Inputs`
 on plain actions. Positional constructors and deconstruction arities are unchanged.
 TypeScript adds optional equivalents. JSON omits absent subjects and empty inputs;
-unknown subject enum values and subjects on non-action toolbar items are rejected.
+unknown subject enum values are rejected. Navigation and dialog toolbar items accept only
+the `Item` subject; `Screen` is rejected there. Readers released before that form was added
+reject every subject on those items.
 Raw compile/parse and printing preserve authored syntax. Effective semantics require
 native `ScreenActionSubjects.Resolve(application)` or TypeScript
 `resolveActionSubjects(application)`; neither mutates its input. See

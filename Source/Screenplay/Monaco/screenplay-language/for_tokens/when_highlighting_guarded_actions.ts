@@ -30,6 +30,8 @@ describe('when highlighting guarded actions', () => {
                 ['  action Retry for item', 'for', 'keyword.play'],
                 ['  action "Choose" for screen', 'screen', 'keyword.play'],
                 ['  item retry action Retry for item', 'for', 'keyword.play'],
+                ['  item open navigate to Details for item', 'for', 'keyword.play'],
+                ['  item open dialog screen Details for item', 'for', 'keyword.play'],
                 ...contextualWords.flatMap(word => [
                     [`${word} String`, word, 'identifier.play'],
                     [`${word} = "value"`, word, 'identifier.play'],

@@ -175,7 +175,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY0701: {"hint": "Present the capture with 'given <Event>' or 'when append <Event>' instead of a capture record."},
     PLAY0741: {"hint": "Give the item one quoted or $strings title, no repeated options or invalid children, and pair any 'screen <Screen>' with 'target <Module>.<Feature>'."},
     PLAY0816: {"hint": "State 'then invokes' only for a command that a reaction of the same slice invokes, or add that reaction."},
-    PLAY0817: {"hint": "Remove the subject clause from non-actions; on an action, use at most one 'for item' or 'for screen' before any inline 'label'."},
+    PLAY0817: {"hint": "Before any inline 'label', use at most one 'for item' or 'for screen' on an action, or one 'for item' on a navigation or dialog toolbar item. Remove the clause elsewhere."},
     PLAY0834: {"hint": "Use 'statemachine <Name>' with one 'follows <ReadModel>' and uniquely named states, and correct the reported transition, entering clause or lifecycle specification."},
     PLAY0835: {"hint": "Mark exactly one state 'initial'."},
     PLAY0836: {"hint": "Add a transition into this state from a reachable state, or remove it."},

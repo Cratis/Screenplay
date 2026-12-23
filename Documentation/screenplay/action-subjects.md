@@ -84,7 +84,7 @@ The source [UI contract](ui-contract.md) carries this requirement. Exporting scr
 | PLAY0820 | Warning | Multiple nominal keys could bind an input; write an explicit binding. |
 | PLAY0821 | Warning | Guarded `for screen` has collection-valued data and cannot choose one item. |
 
-PLAY0319 still covers malformed/duplicate input syntax, PLAY0345 still covers unknown subject fields, and PLAY0346 still covers a missing or ambiguous guarded subject. Fixes can make inference explicit or retain legacy row behavior using explicit bindings when declaration proof is unambiguous. No fix silently rewrites source or guesses an imported declaration.
+PLAY0319 still covers malformed/duplicate input syntax, PLAY0345 still covers unknown subject fields, and PLAY0346 covers a missing or ambiguous subject of a guarded action, and a `for item` navigation or dialog toolbar item without exactly one collection to select from. Fixes can make inference explicit or retain legacy row behavior using explicit bindings when declaration proof is unambiguous. No fix silently rewrites source or guesses an imported declaration.
 
 ## Authored and effective syntax
 
