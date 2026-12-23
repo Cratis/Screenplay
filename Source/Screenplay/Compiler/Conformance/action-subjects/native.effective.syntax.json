@@ -2145,6 +2145,448 @@
       "screenTemplates": [],
       "templates": [],
       "usedBehaviors": []
+    },
+    {
+      "kind": "ModuleSyntax",
+      "authorize": null,
+      "behaviors": [],
+      "contributions": [],
+      "description": null,
+      "dialogTemplates": [],
+      "features": [
+        {
+          "kind": "FeatureSyntax",
+          "authorize": null,
+          "behaviors": [],
+          "contributions": [],
+          "description": null,
+          "features": [],
+          "fileImports": [],
+          "isPlacement": false,
+          "name": "Needs",
+          "screens": [
+            {
+              "kind": "ScreenSyntax",
+              "directives": [
+                {
+                  "kind": "ScreenNeedSyntax",
+                  "alias": null,
+                  "type": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "NeededRow"
+                  }
+                },
+                {
+                  "kind": "ScreenActionSyntax",
+                  "command": "Work.Items.List.Retry",
+                  "inputs": [
+                    {
+                      "kind": "InteractionArgumentSyntax",
+                      "binding": "item.itemId",
+                      "name": "itemId"
+                    }
+                  ],
+                  "label": null,
+                  "navigate": null,
+                  "subject": "Item"
+                }
+              ],
+              "file": null,
+              "name": "NeedAlone"
+            },
+            {
+              "kind": "ScreenSyntax",
+              "directives": [
+                {
+                  "kind": "ScreenNeedSyntax",
+                  "alias": "invoices",
+                  "type": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "NeededRow"
+                  }
+                },
+                {
+                  "kind": "ScreenDataSyntax",
+                  "by": null,
+                  "query": "Work.Items.List.Rows",
+                  "type": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "Work.Items.List.Row"
+                  }
+                },
+                {
+                  "kind": "ScreenTableSyntax",
+                  "behaviors": [],
+                  "columns": [
+                    {
+                      "kind": "ScreenColumnSyntax",
+                      "label": null,
+                      "property": "itemId"
+                    }
+                  ],
+                  "rowClick": null,
+                  "target": "invoices",
+                  "usedBehaviors": []
+                },
+                {
+                  "kind": "ScreenActionSyntax",
+                  "command": "Work.Items.List.Retry",
+                  "inputs": [
+                    {
+                      "kind": "InteractionArgumentSyntax",
+                      "binding": "item.itemId",
+                      "name": "itemId"
+                    }
+                  ],
+                  "label": null,
+                  "navigate": null,
+                  "subject": "Item"
+                }
+              ],
+              "file": null,
+              "name": "AliasedNeed"
+            },
+            {
+              "kind": "ScreenSyntax",
+              "directives": [
+                {
+                  "kind": "ScreenNeedSyntax",
+                  "alias": "invoices",
+                  "type": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "NeededRow"
+                  }
+                },
+                {
+                  "kind": "ScreenDataSyntax",
+                  "by": null,
+                  "query": "Work.Items.List.Rows",
+                  "type": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "Work.Items.List.Row"
+                  }
+                },
+                {
+                  "kind": "ScreenActionSyntax",
+                  "command": "Work.Items.List.Retry",
+                  "label": null,
+                  "navigate": null,
+                  "subject": "Item"
+                }
+              ],
+              "file": null,
+              "name": "NeedBesideQuery"
+            },
+            {
+              "kind": "ScreenSyntax",
+              "directives": [
+                {
+                  "kind": "ScreenDataSyntax",
+                  "by": null,
+                  "query": "Work.Items.List.Rows",
+                  "type": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "Work.Items.List.Row"
+                  }
+                },
+                {
+                  "kind": "ScreenSectionSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenNeedSyntax",
+                      "alias": null,
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": true,
+                        "isOptional": false,
+                        "name": "NeededRow"
+                      }
+                    },
+                    {
+                      "kind": "ScreenActionSyntax",
+                      "command": "Work.Items.List.Retry",
+                      "inputs": [
+                        {
+                          "kind": "InteractionArgumentSyntax",
+                          "binding": "item.itemId",
+                          "name": "itemId"
+                        }
+                      ],
+                      "label": null,
+                      "navigate": null,
+                      "subject": "Item"
+                    }
+                  ],
+                  "name": "Details"
+                }
+              ],
+              "file": null,
+              "name": "NestedNeed"
+            },
+            {
+              "kind": "ScreenSyntax",
+              "directives": [
+                {
+                  "kind": "ScreenNeedSyntax",
+                  "alias": null,
+                  "type": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": false,
+                    "isOptional": false,
+                    "name": "NeededRow"
+                  }
+                },
+                {
+                  "kind": "ScreenGuardedActionSyntax",
+                  "alternatives": [
+                    {
+                      "kind": "ScreenActionAlternativeSyntax",
+                      "arguments": [
+                        {
+                          "kind": "InteractionArgumentSyntax",
+                          "binding": "item.itemId",
+                          "name": "itemId"
+                        }
+                      ],
+                      "command": "Work.Items.List.Retry",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "item.ready",
+                        "operator": "Equal",
+                        "right": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": true
+                        }
+                      }
+                    }
+                  ],
+                  "label": "Retry",
+                  "navigate": null,
+                  "otherwise": null,
+                  "subject": "Screen"
+                }
+              ],
+              "file": null,
+              "name": "GuardedNeed"
+            }
+          ],
+          "slices": [
+            {
+              "kind": "SliceSyntax",
+              "captures": [],
+              "commands": [],
+              "constraints": [],
+              "description": null,
+              "events": [],
+              "file": null,
+              "name": "Provider",
+              "operations": [],
+              "projections": [],
+              "queries": [
+                {
+                  "kind": "QuerySyntax",
+                  "authorize": null,
+                  "by": null,
+                  "description": null,
+                  "filters": [],
+                  "isObservable": false,
+                  "name": "ProvisionRows",
+                  "performer": null,
+                  "returnType": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "ProvisionRow"
+                  },
+                  "scope": null
+                }
+              ],
+              "reactions": [],
+              "readModels": [
+                {
+                  "kind": "ReadModelSyntax",
+                  "description": null,
+                  "file": null,
+                  "name": "ProvisionRow",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "isKey": true,
+                      "name": "itemId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "ItemId"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "name",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "ready",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Bool"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "ReadModelSyntax",
+                  "description": null,
+                  "file": null,
+                  "name": "UndeclaredNeed",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "isKey": true,
+                      "name": "itemId",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "ItemId"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "reducers": [],
+              "screens": [
+                {
+                  "kind": "ScreenSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenNeedSyntax",
+                      "alias": null,
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": true,
+                        "isOptional": false,
+                        "name": "NeededRow"
+                      }
+                    },
+                    {
+                      "kind": "ScreenGuardedActionSyntax",
+                      "alternatives": [
+                        {
+                          "kind": "ScreenActionAlternativeSyntax",
+                          "arguments": [],
+                          "command": "Work.Items.List.Retry",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "item.ready",
+                            "operator": "Equal",
+                            "right": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": true
+                            }
+                          }
+                        }
+                      ],
+                      "label": "Retry",
+                      "navigate": null,
+                      "otherwise": null,
+                      "subject": "Screen"
+                    }
+                  ],
+                  "file": null,
+                  "name": "GuardedCollectionNeed"
+                },
+                {
+                  "kind": "ScreenSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenNeedSyntax",
+                      "alias": null,
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": true,
+                        "isOptional": false,
+                        "name": "UndeclaredNeed"
+                      }
+                    },
+                    {
+                      "kind": "ScreenActionSyntax",
+                      "command": "Work.Items.List.Retry",
+                      "inputs": [
+                        {
+                          "kind": "InteractionArgumentSyntax",
+                          "binding": "item.externalLabel",
+                          "name": "name"
+                        }
+                      ],
+                      "label": null,
+                      "navigate": null,
+                      "subject": "Item"
+                    }
+                  ],
+                  "file": null,
+                  "name": "NeedWithoutShape"
+                }
+              ],
+              "specifications": [],
+              "templates": [],
+              "type": "StateView",
+              "usedScreens": [
+                {
+                  "kind": "UsesScreenSyntax",
+                  "provisions": [
+                    {
+                      "kind": "ScreenProvisionSyntax",
+                      "by": null,
+                      "mappings": [],
+                      "need": "NeededRow",
+                      "query": "ProvisionRows"
+                    }
+                  ],
+                  "screen": "NeedAlone"
+                }
+              ]
+            }
+          ],
+          "templates": [],
+          "usedBehaviors": []
+        }
+      ],
+      "fileImports": [],
+      "forms": [],
+      "isPlacement": false,
+      "name": "NeedSubjects",
+      "screenTemplates": [],
+      "templates": [],
+      "usedBehaviors": []
     }
   ],
   "personas": [],
@@ -2190,6 +2632,39 @@
     }
   ],
   "seeds": [],
+  "shapes": [
+    {
+      "kind": "ShapeSyntax",
+      "description": null,
+      "name": "NeededRow",
+      "properties": [
+        {
+          "kind": "PropertySyntax",
+          "isGenerated": false,
+          "isIdentifier": false,
+          "name": "itemId",
+          "type": {
+            "kind": "TypeRefSyntax",
+            "isCollection": false,
+            "isOptional": false,
+            "name": "ItemId"
+          }
+        },
+        {
+          "kind": "PropertySyntax",
+          "isGenerated": false,
+          "isIdentifier": false,
+          "name": "ready",
+          "type": {
+            "kind": "TypeRefSyntax",
+            "isCollection": false,
+            "isOptional": false,
+            "name": "Bool"
+          }
+        }
+      ]
+    }
+  ],
   "systems": [],
   "templates": [],
   "themes": [],

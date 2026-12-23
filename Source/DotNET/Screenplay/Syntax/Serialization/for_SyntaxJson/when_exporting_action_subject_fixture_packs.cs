@@ -90,6 +90,9 @@ public class when_exporting_action_subject_fixture_packs : Specification
     [InlineData("ModuleSubject", "item.rowId")]
     [InlineData("FeatureSubject", "item.itemId")]
     [InlineData("NestedSubject", "item.rowId")]
+    [InlineData("NeedAlone", "item.itemId")]
+    [InlineData("AliasedNeed", "item.itemId")]
+    [InlineData("NestedNeed", "item.itemId")]
     void should_resolve_declared_identity_in_each_scope(string screen, string binding)
     {
         var action = Actions(screen).Single();
@@ -126,12 +129,65 @@ public class when_exporting_action_subject_fixture_packs : Specification
         }
     }
 
-    IEnumerable<ScreenActionSyntax> Actions(string name, ApplicationSyntax? application = null)
+    [Fact]
+    void should_report_one_unresolved_subject_when_a_need_and_query_are_equally_near()
+    {
+        var action = Actions("NeedBesideQuery").Single();
+        action.Inputs.ShouldBeEmpty();
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.Count(diagnostic => diagnostic.Location == action.Location && diagnostic.Code == DiagnosticCodes.UnresolvedActionSubject).ShouldEqual(1);
+        }
+    }
+
+    [Theory]
+    [InlineData("GuardedNeed", false)]
+    [InlineData("GuardedCollectionNeed", true)]
+    void should_apply_guarded_screen_cardinality_to_needs(string screen, bool collection)
+    {
+        var action = Actions<ScreenGuardedActionSyntax>(screen).Single();
+        action.Alternatives.Single().Arguments.Select(input => input.Binding).ShouldEqual(collection ? [] : ["item.itemId"]);
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.ShouldNotContain(diagnostic => diagnostic.Location == action.Location && diagnostic.Code == DiagnosticCodes.UnresolvedActionSubject);
+            diagnostics.Any(diagnostic => diagnostic.Location == action.Location && diagnostic.Code == DiagnosticCodes.UnsupportedActionSubjectContext).ShouldEqual(collection);
+        }
+    }
+
+    [Fact]
+    void should_preserve_explicit_bindings_without_assuming_fields_for_an_undeclared_shape()
+    {
+        var action = Actions("NeedWithoutShape").Single();
+        var binding = action.Inputs.Single();
+        binding.Name.ShouldEqual("name");
+        binding.Binding.ShouldEqual("item.externalLabel");
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.Where(diagnostic => diagnostic.Location == action.Location || diagnostic.Location == binding.Location)
+                .ShouldNotContain(diagnostic => Relevant(diagnostic) || diagnostic.Code == DiagnosticCodes.UnknownActionArgumentProperty);
+        }
+    }
+
+    [Fact]
+    void should_not_fill_inputs_from_the_provision_or_report_the_adopted_screens_as_design_only()
+    {
+        Actions("NeedAlone").Single().Inputs.Select(input => input.Name).ShouldEqual(["itemId"]);
+        _compiledDiagnostics.ShouldNotContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownScreen);
+        var adopted = new[] { "NestedSubject", "AmbiguousFreeSubject", "NeedAlone" }.Select(name => Screen(name, _raw).Location).ToArray();
+        _compiledDiagnostics.ShouldNotContain(diagnostic => diagnostic.Code == DiagnosticCodes.DesignOnlyScreen && adopted.Contains(diagnostic.Location));
+    }
+
+    IEnumerable<ScreenActionSyntax> Actions(string name, ApplicationSyntax? application = null) => Actions<ScreenActionSyntax>(name, application);
+
+    IEnumerable<T> Actions<T>(string name, ApplicationSyntax? application = null) where T : SyntaxNode
     {
         var walker = new for_ScreenplaySyntaxWalker.given.a_counting_walker();
-        walker.VisitScreen(Locations(application ?? _effective, NodePath.Root).Select(entry => entry.Node).OfType<ScreenSyntax>().Single(screen => screen.Name == name));
-        return walker.Nodes.OfType<ScreenActionSyntax>();
+        walker.VisitScreen(Screen(name, application ?? _effective));
+        return walker.Nodes.OfType<T>();
     }
+
+    static ScreenSyntax Screen(string name, ApplicationSyntax application) =>
+        Locations(application, NodePath.Root).Select(entry => entry.Node).OfType<ScreenSyntax>().Single(screen => screen.Name == name);
 
     [Fact] void should_leave_authored_syntax_unchanged() => SyntaxJson.StructurallyEqual(_raw, SyntaxJson.Deserialize(_before)).ShouldBeTrue();
     [Fact] void should_be_idempotent() => SyntaxJson.StructurallyEqual(_effective, ScreenActionSubjects.Resolve(_effective).Value!).ShouldBeTrue();
@@ -196,7 +252,7 @@ public class when_exporting_action_subject_fixture_packs : Specification
         };
         if (value.TryGetProperty("directives", out var directives))
         {
-            var local = directives.EnumerateArray().Select((node, index) => (node, index)).Where(entry => entry.node.GetProperty("kind").GetString() == "ScreenDataSyntax").Select(entry => path.Member("directives").At(entry.index).Value).ToArray();
+            var local = directives.EnumerateArray().Select((node, index) => (node, index)).Where(entry => entry.node.GetProperty("kind").GetString() is "ScreenDataSyntax" or "ScreenNeedSyntax").Select(entry => path.Member("directives").At(entry.index).Value).ToArray();
             if (local.Length > 0) scope = scope with { Data = local };
         }
         var children = value.EnumerateObject().SelectMany(property => Subjects(property.Value, path.Member(property.Name), scope));

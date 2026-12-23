@@ -133,6 +133,34 @@
     {
       "name": "AmbiguousFreeSubject",
       "focusPath": "$.modules[2].features[0].features[0].screens[1]"
+    },
+    {
+      "name": "NeedAlone",
+      "focusPath": "$.modules[3].features[0].screens[0]"
+    },
+    {
+      "name": "AliasedNeed",
+      "focusPath": "$.modules[3].features[0].screens[1]"
+    },
+    {
+      "name": "NeedBesideQuery",
+      "focusPath": "$.modules[3].features[0].screens[2]"
+    },
+    {
+      "name": "NestedNeed",
+      "focusPath": "$.modules[3].features[0].screens[3]"
+    },
+    {
+      "name": "GuardedNeed",
+      "focusPath": "$.modules[3].features[0].screens[4]"
+    },
+    {
+      "name": "GuardedCollectionNeed",
+      "focusPath": "$.modules[3].features[0].slices[0].screens[0]"
+    },
+    {
+      "name": "NeedWithoutShape",
+      "focusPath": "$.modules[3].features[0].slices[0].screens[1]"
     }
   ]
 }

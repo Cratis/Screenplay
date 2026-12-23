@@ -1799,6 +1799,395 @@
         "fileImports": [],
         "isPlacement": false,
         "name": "FreeSubjects"
+      },
+      {
+        "kind": "ModuleSyntax",
+        "authorize": null,
+        "description": null,
+        "features": [
+          {
+            "kind": "FeatureSyntax",
+            "authorize": null,
+            "description": null,
+            "features": [],
+            "fileImports": [],
+            "isPlacement": false,
+            "name": "Needs",
+            "screens": [
+              {
+                "kind": "ScreenSyntax",
+                "directives": [
+                  {
+                    "kind": "ScreenNeedSyntax",
+                    "alias": null,
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "NeededRow"
+                    }
+                  },
+                  {
+                    "kind": "ScreenActionSyntax",
+                    "command": "Work.Items.List.Retry",
+                    "label": null,
+                    "navigate": null,
+                    "subject": "Item"
+                  }
+                ],
+                "name": "NeedAlone"
+              },
+              {
+                "kind": "ScreenSyntax",
+                "directives": [
+                  {
+                    "kind": "ScreenNeedSyntax",
+                    "alias": "invoices",
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "NeededRow"
+                    }
+                  },
+                  {
+                    "kind": "ScreenDataSyntax",
+                    "by": null,
+                    "query": "Work.Items.List.Rows",
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "Work.Items.List.Row"
+                    }
+                  },
+                  {
+                    "kind": "ScreenTableSyntax",
+                    "columns": [
+                      {
+                        "kind": "ScreenColumnSyntax",
+                        "label": null,
+                        "property": "itemId"
+                      }
+                    ],
+                    "rowClick": null,
+                    "target": "invoices"
+                  },
+                  {
+                    "kind": "ScreenActionSyntax",
+                    "command": "Work.Items.List.Retry",
+                    "label": null,
+                    "navigate": null,
+                    "subject": "Item"
+                  }
+                ],
+                "name": "AliasedNeed"
+              },
+              {
+                "kind": "ScreenSyntax",
+                "directives": [
+                  {
+                    "kind": "ScreenNeedSyntax",
+                    "alias": "invoices",
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "NeededRow"
+                    }
+                  },
+                  {
+                    "kind": "ScreenDataSyntax",
+                    "by": null,
+                    "query": "Work.Items.List.Rows",
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "Work.Items.List.Row"
+                    }
+                  },
+                  {
+                    "kind": "ScreenActionSyntax",
+                    "command": "Work.Items.List.Retry",
+                    "label": null,
+                    "navigate": null,
+                    "subject": "Item"
+                  }
+                ],
+                "name": "NeedBesideQuery"
+              },
+              {
+                "kind": "ScreenSyntax",
+                "directives": [
+                  {
+                    "kind": "ScreenDataSyntax",
+                    "by": null,
+                    "query": "Work.Items.List.Rows",
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "Work.Items.List.Row"
+                    }
+                  },
+                  {
+                    "kind": "ScreenSectionSyntax",
+                    "directives": [
+                      {
+                        "kind": "ScreenNeedSyntax",
+                        "alias": null,
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": true,
+                          "isOptional": false,
+                          "name": "NeededRow"
+                        }
+                      },
+                      {
+                        "kind": "ScreenActionSyntax",
+                        "command": "Work.Items.List.Retry",
+                        "label": null,
+                        "navigate": null,
+                        "subject": "Item"
+                      }
+                    ],
+                    "name": "Details"
+                  }
+                ],
+                "name": "NestedNeed"
+              },
+              {
+                "kind": "ScreenSyntax",
+                "directives": [
+                  {
+                    "kind": "ScreenNeedSyntax",
+                    "alias": null,
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": false,
+                      "isOptional": false,
+                      "name": "NeededRow"
+                    }
+                  },
+                  {
+                    "kind": "ScreenGuardedActionSyntax",
+                    "alternatives": [
+                      {
+                        "kind": "ScreenActionAlternativeSyntax",
+                        "arguments": [],
+                        "command": "Work.Items.List.Retry",
+                        "condition": {
+                          "kind": "ComparisonConditionSyntax",
+                          "left": "item.ready",
+                          "operator": "Equal",
+                          "right": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": true
+                          }
+                        }
+                      }
+                    ],
+                    "label": "Retry",
+                    "navigate": null,
+                    "otherwise": null,
+                    "subject": "Screen"
+                  }
+                ],
+                "name": "GuardedNeed"
+              }
+            ],
+            "slices": [
+              {
+                "kind": "SliceSyntax",
+                "captures": [],
+                "commands": [],
+                "constraints": [],
+                "description": null,
+                "events": [],
+                "name": "Provider",
+                "operations": [],
+                "projections": [],
+                "queries": [
+                  {
+                    "kind": "QuerySyntax",
+                    "authorize": null,
+                    "by": null,
+                    "description": null,
+                    "filters": [],
+                    "isObservable": false,
+                    "name": "ProvisionRows",
+                    "returnType": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "ProvisionRow"
+                    },
+                    "scope": null
+                  }
+                ],
+                "reactions": [],
+                "readModels": [
+                  {
+                    "kind": "ReadModelSyntax",
+                    "description": null,
+                    "name": "ProvisionRow",
+                    "properties": [
+                      {
+                        "kind": "PropertySyntax",
+                        "isGenerated": false,
+                        "isIdentifier": false,
+                        "isKey": true,
+                        "name": "itemId",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": false,
+                          "isOptional": false,
+                          "name": "ItemId"
+                        }
+                      },
+                      {
+                        "kind": "PropertySyntax",
+                        "isGenerated": false,
+                        "isIdentifier": false,
+                        "name": "name",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": false,
+                          "isOptional": false,
+                          "name": "String"
+                        }
+                      },
+                      {
+                        "kind": "PropertySyntax",
+                        "isGenerated": false,
+                        "isIdentifier": false,
+                        "name": "ready",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": false,
+                          "isOptional": false,
+                          "name": "Bool"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "ReadModelSyntax",
+                    "description": null,
+                    "name": "UndeclaredNeed",
+                    "properties": [
+                      {
+                        "kind": "PropertySyntax",
+                        "isGenerated": false,
+                        "isIdentifier": false,
+                        "isKey": true,
+                        "name": "itemId",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": false,
+                          "isOptional": false,
+                          "name": "ItemId"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "screens": [
+                  {
+                    "kind": "ScreenSyntax",
+                    "directives": [
+                      {
+                        "kind": "ScreenNeedSyntax",
+                        "alias": null,
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": true,
+                          "isOptional": false,
+                          "name": "NeededRow"
+                        }
+                      },
+                      {
+                        "kind": "ScreenGuardedActionSyntax",
+                        "alternatives": [
+                          {
+                            "kind": "ScreenActionAlternativeSyntax",
+                            "arguments": [],
+                            "command": "Work.Items.List.Retry",
+                            "condition": {
+                              "kind": "ComparisonConditionSyntax",
+                              "left": "item.ready",
+                              "operator": "Equal",
+                              "right": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": true
+                              }
+                            }
+                          }
+                        ],
+                        "label": "Retry",
+                        "navigate": null,
+                        "otherwise": null,
+                        "subject": "Screen"
+                      }
+                    ],
+                    "name": "GuardedCollectionNeed"
+                  },
+                  {
+                    "kind": "ScreenSyntax",
+                    "directives": [
+                      {
+                        "kind": "ScreenNeedSyntax",
+                        "alias": null,
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": true,
+                          "isOptional": false,
+                          "name": "UndeclaredNeed"
+                        }
+                      },
+                      {
+                        "kind": "ScreenActionSyntax",
+                        "command": "Work.Items.List.Retry",
+                        "inputs": [
+                          {
+                            "kind": "InteractionArgumentSyntax",
+                            "binding": "item.externalLabel",
+                            "name": "name"
+                          }
+                        ],
+                        "label": null,
+                        "navigate": null,
+                        "subject": "Item"
+                      }
+                    ],
+                    "name": "NeedWithoutShape"
+                  }
+                ],
+                "specifications": [],
+                "type": "StateView",
+                "usedScreens": [
+                  {
+                    "kind": "UsesScreenSyntax",
+                    "provisions": [
+                      {
+                        "kind": "ScreenProvisionSyntax",
+                        "by": null,
+                        "mappings": [],
+                        "need": "NeededRow",
+                        "query": "ProvisionRows"
+                      }
+                    ],
+                    "screen": "NeedAlone"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "fileImports": [],
+        "isPlacement": false,
+        "name": "NeedSubjects"
       }
     ],
     "personas": [],
@@ -1826,6 +2215,39 @@
           }
         ],
         "name": "ApplicationSubject"
+      }
+    ],
+    "shapes": [
+      {
+        "kind": "ShapeSyntax",
+        "description": null,
+        "name": "NeededRow",
+        "properties": [
+          {
+            "kind": "PropertySyntax",
+            "isGenerated": false,
+            "isIdentifier": false,
+            "name": "itemId",
+            "type": {
+              "kind": "TypeRefSyntax",
+              "isCollection": false,
+              "isOptional": false,
+              "name": "ItemId"
+            }
+          },
+          {
+            "kind": "PropertySyntax",
+            "isGenerated": false,
+            "isIdentifier": false,
+            "name": "ready",
+            "type": {
+              "kind": "TypeRefSyntax",
+              "isCollection": false,
+              "isOptional": false,
+              "name": "Bool"
+            }
+          }
+        ]
       }
     ],
     "systems": [],
@@ -2102,6 +2524,64 @@
       "slice": null,
       "data": [
         "$.modules[2].features[0].screens[0].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].screens[0].directives[1]",
+      "screen": "$.modules[3].features[0].screens[0]",
+      "slice": null,
+      "data": [
+        "$.modules[3].features[0].screens[0].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[3]",
+      "screen": "$.modules[3].features[0].screens[1]",
+      "slice": null,
+      "data": [
+        "$.modules[3].features[0].screens[1].directives[0]",
+        "$.modules[3].features[0].screens[1].directives[1]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].screens[2].directives[2]",
+      "screen": "$.modules[3].features[0].screens[2]",
+      "slice": null,
+      "data": [
+        "$.modules[3].features[0].screens[2].directives[0]",
+        "$.modules[3].features[0].screens[2].directives[1]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3].directives[1].directives[1]",
+      "screen": "$.modules[3].features[0].screens[3]",
+      "slice": null,
+      "data": [
+        "$.modules[3].features[0].screens[3].directives[1].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4].directives[1]",
+      "screen": "$.modules[3].features[0].screens[4]",
+      "slice": null,
+      "data": [
+        "$.modules[3].features[0].screens[4].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0].directives[1]",
+      "screen": "$.modules[3].features[0].slices[0].screens[0]",
+      "slice": "$.modules[3].features[0].slices[0]",
+      "data": [
+        "$.modules[3].features[0].slices[0].screens[0].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[1].directives[1]",
+      "screen": "$.modules[3].features[0].slices[0].screens[1]",
+      "slice": "$.modules[3].features[0].slices[0]",
+      "data": [
+        "$.modules[3].features[0].slices[0].screens[1].directives[0]"
       ]
     },
     {
@@ -4195,6 +4675,494 @@
       }
     },
     {
+      "path": "$.modules[3]",
+      "kind": "ModuleSyntax",
+      "location": {
+        "line": 199,
+        "column": 1
+      }
+    },
+    {
+      "path": "$.modules[3].features[0]",
+      "kind": "FeatureSyntax",
+      "location": {
+        "line": 200,
+        "column": 3
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[0]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 201,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[0].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 202,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[0].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 202,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[0].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 203,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 204,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 205,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 205,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[1]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 206,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[1].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 206,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[2]",
+      "kind": "ScreenTableSyntax",
+      "location": {
+        "line": 207,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[2].columns[0]",
+      "kind": "ScreenColumnSyntax",
+      "location": {
+        "line": 208,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[1].directives[3]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 209,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[2]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 210,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[2].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 211,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[2].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 211,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[2].directives[1]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 212,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[2].directives[1].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 212,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[2].directives[2]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 213,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 214,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3].directives[0]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 215,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 215,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3].directives[1]",
+      "kind": "ScreenSectionSyntax",
+      "location": {
+        "line": 216,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3].directives[1].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 217,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3].directives[1].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 217,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[3].directives[1].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 218,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 219,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 220,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 220,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4].directives[1]",
+      "kind": "ScreenGuardedActionSyntax",
+      "location": {
+        "line": 221,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4].directives[1].alternatives[0]",
+      "kind": "ScreenActionAlternativeSyntax",
+      "location": {
+        "line": 222,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4].directives[1].alternatives[0].condition",
+      "kind": "ComparisonConditionSyntax",
+      "location": {
+        "line": 222,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].screens[4].directives[1].alternatives[0].condition.right",
+      "kind": "LiteralExpressionSyntax",
+      "location": {
+        "line": 222,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0]",
+      "kind": "SliceSyntax",
+      "location": {
+        "line": 223,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].queries[0]",
+      "kind": "QuerySyntax",
+      "location": {
+        "line": 230,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].queries[0].returnType",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 230,
+        "column": 30
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[0]",
+      "kind": "ReadModelSyntax",
+      "location": {
+        "line": 224,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[0].properties[0]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 225,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[0].properties[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 225,
+        "column": 16
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[0].properties[1]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 226,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[0].properties[1].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 226,
+        "column": 14
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[0].properties[2]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 227,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[0].properties[2].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 227,
+        "column": 15
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[1]",
+      "kind": "ReadModelSyntax",
+      "location": {
+        "line": 228,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[1].properties[0]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 229,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].readModels[1].properties[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 229,
+        "column": 16
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 233,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 234,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 234,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0].directives[1]",
+      "kind": "ScreenGuardedActionSyntax",
+      "location": {
+        "line": 235,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0].directives[1].alternatives[0]",
+      "kind": "ScreenActionAlternativeSyntax",
+      "location": {
+        "line": 236,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0].directives[1].alternatives[0].condition",
+      "kind": "ComparisonConditionSyntax",
+      "location": {
+        "line": 236,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[0].directives[1].alternatives[0].condition.right",
+      "kind": "LiteralExpressionSyntax",
+      "location": {
+        "line": 236,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[1]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 237,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[1].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 238,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[1].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 238,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[1].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 239,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[1].directives[1].inputs[0]",
+      "kind": "InteractionArgumentSyntax",
+      "location": {
+        "line": 240,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].usedScreens[0]",
+      "kind": "UsesScreenSyntax",
+      "location": {
+        "line": 231,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].usedScreens[0].provisions[0]",
+      "kind": "ScreenProvisionSyntax",
+      "location": {
+        "line": 232,
+        "column": 9
+      }
+    },
+    {
       "path": "$.screens[0]",
       "kind": "ScreenSyntax",
       "location": {
@@ -4224,6 +5192,46 @@
       "location": {
         "line": 168,
         "column": 3
+      }
+    },
+    {
+      "path": "$.shapes[0]",
+      "kind": "ShapeSyntax",
+      "location": {
+        "line": 195,
+        "column": 1
+      }
+    },
+    {
+      "path": "$.shapes[0].properties[0]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 196,
+        "column": 3
+      }
+    },
+    {
+      "path": "$.shapes[0].properties[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 196,
+        "column": 10
+      }
+    },
+    {
+      "path": "$.shapes[0].properties[1]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 197,
+        "column": 3
+      }
+    },
+    {
+      "path": "$.shapes[0].properties[1].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 197,
+        "column": 9
       }
     }
   ]

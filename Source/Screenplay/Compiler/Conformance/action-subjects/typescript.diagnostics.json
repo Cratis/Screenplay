@@ -367,5 +367,23 @@
       "line": 181,
       "column": 9
     }
+  },
+  {
+    "code": "PLAY0346",
+    "severity": "warning",
+    "message": "Action 'for item' is ambiguous between data invoices[], Work.Items.List.Row[] - keep exactly one data (or a table over exactly one collection data) in the action's container, or move the action into a section beside the data it acts on",
+    "location": {
+      "line": 213,
+      "column": 7
+    }
+  },
+  {
+    "code": "PLAY0821",
+    "severity": "warning",
+    "message": "A guarded action 'for screen' cannot use a collection as 'item' - use a single-record data context or 'for item'",
+    "location": {
+      "line": 235,
+      "column": 9
+    }
   }
 ]

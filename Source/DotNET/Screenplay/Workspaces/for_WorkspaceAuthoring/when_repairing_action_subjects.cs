@@ -4,6 +4,7 @@
 using System.Text;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Semantics;
+using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Workspaces.for_WorkspaceAuthoring;
 
@@ -23,12 +24,19 @@ public class when_repairing_action_subjects : Specification
                 data Row[] via query Rows
                 action Retry
         """;
+    const string FreeScreen = """
+        shape RetryShape
+          itemId ItemId
+        screen Shared
+          data RetryShape[]
+          action Work.Items.List.Retry
+        """;
     ScreenplayWorkspace _workspace;
     WorkspaceSyntaxIndex _index;
 
     void Establish()
     {
-        _workspace = ScreenplayWorkspace.Create("Model", [WorkspaceDocument.Create("model", PortablePlayPath.Parse("model.play"), Encoding.UTF8.GetBytes(Source))], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Model")));
+        _workspace = CreateWorkspace(Source);
         _index = WorkspaceSyntaxIndex.Create(_workspace);
     }
 
@@ -70,12 +78,32 @@ public class when_repairing_action_subjects : Specification
     [Fact]
     void should_require_formatting_consent() => WorkspaceDiagnosticRepairs.ProposeRepair(_workspace, Inference(), Request() with { Formatting = WorkspaceAuthoringFormatting.PreserveExactSource }).Conflicts.Single().Kind.ShouldEqual(WorkspaceConflictKind.FormattingConsentRequired);
 
+    [Fact]
+    void should_make_the_screen_subject_explicit_for_a_free_screen_need()
+    {
+        var source = $"{Source}\n{FreeScreen}";
+        var workspace = CreateWorkspace(source);
+        var line = FreeScreenAction(source).Location.Line;
+        var index = WorkspaceSyntaxIndex.Create(workspace);
+        var diagnostic = index.RepairableDiagnostics.Single(value => value.Code == DiagnosticCodes.InferredActionSubject && value.Location.Line == line);
+        var repair = WorkspaceDiagnosticRepairs.Find(index, workspace.Revision, diagnostic).Single();
+        var result = WorkspaceDiagnosticRepairs.ProposeRepair(workspace, repair, Request(workspace));
+        result.Accepted.ShouldBeTrue();
+        var action = FreeScreenAction(result.Workspace!.Documents.Single().Text);
+        action.Subject.ShouldEqual(ScreenActionSubjectKind.Screen);
+        action.Inputs.ShouldBeEmpty();
+    }
+
     WorkspaceDiagnosticRepair Inference() => WorkspaceDiagnosticRepairs.Find(_index, _workspace.Revision, _index.RepairableDiagnostics.Single(value => value.Code == DiagnosticCodes.InferredActionSubject)).Single();
 
-    WorkspaceAuthoringRequest Request() => new()
+    static ScreenActionSyntax FreeScreenAction(string source) => new ScreenplayCompiler().Compile(source).Value!.Screens.Single().Directives.OfType<ScreenActionSyntax>().Single();
+
+    static ScreenplayWorkspace CreateWorkspace(string source) => ScreenplayWorkspace.Create("Model", [WorkspaceDocument.Create("model", PortablePlayPath.Parse("model.play"), Encoding.UTF8.GetBytes(source))], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Model")));
+
+    WorkspaceAuthoringRequest Request(ScreenplayWorkspace? workspace = null) => new()
     {
-        ExpectedRevision = _workspace.Revision,
-        ExpectedCatalogRevision = _workspace.IdentityCatalog.Revision,
+        ExpectedRevision = (workspace ?? _workspace).Revision,
+        ExpectedCatalogRevision = (workspace ?? _workspace).IdentityCatalog.Revision,
         Validation = WorkspaceAuthoringValidation.Authoring,
         Formatting = WorkspaceAuthoringFormatting.CanonicalizeTouchedDocuments
     };

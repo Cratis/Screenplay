@@ -105,14 +105,14 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
         return resolved;
     }
 
-    bool HasSubject(IReadOnlyList<ScreenDataSyntax> subjects, SourceLocation location, bool guarded)
+    bool HasSubject(IReadOnlyList<ActionSubjectData> subjects, SourceLocation location, bool guarded)
     {
         if (subjects.Count == 1) return true;
         _diagnostics.Add(new(DiagnosticSeverity.Warning, DiagnosticCodes.UnresolvedActionSubject, UnresolvedActionSubjectMessage.For(subjects, guarded), location));
         return false;
     }
 
-    ScreenGuardedActionSyntax GuardedAction(ScreenGuardedActionSyntax action, IReadOnlyList<ScreenDataSyntax> subjects, DeclarationScope scope)
+    ScreenGuardedActionSyntax GuardedAction(ScreenGuardedActionSyntax action, IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope)
     {
         if (!HasSubject(subjects, action.Location, true)) return action;
         if (action.Subject == ScreenActionSubjectKind.Screen && subjects[0].Type.IsCollection)

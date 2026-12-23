@@ -34,32 +34,32 @@ internal static partial class GuardedActionValidator
         ILookup<string, BehaviorSyntax> behaviors)
     {
         var visible = ActionSubjectVisibility.Within(directives, inherited);
-        var subjects = visible.Data;
+        var interactionSubjects = visible.InteractionData;
         foreach (var directive in directives)
         {
             switch (directive)
             {
                 case ScreenGuardedActionSyntax action:
-                    ValidateAction(action, subjects, scope, declarations, context);
+                    ValidateAction(action, visible.Data, scope, declarations, context);
                     break;
                 case ScreenActionSyntax action:
                     var itemSubjects = visible.ItemSubjects(action.Subject);
-                    ValidateArguments(action.Command, action.Inputs, itemSubjects.Count == 1 ? QueryToneValidator.ResultProperties(itemSubjects[0], scope, declarations) : null, scope, declarations, context);
+                    ValidateArguments(action.Command, action.Inputs, SubjectProperties(itemSubjects, scope, declarations), scope, declarations, context);
                     break;
                 case ScreenBehaviorSyntax attached:
-                    ValidateInteraction(attached.Behavior, subjects, scope, declarations, context);
+                    ValidateInteraction(attached.Behavior, interactionSubjects, scope, declarations, context);
                     break;
                 case ScreenUsesBehaviorSyntax used:
-                    ValidateInteractionUse(used.Uses, subjects, scope, declarations, context, behaviors);
+                    ValidateInteractionUse(used.Uses, interactionSubjects, scope, declarations, context, behaviors);
                     break;
                 case ScreenTableSyntax table:
-                    var data = TableSubjects(table, subjects, scope, declarations);
+                    var data = TableSubjects(table, interactionSubjects, scope, declarations);
                     foreach (var behavior in table.Behaviors) ValidateInteraction(behavior, data, scope, declarations, context);
                     foreach (var uses in table.UsedBehaviors) ValidateInteractionUse(uses, data, scope, declarations, context, behaviors);
                     break;
                 case ScreenComponentSyntax component:
-                    foreach (var behavior in component.Behaviors) ValidateInteraction(behavior, subjects, scope, declarations, context);
-                    foreach (var uses in component.UsedBehaviors) ValidateInteractionUse(uses, subjects, scope, declarations, context, behaviors);
+                    foreach (var behavior in component.Behaviors) ValidateInteraction(behavior, interactionSubjects, scope, declarations, context);
+                    foreach (var uses in component.UsedBehaviors) ValidateInteractionUse(uses, interactionSubjects, scope, declarations, context, behaviors);
                     foreach (var slot in component.Slots) ValidateContainer(slot.Directives, visible, scope, declarations, context, behaviors);
                     break;
                 case ScreenSectionSyntax section:
@@ -77,12 +77,12 @@ internal static partial class GuardedActionValidator
 
     static void ValidateAction(
         ScreenGuardedActionSyntax action,
-        IReadOnlyList<ScreenDataSyntax> subjects,
+        IReadOnlyList<ActionSubjectData> subjects,
         DeclarationScope scope,
         ConsistencyDeclarations declarations,
         ParserContext context)
     {
-        var properties = subjects.Count == 1 ? QueryToneValidator.ResultProperties(subjects[0], scope, declarations) : null;
+        var properties = SubjectProperties(subjects, scope, declarations);
         foreach (var alternative in action.Alternatives)
         {
             foreach (var comparison in Comparisons(alternative.Condition))
@@ -100,6 +100,13 @@ internal static partial class GuardedActionValidator
 
         GuardedActionShadowing.Validate(action, context);
     }
+
+    static IEnumerable<PropertySyntax>? SubjectProperties(IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope, ConsistencyDeclarations declarations) => subjects switch
+    {
+        [{ QueryData: { } data }] => QueryToneValidator.ResultProperties(data, scope, declarations),
+        [var need] => declarations.ShapeProperties(need.Type),
+        _ => null
+    };
 
     static void ValidateArguments(
         string commandName,

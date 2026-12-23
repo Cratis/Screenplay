@@ -39,6 +39,10 @@ export class RefusalDeclarations {
         }));
     }
 
+    shapeProperties(type: TypeRefSyntax): readonly PropertySyntax[] | null {
+        return this.application.shapes?.find(shape => shape.name === type.name)?.properties ?? null;
+    }
+
     scopeOf(slice: SliceSyntax): readonly string[] {
         return this.scopes.get(slice) ?? [];
     }

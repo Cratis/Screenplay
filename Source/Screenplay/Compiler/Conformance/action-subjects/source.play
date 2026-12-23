@@ -191,3 +191,50 @@ module FreeSubjects
       uses screen AmbiguousFreeSubject
     slice StateView AnotherAdopter
       uses screen AmbiguousFreeSubject
+
+shape NeededRow
+  itemId ItemId
+  ready Bool
+
+module NeedSubjects
+  feature Needs
+    screen NeedAlone
+      data NeededRow[]
+      action Work.Items.List.Retry for item
+    screen AliasedNeed
+      data NeededRow[] as invoices
+      data Work.Items.List.Row[] via query Work.Items.List.Rows
+      table invoices
+        column itemId
+      action Work.Items.List.Retry for item
+    screen NeedBesideQuery
+      data NeededRow[] as invoices
+      data Work.Items.List.Row[] via query Work.Items.List.Rows
+      action Work.Items.List.Retry for item
+    screen NestedNeed
+      data Work.Items.List.Row[] via query Work.Items.List.Rows
+      section Details
+        data NeededRow[]
+        action Work.Items.List.Retry for item
+    screen GuardedNeed
+      data NeededRow
+      action "Retry" for screen
+        when item.ready == true execute Work.Items.List.Retry
+    slice StateView Provider
+      readmodel ProvisionRow
+        itemId ItemId key
+        name String
+        ready Bool
+      readmodel UndeclaredNeed
+        itemId ItemId key
+      query ProvisionRows => ProvisionRow[]
+      uses screen NeedAlone
+        data NeededRow via query ProvisionRows
+      screen GuardedCollectionNeed
+        data NeededRow[]
+        action "Retry" for screen
+          when item.ready == true execute Work.Items.List.Retry
+      screen NeedWithoutShape
+        data UndeclaredNeed[]
+        action Work.Items.List.Retry for item
+          with name from item.externalLabel
