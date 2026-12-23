@@ -382,6 +382,12 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
     const calendar = analysis.calendarContext;
     issues.push(...validateCalendarContext(lines, calendar));
 
+    const available = primitiveTypesFor({
+        concepts: [...symbols.concepts, ...application.concepts],
+        types: [...symbols.types, ...application.types],
+        imports: [...symbols.imports, ...application.imports],
+    });
+
     for (let index = 0; index < lines.length; index++) {
         const line = lines[index];
         const trimmed = line.trim();
@@ -445,11 +451,6 @@ export function validateLines(lines: string[], context: ValidationContext = {}):
         }
 
         const concept = trimmed.match(/^concept\s+\w+\s*:\s*(\w+)/);
-        const available = primitiveTypesFor({
-            concepts: [...symbols.concepts, ...application.concepts],
-            types: [...symbols.types, ...application.types],
-            imports: [...symbols.imports, ...application.imports],
-        });
         if (concept && concept[1] !== 'Enum' && !available.includes(concept[1])) {
             issues.push(
                 tokenIssue(
