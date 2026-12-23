@@ -92061,6 +92061,12 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/394"
+            },
+            {
+              "esmVersion": 86,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/394"
             }
           ]
         }
@@ -92566,6 +92572,12 @@
         },
         {
           "esmVersion": 85,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/394"
+        },
+        {
+          "esmVersion": 86,
           "status": "refused",
           "diagnostic": "PLAY0268",
           "issue": "https://github.com/Cratis/Screenplay/issues/394"
@@ -107748,6 +107760,12 @@
               "status": "refused",
               "diagnostic": "PLAY0268",
               "issue": "https://github.com/Cratis/Screenplay/issues/394"
+            },
+            {
+              "esmVersion": 86,
+              "status": "refused",
+              "diagnostic": "PLAY0268",
+              "issue": "https://github.com/Cratis/Screenplay/issues/394"
             }
           ]
         }
@@ -108253,6 +108271,12 @@
         },
         {
           "esmVersion": 85,
+          "status": "refused",
+          "diagnostic": "PLAY0268",
+          "issue": "https://github.com/Cratis/Screenplay/issues/394"
+        },
+        {
+          "esmVersion": 86,
           "status": "refused",
           "diagnostic": "PLAY0268",
           "issue": "https://github.com/Cratis/Screenplay/issues/394"
