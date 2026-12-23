@@ -76,12 +76,16 @@ internal static partial class SemanticModelValidator
 
         void ValidateEffectiveAuthorization(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies, IEnumerable<SemanticProperty> properties)
         {
+            ValidateAnonymousStandsAlone(authorization, policies);
+            ValidateAuthorization(authorization, policies, properties);
+        }
+
+        void ValidateAnonymousStandsAlone(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies)
+        {
             if (ReferencesAnonymous(authorization, policies) && !IsAnonymous(authorization, policies))
             {
                 throw new InvalidSemanticContract("An anonymous policy must be the whole effective authorization of a command or query.");
             }
-
-            ValidateAuthorization(authorization, policies, properties);
         }
 
         void ValidateAuthorization(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies, IEnumerable<SemanticProperty> properties)
@@ -174,6 +178,7 @@ internal static partial class SemanticModelValidator
                     throw new InvalidSemanticContract("Policies have duplicate requirement identities.");
                 }
             }
+            foreach (var query in application.GraphQueries) ValidateAnonymousStandsAlone(query.Authorization, application.Policies);
             foreach (var slice in AllSlices(application))
             {
                 foreach (var command in slice.Commands) ValidateEffectiveAuthorization(command.Authorization, application.Policies, command.Properties);
