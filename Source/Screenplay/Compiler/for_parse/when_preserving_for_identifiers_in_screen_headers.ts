@@ -110,7 +110,7 @@ describe('when preserving for identifiers in screen headers', () => {
         expect(result.success).toBe(true);
     });
     it.each([
-        'toolbar\n  item for navigate to for for item',
+        'toolbar\n  item for navigate to for for screen',
         'toolbar\n  item for dialog for for screen',
         'navigate to for for item',
         'data Row via query for for screen',

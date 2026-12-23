@@ -137,6 +137,14 @@ feature or slice.
 
 A list region over a [toned query](queries.md#row-tone) carries `toneField`, the result field containing row emphasis. The status `UiField` has `kind: status` and a `tones` map from shown text to `success`, `warning` or `danger`. With no match and no fallback, there are no words or tint. Lists and fields unrelated to a tone omit the added members.
 
+## Toolbar selection and parameters
+
+The `screenplay-ui/1` contract read from sources writes `subject: "item"` on a navigation or dialog toolbar item with `for item`. Without the clause, it omits `subject`. A renderer keeps the item visible but disables it until exactly one row is selected. A `navigate to` item also carries any explicit `parameters`. The contract adds neither member when the item has neither.
+
+Executable screen export refuses items with an explicit selection requirement. A `navigate to` item with parameters but no selection requirement still admits, but the executable model does not retain those parameters. Use the source UI contract to read them.
+
+Older syntax JSON readers refuse a navigation or dialog item with an explicit subject. Use a reader that supports this form.
+
 ## Screens in the executable model
 
 A screen with `title … from data` selects ESM v65. Its optional `titleFrom` holds the same property path, and `data` is the semantic query identity already present in that screen's data. Use the loaded, authorized item for both the heading and breadcrumb; do not fetch it again or use the value in the static screen catalog. Screens without this binding retain their existing versions and serialized shape.

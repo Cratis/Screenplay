@@ -109,7 +109,9 @@ screen VesselScreen
 
 Choose whether an action applies to the selected data item (`for item`) or to the screen as a whole (`for screen`). Plain actions, guarded actions and action toolbar items accept that choice after the command or label, before an inline `label`. Plain actions also accept ordered `with <input> from <binding>` children.
 
-Write the subject explicitly in new documents so the reader does not have to infer whether selection matters. [Action subjects](action-subjects.md) explains how the compiler supplies omitted subjects and binds command inputs.
+Write the subject explicitly in new documents so the reader does not have to infer whether selection matters. [Action subjects](action-subjects.md) explains how the compiler supplies omitted action subjects and binds command inputs.
+
+A `navigate to`, `dialog` or `dialog screen` toolbar item can also use [`for item`](action-subjects.md#navigation-and-dialog-toolbar-items). Write it after the target, before an inline `label`. The item then requires a selected row from one collection in scope. Without the clause, the item does not require a selection. Supply any `parameter` bindings explicitly.
 
 ## Advisory row-menu placement
 

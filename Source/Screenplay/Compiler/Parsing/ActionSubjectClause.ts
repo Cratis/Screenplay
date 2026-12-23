@@ -22,7 +22,7 @@ export function parsePlainActionInput(context: ParserContext, line: SourceLine, 
     return { kind: 'InteractionArgumentSyntax', name: input[1], binding: input[2].trim(), location: locationOf(line) };
 }
 
-export function parseSubjectClause(context: ParserContext, line: SourceLine, action: boolean, isHeader: (content: string) => boolean): { header: string; subject?: ScreenActionSubjectKind; label?: string } {
+export function parseSubjectClause(context: ParserContext, line: SourceLine, subjectKind: 'action' | 'selection' | 'none', isHeader: (content: string) => boolean): { header: string; subject?: ScreenActionSubjectKind; label?: string } {
     const boundary = subjectHeaderBoundary(line.content, isHeader);
     const words = [...line.content.matchAll(word)].filter(part => part.index! >= boundary);
     const clauses = words.filter(part => part[0] === 'for');
@@ -40,8 +40,11 @@ export function parseSubjectClause(context: ParserContext, line: SourceLine, act
     const start = clauses[0].index!;
     const match = clause.exec(header.substring(start));
     header = header.substring(0, start).trimEnd();
-    if (!action || clauses.length !== 1 || match === null || labelWord !== undefined && labelWord.index! < start) {
-        context.error(DiagnosticCodes.InvalidActionSubjectClause, "Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action", locationOf(line));
+    if (subjectKind === 'none' || clauses.length !== 1 || match === null || (subjectKind === 'selection' && match[1] !== 'item') || (labelWord !== undefined && labelWord.index! < start)) {
+        const message = subjectKind === 'selection'
+            ? "Invalid action subject clause - expected one 'for item' before the label on a navigation or dialog toolbar item"
+            : "Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action";
+        context.error(DiagnosticCodes.InvalidActionSubjectClause, message, locationOf(line));
         return { header: line.content.substring(0, boundary).trimEnd(), label: text };
     }
     return { header, subject: match[1] === 'item' ? 'Item' : 'Screen', label: text };

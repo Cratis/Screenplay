@@ -1588,6 +1588,7 @@
                           "name": "go",
                           "parameters": [],
                           "presentation": [],
+                          "subject": "Item",
                           "syntaxKind": "Navigate",
                           "target": "InferredItem"
                         }
@@ -1596,7 +1597,7 @@
                     }
                   ],
                   "file": null,
-                  "name": "InapplicableClause"
+                  "name": "MissingSelection"
                 },
                 {
                   "kind": "ScreenSyntax",

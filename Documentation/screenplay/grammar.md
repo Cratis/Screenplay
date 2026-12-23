@@ -2152,11 +2152,12 @@ ToolbarItem    = "item", Ident, "action", QualifiedName, [ ActionSubject ], [ "l
                            | "label", LocalizableString, NL
                            | "icon", ( Ident | String ), NL
                            | PropertyChoice | ToolbarConfirm }, DEDENT ]
-               | "item", Ident, "dialog", QualifiedName, NL,
-                 [ INDENT, { "label", LocalizableString, NL
+               | "item", Ident, ( "dialog", [ "screen" ] | "navigate", "to" ), QualifiedName,
+                 [ "for", "item" ], [ "label", LocalizableString ], NL,
+                 [ INDENT, { "parameter", Ident, "from", (* UI binding *) NL
+                           | "label", LocalizableString, NL
                            | "icon", ( Ident | String ), NL
-                           | ToolbarConfirm }, DEDENT ]
-               | "item", Ident, "navigate", "to", QualifiedName, NL ;
+                           | ToolbarConfirm }, DEDENT ] ;
 
 ToolbarButton  = "button", ( Ident | String ), "title", LocalizableString,
                  [ "slice", QualifiedName ],

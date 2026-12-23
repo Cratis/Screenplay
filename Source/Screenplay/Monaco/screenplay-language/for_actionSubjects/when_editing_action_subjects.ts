@@ -48,12 +48,18 @@ describe('when editing action subjects', () => {
     it('should surface every action-subject diagnostic from the shared compiler fixture', () => {
         const fixture = readFileSync(new URL('../../../Compiler/Conformance/action-subjects/source.play', import.meta.url), 'utf8');
         const codes = validateLines(fixture.split('\n')).map(issue => issue.code);
-        for (const code of ['PLAY0817', 'PLAY0818', 'PLAY0819', 'PLAY0820', 'PLAY0821']) expect(codes).toContain(code);
+        for (const code of ['PLAY0346', 'PLAY0817', 'PLAY0818', 'PLAY0819', 'PLAY0820', 'PLAY0821']) expect(codes).toContain(code);
     });
     for (const header of ['action Retry ', 'action "Choose" ', 'item retry action Retry ']) {
         it(`should offer explicit scope on ${header}`, () => expect(labels(header)).toEqual(['for item', 'for screen']));
         it(`should complete contextual values on ${header}`, () => expect(labels(`${header}for `)).toEqual(['item', 'screen']));
     }
+    it.each(['item open navigate to Details', 'item open dialog Confirm', 'item open dialog screen Details'])('should offer and explain selection on %s', header => {
+        expect(labels(`${header} `)).toEqual(['for item']);
+        expect(labels(`${header} for `)).toEqual(['item']);
+        const line = `  ${header} for item`;
+        expect(hoverContent(['screen S', line], 1, 'item', line.length - 3, line.length + 1)).toContain('selected row');
+    });
     it('should explain scope without treating a label string as a clause', () => {
         expect(hoverContent(['screen S', '  action Retry for item'], 1, 'item', 20, 24)).toContain('nominal');
         expect(hoverContent(['screen S', '  action "for item"'], 1, 'item', 15, 19)).toBeNull();

@@ -18,15 +18,6 @@
     }
   },
   {
-    "code": "PLAY0817",
-    "severity": "error",
-    "message": "Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action",
-    "location": {
-      "line": 147,
-      "column": 11
-    }
-  },
-  {
     "code": "PLAY0319",
     "severity": "error",
     "message": "Invalid argument 'with itemId' - expected 'with <name> from <binding>'",
@@ -348,6 +339,15 @@
     "location": {
       "line": 144,
       "column": 9
+    }
+  },
+  {
+    "code": "PLAY0346",
+    "severity": "warning",
+    "message": "A navigation or dialog toolbar item 'for item' requires one collection data for selection - no data is in scope",
+    "location": {
+      "line": 147,
+      "column": 11
     }
   },
   {

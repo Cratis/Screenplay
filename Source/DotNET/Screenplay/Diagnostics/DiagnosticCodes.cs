@@ -27,7 +27,7 @@ namespace Cratis.Screenplay.Diagnostics;
 public static class DiagnosticCodes
 {
     /// <summary>Malformed, duplicate or inapplicable action subject clause.</summary>
-    [DiagnosticHint("Remove the subject clause from non-actions; on an action, use at most one 'for item' or 'for screen' before any inline 'label'.")]
+    [DiagnosticHint("Before any inline 'label', use at most one 'for item' or 'for screen' on an action, or one 'for item' on a navigation or dialog toolbar item. Remove the clause elsewhere.")]
     public const string InvalidActionSubjectClause = "PLAY0817";
 
     /// <summary>The inferred subject of an action without an authored clause.</summary>

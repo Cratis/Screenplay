@@ -142,7 +142,7 @@ module Work
         action Retry for planet
       screen DuplicateClause
         action Retry for item for screen
-      screen InapplicableClause
+      screen MissingSelection
         toolbar
           item go navigate to InferredItem for item
       screen InvalidInput

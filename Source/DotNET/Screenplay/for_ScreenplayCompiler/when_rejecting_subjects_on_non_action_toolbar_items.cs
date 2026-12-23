@@ -20,9 +20,9 @@ public class when_rejecting_subjects_on_non_action_toolbar_items : given.a_compi
                 slice StateView Details
                   screen Details
                     toolbar
-                      item action navigate to Details for item
+                      item action navigate to Details for screen
                       item go navigate to action for screen
-                      item open dialog action for item
+                      item open dialog action for screen
             """);
         _items = [.. _result.Value!.Modules.Single().Features.Single().Slices.Single().Screens.Single().Directives.OfType<ScreenToolbarSyntax>().Single().Items];
     }

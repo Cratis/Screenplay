@@ -160,6 +160,8 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
                 ['white', 'keyword', 'white', 'type.identifier', 'white', 'keyword', 'white', 'keyword']],
             [/^(\s*)(item)(\s+)(\w+)(\s+)(action)(\s+)([\w.]+)(\s+)(for)(\s+)(item|screen)\b/,
                 ['white', 'keyword', 'white', 'identifier', 'white', 'keyword', 'white', 'type.identifier', 'white', 'keyword', 'white', 'keyword']],
+            [/^(\s*)(item)(\s+)(\w+)(\s+)(navigate\s+to|dialog(?:\s+screen)?)(\s+)([\w.]+)(\s+)(for)(\s+)(item)\b/,
+                ['white', 'keyword', 'white', 'identifier', 'white', 'keyword', 'white', 'type.identifier', 'white', 'keyword', 'white', 'keyword']],
             // Guarded-action words are contextual; property names keep their ordinary meaning.
             [/^(\s*)(otherwise)(\s+)(hidden)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'keyword']],
             [/^(\s*)(otherwise)(\s+)(execute)(\s+)([\w.]+)(?=\s*(?:\/\/.*)?$)/,

@@ -336,7 +336,7 @@ internal static partial class ScreenParser
 
     static ScreenDirectiveSyntax? ParseAction(ParserContext context, SourceLine line)
     {
-        var subject = ParseSubjectClause(new(context, line, true, IsActionHeader), out var header, out var inlineLabel);
+        var subject = ParseSubjectClause(new(context, line, SubjectClauseKind.Action, IsActionHeader), out var header, out var inlineLabel);
         var guarded = GuardedActionRegex().Match(header);
         if (guarded.Success)
         {
@@ -630,8 +630,8 @@ internal static partial class ScreenParser
 
     static ToolbarItemSyntax? ParseToolbarItem(ParserContext context, SourceLine line)
     {
-        var isAction = ToolbarActionHeaderRegex().IsMatch(line.Content);
-        var subject = ParseSubjectClause(new(context, line, isAction, ToolbarItemRegex().IsMatch), out var header, out var inlineLabel);
+        var subjectKind = ToolbarActionHeaderRegex().IsMatch(line.Content) ? SubjectClauseKind.Action : SubjectClauseKind.Selection;
+        var subject = ParseSubjectClause(new(context, line, subjectKind, ToolbarItemRegex().IsMatch), out var header, out var inlineLabel);
         var match = ToolbarItemRegex().Match(header);
         if (!match.Success)
         {

@@ -127925,7 +127925,7 @@
       "title": "Malformed, duplicate or inapplicable action subject clause.",
       "reserved": false,
       "retired": false,
-      "hint": "Remove the subject clause from non-actions; on an action, use at most one \u0027for item\u0027 or \u0027for screen\u0027 before any inline \u0027label\u0027."
+      "hint": "Before any inline \u0027label\u0027, use at most one \u0027for item\u0027 or \u0027for screen\u0027 on an action, or one \u0027for item\u0027 on a navigation or dialog toolbar item. Remove the clause elsewhere."
     },
     {
       "code": "PLAY0818",

@@ -107,7 +107,7 @@
       "focusPath": "$.modules[0].features[0].slices[0].screens[24]"
     },
     {
-      "name": "InapplicableClause",
+      "name": "MissingSelection",
       "focusPath": "$.modules[0].features[0].slices[0].screens[25]"
     },
     {

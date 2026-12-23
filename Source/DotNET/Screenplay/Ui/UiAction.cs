@@ -72,13 +72,19 @@ public sealed record UiNavigation(string Screen, string Trigger)
     public string? Opens { get; init; }
 
     /// <summary>
-    /// Gets the keys bound when a screen opens as a dialog, or null for navigation without bindings.
+    /// Gets the keys supplied when navigating to a screen or opening it as a dialog, or null when none are supplied.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<UiNavigationParameter>? Parameters { get; init; }
+
+    /// <summary>
+    /// Gets the explicit selection requirement, or null when the item does not require a selection.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Subject { get; init; }
 }
 
-/// <summary>A target screen key supplied on opening it as a dialog.</summary>
+/// <summary>A key supplied to a target screen.</summary>
 /// <param name="Name">The name of the target screen key.</param>
 /// <param name="From">The authored binding that supplies the value.</param>
 public sealed record UiNavigationParameter(string Name, string From);

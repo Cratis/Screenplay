@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { subjectClauseContext } from './action-subject-authoring';
 import { propertyChoiceCompletions } from './property-choice-authoring';
 import { enclosingChain, enclosingHeaders, fenceMap, indentOf, nearestEnclosingLine, withoutComment } from './document-context';
 import { refusalContext } from './refusal-context';
@@ -398,11 +399,10 @@ export function planCompletions(
     const designEntries = designCompletions(lines, textBefore, chain);
     if (designEntries !== null) return { kind: 'entries', entries: [...(choiceEntries ?? []), ...designEntries] };
     if (chain.includes('screen')) {
-        const subjectHeader = /^\s*(?:action\s+(?:"(?:[^"\\]|\\.)*"|\$strings\.[\w.]+|[\w.]+)|item\s+\w+\s+action\s+[\w.]+)\s+/;
-        if (subjectHeader.test(textBefore)) {
-            const suffix = textBefore.replace(subjectHeader, '');
-            if (/^for\s+\w*$/.test(suffix)) return { kind: 'entries', entries: items.actionSubjectValueItems };
-            if (/^(?:f|fo|for)?$/.test(suffix)) return { kind: 'entries', entries: items.actionSubjectItems };
+        const subject = subjectClauseContext(textBefore);
+        if (subject !== undefined) {
+            if (/^for\s+\w*$/.test(subject.suffix)) return { kind: 'entries', entries: subject.selectionOnly ? items.toolbarSelectionValueItems : items.actionSubjectValueItems };
+            if (/^(?:f|fo|for)?$/.test(subject.suffix)) return { kind: 'entries', entries: subject.selectionOnly ? items.toolbarSelectionItems : items.actionSubjectItems };
         }
         let parentIndent = effectiveIndent;
         let guarded = false;

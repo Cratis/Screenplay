@@ -8,7 +8,7 @@ import { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structu
 import { ScreenActionSyntax, ScreenDirectiveSyntax, ScreenGuardedActionSyntax, ScreenSyntax, ToolbarItemSyntax } from '../Syntax/Screens';
 import { RefusalDeclarations } from './RefusalDeclarations';
 import { ActionSubjectContext, ActionSubjectInputs } from './ActionSubjectInputs';
-import { itemSubjects, unresolvedSubjectMessage, visibleWithin } from './ActionSubjectVisibility';
+import { itemSubjects, unresolvedSubjectMessage, unresolvedToolbarSelectionMessage, visibleWithin } from './ActionSubjectVisibility';
 
 export interface ActionSubjectEvidence {
     readonly authored: ScreenActionSyntax | ToolbarItemSyntax;
@@ -31,8 +31,13 @@ export function resolveActionSubjectApplication(application: ApplicationSyntax, 
         return data === visible.data ? visible : { ...visible, data };
     };
     const toolbar = (item: ToolbarItemSyntax, visible: ActionSubjectContext): ToolbarItemSyntax => {
-        if (item.syntaxKind !== 'Action') return item;
         const context = itemContext(item.subject, visible);
+        if (item.syntaxKind !== 'Action') {
+            if (item.subject === 'Item' && (context.data.length !== 1 || !context.data[0].type.isCollection)) {
+                diagnostics.push({ severity: 'warning', code: DiagnosticCodes.UnresolvedActionSubject, message: unresolvedToolbarSelectionMessage(context.data), location: item.location });
+            }
+            return item;
+        }
         const chosen = item.choices?.map(choice => choice.property) ?? [];
         const subject = resolver.subject(item.subject, item.target, [...item.parameters.map(parameter => parameter.name), ...chosen], context);
         const authored = item.parameters.map(parameter => ({ kind: 'InteractionArgumentSyntax' as const, name: parameter.name, binding: parameter.binding.path, location: parameter.location }));

@@ -9,7 +9,7 @@ export function validateActionSubject(node: SyntaxNode, validateCollection: (val
     if (!['ScreenActionSyntax', 'ScreenGuardedActionSyntax', 'ToolbarItemSyntax'].includes(node.kind)) return;
     const action = node as ScreenActionSyntax | ScreenGuardedActionSyntax | ToolbarItemSyntax;
     if (!isValidActionSubject(action.subject)) throw new InvalidSyntaxJson('An action subject must be Item or Screen.');
-    if (hasInapplicableToolbarSubject(action)) throw new InvalidSyntaxJson('Only an action toolbar item can have a subject.');
+    if (hasInapplicableToolbarSubject(action)) throw new InvalidSyntaxJson('Only an action toolbar item can have a Screen subject.');
     if (action.kind === 'ScreenActionSyntax' && action.inputs !== undefined) validateCollection(action.inputs, 'InteractionArgumentSyntax', 'Action inputs must be a collection of arguments.');
 }
 
@@ -18,5 +18,5 @@ function isValidActionSubject(subject: unknown): boolean {
 }
 
 function hasInapplicableToolbarSubject(action: ScreenActionSyntax | ScreenGuardedActionSyntax | ToolbarItemSyntax): boolean {
-    return action.kind === 'ToolbarItemSyntax' && action.subject != null && action.syntaxKind !== 'Action';
+    return action.kind === 'ToolbarItemSyntax' && action.subject === 'Screen' && action.syntaxKind !== 'Action';
 }

@@ -205,7 +205,7 @@ To open a keyed page from a behavior, name the destination's key in the `with` l
 | --- | --- |
 | Act on a selected row | Declare an `action ... for item` to run a command for that row. |
 | Show the row beside the list | Use [`show ... by ... from ...selection`](screens.md#a-slot-that-shows-the-selection) in a template slot. |
-| Open the row's page | Navigate to the screen and pass the key its data reads. |
+| Open the selected row's page or dialog from a toolbar | Add [`for item`](action-subjects.md#navigation-and-dialog-toolbar-items) after the target. Pass the key its data reads with an explicit `parameter` binding. |
 
 A message operand may be a literal, a `$strings.` key, or the name of a parameter the attachment supplies — which is how one named behavior serves several call sites.
 

@@ -323,11 +323,11 @@ const subjectClauseGrammars = new Map<string, (content: string) => boolean>([
 function validateNonActionSubjectClause(context: ParserContext, line: SourceLine): void {
     const test = subjectClauseGrammars.get(firstWord(line.content));
     // Expressions, code and open-ended template references belong to their own parsers.
-    if (test !== undefined) parseSubjectClause(context, line, false, test);
+    if (test !== undefined) parseSubjectClause(context, line, 'none', test);
 }
 
 function parseAction(context: ParserContext, line: SourceLine): ScreenActionSyntax | ScreenGuardedActionSyntax | undefined {
-    const parsed = parseSubjectClause(context, line, true, content => action.test(content) || guardedAction.test(content));
+    const parsed = parseSubjectClause(context, line, 'action', content => action.test(content) || guardedAction.test(content));
     const result = parseActionHeader(context, line, parsed);
     if (result === undefined || parsed.subject === undefined) return result;
     return { ...result, subject: parsed.subject };
@@ -901,7 +901,8 @@ interface ToolbarItemBody {
 }
 
 function parseToolbarItem(context: ParserContext, line: SourceLine): ToolbarItemSyntax | undefined {
-    const parsed = parseSubjectClause(context, line, /^item\s+\S+\s+action\s/u.test(line.content), content => toolbarItem.test(content));
+    const subjectKind = /^item\s+\S+\s+action\s/u.test(line.content) ? 'action' : 'selection';
+    const parsed = parseSubjectClause(context, line, subjectKind, content => toolbarItem.test(content));
     const match = toolbarItem.exec(parsed.header);
     if (match === null) {
         context.error(DiagnosticCodes.UnknownScreenDirective, `Invalid toolbar item '${line.content}' - expected 'item <name> action <Command>', 'item <name> navigate to <Screen>', 'item <name> dialog <DialogTemplate>', 'item <name> dialog screen <Screen>' or 'button <id> title "<text>" slice <Slice>'`, locationOf(line));

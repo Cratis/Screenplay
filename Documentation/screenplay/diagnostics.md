@@ -98,7 +98,7 @@ Decision 0110 adds the following catalog entries:
 
 | Code | Severity | Meaning |
 |---|---|---|
-| `PLAY0817` | Error | <a id="play0817"></a>An action subject clause is malformed, duplicated, or attached to a non-action toolbar item. Use one `for item` or `for screen` before the inline label. |
+| `PLAY0817` | Error | <a id="play0817"></a>A subject clause is malformed, duplicated or misplaced. Before an inline label, use at most one `for item` or `for screen` on an action, or one `for item` on a navigation or dialog toolbar item. |
 | `PLAY0818` | Information | <a id="play0818"></a>An omitted plain/toolbar action subject is inferred from its declared data and identifier types. |
 | `PLAY0819` | Warning | <a id="play0819"></a>Effective row binding differs from legacy case-insensitive name matching. Make intent explicit; a safe repair may retain legacy mappings. |
 | `PLAY0820` | Warning | <a id="play0820"></a>Several declared nominal keys could fill an input. Write an explicit binding. |
@@ -172,7 +172,7 @@ Decision 0110 adds the following catalog entries:
 | `PLAY0888` | Error | <a id="play0888"></a>A `user` plays a persona that no `persona` declaration names. |
 | `PLAY0889` | Error | <a id="play0889"></a>Two `user` declarations carry the same name. |
  See [action subjects](action-subjects.md#diagnostics-and-migration)
-for triggers and safe fixes. PLAY0319, PLAY0345 and PLAY0346 keep their existing meanings.
+for triggers and safe fixes.
 
 ## Reading a diagnostic
 
@@ -1453,7 +1453,7 @@ A behavior is *deferred* from the backend ESM v1 profile in the same way every o
 | `PLAY0343` | Error | <a id="play0343"></a>A guarded action repeats `otherwise`, or declares a `when` alternative after it. |
 | `PLAY0344` | Error | <a id="play0344"></a>A guarded action condition does not compare an `item.<field>` path with a literal. Ordering operators require a number; `contains` and `starts with` require a string. |
 | `PLAY0345` | Warning | <a id="play0345"></a>An item path in a guarded action condition or input binding names no subject field, continues past a scalar, or crosses a collection-valued field. |
-| `PLAY0346` | Warning | <a id="play0346"></a>A guarded action has no nearest `data` subject, or multiple data directives tie in its nearest container; an authored `for item` over several data is ambiguous unless a table in scope shows exactly one collection data, and the message names the candidates. Field checks are skipped until the subject resolves. |
+| `PLAY0346` | Warning | <a id="play0346"></a>A guarded action has no nearest `data` subject, or multiple data directives tie in its nearest container; an authored `for item` over several data is ambiguous unless a table in scope shows exactly one collection data, and the message names the candidates. A navigation or dialog toolbar item with `for item` needs one collection `data` after that narrowing; a single record is not enough. Field checks are skipped until the subject resolves. |
 | `PLAY0347` | Warning | <a id="play0347"></a>Earlier alternatives provably shadow an alternative. Guards use first-match order; proof uses DNF comparison-set inclusion with a 64-disjunct expansion cap. Overlap alone is not reported. |
 | `PLAY0348` | Warning | <a id="play0348"></a>A guarded alternative or `otherwise execute` supplies a `with` argument the chosen command does not declare, or binds a subject field whose collection cardinality differs from the command input. |
 

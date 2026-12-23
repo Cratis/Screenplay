@@ -9133,6 +9133,7 @@
                             }
                           ],
                           "presentation": [],
+                          "subject": "Item",
                           "syntaxKind": "ScreenDialog",
                           "target": "InvoiceDetails"
                         },

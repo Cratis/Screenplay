@@ -24,7 +24,10 @@ internal static partial class ScreenParser
         var suffix = SubjectClauseRegex().Match(header[clause.Index..]);
         if (IsInvalidSubjectClause(request, clauses, suffix, labelWord))
         {
-            request.Context.Error(DiagnosticCodes.InvalidActionSubjectClause, "Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action", request.Line.Location);
+            var message = request.Kind == SubjectClauseKind.Selection
+                ? "Invalid action subject clause - expected one 'for item' before the label on a navigation or dialog toolbar item"
+                : "Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action";
+            request.Context.Error(DiagnosticCodes.InvalidActionSubjectClause, message, request.Line.Location);
             header = header[..boundary].TrimEnd();
             return null;
         }
@@ -55,7 +58,7 @@ internal static partial class ScreenParser
         };
 
         // Expressions, code and open-ended template references belong to their own parsers.
-        if (grammar is not null) ParseSubjectClause(new(context, line, false, grammar), out _, out _);
+        if (grammar is not null) ParseSubjectClause(new(context, line, SubjectClauseKind.None, grammar), out _, out _);
     }
 
     static string? ParseSubjectLabel(ref string header, Match? labelWord)
@@ -70,9 +73,10 @@ internal static partial class ScreenParser
 
     static bool IsInvalidSubjectClause(SubjectClauseRequest request, Match[] clauses, Match suffix, Match? labelWord)
     {
-        if (!request.Action) return true;
-        if (clauses.Length != 1) return true;
-        return !suffix.Success || (labelWord is not null && labelWord.Index < clauses[0].Index);
+        if (request.Kind == SubjectClauseKind.None) return true;
+        if (clauses.Length != 1 || !suffix.Success) return true;
+        if (request.Kind == SubjectClauseKind.Selection && suffix.Groups[1].Value != "item") return true;
+        return labelWord is not null && labelWord.Index < clauses[0].Index;
     }
 
     static InteractionArgumentSyntax? ParsePlainActionInput(ParserContext context, SourceLine line, IReadOnlyList<InteractionArgumentSyntax> inputs)
@@ -98,5 +102,12 @@ internal static partial class ScreenParser
     [GeneratedRegex(@"^for\s+(item|screen)$", RegexOptions.NonBacktracking)]
     private static partial Regex SubjectClauseRegex();
 
-    sealed record SubjectClauseRequest(ParserContext Context, SourceLine Line, bool Action, Func<string, bool> IsHeader);
+    enum SubjectClauseKind
+    {
+        None,
+        Action,
+        Selection
+    }
+
+    sealed record SubjectClauseRequest(ParserContext Context, SourceLine Line, SubjectClauseKind Kind, Func<string, bool> IsHeader);
 }

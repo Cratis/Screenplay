@@ -2443,7 +2443,7 @@ module Invoicing
           item register navigate to RegisterInvoiceScreen
             label "Register invoice"
             icon add
-          item details dialog screen InvoiceDetails
+          item details dialog screen InvoiceDetails for item
             label "Invoice details"
             icon details
             parameter invoiceId from component invoiceGrid.selected.invoiceId

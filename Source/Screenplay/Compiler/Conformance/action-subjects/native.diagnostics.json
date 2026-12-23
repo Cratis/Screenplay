@@ -18,15 +18,6 @@
     }
   },
   {
-    "code": "PLAY0817",
-    "severity": "error",
-    "message": "Invalid action subject clause - expected one \u0027for item\u0027 or \u0027for screen\u0027 before the label on an action",
-    "location": {
-      "line": 147,
-      "column": 11
-    }
-  },
-  {
     "code": "PLAY0319",
     "severity": "error",
     "message": "Invalid argument \u0027with itemId\u0027 - expected \u0027with \u003Cname\u003E from \u003Cbinding\u003E\u0027",
@@ -348,6 +339,15 @@
     "location": {
       "line": 144,
       "column": 9
+    }
+  },
+  {
+    "code": "PLAY0346",
+    "severity": "warning",
+    "message": "A navigation or dialog toolbar item \u0027for item\u0027 requires one collection data for selection - no data is in scope",
+    "location": {
+      "line": 147,
+      "column": 11
     }
   },
   {

@@ -11,7 +11,7 @@ namespace Cratis.Screenplay.Ui;
 /// </summary>
 internal sealed partial class UiScreenReader
 {
-    static string DialogBinding(UiBindingSyntax binding) => binding.BindingKind switch
+    static string NavigationBinding(UiBindingSyntax binding) => binding.BindingKind switch
     {
         UiBindingKind.QueryResult => binding.Path.Length == 0 ? $"query {binding.Query}" : $"query {binding.Query}.{binding.Path}",
         UiBindingKind.ComponentProperty => $"component {binding.ComponentId}.{binding.ComponentPropertyPath ?? binding.Path}",
@@ -23,6 +23,22 @@ internal sealed partial class UiScreenReader
     {
         var bindings = parameters.ToArray();
         return new(screen, trigger) { Opens = UiScreenText.ScreenDialog, Parameters = bindings.Length == 0 ? null : bindings };
+    }
+
+    static UiNavigation ToolbarNavigation(ToolbarItemSyntax item)
+    {
+        var parameters = item.Parameters.Select(parameter => new UiNavigationParameter(parameter.Name, NavigationBinding(parameter.Binding))).ToArray();
+        return new(item.Target, "toolbar")
+        {
+            Opens = item.Kind switch
+            {
+                ToolbarItemKind.ScreenDialog => UiScreenText.ScreenDialog,
+                ToolbarItemKind.Dialog => "dialog",
+                _ => null
+            },
+            Parameters = item.Kind == ToolbarItemKind.Dialog || parameters.Length == 0 ? null : parameters,
+            Subject = item.Subject is { } subject ? UiScreenText.Subject(subject) : null
+        };
     }
 
     void Action(ScreenActionSyntax action)
@@ -112,13 +128,9 @@ internal sealed partial class UiScreenReader
             {
                 Command(item.Target, item.Label ?? item.Target, item.Subject, [], null, UiPropertyChoice.Read(item.Choices));
             }
-            else if (item.Kind == ToolbarItemKind.ScreenDialog)
-            {
-                _navigation.Add(DialogNavigation(item.Target, "toolbar", item.Parameters.Select(parameter => new UiNavigationParameter(parameter.Name, DialogBinding(parameter.Binding)))));
-            }
             else
             {
-                _navigation.Add(new(item.Target, "toolbar") { Opens = item.Kind == ToolbarItemKind.Dialog ? "dialog" : null });
+                _navigation.Add(ToolbarNavigation(item));
             }
         }
     }

@@ -13,9 +13,9 @@ describe('when rejecting subjects on non action toolbar items', () => {
     beforeEach(() => {
         result = a_parsed_document('module Work', '  feature Items', '    slice StateView Details',
             '      screen Details', '        toolbar',
-            '          item action navigate to Details for item',
+            '          item action navigate to Details for screen',
             '          item go navigate to action for screen',
-            '          item open dialog action for item');
+            '          item open dialog action for screen');
         toolbar = result.value.modules[0].features[0].slices[0].screens[0].directives[0] as ScreenToolbarSyntax;
     });
 

@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { toolbarSelectionDocumentation } from './action-subject-authoring';
+
 import { parse } from '@cratis/screenplay-compiler';
 import type { DocumentSymbols } from './symbols';
 import { completionEntry } from './completion-entry';
@@ -549,6 +551,9 @@ export const actionSubjectItems: CompletionEntry[] = [
 ];
 
 export const actionSubjectValueItems: CompletionEntry[] = actionSubjectItems.map(item => ({ ...item, label: item.label.slice(4), insertText: item.insertText.slice(4) }));
+
+export const toolbarSelectionItems: CompletionEntry[] = [completionEntry('for item', toolbarSelectionDocumentation)];
+export const toolbarSelectionValueItems: CompletionEntry[] = [completionEntry('item', toolbarSelectionDocumentation)];
 
 export const actionItems: CompletionEntry[] = [
     completionEntry('with … from', 'Explicit input binding, before compatible same-name and declared identifier/key bindings.', 'with ${1:property} from item.${2:property}'),

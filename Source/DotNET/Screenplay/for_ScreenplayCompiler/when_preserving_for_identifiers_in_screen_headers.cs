@@ -130,7 +130,7 @@ public class when_preserving_for_identifiers_in_screen_headers : given.a_compile
     }
 
     [Theory]
-    [InlineData("toolbar\n  item for navigate to for for item")]
+    [InlineData("toolbar\n  item for navigate to for for screen")]
     [InlineData("toolbar\n  item for dialog for for screen")]
     [InlineData("navigate to for for item")]
     [InlineData("data Row via query for for screen")]

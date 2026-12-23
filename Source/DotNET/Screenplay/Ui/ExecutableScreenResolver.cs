@@ -177,9 +177,16 @@ sealed class ExecutableScreenResolver(ApplicationSyntax syntax, SemanticCompilat
 
     SemanticScreenNavigation Navigation(DeclarationScope scope, string owner, UiNavigation navigation)
     {
+        if (navigation.Subject is not null)
+        {
+            _refusals.Add($"{owner} targets '{navigation.Screen}' with 'for item', but the executable model does not hold a selection requirement on navigation yet");
+        }
+
         var opensDialog = navigation.Opens == UiScreenText.ScreenDialog;
         var destination = opensDialog ? DialogTarget(scope, owner, navigation.Screen) : Target(scope, owner, navigation.Screen);
         var result = new SemanticScreenNavigation(destination, navigation.Trigger) { By = navigation.By, Opens = navigation.Opens };
+
+        // The executable model only holds dialog bindings. Preserve the existing export for navigate-to items.
         if (opensDialog && navigation.Parameters is { Count: > 0 } parameters) _dialogBindings.Add(result, parameters);
         return result;
     }

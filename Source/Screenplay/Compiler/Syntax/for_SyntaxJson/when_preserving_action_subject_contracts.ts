@@ -49,14 +49,14 @@ describe('when preserving action subject contracts', () => {
         expect(encoded).not.toHaveProperty('inputs');
     });
     it('should refuse unknown enum values', () => expect(() => decodeExactSyntaxJson(wire.replace('"Item"', '"Row"'))).toThrow(InvalidSyntaxJson));
-    it('should refuse subject metadata on non-action toolbar items', () => expect(() => decodeExactSyntaxJson(wire.replace('"syntaxKind":"Action"', '"syntaxKind":"Navigate"'))).toThrow(InvalidSyntaxJson));
+    it('should refuse Screen as the subject on non-action toolbar items', () => expect(() => decodeExactSyntaxJson(wire.replace('"syntaxKind":"Action"', '"syntaxKind":"Navigate"').replaceAll('"Item"', '"Screen"'))).toThrow(InvalidSyntaxJson));
     it('should walk plain inputs and preserve authored locations', () => {
         const walker = new CountingWalker();
         walker.visitApplication(raw);
         expect(walker.nodes.filter(node => node.kind === 'InteractionArgumentSyntax')).toHaveLength(4);
         expect(action(raw).inputs!.map(input => input.location.line)).toEqual([6, 7]);
     });
-    for (const header of ['action Retry for', 'action Retry for planet', 'action Retry for item for screen', 'toolbar\n          item go navigate to Details for item']) {
+    for (const header of ['action Retry for', 'action Retry for planet', 'action Retry for item for screen', 'toolbar\n          item go navigate to Details for screen']) {
         it(`should reject malformed or inapplicable scope: ${header}`, () => {
             expect(parse(source.replace('action Retry for item label "Retry for screen"', header)).diagnostics.some(diagnostic => diagnostic.code === 'PLAY0817')).toBe(true);
         });

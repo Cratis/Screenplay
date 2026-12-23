@@ -89,7 +89,7 @@ describe('when parsing the repository samples', () => {
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/acme-admissions.play')}:43 PLAY0908 Hook 'put' opens slice 'Shop.Basket.PutInBasket', which has no screen to open and cannot run - give the slice a screen - its input 'basketId' needs a form`,
             // Action-subject packs include deliberate parser recovery and malformed clause/input cases.
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:40 PLAY0036 Command 'TwoIdentifiers' already marks 'itemId' as identifier - only one property can be the identifier`,
-            ...[142, 144, 147].map(line => `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:${line} PLAY0817 Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action`),
+            ...[142, 144].map(line => `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:${line} PLAY0817 Invalid action subject clause - expected one 'for item' or 'for screen' before the label on an action`),
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:150 PLAY0319 Invalid argument 'with itemId' - expected 'with <name> from <binding>'`,
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:152 PLAY0319 Duplicate argument 'name' - supply each input only once`,
             `${join(repository, 'Source/Screenplay/Compiler/Conformance/action-subjects/source.play')}:159 PLAY0192 Duplicate read model 'Row' - a read model is declared once`,

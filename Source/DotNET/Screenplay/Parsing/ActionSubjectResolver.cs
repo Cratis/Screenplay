@@ -71,7 +71,12 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
 
     ToolbarItemSyntax ToolbarItem(ToolbarItemSyntax item, ActionSubjectVisibility visible, DeclarationScope scope)
     {
-        if (item.Kind != ToolbarItemKind.Action) return item;
+        if (item.Kind != ToolbarItemKind.Action)
+        {
+            if (item.Subject == ScreenActionSubjectKind.Item) ValidateToolbarSelection(item, visible.ItemSubjects(item.Subject));
+            return item;
+        }
+
         var subjects = visible.ItemSubjects(item.Subject);
         var context = new ActionSubjectContext(subjects, scope, item.Location);
         var chosen = item.Choices.Select(choice => choice.Property).ToArray();
@@ -88,6 +93,12 @@ internal sealed partial class ActionSubjectResolver(ApplicationSyntax applicatio
         var resolved = item with { Subject = subject, Parameters = [.. authored.Concat(inferred)] };
         Remember(item, resolved, subjects, scope);
         return resolved;
+    }
+
+    void ValidateToolbarSelection(ToolbarItemSyntax item, IReadOnlyList<ScreenDataSyntax> subjects)
+    {
+        if (subjects.Count == 1 && subjects[0].Type.IsCollection) return;
+        _diagnostics.Add(new(DiagnosticSeverity.Warning, DiagnosticCodes.UnresolvedActionSubject, UnresolvedActionSubjectMessage.ForToolbarSelection(subjects), item.Location));
     }
 
     bool HasSubject(IReadOnlyList<ScreenDataSyntax> subjects, SourceLocation location, bool guarded)

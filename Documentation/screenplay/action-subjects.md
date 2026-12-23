@@ -23,7 +23,7 @@ toolbar actions
   item add action AddItem for screen
 ```
 
-Place the clause after the command or guarded label, before an inline `label`. In a toolbar, only action items accept it; navigation and dialog items do not. `for item` and `for screen` are contextual words, not reserved declaration or property names.
+Place the clause after the command or guarded label, before an inline `label`. `for item` and `for screen` are contextual words, not reserved declaration or property names.
 
 The `with` lines explicitly supply the retry command's inputs. Plain actions keep those lines in authored order. Guarded alternatives keep their arguments, and toolbar items keep their UI-binding parameters.
 
@@ -58,12 +58,28 @@ A nominal concept is a declared type that gives an identifier its meaning, not j
 
 When you omit the clause, a plain or toolbar action infers `Item` only when there is exactly one collection data context, exactly one required non-generated identifier, and one matching declared key. Otherwise `Screen` remains the omitted legacy default. Guarded actions retain their single-subject behavior. In new documents, write the subject explicitly so readers can see whether selection matters.
 
+## Navigation and dialog toolbar items
+
+Write `for item` after the target of a `navigate to`, `dialog` or `dialog screen` toolbar item, before any inline `label`:
+
+```screenplay
+toolbar actions
+  item details navigate to InvoiceDetails for item label "Invoice details"
+    parameter invoiceId from item.invoiceId
+```
+
+The item is disabled, not hidden, until exactly one row is selected. The screen must have exactly one collection `data` in scope, after the same table narrowing as for action items. No data, several candidates or a single record produces a PLAY0346 warning. These checks apply to slice-owned screens; free screens follow the existing action checking rules.
+
+Omit `for item` to leave the item independent of selection. The compiler does not infer a subject for these items or bind parameters automatically. `for screen` is not accepted on them (PLAY0817).
+
+The source [UI contract](ui-contract.md) carries this requirement. Exporting screens to the executable model refuses these items rather than losing their selection requirement.
+
 ## Diagnostics and migration
 
 | Code | Severity | Meaning |
 |---|---|---|
 | PLAY0817 | Error | Malformed, duplicate or misplaced subject clause. |
-| PLAY0818 | Information | Explains an omitted plain/toolbar subject's inference. |
+| PLAY0818 | Information | Explains an omitted subject inferred for a plain or toolbar command action. |
 | PLAY0819 | Warning | Effective row binding differs from legacy case-insensitive name matching. |
 | PLAY0820 | Warning | Multiple nominal keys could bind an input; write an explicit binding. |
 | PLAY0821 | Warning | Guarded `for screen` has collection-valued data and cannot choose one item. |

@@ -498,7 +498,7 @@ public record ToolbarItemSyntax(string Name, ToolbarItemKind Kind, string Target
     public IEnumerable<PropertyChoiceSyntax> Choices { get; init; } = [];
 
     /// <summary>
-    /// Gets the explicitly authored command subject.
+    /// Gets the explicit command subject or navigation selection requirement.
     /// </summary>
     public ScreenActionSubjectKind? Subject { get; init; }
 
