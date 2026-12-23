@@ -67,9 +67,8 @@ public class when_asserting_an_event_with_an_omitted_optional_value : a_semantic
     {
         var bound = Bind(Source);
         bound.Diagnostics.ShouldBeEmpty();
-        var compilation = bound.Value!;
-        var plan = SemanticExecutionPlan.Compile(compilation.Model).Plan!;
+        var plan = SemanticExecutionPlan.Compile(bound.Value!.Model).Plan!;
         var specification = plan.Specifications.Values.Single(specification => specification.Name == name);
-        return new SemanticSpecificationRunner().Run(compilation, specification.Id);
+        return new SemanticSpecificationRunner().RunCore(plan, specification.Id, new SemanticSpecificationDifferences(plan));
     }
 }
