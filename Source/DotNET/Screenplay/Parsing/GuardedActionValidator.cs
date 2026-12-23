@@ -16,12 +16,9 @@ internal static partial class GuardedActionValidator
         var behaviors = application.Behaviors.Where(behavior => behavior.Name is not null)
             .ToLookup(behavior => behavior.Name!, StringComparer.Ordinal);
         new StructuralAttachments(behaviors, declarations, context).VisitApplication(application);
-        foreach (var (slice, scope) in declarations.Slices)
+        foreach (var entry in ScreenplayValidator.ScopedScreens(application))
         {
-            foreach (var screen in slice.Screens)
-            {
-                ValidateContainer(screen.Directives, ActionSubjectVisibility.None, scope, declarations, context, behaviors);
-            }
+            ValidateContainer(entry.Screen.Directives, ActionSubjectVisibility.None, entry.Scope, declarations, context, behaviors);
         }
     }
 
