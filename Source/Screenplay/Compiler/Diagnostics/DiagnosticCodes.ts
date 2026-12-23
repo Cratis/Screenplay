@@ -973,4 +973,8 @@ export const DiagnosticCodes = {
     ScreenSelectionMissingKey: 'PLAY1266',
     UnknownScreenLookupParameter: 'PLAY1267',
     InvalidStreamIdPrefix: 'PLAY1269',
+    InvalidScenarioDeclaration: 'PLAY1270',
+    DuplicateScenarioName: 'PLAY1271',
+    ScenarioNeedsStep: 'PLAY1272',
+    ScenarioStepNeedsOneAction: 'PLAY1273',
 } as const;

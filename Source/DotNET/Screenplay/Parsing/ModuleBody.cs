@@ -53,6 +53,9 @@ internal sealed class ModuleBody(string name)
     {
         switch (LineText.FirstWord(line.Content))
         {
+            case "scenario":
+            case "step":
+                return SpecificationParser.RejectMisplacedScenario(context, line);
             case "runs":
                 ReactionIdentityParser.Misplaced(context, line);
                 return true;

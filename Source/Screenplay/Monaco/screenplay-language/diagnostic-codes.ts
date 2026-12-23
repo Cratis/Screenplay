@@ -584,6 +584,10 @@ export const diagnosticCodes = {
     navigationParameterMissesScreenKey: 'PLAY1265',
     screenSelectionMissingKey: 'PLAY1266',
     unknownScreenLookupParameter: 'PLAY1267',
+    invalidScenarioDeclaration: 'PLAY1270',
+    duplicateScenarioName: 'PLAY1271',
+    scenarioNeedsStep: 'PLAY1272',
+    scenarioStepNeedsOneAction: 'PLAY1273',
 } as const;
 
 export type DiagnosticCode = (typeof diagnosticCodes)[keyof typeof diagnosticCodes];

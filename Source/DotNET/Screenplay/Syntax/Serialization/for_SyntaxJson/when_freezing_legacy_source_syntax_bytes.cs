@@ -13,6 +13,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
 {
     static readonly HashSet<string> _featureVectors =
     [
+        "scenarios",
         "query-caller-by",
         "projection-update-only",
         "design-system",

@@ -5272,4 +5272,16 @@ public static class DiagnosticCodes
     /// <summary>A stream id prefix is malformed, repeated or declared on an unkeyed stream.</summary>
     [DiagnosticHint("Declare one nonempty prefix \"<text>\" on a stream that has a streamId.")]
     public const string InvalidStreamIdPrefix = "PLAY1269";
+
+    /// <summary>An invalid or misplaced scenario or step declaration.</summary>
+    public const string InvalidScenarioDeclaration = "PLAY1270";
+
+    /// <summary>A scenario or step name repeated within its owner.</summary>
+    public const string DuplicateScenarioName = "PLAY1271";
+
+    /// <summary>A scenario without any step.</summary>
+    public const string ScenarioNeedsStep = "PLAY1272";
+
+    /// <summary>A scenario step without exactly one action.</summary>
+    public const string ScenarioStepNeedsOneAction = "PLAY1273";
 }

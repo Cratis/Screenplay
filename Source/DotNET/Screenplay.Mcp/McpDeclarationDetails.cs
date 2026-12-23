@@ -113,6 +113,7 @@ static class McpDeclarationDetails
                 },
                 arguments,
                 snapshot.SourceRevision),
+            "steps" when declaration.Syntax is ScenarioSyntax scenario => McpPaging.Page(scenario.Steps, arguments, snapshot.SourceRevision),
             "cases" when declaration.Syntax is SpecificationSyntax table => McpPaging.Page(
                 table.Cases,
                 row => new
@@ -228,6 +229,7 @@ static class McpDeclarationDetails
         SpecificationExampleSyntax => ["summary", "values", "generatedValues", "occurrences", "syntax"],
         PersonaSyntax => ["summary", "caller", "occurrences", "syntax"],
         SpecificationSyntax => ["summary", "cases", "occurrences", "syntax"],
+        ScenarioSyntax => ["summary", "steps", "occurrences", "syntax"],
         _ => ["summary", "occurrences", "syntax"]
     };
 

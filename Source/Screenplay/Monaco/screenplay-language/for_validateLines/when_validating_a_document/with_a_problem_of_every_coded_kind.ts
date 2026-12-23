@@ -154,6 +154,13 @@ describe('when validating a document with a problem of every coded kind', () => 
         // PLAY0861 is produced locally and must survive the compiler-to-editor adapter.
         issues.push(...validateLines(['policy Access', '  require ' + '('.repeat(129) + 'authenticated' + ')'.repeat(129)])
             .filter(issue => issue.code === diagnosticCodes.conditionDepthExceeded));
+        const scenarioCases = [
+            ['scenario Outside'],
+            ['module Orders', '  feature Delivery', '    scenario Empty'],
+            ['module Orders', '  feature Delivery', '    scenario MissingAction', '      step Start'],
+            ['module Orders', '  feature Delivery', '    scenario Repeat', '      step Start', '        when Place', '      step Start', '        when Pay'],
+        ];
+        issues.push(...scenarioCases.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         const responses = [
             ['concept Code : String', '  validate', '    matches phone', '    matches "["', '    matches "(?=a)"', '    matches "^(?![\\s\\S]*a)"'],
             ['command C', 'example Fixture : C', '  no stream'],

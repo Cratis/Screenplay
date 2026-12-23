@@ -231,6 +231,10 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
         case 'every':
         case 'at':
             return chain.includes('reaction') ? items.reactionTriggerItems : [];
+        case 'scenario':
+            return chain[1] === 'feature' ? items.scenarioItems : [];
+        case 'step':
+            return chain[1] === 'scenario' && chain[2] === 'feature' ? items.scenarioStepItems : [];
         case 'specification':
             return items.specificationItems;
         case 'policy':
@@ -522,6 +526,13 @@ export function planCompletions(
         const names = new Set(qualifier === null ? queries.map(query => query.name) : queries.flatMap(query => query.matchingFilters ?? []));
         const documentation = qualifier === null ? 'Query that declares a matching filter.' : 'Matching filter set by the table search.';
         return { kind: 'entries', entries: [...names].map(name => ({ label: name, insertText: name, detail: qualifier === null ? 'query' : 'matching filter', documentation })) };
+    }
+    if (chain[0] === 'step' && chain[1] === 'scenario' && chain[2] === 'feature') {
+        if (/^\s*when\s+query\s+[\w.]*$/.test(textBefore)) return { kind: 'queries' };
+        const clause = textBefore.match(/^\s*(given|when|then)\s+\w*$/)?.[1];
+        if (clause === 'given') return { kind: 'entries', entries: items.specificationStepItems.given.filter(entry => entry.label === 'caller') };
+        if (clause === 'when') return { kind: 'entries', entries: items.specificationStepItems.when.filter(entry => entry.label !== 'redelivered') };
+        if (clause === 'then') return { kind: 'entries', entries: items.specificationStepItems.then };
     }
     if (chain[0] === 'specification') {
         if (/^\s*when\s+query\s+[\w.]*$/.test(textBefore)) return { kind: 'queries' };

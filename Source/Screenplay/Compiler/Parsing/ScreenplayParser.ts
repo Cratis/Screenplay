@@ -80,6 +80,7 @@ import { parseEventSource } from './EventSourceParser';
 import { parseExposure, parseInstance } from './CompositionParser';
 import { ExposureSyntax, InstanceContributionsSyntax } from '../Syntax/CompositionSyntax';
 import { parseExample } from './SpecificationExampleParser';
+import { rejectMisplacedScenario } from './SpecificationParser';
 import { parseUiProfile } from './UiProfileLegacyLayout';
 import { parseDefaultLocaleTag, readDefaultLocaleDeclaration, skipDefaultLocaleBody } from './DefaultLocaleParser';
 import { parseDesignSystem } from './DesignSystemParser';
@@ -516,6 +517,7 @@ function parseModuleInPlacedFile(context: ParserContext, line: SourceLine, place
 }
 
 function reportUnexpectedTopLevel(context: ParserContext, line: SourceLine, placement: PlayPlacement): void {
+    if (rejectMisplacedScenario(context, line)) return;
     const word = firstWord(line.content);
     if (!isDocumentPlacement(placement)) {
         const expected = placement.length === 1 ? moduleBodyExpected : featureBodyExpected;

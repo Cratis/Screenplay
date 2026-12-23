@@ -11,6 +11,30 @@ namespace Cratis.Screenplay.Syntax;
 public abstract partial class ScreenplaySyntaxWalker
 {
     /// <summary>
+    /// Visits a scenario and its shared givens and steps.
+    /// </summary>
+    /// <param name="syntax">The scenario to visit.</param>
+    public virtual void VisitScenario(ScenarioSyntax syntax)
+    {
+        VisitNode(syntax);
+        VisitSpecification(syntax.Given);
+        foreach (var step in syntax.Steps)
+        {
+            VisitScenarioStep(step);
+        }
+    }
+
+    /// <summary>
+    /// Visits a scenario step and its body.
+    /// </summary>
+    /// <param name="syntax">The scenario step to visit.</param>
+    public virtual void VisitScenarioStep(ScenarioStepSyntax syntax)
+    {
+        VisitNode(syntax);
+        VisitSpecification(syntax.Body);
+    }
+
+    /// <summary>
     /// Visits a <see cref="SpecificationSyntax"/> node and its children.
     /// </summary>
     /// <param name="syntax">The <see cref="SpecificationSyntax"/> to visit.</param>
