@@ -79,7 +79,7 @@ export function resolveActionSubjectApplication(application: ApplicationSyntax, 
         });
     };
     const screen = (node: ScreenSyntax, scope: readonly string[]): ScreenSyntax => {
-        const context = { data: [], tables: [], interactionData: [], scope, location: node.location };
+        const context = { data: [], tables: [], scope, location: node.location };
         return { ...node, directives: body(node.directives, context), ...(node.contributions === undefined ? {} : { contributions: node.contributions.map(contribution => ({ ...contribution, directives: body(contribution.directives, context) })) }) };
     };
     const screens = (owner: ApplicationSyntax | ModuleSyntax | FeatureSyntax, scope: readonly string[]) =>

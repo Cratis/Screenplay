@@ -8,20 +8,17 @@ export type ActionSubjectData = ScreenDataSyntax | ScreenNeedSyntax;
 export interface ActionSubjectVisibility {
     readonly data: readonly ActionSubjectData[];
     readonly tables: readonly string[];
-    readonly interactionData: readonly ScreenDataSyntax[];
 }
 
-function subjectName(data: ActionSubjectData): string {
+export function subjectName(data: ActionSubjectData): string {
     return data.kind === 'ScreenNeedSyntax' ? data.alias ?? data.type.name : data.type.name;
 }
 
 // The data and tables inside a container: its own where it has any, otherwise those it inherits.
 export function visibleWithin<T extends ActionSubjectVisibility>(directives: readonly ScreenDirectiveSyntax[], inherited: T): T {
     const local = directives.filter((node): node is ActionSubjectData => node.kind === 'ScreenDataSyntax' || node.kind === 'ScreenNeedSyntax');
-    const queries = local.filter((node): node is ScreenDataSyntax => node.kind === 'ScreenDataSyntax');
     const tables = directives.filter((node): node is Extract<ScreenDirectiveSyntax, { kind: 'ScreenTableSyntax' }> => node.kind === 'ScreenTableSyntax').map(node => node.target);
-    return { ...inherited, data: local.length > 0 ? local : inherited.data, tables: tables.length > 0 ? tables : inherited.tables,
-        interactionData: queries.length > 0 ? queries : inherited.interactionData };
+    return { ...inherited, data: local.length > 0 ? local : inherited.data, tables: tables.length > 0 ? tables : inherited.tables };
 }
 
 // An explicit 'for item' acts on the one collection data a table in scope shows; anything else keeps the nearest data.

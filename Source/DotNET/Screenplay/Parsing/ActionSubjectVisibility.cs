@@ -10,13 +10,12 @@ namespace Cratis.Screenplay.Parsing;
 /// </summary>
 /// <param name="Data">The nearest data bindings.</param>
 /// <param name="Tables">The data types the nearest tables list.</param>
-/// <param name="InteractionData">The nearest query bindings for existing guarded interaction checks.</param>
-internal sealed record ActionSubjectVisibility(IReadOnlyList<ActionSubjectData> Data, IReadOnlyList<string> Tables, IReadOnlyList<ScreenDataSyntax> InteractionData)
+internal sealed record ActionSubjectVisibility(IReadOnlyList<ActionSubjectData> Data, IReadOnlyList<string> Tables)
 {
     /// <summary>
     /// Gets the visibility of a container that has no data and no table above it.
     /// </summary>
-    internal static ActionSubjectVisibility None { get; } = new([], [], []);
+    internal static ActionSubjectVisibility None { get; } = new([], []);
 
     /// <summary>
     /// Gets the visibility inside a container: its own data and tables where it has any, otherwise those it inherits.
@@ -28,9 +27,8 @@ internal sealed record ActionSubjectVisibility(IReadOnlyList<ActionSubjectData> 
     {
         var nodes = directives.ToArray();
         var local = nodes.Select(Subject).OfType<ActionSubjectData>().ToArray();
-        var queries = local.Select(subject => subject.QueryData).OfType<ScreenDataSyntax>().ToArray();
         var tables = nodes.OfType<ScreenTableSyntax>().Select(table => table.Target).ToArray();
-        return new(local.Length == 0 ? inherited.Data : local, tables.Length == 0 ? inherited.Tables : tables, queries.Length == 0 ? inherited.InteractionData : queries);
+        return new(local.Length == 0 ? inherited.Data : local, tables.Length == 0 ? inherited.Tables : tables);
     }
 
     /// <summary>

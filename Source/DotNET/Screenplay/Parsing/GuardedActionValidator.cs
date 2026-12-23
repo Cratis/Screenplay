@@ -31,7 +31,6 @@ internal static partial class GuardedActionValidator
         ILookup<string, BehaviorSyntax> behaviors)
     {
         var visible = ActionSubjectVisibility.Within(directives, inherited);
-        var interactionSubjects = visible.InteractionData;
         foreach (var directive in directives)
         {
             switch (directive)
@@ -44,19 +43,19 @@ internal static partial class GuardedActionValidator
                     ValidateArguments(action.Command, action.Inputs, SubjectProperties(itemSubjects, scope, declarations), scope, declarations, context);
                     break;
                 case ScreenBehaviorSyntax attached:
-                    ValidateInteraction(attached.Behavior, interactionSubjects, scope, declarations, context);
+                    ValidateInteraction(attached.Behavior, visible.Data, scope, declarations, context);
                     break;
                 case ScreenUsesBehaviorSyntax used:
-                    ValidateInteractionUse(used.Uses, interactionSubjects, scope, declarations, context, behaviors);
+                    ValidateInteractionUse(used.Uses, visible.Data, scope, declarations, context, behaviors);
                     break;
                 case ScreenTableSyntax table:
-                    var data = TableSubjects(table, interactionSubjects, scope, declarations);
+                    var data = TableSubjects(table, visible.Data, scope, declarations);
                     foreach (var behavior in table.Behaviors) ValidateInteraction(behavior, data, scope, declarations, context);
                     foreach (var uses in table.UsedBehaviors) ValidateInteractionUse(uses, data, scope, declarations, context, behaviors);
                     break;
                 case ScreenComponentSyntax component:
-                    foreach (var behavior in component.Behaviors) ValidateInteraction(behavior, interactionSubjects, scope, declarations, context);
-                    foreach (var uses in component.UsedBehaviors) ValidateInteractionUse(uses, interactionSubjects, scope, declarations, context, behaviors);
+                    foreach (var behavior in component.Behaviors) ValidateInteraction(behavior, visible.Data, scope, declarations, context);
+                    foreach (var uses in component.UsedBehaviors) ValidateInteractionUse(uses, visible.Data, scope, declarations, context, behaviors);
                     foreach (var slot in component.Slots) ValidateContainer(slot.Directives, visible, scope, declarations, context, behaviors);
                     break;
                 case ScreenSectionSyntax section:

@@ -3,8 +3,8 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
-import { ScreenDataSyntax } from '../Syntax/Screens';
 import { ApplicationSyntax } from '../Syntax/Structure';
+import { ActionSubjectData } from './ActionSubjectVisibility';
 import { comparisons, validateArguments, validateItemPath, viewProperties } from './GuardedActionInputs';
 import { validateAlternativeShadowing } from './GuardedActionShadowing';
 import { GuardedInteractionBinding } from './InteractionAlternatives';
@@ -25,7 +25,7 @@ export class GuardedInteractions {
         }
     }
 
-    at(location: SourceLocation, subjects: readonly ScreenDataSyntax[], scope: readonly string[], container = false): void {
+    at(location: SourceLocation, subjects: readonly ActionSubjectData[], scope: readonly string[], container = false): void {
         for (const binding of this.context.guardedInteractions) {
             const attachment = container ? binding.ancestors.at(-1)?.location : binding.location;
             if (attachment !== undefined && sameInteractionLocation(attachment, location)) this.validate(binding, subjects, scope, this.context);
@@ -38,11 +38,11 @@ export class GuardedInteractions {
         }
     }
 
-    useAt(location: SourceLocation, subjects: readonly ScreenDataSyntax[], scope: readonly string[]): void {
+    useAt(location: SourceLocation, subjects: readonly ActionSubjectData[], scope: readonly string[]): void {
         for (const uses of this.context.interactionUses.filter(uses => sameInteractionLocation(uses.location, location))) this.validateUse(uses, subjects, scope);
     }
 
-    private validateUse(uses: InteractionUse, subjects: readonly ScreenDataSyntax[], scope: readonly string[]): void {
+    private validateUse(uses: InteractionUse, subjects: readonly ActionSubjectData[], scope: readonly string[]): void {
         const matches = this.context.interactionBehaviors.filter(behavior => behavior.name === uses.behavior);
         if (matches.length !== 1) return;
         const site = new ParserContext(this.context.reader);
@@ -58,8 +58,15 @@ export class GuardedInteractions {
         }
     }
 
-    private validate(binding: GuardedInteractionBinding, subjects: readonly ScreenDataSyntax[], scope: readonly string[], context: ParserContext, attachment?: SourceLocation): void {
-        const properties = subjects.length === 1 ? viewProperties(subjects[0].type.name, scope, this.declarations) ?? this.declarations.types.get(subjects[0].type.name)?.properties ?? null : null;
+    // A need's contract includes the fields its screen reads, so only query-backed data has a closed set of fields to check.
+    private subjectProperties(subjects: readonly ActionSubjectData[], scope: readonly string[]) {
+        if (subjects.length !== 1 || subjects[0].kind === 'ScreenNeedSyntax') return null;
+        const name = subjects[0].type.name;
+        return viewProperties(name, scope, this.declarations) ?? this.declarations.types.get(name)?.properties ?? null;
+    }
+
+    private validate(binding: GuardedInteractionBinding, subjects: readonly ActionSubjectData[], scope: readonly string[], context: ParserContext, attachment?: SourceLocation): void {
+        const properties = this.subjectProperties(subjects, scope);
         if (subjects.length !== 1) {
             context.warning(DiagnosticCodes.UnresolvedActionSubject, "A guarded interaction requires exactly one nearest 'data' subject; component context and selection do not supply 'item'", attachment ?? binding.location);
         }
