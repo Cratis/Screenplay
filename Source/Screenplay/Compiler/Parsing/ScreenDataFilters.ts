@@ -9,6 +9,8 @@ import type { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/S
 import { screenDirectives } from './OutletInventory';
 import type { ParserContext } from './ParserContext';
 import { RefusalDeclarations } from './RefusalDeclarations';
+import { claimsTime } from './PrimitiveNames';
+import { isTimeOfDay } from './TimeOfDay';
 
 export function validateScreenDataFilters(application: ApplicationSyntax, context: ParserContext): void {
     const declarations = new RefusalDeclarations(application);
@@ -28,7 +30,7 @@ export function validateScreenDataFilters(application: ApplicationSyntax, contex
                 if (isKey || parameter === undefined || parameter.source != null) {
                     const reason = isKey ? `; '${argument}' is its by key` : parameter?.source == null ? '' : `; '${argument}' is supplied by its from clause`;
                     context.error(DiagnosticCodes.ScreenDataFilterUnknown, `Query '${query.name}' has no caller-supplied filter '${argument}'${reason}`, location);
-                } else if (!fits(value, parameter.type, declarations.concepts.get(parameter.type.name))) {
+                } else if (claimedTime(parameter.type, declarations) || !fits(value, parameter.type, declarations.concepts.get(parameter.type.name))) {
                     context.error(DiagnosticCodes.ScreenDataFilterValueMismatch, `Filter '${argument}' of query '${query.name}' needs a ${parameter.type.name} literal`, location);
                 } else if (assigned.has(argument) || searches.has(argument)) {
                     context.error(DiagnosticCodes.ScreenDataFilterRepeated, `Filter '${argument}' of query '${query.name}' is set more than once on screen '${screen.name}'`, location);
@@ -47,6 +49,11 @@ export function validateScreenDataFilters(application: ApplicationSyntax, contex
     }
 }
 
+// A composite type or import named 'Time' is not the primitive, so no literal fits it.
+function claimedTime(type: TypeRefSyntax, declarations: RefusalDeclarations): boolean {
+    return type.name === 'Time' && !declarations.concepts.has(type.name) && claimsTime(declarations.application);
+}
+
 function fits(expression: ExpressionSyntax, type: TypeRefSyntax, concept: ConceptSyntax | undefined): boolean {
     if (type.isCollection || expression.kind !== 'LiteralExpressionSyntax' || expression.value === null) return false;
     const { value } = expression;
@@ -59,6 +66,7 @@ function fits(expression: ExpressionSyntax, type: TypeRefSyntax, concept: Concep
         case 'DateTime': return typeof value === 'string' && validDate(value.slice(0, 10)) &&
             /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{7}(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/.test(value) &&
             Date.parse(value) >= -62135596800000 && Date.parse(value) <= 253402300799999;
+        case 'Time': return typeof value === 'string' && isTimeOfDay(value);
         case 'Int': return typeof value === 'number' ? withinDecimal(value) && Number.isInteger(value) : typeof value === 'object' && !value.value.includes('.');
         case 'Decimal': return typeof value === 'number' ? withinDecimal(value) : typeof value === 'object';
         default: return false;

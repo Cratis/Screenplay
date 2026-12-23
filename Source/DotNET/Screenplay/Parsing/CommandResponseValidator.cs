@@ -17,7 +17,7 @@ internal static class CommandResponseValidator
         var commandProperties = commands.SelectMany(command => command.Properties).ToHashSet();
         var concepts = application.Concepts.ToLookup(concept => concept.Name, StringComparer.Ordinal);
         var compositeTypes = (application.Types ?? []).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
-        var primitives = ConceptSyntax.PrimitiveTypes.ToHashSet(StringComparer.Ordinal);
+        var primitives = PrimitiveNames.In(application).ToHashSet(StringComparer.Ordinal);
         var readModels = declarations.Slices.SelectMany(entry => entry.Slice.ReadModels ?? []).Select(model => model.Name).ToHashSet(StringComparer.Ordinal);
         new GeneratedDeclarationWalker(commandProperties, context).VisitApplication(application);
         foreach (var command in commands)

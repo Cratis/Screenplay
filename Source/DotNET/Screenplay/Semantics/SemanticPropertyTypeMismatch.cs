@@ -19,7 +19,8 @@ static class SemanticPropertyTypeMismatch
         [SemanticPrimitiveType.DecimalNumber] = "12.5",
         [SemanticPrimitiveType.Boolean] = "true",
         [SemanticPrimitiveType.Date] = "2026-12-31",
-        [SemanticPrimitiveType.DateTime] = "2026-12-31T00:00:00.0000000Z"
+        [SemanticPrimitiveType.DateTime] = "2026-12-31T00:00:00.0000000Z",
+        [SemanticPrimitiveType.Time] = "09:30:00.0000000"
     };
 
     internal static bool IsWithheld(SemanticConcept? concept) => concept?.Compliance is { Personal: not null } or { Secret: not null };

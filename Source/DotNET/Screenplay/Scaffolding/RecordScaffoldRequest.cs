@@ -30,7 +30,7 @@ public sealed partial record RecordScaffoldRequest(
     /// <summary>
     /// The primitive types a property can have.
     /// </summary>
-    public static ImmutableArray<string> Primitives { get; } = ["String", "Int", "Decimal", "Bool", "Date", "DateTime", "Uuid"];
+    public static ImmutableArray<string> Primitives { get; } = ["String", "Int", "Decimal", "Bool", "Date", "DateTime", "Uuid", "Time"];
 
     /// <summary>
     /// The slices that can be written, in the order they are generated.

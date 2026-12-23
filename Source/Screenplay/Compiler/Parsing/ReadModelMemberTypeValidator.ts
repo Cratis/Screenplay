@@ -8,8 +8,9 @@ import { dependencySourcesOf } from '../Syntax/DependencySources';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { CommandSyntax } from '../Syntax/Commands';
 import { ParserContext } from './ParserContext';
+import { primitiveTypeNames, primitiveTypeNamesIn } from './PrimitiveNames';
 
-const primitives = new Set(['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
+const primitives = new Set(primitiveTypeNames);
 
 // A read model has an identity; only primitives, concepts, top-level types and imported names
 // belong to the reusable value-type namespace. Validate after file composition.
@@ -36,7 +37,7 @@ export function validateReadModelMemberTypes(application: ApplicationSyntax, con
             const name = property.type.name;
             const suggestion = suggestName(name, types);
             const punctuation = suggestion === undefined ? '.' : `; did you mean '${suggestion}'?`;
-            const guidance = memberGuidance(property.name, suggestion);
+            const guidance = memberGuidance(property.name, suggestion, primitiveTypeNamesIn(application));
             context.report({
                 severity: 'error', code: DiagnosticCodes.InvalidSemanticBinding,
                 message: `Read model '${model.name}' member '${property.name}' references unsupported type '${name}'${punctuation} Use a primitive, concept or top-level 'type'; read-model shapes and slice-local 'type' declarations are not member types.`,
@@ -46,8 +47,8 @@ export function validateReadModelMemberTypes(application: ApplicationSyntax, con
     }
 }
 
-function memberGuidance(member: string, suggestion: string | undefined): { guidance?: ReturnType<typeof primitiveMemberType> } {
-    return suggestion !== undefined && primitives.has(suggestion) ? { guidance: primitiveMemberType(member, suggestion) } : {};
+function memberGuidance(member: string, suggestion: string | undefined, available: readonly string[]): { guidance?: ReturnType<typeof primitiveMemberType> } {
+    return suggestion !== undefined && available.includes(suggestion) ? { guidance: primitiveMemberType(member, suggestion) } : {};
 }
 
 function validateCommandPropertyTypes(commands: readonly CommandSyntax[], types: ReadonlySet<string>, context: ParserContext): void {

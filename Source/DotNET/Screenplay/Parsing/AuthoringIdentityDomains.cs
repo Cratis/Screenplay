@@ -18,7 +18,7 @@ internal sealed class AuthoringIdentityDomains(ApplicationSyntax application, Co
     internal AuthoringIdentityDomain? Resolve(TypeRefSyntax? type, DeclarationScope scope)
     {
         if (type?.IsCollection != false || type.IsOptional) return null;
-        if (ConceptSyntax.PrimitiveTypes.Contains(type.Name))
+        if (PrimitiveNames.In(application).Contains(type.Name))
         {
             return _types.Any(entry => entry.Declaration.Scope.Depth == 0 && entry.Declaration.Name == type.Name) ? null : new(AuthoringIdentityDomainKind.Primitive, type.Name, string.Empty);
         }

@@ -6946,7 +6946,7 @@
         "PLAY0008@1"
       ],
       "messages": [
-        "Unknown primitive type 'Boolean' - expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum; did you mean 'Bool'?"
+        "Unknown primitive type 'Boolean' - expected Uuid, String, Int, Decimal, Bool, Date, DateTime, Time or Enum; did you mean 'Bool'?"
       ],
       "arguments": [
         {}
@@ -7945,6 +7945,13 @@
             "validate": false,
             "diagnostics": ["PLAY1268@13"],
             "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
-        }
+        },
+        {"name": "A Time field is filtered by a time of day", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"09:00\""], "diagnostics": [], "messages": [], "severities": [], "locations": []},
+        {"name": "A concept can be based on Time", "validate": true, "source": ["concept OpeningTime : Time"], "diagnostics": [], "messages": [], "severities": [], "locations": []},
+        {"name": "A Time filter refuses the end of day", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"24:00\""], "diagnostics": ["PLAY1208@8"], "messages": ["A query filter compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"], "severities": ["error"], "locations": [":8:9"]},
+        {"name": "A Time filter refuses a zone", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"09:00Z\""], "diagnostics": ["PLAY1208@8"], "messages": ["A query filter compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"], "severities": ["error"], "locations": [":8:9"]},
+        {"name": "A declared Time takes the name from the primitive", "validate": true, "source": ["concept Time : String", "concept Shift : Time"], "diagnostics": ["PLAY0008@2"], "messages": ["Unknown primitive type 'Time' - this application declares 'Time' itself; expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum"], "severities": ["error"], "locations": [":2:1"]},
+        {"name": "A Time declared in another file takes the name from the primitive", "validate": true, "source": [], "files": {"application.play": ["concept Shift : Time", "import \"types.play\""], "types.play": ["concept Time : String"]}, "roots": ["application.play"], "diagnostics": ["PLAY0008@1"], "messages": ["Unknown primitive type 'Time' - this application declares 'Time' itself; expected Uuid, String, Int, Decimal, Bool, Date, DateTime or Enum"], "severities": ["error"], "locations": ["application.play:1:1"]},
+        {"name": "Time subjects are refused", "validate": true, "source": ["module M", "  feature F", "    slice StateChange S", "      event E", "        opens Time subject"], "diagnostics": ["PLAY0591@5"], "messages": ["Subjects support String, Uuid and their concepts, plus Int-backed concepts; bare Int, enums, Decimal, Bool, Date, DateTime and Time are refused."], "severities": ["error"], "locations": [":5:9"]}
     ]
 }

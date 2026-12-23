@@ -83,7 +83,7 @@ The edge is then identified by type, source, target **and** the value of that pr
 
 ## Property types
 
-A graph property is a primitive (`Uuid`, `String`, `Int`, `Decimal`, `Bool`, `Date`, `DateTime`), a [concept](concepts.md) over a primitive, or an array of those (`String[]`). Nested objects are a compile error: a [`type`](types.md), a read model or an array of either is `PLAY0863`. Model what you would nest as another node and an edge instead.
+A graph property is a primitive (`Uuid`, `String`, `Int`, `Decimal`, `Bool`, `Date`, `DateTime`, `Time`), a [concept](concepts.md) over a primitive, or an array of those (`String[]`). Nested objects are a compile error: a [`type`](types.md), a read model or an array of either is `PLAY0863`. Model what you would nest as another node and an edge instead.
 
 ## The graph is ensured by its edges
 

@@ -14,6 +14,7 @@ import { viewProperties } from './GuardedActionInputs';
 import { rejectComputedFieldComparison } from './QueryComputedFieldValidator';
 import { isPerformedQuery } from './QueryParser';
 import type { RefusalDeclarations } from './RefusalDeclarations';
+import { isTimeOfDay } from './TimeOfDay';
 
 export function queryResultProperties(subject: ScreenDataSyntax, slice: SliceSyntax, declarations: RefusalDeclarations): readonly PropertySyntax[] | null {
     const row = viewProperties(subject.type.name, slice, declarations);
@@ -29,7 +30,7 @@ export function queryToneFields(tone: QueryToneSyntax): PropertySyntax[] {
     return [tone.field, `${tone.field}Tone`].map(name => ({ kind: 'PropertySyntax', name, type, isIdentifier: false, location: tone.location }));
 }
 
-export function validateQueryTone(query: QuerySyntax, model: ReadModelSyntax | undefined, primitiveOf: (type: string) => string, context: ParserContext): void {
+export function validateQueryTone(query: QuerySyntax, model: ReadModelSyntax | undefined, primitiveOf: (type: string) => string | undefined, context: ParserContext): void {
     const tone = query.tones?.[0];
     if (tone === undefined) return;
     if (isPerformedQuery(query)) {
@@ -82,6 +83,9 @@ function invalidComparison(comparison: ComparisonConditionSyntax, type: TypeRefS
     }
     if (today && primitive !== 'Date') {
         return [DiagnosticCodes.InvalidQueryTone, `Query tone comparison with 'today' requires a Date field, not '${left}'`];
+    }
+    if (primitive === 'Time' && right.kind === 'LiteralExpressionSyntax' && right.value !== null && !(typeof right.value === 'string' && isTimeOfDay(right.value))) {
+        return [DiagnosticCodes.InvalidQueryTone, "A query tone compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"];
     }
     if (right.kind === 'LiteralExpressionSyntax' && right.value === null && operator !== 'Equal') {
         return [DiagnosticCodes.InvalidQueryTone, "A query tone can only test null with '=='"];

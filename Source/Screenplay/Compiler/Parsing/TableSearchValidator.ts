@@ -13,6 +13,7 @@ import { isPerformedQuery } from './QueryParser';
 import { rejectComputedFieldComparison, rejectComputedFieldPath, validateQueryComputedFields } from './QueryComputedFieldValidator';
 import { validateQueryRowFilters } from './QueryRowFilters';
 import { requireToneStatusColumn, validateQueryTone } from './QueryToneValidator';
+import { claimsTime, primitiveTypeNamesIn } from './PrimitiveNames';
 
 interface Scoped<T> { readonly node: T; readonly scope: readonly string[] }
 
@@ -29,9 +30,11 @@ export function validateTableSearches(application: ApplicationSyntax, context: P
     const fixed = queries.flatMap(({ node, scope }) => node.rowFilters === undefined ? [] : [{ node, scope, rowFilters: node.rowFilters }]);
     const computed = queries.filter(({ node }) => node.computedFields !== undefined);
     if (filtered.length > 0 || toned.length > 0 || fixed.length > 0 || computed.length > 0) {
-        const scalarTypes = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...application.concepts.map(concept => concept.name)]);
+        const scalarTypes = new Set([...primitiveTypeNamesIn(application), ...application.concepts.map(concept => concept.name)]);
         const textTypes = new Set(['String', ...application.concepts.filter(concept => concept.type === 'String' && concept.values.length === 0).map(concept => concept.name)]);
-        const primitiveOf = (name: string): string => application.concepts.find(concept => concept.name === name)?.type ?? name;
+        // A composite type or import named 'Time' is not the primitive, so it names no primitive here.
+        const primitiveOf = (name: string): string | undefined => application.concepts.find(concept => concept.name === name)?.type ??
+            (name === 'Time' && claimsTime(application) ? undefined : name);
         for (const { node, scope } of computed) {
             const found = resolve(node.returnType.name, scope, models);
             validateQueryComputedFields(node, found.length === 1 ? found[0].node.properties : undefined, primitiveOf, context);

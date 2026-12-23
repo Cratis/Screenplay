@@ -13,7 +13,7 @@ import { isPerformedQuery } from './QueryParser';
 
 const invalid = DiagnosticCodes.InvalidQueryComputedField;
 
-export function validateQueryComputedFields(query: QuerySyntax, row: readonly PropertySyntax[] | undefined, primitiveOf: (type: string) => string, context: ParserContext): void {
+export function validateQueryComputedFields(query: QuerySyntax, row: readonly PropertySyntax[] | undefined, primitiveOf: (type: string) => string | undefined, context: ParserContext): void {
     const names = new Set((query.tones ?? []).flatMap(tone => [tone.field, `${tone.field}Tone`]));
     const keyed = query.by !== null || (query.byParts?.length ?? 0) > 0;
     const supported = !isPerformedQuery(query) && (query.returnType.isCollection || (keyed && query.returnType.isOptional));
