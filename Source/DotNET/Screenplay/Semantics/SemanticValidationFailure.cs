@@ -9,6 +9,6 @@ internal static partial class SemanticModelValidator
 {
     internal sealed record SemanticValidationFailure(ImmutableArray<SemanticId> Subjects, string Message, object? Source = null)
     {
-        internal SemanticTypeReference? RejectedNumericType { get; init; }
+        internal SemanticTypeReference? RejectedSourceType { get; init; }
     }
 }

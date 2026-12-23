@@ -19,7 +19,7 @@ public sealed partial class SemanticModelBinder
             ImmutableArray<SemanticModelValidator.SemanticValidationFailure> failures)
         {
             // One authored mapping is copied into each handler. Its location need not be unique after syntax transport.
-            var reported = new Dictionary<MappingSyntax, HashSet<(string Message, SemanticTypeReference? RejectedNumericType)>>(ReferenceEqualityComparer.Instance);
+            var reported = new Dictionary<MappingSyntax, HashSet<(string Message, SemanticTypeReference? RejectedSourceType)>>(ReferenceEqualityComparer.Instance);
             foreach (var failure in failures)
             {
                 if (failure.Source is SemanticGraphMapping mapping && _graphEveryMappings.TryGetValue(mapping, out var authored))
@@ -30,7 +30,7 @@ public sealed partial class SemanticModelBinder
                         reported.Add(authored, signatures);
                     }
 
-                    if (!signatures.Add((failure.Message, failure.RejectedNumericType))) continue;
+                    if (!signatures.Add((failure.Message, failure.RejectedSourceType))) continue;
                 }
 
                 yield return failure;

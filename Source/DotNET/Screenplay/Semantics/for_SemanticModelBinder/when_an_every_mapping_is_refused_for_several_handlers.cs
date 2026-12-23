@@ -35,6 +35,7 @@ public class when_an_every_mapping_is_refused_for_several_handlers : given.a_sem
     [Theory]
     [InlineData("String", "age = nick", 1)]
     [InlineData("Bool", "age = nick", 2)]
+    [InlineData("String optional", "age = nick", 2)]
     [InlineData("String", "age = missing", 2)]
     [InlineData("String", "add age by nick", 1)]
     [InlineData("Bool", "add age by nick", 2)]

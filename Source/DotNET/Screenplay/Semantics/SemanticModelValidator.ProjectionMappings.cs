@@ -300,7 +300,7 @@ internal static partial class SemanticModelValidator
             {
                 throw new InvalidSemanticContract($"A {description} must be one numeric value.")
                 {
-                    RejectedNumericType = type
+                    RejectedSourceType = type
                 };
             }
         }
