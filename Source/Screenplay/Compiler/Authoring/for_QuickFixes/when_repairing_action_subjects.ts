@@ -45,6 +45,7 @@ screen Shared
   data RetryShape[]
   action Work.Items.List.Retry
 `;
+        expect(parse(freeScreen).diagnostics.map(diagnostic => diagnostic.code)).not.toContain('PLAY0346');
         const repairs = fixes(freeScreen, 'PLAY0818');
         expect(repairs).toHaveLength(1);
         expect(fixes(freeScreen)).toEqual([]);

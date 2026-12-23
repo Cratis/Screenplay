@@ -169,6 +169,21 @@ public class when_exporting_action_subject_fixture_packs : Specification
     }
 
     [Fact]
+    void should_let_a_screen_read_need_fields_its_declared_shape_does_not_list()
+    {
+        const string screen = "NeedReadingUndeclaredFields";
+        var action = Actions(screen).Single();
+        var comparison = (ComparisonConditionSyntax)Actions<ScreenGuardedActionSyntax>(screen).Single().Alternatives.Single().Condition;
+        action.Inputs.Single(input => input.Name == "itemId").Binding.ShouldEqual("item.itemId");
+        action.Inputs.Single(input => input.Name == "name").Binding.ShouldEqual("item.externalLabel");
+        comparison.Left.ShouldEqual("item.externalState");
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.ShouldNotContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownActionSubjectField && diagnostic.Location.Line >= action.Location.Line);
+        }
+    }
+
+    [Fact]
     void should_not_fill_inputs_from_the_provision_or_report_the_adopted_screens_as_design_only()
     {
         Actions("NeedAlone").Single().Inputs.Select(input => input.Name).ShouldEqual(["itemId"]);

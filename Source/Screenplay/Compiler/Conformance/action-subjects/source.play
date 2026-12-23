@@ -238,3 +238,9 @@ module NeedSubjects
         data UndeclaredNeed[]
         action Work.Items.List.Retry for item
           with name from item.externalLabel
+      screen NeedReadingUndeclaredFields
+        data NeededRow[]
+        action Work.Items.List.Retry for item
+          with name from item.externalLabel
+        action "Retry open" for item
+          when item.externalState == "open" execute Work.Items.List.Retry

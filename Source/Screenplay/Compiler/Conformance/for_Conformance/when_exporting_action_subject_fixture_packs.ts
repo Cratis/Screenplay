@@ -160,6 +160,17 @@ describe('when exporting action subject fixture packs', () => {
             expect(codes.filter(code => relevant.has(code) || code === DiagnosticCodes.UnknownActionArgumentProperty)).toEqual([]);
         }
     });
+    it('should let a screen read need fields its declared shape does not list', () => {
+        const reading = action('NeedReadingUndeclaredFields');
+        const guarded = findAction<ScreenGuardedActionSyntax>('NeedReadingUndeclaredFields', 'ScreenGuardedActionSyntax', effective);
+        expect(reading.inputs?.find(input => input.name === 'itemId')?.binding).toBe('item.itemId');
+        expect(reading.inputs?.find(input => input.name === 'name')?.binding).toBe('item.externalLabel');
+        expect(guarded.alternatives[0].condition).toMatchObject({ left: 'item.externalState' });
+        for (const diagnostics of [resolved.diagnostics, compiled.diagnostics]) {
+            const codes = diagnostics.filter(diagnostic => diagnostic.location.line >= reading.location.line).map(diagnostic => diagnostic.code);
+            expect(codes).not.toContain(DiagnosticCodes.UnknownActionSubjectField);
+        }
+    });
     it('should not fill inputs from the provision or report the adopted screens as design-only', () => {
         expect(action('NeedAlone').inputs?.map(input => input.name)).toEqual(['itemId']);
         expect(compiled.diagnostics.map(diagnostic => diagnostic.code)).not.toContain(DiagnosticCodes.UnknownScreen);

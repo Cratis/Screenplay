@@ -67,10 +67,11 @@ function validateContainer(directives: readonly ScreenDirectiveSyntax[], inherit
     }
 }
 
+// A need's contract includes the fields its screen reads, so only query-backed data has a closed set of fields to check.
 function subjectProperties(subjects: readonly ActionSubjectData[], slice: SliceSyntax, declarations: RefusalDeclarations) {
     if (subjects.length !== 1) return null;
     const [subject] = subjects;
-    return subject.kind === 'ScreenNeedSyntax' ? declarations.shapeProperties(subject.type) : queryResultProperties(subject, slice, declarations);
+    return subject.kind === 'ScreenNeedSyntax' ? null : queryResultProperties(subject, slice, declarations);
 }
 
 function validateItemAction(action: ScreenActionSyntax, subjects: readonly ActionSubjectData[], slice: SliceSyntax, declarations: RefusalDeclarations, context: ParserContext): void {

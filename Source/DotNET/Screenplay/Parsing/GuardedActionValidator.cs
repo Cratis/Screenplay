@@ -101,10 +101,10 @@ internal static partial class GuardedActionValidator
         GuardedActionShadowing.Validate(action, context);
     }
 
+    // A need's contract includes the fields its screen reads, so only query-backed data has a closed set of fields to check.
     static IEnumerable<PropertySyntax>? SubjectProperties(IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope, ConsistencyDeclarations declarations) => subjects switch
     {
         [{ QueryData: { } data }] => QueryToneValidator.ResultProperties(data, scope, declarations),
-        [var need] => declarations.ShapeProperties(need.Type),
         _ => null
     };
 

@@ -161,6 +161,10 @@
     {
       "name": "NeedWithoutShape",
       "focusPath": "$.modules[3].features[0].slices[0].screens[1]"
+    },
+    {
+      "name": "NeedReadingUndeclaredFields",
+      "focusPath": "$.modules[3].features[0].slices[0].screens[2]"
     }
   ]
 }

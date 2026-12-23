@@ -2554,6 +2554,71 @@
                   ],
                   "file": null,
                   "name": "NeedWithoutShape"
+                },
+                {
+                  "kind": "ScreenSyntax",
+                  "directives": [
+                    {
+                      "kind": "ScreenNeedSyntax",
+                      "alias": null,
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": true,
+                        "isOptional": false,
+                        "name": "NeededRow"
+                      }
+                    },
+                    {
+                      "kind": "ScreenActionSyntax",
+                      "command": "Work.Items.List.Retry",
+                      "inputs": [
+                        {
+                          "kind": "InteractionArgumentSyntax",
+                          "binding": "item.externalLabel",
+                          "name": "name"
+                        },
+                        {
+                          "kind": "InteractionArgumentSyntax",
+                          "binding": "item.itemId",
+                          "name": "itemId"
+                        }
+                      ],
+                      "label": null,
+                      "navigate": null,
+                      "subject": "Item"
+                    },
+                    {
+                      "kind": "ScreenGuardedActionSyntax",
+                      "alternatives": [
+                        {
+                          "kind": "ScreenActionAlternativeSyntax",
+                          "arguments": [
+                            {
+                              "kind": "InteractionArgumentSyntax",
+                              "binding": "item.itemId",
+                              "name": "itemId"
+                            }
+                          ],
+                          "command": "Work.Items.List.Retry",
+                          "condition": {
+                            "kind": "ComparisonConditionSyntax",
+                            "left": "item.externalState",
+                            "operator": "Equal",
+                            "right": {
+                              "kind": "LiteralExpressionSyntax",
+                              "value": "open"
+                            }
+                          }
+                        }
+                      ],
+                      "label": "Retry open",
+                      "navigate": null,
+                      "otherwise": null,
+                      "subject": "Item"
+                    }
+                  ],
+                  "file": null,
+                  "name": "NeedReadingUndeclaredFields"
                 }
               ],
               "specifications": [],

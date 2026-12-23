@@ -84,6 +84,7 @@ public class when_repairing_action_subjects : Specification
         var source = $"{Source}\n{FreeScreen}";
         var workspace = CreateWorkspace(source);
         var line = FreeScreenAction(source).Location.Line;
+        new ScreenplayCompiler().Compile(source).Diagnostics.ShouldNotContain(value => value.Code == DiagnosticCodes.UnresolvedActionSubject);
         var index = WorkspaceSyntaxIndex.Create(workspace);
         var diagnostic = index.RepairableDiagnostics.Single(value => value.Code == DiagnosticCodes.InferredActionSubject && value.Location.Line == line);
         var repair = WorkspaceDiagnosticRepairs.Find(index, workspace.Revision, diagnostic).Single();

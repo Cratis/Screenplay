@@ -2162,6 +2162,59 @@
                       }
                     ],
                     "name": "NeedWithoutShape"
+                  },
+                  {
+                    "kind": "ScreenSyntax",
+                    "directives": [
+                      {
+                        "kind": "ScreenNeedSyntax",
+                        "alias": null,
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": true,
+                          "isOptional": false,
+                          "name": "NeededRow"
+                        }
+                      },
+                      {
+                        "kind": "ScreenActionSyntax",
+                        "command": "Work.Items.List.Retry",
+                        "inputs": [
+                          {
+                            "kind": "InteractionArgumentSyntax",
+                            "binding": "item.externalLabel",
+                            "name": "name"
+                          }
+                        ],
+                        "label": null,
+                        "navigate": null,
+                        "subject": "Item"
+                      },
+                      {
+                        "kind": "ScreenGuardedActionSyntax",
+                        "alternatives": [
+                          {
+                            "kind": "ScreenActionAlternativeSyntax",
+                            "arguments": [],
+                            "command": "Work.Items.List.Retry",
+                            "condition": {
+                              "kind": "ComparisonConditionSyntax",
+                              "left": "item.externalState",
+                              "operator": "Equal",
+                              "right": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": "open"
+                              }
+                            }
+                          }
+                        ],
+                        "label": "Retry open",
+                        "navigate": null,
+                        "otherwise": null,
+                        "subject": "Item"
+                      }
+                    ],
+                    "name": "NeedReadingUndeclaredFields"
                   }
                 ],
                 "specifications": [],
@@ -2582,6 +2635,22 @@
       "slice": "$.modules[3].features[0].slices[0]",
       "data": [
         "$.modules[3].features[0].slices[0].screens[1].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[1]",
+      "screen": "$.modules[3].features[0].slices[0].screens[2]",
+      "slice": "$.modules[3].features[0].slices[0]",
+      "data": [
+        "$.modules[3].features[0].slices[0].screens[2].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[2]",
+      "screen": "$.modules[3].features[0].slices[0].screens[2]",
+      "slice": "$.modules[3].features[0].slices[0]",
+      "data": [
+        "$.modules[3].features[0].slices[0].screens[2].directives[0]"
       ]
     },
     {
@@ -5143,6 +5212,78 @@
       "kind": "InteractionArgumentSyntax",
       "location": {
         "line": 240,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 241,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[0]",
+      "kind": "ScreenNeedSyntax",
+      "location": {
+        "line": 242,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 242,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 243,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[1].inputs[0]",
+      "kind": "InteractionArgumentSyntax",
+      "location": {
+        "line": 244,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[2]",
+      "kind": "ScreenGuardedActionSyntax",
+      "location": {
+        "line": 245,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[2].alternatives[0]",
+      "kind": "ScreenActionAlternativeSyntax",
+      "location": {
+        "line": 246,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[2].alternatives[0].condition",
+      "kind": "ComparisonConditionSyntax",
+      "location": {
+        "line": 246,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[3].features[0].slices[0].screens[2].directives[2].alternatives[0].condition.right",
+      "kind": "LiteralExpressionSyntax",
+      "location": {
+        "line": 246,
         "column": 11
       }
     },
