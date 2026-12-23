@@ -113,6 +113,26 @@
     {
       "name": "InvalidInput",
       "focusPath": "$.modules[0].features[0].slices[0].screens[26]"
+    },
+    {
+      "name": "ModuleSubject",
+      "focusPath": "$.modules[1].screens[0]"
+    },
+    {
+      "name": "ApplicationSubject",
+      "focusPath": "$.screens[0]"
+    },
+    {
+      "name": "FeatureSubject",
+      "focusPath": "$.modules[2].features[0].screens[0]"
+    },
+    {
+      "name": "NestedSubject",
+      "focusPath": "$.modules[2].features[0].features[0].screens[0]"
+    },
+    {
+      "name": "AmbiguousFreeSubject",
+      "focusPath": "$.modules[2].features[0].features[0].screens[1]"
     }
   ]
 }

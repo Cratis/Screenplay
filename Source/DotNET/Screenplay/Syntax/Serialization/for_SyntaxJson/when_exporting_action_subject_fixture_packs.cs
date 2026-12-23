@@ -25,6 +25,8 @@ public class when_exporting_action_subject_fixture_packs : Specification
     readonly Dictionary<string, JsonElement> _exports = [];
     ApplicationSyntax _raw;
     ApplicationSyntax _effective;
+    IEnumerable<Diagnostic> _compiledDiagnostics;
+    IEnumerable<Diagnostic> _resolvedDiagnostics;
     JsonElement _before;
     string _directory;
 
@@ -33,8 +35,9 @@ public class when_exporting_action_subject_fixture_packs : Specification
         _directory = Fixtures();
         var compiled = new ScreenplayCompiler().Compile(File.ReadAllText(Path.Combine(_directory, "source.play")));
         _raw = compiled.Value!;
+        _compiledDiagnostics = compiled.Diagnostics;
         _before = SyntaxJson.Serialize(_raw);
-        _exports["diagnostics"] = JsonSerializer.SerializeToElement(compiled.Diagnostics.Where(Relevant).Select(diagnostic => new
+        _exports["diagnostics"] = JsonSerializer.SerializeToElement(_compiledDiagnostics.Where(Relevant).Select(diagnostic => new
         {
             code = diagnostic.Code,
             severity = diagnostic.Severity.ToString().ToLowerInvariant(),
@@ -45,7 +48,10 @@ public class when_exporting_action_subject_fixture_packs : Specification
 
     void Because()
     {
-        _effective = ScreenActionSubjects.Resolve(_raw).Value!;
+        var resolved = ScreenActionSubjects.Resolve(_raw);
+        _effective = resolved.Value!;
+        _resolvedDiagnostics = resolved.Diagnostics;
+        var locations = Locations(_raw, NodePath.Root).ToArray();
         _exports["raw.syntax"] = SyntaxJson.Serialize(_raw);
         _exports["effective.syntax"] = SyntaxJson.Serialize(_effective);
         _exports["manifest"] = JsonSerializer.SerializeToElement(new
@@ -56,14 +62,15 @@ public class when_exporting_action_subject_fixture_packs : Specification
             effectiveSyntaxJson = "native.effective.syntax.json",
             diagnostics = "native.diagnostics.json",
             context = "native.context.json",
-            cases = _raw.Modules.First().Features.First().Slices.First().Screens.Select((screen, index) => new { name = screen.Name, focusPath = $"$.modules[0].features[0].slices[0].screens[{index}]" })
+            cases = locations.Where(entry => entry.Node is ScreenSyntax).OrderBy(entry => entry.Node.Location.Line)
+                .Select(entry => new { name = ((ScreenSyntax)entry.Node).Name, focusPath = entry.Path.Value })
         });
         _exports["context"] = JsonSerializer.SerializeToElement(new
         {
             source = "source.play",
             application = _before,
             subjects = Subjects(_before, NodePath.Root, new(null, null, [])).ToArray(),
-            locations = Locations(_raw, NodePath.Root).OrderBy(entry => entry.Path.Value, StringComparer.Ordinal).Select(entry => new
+            locations = locations.OrderBy(entry => entry.Path.Value, StringComparer.Ordinal).Select(entry => new
             {
                 path = entry.Path.Value,
                 kind = entry.Node.GetType().Name,
@@ -79,6 +86,10 @@ public class when_exporting_action_subject_fixture_packs : Specification
     [InlineData("QualifiedDeclarations", "item.rowId")]
     [InlineData("SlotScope", "item.rowId")]
     [InlineData("OutletScope", "item.itemId")]
+    [InlineData("ApplicationSubject", "item.itemId")]
+    [InlineData("ModuleSubject", "item.rowId")]
+    [InlineData("FeatureSubject", "item.itemId")]
+    [InlineData("NestedSubject", "item.rowId")]
     void should_resolve_declared_identity_in_each_scope(string screen, string binding)
     {
         var action = Actions(screen).Single();
@@ -101,10 +112,24 @@ public class when_exporting_action_subject_fixture_packs : Specification
         action.Inputs.ShouldBeEmpty();
     }
 
-    IEnumerable<ScreenActionSyntax> Actions(string name)
+    [Fact]
+    void should_report_ambiguous_free_screen_input_once_at_the_authored_action()
+    {
+        var authored = Actions("AmbiguousFreeSubject", _raw).Single();
+        Actions("AmbiguousFreeSubject").Single().Inputs.ShouldBeEmpty();
+        var existing = Actions("AmbiguousKeys", _raw).Single();
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.AmbiguousActionInputBinding)
+                .Select(diagnostic => diagnostic.Location).OrderBy(location => location.Line)
+                .ShouldEqual([existing.Location, authored.Location]);
+        }
+    }
+
+    IEnumerable<ScreenActionSyntax> Actions(string name, ApplicationSyntax? application = null)
     {
         var walker = new for_ScreenplaySyntaxWalker.given.a_counting_walker();
-        walker.VisitScreen(_effective.Modules.First().Features.First().Slices.First().Screens.Single(screen => screen.Name == name));
+        walker.VisitScreen(Locations(application ?? _effective, NodePath.Root).Select(entry => entry.Node).OfType<ScreenSyntax>().Single(screen => screen.Name == name));
         return walker.Nodes.OfType<ScreenActionSyntax>();
     }
 

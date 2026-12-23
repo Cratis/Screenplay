@@ -6,13 +6,12 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { InteractionArgumentSyntax, ScreenActionSubjectKind, ScreenDataSyntax } from '../Syntax/Screens';
-import { SliceSyntax } from '../Syntax/Structure';
 import { RefusalDeclarations } from './RefusalDeclarations';
 
 export interface ActionSubjectContext {
     readonly data: readonly ScreenDataSyntax[];
     readonly tables: readonly string[];
-    readonly slice: SliceSyntax;
+    readonly scope: readonly string[];
     readonly location: SourceLocation;
 }
 
@@ -20,11 +19,11 @@ export class ActionSubjectInputs {
     constructor(readonly declarations: RefusalDeclarations, readonly diagnostics: Diagnostic[]) {}
 
     properties(context: ActionSubjectContext): readonly PropertySyntax[] {
-        return context.data.length === 1 ? this.declarations.resolve(context.data[0].type.name, context.slice, entry => entry.readModels)?.node.properties ?? [] : [];
+        return context.data.length === 1 ? this.declarations.resolveInScope(context.data[0].type.name, context.scope, entry => entry.readModels)?.node.properties ?? [] : [];
     }
 
     command(name: string, context: ActionSubjectContext): readonly PropertySyntax[] {
-        return this.declarations.resolve(name, context.slice, entry => entry.commands)?.node.properties ?? [];
+        return this.declarations.resolveInScope(name, context.scope, entry => entry.commands)?.node.properties ?? [];
     }
 
     sameConcept(input: PropertySyntax, key: PropertySyntax): boolean {

@@ -358,5 +358,14 @@
       "line": 149,
       "column": 9
     }
+  },
+  {
+    "code": "PLAY0820",
+    "severity": "warning",
+    "message": "Input 'itemId' of action 'Review' matches several declared key fields - write an explicit binding",
+    "location": {
+      "line": 181,
+      "column": 9
+    }
   }
 ]

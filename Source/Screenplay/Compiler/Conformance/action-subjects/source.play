@@ -159,3 +159,35 @@ module Imported
       readmodel Row
         rowId ItemId key
       query Rows => Row[]
+  screen ModuleSubject
+    data Row[] via query Rows
+    action Retry for item
+
+screen ApplicationSubject
+  data Work.Items.List.NamedRow[] via query Work.Items.List.NamedRows
+  action Work.Items.List.Retry for item
+
+module FreeSubjects
+  feature Reusable
+    screen FeatureSubject
+      data Work.Items.List.NamedRow[] via query Work.Items.List.NamedRows
+      action Retry for item
+    feature Nested
+      screen NestedSubject
+        data Work.Items.List.Row[] via query Work.Items.List.Rows
+        action Review for item
+      screen AmbiguousFreeSubject
+        data Work.Items.List.AmbiguousRow[] via query Work.Items.List.AmbiguousRows
+        action Review for item
+      slice StateChange Commands
+        command Review
+          itemId ItemId identifier
+    slice StateView Adopter
+      command Retry
+        itemId ItemId identifier
+      command Review
+        itemId TenantId identifier
+      uses screen NestedSubject
+      uses screen AmbiguousFreeSubject
+    slice StateView AnotherAdopter
+      uses screen AmbiguousFreeSubject

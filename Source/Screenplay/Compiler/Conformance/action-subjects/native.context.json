@@ -1629,6 +1629,325 @@
         "isPlacement": false,
         "name": "Imported",
         "screenTemplates": [],
+        "screens": [
+          {
+            "kind": "ScreenSyntax",
+            "directives": [
+              {
+                "kind": "ScreenDataSyntax",
+                "by": null,
+                "query": "Rows",
+                "type": {
+                  "kind": "TypeRefSyntax",
+                  "isCollection": true,
+                  "isOptional": false,
+                  "name": "Row"
+                }
+              },
+              {
+                "kind": "ScreenActionSyntax",
+                "command": "Retry",
+                "label": null,
+                "navigate": null,
+                "subject": "Item"
+              }
+            ],
+            "file": null,
+            "name": "ModuleSubject"
+          }
+        ],
+        "templates": [],
+        "usedBehaviors": []
+      },
+      {
+        "kind": "ModuleSyntax",
+        "authorize": null,
+        "behaviors": [],
+        "contributions": [],
+        "description": null,
+        "dialogTemplates": [],
+        "features": [
+          {
+            "kind": "FeatureSyntax",
+            "authorize": null,
+            "behaviors": [],
+            "contributions": [],
+            "description": null,
+            "features": [
+              {
+                "kind": "FeatureSyntax",
+                "authorize": null,
+                "behaviors": [],
+                "contributions": [],
+                "description": null,
+                "features": [],
+                "fileImports": [],
+                "isPlacement": false,
+                "name": "Nested",
+                "screens": [
+                  {
+                    "kind": "ScreenSyntax",
+                    "directives": [
+                      {
+                        "kind": "ScreenDataSyntax",
+                        "by": null,
+                        "query": "Work.Items.List.Rows",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": true,
+                          "isOptional": false,
+                          "name": "Work.Items.List.Row"
+                        }
+                      },
+                      {
+                        "kind": "ScreenActionSyntax",
+                        "command": "Review",
+                        "label": null,
+                        "navigate": null,
+                        "subject": "Item"
+                      }
+                    ],
+                    "file": null,
+                    "name": "NestedSubject"
+                  },
+                  {
+                    "kind": "ScreenSyntax",
+                    "directives": [
+                      {
+                        "kind": "ScreenDataSyntax",
+                        "by": null,
+                        "query": "Work.Items.List.AmbiguousRows",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": true,
+                          "isOptional": false,
+                          "name": "Work.Items.List.AmbiguousRow"
+                        }
+                      },
+                      {
+                        "kind": "ScreenActionSyntax",
+                        "command": "Review",
+                        "label": null,
+                        "navigate": null,
+                        "subject": "Item"
+                      }
+                    ],
+                    "file": null,
+                    "name": "AmbiguousFreeSubject"
+                  }
+                ],
+                "slices": [
+                  {
+                    "kind": "SliceSyntax",
+                    "captures": [],
+                    "commands": [
+                      {
+                        "kind": "CommandSyntax",
+                        "authorize": null,
+                        "concurrency": null,
+                        "description": null,
+                        "handler": null,
+                        "name": "Review",
+                        "produces": [],
+                        "properties": [
+                          {
+                            "kind": "PropertySyntax",
+                            "isGenerated": false,
+                            "isIdentifier": true,
+                            "name": "itemId",
+                            "type": {
+                              "kind": "TypeRefSyntax",
+                              "isCollection": false,
+                              "isOptional": false,
+                              "name": "ItemId"
+                            }
+                          }
+                        ],
+                        "reads": [],
+                        "response": null,
+                        "stream": null,
+                        "streamCandidates": [],
+                        "validations": []
+                      }
+                    ],
+                    "constraints": [],
+                    "description": null,
+                    "events": [],
+                    "file": null,
+                    "name": "Commands",
+                    "operations": [],
+                    "projections": [],
+                    "queries": [],
+                    "reactions": [],
+                    "readModels": [],
+                    "reducers": [],
+                    "screens": [],
+                    "specifications": [],
+                    "templates": [],
+                    "type": "StateChange"
+                  }
+                ],
+                "templates": [],
+                "usedBehaviors": []
+              }
+            ],
+            "fileImports": [],
+            "isPlacement": false,
+            "name": "Reusable",
+            "screens": [
+              {
+                "kind": "ScreenSyntax",
+                "directives": [
+                  {
+                    "kind": "ScreenDataSyntax",
+                    "by": null,
+                    "query": "Work.Items.List.NamedRows",
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": true,
+                      "isOptional": false,
+                      "name": "Work.Items.List.NamedRow"
+                    }
+                  },
+                  {
+                    "kind": "ScreenActionSyntax",
+                    "command": "Retry",
+                    "label": null,
+                    "navigate": null,
+                    "subject": "Item"
+                  }
+                ],
+                "file": null,
+                "name": "FeatureSubject"
+              }
+            ],
+            "slices": [
+              {
+                "kind": "SliceSyntax",
+                "captures": [],
+                "commands": [
+                  {
+                    "kind": "CommandSyntax",
+                    "authorize": null,
+                    "concurrency": null,
+                    "description": null,
+                    "handler": null,
+                    "name": "Retry",
+                    "produces": [],
+                    "properties": [
+                      {
+                        "kind": "PropertySyntax",
+                        "isGenerated": false,
+                        "isIdentifier": true,
+                        "name": "itemId",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": false,
+                          "isOptional": false,
+                          "name": "ItemId"
+                        }
+                      }
+                    ],
+                    "reads": [],
+                    "response": null,
+                    "stream": null,
+                    "streamCandidates": [],
+                    "validations": []
+                  },
+                  {
+                    "kind": "CommandSyntax",
+                    "authorize": null,
+                    "concurrency": null,
+                    "description": null,
+                    "handler": null,
+                    "name": "Review",
+                    "produces": [],
+                    "properties": [
+                      {
+                        "kind": "PropertySyntax",
+                        "isGenerated": false,
+                        "isIdentifier": true,
+                        "name": "itemId",
+                        "type": {
+                          "kind": "TypeRefSyntax",
+                          "isCollection": false,
+                          "isOptional": false,
+                          "name": "TenantId"
+                        }
+                      }
+                    ],
+                    "reads": [],
+                    "response": null,
+                    "stream": null,
+                    "streamCandidates": [],
+                    "validations": []
+                  }
+                ],
+                "constraints": [],
+                "description": null,
+                "events": [],
+                "file": null,
+                "name": "Adopter",
+                "operations": [],
+                "projections": [],
+                "queries": [],
+                "reactions": [],
+                "readModels": [],
+                "reducers": [],
+                "screens": [],
+                "specifications": [],
+                "templates": [],
+                "type": "StateView",
+                "usedScreens": [
+                  {
+                    "kind": "UsesScreenSyntax",
+                    "provisions": [],
+                    "screen": "NestedSubject"
+                  },
+                  {
+                    "kind": "UsesScreenSyntax",
+                    "provisions": [],
+                    "screen": "AmbiguousFreeSubject"
+                  }
+                ]
+              },
+              {
+                "kind": "SliceSyntax",
+                "captures": [],
+                "commands": [],
+                "constraints": [],
+                "description": null,
+                "events": [],
+                "file": null,
+                "name": "AnotherAdopter",
+                "operations": [],
+                "projections": [],
+                "queries": [],
+                "reactions": [],
+                "readModels": [],
+                "reducers": [],
+                "screens": [],
+                "specifications": [],
+                "templates": [],
+                "type": "StateView",
+                "usedScreens": [
+                  {
+                    "kind": "UsesScreenSyntax",
+                    "provisions": [],
+                    "screen": "AmbiguousFreeSubject"
+                  }
+                ]
+              }
+            ],
+            "templates": [],
+            "usedBehaviors": []
+          }
+        ],
+        "fileImports": [],
+        "forms": [],
+        "isPlacement": false,
+        "name": "FreeSubjects",
+        "screenTemplates": [],
         "templates": [],
         "usedBehaviors": []
       }
@@ -1636,6 +1955,33 @@
     "personas": [],
     "policies": [],
     "sampleDataPacks": [],
+    "screens": [
+      {
+        "kind": "ScreenSyntax",
+        "directives": [
+          {
+            "kind": "ScreenDataSyntax",
+            "by": null,
+            "query": "Work.Items.List.NamedRows",
+            "type": {
+              "kind": "TypeRefSyntax",
+              "isCollection": true,
+              "isOptional": false,
+              "name": "Work.Items.List.NamedRow"
+            }
+          },
+          {
+            "kind": "ScreenActionSyntax",
+            "command": "Work.Items.List.Retry",
+            "label": null,
+            "navigate": null,
+            "subject": "Item"
+          }
+        ],
+        "file": null,
+        "name": "ApplicationSubject"
+      }
+    ],
     "seeds": [],
     "systems": [],
     "templates": [],
@@ -1884,6 +2230,46 @@
       "screen": "$.modules[0].features[0].slices[0].screens[26]",
       "slice": "$.modules[0].features[0].slices[0]",
       "data": []
+    },
+    {
+      "path": "$.modules[1].screens[0].directives[1]",
+      "screen": "$.modules[1].screens[0]",
+      "slice": null,
+      "data": [
+        "$.modules[1].screens[0].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[0].directives[1]",
+      "screen": "$.modules[2].features[0].features[0].screens[0]",
+      "slice": null,
+      "data": [
+        "$.modules[2].features[0].features[0].screens[0].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[1].directives[1]",
+      "screen": "$.modules[2].features[0].features[0].screens[1]",
+      "slice": null,
+      "data": [
+        "$.modules[2].features[0].features[0].screens[1].directives[0]"
+      ]
+    },
+    {
+      "path": "$.modules[2].features[0].screens[0].directives[1]",
+      "screen": "$.modules[2].features[0].screens[0]",
+      "slice": null,
+      "data": [
+        "$.modules[2].features[0].screens[0].directives[0]"
+      ]
+    },
+    {
+      "path": "$.screens[0].directives[1]",
+      "screen": "$.screens[0]",
+      "slice": null,
+      "data": [
+        "$.screens[0].directives[0]"
+      ]
     }
   ],
   "locations": [
@@ -3709,6 +4095,310 @@
       "location": {
         "line": 160,
         "column": 15
+      }
+    },
+    {
+      "path": "$.modules[1].screens[0]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 162,
+        "column": 3
+      }
+    },
+    {
+      "path": "$.modules[1].screens[0].directives[0]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 163,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[1].screens[0].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 163,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[1].screens[0].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 164,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[2]",
+      "kind": "ModuleSyntax",
+      "location": {
+        "line": 170,
+        "column": 1
+      }
+    },
+    {
+      "path": "$.modules[2].features[0]",
+      "kind": "FeatureSyntax",
+      "location": {
+        "line": 171,
+        "column": 3
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0]",
+      "kind": "FeatureSyntax",
+      "location": {
+        "line": 175,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[0]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 176,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[0].directives[0]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 177,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[0].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 177,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[0].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 178,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[1]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 179,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[1].directives[0]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 180,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[1].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 180,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].screens[1].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 181,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].slices[0]",
+      "kind": "SliceSyntax",
+      "location": {
+        "line": 182,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].slices[0].commands[0]",
+      "kind": "CommandSyntax",
+      "location": {
+        "line": 183,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].slices[0].commands[0].properties[0]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 184,
+        "column": 11
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].features[0].slices[0].commands[0].properties[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 184,
+        "column": 18
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].screens[0]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 172,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].screens[0].directives[0]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 173,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].screens[0].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 173,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].screens[0].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 174,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0]",
+      "kind": "SliceSyntax",
+      "location": {
+        "line": 185,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].commands[0]",
+      "kind": "CommandSyntax",
+      "location": {
+        "line": 186,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].commands[0].properties[0]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 187,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].commands[0].properties[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 187,
+        "column": 16
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].commands[1]",
+      "kind": "CommandSyntax",
+      "location": {
+        "line": 188,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].commands[1].properties[0]",
+      "kind": "PropertySyntax",
+      "location": {
+        "line": 189,
+        "column": 9
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].commands[1].properties[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 189,
+        "column": 16
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].usedScreens[0]",
+      "kind": "UsesScreenSyntax",
+      "location": {
+        "line": 190,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[0].usedScreens[1]",
+      "kind": "UsesScreenSyntax",
+      "location": {
+        "line": 191,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[1]",
+      "kind": "SliceSyntax",
+      "location": {
+        "line": 192,
+        "column": 5
+      }
+    },
+    {
+      "path": "$.modules[2].features[0].slices[1].usedScreens[0]",
+      "kind": "UsesScreenSyntax",
+      "location": {
+        "line": 193,
+        "column": 7
+      }
+    },
+    {
+      "path": "$.screens[0]",
+      "kind": "ScreenSyntax",
+      "location": {
+        "line": 166,
+        "column": 1
+      }
+    },
+    {
+      "path": "$.screens[0].directives[0]",
+      "kind": "ScreenDataSyntax",
+      "location": {
+        "line": 167,
+        "column": 3
+      }
+    },
+    {
+      "path": "$.screens[0].directives[0].type",
+      "kind": "TypeRefSyntax",
+      "location": {
+        "line": 167,
+        "column": 3
+      }
+    },
+    {
+      "path": "$.screens[0].directives[1]",
+      "kind": "ScreenActionSyntax",
+      "location": {
+        "line": 168,
+        "column": 3
       }
     }
   ]
