@@ -1,0 +1,57 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+domain Fulfillment
+
+module Orders
+  feature Delivery
+    scenario OrderToDelivery
+      description "An order is placed, paid and dispatched."
+      step PlacingTheOrder
+        when PlaceOrder
+          orderId = "order-1"
+          product = "Lamp"
+        then OrderPlaced
+          product = "Lamp"
+      step PayingForIt
+        when PayOrder
+          orderId = "order-1"
+          amount = 250
+        then OrderPaid
+          amount = 250
+      step DispatchingIt
+        when DispatchOrder
+          orderId = "order-1"
+          carrier = "Bring"
+        then OrderDispatched
+          carrier = "Bring"
+
+    slice StateChange Place
+      command PlaceOrder
+        orderId String identifier
+        product String
+        produces OrderPlaced
+          for orderId
+          product = product
+      event OrderPlaced
+        product String
+
+    slice StateChange Pay
+      command PayOrder
+        orderId String identifier
+        amount Decimal
+        produces OrderPaid
+          for orderId
+          amount = amount
+      event OrderPaid
+        amount Decimal
+
+    slice StateChange Dispatch
+      command DispatchOrder
+        orderId String identifier
+        carrier String
+        produces OrderDispatched
+          for orderId
+          carrier = carrier
+      event OrderDispatched
+        carrier String

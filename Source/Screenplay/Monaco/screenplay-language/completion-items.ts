@@ -440,6 +440,16 @@ export const specificationItems: CompletionEntry[] = [
     completionEntry('then invokes', 'An invocation the slice\'s own reactions make, with the values it passes; unstated values are not compared. Once stated, every invocation must match in count and order. Executable from ESM v34.', 'then invokes ${1:Command}\n    ${2:property} = ${3:value}'),
 ];
 
+const sharedScenarioLabels = new Set(['description', 'given', 'given readmodel', 'given caller as', 'given clock', 'given capture']);
+
+export const scenarioItems = [
+    completionEntry('step', 'Adds one action and its checkpoints to the scenario.', 'step ${1:Name}\n    when ${2:Command}'),
+    ...specificationItems.filter(item => sharedScenarioLabels.has(item.label)),
+];
+
+export const scenarioStepItems = specificationItems.filter(({ label }) =>
+    label === 'given caller as' || label === 'when' || (label.startsWith('when ') && label !== 'when redelivered') || label === 'then' || label.startsWith('then '));
+
 // What follows a 'given', 'when' or 'then' already typed in a specification.
 export const specificationStepItems: Record<'given' | 'when' | 'then', CompletionEntry[]> = {
     given: [

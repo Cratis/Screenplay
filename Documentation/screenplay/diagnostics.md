@@ -2186,6 +2186,17 @@ Decision 0132 adds the [application-root `context` block](context.md#application
 | `PLAY0856` | Error | A context member name is repeated after removing its `@` escape. The first declaration is retained. |
 | `PLAY0857` | Error | A context member uses reserved `timeZone` or a built-in `$context` root. The member is not retained. |
 
+## Scenarios
+
+Both compilers report these errors. See [Scenarios](scenarios.md).
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1270` | Error | <a id="play1270"></a>A scenario or step has a malformed header, is in the wrong place or contains a line that is not allowed there. Declare a scenario in a feature and a step in a scenario. |
+| `PLAY1271` | Error | <a id="play1271"></a>A scenario name repeats in the same feature, or a step name repeats in the same scenario. |
+| `PLAY1272` | Error | <a id="play1272"></a>A scenario needs at least one step. |
+| `PLAY1273` | Error | <a id="play1273"></a>A scenario step needs exactly one `when` action. |
+
 ## Specification case tables
 
 | Code | Severity | Meaning |

@@ -9,6 +9,8 @@ A user journey, such as "a customer returns an item", usually crosses several mo
 `storyline` gives that path a name and keeps it with the model, so it can be reviewed and walked
 step by step. Each step names one element by its kind and its name.
 
+To describe actions and checkpoints across slices rather than name a path, use a [scenario](scenarios.md). Scenarios are an authoring preview.
+
 A storyline is authoring metadata. It never changes what the model executes: the executable model, the semantic
 revision and every generated artifact are the same with or without it.
 
