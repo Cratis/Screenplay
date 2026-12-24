@@ -133,10 +133,6 @@ internal static partial class SemanticModelRead
         return new(name!, readModel, by!);
     }
 
-    // Versions up to v86 read a policy state condition as v49 did, so no later condition form becomes readable in them.
-    static uint StateConditionVersion(uint schemaVersion) =>
-        schemaVersion >= LanguageVersion.V87.Major ? schemaVersion : LanguageVersion.V49.Major;
-
     internal static SemanticPolicyCondition PolicyCondition(ref Utf8JsonReader reader, uint schemaVersion, bool allowOpaque = true)
     {
         Object(ref reader, "policy condition");
@@ -224,4 +220,8 @@ internal static partial class SemanticModelRead
             _ => throw Malformed("authorization", "a policy reference or logical authorization")
         };
     }
+
+    // Versions up to v86 read a policy state condition as v49 did, so no later condition form becomes readable in them.
+    static uint StateConditionVersion(uint schemaVersion) =>
+        schemaVersion >= LanguageVersion.V87.Major ? schemaVersion : LanguageVersion.V49.Major;
 }
