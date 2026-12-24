@@ -10,18 +10,20 @@ namespace Cratis.Screenplay.Semantics.Serialization.for_CanonicalSemanticModelSe
 
 public class when_gating_the_caller_user_name_operand : Specification
 {
+    const string AnyIdentifier = "sem1:654fdab5700898ad24d2ad4c8cbaa6a8003c1c64ad49b3c6ea8b5c9bc2da0c3f";
     static readonly SemanticConditionOperand _callerId = new(default, null) { CallerId = true };
     static readonly SemanticConditionOperand _callerUserName = new(default, null) { CallerUserName = true };
 
     public static TheoryData<SemanticConditionOperand> CallerOperands => new(_callerId, _callerUserName);
 
-    public static TheoryData<SemanticConditionOperand> LossyPolicyOperands => new(
+    public static TheoryData<SemanticConditionOperand> RefusedPolicyOperands => new(
         _callerId with { CallerUserName = true },
         _callerId with { Value = SemanticValue.Text("alice") },
         _callerUserName with { Value = SemanticValue.Text("alice") },
         _callerId with { DateOf = true },
         _callerUserName with { Read = "item" },
-        new(default, null) { Arithmetic = [new(1, _callerUserName), new(1, _callerId)] });
+        new(default, null) { Arithmetic = [new(1, _callerUserName), new(1, _callerId)] },
+        new(default, null) { Clock = new(SemanticClockKind.Today, 1, SemanticClockUnit.Day) { AmountFrom = new(SemanticId.Parse(AnyIdentifier)) } });
 
     [Fact]
     void should_admit_the_operand_only_from_v87()
@@ -45,8 +47,8 @@ public class when_gating_the_caller_user_name_operand : Specification
     void should_refuse_anything_beside_the_operand(string json) => ShouldBeRefused(() => Operand(json, 87));
 
     [Theory]
-    [MemberData(nameof(LossyPolicyOperands))]
-    void should_refuse_to_create_a_model_whose_policy_operand_would_lose_content(SemanticConditionOperand operand)
+    [MemberData(nameof(RefusedPolicyOperands))]
+    void should_refuse_to_create_a_model_whose_policy_operand_is_not_admitted(SemanticConditionOperand operand)
     {
         var model = canonical_serialization_golden_vectors.CreateSemanticModelV87();
         var policy = model.Application.Policies.Single();
@@ -83,6 +85,16 @@ public class when_gating_the_caller_user_name_operand : Specification
         ShouldBeRefused(() => Requiring(property, operand with { Value = SemanticValue.Text("drill") }));
     }
 
+    // The reader held every policy state condition to v49 before v87, and must keep doing so for those versions.
+    [Theory]
+    [InlineData("{\"arithmetic\":[{\"sign\":1,\"operand\":{\"callerId\":true}},{\"sign\":1,\"operand\":{\"callerId\":true}}]}")]
+    [InlineData("{\"clock\":{\"kind\":\"today\",\"offset\":{\"amountFrom\":{\"property\":\"" + AnyIdentifier + "\"},\"sign\":1,\"unit\":\"day\"}}}")]
+    void should_not_read_later_condition_forms_in_a_policy_below_v87(string operand)
+    {
+        PolicyCondition("{\"callerId\":true}", 86).ShouldNotBeNull();
+        ShouldBeRefused(() => PolicyCondition(operand, 86));
+    }
+
     [Fact]
     void should_refuse_a_complete_model_marked_below_v87()
     {
@@ -107,6 +119,14 @@ public class when_gating_the_caller_user_name_operand : Specification
         var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(json));
         reader.Read();
         return SemanticModelRead.ConditionOperand(ref reader, version, allowArithmetic: true);
+    }
+
+    static SemanticPolicyCondition PolicyCondition(string operand, uint version)
+    {
+        var json = $$"""{"kind":"state","condition":{"kind":"comparison","left":{{operand}},"operator":"==","right":{"value":{"kind":"text","value":"alice"}}}}""";
+        var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(json));
+        reader.Read();
+        return SemanticModelRead.PolicyCondition(ref reader, version);
     }
 
     static byte[] Seal(byte[] original, string version)
