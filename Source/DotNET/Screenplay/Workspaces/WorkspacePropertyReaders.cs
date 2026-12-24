@@ -36,6 +36,7 @@ sealed class WorkspacePropertyReaders(
         PathExpressionSyntax expression => expression.Path,
         ContextExpressionSyntax expression when expression.Path.StartsWith("command.", StringComparison.Ordinal) => expression.Path[8..],
         SourceItemExpressionSyntax expression => $"$.{expression.Path}",
+        IdentityExpressionSyntax expression => $"$identity.{expression.Path}",
         _ => null
     };
 
@@ -44,6 +45,7 @@ sealed class WorkspacePropertyReaders(
         PathExpressionSyntax value => value.Path,
         ContextExpressionSyntax value => value.Path,
         SourceItemExpressionSyntax value => value.Path,
+        IdentityExpressionSyntax value => value.Path,
         _ => string.Empty
     };
 

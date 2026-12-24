@@ -9,11 +9,12 @@ namespace Cratis.Screenplay.Workspaces;
 
 internal sealed partial class WorkspacePropertyLinks
 {
-    static string? SourcePath(SyntaxNode node) => node switch
+    string? SourcePath(SyntaxNode node) => node switch
     {
         PathExpressionSyntax value => value.Path,
         ContextExpressionSyntax value when value.Path.StartsWith("command.", StringComparison.Ordinal) => value.Path[8..],
         SourceItemExpressionSyntax value => $"$.{value.Path}",
+        IdentityExpressionSyntax value when IdentityRead($"$identity.{value.Path}") is not null => $"$identity.{value.Path}",
         _ => null
     };
 
@@ -22,8 +23,23 @@ internal sealed partial class WorkspacePropertyLinks
             .Select(entry => (Entry: entry, Path: SourcePath(entry.Node))).Where(item => item.Path is not null)
             .Select(item => new PropertySource(item.Entry, item.Path!, SourceMembers(use, item.Path!), NestedSource(use, item.Path!)));
 
+    // Only a member of a query-sourced identity detail reads a property. Claim, code and file details have no
+    // read model, and a whole detail names no member.
+    IdentityMemberRead? IdentityRead(string path)
+    {
+        if (!path.StartsWith("$identity.", StringComparison.Ordinal) || path.Split('.', 3) is not [_, var name, var member]) return null;
+        var detail = _entries.Select(entry => entry.Node).OfType<IdentityDetailSyntax>().FirstOrDefault(detail => detail.Name == name);
+
+        return detail?.Source is QueryIdentitySourceSyntax query ? new(query, member) : null;
+    }
+
+    IEnumerable<AuthoredDeclaration> IdentityReadModels(QueryIdentitySourceSyntax source) =>
+        Current(_index.Resolve(new(source.Query, ["Query"], [], source.Location, "property-owner", null)))
+            .SelectMany(query => ResolveAtOwner(((QuerySyntax)query.Syntax).ReturnType.Name, ["ReadModel"], query, source.Location));
+
     bool NestedSource(WorkspaceSyntaxEntry use, string path)
     {
+        if (IdentityRead(path) is { } identity) return identity.Member.Contains('.');
         if (path.StartsWith("$context.command.", StringComparison.Ordinal)) path = path[17..];
         if (path.StartsWith("$.", StringComparison.Ordinal)) return path[2..].Contains('.');
         path = ScreenPath(use, path);
@@ -36,6 +52,7 @@ internal sealed partial class WorkspacePropertyLinks
 
     AuthoredDeclaration[] SourceMembers(WorkspaceSyntaxEntry use, string path)
     {
+        if (IdentityRead(path) is { } identity) return Members(IdentityReadModels(identity.Source), identity.Member);
         if (path.StartsWith("$context.command.", StringComparison.Ordinal)) path = path[17..];
         if (path.StartsWith("$.", StringComparison.Ordinal)) return CaptureMembers(use, path[2..]);
         var command = new[] { use }.Concat(Parents(use)).FirstOrDefault(entry => entry.Node is CommandSyntax);
@@ -114,6 +131,8 @@ internal sealed partial class WorkspacePropertyLinks
 
         return Members(events, path);
     }
+
+    sealed record IdentityMemberRead(QueryIdentitySourceSyntax Source, string Member);
 
     sealed record PropertySource(WorkspaceSyntaxEntry Entry, string Path, AuthoredDeclaration[] Candidates, bool Incomplete);
 }

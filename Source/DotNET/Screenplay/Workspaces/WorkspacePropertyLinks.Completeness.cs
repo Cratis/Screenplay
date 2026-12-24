@@ -33,7 +33,7 @@ internal sealed partial class WorkspacePropertyLinks
 
     static bool NamesProperty(IEnumerable<string> texts, string name) => texts.SelectMany(WorkspaceOpaqueText.Identifiers).Contains(name, StringComparer.OrdinalIgnoreCase);
 
-    static bool ClassifiedPropertySpan(SyntaxNode node) => node is PropertyMappingSyntax or MappingSyntax or PathExpressionSyntax or ClockOffsetExpressionSyntax or ContextExpressionSyntax or SourceItemExpressionSyntax or PropertyChoiceSyntax;
+    static bool ClassifiedPropertySpan(SyntaxNode node) => node is PropertyMappingSyntax or MappingSyntax or PathExpressionSyntax or ClockOffsetExpressionSyntax or ContextExpressionSyntax or SourceItemExpressionSyntax or IdentityExpressionSyntax or PropertyChoiceSyntax;
 
     static bool SameNamedResolvedMember(WorkspacePropertyLink link, AuthoredDeclaration property)
     {
@@ -92,6 +92,9 @@ internal sealed partial class WorkspacePropertyLinks
         {
             context.UnionWith(CaptureEventsSource.Events(source).SelectMany(setting => ResolveAtOwner(setting.Value, ["Event"], owner, source.Location)));
         }
+        context.UnionWith(_entries.Where(entry => entry.Node is IdentityExpressionSyntax && Owner(entry) == owner)
+            .Select(entry => IdentityRead($"$identity.{((IdentityExpressionSyntax)entry.Node).Path}")).OfType<IdentityMemberRead>()
+            .SelectMany(read => IdentityReadModels(read.Source)));
         foreach (var indirect in context.Where(declaration => declaration.Syntax is QuerySyntax or SpecificationExampleSyntax).ToArray())
         {
             context.UnionWith(_index.Outgoing(indirect.Owner).SelectMany(_index.Resolve));
