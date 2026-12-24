@@ -49,11 +49,11 @@ public class when_gating_identity_detail_members : Specification
         var bytes = SemanticModelSerializer.Serialize(_model);
 
         SemanticModelSerializer.Serialize(SemanticModelSerializer.Deserialize(bytes)).ShouldEqual(bytes);
-        UnknownPreservingSemanticModelReader.Read(bytes, new EsmAdmissionRange(93, 0, 0)).CopyBytes().ShouldEqual(bytes);
+        UnknownPreservingSemanticModelReader.Read(bytes, new EsmAdmissionRange(91, 0, 0)).CopyBytes().ShouldEqual(bytes);
     }
 
     [Fact]
-    void should_read_the_member_only_from_v93()
+    void should_read_the_member_only_from_v91()
     {
         using var document = JsonDocument.Parse(SemanticModelSerializer.Serialize(_model));
         var json = document.RootElement.GetProperty("application").GetProperty("modules")[0].GetProperty("features")[0].GetProperty("slices")
@@ -61,7 +61,7 @@ public class when_gating_identity_detail_members : Specification
             .GetProperty("produces")[0].GetProperty("mappings")[0].GetProperty("source").GetRawText();
 
         json.ShouldContain($"\"property\":\"{_source.Member}\"");
-        Expression(json, 93).ShouldEqual(_source);
+        Expression(json, 91).ShouldEqual(_source);
         foreach (var version in EsmSchemaV87Support.SemanticVersions.Where(version => version.IsAtLeast(SemanticVersion.V81)))
         {
             ShouldBeRefused(() => Expression(json, version.Major));
@@ -71,13 +71,13 @@ public class when_gating_identity_detail_members : Specification
     [Theory]
     [InlineData(87)]
     [InlineData(88)]
-    [InlineData(92)]
-    void should_refuse_a_complete_model_marked_below_v93(uint major)
+    [InlineData(90)]
+    void should_refuse_a_complete_model_marked_below_v91(uint major)
     {
         var bytes = SemanticModelSerializer.Serialize(_model);
 
         // Proves the sealing itself is faithful, so the refusals below can only come from the version.
-        Seal(bytes, 93).ShouldEqual(bytes);
+        Seal(bytes, 91).ShouldEqual(bytes);
         var downgraded = Seal(bytes, major);
         ShouldBeRefused(() => SemanticModelSerializer.Deserialize(downgraded));
         ShouldBeRefused(() => UnknownPreservingSemanticModelReader.Read(downgraded, new EsmAdmissionRange(major, 0, 0)));

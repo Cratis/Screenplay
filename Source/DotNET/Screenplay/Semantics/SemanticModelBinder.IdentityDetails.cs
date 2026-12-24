@@ -17,6 +17,9 @@ public sealed partial class SemanticModelBinder
         static SemanticCodeIdentitySource? IdentityCode(SemanticImplementationRequirement? requirement) =>
             requirement is null ? null : new(requirement.RequirementId);
 
+        static bool IsIdentityPath(SemanticIdentityDetail detail, string path) =>
+            detail.Name == path || (detail.Type.Kind == SemanticTypeReferenceKind.IdentityReadModel && path.StartsWith($"{detail.Name}.", StringComparison.Ordinal));
+
         SemanticIdentity? BindIdentity()
         {
             if (syntax.Identity is not { } identity) return null;
@@ -74,9 +77,6 @@ public sealed partial class SemanticModelBinder
 
             return new(detail.Name, new(SemanticTypeReferenceKind.IdentityReadModel, SemanticPrimitiveType.Unknown, query.ReadModel, false, true), new SemanticQueryIdentitySource(query.Id, by));
         }
-
-        static bool IsIdentityPath(SemanticIdentityDetail detail, string path) =>
-            detail.Name == path || (detail.Type.Kind == SemanticTypeReferenceKind.IdentityReadModel && path.StartsWith($"{detail.Name}.", StringComparison.Ordinal));
 
         SemanticIdentityDetailExpression? BindIdentityMember(IdentityExpressionSyntax identity, SemanticIdentityDetail detail, SemanticTypeReference target)
         {

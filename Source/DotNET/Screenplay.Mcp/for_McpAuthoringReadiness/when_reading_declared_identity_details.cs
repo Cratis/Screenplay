@@ -23,6 +23,46 @@ public class when_reading_declared_identity_details : Specification
     [Fact] void should_not_confuse_the_block_with_an_executable_read() => _readiness.SyntaxOnly(_application.Identity!).ShouldBeFalse();
 
     [Theory]
+    [InlineData("office.name", false)]
+    [InlineData("office", true)]
+    [InlineData("office.tags", true)]
+    [InlineData("office.address", true)]
+    [InlineData("office.address.city", true)]
+    [InlineData("office.unknown", true)]
+    void should_admit_only_a_scalar_member_of_a_query_sourced_detail(string path, bool syntaxOnly)
+    {
+        var application = new ScreenplayCompiler().Parse($$"""
+            type Address
+              city String
+
+            identity
+              office Office optional from query MyOffice by $identity.id
+
+            module M
+              feature F
+                slice StateChange S
+                  command Record
+                    produces Recorded
+                      value = $identity.{{path}}
+                  event Recorded
+                    value String
+                slice StateView V
+                  readmodel Office
+                    person String
+                    name String
+                    tags String[]
+                    address Address
+                  query MyOffice => Office optional
+                    by person String
+            """).Value!;
+        var readiness = new McpAuthoringReadiness(application);
+        var command = application.Modules.Single().Features.Single().Slices.SelectMany(slice => slice.Commands).Single();
+
+        readiness.SyntaxOnly(command).ShouldEqual(syntaxOnly);
+        readiness.ModelSyntaxOnly.ShouldEqual(syntaxOnly);
+    }
+
+    [Theory]
     [InlineData("module M\n  feature F\n    slice StateView S\n      readmodel View\n      query Q => View\n        by id String from $identity.department")]
     [InlineData("policy P\n  require claim \"department\" matches $identity.department")]
     void should_report_query_and_policy_reads_as_not_ready(string source)

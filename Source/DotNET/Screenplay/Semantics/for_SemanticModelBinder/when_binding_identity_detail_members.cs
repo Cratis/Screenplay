@@ -19,8 +19,8 @@ public class when_binding_identity_detail_members : given.a_semantic_binder
 
         result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         var model = result.Value!.Model;
-        model.SemanticVersion.ShouldEqual(SemanticVersion.V93);
-        model.LanguageVersion.ShouldEqual(LanguageVersion.V93);
+        model.SemanticVersion.ShouldEqual(SemanticVersion.V91);
+        model.LanguageVersion.ShouldEqual(LanguageVersion.V91);
         var slices = model.Application.Modules.Single().Features.SelectMany(feature => feature.Slices).ToArray();
         var property = slices.SelectMany(slice => slice.ReadModels).Single().Properties.Single(property => property.Name == member);
         var source = slices.SelectMany(slice => slice.Commands).Single().Produces.Single().Mappings.Single().Source;
