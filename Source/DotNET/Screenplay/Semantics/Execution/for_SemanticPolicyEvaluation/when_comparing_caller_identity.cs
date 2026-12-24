@@ -58,6 +58,13 @@ public class when_comparing_caller_identity : Specification
     void should_select_the_version_of_the_operand_the_policy_uses(string condition, string id, string? userName, uint version) =>
         CompileModel(condition, id, true, userName).SemanticVersion.Major.ShouldEqual(version);
 
+    [Fact]
+    void should_select_the_later_version_when_the_model_also_uses_a_time_of_day()
+    {
+        Compile("t.askedBy == $identity.id", "user-1", true, optionalType: "Time").Value!.Model.SemanticVersion.Major.ShouldEqual(86u);
+        Compile("t.askedBy == $identity.userName", null, true, "user-1", optionalType: "Time").Value!.Model.SemanticVersion.Major.ShouldEqual(87u);
+    }
+
     [Theory]
     [InlineData(SemanticComparisonOperator.LessThan)]
     [InlineData(SemanticComparisonOperator.LessThanOrEqual)]
@@ -125,7 +132,7 @@ public class when_comparing_caller_identity : Specification
         return result.Value!.Model;
     }
 
-    static CompilationResult<SemanticCompilation> Compile(string condition, string? id, bool allowed, string? userName = null)
+    static CompilationResult<SemanticCompilation> Compile(string condition, string? id, bool allowed, string? userName = null, string optionalType = "String")
     {
         var source = $$"""
             policy Approver
@@ -144,7 +151,7 @@ public class when_comparing_caller_identity : Specification
                     ticketId String key
                     askedBy String
                     priority Int
-                    delegate String optional
+                    delegate {{optionalType}} optional
                   specification ApproveTicket
                     given caller
                       authenticated

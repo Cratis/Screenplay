@@ -116,7 +116,7 @@ position is refused there.
 
 | Position | Admitted caller values |
 | --- | --- |
-| Event mapping in a command or reaction | `id`, `name`, `userName`. A command mapping also takes a declared [scalar detail](#record-a-scalar-detail). |
+| Event mapping in a command or reaction, and an input of a command or ability a reaction `invokes` | `id`, `name`, `userName`. An event mapping in a command also takes a declared [scalar detail](#record-a-scalar-detail). |
 | [Policy state condition](policies.md#comparing-with-who-is-asking) | `id` (ESM v49) and `userName` (ESM v87), as the right operand of `==` or `!=`, in the `$identity` spelling only. |
 | [Query key `from`](queries.md#take-the-key-from-the-authenticated-caller) | `id`, `userName`. |
 | `by` of a detail sourced from a query | `id`, `name`, `userName`, `isAuthenticated`, `claims.<name>`. |

@@ -10,6 +10,19 @@ namespace Cratis.Screenplay.Semantics.Serialization.for_CanonicalSemanticModelSe
 
 public class when_gating_the_caller_user_name_operand : Specification
 {
+    static readonly SemanticConditionOperand _callerId = new(default, null) { CallerId = true };
+    static readonly SemanticConditionOperand _callerUserName = new(default, null) { CallerUserName = true };
+
+    public static TheoryData<SemanticConditionOperand> CallerOperands => new(_callerId, _callerUserName);
+
+    public static TheoryData<SemanticConditionOperand> LossyPolicyOperands => new(
+        _callerId with { CallerUserName = true },
+        _callerId with { Value = SemanticValue.Text("alice") },
+        _callerUserName with { Value = SemanticValue.Text("alice") },
+        _callerId with { DateOf = true },
+        _callerUserName with { Read = "item" },
+        new(default, null) { Arithmetic = [new(1, _callerUserName), new(1, _callerId)] });
+
     [Fact]
     void should_admit_the_operand_only_from_v87()
     {
@@ -31,17 +44,43 @@ public class when_gating_the_caller_user_name_operand : Specification
     [InlineData("{\"callerUserName\":true,\"arithmetic\":[]}")]
     void should_refuse_anything_beside_the_operand(string json) => ShouldBeRefused(() => Operand(json, 87));
 
-    [Fact]
-    void should_refuse_to_create_a_model_whose_operand_also_carries_the_identifier()
+    [Theory]
+    [MemberData(nameof(LossyPolicyOperands))]
+    void should_refuse_to_create_a_model_whose_policy_operand_would_lose_content(SemanticConditionOperand operand)
     {
         var model = canonical_serialization_golden_vectors.CreateSemanticModelV87();
         var policy = model.Application.Policies.Single();
-        var mixed = new SemanticStatePolicyCondition(new SemanticComparison(
-            new(default, SemanticValue.Text("alice")),
-            SemanticComparisonOperator.Equal,
-            new(default, null) { CallerId = true, CallerUserName = true }));
+        var state = (SemanticStatePolicyCondition)((SemanticLogicalPolicyCondition)policy.Condition).Right;
+        var comparison = (SemanticComparison)state.Condition;
+        var changed = new SemanticStatePolicyCondition(comparison with { Right = operand });
 
-        ShouldBeRefused(() => ExecutableSemanticModel.Create(LanguageVersion.V87, SemanticVersion.V87, model.Application with { Policies = [policy with { Condition = mixed }] }));
+        ShouldBeRefused(() => Create(model, model.Application with { Policies = [policy, policy with { Name = "Changed", Condition = changed }] }));
+    }
+
+    [Theory]
+    [MemberData(nameof(CallerOperands))]
+    void should_refuse_to_create_a_model_that_compares_the_caller_outside_a_policy(SemanticConditionOperand operand)
+    {
+        var model = canonical_serialization_golden_vectors.CreateSemanticModelV87();
+        var module = model.Application.Modules.Single();
+        var feature = module.Features.Single();
+        var slice = feature.Slices.Single(candidate => !candidate.Commands.IsEmpty);
+        var command = slice.Commands.Single();
+        var property = new SemanticConditionOperand(command.Properties.Single().Id, null);
+
+        ExecutableSemanticModel Requiring(SemanticConditionOperand left, SemanticConditionOperand right)
+        {
+            var requirement = new SemanticRequirement(new SemanticComparison(left, SemanticComparisonOperator.Equal, right), "Refused");
+            var changedSlice = slice with { Commands = [command with { Requirements = [requirement] }] };
+            var changedFeature = feature with { Slices = [.. feature.Slices.Select(candidate => candidate == slice ? changedSlice : candidate)] };
+            return Create(model, model.Application with { Modules = [module with { Features = [changedFeature] }] });
+        }
+
+        // Proves the requirement itself is valid, so the refusals below can only come from the caller operand.
+        Requiring(property, new(default, SemanticValue.Text("drill"))).ShouldNotBeNull();
+        ShouldBeRefused(() => Requiring(property, operand));
+        ShouldBeRefused(() => Requiring(operand, property));
+        ShouldBeRefused(() => Requiring(property, operand with { Value = SemanticValue.Text("drill") }));
     }
 
     [Fact]
@@ -57,6 +96,9 @@ public class when_gating_the_caller_user_name_operand : Specification
         ShouldBeRefused(() => UnknownPreservingSemanticModelReader.Read(downgraded, new EsmAdmissionRange(86, 0, 0)));
         ShouldBeRefused(() => ExecutableSemanticModel.Create(LanguageVersion.V86, SemanticVersion.V86, model.Application));
     }
+
+    static ExecutableSemanticModel Create(ExecutableSemanticModel model, SemanticApplication application) =>
+        ExecutableSemanticModel.Create(model.LanguageVersion, model.SemanticVersion, application);
 
     static void ShouldBeRefused(Action action) => Catch.Exception(action).ShouldBeOfExactType<InvalidSemanticContract>();
 

@@ -26,6 +26,8 @@ The invoice list sends search text to `ListInvoices.search`. The query matches i
 
 `GetMyBillingProfile` takes its key from `$identity.userName`, not from the screen or request. `SeeingMyBillingProfile` supplies the user name in `given caller` and does not pass a query argument.
 
+`GetBillingProfile` takes the user name as an argument, so its policy decides. `OwnsBillingProfile` reads the profile and requires `profile.email == $identity.userName`. The specifications show the owner reading it, another customer refused, and a caller who has an identifier but no user name refused. The comparison selects ESM v87 ([decision 0218](https://github.com/Cratis/Screenplay/blob/main/decisions/0218-caller-user-name-in-policy-state-conditions-esm-v87.md)).
+
 ## A named sink
 
 `sink Reporting for readmodels` declares a logical place to store read models, and `InvoiceLineReportReadModel` chooses it with `sink Reporting`. Its projection writes there and its query reads from there. Every other read model names no sink, so it uses the default sink. The deployment maps `Reporting` to real storage; the model never names a database. Like `passive`, the choice is realization metadata outside portable ESM.
@@ -172,7 +174,7 @@ queries' performers read the central bank feed, a credit bureau, an invoice regi
 | `concept` of every primitive, `Enum`, `pii`/`secret` with reasons, secret scope and personal-data special/criminal qualifiers, `file`, concept `validate` with `matches email`, `rule` with a `file` and an inline body, `severity` | Concepts |
 | `type` with `description`, `file`, optional and collection properties | Composite value types |
 | Component properties holding a list of objects and an empty list as indented [structured values](../../Documentation/screenplay/structured-values.md) | InvoiceList (`invoiceGrid` `columns`, `rowActions none`) |
-| `policy` with `require` (`authenticated`, `anonymous`, `role`, `group`, `claim … matches` a literal, `subject` or `$context` path, `not`/`and`/`or`/parentheses, continuation lines), inline ```` ```csharp ```` and `file` bodies (with an optional quoted path on `IsWithinCreditLimit`) | Authorization |
+| `policy` with `require` (`authenticated`, `anonymous`, `role`, `group`, `claim … matches` a literal, `subject` or `$context` path, `not`/`and`/`or`/parentheses, a comparison of a read property with `$identity.userName`, continuation lines), inline ```` ```csharp ```` and `file` bodies (with an optional quoted path on `IsWithinCreditLimit`) | Authorization |
 | A [`role`](../../Documentation/screenplay/roles.md) declaration for every role the policies require, with a `description`, roles it `carries` (declared, and Cratis Identity's `cratis-identity:access-reader` and `cratis-identity:access-administrator`) and `operator only`; only another `operator only` role may carry `Service` | `FinanceController`, `Service` |
 | A [`group`](../../Documentation/screenplay/groups.md) with a description, checked in a policy and supplied by a specification caller's `groups` claim | `FinanceTeam`, `IsFinanceDepartment` |
 | Typed specification `parameter`, named `case` and `case.<parameter>` values | StartingDraftsForCustomers |

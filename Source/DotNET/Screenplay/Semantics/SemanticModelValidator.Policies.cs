@@ -52,7 +52,8 @@ internal static partial class SemanticModelValidator
                 case SemanticStatePolicyCondition state when _semanticVersion.IsAtLeast(SemanticVersion.V44):
                     if (state.Condition is null) throw new InvalidSemanticContract("A state policy condition requires a comparison.");
                     if (UsesTextOperators(state.Condition) && !_semanticVersion.IsAtLeast(SemanticVersion.V45)) throw new InvalidSemanticContract("Text and membership operators in a policy state condition require ESM v45.");
-                    if (UsesStateOperand(state.Condition, IsMixedCallerUserName)) throw new InvalidSemanticContract("A caller user name operand carries nothing else.");
+                    if (UsesStateOperand(state.Condition, IsMixedCallerOperand)) throw new InvalidSemanticContract("A caller operand carries either the caller's identifier or user name, and nothing else.");
+                    if (UsesStateOperand(state.Condition, operand => !operand.Arithmetic.IsDefault)) throw new InvalidSemanticContract("A policy state condition admits no arithmetic.");
                     break;
                 case SemanticStatePolicyCondition: throw new InvalidSemanticContract("Policies that decide from recorded state require ESM v44.");
                 case SemanticNotPolicyCondition not when _semanticVersion.IsAtLeast(SemanticVersion.V7):

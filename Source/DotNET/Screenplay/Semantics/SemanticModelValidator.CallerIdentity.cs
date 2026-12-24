@@ -18,9 +18,14 @@ internal static partial class SemanticModelValidator
 
     internal static bool UsesCallerUserName(SemanticPolicyCondition condition) => UsesStateOperand(condition, operand => operand.CallerUserName);
 
-    // The canonical bytes carry one kind of operand, so a mixed one would silently lose the user name when written.
-    static bool IsMixedCallerUserName(SemanticConditionOperand operand) =>
-        operand.CallerUserName && operand != new SemanticConditionOperand(default, null) { CallerUserName = true };
+    // Only a policy state condition admits these; the evaluators of every other condition have no caller to resolve them from.
+    static bool IsCallerOperand(SemanticConditionOperand? operand) => operand is { CallerId: true } or { CallerUserName: true };
+
+    // The canonical bytes carry one kind of operand, so a mixed one would silently lose content when written.
+    static bool IsMixedCallerOperand(SemanticConditionOperand operand) =>
+        IsCallerOperand(operand) &&
+        operand != new SemanticConditionOperand(default, null) { CallerId = true } &&
+        operand != new SemanticConditionOperand(default, null) { CallerUserName = true };
 
     static bool UsesStateOperand(SemanticPolicyCondition condition, Func<SemanticConditionOperand, bool> matches) => condition switch
     {
