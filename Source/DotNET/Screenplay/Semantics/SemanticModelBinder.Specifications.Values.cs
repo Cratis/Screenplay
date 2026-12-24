@@ -13,6 +13,8 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        const string CommandValue = "specification command";
+
         enum SpecificationNullPolicy
         {
             Forbidden,
@@ -44,7 +46,7 @@ public sealed partial class SemanticModelBinder
         }
 
         static bool IsFactValue(string description) =>
-            string.Equals(description, "specification command", StringComparison.Ordinal) ||
+            string.Equals(description, CommandValue, StringComparison.Ordinal) ||
             string.Equals(description, "specification event", StringComparison.Ordinal);
 
         // Keep binding after a failure so that each item or member can report its diagnostics in authored order.
@@ -125,7 +127,10 @@ public sealed partial class SemanticModelBinder
         {
             if (context.NullPolicy == SpecificationNullPolicy.Fact)
             {
-                Error(DiagnosticCodes.NullSpecificationFact, $"A {context.Description} cannot contain null: in Chronicle, an optional fact is a separate event.", expression.Location);
+                var guidance = context.Description == CommandValue
+                    ? ". Omit an optional property to leave it absent; use 'produces when <property> != null' to record a fact only when it is supplied."
+                    : ": in Chronicle, an optional fact is a separate event.";
+                Error(DiagnosticCodes.NullSpecificationFact, $"A {context.Description} cannot contain null{guidance}", expression.Location);
             }
             else
             {

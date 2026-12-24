@@ -145,7 +145,7 @@ internal static partial class SemanticModelRead
             switch (property)
             {
                 case "kind": kind = String(ref reader, property); break;
-                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); state = Condition(ref reader, StateConditionVersion(schemaVersion)); break;
+                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); state = StateCondition(ref reader, schemaVersion); break;
                 case "role": role = String(ref reader, property); break;
                 case "group" when schemaVersion >= LanguageVersion.V80.Major: group = String(ref reader, property); break;
                 case "claim": claim = String(ref reader, property); break;
@@ -219,6 +219,15 @@ internal static partial class SemanticModelRead
                 new SemanticLogicalAuthorization(left, op == "and" ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or, right),
             _ => throw Malformed("authorization", "a policy reference or logical authorization")
         };
+    }
+
+    // Presence tests belong to command productions, so v88 does not open them here.
+    static SemanticCondition StateCondition(ref Utf8JsonReader reader, uint schemaVersion)
+    {
+        var condition = Condition(ref reader, StateConditionVersion(schemaVersion));
+        return schemaVersion < EsmSchemaV88Support.Language.Major || !SemanticPresence.ComparesNull(condition)
+            ? condition
+            : throw new InvalidSemanticContract("A policy state condition cannot compare with null.");
     }
 
     // Versions up to v86 read a policy state condition as v49 did, so no later condition form becomes readable in them.

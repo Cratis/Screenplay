@@ -87,6 +87,7 @@ The TypeScript compiler does not compute these checks. Some cover a context not 
 | PLAY0269–PLAY0271, PLAY0274 | The semantic binder classifies deferred, report-only and preserved legacy syntax, and checks that semantic locations map to supplied source documents. |
 | PLAY0288–PLAY0289 | Native workspace operations report source normalization after printing and an empty authoring workspace. A buffer parse does neither. |
 | PLAY0350, PLAY0352–PLAY0357, PLAY0389 | Executable specification binding admits nulls and actionless specifications, resolves structured values and string keys, and checks authorized actions for a caller fixture. TypeScript can check the shared actionless-query shape but does not bind specifications. |
+| PLAY0268, PLAY0273 ([presence tests](commands.md#test-whether-a-property-was-supplied)) | The semantic binder decides where `== null` and `!= null` are admitted and which optional mappings the condition proves. The TypeScript checks do not report either. |
 | PLAY0589 | Native specification expansion rejects a table in the singular expansion API; TypeScript does not perform that expansion. |
 | PLAY0380, PLAY0445, PLAY0449 | These checks depend on executable projection lowering, validation of older executable models, or the event generations a model can execute. |
 | PLAY0390, PLAY0392–PLAY0393, PLAY1211–PLAY1212 | Semantic constraint binding checks event references, constraint identity, casing and the types and routes used by interval constraints. |

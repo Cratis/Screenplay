@@ -235,6 +235,15 @@ internal static partial class SemanticModelRead
         return new(condition!, message) { Severity = severity };
     }
 
+    // A comparison with null in a command production is a presence test, which only v88 and later admit.
+    static SemanticCondition ProductionCondition(ref Utf8JsonReader reader, uint schemaVersion, bool reaction)
+    {
+        var condition = Condition(ref reader, schemaVersion);
+        return (schemaVersion >= EsmSchemaV88Support.Language.Major && !reaction) || !SemanticPresence.ComparesNull(condition)
+            ? condition
+            : throw new InvalidSemanticContract("A production condition that tests whether an optional command property was supplied requires ESM v88.");
+    }
+
     static SemanticArithmeticTerm ArithmeticTerm(ref Utf8JsonReader reader, uint schemaVersion)
     {
         Object(ref reader, "arithmetic term");

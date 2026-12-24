@@ -1915,6 +1915,11 @@ module Invoicing
             for invoiceId
             overdueAt = $context.occurred
 
+        produces when status == "overdue" and note != null
+          InvoiceOverdueNoteRecorded
+            for invoiceId
+            note = note
+
         produces when status == "draft"
           InvoiceStatusChanged
             for invoiceId
@@ -1931,6 +1936,9 @@ module Invoicing
 
       event InvoiceMarkedOverdue
         overdueAt DateTime
+
+      event InvoiceOverdueNoteRecorded
+        note String
 
       event InvoiceStatusChanged
         status    InvoiceStatus
@@ -1970,6 +1978,30 @@ module Invoicing
         then readmodel InvoiceListReadModel
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
           status    = "sent"
+
+      specification MarkingAnInvoiceOverdueWithANote
+        given caller
+          authenticated
+          role "Accountant"
+        when ChangeInvoiceStatus
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          status    = "overdue"
+          note      = "Second reminder sent"
+        then InvoiceMarkedOverdue
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+        then InvoiceOverdueNoteRecorded
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+          note = "Second reminder sent"
+
+      specification MarkingAnInvoiceOverdueWithoutANote
+        given caller
+          authenticated
+          role "Accountant"
+        when ChangeInvoiceStatus
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          status    = "overdue"
+        then InvoiceMarkedOverdue
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
 
       specification RefusingToCancelThroughAStatusChange
         given caller
