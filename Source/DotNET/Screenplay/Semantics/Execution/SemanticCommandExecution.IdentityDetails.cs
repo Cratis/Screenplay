@@ -49,7 +49,7 @@ internal sealed partial class SemanticCommandExecution
         if (request.IdentityDetails?.TryGetValue(expression.Detail, out var supplied) == true)
         {
             value = supplied ?? SemanticValue.Null;
-            return null;
+            return SelectIdentityMember(expression, ref value);
         }
 
         if (_identityDetails.TryGetValue(expression.Detail, out var cached))
@@ -69,11 +69,27 @@ internal sealed partial class SemanticCommandExecution
         return null;
     }
 
+    SemanticRejected? SelectIdentityMember(SemanticIdentityDetailExpression expression, ref SemanticValue value)
+    {
+        if (expression.Member is not { } member || value is SemanticNullValue) return null;
+        if (value is not SemanticCompositeValue { Properties.IsDefault: false } row) return IdentityMappingFailure(expression, value);
+        value = row.Properties.FirstOrDefault(property => property.TargetProperty == member)?.Value ?? SemanticValue.Null;
+        return null;
+    }
+
+    string IdentityDetailPath(SemanticIdentityDetailExpression expression)
+    {
+        if (expression.Member is not { } member) return expression.Detail;
+        var detail = plan.Model.Application.Identity!.Details.Single(detail => detail.Name == expression.Detail);
+        return $"{detail.Name}.{plan.ReadModels[detail.Type.Target].Properties.Single(property => property.Id == member).Name}";
+    }
+
     SemanticRejected IdentityMappingFailure(SemanticIdentityDetailExpression detail, SemanticValue value)
     {
+        var path = IdentityDetailPath(detail);
         var message = value is SemanticNullValue
-            ? $"Identity detail '{detail.Detail}' is absent for this caller."
-            : $"Identity detail '{detail.Detail}' is incompatible with the event property.";
+            ? $"Identity detail '{path}' is absent for this caller."
+            : $"Identity detail '{path}' is incompatible with the event property.";
         return new SemanticRejected(world, SemanticRejectionCategory.Validation, null, message)
         {
             ValidationFailures = [new(message, SemanticValidationSeverity.Error)]

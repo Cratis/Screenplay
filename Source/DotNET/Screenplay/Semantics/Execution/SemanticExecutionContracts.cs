@@ -308,6 +308,7 @@ public sealed record SemanticExecutionRequest(
     /// <summary>
     /// Gets the identity details the host resolved for this authenticated caller and request, keyed by detail name.
     /// An entry of <see cref="SemanticValue.Null"/> means the detail is absent; an omitted entry uses normal resolution.
+    /// A query-sourced detail holds its whole row as a <see cref="SemanticCompositeValue"/> keyed by read-model property.
     /// </summary>
     public ImmutableDictionary<string, SemanticValue>? IdentityDetails { get; init; }
 
