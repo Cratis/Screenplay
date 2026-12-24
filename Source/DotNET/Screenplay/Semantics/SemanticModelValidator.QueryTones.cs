@@ -23,9 +23,9 @@ internal static partial class SemanticModelValidator
         }
 
         static bool IsRowComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties) =>
-            comparison.Left is { Property.IsSet: true, Value: null, Clock: null, DateOf: false, Read: null, CallerId: false } &&
+            comparison.Left is { Property.IsSet: true, Value: null, Clock: null, DateOf: false, Read: null, CallerId: false, CallerUserName: false } &&
             properties.TryGetValue(comparison.Left.Property, out var property) && !property.Type.IsCollection &&
-            comparison.Right is { Property.IsSet: false, DateOf: false, Read: null, CallerId: false } &&
+            comparison.Right is { Property.IsSet: false, DateOf: false, Read: null, CallerId: false, CallerUserName: false } &&
             Enum.IsDefined(comparison.Operator) && comparison.Operator is not (SemanticComparisonOperator.Contains or SemanticComparisonOperator.StartsWith);
 
         void ValidateQueryTone(SemanticKeyedQuery query, SemanticReadModel readModel)

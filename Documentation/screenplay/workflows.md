@@ -59,7 +59,7 @@ Node words are recognized only directly inside a `workflow`. This leaves `trigge
 | foreach | `foreach <Name> over <collection property of the subject> [parallel <n>]` | `each`, `completed` |
 | join | `join <Name> all`, `join <Name> any` or `join <Name> at least <n>` | `next` |
 
-An unnamed trigger is called `Trigger`, then `Trigger2` and so on. A workflow may have several triggers. Units are `second`, `minute`, `hour` and `day`, singular or plural.
+An unnamed trigger is called `Trigger`, then `Trigger2` and so on. A workflow may have several triggers. A workflow that a state starts with [`entering starts`](statemachines.md) needs a `when <StateMachine> enters <State>` trigger for that state, or a `manual` trigger. Units are `second`, `minute`, `hour` and `day`, singular or plural.
 
 Connect each negative outcome you want to recover from. An unconnected `failed`, `refused`, `rejected` or `expired` outlet fails the run; an unconnected positive outlet ends that branch. In the example, reservation failure reaches `Escalate`, whose successful action ends its branch. Outlet names match Cratis Choreography's `WellKnownOutlets`.
 
@@ -86,9 +86,9 @@ A host runs a compute body through `ISemanticBodyExecutionProvider.ComputeAsync`
 
 | | Contract (version 1) |
 | --- | --- |
-| Context | `SemanticComputeContext`: `Workflow`, `Node`, `Subject` (the subject read model row, or null when no instance exists), `Key`, `Trigger` (the triggering event payload, or null when the trigger carries none), `Earlier` (the returned values of nodes that already ran, by node name), `Tenant` and `Occurred`. There is no read access. |
+| Context | `SemanticComputeContext`: `Workflow`, `Node`, `Subject` (the subject read model row, or null when no instance exists), `Key`, `Trigger` (the triggering event payload, or null when the trigger carries none), `TriggerEvent` and `TriggerEventRevision` (the identity and revision of the event that started the run, or null when no event trigger started it), `Earlier` (the returned values of nodes that already ran, by node name), `Tenant` and `Occurred`. There is no read access. |
 | Result | `SemanticComputeBodyResult.Computed(outlet, returned)`: the chosen outlet and one value per declared `returns` field. The outlet may be omitted only when the node has the single outlet `next`. A missing, undeclared or duplicated field, an undeclared outlet, a fault or a timeout makes the result Unsupported. |
-| Typed context | The sidecar descriptor for the `WorkflowCompute` role, written at typed-context contract revision 6 only when such a descriptor exists, lists the context members, the declared outlets and the `returns` fields with their types. Other sidecars keep their bytes. |
+| Typed context | The sidecar descriptor for the `WorkflowCompute` role, written at typed-context contract revision 6 only when such a descriptor exists, lists the context members, the declared outlets and the `returns` fields with their types. A node has one descriptor per triggering event, whose `operationId` equals `TriggerEvent`. When the workflow can also start without an event trigger, the node has one more descriptor, with no `operationId` and no `Trigger` member. Other sidecars keep their bytes. |
 
 ### What the C# body returns
 

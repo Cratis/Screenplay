@@ -155,6 +155,8 @@ internal static class SyntaxKinds
         typeof(WorkflowDurationSyntax),
         typeof(OperationSyntax),
         typeof(OperationPhaseSyntax),
+        typeof(ScenarioSyntax),
+        typeof(ScenarioStepSyntax),
         typeof(SpecificationExampleSyntax),
         typeof(SpecificationParameterSyntax),
         typeof(SpecificationCaseSyntax),

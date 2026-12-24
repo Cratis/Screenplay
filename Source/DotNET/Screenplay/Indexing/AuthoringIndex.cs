@@ -26,6 +26,7 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
     bool _inRefusal;
     ConstraintSyntax? _constraint;
     SpecificationSyntax? _specification;
+    int _scenarioDepth;
 
     internal EventSourceReadConfidence? SourceConfidence { get; set; }
 
@@ -188,7 +189,7 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
             case SpecificationExampleSyntax value:
                 Declare("Example", value.Name, value, value.Description, new { value.Type, value.Values, value.For, value.GeneratedValues });
                 break;
-            case SpecificationSyntax value:
+            case SpecificationSyntax value when _scenarioDepth == 0:
                 Declare("Specification", value.Name, value, details: new
                 {
                     generatedValues = value.When?.GeneratedValues,
@@ -207,6 +208,17 @@ sealed class AuthoringIndex : ScreenplaySyntaxWalker
         }
 
         RegisterReferences(node);
+    }
+
+    /// <inheritdoc/>
+    public override void VisitScenario(ScenarioSyntax syntax)
+    {
+        var declaration = Declare("Scenario", syntax.Name, syntax, syntax.Description, new { steps = syntax.Steps.Select(step => step.Name), syntaxOnly = true });
+        _hierarchy.Add(declaration.Owner);
+        _scenarioDepth++;
+        base.VisitScenario(syntax);
+        _scenarioDepth--;
+        _hierarchy.RemoveAt(_hierarchy.Count - 1);
     }
 
     /// <inheritdoc/>

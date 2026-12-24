@@ -119,7 +119,7 @@
 | [0124](0124-state-machines-and-workflows-esm-v36.md) | Admit state machines and workflows (ESM v36) | accepted | implemented | 2026-11-01 | Einar Ingebrigtsen (requested in #1118 and #1119) |
 | [0125](0125-explicit-synthetic-caller-identity-fixtures.md) | Supply a specification's audit identity through an explicit `given identity` fixture, separate from the caller | proposed | none | — | proposed by L58 for woksin's review; ESM v85 admission |
 | [0126](0126-durable-per-item-reaction-fan-out.md) | Fan a reaction out over a collection with durable per-item completion (at-least-once) | proposed | none | — | direction by woksin on 2026-10-30; detailed contract proposed |
-| [0127](0127-storylines-across-slices-as-their-own-construct.md) | Storylines: an ordered scenario across slices as its own top-level construct | proposed | none | — | Direction by woksin on 2026-10-30; detailed contract proposed |
+| [0127](0127-storylines-across-slices-as-their-own-construct.md) | Scenarios: ordered steps across slices as their own feature-level construct | proposed | none | — | Direction by woksin on 2026-10-30; detailed contract proposed |
 | [0128](0128-caller-aware-screens-are-report-only-first.md) | Caller-aware screens: report element availability per persona, never enforce or render it | proposed | none | — | Direction by woksin on 2026-10-30; detailed contract proposed |
 | [0129](0129-opt-in-explicit-event-generations-in-projections.md) | Projections and read models may opt in to explicit per-reference event generations; bare names keep their meaning | accepted | none | 2026-10-29 | woksin (ruling on #642) |
 | [0130](0130-value-predicates-alongside-capture-change-guards.md) | Capture `when` guards gain value predicates alongside the existing change guards; backticks are deprecated only after a verified repair | accepted | none | 2026-10-29 | woksin (ruling on #955) |
@@ -205,4 +205,6 @@
 | [0215](0215-persona-callers-satisfy-role-exclusions.md) | Synthesize persona callers for policies that exclude roles | proposed | none | — | Cratis/Screenplay#1608 |
 | [0216](0216-keyed-queries-that-require-a-result-stay-refused.md) | Keyed queries that require a result stay refused | proposed | none | — | Cratis/Screenplay#1605 |
 | [0217](0217-csharp-result-form-of-compute-bodies.md) | A compute body with several outlets returns through one generated factory per outlet | proposed | none | — | Cratis/Screenplay#1606 |
-| [0218](0218-computed-query-day-differences.md) | A query can return the number of days between two dates | proposed | none | — | Cratis/Screenplay#1600 |
+| [0218](0218-caller-user-name-in-policy-state-conditions-esm-v87.md) | A policy state condition compares with the caller's user name in ESM v87 | proposed | none | — | Cratis/Screenplay#1621 |
+| [0219](0219-presence-tests-in-production-conditions-esm-v88.md) | A production condition tests whether an optional command property was supplied in ESM v88 | proposed | none | — | Cratis/Screenplay#1622 |
+| [0221](0221-computed-query-day-differences.md) | A query can return the number of days between two dates | proposed | none | — | Cratis/Screenplay#1600 |

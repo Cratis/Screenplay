@@ -8,18 +8,21 @@ namespace Cratis.Screenplay.Parsing;
 
 internal static partial class GuardedActionValidator
 {
-    static ScreenDataSyntax[] TableSubjects(ScreenTableSyntax table, IReadOnlyList<ScreenDataSyntax> subjects, DeclarationScope scope, ConsistencyDeclarations declarations)
+    static ActionSubjectData[] TableSubjects(ScreenTableSyntax table, IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope, ConsistencyDeclarations declarations)
     {
-        var direct = subjects.Where(subject => subject.Type.Name == table.Target).ToArray();
+        var direct = subjects.Where(subject => subject.Name == table.Target).ToArray();
         if (direct.Length > 0 || subjects.Count != 1) return direct;
         var source = subjects[0];
+
+        // A need's shape does not prove that a nested collection is absent, so the need itself stays the subject.
+        if (source.QueryData is not { } query) return [source];
         var fields = declarations.ViewProperties(source.Type.Name, scope)?.Where(property => property.Name == table.Target && property.Type.IsCollection).ToArray();
-        return fields is { Length: 1 } ? [new(fields[0].Type, source.Query, null, table.Location)] : [];
+        return fields is { Length: 1 } ? [new(fields[0].Type, fields[0].Type.Name, new(fields[0].Type, query.Query, null, table.Location))] : [];
     }
 
     static void ValidateInteractionUse(
         UsesBehaviorSyntax uses,
-        IReadOnlyList<ScreenDataSyntax> subjects,
+        IReadOnlyList<ActionSubjectData> subjects,
         DeclarationScope scope,
         ConsistencyDeclarations declarations,
         ParserContext context,
@@ -40,7 +43,7 @@ internal static partial class GuardedActionValidator
 
     static void ValidateInteraction(
         BehaviorSyntax behavior,
-        IReadOnlyList<ScreenDataSyntax> subjects,
+        IReadOnlyList<ActionSubjectData> subjects,
         DeclarationScope scope,
         ConsistencyDeclarations declarations,
         ParserContext context,
@@ -48,7 +51,7 @@ internal static partial class GuardedActionValidator
     {
         foreach (var binding in behavior.Bindings.Where(binding => binding.Alternatives.Any()))
         {
-            var properties = subjects.Count == 1 ? declarations.ViewProperties(subjects[0].Type.Name, scope) ?? declarations.TypeProperties(subjects[0].Type.Name) : null;
+            var properties = subjects is [{ QueryData: not null } subject] ? declarations.ViewProperties(subject.Type.Name, scope) ?? declarations.TypeProperties(subject.Type.Name) : null;
             if (subjects.Count != 1)
             {
                 context.Warning(DiagnosticCodes.UnresolvedActionSubject, "A guarded interaction requires exactly one nearest 'data' subject; component context and selection do not supply 'item'", attachment ?? binding.Location);

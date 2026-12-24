@@ -67,6 +67,15 @@ public sealed partial class SemanticModelBinder
                 UsesPublicEvents = true;
             }
 
+            if (node is ScenarioSyntax)
+            {
+                Diagnostics.Add(Diagnostic.Error(
+                    DiagnosticCodes.UnsupportedSemanticSyntax,
+                    "Scenarios are not admitted by any supported executable model version yet (#394).",
+                    node.Location,
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#394")));
+            }
+
             if (!SpecificationRoutesJoin && (node is SpecificationStreamSyntax or SpecificationNoStreamSyntax))
             {
                 Diagnostics.Add(Diagnostic.Error(

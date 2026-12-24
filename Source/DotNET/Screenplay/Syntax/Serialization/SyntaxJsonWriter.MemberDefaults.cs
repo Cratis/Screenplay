@@ -58,6 +58,7 @@ internal static partial class SyntaxJsonWriter
         ["mappings"] = node => node is AuthorizeSyntax,
         ["reads"] = node => node is PolicySyntax,
         ["byParts"] = node => node is QuerySyntax or ReadsSyntax,
+        ["scenarios"] = node => node is FeatureSyntax,
         ["examples"] = _ => true,
         ["parameters"] = node => node is Specifications.SpecificationSyntax,
         ["cases"] = node => node is Specifications.SpecificationSyntax,

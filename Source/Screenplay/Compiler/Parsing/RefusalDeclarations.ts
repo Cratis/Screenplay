@@ -39,6 +39,10 @@ export class RefusalDeclarations {
         }));
     }
 
+    shapeProperties(type: TypeRefSyntax): readonly PropertySyntax[] | null {
+        return this.application.shapes?.find(shape => shape.name === type.name)?.properties ?? null;
+    }
+
     scopeOf(slice: SliceSyntax): readonly string[] {
         return this.scopes.get(slice) ?? [];
     }
@@ -73,6 +77,10 @@ export class RefusalDeclarations {
             if (imports.length === 1) matches = candidates(imports[0].qualifiedName);
         }
         return matches;
+    }
+
+    eventInScope(name: string, scope: readonly string[]) {
+        return this.resolveInScope(name, scope, this.eventsOf)?.node ?? null;
     }
 
     event(name: string, from: SliceSyntax) {

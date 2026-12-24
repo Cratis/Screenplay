@@ -28,7 +28,9 @@ public class when_holding_invoicing_to_the_language : Specification
         ("Operation-phase `invokes`, approval `via`, `$trigger` values, and `decide` reading an ability or compute node result", 1507,
             [("Documentation/screenplay/fixtures/ability-invocations.play", [])]),
         ("Query day differences with `compute`", 1600,
-            [("Source/Screenplay/Compiler/Conformance/query-computed-fields.play", [typeof(QueryComputedFieldSyntax)])])
+            [("Source/Screenplay/Compiler/Conformance/query-computed-fields.play", [typeof(QueryComputedFieldSyntax)])]),
+        ("`scenario`, `step`", 394,
+            [("Source/Screenplay/Compiler/Conformance/scenarios.play", [typeof(ScenarioSyntax), typeof(ScenarioStepSyntax)])])
     ];
 
     static readonly (Type Node, string Path, string Reason)[] CoveredElsewhere =
@@ -51,7 +53,6 @@ public class when_holding_invoicing_to_the_language : Specification
         (typeof(NarrowSyntax), "Source/Screenplay/Compiler/Conformance/narrowed-queries.play", "Row narrowing of a collection query (decision 0154) is shown by the narrowed-queries conformance document; Samples/Invoicing keeps its shape."),
         (typeof(PolicyInputSyntax), "Source/Screenplay/Compiler/Conformance/policy-inputs.play", "Typed policy inputs (decision 0153) are shown by the policy-inputs conformance document; Samples/Invoicing keeps its shape."),
         (typeof(PolicyInputMappingSyntax), "Source/Screenplay/Compiler/Conformance/policy-inputs.play", "Policy input mappings (decision 0153) are shown by the policy-inputs conformance document; Samples/Invoicing keeps its shape."),
-        (typeof(StateConditionSyntax), "Source/Screenplay/Compiler/Conformance/state-policies.play", "Policies that decide from recorded state (decision 0151) are shown by the TypeScript-conformed state-policies document; Samples/Invoicing keeps its shape."),
         (typeof(RawExpressionSyntax), "Documentation/screenplay/fixtures/raw-expression.play", "A raw expression is syntax-only (PLAY0268 where bound), so warning-free Samples/Invoicing no longer maps one."),
         (typeof(ApproveSyntax), "Source/Screenplay/Compiler/Conformance/command-approval.play", "Command approval (decision 0208) is syntax-only until Cratis/Arc#3717 and refused by executable binding (PLAY1256), so warning-free Samples/Invoicing cannot declare it."),
         (typeof(FileImportSyntax), "Samples/Commerce/application.play", "Composition is shown by Commerce, not a single-document application."),

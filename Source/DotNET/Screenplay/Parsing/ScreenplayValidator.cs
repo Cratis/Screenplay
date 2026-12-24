@@ -300,6 +300,7 @@ internal static partial class ScreenplayValidator
         ValidateProfileLayouts(application, context);
         ProfileShellValidator.Validate(application, context);
         ValidateArrangements(application, context);
+        UnplacedSlotValidator.Validate(application, context);
         OutletValidator.Validate(application, context);
         ToolbarButtonValidator.Validate(application, context);
         HookValidator.Validate(application, context);

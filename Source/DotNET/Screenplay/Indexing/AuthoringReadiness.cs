@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Captures;
@@ -137,10 +138,12 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
                     .SelectMany(occurrence => FixtureFeatures(occurrence.Stream, occurrence.NoStream))
                 .Concat(Feature(!SemanticModelBinder.SpecificationRoutesJoin && HasSpecificationRoute(specification), "specification event routes (#457)"))
                 .Concat(ActionCommands(specification).SelectMany(entry => UnadmittedFeatures(entry.Command))),
+            ScenarioSyntax => ["scenarios (#394)"],
             SliceSyntax slice => slice.Commands.Cast<SyntaxNode>().Concat(slice.Reactions).Concat(slice.ReadModels ?? []).Concat(slice.Queries).Concat(slice.Specifications).Concat(slice.Examples).SelectMany(UnadmittedFeatures),
             ApplicationSyntax => application.EventSources.SelectMany(UnadmittedFeatures)
                 .Concat(_owners.Keys.OfType<SliceSyntax>().SelectMany(UnadmittedFeatures))
-                .Concat(_effective.ResolvedExamples.Select(example => example.Example).SelectMany(UnadmittedFeatures)),
+                .Concat(_effective.ResolvedExamples.Select(example => example.Example).SelectMany(UnadmittedFeatures))
+                .Concat(Feature(application.Modules.Any(module => ScreenplayValidator.AllFeaturesScoped(module.Features, [module.Name]).Any(entry => entry.Feature.Scenarios.Any())), "scenarios (#394)")),
             _ => []
         };
 

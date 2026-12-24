@@ -12,6 +12,31 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
+        readonly Dictionary<object, SourceLocation> _graphLocations = new(ReferenceEqualityComparer.Instance);
+        readonly Dictionary<SemanticGraphMapping, MappingSyntax> _graphEveryMappings = new(ReferenceEqualityComparer.Instance);
+
+        internal IEnumerable<SemanticModelValidator.SemanticValidationFailure> WithoutRepeatedGraphEveryFailures(
+            ImmutableArray<SemanticModelValidator.SemanticValidationFailure> failures)
+        {
+            // One authored mapping is copied into each handler. Its location need not be unique after syntax transport.
+            var reported = new Dictionary<MappingSyntax, HashSet<(string Message, SemanticTypeReference? RejectedSourceType)>>(ReferenceEqualityComparer.Instance);
+            foreach (var failure in failures)
+            {
+                if (failure.Source is SemanticGraphMapping mapping && _graphEveryMappings.TryGetValue(mapping, out var authored))
+                {
+                    if (!reported.TryGetValue(authored, out var signatures))
+                    {
+                        signatures = [];
+                        reported.Add(authored, signatures);
+                    }
+
+                    if (!signatures.Add((failure.Message, failure.RejectedSourceType))) continue;
+                }
+
+                yield return failure;
+            }
+        }
+
         static SemanticTypeReference? GraphKeyType(SemanticGraph graph, string label) =>
             graph.Nodes.FirstOrDefault(node => node.Label == label)?.Properties.FirstOrDefault(property => property.IsKey)?.Type;
 
@@ -82,7 +107,7 @@ public sealed partial class SemanticModelBinder
         SemanticGraphHandler BindGraphUpsertHandler(GraphFromSyntax from, BoundEvent @event, MappingSyntax[] every, ImmutableArray<SemanticGraphProperty> properties, GraphKeyTypes keys)
         {
             var forEach = BeginGraphForEach(from.ForEach, @event, from.Location);
-            return new(@event.Contract.Id, BindGraphMappings([.. every, .. from.Mappings], properties, @event))
+            return new(@event.Contract.Id, BindGraphMappings([.. every, .. from.Mappings], every.Length, properties, @event, from.Location))
             {
                 Key = BindGraphValue(from.Key, keys.Key, @event),
                 Source = BindGraphValue(from.Source, keys.Source, @event),
@@ -128,27 +153,40 @@ public sealed partial class SemanticModelBinder
             return property.Id;
         }
 
-        SemanticProjectionValue? BindGraphValue(ExpressionSyntax? expression, SemanticTypeReference? target, BoundEvent @event) =>
-            expression is null ? null : BindKeyValue(target is null ? expression : CheckedTimeSource(expression, target), @event, "graph key");
+        SemanticProjectionValue? BindGraphValue(ExpressionSyntax? expression, SemanticTypeReference? target, BoundEvent @event)
+        {
+            if (expression is null) return null;
+            var value = BindKeyValue(target is null ? expression : CheckedTimeSource(expression, target), @event, "graph key");
+            if (value is not null and not SemanticProjectionEventSourceIdentity) _graphLocations.Add(value, expression.Location);
+            return value;
+        }
 
-        ImmutableArray<SemanticGraphMapping> BindGraphMappings(MappingSyntax[] mappings, ImmutableArray<SemanticGraphProperty> properties, BoundEvent @event)
+        ImmutableArray<SemanticGraphMapping> BindGraphMappings(MappingSyntax[] mappings, int everyCount, ImmutableArray<SemanticGraphProperty> properties, BoundEvent @event, SourceLocation handlerLocation)
         {
             var bound = ImmutableArray.CreateBuilder<SemanticGraphMapping>();
             var mapped = mappings.Select(mapping => mapping.Property).ToHashSet(StringComparer.Ordinal);
             foreach (var property in properties.Where(property => !mapped.Contains(property.Name) && @event.Properties.ContainsKey(property.Name)))
             {
-                bound.Add(new(property.Name, SemanticProjectionOperation.Set, SemanticProjectionValue.EventProperty([@event.Properties[property.Name].Id])));
+                var mapping = new SemanticGraphMapping(property.Name, SemanticProjectionOperation.Set, SemanticProjectionValue.EventProperty([@event.Properties[property.Name].Id]));
+                _graphLocations.Add(mapping, handlerLocation);
+                bound.Add(mapping);
             }
 
-            foreach (var mapping in mappings)
+            for (var index = 0; index < mappings.Length; index++)
             {
+                var mapping = mappings[index];
                 if (properties.FirstOrDefault(property => property.Name == mapping.Property) is not { } target)
                 {
                     Error(DiagnosticCodes.InvalidSemanticBinding, $"Graph property '{mapping.Property}' not found.", mapping.Location);
                     continue;
                 }
 
-                if (BindGraphMapping(CheckedTimeMapping(mapping, target.Type), @event) is { } value) bound.Add(value);
+                if (BindGraphMapping(CheckedTimeMapping(mapping, target.Type), @event) is { } value)
+                {
+                    _graphLocations.Add(value, mapping.Location);
+                    if (index < everyCount) _graphEveryMappings.Add(value, mapping);
+                    bound.Add(value);
+                }
             }
 
             return bound.ToImmutable();

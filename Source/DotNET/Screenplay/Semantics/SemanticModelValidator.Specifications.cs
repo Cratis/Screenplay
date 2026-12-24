@@ -161,7 +161,7 @@ internal static partial class SemanticModelValidator
                 }
 
                 ValidateForeignFixtureSource(appended.EventSource, appended.EventContract);
-                ValidateEventSource(appended.EventSource, destinationType);
+                ValidateEventSource(appended.EventSource, destinationType, eventContract.Name);
             }
         }
 

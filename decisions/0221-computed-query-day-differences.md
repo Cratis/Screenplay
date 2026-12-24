@@ -1,5 +1,5 @@
 ---
-id: 0218
+id: 0221
 title: A query can return the number of days between two dates
 status: proposed
 stage: none
@@ -9,7 +9,7 @@ applies-to:
   - Documentation/screenplay/queries.md
 ---
 
-# 0218. A query can return the number of days between two dates
+# 0221. A query can return the number of days between two dates
 
 ## Context
 

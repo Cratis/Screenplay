@@ -281,6 +281,14 @@ export function hoverContent(
 
     // Sub-language keywords take precedence inside their construct.
     const chain = enclosingChain(lines, fences, lineIndex, indentOf(line));
+    if (startColumn === indentOf(line) + 1) {
+        if (word === 'scenario' && chain[0] === 'feature' && /^scenario\s+[A-Za-z_]\w*$/.test(withoutComment(line).trim())) {
+            return '**scenario** — An ordered sequence across slices. Authoring preview; not executable yet.';
+        }
+        if (word === 'step' && chain[0] === 'scenario' && chain[1] === 'feature' && /^step\s+[A-Za-z_]\w*$/.test(withoutComment(line).trim())) {
+            return '**step** — An optional caller, one action and its checkpoints.';
+        }
+    }
     for (const construct of [line.trim().split(/\s+/)[0], ...chain]) {
         const subLanguage = getSubLanguage(construct ?? '');
         const doc = subLanguage?.hovers?.[word];
@@ -292,7 +300,8 @@ export function hoverContent(
     }
 
     const step = line.trim().match(/^(given|when|then)\s+(?:no\s+)?(\w+)/);
-    if (step && step[2] === word && chain[0] === 'specification' && specificationKeywordDocs[word]) {
+    const scenarioClause = (chain[0] === 'scenario' && chain[1] === 'feature') || (chain[0] === 'step' && chain[1] === 'scenario' && chain[2] === 'feature');
+    if (step && step[2] === word && (chain[0] === 'specification' || scenarioClause) && specificationKeywordDocs[word]) {
         return `**${word}** — ${specificationKeywordDocs[word]}`;
     }
 

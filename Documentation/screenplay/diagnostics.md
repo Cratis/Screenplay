@@ -51,6 +51,16 @@ After `now +`, `now -`, `today +` or `today -`, write a whole number, a command 
 
 This code covers several constructs that Screenplay can compile but the executable model cannot run. You can still visualize the compiled model. Follow the issue named in the diagnostic if there is one. Some forms have a supported alternative: for example, arithmetic on `$context.occurred` in an event mapping is not supported; map `occurredAt = $context.occurred` directly to a `DateTime` field instead.
 
+A command condition cannot compare the value of an optional property. In `produces when`, you can instead [test whether it was supplied](commands.md#test-whether-a-property-was-supplied):
+
+```play
+produces when note != null
+  InvoiceNoteAdded
+    note = note
+```
+
+A required property cannot be tested against `null`, because it is always present, and `require` does not admit the test.
+
 ### PLAY0273
 
 An unsupported read-model member type may suggest a primitive. For example, replace `Boolean` with `Bool`:
@@ -60,6 +70,8 @@ returned Bool
 ```
 
 Primitive types are Uuid, String, Int, Decimal, Bool, Date, DateTime and Time; declare other types with `concept <Name> : <Primitive>` or a top-level `type`.
+
+A command cannot map an optional property to a required event property. To record the event only when the value is supplied, guard the production with [`produces when <property> != null`](commands.md#test-whether-a-property-was-supplied).
 
 ### PLAY0351
 
@@ -124,6 +136,7 @@ Decision 0110 adds the following catalog entries:
 | `PLAY0840` | Error | <a id="play0840"></a>A state machine names an event, read model, command or workflow that is not declared. |
 | `PLAY0841` | Error | <a id="play0841"></a>A state machine or workflow condition (or a `foreach` list) reads a property the subject read model does not have. |
 | `PLAY0842` | Error | <a id="play0842"></a>Two unguarded transitions on the same event leave one state, so the second can never be taken. |
+| `PLAY1275` | Warning | <a id="play1275"></a>A state's `entering starts <Workflow>` names a workflow that has no trigger for that start. Add `trigger when <StateMachine> enters <State>` for that state, or a `manual` trigger, to the workflow. |
 | `PLAY0843` | Error | <a id="play0843"></a>A `workflow` declaration is malformed: a bad header, `for`, node or edge line, a missing `for`, a repeated node name, a malformed duration, or a malformed specification inside it. |
 | `PLAY0844` | Error | <a id="play0844"></a>A workflow declares no `trigger` node, so nothing starts a run. |
 | `PLAY0845` | Warning | <a id="play0845"></a>A workflow node can never be reached from a trigger. |
@@ -725,7 +738,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0804` | Error | <a id="play0804"></a>A policy combines `anonymous` with another condition in its `require` line. `anonymous` admits every caller, so it must be the whole condition. |
 | `PLAY0805` | Error | <a id="play0805"></a>A policy negates `anonymous`. Write `require authenticated` for a policy that refuses callers without an identity. |
 | `PLAY0806` | Error | <a id="play0806"></a>An `authorize` line combines an anonymous policy with another policy. An anonymous policy is the whole authorization of what it gates. |
-| `PLAY0807` | Error | <a id="play0807"></a>A command or query is gated by an anonymous policy and by another `authorize` on its module, its feature or itself. The reference semantics combine gates with `and`, while a generated `[AllowAnonymous]` overrides `[Authorize]`; refusing the mix keeps them in agreement. Move the anonymous gate to the commands and queries that are public. |
+| `PLAY0807` | Error | <a id="play0807"></a>A command or query, including a graph query, is gated by an anonymous policy and by another `authorize` on its module, its feature or itself. The reference semantics combine gates with `and`, while a generated `[AllowAnonymous]` overrides `[Authorize]`; refusing the mix keeps them in agreement. Move the anonymous gate to the commands and queries that are public. |
 
 ### Authentication
 
@@ -837,7 +850,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 
 | Code | Severity | Reported when |
 |---|---|---|
-| `PLAY0175` | Error | <a id="play0175"></a>A `reads` line is not `reads <ReadModel> [as <alias>] [by <value>]` (or the header of a child `by` mapping block), or uses `as`, `by`, or `reads` as an alias. Under a reaction trigger, a bare `reads` line suggests `@reads` for a value named `reads`. |
+| `PLAY0175` | Error | <a id="play0175"></a>A `reads` line is not `reads <ReadModel> [as <alias>] [by <value>]` (or the header of a child `by` mapping block), or uses `as`, `by`, or `reads` as an alias. An alias starts with a lowercase letter: write `reads Account as other`, not `reads Account as Other`. Under a reaction trigger, a bare `reads` line suggests `@reads` for a value named `reads`. |
 | `PLAY0177` | Warning | <a id="play0177"></a>A command or reaction trigger reads a read model no projection in the document produces. |
 | `PLAY0178` | Warning | <a id="play0178"></a>The `by` of a command's `reads` declaration does not name a property of the command. |
 | `PLAY0442` | Warning | <a id="play0442"></a>A reaction trigger reads by a value it does not take. |
@@ -1056,6 +1069,7 @@ A `version` range that is not one Scene understands is `PLAY0721`, as for any te
 | `PLAY0242` | Error | <a id="play0242"></a>A `place` line is not `place <Slot> hidden` or `place <Slot> at x,y size w,h`. |
 | `PLAY0243` | Error | <a id="play0243"></a>A `variant` places (or hides) the same slot more than once. |
 | `PLAY0244` | Warning | <a id="play0244"></a>A `freeform` arrangement's `variant` does not mention (place or hide) a slot another variant of the same arrangement places. |
+| `PLAY1274` | Warning | <a id="play1274"></a>A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places, so the content is not shown. Place the slot in the arrangement or use a slot it places. A slot that a variant hides is not reported. |
 
 ### Public event boundaries
 
@@ -1293,7 +1307,7 @@ itself what an unresolvable one means.
 
 For read-model members, both compilers and editor validation share `PLAY0273` for known read-model shapes outside the value-type namespace; imported files are composed before checking. A slice-local `type` is skipped with Warning `PLAY0029` at its header, without a compile-time member error. Referencing it fails semantic binding (`screenplay specs`) with `PLAY0273` at the member, as does any undeclared name outside the value-type namespace. See [member value types](readmodels.md#member-value-types). Other property owners retain their existing unknown-type warning behavior.
 
-Executable binding reports independent semantic contract failures together as `PLAY0273`, at the nearest enclosing declaration with a source location. If no declaration location is available, it uses the application location. Identity registration and application-wide version checks still stop at their first failure.
+Executable binding reports independent semantic contract failures together as `PLAY0273`, at the nearest source location. For graph projections, binding points to the mapping or key line, or to the handler line for an automatic mapping. When no more specific location is available, binding points to the enclosing declaration or, as a last resort, the application. Identity registration and application-wide version checks still stop at their first failure.
 
 For an event-source assertion whose identity type cannot be determined, `PLAY0273` names the event and explains how to supply the missing contract: declare a read-model projection keyed on the event source (`$eventSourceId`) or a producing command with a required scalar destination. An unrouted producerless event can use one consistent required scalar projected key type; missing, conflicting or nonscalar keys remain refused. Case parameters and example overrides use that same projected identity type during parameter-target validation.
 
@@ -1392,7 +1406,7 @@ Every `$eventContext.<path>` - in a projection expression or in a dynamic dictio
 
 | Code | Severity | Reported when |
 |---|---|---|
-| `PLAY0350` | Error | <a id="play0350"></a>A command or event specification value is `null`; in Chronicle an optional fact is a separate event. Optional read-model values may be null. |
+| `PLAY0350` | Error | <a id="play0350"></a>A command or event specification value is `null`. Leave out an optional command property to specify that it was not supplied; for an event value, an optional fact in Chronicle is a separate event. Optional read-model values may be null. |
 | `PLAY0351` | Error | A `given readmodel` or `then readmodel` block does not state every declared key part, or its inferred identifier when no key is declared. A scalar `then query … result` block may derive its identifier from the argument. |
 | `PLAY0352` | Error | <a id="play0352"></a>A specification without an action asserts an event or error, or has no read-state/query outcome. One actionless query with one error and no other outcome is admitted as a Validation rejection from ESM v18; an error without a query remains invalid. |
 | `PLAY0353` | Error | <a id="play0353"></a>A specification value is null for a required property, or a nested command/event property is null; only optional read-model properties admit null. |
@@ -1454,7 +1468,7 @@ A behavior is *deferred* from the backend ESM v1 profile in the same way every o
 | `PLAY0343` | Error | <a id="play0343"></a>A guarded action repeats `otherwise`, or declares a `when` alternative after it. |
 | `PLAY0344` | Error | <a id="play0344"></a>A guarded action condition does not compare an `item.<field>` path with a literal. Ordering operators require a number; `contains` and `starts with` require a string. |
 | `PLAY0345` | Warning | <a id="play0345"></a>An item path in a guarded action condition or input binding names no subject field, continues past a scalar, or crosses a collection-valued field. |
-| `PLAY0346` | Warning | <a id="play0346"></a>A guarded action has no nearest `data` subject, or multiple data directives tie in its nearest container; an authored `for item` over several data is ambiguous unless a table in scope shows exactly one collection data, and the message names the candidates. Field checks are skipped until the subject resolves. |
+| `PLAY0346` | Warning | <a id="play0346"></a>A guarded action or guarded interaction has no nearest `data` subject, or multiple data directives tie in its nearest container; an authored `for item` over several data is ambiguous unless a table in scope shows exactly one collection data, and the message names the candidates. Field checks are skipped until the subject resolves. |
 | `PLAY0347` | Warning | <a id="play0347"></a>Earlier alternatives provably shadow an alternative. Guards use first-match order; proof uses DNF comparison-set inclusion with a 64-disjunct expansion cap. Overlap alone is not reported. |
 | `PLAY0348` | Warning | <a id="play0348"></a>A guarded alternative or `otherwise execute` supplies a `with` argument the chosen command does not declare, or binds a subject field whose collection cardinality differs from the command input. |
 
@@ -2186,6 +2200,17 @@ Decision 0132 adds the [application-root `context` block](context.md#application
 | `PLAY0855` | Error | A context member uses an unsupported type. Only `time zone` is supported. |
 | `PLAY0856` | Error | A context member name is repeated after removing its `@` escape. The first declaration is retained. |
 | `PLAY0857` | Error | A context member uses reserved `timeZone` or a built-in `$context` root. The member is not retained. |
+
+## Scenarios
+
+Both compilers report these errors. See [Scenarios](scenarios.md).
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `PLAY1270` | Error | <a id="play1270"></a>A scenario or step has a malformed header, is in the wrong place or contains a line that is not allowed there. Declare a scenario in a feature and a step in a scenario. |
+| `PLAY1271` | Error | <a id="play1271"></a>A scenario name repeats in the same feature, or a step name repeats in the same scenario. |
+| `PLAY1272` | Error | <a id="play1272"></a>A scenario needs at least one step. |
+| `PLAY1273` | Error | <a id="play1273"></a>A scenario step needs exactly one `when` action. |
 
 ## Specification case tables
 

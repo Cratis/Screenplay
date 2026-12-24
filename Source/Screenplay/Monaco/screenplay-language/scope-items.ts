@@ -47,6 +47,7 @@ export const featureScopeItems: CompletionEntry[] = [
     completionEntry('depends on', 'Declares an allowed module or feature dependency. Sibling feature names resolve before module names.', 'depends on ${1:Name}'),
     completionEntry('import "…"', 'Imports `.play` files into this feature — their top level is the feature\'s body.', 'import "${1:*.play}"'),
     completionEntry('feature', 'Declares a nested sub-feature.', 'feature ${1:Name}\n    '),
+    completionEntry('scenario', 'Describes an ordered sequence across slices. Authoring preview; not executable yet.', 'scenario ${1:Name}\n    step ${2:Name}\n        when ${3:Command}'),
     completionEntry('slice StateChange', 'A command → events flow; something that changes the system.', 'slice StateChange ${1:Name}\n    '),
     completionEntry('slice StateView', 'A query + projection + screen; something that reads the system.', 'slice StateView ${1:Name}\n    '),
     completionEntry('slice Automation', 'A reaction or reducer; something that runs when something happens.', 'slice Automation ${1:Name}\n    '),

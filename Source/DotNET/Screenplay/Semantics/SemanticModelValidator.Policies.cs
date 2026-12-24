@@ -52,6 +52,9 @@ internal static partial class SemanticModelValidator
                 case SemanticStatePolicyCondition state when _semanticVersion.IsAtLeast(SemanticVersion.V44):
                     if (state.Condition is null) throw new InvalidSemanticContract("A state policy condition requires a comparison.");
                     if (UsesTextOperators(state.Condition) && !_semanticVersion.IsAtLeast(SemanticVersion.V45)) throw new InvalidSemanticContract("Text and membership operators in a policy state condition require ESM v45.");
+                    if (_semanticVersion.IsAtLeast(EsmSchemaV88Support.Semantic) && SemanticPresence.ComparesNull(state.Condition)) throw new InvalidSemanticContract("A policy state condition cannot compare with null.");
+                    if (UsesStateOperand(state.Condition, IsMixedCallerOperand)) throw new InvalidSemanticContract("A caller operand carries either the caller's identifier or user name, and nothing else.");
+                    if (UsesStateOperand(state.Condition, operand => !operand.Arithmetic.IsDefault || operand.Clock?.AmountFrom is not null)) throw new InvalidSemanticContract("A policy state condition admits no arithmetic and no clock value offset.");
                     break;
                 case SemanticStatePolicyCondition: throw new InvalidSemanticContract("Policies that decide from recorded state require ESM v44.");
                 case SemanticNotPolicyCondition not when _semanticVersion.IsAtLeast(SemanticVersion.V7):
@@ -76,12 +79,16 @@ internal static partial class SemanticModelValidator
 
         void ValidateEffectiveAuthorization(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies, IEnumerable<SemanticProperty> properties)
         {
+            ValidateAnonymousStandsAlone(authorization, policies);
+            ValidateAuthorization(authorization, policies, properties);
+        }
+
+        void ValidateAnonymousStandsAlone(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies)
+        {
             if (ReferencesAnonymous(authorization, policies) && !IsAnonymous(authorization, policies))
             {
                 throw new InvalidSemanticContract("An anonymous policy must be the whole effective authorization of a command or query.");
             }
-
-            ValidateAuthorization(authorization, policies, properties);
         }
 
         void ValidateAuthorization(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies, IEnumerable<SemanticProperty> properties)
@@ -174,6 +181,7 @@ internal static partial class SemanticModelValidator
                     throw new InvalidSemanticContract("Policies have duplicate requirement identities.");
                 }
             }
+            foreach (var query in application.GraphQueries) ValidateAnonymousStandsAlone(query.Authorization, application.Policies);
             foreach (var slice in AllSlices(application))
             {
                 foreach (var command in slice.Commands) ValidateEffectiveAuthorization(command.Authorization, application.Policies, command.Properties);
@@ -184,6 +192,7 @@ internal static partial class SemanticModelValidator
                         application.Policies,
                         SemanticQueryArguments.KeyProperties(query));
                 }
+                foreach (var query in slice.PerformedQueries.IsDefault ? [] : slice.PerformedQueries) ValidateAnonymousStandsAlone(query.Authorization, application.Policies);
                 foreach (var specification in slice.Specifications)
                 {
                     var authorizedCommand = specification.When is not null && slice.Commands.Any(command => command.Id == specification.When.Command && RequiresCaller(command.Authorization, application.Policies));

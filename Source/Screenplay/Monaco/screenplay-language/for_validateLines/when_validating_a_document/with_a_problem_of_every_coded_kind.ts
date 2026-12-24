@@ -154,6 +154,13 @@ describe('when validating a document with a problem of every coded kind', () => 
         // PLAY0861 is produced locally and must survive the compiler-to-editor adapter.
         issues.push(...validateLines(['policy Access', '  require ' + '('.repeat(129) + 'authenticated' + ')'.repeat(129)])
             .filter(issue => issue.code === diagnosticCodes.conditionDepthExceeded));
+        const scenarioCases = [
+            ['scenario Outside'],
+            ['module Orders', '  feature Delivery', '    scenario Empty'],
+            ['module Orders', '  feature Delivery', '    scenario MissingAction', '      step Start'],
+            ['module Orders', '  feature Delivery', '    scenario Repeat', '      step Start', '        when Place', '      step Start', '        when Pay'],
+        ];
+        issues.push(...scenarioCases.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         const responses = [
             ['concept Code : String', '  validate', '    matches phone', '    matches "["', '    matches "(?=a)"', '    matches "^(?![\\s\\S]*a)"'],
             ['command C', 'example Fixture : C', '  no stream'],
@@ -306,7 +313,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         // Condition operands, lifecycles, graph query collects and query calendars share compiler diagnostics.
         const compilerVectors = (JSON.parse(readFileSync(new URL('../../../../Compiler/Conformance/diagnostics.json', import.meta.url), 'utf8')) as {
             cases: { source: string[]; files?: Record<string, string[]>; diagnostics: string[] }[];
-        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237|126[0-4])@/.test(diagnostic)));
+        }).cases.filter(vector => vector.diagnostics.some(diagnostic => /^PLAY(?:01[68][12]|0195|024[578]|025[12]|0290|0326|044[234]|0450|088[89]|094[23]|083[4-9]|084[0-9]|085[01]|114[4-7]|118[4-6]|119[3-9]|120[09]|1210|1237|126[0-4]|1275)@/.test(diagnostic)));
         for (const vector of compilerVectors) {
             if (vector.files === undefined) {
                 issues.push(...validateLines(vector.source));

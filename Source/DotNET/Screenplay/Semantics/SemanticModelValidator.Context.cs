@@ -101,7 +101,7 @@ internal static partial class SemanticModelValidator
             _subjects.RemoveAt(_subjects.Count - 1);
         });
 
-        void ValidateBoundary(Action validate)
+        void ValidateBoundary(Action validate, object? source = null)
         {
             var depth = _subjects.Count;
             try
@@ -110,7 +110,7 @@ internal static partial class SemanticModelValidator
             }
             catch (InvalidSemanticContract exception) when (_failures is not null)
             {
-                _failures.Add(new([.. _subjects], exception.Message));
+                _failures.Add(new([.. _subjects], exception.Message, source) { RejectedSourceType = exception.RejectedSourceType });
                 _subjects.RemoveRange(depth, _subjects.Count - depth);
             }
         }
