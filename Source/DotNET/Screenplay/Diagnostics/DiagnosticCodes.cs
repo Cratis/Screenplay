@@ -5288,4 +5288,8 @@ public static class DiagnosticCodes
     /// <summary>A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places.</summary>
     [DiagnosticHint("Place the slot in the arrangement, or use a slot the arrangement places.")]
     public const string SlotNeverPlaced = "PLAY1274";
+
+    /// <summary>A state starts a workflow that has no trigger for that start.</summary>
+    [DiagnosticHint("Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow.")]
+    public const string WorkflowStartWithoutTrigger = "PLAY1275";
 }

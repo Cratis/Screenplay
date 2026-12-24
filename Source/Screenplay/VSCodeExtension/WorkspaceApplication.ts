@@ -177,6 +177,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.UnknownStateMachineReference,
     DiagnosticCodes.UnknownConditionProperty,
     DiagnosticCodes.AmbiguousStateTransitions,
+    DiagnosticCodes.WorkflowStartWithoutTrigger,
     DiagnosticCodes.InvalidWorkflowDeclaration,
     DiagnosticCodes.WorkflowWithoutTrigger,
     DiagnosticCodes.UnreachableWorkflowNode,

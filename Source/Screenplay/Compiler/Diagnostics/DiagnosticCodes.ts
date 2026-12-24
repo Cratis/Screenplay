@@ -977,4 +977,5 @@ export const DiagnosticCodes = {
     DuplicateScenarioName: 'PLAY1271',
     ScenarioNeedsStep: 'PLAY1272',
     ScenarioStepNeedsOneAction: 'PLAY1273',
+    WorkflowStartWithoutTrigger: 'PLAY1275',
 } as const;

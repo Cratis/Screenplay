@@ -235,6 +235,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1264: {"hint": "Keep one 'include unmatched joins' line, in the 'all' block at the root of the projection."},
     PLAY1269: {"hint": "Declare one nonempty prefix \"<text>\" on a stream that has a streamId."},
     PLAY1274: {"hint": "Place the slot in the arrangement, or use a slot the arrangement places."},
+    PLAY1275: {"hint": "Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

@@ -287,6 +287,7 @@ function forwardCompilerDiagnostics(lines: string[], diagnostics: readonly Analy
         DiagnosticCodes.InvalidWorkflowDeclaration, DiagnosticCodes.WorkflowWithoutTrigger, DiagnosticCodes.UnreachableWorkflowNode,
         DiagnosticCodes.UnknownWorkflowNode, DiagnosticCodes.UnknownWorkflowOutlet, DiagnosticCodes.WorkflowDecisionOutletWithoutTarget,
         DiagnosticCodes.WorkflowWithoutExpiry, DiagnosticCodes.WorkflowJoinWithOneBranch, DiagnosticCodes.UnknownWorkflowReference,
+        DiagnosticCodes.WorkflowStartWithoutTrigger,
     ]);
     const commandDeclarationCodes = new Set<string>([
         DiagnosticCodes.InvalidConcurrencyDeclaration, DiagnosticCodes.DuplicateConcurrencyBlock, DiagnosticCodes.UnknownConcurrencyDimension,
