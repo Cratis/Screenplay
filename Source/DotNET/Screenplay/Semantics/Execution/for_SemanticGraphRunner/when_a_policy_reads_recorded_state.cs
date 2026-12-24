@@ -60,21 +60,7 @@ public class when_a_policy_reads_recorded_state : for_SemanticModelBinder.given.
     [InlineData("alice", false, false, false)]
     void should_decide_from_the_state_the_given_events_build(string caller, bool published, bool expectsDenial, bool passes)
     {
-        var specification = $"""
-
-              specification ReadingRelatedArticles
-                given caller
-                  authenticated
-                  id "{caller}"{(published ? Published : string.Empty)}
-                given graph Topics
-                  has node Article "intro"
-                then query RelatedArticles
-                  arguments
-                    slug = "intro"
-        {(expectsDenial ? "        then denied" : Row)}
-        """;
-
-        Run(specification).Passed.ShouldEqual(passes);
+        Run(Reading(caller, published ? Published : string.Empty, expectsDenial)).Passed.ShouldEqual(passes);
     }
 
     [Fact]
@@ -95,10 +81,54 @@ public class when_a_policy_reads_recorded_state : for_SemanticModelBinder.given.
         bound.Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Message.ShouldContain("Give the events that build it instead.");
     }
 
-    SemanticGraphSpecificationResult Run(string specification)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    void should_not_evaluate_state_that_an_unavailable_reducer_builds(bool expectsDenial)
     {
-        var bound = Bind(Model + specification);
+        var model = Model.Replace(
+            "projection Summary => ArticleSummary\n        from ArticlePublished key slug\n          author = author",
+            "reducer Summary => ArticleSummary\n        on ArticlePublished\n          file Reducers/Published.cs",
+            StringComparison.Ordinal);
+        model.ShouldNotEqual(Model);
+
+        Run(Reading("alice", Published, expectsDenial), model).Failures.Single().ShouldContain("authorization was not evaluated. Policy 'OwnsTheArticle' reads recorded state. Reducer 'Summary'");
+    }
+
+    [Theory]
+    [InlineData("alice", true)]
+    [InlineData("bob", false)]
+    void should_use_the_declared_type_of_an_event_source_no_command_produces(string caller, bool passes)
+    {
+        const string id = "6fa459ea-ee8a-4ca4-894e-db77e160355e";
+        var model = Model
+            .Replace("slug String key", "slug Uuid key", StringComparison.Ordinal)
+            .Replace("by slug String", "by slug Uuid", StringComparison.Ordinal)
+            .Replace("event ArticlePublished\n        slug String\n", "event ArticlePublished\n", StringComparison.Ordinal)
+            .Replace("from ArticlePublished key slug", "from ArticlePublished key $eventSourceId", StringComparison.Ordinal);
+        var published = Published.Replace("slug = \"intro\"", $"for \"{id}\"", StringComparison.Ordinal);
+
+        Run(Reading(caller, published, false).Replace("\"intro\"", $"\"{id}\"", StringComparison.Ordinal), model).Passed.ShouldEqual(passes);
+    }
+
+    SemanticGraphSpecificationResult Run(string specification, string model = Model)
+    {
+        var bound = Bind(model + specification);
         bound.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         return SemanticGraphRunner.RunAll(SemanticModelSerializer.Deserialize(SemanticModelSerializer.Serialize(bound.Value!.Model))).Single();
     }
+
+    static string Reading(string caller, string given, bool expectsDenial) => $"""
+
+              specification ReadingRelatedArticles
+                given caller
+                  authenticated
+                  id "{caller}"{given}
+                given graph Topics
+                  has node Article "intro"
+                then query RelatedArticles
+                  arguments
+                    slug = "intro"
+        {(expectsDenial ? "        then denied" : Row)}
+        """;
 }

@@ -16,10 +16,26 @@ internal sealed class SemanticGraphPolicyState(ExecutableSemanticModel model, IS
 
     internal (ImmutableArray<SemanticReadModelInstance> ReadModels, string? Unavailable) For(SemanticGraphQuery query, SemanticGraphSpecification specification)
     {
-        if (!ReadsState(query.Authorization)) return ([], null);
+        var reads = ReadModelsOf(query.Authorization).ToHashSet();
+        if (reads.Count == 0) return ([], null);
         if (_plan.Value is not { } plan) return ([], "The model has no execution plan that can project the given events.");
         var facts = SemanticSpecificationFacts.From(plan, specification.Given, specification.WhenAppended, out var rejection);
         if (rejection is not null) return ([], $"The given events are rejected: {rejection}");
+        try
+        {
+            facts = [.. facts.Select(fact => WithDeclaredSourceType(plan, fact))];
+        }
+        catch (InvalidSemanticContract exception)
+        {
+            return ([], $"The given events are rejected: {exception.Message}");
+        }
+
+        // Establishment skips a reducer that no provider can run, which would make its read model look absent instead of not evaluated.
+        if (SemanticEvaluator.ReachedByHistory(plan, facts, SemanticReducerBodyExecution.For(evaluator), reads) is { } reducer)
+        {
+            return ([], $"Reducer '{reducer.Name}' has opaque transitions and requires a target provider to compute read-model state.");
+        }
+
         return SemanticReducerBodyExecution.EstablishSpecificationWorld(evaluator, plan, facts) switch
         {
             SemanticAccepted accepted => (accepted.World.ReadModels, null),
@@ -29,10 +45,17 @@ internal sealed class SemanticGraphPolicyState(ExecutableSemanticModel model, IS
         };
     }
 
-    bool ReadsState(SemanticAuthorization? authorization) => authorization switch
+    // A graph specification binds the source of an event that no command produces as text; the projections expect its declared type.
+    static SemanticFact WithDeclaredSourceType(SemanticExecutionPlan plan, SemanticFact fact) =>
+        fact is { Route: null, Context: { } context } && context.EventSource.Type == SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text)
+            ? fact with { Context = context with { EventSource = context.EventSource with { Type = SemanticEvaluator.UnroutedSourceType(plan, fact, context, false) } } }
+            : fact;
+
+    IEnumerable<SemanticId> ReadModelsOf(SemanticAuthorization? authorization) => authorization switch
     {
-        SemanticPolicyReference reference => model.Application.Policies.Any(policy => policy.Name == reference.Name && !policy.Reads.IsDefaultOrEmpty),
-        SemanticLogicalAuthorization logical => ReadsState(logical.Left) || ReadsState(logical.Right),
-        _ => false
+        SemanticPolicyReference reference => model.Application.Policies.Where(policy => policy.Name == reference.Name && !policy.Reads.IsDefaultOrEmpty)
+            .SelectMany(policy => policy.Reads).Select(read => read.ReadModel),
+        SemanticLogicalAuthorization logical => ReadModelsOf(logical.Left).Concat(ReadModelsOf(logical.Right)),
+        _ => []
     };
 }
