@@ -240,8 +240,10 @@ public static class SemanticLifecycleRunner
         var key = specification.WhenAppended is not null ? facts[^1].Destination : specification.WhenStarted ?? SemanticValue.Null;
         var trigger = FindTrigger(plan, workflow, specification, facts);
         var (values, problem) = ModelValues(plan, workflow.Subject, facts, key);
-        var triggerValues = trigger?.TriggerKind == SemanticWorkflowTriggerKind.Event && !facts.IsEmpty ? new SemanticCompositeValue(facts[^1].Values) : null;
-        var run = new Run(workflow, specification, values) { Computes = computes, CancellationToken = cancellationToken, Key = facts.IsEmpty ? null : key, TriggerValues = triggerValues };
+        var triggerFact = trigger?.TriggerKind == SemanticWorkflowTriggerKind.Event && !facts.IsEmpty ? facts[^1] : null;
+        var triggerEvent = triggerFact is null ? null : plan.Events[triggerFact.EventContract];
+        var triggerValues = triggerFact is null ? null : new SemanticCompositeValue(triggerFact.Values);
+        var run = new Run(workflow, specification, values) { Computes = computes, CancellationToken = cancellationToken, Key = facts.IsEmpty ? null : key, TriggerValues = triggerValues, TriggerEvent = triggerEvent };
         if (problem is not null) failures.Add(problem);
         if (trigger is not null) run.Walk(trigger.Name);
         else run.Started = false;
@@ -343,6 +345,8 @@ public static class SemanticLifecycleRunner
 
         public SemanticCompositeValue? TriggerValues { get; init; }
 
+        public SemanticEventContract? TriggerEvent { get; init; }
+
         public List<string> Problems { get; } = [];
 
         public List<(SemanticId System, string Ability)> Invoked { get; } = [];
@@ -433,7 +437,11 @@ public static class SemanticLifecycleRunner
                 TriggerValues,
                 _earlier.ToImmutableDictionary(StringComparer.Ordinal),
                 null,
-                null);
+                null)
+            {
+                TriggerEvent = TriggerEvent?.Id,
+                TriggerEventRevision = TriggerEvent?.Revision
+            };
             var result = Computes.Compute(workflow, node, context, CancellationToken);
             if (result.Diagnostic is not null)
             {
