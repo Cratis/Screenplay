@@ -152,8 +152,8 @@ internal static partial class SemanticModelRead
         };
 
         SemanticIdentityDetailExpression BuildIdentityDetail() =>
-            Detail is { Length: > 0 } && Clock is null && HasNoReadPath && HasNoResolvedTarget && !ContentRead && ContextValue is null && Type is not null && Member is null
-                ? new(Detail, Type)
+            Detail is { Length: > 0 } && Clock is null && Read is null && (!ReadProperty.IsSet || SchemaVersion >= EsmSchemaV93Support.Language.Major) && HasNoResolvedTarget && !ContentRead && ContextValue is null && Type is not null && Member is null
+                ? new(Detail, Type) { Member = ReadProperty.IsSet ? ReadProperty : null }
                 : throw Malformed("expression", "one exact expression variant");
 
         SemanticOneOfExpression BuildOneOf() => IsOneOfShape ? new SemanticOneOfExpression(ReadProperty) : throw Malformed("expression", "one exact expression variant");

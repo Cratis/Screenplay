@@ -425,10 +425,14 @@ public sealed record SemanticEventContextExpression(
 /// <param name="Type">The statically proven portable type.</param>
 public sealed record SemanticClockExpression(SemanticClockOperand Operand, SemanticTypeReference Type) : SemanticExpression(SemanticExpressionKind.Clock);
 
-/// <summary>Reads a declared scalar identity detail for a produced event.</summary>
+/// <summary>Reads a declared scalar identity detail, or one member of a query-sourced detail, for a produced event.</summary>
 /// <param name="Detail">The identity detail name.</param>
-/// <param name="Type">The declared type of the detail.</param>
-public sealed record SemanticIdentityDetailExpression(string Detail, SemanticTypeReference Type) : SemanticExpression(SemanticExpressionKind.IdentityDetail);
+/// <param name="Type">The declared type of the member when <see cref="Member"/> is set; otherwise the declared type of the detail.</param>
+public sealed record SemanticIdentityDetailExpression(string Detail, SemanticTypeReference Type) : SemanticExpression(SemanticExpressionKind.IdentityDetail)
+{
+    /// <summary>Gets the read-model property to read from a query-sourced detail; null reads the whole scalar detail.</summary>
+    public SemanticId? Member { get; init; }
+}
 
 /// <summary>
 /// Represents a resolved reference expression using stable semantic identity.

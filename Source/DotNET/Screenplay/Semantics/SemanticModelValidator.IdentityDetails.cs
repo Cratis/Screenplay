@@ -30,6 +30,26 @@ internal static partial class SemanticModelValidator
             throw new InvalidSemanticContract("An identity detail attachment has no matching detail.");
     }
 
+    // ESM v93 construct: an event mapping that reads one member of a query-sourced identity detail.
+    internal static bool UsesIdentityDetailMembers(SemanticApplication application) =>
+        application.Modules.SelectMany(module => module.Features).SelectMany(Slices).Any(slice =>
+            slice.Commands.SelectMany(command => command.Produces).Any(UsesIdentityDetailMember) ||
+            slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(trigger => trigger.Produces).Any(UsesIdentityDetailMember));
+
+    internal static bool IsIdentityMemberType(SemanticTypeReference type) =>
+        !type.IsCollection && type.Kind is (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept);
+
+    static bool UsesIdentityDetailMember(SemanticProducedEvent produced) =>
+        produced.Mappings.Any(mapping => mapping.Source is SemanticIdentityDetailExpression { Member: not null });
+
+    static void ValidateIdentityDetailMemberVersion(SemanticApplication application, SemanticVersion version) =>
+        ValidateFeatureVersion(
+            UsesIdentityDetailMembers(application),
+            version,
+            EsmSchemaV93Support.Semantic,
+            "An ESM v93 model must map a member of an identity detail to an event property.",
+            "Mapping a member of an identity detail requires ESM v93.");
+
     static void ValidateIdentityVersion(SemanticApplication application, SemanticVersion version)
     {
         ValidateFeatureVersion(application.Identity is not null, version, SemanticVersion.V81, "An ESM v81 model must declare an identity block.", "Identity details require ESM v81.");

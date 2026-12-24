@@ -74,6 +74,12 @@ internal static partial class SemanticModelValidator
         void ValidateIdentityMapping(SemanticIdentityDetailExpression expression, SemanticTypeReference target)
         {
             var detail = _eventRoutesApplication.Identity?.Details.FirstOrDefault(detail => detail.Name == expression.Detail);
+            if (expression.Member is { } member)
+            {
+                ValidateIdentityMemberMapping(expression, detail, member, target);
+                return;
+            }
+
             if (!_semanticVersion.IsAtLeast(SemanticVersion.V81) || detail is null || detail.Type != expression.Type ||
                 detail.Type.IsCollection || detail.Type.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept))
             {
@@ -81,6 +87,20 @@ internal static partial class SemanticModelValidator
             }
 
             RequireCompatible(detail.Type, target, "identity detail mapping");
+        }
+
+        // The detail is always optional, so only the member's own type decides here; an absent detail is settled when the command runs.
+        void ValidateIdentityMemberMapping(SemanticIdentityDetailExpression expression, SemanticIdentityDetail? detail, SemanticId member, SemanticTypeReference target)
+        {
+            if (!_semanticVersion.IsAtLeast(EsmSchemaV93Support.Semantic) || detail is not { Source: SemanticQueryIdentitySource } ||
+                !_readModels.TryGetValue(detail.Type.Target, out var readModel) ||
+                readModel.Properties.FirstOrDefault(property => property.Id == member) is not { } property ||
+                property.Type != expression.Type || !IsIdentityMemberType(property.Type))
+            {
+                throw new InvalidSemanticContract("An identity member mapping requires a primitive or concept member of a query-sourced identity detail and ESM v93.");
+            }
+
+            RequireCompatible(property.Type, target, "identity detail member mapping");
         }
 
         void ValidateClockMapping(SemanticClockExpression clock, SemanticTypeReference target)
