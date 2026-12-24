@@ -59,7 +59,7 @@ Node words are recognized only directly inside a `workflow`. This leaves `trigge
 | foreach | `foreach <Name> over <collection property of the subject> [parallel <n>]` | `each`, `completed` |
 | join | `join <Name> all`, `join <Name> any` or `join <Name> at least <n>` | `next` |
 
-An unnamed trigger is called `Trigger`, then `Trigger2` and so on. A workflow may have several triggers. Units are `second`, `minute`, `hour` and `day`, singular or plural.
+An unnamed trigger is called `Trigger`, then `Trigger2` and so on. A workflow may have several triggers. A workflow that a state starts with [`entering starts`](statemachines.md) needs a `when <StateMachine> enters <State>` trigger for that state, or a `manual` trigger. Units are `second`, `minute`, `hour` and `day`, singular or plural.
 
 Connect each negative outcome you want to recover from. An unconnected `failed`, `refused`, `rejected` or `expired` outlet fails the run; an unconnected positive outlet ends that branch. In the example, reservation failure reaches `Escalate`, whose successful action ends its branch. Outlet names match Cratis Choreography's `WellKnownOutlets`.
 

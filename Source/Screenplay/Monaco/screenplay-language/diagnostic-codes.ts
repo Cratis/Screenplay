@@ -87,6 +87,7 @@ export const diagnosticCodes = {
     unknownStateMachineReference: 'PLAY0840',
     unknownConditionProperty: 'PLAY0841',
     ambiguousStateTransitions: 'PLAY0842',
+    workflowStartWithoutTrigger: 'PLAY1275',
     invalidWorkflowDeclaration: 'PLAY0843',
     workflowWithoutTrigger: 'PLAY0844',
     unreachableWorkflowNode: 'PLAY0845',
