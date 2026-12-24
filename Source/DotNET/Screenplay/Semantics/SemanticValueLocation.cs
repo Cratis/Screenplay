@@ -3,4 +3,4 @@
 
 namespace Cratis.Screenplay.Semantics;
 
-readonly record struct SemanticValueLocation(string Description, string? Member = null);
+readonly record struct SemanticValueLocation(string Description, string? Member = null, string? EventName = null);
