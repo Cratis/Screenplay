@@ -43,8 +43,6 @@ internal sealed class ConsistencyDeclarations(ApplicationSyntax application, IRe
 
     internal AuthoringProductionResolver Productions { get; } = new(application);
 
-    internal IEnumerable<PropertySyntax>? ShapeProperties(TypeRefSyntax type) => application.Shapes.FirstOrDefault(shape => shape.Name == type.Name)?.Properties;
-
     /// <summary>
     /// Resolves one declaration without guessing between ambiguous candidates.
     /// </summary>
@@ -247,6 +245,8 @@ internal sealed class ConsistencyDeclarations(ApplicationSyntax application, IRe
 
         return source.Name == target.Name && source.IsCollection == target.IsCollection && (!source.IsOptional || target.IsOptional);
     }
+
+    internal IEnumerable<PropertySyntax>? ShapeProperties(TypeRefSyntax type) => application.Shapes.FirstOrDefault(shape => shape.Name == type.Name)?.Properties;
 
     internal ReferenceResolver.Resolution ResolveAuthoringDeclaration(string name, DeclarationScope scope, IReadOnlyList<Declaration> declarations) => ResolveDeclaration(name, scope, declarations);
 

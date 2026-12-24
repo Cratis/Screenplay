@@ -134,7 +134,10 @@ internal static partial class ReadsParser
         }
     }
 
-    static bool IsReservedAlias(string alias) => alias is "as" or "by" or "reads";
+    static bool IsReservedAlias(string alias) =>
+        string.Equals(alias, "as", StringComparison.Ordinal) ||
+        string.Equals(alias, "by", StringComparison.Ordinal) ||
+        string.Equals(alias, "reads", StringComparison.Ordinal);
 
     static string Expected(string content)
     {

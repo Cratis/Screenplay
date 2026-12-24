@@ -13,6 +13,14 @@ public sealed partial class SemanticModelBinder
         static IEnumerable<CaptureAppendSyntax> CaptureAppends(CaptureSyntax capture) =>
             capture.Appends.Concat(capture.Children.SelectMany(child => child.Appends)).Concat(capture.Nested.SelectMany(nested => nested.Appends));
 
+        static PropertySyntax? DestinationProperty(CommandSyntax command, ProducesSyntax produced, bool byIdentifier)
+        {
+            var routed = produced.For is PathExpressionSyntax route ? command.Properties.FirstOrDefault(property => property.Name == route.Path) : null;
+            if (produced.For is PathExpressionSyntax && command.Properties.Any(property => property.IsGenerated && property.IsIdentifier)) return routed;
+
+            return !byIdentifier && routed is { IsIdentifier: false } ? routed : command.Properties.SingleOrDefault(property => property.IsIdentifier);
+        }
+
         // Commands retain their established identity. Otherwise every capture must agree on a scalar event key.
         SemanticTypeReference CaptureEventSourceType(string eventName, HashSet<string>? visited = null)
         {
@@ -55,14 +63,6 @@ public sealed partial class SemanticModelBinder
                 .Where(property => property is not null)
                 .Select(property => BindTypeReference(property!.Type))
                 .Distinct()];
-
-        static PropertySyntax? DestinationProperty(CommandSyntax command, ProducesSyntax produced, bool byIdentifier)
-        {
-            var routed = produced.For is PathExpressionSyntax route ? command.Properties.FirstOrDefault(property => property.Name == route.Path) : null;
-            if (produced.For is PathExpressionSyntax && command.Properties.Any(property => property.IsGenerated && property.IsIdentifier)) return routed;
-
-            return !byIdentifier && routed is { IsIdentifier: false } ? routed : command.Properties.SingleOrDefault(property => property.IsIdentifier);
-        }
 
         // The event-source types every producer of an event gives it - commands, reactions, event projections and captures - read from
         // the syntax, so a specification can type 'for' on an event whichever slice produces it.
