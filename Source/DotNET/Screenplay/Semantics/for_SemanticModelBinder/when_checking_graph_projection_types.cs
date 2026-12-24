@@ -74,6 +74,8 @@ public class when_checking_graph_projection_types : given.a_semantic_binder
     [InlineData("age = years", "age = optionalYears")]
     [InlineData("age = years", "age = yearlyTotals")]
     [InlineData("add score by years * multiplier", "add score by years * nick")]
+    [InlineData("age = years", "age = null")]
+    [InlineData("age = years", "increment joined")]
     void should_refuse_an_incompatible_source_at_its_mapping(string compatible, string mismatch)
     {
         var result = Bind(Source.Replace(compatible, mismatch, StringComparison.Ordinal));
@@ -89,6 +91,19 @@ public class when_checking_graph_projection_types : given.a_semantic_binder
         var line = Array.FindIndex(Source.Split('\n'), text => text.Contains("from Registered key id", StringComparison.Ordinal)) + 1;
         result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => (diagnostic.Code, diagnostic.Location.Line)).ShouldEqual((DiagnosticCodes.InvalidSemanticBinding, line));
+    }
+
+    [Theory]
+    [InlineData("joined DateTime optional", "", true)]
+    [InlineData("joined DateTime", "\n            joined = registeredAt", true)]
+    [InlineData("joined DateTime", "", false)]
+    [InlineData("joined DateTime", "\n            joined = joined", false)]
+    void should_require_a_compatible_source_for_a_same_name_property(string target, string mapping, bool accepted)
+    {
+        var model = Source.Replace("joined DateTime\n      event Removed", "joined DateTime optional\n        registeredAt DateTime\n      event Removed", StringComparison.Ordinal)
+            .Replace("joined DateTime\n          label", $"{target}\n          label", StringComparison.Ordinal)
+            .Replace("age = years", $"age = years{mapping}", StringComparison.Ordinal);
+        Bind(model).Success.ShouldEqual(accepted);
     }
 
     [Fact] void should_bind_matching_and_convertible_sources() => Bind(Source).Success.ShouldBeTrue();

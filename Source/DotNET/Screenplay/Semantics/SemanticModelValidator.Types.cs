@@ -69,7 +69,10 @@ internal static partial class SemanticModelValidator
 
             if (!IsCompatibleSource(source, target))
             {
-                throw new InvalidSemanticContract($"A {description} source of type '{_valueValidator.DescribeType(source)}' cannot fill a target of type '{_valueValidator.DescribeType(target)}'.");
+                throw new InvalidSemanticContract($"A {description} source of type '{_valueValidator.DescribeType(source)}' cannot fill a target of type '{_valueValidator.DescribeType(target)}'.")
+                {
+                    RejectedSourceType = source
+                };
             }
         }
 
