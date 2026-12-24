@@ -21,6 +21,37 @@ public sealed partial class SemanticEvaluator
         return values;
     }
 
+    // Routed occurrences are typed by their source, independently of event producers. Legacy v1
+    // specification events keep their authored source type; foreign events have opaque text identities.
+    internal static SemanticTypeReference UnroutedSourceType(SemanticExecutionPlan plan, SemanticFact fact, SemanticEventContext context, bool publicReplay)
+    {
+        if (plan.Model.SemanticVersion == SemanticVersion.V1 && !publicReplay)
+        {
+            return context.EventSource.Type;
+        }
+
+        return plan.Events[fact.EventContract].Origin is not null
+            ? SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text)
+            : SemanticModelValidator.DeclaredFixtureEventSourceType(plan.Commands.Values, plan.Reactions, plan.Captures.Values, plan.Projections.Values, plan.ReadModels.Values, fact.EventContract);
+    }
+
+    internal static SemanticReducer? ReachedByHistory(
+        SemanticExecutionPlan plan,
+        ImmutableArray<SemanticFact> facts,
+        SemanticReducerBodyExecution reducers,
+        HashSet<SemanticId>? readModels = null) =>
+        plan.Model.Application.Modules.SelectMany(module => Reducers(module.Features))
+            .FirstOrDefault(candidate =>
+            {
+                if (readModels?.Contains(candidate.ReadModel) == false) return false;
+                var matchingFacts = facts.Where(fact => candidate.From?.Matches(plan.Model.Application, fact.Route) != false).ToArray();
+                var observedEvents = matchingFacts.Select(fact => fact.EventContract).ToHashSet();
+
+                return !reducers.CanExecute(plan, candidate) && (candidate.Transitions.Any(transition => observedEvents.Contains(transition.EventContract)) ||
+                    (matchingFacts.Length > 0 && plan.Projections.Values.Any(projection => projection.ReadModel == candidate.ReadModel &&
+                        projection.GetAffectedInstances().Any(affected => affected.EventContract is null || observedEvents.Contains(affected.EventContract.Value)))));
+            });
+
     // Specifications also retain legacy given events without an event source; their null destination must not
     // become a fabricated identity. All supplied identities, payloads, tags and projections use the same core.
     internal SemanticExecutionResult EstablishSpecificationWorld(SemanticExecutionPlan plan, ImmutableArray<SemanticFact> facts, CancellationToken cancellationToken) =>
@@ -64,37 +95,6 @@ public sealed partial class SemanticEvaluator
             return new SemanticUnsupported(SemanticWorld.Empty, SemanticExecutionCapability.Projection, exception.Message);
         }
     }
-
-    // Routed occurrences are typed by their source, independently of event producers. Legacy v1
-    // specification events keep their authored source type; foreign events have opaque text identities.
-    internal static SemanticTypeReference UnroutedSourceType(SemanticExecutionPlan plan, SemanticFact fact, SemanticEventContext context, bool publicReplay)
-    {
-        if (plan.Model.SemanticVersion == SemanticVersion.V1 && !publicReplay)
-        {
-            return context.EventSource.Type;
-        }
-
-        return plan.Events[fact.EventContract].Origin is not null
-            ? SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text)
-            : SemanticModelValidator.DeclaredFixtureEventSourceType(plan.Commands.Values, plan.Reactions, plan.Captures.Values, plan.Projections.Values, plan.ReadModels.Values, fact.EventContract);
-    }
-
-    internal static SemanticReducer? ReachedByHistory(
-        SemanticExecutionPlan plan,
-        ImmutableArray<SemanticFact> facts,
-        SemanticReducerBodyExecution reducers,
-        HashSet<SemanticId>? readModels = null) =>
-        plan.Model.Application.Modules.SelectMany(module => Reducers(module.Features))
-            .FirstOrDefault(candidate =>
-            {
-                if (readModels?.Contains(candidate.ReadModel) == false) return false;
-                var matchingFacts = facts.Where(fact => candidate.From?.Matches(plan.Model.Application, fact.Route) != false).ToArray();
-                var observedEvents = matchingFacts.Select(fact => fact.EventContract).ToHashSet();
-
-                return !reducers.CanExecute(plan, candidate) && (candidate.Transitions.Any(transition => observedEvents.Contains(transition.EventContract)) ||
-                    (matchingFacts.Length > 0 && plan.Projections.Values.Any(projection => projection.ReadModel == candidate.ReadModel &&
-                        projection.GetAffectedInstances().Any(affected => affected.EventContract is null || observedEvents.Contains(affected.EventContract.Value)))));
-            });
 
     static SemanticRejected RejectedHistory(string message) =>
         new(SemanticWorld.Empty, SemanticRejectionCategory.Contract, null, message);
