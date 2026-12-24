@@ -154,6 +154,16 @@ refuse v86 rather than read a `Time` as another type. Models that do not use the
 primitive keep their previous version and canonical bytes. The OpenAPI mapping
 is `type: string` with a `pattern`, not `format: time`, which requires an offset.
 
+## Caller user name in policy state conditions (v87)
+
+A model with a policy that compares recorded state with `$identity.userName` selects ESM v87. The condition
+operand is `{"callerUserName": true}`, beside the `{"callerId": true}` of v49, and carries nothing else.
+
+Consumers must resolve it from the caller's user name, never from the identifier. They must deny a caller
+whose user name is missing or empty before they combine the rest of the policy, so neither `!=`, `not` nor an
+`or` branch can allow. A consumer that cannot do this must refuse v87. A `userName` on a caller fixture alone
+does not select v87, and models without the operand keep their previous version and canonical bytes.
+
 ## Specification audit identity (v85)
 
 An explicit `given identity` selects [ESM v85](esm/esm-v85.schema.json). A
