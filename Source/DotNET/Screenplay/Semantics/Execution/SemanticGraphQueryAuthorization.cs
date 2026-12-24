@@ -29,8 +29,8 @@ public static class SemanticGraphQueryAuthorization
     /// <param name="caller">The caller.</param>
     /// <param name="arguments">The same named argument values that will be used to run the query.</param>
     /// <returns>
-    /// <c>null</c> when the caller may run it; otherwise why not. A policy that reads recorded state is always refused here; use the overload
-    /// that takes the read model instances.
+    /// <c>null</c> when the caller may run it; otherwise why not. A policy that reads recorded state cannot be evaluated here, so the caller is
+    /// refused unless another branch of an <c>or</c> allows it; use the overload that takes the read model instances.
     /// </returns>
     public static string? Refusal(SemanticGraphQuery query, SemanticExecutionPlan plan, SemanticCaller caller, IReadOnlyDictionary<string, SemanticValue> arguments) =>
         Refusal(new Evaluator(plan.Model.Application).Evaluate(query, caller, arguments, [], "No read model instances were supplied."));

@@ -10,7 +10,7 @@ internal enum SemanticPolicyOutcome
     Unsupported
 }
 
-internal readonly record struct SemanticPolicyDecision(SemanticPolicyOutcome Outcome, string? Policy = null, string? Details = null);
+internal readonly record struct SemanticPolicyDecision(SemanticPolicyOutcome Outcome, string? Policy = null, string? Details = null, bool StateUnavailable = false);
 
 internal static class SemanticPolicyEvaluation
 {
@@ -105,7 +105,7 @@ internal static class SemanticPolicyEvaluation
             IReadOnlyDictionary<string, IReadOnlyDictionary<SemanticId, SemanticValue>>? state = null;
             if (!policy.Reads.IsDefaultOrEmpty)
             {
-                if (caller.StateUnavailable is not null) return new(SemanticPolicyOutcome.Unsupported, policy.Name, $"Policy '{policy.Name}' reads recorded state. {caller.StateUnavailable}");
+                if (caller.StateUnavailable is not null) return new(SemanticPolicyOutcome.Unsupported, policy.Name, $"Policy '{policy.Name}' reads recorded state. {caller.StateUnavailable}", true);
                 state = ReadState(policy, reference, caller, artifact);
                 if (state is null) return new(SemanticPolicyOutcome.Deny, policy.Name, "No recorded state exists for the policy.");
             }
@@ -127,6 +127,16 @@ internal static class SemanticPolicyEvaluation
             (logical.Operator == SemanticLogicalOperator.Or && left.Outcome == SemanticPolicyOutcome.Allow))
         {
             return left;
+        }
+
+        // State that cannot be read never decides by itself, but the other branch can: an allow settles 'or' and a deny settles 'and'.
+        // An opaque policy that was not evaluated wins over unread state, so that no later branch can decide past it.
+        if (left.StateUnavailable)
+        {
+            var other = EvaluateAuthorization(logical.Right, application, caller, artifact, subject, properties, bodies, context, cancellationToken);
+            var settles = logical.Operator == SemanticLogicalOperator.Or ? SemanticPolicyOutcome.Allow : SemanticPolicyOutcome.Deny;
+            var opaque = other.Outcome == SemanticPolicyOutcome.Unsupported && !other.StateUnavailable;
+            return other.Outcome == settles || opaque ? other : left;
         }
 
         if (left.Outcome == SemanticPolicyOutcome.Unsupported) return left;

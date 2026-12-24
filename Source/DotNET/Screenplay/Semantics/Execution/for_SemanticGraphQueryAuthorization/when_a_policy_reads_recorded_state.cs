@@ -7,6 +7,9 @@ namespace Cratis.Screenplay.Semantics.Execution.for_SemanticGraphQueryAuthorizat
 
 public class when_a_policy_reads_recorded_state : for_SemanticModelBinder.given.a_semantic_binder
 {
+    const string NoInstances = "Policy 'OwnsTheArticle' reads recorded state. No read model instances were supplied.";
+    const string Opaque = "Policy 'Custom' has an opaque predicate and requires a target provider.";
+
     SemanticExecutionPlan _plan;
     SemanticGraphQuery _query;
     SemanticReadModel _article;
@@ -25,7 +28,23 @@ public class when_a_policy_reads_recorded_state : for_SemanticModelBinder.given.
 
     [Fact]
     void should_say_that_the_policy_was_not_evaluated_without_instances() =>
-        SemanticGraphQueryAuthorization.Refusal(_query, _plan, Caller, Arguments).ShouldEqual("Policy 'OwnsTheArticle' reads recorded state. No read model instances were supplied.");
+        SemanticGraphQueryAuthorization.Refusal(_query, _plan, Caller, Arguments).ShouldEqual(NoInstances);
+
+    [Theory]
+    [InlineData("OwnsTheArticle or IsEditor", "Editor", null)]
+    [InlineData("OwnsTheArticle or IsEditor", "Guest", NoInstances)]
+    [InlineData("OwnsTheArticle and IsEditor", "Editor", NoInstances)]
+    [InlineData("OwnsTheArticle and IsEditor", "Guest", "Caller is not authorized.")]
+    [InlineData("OwnsTheArticle or Custom or IsEditor", "Editor", Opaque)]
+    [InlineData("OwnsTheArticle and Custom and IsEditor", "Guest", Opaque)]
+    void should_let_only_an_evaluated_branch_decide_without_instances(string authorization, string role, string? refusal)
+    {
+        const string policies = "policy IsEditor\n  require role \"Editor\"\npolicy Custom\n  ```csharp\n  return true;\n  ```\n";
+        var combined = Bind(policies + for_SemanticGraphRunner.when_a_policy_reads_recorded_state.Model
+            .Replace("authorize OwnsTheArticle", $"authorize {authorization}", StringComparison.Ordinal)).Value!.Model;
+
+        SemanticGraphQueryAuthorization.Refusal(combined.Application.GraphQueries.Single(), SemanticExecutionPlan.Compile(combined).Plan, Caller with { Roles = [role] }, Arguments).ShouldEqual(refusal);
+    }
 
     static SemanticCaller Caller => new(true, [], []) { Id = "alice" };
 
