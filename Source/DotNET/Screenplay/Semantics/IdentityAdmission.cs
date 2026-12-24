@@ -6,10 +6,11 @@ using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Semantics;
 
-/// <summary>Admits detail reads only as whole scalar values in command-produced event mappings.</summary>
+/// <summary>Admits detail reads only in command-produced event mappings: a whole scalar detail, or one member of a query-sourced detail.</summary>
 internal sealed class IdentityAdmission(ApplicationSyntax application) : ScreenplaySyntaxWalker
 {
     readonly HashSet<string> _details = (application.Identity?.Details ?? []).Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
+    readonly HashSet<string> _queryDetails = (application.Identity?.Details ?? []).Where(detail => detail.Source is QueryIdentitySourceSyntax).Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
     readonly HashSet<ExpressionSyntax> _producedValues = new(ReferenceEqualityComparer.Instance);
     string _position = "this position";
 
@@ -49,7 +50,17 @@ internal sealed class IdentityAdmission(ApplicationSyntax application) : Screenp
 
     public override void VisitIdentityExpression(IdentityExpressionSyntax syntax)
     {
-        if (_producedValues.Contains(syntax) && _details.Contains(syntax.Path)) return;
+        if (_producedValues.Contains(syntax))
+        {
+            var parts = syntax.Path.Split('.');
+            if (_details.Contains(syntax.Path) || (parts.Length == 2 && _queryDetails.Contains(parts[0]))) return;
+            if (_queryDetails.Contains(parts[0]))
+            {
+                Diagnostics.Add(Diagnostic.Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Identity detail path '{syntax.Path}' must name exactly one primitive or concept member of '{parts[0]}' (decision 0222).", syntax.Location));
+                return;
+            }
+        }
+
         Refuse(syntax.Path, syntax.Location, _producedValues.Contains(syntax) ? "event mappings as a member path" : _position);
     }
 

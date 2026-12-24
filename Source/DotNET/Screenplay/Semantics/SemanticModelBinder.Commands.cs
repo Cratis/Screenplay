@@ -277,8 +277,10 @@ public sealed partial class SemanticModelBinder
 
         SemanticExpression? BindProducedIdentity(IdentityExpressionSyntax identity, SemanticTypeReference target)
         {
-            if (_boundIdentity?.Details.FirstOrDefault(detail => detail.Name == identity.Path) is not { } detail)
+            if (_boundIdentity?.Details.FirstOrDefault(detail => IsIdentityPath(detail, identity.Path)) is not { } detail)
                 return BindOccurrence(identity, target);
+
+            if (detail.Type.Kind == SemanticTypeReferenceKind.IdentityReadModel) return BindIdentityMember(identity, detail, target);
 
             if (detail.Type.IsCollection || detail.Type.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept))
             {

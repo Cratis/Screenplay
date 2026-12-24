@@ -74,5 +74,42 @@ public sealed partial class SemanticModelBinder
 
             return new(detail.Name, new(SemanticTypeReferenceKind.IdentityReadModel, SemanticPrimitiveType.Unknown, query.ReadModel, false, true), new SemanticQueryIdentitySource(query.Id, by));
         }
+
+        static bool IsIdentityPath(SemanticIdentityDetail detail, string path) =>
+            detail.Name == path || (detail.Type.Kind == SemanticTypeReferenceKind.IdentityReadModel && path.StartsWith($"{detail.Name}.", StringComparison.Ordinal));
+
+        SemanticIdentityDetailExpression? BindIdentityMember(IdentityExpressionSyntax identity, SemanticIdentityDetail detail, SemanticTypeReference target)
+        {
+            var (name, model) = _readModels.First(entry => entry.Value.Model.Id == detail.Type.Target);
+            if (identity.Path == detail.Name)
+            {
+                var example = model.Model.Properties.FirstOrDefault(property => SemanticModelValidator.IsIdentityMemberType(property.Type)) is { } first
+                    ? $", such as '$identity.{detail.Name}.{first.Name}'"
+                    : string.Empty;
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Identity detail '{detail.Name}' is a read model and cannot be mapped to an event property. Map one of its members{example} (decision 0222).", identity.Location);
+                return null;
+            }
+
+            var memberName = identity.Path[(detail.Name.Length + 1)..];
+            if (!model.Properties.TryGetValue(memberName, out var member))
+            {
+                Error(DiagnosticCodes.InvalidSemanticBinding, $"Identity detail '{detail.Name}' has no member '{memberName}' on read model '{name}'.", identity.Location);
+                return null;
+            }
+
+            if (!SemanticModelValidator.IsIdentityMemberType(member.Type))
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Identity detail path '{identity.Path}' must name one primitive or concept member that is not a collection (decision 0222).", identity.Location);
+                return null;
+            }
+
+            if (!SemanticTypeCompatibility.IsCompatibleSource(member.Type, target))
+            {
+                Error(DiagnosticCodes.InvalidSemanticBinding, $"Identity detail '{identity.Path}' of type '{DescribeType(member.Type)}' cannot map to event property type '{DescribeType(target)}'.", identity.Location);
+                return null;
+            }
+
+            return new(detail.Name, member.Type) { Member = member.Id };
+        }
     }
 }
