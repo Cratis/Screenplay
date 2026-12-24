@@ -189,6 +189,7 @@ internal static partial class SemanticModelValidator
                         application.Policies,
                         SemanticQueryArguments.KeyProperties(query));
                 }
+                foreach (var query in slice.PerformedQueries.IsDefault ? [] : slice.PerformedQueries) ValidateAnonymousStandsAlone(query.Authorization, application.Policies);
                 foreach (var specification in slice.Specifications)
                 {
                     var authorizedCommand = specification.When is not null && slice.Commands.Any(command => command.Id == specification.When.Command && RequiresCaller(command.Authorization, application.Policies));

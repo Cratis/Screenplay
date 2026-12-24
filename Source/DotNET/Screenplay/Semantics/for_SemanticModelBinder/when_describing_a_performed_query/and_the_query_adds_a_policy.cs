@@ -7,9 +7,9 @@ public class and_the_query_adds_a_policy : given.an_authorized_performed_query
 {
     SemanticPerformedQueryShape _shape;
 
-    void Because() => _shape = ShapeOf("PublicFigures");
+    void Because() => _shape = ShapeOf("AuditedFigures");
 
     [Fact]
     void should_combine_the_inherited_and_the_own_policy() => _shape.Authorization.ShouldEqual(
-        new SemanticLogicalAuthorization(new SemanticPolicyReference("Buyers"), SemanticLogicalOperator.And, new SemanticPolicyReference("Anyone")));
+        new SemanticLogicalAuthorization(new SemanticPolicyReference("Buyers"), SemanticLogicalOperator.And, new SemanticPolicyReference("Auditors")));
 }
