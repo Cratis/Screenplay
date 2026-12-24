@@ -66,7 +66,7 @@ policy IsAuthor
 - A state condition is the shared condition operand (`<path> <operator> <value>`) used by `produces when` and `validate require`. The path starts at a read alias, a property of the artifact being authorized or `$identity`. It combines with `authenticated`, `role`, `claim`, `not`, `and` and `or`.
 - A read that finds nothing denies. A policy never allows because state is missing.
 - A model that declares one selects ESM v44. The reference evaluator reads the given read-model state through `reads`: an absent instance denies, so a specification says "given this asset's plan and this caller, the command is refused" with a `given` read model and a `then` rejection of kind `Unauthorized`. The runtime meaning stays with Arc and Chronicle ([decision 0151](https://github.com/Cratis/Screenplay/blob/main/decisions/0151-policies-that-decide-from-recorded-state.md)).
-- The executable model admits a read property compared with a constant of its scalar type (text, enumeration, number, boolean). Comparing with `$identity` or a property of the authorized artifact parses and prints, and reports `PLAY0268` when bound; a policy input is filled from an artifact property, not from the caller.
+- The executable model admits a read property compared with a constant of its scalar type (text, enumeration, number, boolean). It also admits a required text property compared with [`$identity.id` or `$identity.userName`](#comparing-with-who-is-asking). Comparing with any other `$identity` value or a property of the authorized artifact parses and prints, and reports `PLAY0268` when bound; a policy input is filled from an artifact property, not from the caller.
 - A policy can declare typed inputs and a command or query can map them, so the policy does not depend on how an artifact spells its key ([decision 0153](https://github.com/Cratis/Screenplay/blob/main/decisions/0153-policy-inputs-esm-v46.md), ESM v46):
 
 ```screenplay
@@ -179,6 +179,45 @@ module Publishing
 ```
 
 The property must be a required text value and the operator `==` or `!=`. A caller fixture names its identifier with `id "alice"`. If the caller has no identifier, a policy that reads it stays closed. This applies to both operators, even under `not` or when another branch of the policy uses `or`. Other caller details and artifact operands are still refused. A model that uses `$identity.id` this way is ESM v49 ([decision 0157](https://github.com/Cratis/Screenplay/blob/main/decisions/0157-caller-identifier-in-policy-state-conditions-esm-v49.md)).
+
+When the recorded value is a user name, compare it with `$identity.userName` instead:
+
+```screenplay
+policy HeldByCaller
+  reads Item as row by itemId
+  require authenticated and row.holder == $identity.userName
+
+module Lending
+  feature Items
+    slice StateView Lent
+      readmodel Item
+        itemId String key
+        holder String
+      event ItemLent
+        holder String
+      projection BuildItem => Item
+        from ItemLent
+          itemId = $eventSourceId
+          holder = holder
+      query MyItems => Item[]
+        narrow HeldByCaller
+      specification OnlyHeldItemsAreListed
+        given readmodel Item
+          itemId = "drill"
+          holder = "alice"
+        given readmodel Item
+          itemId = "saw"
+          holder = "bob"
+        given caller
+          authenticated
+          userName "alice"
+        then query MyItems
+          result
+            itemId = "drill"
+            holder = "alice"
+```
+
+The same limits apply, and the comparison is case-sensitive. A caller fixture names its user name with `userName "alice"`. If the caller has no user name, or an empty one, a policy that reads it stays closed. The identifier never stands in for a missing user name, or the other way around: a policy needs only the values it reads, and one that reads both needs both. A model that uses `$identity.userName` this way is ESM v87 ([decision 0218](https://github.com/Cratis/Screenplay/blob/main/decisions/0218-caller-user-name-in-policy-state-conditions-esm-v87.md)).
 
 ## Authorization scopes
 

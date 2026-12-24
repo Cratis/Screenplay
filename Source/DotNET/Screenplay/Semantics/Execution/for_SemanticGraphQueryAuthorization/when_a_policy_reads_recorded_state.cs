@@ -46,6 +46,21 @@ public class when_a_policy_reads_recorded_state : for_SemanticModelBinder.given.
         SemanticGraphQueryAuthorization.Refusal(combined.Application.GraphQueries.Single(), SemanticExecutionPlan.Compile(combined).Plan, Caller with { Roles = [role] }, Arguments).ShouldEqual(refusal);
     }
 
+    [Theory]
+    [InlineData("==", "alice", null)]
+    [InlineData("==", "bob", "Caller is not authorized.")]
+    [InlineData("==", null, "Caller is not authorized.")]
+    [InlineData("!=", null, "Caller is not authorized.")]
+    [InlineData("!=", "", "Caller is not authorized.")]
+    void should_decide_by_the_user_name_and_never_by_the_identifier(string @operator, string? userName, string? refusal)
+    {
+        var source = for_SemanticGraphRunner.when_a_policy_reads_recorded_state.Model.Replace("== $identity.id", $"{@operator} $identity.userName", StringComparison.Ordinal);
+        var model = Bind(source).Value!.Model;
+        model.SemanticVersion.ShouldEqual(SemanticVersion.V87);
+
+        SemanticGraphQueryAuthorization.Refusal(model.Application.GraphQueries.Single(), SemanticExecutionPlan.Compile(model).Plan, Caller with { UserName = userName }, Arguments, [Article("alice")]).ShouldEqual(refusal);
+    }
+
     static SemanticCaller Caller => new(true, [], []) { Id = "alice" };
 
     static Dictionary<string, SemanticValue> Arguments => new(StringComparer.Ordinal) { ["slug"] = SemanticValue.Text("intro") };

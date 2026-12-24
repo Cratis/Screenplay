@@ -52,6 +52,8 @@ internal static partial class SemanticModelValidator
 
         void ValidateComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties, bool allowCommandComparisons, bool allowArithmeticReads = false)
         {
+            if (IsCallerOperand(comparison.Left) || IsCallerOperand(comparison.Right))
+                throw new InvalidSemanticContract("Caller operands are admitted only in policy state conditions.");
             if (!comparison.Left.Arithmetic.IsDefault || !comparison.Right.Arithmetic.IsDefault)
             {
                 ValidateArithmeticComparison(comparison, properties, allowCommandComparisons, allowArithmeticReads);

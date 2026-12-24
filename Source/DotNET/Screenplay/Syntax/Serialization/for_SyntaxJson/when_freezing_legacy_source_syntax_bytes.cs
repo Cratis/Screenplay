@@ -151,6 +151,10 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 var next = source.IndexOf("    // Another view with no events behind it", profile, StringComparison.Ordinal);
                 source = source.Remove(profile, next - profile);
 
+                // So does the policy that decides who may open it, which only that slice uses.
+                var ownsProfile = source.IndexOf("policy OwnsBillingProfile\n", StringComparison.Ordinal);
+                source = source.Remove(ownsProfile, source.IndexOf("policy IsAuditor\n", ownsProfile, StringComparison.Ordinal) - ownsProfile);
+
                 // The time of day reminder (#1596) is covered by the current sample vectors.
                 var reminder = source.IndexOf("      specification RejectingAReminderBeforeTheWorkingDay\n", StringComparison.Ordinal);
                 var afterReminder = source.IndexOf("    // No screen: the row's 'Remind' hook", reminder, StringComparison.Ordinal);

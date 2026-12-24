@@ -138,6 +138,8 @@ public static partial class SemanticModelCanonicalJson
             throw new InvalidSemanticContract("Clock mappings require ESM v62 or later.");
         if (!semanticVersion.IsAtLeast(EsmSchemaV86Support.Semantic) && EsmSchemaV86Support.UsesTimeOfDay(application))
             throw new InvalidSemanticContract("The Time primitive requires ESM v86.");
+        if (!semanticVersion.IsAtLeast(EsmSchemaV87Support.Semantic) && SemanticModelValidator.UsesCallerUserName(application))
+            throw new InvalidSemanticContract("A policy state condition that compares with the caller's user name requires ESM v87.");
         try
         {
             var buffer = new ArrayBufferWriter<byte>();

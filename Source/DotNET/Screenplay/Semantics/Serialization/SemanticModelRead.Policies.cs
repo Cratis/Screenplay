@@ -145,7 +145,7 @@ internal static partial class SemanticModelRead
             switch (property)
             {
                 case "kind": kind = String(ref reader, property); break;
-                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); state = Condition(ref reader, LanguageVersion.V49.Major); break;
+                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); state = Condition(ref reader, StateConditionVersion(schemaVersion)); break;
                 case "role": role = String(ref reader, property); break;
                 case "group" when schemaVersion >= LanguageVersion.V80.Major: group = String(ref reader, property); break;
                 case "claim": claim = String(ref reader, property); break;
@@ -220,4 +220,8 @@ internal static partial class SemanticModelRead
             _ => throw Malformed("authorization", "a policy reference or logical authorization")
         };
     }
+
+    // Versions up to v86 read a policy state condition as v49 did, so no later condition form becomes readable in them.
+    static uint StateConditionVersion(uint schemaVersion) =>
+        schemaVersion >= LanguageVersion.V87.Major ? schemaVersion : LanguageVersion.V49.Major;
 }
