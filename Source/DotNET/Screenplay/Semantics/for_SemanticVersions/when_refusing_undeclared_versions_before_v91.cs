@@ -17,5 +17,5 @@ public class when_refusing_undeclared_versions_before_v91 : Specification
     }
 
     [Fact] void should_admit_the_exact_v91_pair() => EsmSchemaV91Support.Supports(LanguageVersion.V91, SemanticVersion.V91).ShouldBeTrue();
-    [Fact] void should_refuse_a_mixed_pair() => EsmSchemaV91Support.Supports(LanguageVersion.V87, SemanticVersion.V91).ShouldBeFalse();
+    [Fact] void should_refuse_a_mixed_pair() => EsmSchemaV91Support.Supports(LanguageVersion.V88, SemanticVersion.V91).ShouldBeFalse();
 }

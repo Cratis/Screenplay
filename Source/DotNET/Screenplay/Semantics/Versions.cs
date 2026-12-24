@@ -362,6 +362,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v87: the caller's user name in policy state conditions.</summary>
     public static readonly LanguageVersion V87 = new(87, 0);
 
+    /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
+    public static readonly LanguageVersion V88 = new(88, 0);
+
     /// <summary>ESM v91: one member of a query-sourced identity detail in event mappings.</summary>
     public static readonly LanguageVersion V91 = new(91, 0);
 
@@ -749,6 +752,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>ESM v87: the caller's user name in policy state conditions.</summary>
     public static readonly SemanticVersion V87 = new(87, 0);
+
+    /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
+    public static readonly SemanticVersion V88 = new(88, 0);
 
     /// <summary>ESM v91: one member of a query-sourced identity detail in event mappings.</summary>
     public static readonly SemanticVersion V91 = new(91, 0);

@@ -51,6 +51,16 @@ After `now +`, `now -`, `today +` or `today -`, write a whole number, a command 
 
 This code covers several constructs that Screenplay can compile but the executable model cannot run. You can still visualize the compiled model. Follow the issue named in the diagnostic if there is one. Some forms have a supported alternative: for example, arithmetic on `$context.occurred` in an event mapping is not supported; map `occurredAt = $context.occurred` directly to a `DateTime` field instead.
 
+A command condition cannot compare the value of an optional property. In `produces when`, you can instead [test whether it was supplied](commands.md#test-whether-a-property-was-supplied):
+
+```play
+produces when note != null
+  InvoiceNoteAdded
+    note = note
+```
+
+A required property cannot be tested against `null`, because it is always present, and `require` does not admit the test.
+
 ### PLAY0273
 
 An unsupported read-model member type may suggest a primitive. For example, replace `Boolean` with `Bool`:
@@ -60,6 +70,8 @@ returned Bool
 ```
 
 Primitive types are Uuid, String, Int, Decimal, Bool, Date, DateTime and Time; declare other types with `concept <Name> : <Primitive>` or a top-level `type`.
+
+A command cannot map an optional property to a required event property. To record the event only when the value is supplied, guard the production with [`produces when <property> != null`](commands.md#test-whether-a-property-was-supplied).
 
 ### PLAY0351
 
@@ -124,6 +136,7 @@ Decision 0110 adds the following catalog entries:
 | `PLAY0840` | Error | <a id="play0840"></a>A state machine names an event, read model, command or workflow that is not declared. |
 | `PLAY0841` | Error | <a id="play0841"></a>A state machine or workflow condition (or a `foreach` list) reads a property the subject read model does not have. |
 | `PLAY0842` | Error | <a id="play0842"></a>Two unguarded transitions on the same event leave one state, so the second can never be taken. |
+| `PLAY1275` | Warning | <a id="play1275"></a>A state's `entering starts <Workflow>` names a workflow that has no trigger for that start. Add `trigger when <StateMachine> enters <State>` for that state, or a `manual` trigger, to the workflow. |
 | `PLAY0843` | Error | <a id="play0843"></a>A `workflow` declaration is malformed: a bad header, `for`, node or edge line, a missing `for`, a repeated node name, a malformed duration, or a malformed specification inside it. |
 | `PLAY0844` | Error | <a id="play0844"></a>A workflow declares no `trigger` node, so nothing starts a run. |
 | `PLAY0845` | Warning | <a id="play0845"></a>A workflow node can never be reached from a trigger. |
@@ -1392,7 +1405,7 @@ Every `$eventContext.<path>` - in a projection expression or in a dynamic dictio
 
 | Code | Severity | Reported when |
 |---|---|---|
-| `PLAY0350` | Error | <a id="play0350"></a>A command or event specification value is `null`; in Chronicle an optional fact is a separate event. Optional read-model values may be null. |
+| `PLAY0350` | Error | <a id="play0350"></a>A command or event specification value is `null`. Leave out an optional command property to specify that it was not supplied; for an event value, an optional fact in Chronicle is a separate event. Optional read-model values may be null. |
 | `PLAY0351` | Error | A `given readmodel` or `then readmodel` block does not state every declared key part, or its inferred identifier when no key is declared. A scalar `then query … result` block may derive its identifier from the argument. |
 | `PLAY0352` | Error | <a id="play0352"></a>A specification without an action asserts an event or error, or has no read-state/query outcome. One actionless query with one error and no other outcome is admitted as a Validation rejection from ESM v18; an error without a query remains invalid. |
 | `PLAY0353` | Error | <a id="play0353"></a>A specification value is null for a required property, or a nested command/event property is null; only optional read-model properties admit null. |

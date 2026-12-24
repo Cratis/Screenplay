@@ -205,7 +205,7 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            var when = produced.When is null ? null : BindCondition(produced.When, commandProperties, position: "produces when");
+            var when = produced.When is null ? null : BindCondition(produced.When, commandProperties, position: "produces when", allowPresence: true);
             var tags = BindTags(produced.Tags);
 
             if (produced.For is PathExpressionSyntax path && commandProperties.TryGetValue(path.Path, out var targetProperty))
@@ -221,6 +221,7 @@ public sealed partial class SemanticModelBinder
             var destination = produced.For is null
                 ? null
                 : BindPropertyExpression(produced.For, commandProperties, "produced event destination");
+            var mappingSources = SemanticPresence.Narrow(commandProperties, when);
             var mappings = ImmutableArray.CreateBuilder<SemanticPropertyMapping>();
             foreach (var mapping in produced.Mappings)
             {
@@ -246,7 +247,7 @@ public sealed partial class SemanticModelBinder
                     continue;
                 }
 
-                if (!IsCompatibleMapping(mapping, commandProperties, target, $"event '{@event.Syntax.Name}'"))
+                if (!IsCompatibleMapping(mapping, mappingSources, target, $"event '{@event.Syntax.Name}'", admitsPresence: true))
                 {
                     continue;
                 }

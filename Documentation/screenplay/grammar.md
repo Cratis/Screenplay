@@ -1472,6 +1472,9 @@ Value          = Number | StringLiteral | "today" | "true" | "false" | "null" | 
    where, read paths, context and today stay refused. DateTime compares UTC ticks.
    ESM v28 admits Uuid == and != (same concept when both sides are concepts, canonical
    literal) in command require and produces when; Uuid validation rules stay refused.
+   ESM v88 admits "==" and "!=" null on a direct optional command property in a
+   command's produces when only; "!=" lets that property fill a required event
+   property. "null" on the left and in every other command condition is refused.
    See Documentation/screenplay/commands.md for the rules the executable model admits.                                                  *)
 
 (* -------------------------------------------------------------- *)

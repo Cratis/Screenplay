@@ -164,6 +164,19 @@ whose user name is missing or empty before they combine the rest of the policy, 
 `or` branch can allow. A consumer that cannot do this must refuse v87. A `userName` on a caller fixture alone
 does not select v87, and models without the operand keep their previous version and canonical bytes.
 
+## Presence tests in production conditions (v88)
+
+A model with a command production that tests whether an optional command property was supplied selects ESM
+v88. The condition is an ordinary comparison: a property operand on the left, `equal` or `notEqual`, and a
+`null` value operand on the right. There is no new member.
+
+Consumers must decide the test before any comparison by type: an omitted value and `null` are both absent,
+and `""` and an empty list are present. After a `notEqual` test, joined only by `and` to the rest of the
+condition, a direct mapping in that production may fill a required event property from the optional command
+property. No marker records this, so consumers derive it from the condition. A consumer that cannot do both
+must refuse v88. A comparison with `null` in a production condition is refused below v88, and other
+positions do not gain one. Models without the test keep their previous version and canonical bytes.
+
 ## Specification audit identity (v85)
 
 An explicit `given identity` selects [ESM v85](esm/esm-v85.schema.json). A

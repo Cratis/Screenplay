@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PackageVersion">
+<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <AssemblyName>Cratis.Screenplay.Conformance</AssemblyName>
         <RootNamespace>Cratis.Screenplay.Conformance</RootNamespace>
@@ -27,16 +27,6 @@
         <ImplicitUsings>disable</ImplicitUsings>
     </PropertyGroup>
 
-    <!--
-        Prerelease until a second consumer (Cratis/Screenplay.Generation#83) uses it. The publish workflows pass one
-        lockstep version (-p:PackageVersion or -p:Version); TreatAsLocalProperty lets this project append -preview to it.
-    -->
-    <PropertyGroup>
-        <PackageVersion Condition="'$(PackageVersion)' == ''">$(Version)</PackageVersion>
-        <PackageVersion Condition="'$(PackageVersion)' == ''">1.0.0</PackageVersion>
-        <PackageVersion Condition="!$(PackageVersion.Contains('-'))">$(PackageVersion)-preview</PackageVersion>
-    </PropertyGroup>
-
     <ItemGroup>
         <ProjectReference Include="../Screenplay/Screenplay.csproj" />
         <InternalsVisibleTo Include="Cratis.Screenplay.CanonicalVectors.Specs" />
@@ -46,7 +36,24 @@
         <ProjectReference Include="../Screenplay.CanonicalCorpus/Screenplay.CanonicalCorpus.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-        <Content Include="*.cs" Exclude="GlobalUsings.Specs.cs" Pack="true" BuildAction="Compile" PackagePath="contentFiles/cs/any/Cratis.Screenplay.Conformance/" />
-    </ItemGroup>
+    <!--
+        The package carries copies of the sources marked as generated code, so a consumer's analyzers skip them.
+        The files in this repository stay unmarked, because the marker would turn the analyzers off here as well.
+    -->
+    <Target Name="_PackSourcesAsGeneratedCode" BeforeTargets="_GetPackageFiles">
+        <PropertyGroup>
+            <_PackedSourcesPath>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/packed-sources/</_PackedSourcesPath>
+        </PropertyGroup>
+        <ItemGroup>
+            <_PackedSource Include="*.cs" Exclude="GlobalUsings.Specs.cs" />
+        </ItemGroup>
+        <WriteLinesToFile
+            File="$(_PackedSourcesPath)%(_PackedSource.Filename)%(_PackedSource.Extension)"
+            Lines="// &lt;auto-generated/&gt;;$([MSBuild]::Escape($([System.IO.File]::ReadAllText('%(_PackedSource.FullPath)'))))"
+            Overwrite="true"
+            WriteOnlyWhenDifferent="true" />
+        <ItemGroup>
+            <Content Include="@(_PackedSource->'$(_PackedSourcesPath)%(Filename)%(Extension)')" Pack="true" BuildAction="Compile" PackagePath="contentFiles/cs/any/Cratis.Screenplay.Conformance/" />
+        </ItemGroup>
+    </Target>
 </Project>

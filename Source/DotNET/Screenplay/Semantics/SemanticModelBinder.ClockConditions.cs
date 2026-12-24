@@ -197,27 +197,27 @@ public sealed partial class SemanticModelBinder
                 case DateOfExpressionSyntax { Operand: PathExpressionSyntax path } when IsBareClock(path, properties):
                     return ClockOperandSide(new ClockOffsetExpressionSyntax(path.Path, 0, "day", path.Location), dateOf: true, properties, position);
                 case DateOfExpressionSyntax { Operand: PathExpressionSyntax path } when properties.TryGetValue(path.Path, out var property):
-                    return BindPropertySide(property, location, dateOf: true);
+                    return BindPropertySide(property, location, dateOf: true, position);
                 case PathExpressionSyntax path when properties.TryGetValue(path.Path, out var property):
-                    return BindPropertySide(property, location, dateOf: false);
+                    return BindPropertySide(property, location, dateOf: false, position);
                 default:
                     Error(DiagnosticCodes.UnsupportedSemanticSyntax, "A clock comparison is between a required date or date-time command property and 'today', 'now', an offset of them, or 'date of' one of them.", expression.Location);
                     return null;
             }
         }
 
-        ClockSide? BindPropertySide(SemanticProperty property, SourceLocation location, bool dateOf)
+        ClockSide? BindPropertySide(SemanticProperty property, SourceLocation location, bool dateOf, string position)
         {
-            if (!ScalarInstant(property, location, dateOf ? SemanticPrimitiveType.DateTime : null)) return null;
+            if (!ScalarInstant(property, location, dateOf ? SemanticPrimitiveType.DateTime : null, position)) return null;
             return new(new(property.Id, null) { DateOf = dateOf }, dateOf ? SemanticPrimitiveType.Date : CommandValidationSubject(property.Name, property.Type).Primitive);
         }
 
-        bool ScalarInstant(SemanticProperty property, SourceLocation location, SemanticPrimitiveType? required)
+        bool ScalarInstant(SemanticProperty property, SourceLocation location, SemanticPrimitiveType? required, string position)
         {
             var subject = CommandValidationSubject(property.Name, property.Type);
             if (property.Type.IsOptional)
             {
-                OptionalConditionOperand(property, location);
+                OptionalConditionOperand(property, location, position);
                 return false;
             }
 

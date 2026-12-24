@@ -62,7 +62,7 @@ public class when_gating_identity_detail_members : Specification
 
         json.ShouldContain($"\"property\":\"{_source.Member}\"");
         Expression(json, 91).ShouldEqual(_source);
-        foreach (var version in EsmSchemaV87Support.SemanticVersions.Where(version => version.IsAtLeast(SemanticVersion.V81)))
+        foreach (var version in EsmSchemaV88Support.SemanticVersions.Where(version => version.IsAtLeast(SemanticVersion.V81)))
         {
             ShouldBeRefused(() => Expression(json, version.Major));
         }

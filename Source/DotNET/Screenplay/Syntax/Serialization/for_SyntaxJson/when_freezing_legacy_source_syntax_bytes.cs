@@ -165,6 +165,13 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace("          remindAt = \"09:30\"\n", string.Empty, StringComparison.Ordinal)
                     .Replace("        remindAt Time optional\n", string.Empty, StringComparison.Ordinal);
 
+                // The presence test on an overdue note (#1622) is covered by the current sample vectors.
+                var noteSpecifications = source.IndexOf("      specification MarkingAnInvoiceOverdueWithANote\n", StringComparison.Ordinal);
+                var afterNoteSpecifications = source.IndexOf("      specification RefusingToCancelThroughAStatusChange\n", noteSpecifications, StringComparison.Ordinal);
+                source = source.Remove(noteSpecifications, afterNoteSpecifications - noteSpecifications)
+                    .Replace("        produces when status == \"overdue\" and note != null\n          InvoiceOverdueNoteRecorded\n            for invoiceId\n            note = note\n\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("      event InvoiceOverdueNoteRecorded\n        note String\n\n", string.Empty, StringComparison.Ordinal);
+
                 // The living balance handler is pinned in the v82 and current conformance vectors.
                 source = source.Replace("from PaymentRecorded key invoiceId update only", "from PaymentRecorded key invoiceId", StringComparison.Ordinal);
 

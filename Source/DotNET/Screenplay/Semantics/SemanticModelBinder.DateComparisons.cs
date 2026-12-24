@@ -33,7 +33,8 @@ public sealed partial class SemanticModelBinder
                 comparison.Operator is ComparisonOperator.Equal or ComparisonOperator.NotEqual or
                     ComparisonOperator.GreaterThan or ComparisonOperator.GreaterThanOrEqual or ComparisonOperator.LessThan or ComparisonOperator.LessThanOrEqual;
             SemanticConditionOperand? right = null;
-            if (comparison.Right is PathExpressionSyntax path && properties.TryGetValue(path.Path, out var other))
+            SemanticProperty? other = null;
+            if (comparison.Right is PathExpressionSyntax path && properties.TryGetValue(path.Path, out other))
             {
                 admitted &= !other.Type.IsCollection && !other.Type.IsOptional && CommandValidationSubject(other.Name, other.Type).Primitive == primitive;
                 right = new(other.Id, null);
@@ -47,7 +48,7 @@ public sealed partial class SemanticModelBinder
             if (!admitted)
             {
                 var word = primitive == SemanticPrimitiveType.Time ? "Time" : "Date";
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"{word} comparisons require same-primitive scalar required command properties or a literal in require or produces when; read paths, context and today are not admitted.", comparison.Location);
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"{word} comparisons require same-primitive scalar required command properties or a literal in require or produces when; read paths, context and today are not admitted.{PresenceHint(position, property, other)}", comparison.Location);
                 return null;
             }
 

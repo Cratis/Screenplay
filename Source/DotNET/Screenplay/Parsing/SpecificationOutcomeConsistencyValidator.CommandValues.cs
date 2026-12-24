@@ -89,7 +89,14 @@ internal static partial class SpecificationOutcomeConsistencyValidator
         {
             var property = declarations.Property(Command.Properties, comparison.Left, out _);
             var values = when.Values.Where(value => value.Property == comparison.Left).ToList();
-            if (property is null || !TryValue(values, property.Type, out var actual)) return null;
+            if (property is null) return null;
+
+            // Leaving an optional property out is what a comparison with null tests; to every other comparison it stays unknown.
+            // So does a nested path: its value is supplied inside the property that holds it.
+            var canBeAbsent = property.Type.IsOptional && !comparison.Left.Contains('.');
+            var testsAbsence = values.Count == 0 && canBeAbsent && comparison.Right is LiteralExpressionSyntax { Value: null };
+            object? actual = null;
+            if (!testsAbsence && !TryValue(values, property.Type, out actual)) return null;
             if (!ProducedValue(comparison.Right, property.Type, out var expected)) return null;
             return Compare(comparison.Operator, actual, expected);
         }
