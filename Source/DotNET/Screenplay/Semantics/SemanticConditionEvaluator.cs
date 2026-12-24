@@ -119,6 +119,7 @@ public static class SemanticConditionEvaluator
         operand switch
         {
             { CallerId: true } => throw new InvalidSemanticContract("A caller identifier operand is resolved before evaluation."),
+            { CallerUserName: true } => throw new InvalidSemanticContract("A caller user name operand is resolved before evaluation."),
             { Read: { } read } => inputs.Reads![read].GetValueOrDefault(operand.Property, SemanticValue.Null),
             { Property.IsSet: true } => inputs.ResolveProperty?.Invoke(operand.Property) ?? inputs.Values[operand.Property],
             _ => operand.Value!

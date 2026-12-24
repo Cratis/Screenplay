@@ -72,6 +72,10 @@ public static partial class SemanticModelCanonicalJson
         {
             writer.WriteBoolean("callerId", true);
         }
+        else if (operand.CallerUserName)
+        {
+            writer.WriteBoolean("callerUserName", true);
+        }
         else if (operand.Property.IsSet)
         {
             if (operand.Read is not null) CanonicalJson.WriteString(writer, "read", operand.Read);
@@ -169,6 +173,7 @@ internal static partial class SemanticModelRead
         SemanticClockOperand? clock = null;
         var dateOf = false;
         var callerId = false;
+        var callerUserName = false;
         SemanticId? member = null;
         ImmutableArray<SemanticArithmeticTerm> arithmetic = default;
         while (NextProperty(ref reader, seen, "condition operand") is { } property)
@@ -182,6 +187,7 @@ internal static partial class SemanticModelRead
                 case "clock" when schemaVersion >= LanguageVersion.V37.Major: clock = Nested(ref reader, (ref item) => ClockOperand(ref item, schemaVersion), property); break;
                 case "dateOf" when schemaVersion >= LanguageVersion.V37.Major: dateOf = OnlyTrue(ref reader, property, "condition operand"); break;
                 case "callerId" when schemaVersion >= LanguageVersion.V49.Major: callerId = OnlyTrue(ref reader, property, "condition operand"); break;
+                case "callerUserName" when schemaVersion >= LanguageVersion.V87.Major: callerUserName = OnlyTrue(ref reader, property, "condition operand"); break;
                 case "member" when queryMatch && schemaVersion >= LanguageVersion.V67.Major: member = SemanticId.Parse(String(ref reader, property)); break;
                 case "property": propertyId = SemanticId.Parse(String(ref reader, property)); break;
                 case "value": valueRead = true; RequiredToken(ref reader, JsonTokenType.StartObject, property); value = Value(ref reader); break;
@@ -189,18 +195,18 @@ internal static partial class SemanticModelRead
             }
         }
 
-        Required(member is null || (member.Value.IsSet && propertyId.IsSet && !valueRead && read is null && !dateOf && !callerId && clock is null), "condition operand member");
+        Required(member is null || (member.Value.IsSet && propertyId.IsSet && !valueRead && read is null && !dateOf && !callerId && !callerUserName && clock is null), "condition operand member");
         if (!arithmetic.IsDefault)
         {
-            Required(!propertyId.IsSet && !valueRead && read is null && !dateOf && !callerId && clock is null, "condition operand");
+            Required(!propertyId.IsSet && !valueRead && read is null && !dateOf && !callerId && !callerUserName && clock is null, "condition operand");
             return new(default, null) { Arithmetic = arithmetic };
         }
 
         var fields = new ConditionOperandFields(propertyId, value, valueRead, read, dateOf);
-        if (callerId)
+        if (callerId || callerUserName)
         {
-            Required(!propertyId.IsSet && !valueRead && read is null && !dateOf && clock is null, "condition operand");
-            return new(default, null) { CallerId = true };
+            Required(callerId != callerUserName && !propertyId.IsSet && !valueRead && read is null && !dateOf && clock is null, "condition operand");
+            return new(default, null) { CallerId = callerId, CallerUserName = callerUserName };
         }
 
         return clock is null ? fields.PropertyOperand() with { Member = member } : fields.ClockOperand(clock);

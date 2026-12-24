@@ -67,7 +67,8 @@ internal static class SemanticPolicyEvaluation
     internal static bool AllowsCaller(SemanticPolicyCondition condition, SemanticCaller caller) =>
         AllowsCondition(condition, null, new(caller, false), new Dictionary<string, SemanticValue>(), null, []);
 
-    // Like a missing state read, a missing identifier makes the policy unavailable before Boolean composition.
+    // Like a missing state read, a missing identifier or user name makes the policy unavailable before Boolean composition.
+    // Each is required only by a condition that uses it, and neither stands in for the other.
     static bool AllowsCondition(
         SemanticPolicyCondition condition,
         SemanticApplication? application,
@@ -76,6 +77,7 @@ internal static class SemanticPolicyEvaluation
         SemanticValue? subject,
         IEnumerable<SemanticProperty> properties) =>
         (!string.IsNullOrEmpty(caller.Caller.Id) || !SemanticModelValidator.UsesCallerIdentity(condition)) &&
+        (!string.IsNullOrEmpty(caller.Caller.UserName) || !SemanticModelValidator.UsesCallerUserName(condition)) &&
         EvaluateCondition(condition, application, caller, artifact, subject, properties).IsTrue;
 
     static bool IsAnonymous(SemanticAuthorization authorization, SemanticApplication application) =>
@@ -158,7 +160,7 @@ internal static class SemanticPolicyEvaluation
             SemanticRoleCondition role => new(caller.Caller.Roles.Contains(role.Role, StringComparer.Ordinal)),
             SemanticGroupCondition group => new(caller.Caller.Claims.Any(claim => group.Matches(claim.Type, claim.Value))),
             SemanticClaimCondition claim => MatchClaim(claim, application, caller, artifact, subject, properties),
-            SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCallerId(state.Condition, caller.Caller.Id), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
+            SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCaller(state.Condition, caller.Caller), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
             SemanticLogicalPolicyCondition { Operator: SemanticLogicalOperator.And or SemanticLogicalOperator.Or } logical =>
                 EvaluateLogicalCondition(logical, application, caller, artifact, subject, properties),
             _ => throw new InvalidSemanticContract("Unknown policy condition node or operator.")
@@ -238,17 +240,23 @@ internal static class SemanticPolicyEvaluation
         return state;
     }
 
-    // The caller's identifier is resolved to a text value before the comparison. A caller with no identifier gives no value to compare, so the
-    // comparison is false rather than unknown: absence cannot grant access.
-    static SemanticCondition WithCallerId(SemanticCondition condition, string? id) => condition switch
+    // The caller's identifier and user name are resolved to text values before the comparison. AllowsCondition has already denied a caller
+    // without the one the condition uses, so absence cannot grant access.
+    static SemanticCondition WithCaller(SemanticCondition condition, SemanticCaller caller) => condition switch
     {
-        SemanticComparison comparison => comparison with { Left = CallerId(comparison.Left, id), Right = CallerId(comparison.Right, id) },
-        SemanticLogicalCondition logical => logical with { Left = WithCallerId(logical.Left, id), Right = WithCallerId(logical.Right, id) },
+        SemanticComparison comparison => comparison with { Left = CallerOperand(comparison.Left, caller), Right = CallerOperand(comparison.Right, caller) },
+        SemanticLogicalCondition logical => logical with { Left = WithCaller(logical.Left, caller), Right = WithCaller(logical.Right, caller) },
         _ => condition
     };
 
-    static SemanticConditionOperand CallerId(SemanticConditionOperand operand, string? id) =>
-        operand.CallerId ? new SemanticConditionOperand(default, id is null ? SemanticValue.Null : SemanticValue.Text(id)) : operand;
+    static SemanticConditionOperand CallerOperand(SemanticConditionOperand operand, SemanticCaller caller) => operand switch
+    {
+        { CallerId: true } => CallerValue(caller.Id),
+        { CallerUserName: true } => CallerValue(caller.UserName),
+        _ => operand
+    };
+
+    static SemanticConditionOperand CallerValue(string? value) => new(default, value is null ? SemanticValue.Null : SemanticValue.Text(value));
 
     sealed record Principal(SemanticCaller Caller, bool IsSystem)
     {
