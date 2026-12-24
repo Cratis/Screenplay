@@ -42,7 +42,7 @@ public class when_gating_the_caller_user_name_operand : Specification
     [InlineData("{\"callerUserName\":true,\"dateOf\":true}")]
     [InlineData("{\"callerUserName\":true,\"read\":\"row\"}")]
     [InlineData("{\"callerUserName\":true,\"clock\":{\"kind\":\"today\"}}")]
-    [InlineData("{\"callerUserName\":true,\"value\":{\"kind\":\"text\",\"value\":\"alice\"}}")]
+    [InlineData("{\"callerUserName\":true,\"value\":{\"kind\":\"string\",\"value\":\"alice\"}}")]
     [InlineData("{\"callerUserName\":true,\"arithmetic\":[]}")]
     void should_refuse_anything_beside_the_operand(string json) => ShouldBeRefused(() => Operand(json, 87));
 
@@ -123,7 +123,7 @@ public class when_gating_the_caller_user_name_operand : Specification
 
     static SemanticPolicyCondition PolicyCondition(string operand, uint version)
     {
-        var json = "{\"kind\":\"state\",\"condition\":{\"kind\":\"comparison\",\"left\":" + operand + ",\"operator\":\"==\",\"right\":{\"value\":{\"kind\":\"text\",\"value\":\"alice\"}}}}";
+        var json = "{\"kind\":\"state\",\"condition\":{\"kind\":\"comparison\",\"left\":" + operand + ",\"operator\":\"==\",\"right\":{\"value\":{\"kind\":\"string\",\"value\":\"alice\"}}}}";
         var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(json));
         reader.Read();
         return SemanticModelRead.PolicyCondition(ref reader, version);
