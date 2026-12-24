@@ -28,6 +28,10 @@ The invoice list sends search text to `ListInvoices.search`. The query matches i
 
 `GetBillingProfile` takes the user name as an argument, so its policy decides. `OwnsBillingProfile` reads the profile and requires `profile.email == $identity.userName`. The specifications show the owner reading it, another customer refused, and a caller who has an identifier but no user name refused. The comparison selects ESM v87 ([decision 0218](https://github.com/Cratis/Screenplay/blob/main/decisions/0218-caller-user-name-in-policy-state-conditions-esm-v87.md)).
 
+## Record a note only when one is given
+
+`ChangeInvoiceStatus` takes an optional `note`. Marking an invoice overdue records `InvoiceMarkedOverdue`, and `produces when status == "overdue" and note != null` also records `InvoiceOverdueNoteRecorded`. The condition proves that `note` was supplied, so it can fill the event's required `note`. `MarkingAnInvoiceOverdueWithANote` and `MarkingAnInvoiceOverdueWithoutANote` show both cases. The test selects ESM v88 ([decision 0219](https://github.com/Cratis/Screenplay/blob/main/decisions/0219-presence-tests-in-production-conditions-esm-v88.md)).
+
 ## A named sink
 
 `sink Reporting for readmodels` declares a logical place to store read models, and `InvoiceLineReportReadModel` chooses it with `sink Reporting`. Its projection writes there and its query reads from there. Every other read model names no sink, so it uses the default sink. The deployment maps `Reporting` to real storage; the model never names a database. Like `passive`, the choice is realization metadata outside portable ESM.

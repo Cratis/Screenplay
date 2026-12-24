@@ -10,12 +10,18 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
-        SemanticCondition? BindCondition(ConditionSyntax syntax, Dictionary<string, SemanticProperty> properties, bool allowReadPaths = false, string position = "condition")
+        // Only the position that admits presence tests suggests them.
+        static string PresenceHint(string position, params SemanticProperty?[] operands) =>
+            position == "produces when" && Array.Find(operands, operand => operand?.Type.IsOptional == true) is { } optional
+                ? $" Use '{optional.Name} != null' or '{optional.Name} == null' to test whether '{optional.Name}' was supplied."
+                : string.Empty;
+
+        SemanticCondition? BindCondition(ConditionSyntax syntax, Dictionary<string, SemanticProperty> properties, bool allowReadPaths = false, string position = "condition", bool allowPresence = false)
         {
             if (syntax is LogicalConditionSyntax logical)
             {
-                var left = BindCondition(logical.Left, properties, allowReadPaths, position);
-                var rightCondition = BindCondition(logical.Right, properties, allowReadPaths, position);
+                var left = BindCondition(logical.Left, properties, allowReadPaths, position, allowPresence);
+                var rightCondition = BindCondition(logical.Right, properties, allowReadPaths, position, allowPresence);
                 return left is null || rightCondition is null ? null : new SemanticLogicalCondition(
                     left, logical.Operator == LogicalOperator.And ? SemanticLogicalOperator.And : SemanticLogicalOperator.Or, rightCondition);
             }
@@ -52,12 +58,16 @@ public sealed partial class SemanticModelBinder
                 leftOperand = new(property.Id, null);
             }
 
+            // Presence never looks at the value, so it comes before every rule about the property's type.
+            if (allowPresence && comparison is { Operator: ComparisonOperator.Equal or ComparisonOperator.NotEqual, Right: LiteralExpressionSyntax { Value: null } })
+                return BindPresenceTest(comparison, property);
+
             var subject = CommandValidationSubject(property.Name, property.Type);
             if (subject.IsChronological) return BindDateCondition(comparison, property, leftOperand, properties, position);
             if (subject.Primitive == SemanticPrimitiveType.Uuid) return BindUuidCondition(comparison, property, leftOperand, properties, allowReadPaths, position);
             if (property.Type.IsOptional)
             {
-                OptionalConditionOperand(property, comparison.Location);
+                OptionalConditionOperand(property, comparison.Location, position);
                 return null;
             }
 
@@ -109,7 +119,7 @@ public sealed partial class SemanticModelBinder
                     : properties.Values.Single(value => value.Id == right.Property);
                 if (other.Type.IsOptional)
                 {
-                    OptionalConditionOperand(other, comparison.Location);
+                    OptionalConditionOperand(other, comparison.Location, position);
                     return null;
                 }
 
@@ -125,8 +135,19 @@ public sealed partial class SemanticModelBinder
             return new SemanticComparison(leftOperand, ComparisonOperatorFor(comparison.Operator), right);
         }
 
-        void OptionalConditionOperand(SemanticProperty property, SourceLocation location) =>
-            Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Condition on '{property.Name}' is not admitted: comparison operands must be required; optional properties have no portable comparison.", location);
+        SemanticComparison? BindPresenceTest(ComparisonConditionSyntax comparison, SemanticProperty property)
+        {
+            if (!property.Type.IsOptional)
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Condition on '{property.Name}' is not admitted: a required property is always present; only an optional command property can be compared with null.", comparison.Location);
+                return null;
+            }
+
+            return new(new(property.Id, null), ComparisonOperatorFor(comparison.Operator), new(default, SemanticValue.Null));
+        }
+
+        void OptionalConditionOperand(SemanticProperty property, SourceLocation location, string position) =>
+            Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Condition on '{property.Name}' is not admitted: comparison operands must be required; optional properties have no portable comparison.{PresenceHint(position, property)}", location);
 
         SemanticConditionOperand? BindReadConditionOperand(PathExpressionSyntax path, string position) =>
             BindReadPath(path.Path, path.Location, position) is { } read ? new(read.Property.Id, null) { Read = read.Read } : null;

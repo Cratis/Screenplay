@@ -30,6 +30,7 @@ public static class SemanticConditionEvaluator
     {
         SemanticLogicalCondition { Operator: SemanticLogicalOperator.And } logical => Evaluate(logical.Left, inputs) && Evaluate(logical.Right, inputs),
         SemanticLogicalCondition { Operator: SemanticLogicalOperator.Or } logical => Evaluate(logical.Left, inputs) || Evaluate(logical.Right, inputs),
+        SemanticComparison comparison when SemanticPresence.IsTest(comparison) => IsAbsent(comparison.Left.Property, inputs) == (comparison.Operator == SemanticComparisonOperator.Equal),
         SemanticComparison comparison when SemanticClockComparison.Uses(comparison) => SemanticClockComparison.Compare(comparison, inputs),
         SemanticComparison comparison => Compare(comparison, inputs),
         _ => throw new InvalidSemanticContract("Unknown condition node or operator.")
@@ -45,6 +46,10 @@ public static class SemanticConditionEvaluator
         SemanticComparisonOperator.LessThanOrEqual => result <= 0,
         _ => throw new InvalidSemanticContract("Unknown date comparison operator.")
     };
+
+    // An omitted value and an explicit null are both absent, so presence is decided before any comparison by type.
+    static bool IsAbsent(SemanticId property, SemanticConditionInputs inputs) =>
+        (inputs.ResolveProperty?.Invoke(property) ?? inputs.Values.GetValueOrDefault(property)) is null or SemanticNullValue;
 
     static bool Compare(SemanticComparison comparison, SemanticConditionInputs inputs)
     {
