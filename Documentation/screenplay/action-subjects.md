@@ -54,6 +54,10 @@ An item cannot both bind and choose the same input (`PLAY1229`). A host choice o
 
 A nominal concept is a declared type that gives an identifier its meaning, not just its underlying value type. Matching primitives, similar names, optional identifiers and unmarked foreign keys do not prove that an input identifies the subject. If several declared keys match, the compiler warns and you must write the binding. It never chooses the first row or first key.
 
+Actions on a free screen resolve subjects and inputs in the application, module, or feature where the screen is declared. A slice that adopts the screen with `uses screen` does not change that scope. The field, argument and guarded interaction checks (PLAY0345–PLAY0348) use the same scope and report each problem once, however many slices adopt the screen.
+
+A data need (`data Shape[] as alias`, without `via query`) counts as data for subject resolution; a table targets it by its alias if present, otherwise by the shape name. Only a declared top-level shape can supply compatible same-name fields for a need: the compiler does not infer `Item` from a need or use keys or fields from an adopter's provision.
+
 `for screen` keeps plain and toolbar actions independent of selection and does not fill inputs from a row. A guarded action can inspect a single record even with `for screen`; collection-valued data warns, stays unresolved, and never chooses the first row.
 
 When you omit the clause, a plain or toolbar action infers `Item` only when there is exactly one collection data context, exactly one required non-generated identifier, and one matching declared key. Otherwise `Screen` remains the omitted legacy default. Guarded actions retain their single-subject behavior. In new documents, write the subject explicitly so readers can see whether selection matters.

@@ -10,7 +10,7 @@ internal enum SemanticPolicyOutcome
     Unsupported
 }
 
-internal readonly record struct SemanticPolicyDecision(SemanticPolicyOutcome Outcome, string? Policy = null, string? Details = null);
+internal readonly record struct SemanticPolicyDecision(SemanticPolicyOutcome Outcome, string? Policy = null, string? Details = null, bool StateUnavailable = false);
 
 internal static class SemanticPolicyEvaluation
 {
@@ -27,8 +27,9 @@ internal static class SemanticPolicyEvaluation
         DateTimeOffset? occurred = null,
         bool hasPolicySubject = true,
         System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> readModels = default,
+        string? stateUnavailable = null,
         CancellationToken cancellationToken = default)
-        => Evaluate(authorization, plan.Model.Application, caller, artifact, subject, properties, runsAs, bodies, tenant, occurred, hasPolicySubject, readModels, cancellationToken);
+        => Evaluate(authorization, plan.Model.Application, caller, artifact, subject, properties, runsAs, bodies, tenant, occurred, hasPolicySubject, readModels, stateUnavailable, cancellationToken);
 
     internal static SemanticPolicyDecision Evaluate(
         SemanticAuthorization? authorization,
@@ -43,6 +44,7 @@ internal static class SemanticPolicyEvaluation
         DateTimeOffset? occurred = null,
         bool hasPolicySubject = true,
         System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> readModels = default,
+        string? stateUnavailable = null,
         CancellationToken cancellationToken = default)
     {
         if (authorization is null || IsAnonymous(authorization, application)) return new(SemanticPolicyOutcome.Allow);
@@ -59,7 +61,7 @@ internal static class SemanticPolicyEvaluation
             SemanticBodyIdentity.From(caller),
             tenant,
             occurred);
-        return EvaluateAuthorization(authorization, application, new(caller, runsAs is not null) { ReadModels = readModels.IsDefault ? [] : readModels }, artifact, subject, properties, bodies ?? SemanticPolicyBodyExecution.None, Context, cancellationToken);
+        return EvaluateAuthorization(authorization, application, new(caller, runsAs is not null) { ReadModels = readModels.IsDefault ? [] : readModels, StateUnavailable = stateUnavailable }, artifact, subject, properties, bodies ?? SemanticPolicyBodyExecution.None, Context, cancellationToken);
     }
 
     internal static bool AllowsCaller(SemanticPolicyCondition condition, SemanticCaller caller) =>
@@ -103,6 +105,7 @@ internal static class SemanticPolicyEvaluation
             IReadOnlyDictionary<string, IReadOnlyDictionary<SemanticId, SemanticValue>>? state = null;
             if (!policy.Reads.IsDefaultOrEmpty)
             {
+                if (caller.StateUnavailable is not null) return new(SemanticPolicyOutcome.Unsupported, policy.Name, $"Policy '{policy.Name}' reads recorded state. {caller.StateUnavailable}", true);
                 state = ReadState(policy, reference, caller, artifact);
                 if (state is null) return new(SemanticPolicyOutcome.Deny, policy.Name, "No recorded state exists for the policy.");
             }
@@ -124,6 +127,16 @@ internal static class SemanticPolicyEvaluation
             (logical.Operator == SemanticLogicalOperator.Or && left.Outcome == SemanticPolicyOutcome.Allow))
         {
             return left;
+        }
+
+        // State that cannot be read never decides by itself, but the other branch can: an allow settles 'or' and a deny settles 'and'.
+        // An opaque policy that was not evaluated wins over unread state, so that no later branch can decide past it.
+        if (left.StateUnavailable)
+        {
+            var other = EvaluateAuthorization(logical.Right, application, caller, artifact, subject, properties, bodies, context, cancellationToken);
+            var settles = logical.Operator == SemanticLogicalOperator.Or ? SemanticPolicyOutcome.Allow : SemanticPolicyOutcome.Deny;
+            var opaque = other.Outcome == SemanticPolicyOutcome.Unsupported && !other.StateUnavailable;
+            return other.Outcome == settles || opaque ? other : left;
         }
 
         if (left.Outcome == SemanticPolicyOutcome.Unsupported) return left;
@@ -240,6 +253,9 @@ internal static class SemanticPolicyEvaluation
     sealed record Principal(SemanticCaller Caller, bool IsSystem)
     {
         public System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> ReadModels { get; init; } = [];
+
+        // Why no recorded state can be read, or null when ReadModels is the recorded state.
+        public string? StateUnavailable { get; init; }
 
         public IReadOnlyDictionary<string, IReadOnlyDictionary<SemanticId, SemanticValue>>? State { get; init; }
     }

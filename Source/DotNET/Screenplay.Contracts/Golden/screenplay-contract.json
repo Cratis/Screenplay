@@ -134267,6 +134267,18 @@
       "title": "A scenario step without exactly one action.",
       "reserved": false,
       "retired": false
+    },
+    {
+      "code": "PLAY1274",
+      "name": "SlotNeverPlaced",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Place the slot in the arrangement, or use a slot the arrangement places."
     }
   ],
   "mcpTools": [

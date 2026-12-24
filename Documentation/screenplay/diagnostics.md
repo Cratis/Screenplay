@@ -724,7 +724,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 | `PLAY0804` | Error | <a id="play0804"></a>A policy combines `anonymous` with another condition in its `require` line. `anonymous` admits every caller, so it must be the whole condition. |
 | `PLAY0805` | Error | <a id="play0805"></a>A policy negates `anonymous`. Write `require authenticated` for a policy that refuses callers without an identity. |
 | `PLAY0806` | Error | <a id="play0806"></a>An `authorize` line combines an anonymous policy with another policy. An anonymous policy is the whole authorization of what it gates. |
-| `PLAY0807` | Error | <a id="play0807"></a>A command or query is gated by an anonymous policy and by another `authorize` on its module, its feature or itself. The reference semantics combine gates with `and`, while a generated `[AllowAnonymous]` overrides `[Authorize]`; refusing the mix keeps them in agreement. Move the anonymous gate to the commands and queries that are public. |
+| `PLAY0807` | Error | <a id="play0807"></a>A command or query, including a graph query, is gated by an anonymous policy and by another `authorize` on its module, its feature or itself. The reference semantics combine gates with `and`, while a generated `[AllowAnonymous]` overrides `[Authorize]`; refusing the mix keeps them in agreement. Move the anonymous gate to the commands and queries that are public. |
 
 ### Authentication
 
@@ -836,7 +836,7 @@ Collection queries, performer-served or unbuilt views, projection-backed views, 
 
 | Code | Severity | Reported when |
 |---|---|---|
-| `PLAY0175` | Error | <a id="play0175"></a>A `reads` line is not `reads <ReadModel> [as <alias>] [by <value>]` (or the header of a child `by` mapping block), or uses `as`, `by`, or `reads` as an alias. Under a reaction trigger, a bare `reads` line suggests `@reads` for a value named `reads`. |
+| `PLAY0175` | Error | <a id="play0175"></a>A `reads` line is not `reads <ReadModel> [as <alias>] [by <value>]` (or the header of a child `by` mapping block), or uses `as`, `by`, or `reads` as an alias. An alias starts with a lowercase letter: write `reads Account as other`, not `reads Account as Other`. Under a reaction trigger, a bare `reads` line suggests `@reads` for a value named `reads`. |
 | `PLAY0177` | Warning | <a id="play0177"></a>A command or reaction trigger reads a read model no projection in the document produces. |
 | `PLAY0178` | Warning | <a id="play0178"></a>The `by` of a command's `reads` declaration does not name a property of the command. |
 | `PLAY0442` | Warning | <a id="play0442"></a>A reaction trigger reads by a value it does not take. |
@@ -1055,6 +1055,7 @@ A `version` range that is not one Scene understands is `PLAY0721`, as for any te
 | `PLAY0242` | Error | <a id="play0242"></a>A `place` line is not `place <Slot> hidden` or `place <Slot> at x,y size w,h`. |
 | `PLAY0243` | Error | <a id="play0243"></a>A `variant` places (or hides) the same slot more than once. |
 | `PLAY0244` | Warning | <a id="play0244"></a>A `freeform` arrangement's `variant` does not mention (place or hide) a slot another variant of the same arrangement places. |
+| `PLAY1274` | Warning | <a id="play1274"></a>A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places, so the content is not shown. Place the slot in the arrangement or use a slot it places. A slot that a variant hides is not reported. |
 
 ### Public event boundaries
 
@@ -1453,7 +1454,7 @@ A behavior is *deferred* from the backend ESM v1 profile in the same way every o
 | `PLAY0343` | Error | <a id="play0343"></a>A guarded action repeats `otherwise`, or declares a `when` alternative after it. |
 | `PLAY0344` | Error | <a id="play0344"></a>A guarded action condition does not compare an `item.<field>` path with a literal. Ordering operators require a number; `contains` and `starts with` require a string. |
 | `PLAY0345` | Warning | <a id="play0345"></a>An item path in a guarded action condition or input binding names no subject field, continues past a scalar, or crosses a collection-valued field. |
-| `PLAY0346` | Warning | <a id="play0346"></a>A guarded action has no nearest `data` subject, or multiple data directives tie in its nearest container; an authored `for item` over several data is ambiguous unless a table in scope shows exactly one collection data, and the message names the candidates. Field checks are skipped until the subject resolves. |
+| `PLAY0346` | Warning | <a id="play0346"></a>A guarded action or guarded interaction has no nearest `data` subject, or multiple data directives tie in its nearest container; an authored `for item` over several data is ambiguous unless a table in scope shows exactly one collection data, and the message names the candidates. Field checks are skipped until the subject resolves. |
 | `PLAY0347` | Warning | <a id="play0347"></a>Earlier alternatives provably shadow an alternative. Guards use first-match order; proof uses DNF comparison-set inclusion with a 64-disjunct expansion cap. Overlap alone is not reported. |
 | `PLAY0348` | Warning | <a id="play0348"></a>A guarded alternative or `otherwise execute` supplies a `with` argument the chosen command does not declare, or binds a subject field whose collection cardinality differs from the command input. |
 

@@ -36,10 +36,12 @@ static class SemanticPropertyTypeMismatch
             { Validations.IsEmpty: false } => string.Empty,
             _ => Example(primitive)
         };
-        var received = IsWithheld(concept) ? "a withheld value" : Preview(value);
+        var received = Received(value, concept);
         var description = location.Description;
         return new($"{char.ToUpperInvariant(description[0])}{description[1..]} expects {type}{guidance}; received {received}.") { Members = [location.Member!] };
     }
+
+    internal static string Received(SemanticValue value, SemanticConcept? concept) => IsWithheld(concept) ? "a withheld value" : Preview(value);
 
     static string AllowedValues(SemanticConcept concept)
     {

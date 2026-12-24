@@ -9,16 +9,15 @@ import type { QueryToneSyntax } from '../Syntax/QueryTones';
 import type { QuerySyntax } from '../Syntax/Queries';
 import type { ScreenDataSyntax, ScreenTableSyntax } from '../Syntax/Screens';
 import type { ParserContext } from './ParserContext';
-import type { SliceSyntax } from '../Syntax/Structure';
 import { viewProperties } from './GuardedActionInputs';
 import { isPerformedQuery } from './QueryParser';
 import type { RefusalDeclarations } from './RefusalDeclarations';
 import { isTimeOfDay } from './TimeOfDay';
 
-export function queryResultProperties(subject: ScreenDataSyntax, slice: SliceSyntax, declarations: RefusalDeclarations): readonly PropertySyntax[] | null {
-    const row = viewProperties(subject.type.name, slice, declarations);
+export function queryResultProperties(subject: ScreenDataSyntax, scope: readonly string[], declarations: RefusalDeclarations): readonly PropertySyntax[] | null {
+    const row = viewProperties(subject.type.name, scope, declarations);
     if (row === null) return null;
-    const query = declarations.resolve(subject.query, slice, owner => owner.queries)?.node;
+    const query = declarations.resolveInScope(subject.query, scope, owner => owner.queries)?.node;
     const tone = query?.returnType.name === subject.type.name ? query.tones?.[0] : undefined;
     if (tone === undefined) return row;
     return [...row, ...queryToneFields(tone)];

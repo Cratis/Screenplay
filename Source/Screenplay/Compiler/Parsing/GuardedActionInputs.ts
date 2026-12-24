@@ -6,29 +6,28 @@ import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { ComparisonConditionSyntax, ConditionSyntax } from '../Syntax/Conditions';
 import { PropertySyntax } from '../Syntax/Declarations';
 import { InteractionArgumentSyntax } from '../Syntax/Screens';
-import { SliceSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
 import { RefusalDeclarations } from './RefusalDeclarations';
 import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 
-export function viewProperties(name: string, slice: SliceSyntax | undefined, declarations: RefusalDeclarations): readonly PropertySyntax[] | null {
-    return declarations.resolve(name, slice, candidate => candidate.readModels)?.node.properties ?? null;
+export function viewProperties(name: string, scope: readonly string[], declarations: RefusalDeclarations): readonly PropertySyntax[] | null {
+    return declarations.resolveInScope(name, scope, candidate => candidate.readModels)?.node.properties ?? null;
 }
 
-export function validateArguments(commandName: string, arguments_: readonly InteractionArgumentSyntax[], properties: readonly PropertySyntax[] | null, slice: SliceSyntax | undefined, declarations: RefusalDeclarations, context: ParserContext): void {
-    const command = declarations.resolve(commandName, slice, candidate => candidate.commands)?.node;
+export function validateArguments(commandName: string, arguments_: readonly InteractionArgumentSyntax[], properties: readonly PropertySyntax[] | null, scope: readonly string[], declarations: RefusalDeclarations, context: ParserContext): void {
+    const command = declarations.resolveInScope(commandName, scope, candidate => candidate.commands)?.node;
     for (const argument of arguments_) {
         const inputs = command?.properties.filter(property => property.name === argument.name);
         if (inputs?.length === 0) context.warning(DiagnosticCodes.UnknownActionArgumentProperty, `Command '${commandName}' has no argument property '${argument.name}'`, argument.location);
-        const subjectProperty = validateItemPath(argument.binding, argument.location, properties, slice, declarations, context, true);
+        const subjectProperty = validateItemPath(argument.binding, argument.location, properties, scope, declarations, context, true);
         if (inputs?.length === 1 && subjectProperty !== null && inputs[0].type.isCollection !== subjectProperty.type.isCollection) {
             context.warning(DiagnosticCodes.UnknownActionArgumentProperty, `Command argument '${commandName}.${argument.name}' and subject field '${argument.binding}' must have matching collection cardinality`, argument.location);
         }
     }
 }
 
-export function validateItemPath(path: string, location: SourceLocation, properties: readonly PropertySyntax[] | null, slice: SliceSyntax | undefined, declarations: RefusalDeclarations, context: ParserContext, allowTerminalCollection = false): PropertySyntax | null {
+export function validateItemPath(path: string, location: SourceLocation, properties: readonly PropertySyntax[] | null, scope: readonly string[], declarations: RefusalDeclarations, context: ParserContext, allowTerminalCollection = false): PropertySyntax | null {
     if (!path.startsWith('item.') || properties === null) return null;
     const segments = path.substring('item.'.length).split('.');
     for (const [index, segment] of segments.entries()) {
@@ -40,7 +39,7 @@ export function validateItemPath(path: string, location: SourceLocation, propert
         if (matches.length !== 1) return null;
         if (index === segments.length - 1) return matches[0];
         const type = matches[0].type;
-        properties = declarations.types.get(type.name)?.properties ?? viewProperties(type.name, slice, declarations);
+        properties = declarations.types.get(type.name)?.properties ?? viewProperties(type.name, scope, declarations);
         if (properties === null) {
             if (primitiveTypeNamesIn(declarations.application).includes(type.name) || declarations.application.concepts.some(concept => concept.name === type.name) && !declarations.application.types.some(composite => composite.name === type.name)) {
                 context.warning(DiagnosticCodes.UnknownActionSubjectField, `Subject field '${path}' continues past scalar '${segment}'`, location);
