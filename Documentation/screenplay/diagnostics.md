@@ -136,6 +136,7 @@ Decision 0110 adds the following catalog entries:
 | `PLAY0840` | Error | <a id="play0840"></a>A state machine names an event, read model, command or workflow that is not declared. |
 | `PLAY0841` | Error | <a id="play0841"></a>A state machine or workflow condition (or a `foreach` list) reads a property the subject read model does not have. |
 | `PLAY0842` | Error | <a id="play0842"></a>Two unguarded transitions on the same event leave one state, so the second can never be taken. |
+| `PLAY1275` | Warning | <a id="play1275"></a>A state's `entering starts <Workflow>` names a workflow that has no trigger for that start. Add `trigger when <StateMachine> enters <State>` for that state, or a `manual` trigger, to the workflow. |
 | `PLAY0843` | Error | <a id="play0843"></a>A `workflow` declaration is malformed: a bad header, `for`, node or edge line, a missing `for`, a repeated node name, a malformed duration, or a malformed specification inside it. |
 | `PLAY0844` | Error | <a id="play0844"></a>A workflow declares no `trigger` node, so nothing starts a run. |
 | `PLAY0845` | Warning | <a id="play0845"></a>A workflow node can never be reached from a trigger. |
