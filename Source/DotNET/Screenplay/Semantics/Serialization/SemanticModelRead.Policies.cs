@@ -145,7 +145,7 @@ internal static partial class SemanticModelRead
             switch (property)
             {
                 case "kind": kind = String(ref reader, property); break;
-                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); state = Condition(ref reader, LanguageVersion.V49.Major); break;
+                case "condition": RequiredToken(ref reader, JsonTokenType.StartObject, property); state = Condition(ref reader, Math.Max(schemaVersion, LanguageVersion.V49.Major)); break;
                 case "role": role = String(ref reader, property); break;
                 case "group" when schemaVersion >= LanguageVersion.V80.Major: group = String(ref reader, property); break;
                 case "claim": claim = String(ref reader, property); break;
