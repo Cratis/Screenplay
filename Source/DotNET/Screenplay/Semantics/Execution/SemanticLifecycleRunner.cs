@@ -199,7 +199,7 @@ public static class SemanticLifecycleRunner
     {
         var failures = ImmutableArray.CreateBuilder<string>();
         if (specification.WhenAppended is null) return new(machine.Name, specification.Name, ["A state machine specification appends an event."]);
-        var facts = Facts(plan, specification, out var rejection);
+        var facts = SemanticSpecificationFacts.From(plan, specification.Given, specification.WhenAppended, out var rejection);
         if (rejection is not null) return new(machine.Name, specification.Name, [rejection]);
         var key = facts[^1].Destination;
         var (state, effects, problems, _, _) = DeriveState(plan, machine, facts, key);
@@ -235,7 +235,7 @@ public static class SemanticLifecycleRunner
     static ImmutableArray<string> RunWorkflow(SemanticExecutionPlan plan, SemanticWorkflow workflow, SemanticLifecycleSpecification specification, SemanticComputeBodyExecution computes, CancellationToken cancellationToken)
     {
         var failures = ImmutableArray.CreateBuilder<string>();
-        var facts = Facts(plan, specification, out var rejection);
+        var facts = SemanticSpecificationFacts.From(plan, specification.Given, specification.WhenAppended, out var rejection);
         if (rejection is not null) return [rejection];
         var key = specification.WhenAppended is not null ? facts[^1].Destination : specification.WhenStarted ?? SemanticValue.Null;
         var trigger = FindTrigger(plan, workflow, specification, facts);
@@ -305,26 +305,6 @@ public static class SemanticLifecycleRunner
     static void Compare(ImmutableArray<string>.Builder failures, string what, string[] expected, string[] actual)
     {
         if (!expected.SequenceEqual(actual, StringComparer.Ordinal)) failures.Add($"Expected {what} [{string.Join(", ", expected)}], but got [{string.Join(", ", actual)}].");
-    }
-
-    static ImmutableArray<SemanticFact> Facts(SemanticExecutionPlan plan, SemanticLifecycleSpecification specification, out string? rejection)
-    {
-        rejection = null;
-        try
-        {
-            return [.. specification.Given.Concat(specification.WhenAppended is null ? [] : [specification.WhenAppended])
-                .Select(value => new SemanticFact(value.EventContract, value.EventSource?.Value ?? SemanticValue.Null, value.Values)
-                {
-                    Context = value.EventSource is null ? null : new(value.EventSource),
-                    Route = plan.FormatFixtureRoute(value.Route)
-                })
-                .Select(fact => SemanticCaptureEvaluation.TakeEventSourceKey(plan, fact))];
-        }
-        catch (InvalidSemanticContract exception)
-        {
-            rejection = exception.Message;
-            return [];
-        }
     }
 
     // The followed read model as it is after the facts, keyed by property identity; null when the facts build no instance of it.
