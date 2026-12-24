@@ -342,7 +342,7 @@ export const contextVariableDocs: Record<string, string> = {
     '$context.causedBy.userName': 'The user name of the identity that caused the command or query.',
     '$context.causation': 'What caused the command or query — `type`, `occurred`, `properties`.',
     '$context.causation.type': 'What caused the command or query — a command, a reactor, a schedule.',
-    '$identity': 'The caller — token built-ins `id`, `name`, `userName`, `isAuthenticated`, `roles`, `claims`, plus declared identity details. Built-ins are equivalent to `$context.identity`; scalar details are readable in command event mappings (ESM v81), not in authorization.',
+    '$identity': 'The caller — token built-ins `id`, `name`, `userName`, `isAuthenticated`, `roles`, `claims`, plus declared identity details. Built-ins are equivalent to `$context.identity`; scalar details (ESM v81), and one member of a query-sourced detail as `$identity.<detail>.<member>` (ESM v91), are readable in command event mappings, not in authorization.',
     '$identity.id': 'The identifier of the caller from the auth token; equivalent to `$context.identity.id`.',
     '$identity.name': 'The display name of the caller; equivalent to `$context.identity.name`.',
     '$identity.userName': 'The user name of the caller; equivalent to `$context.identity.userName`.',

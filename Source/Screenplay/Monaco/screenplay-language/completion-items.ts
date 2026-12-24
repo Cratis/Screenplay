@@ -62,7 +62,12 @@ export function contextVariableEntries(symbols: DocumentSymbols, lines: string[]
     const branchItems = branch === 'returned'
         ? [completionEntry('$result.', 'A field of the invoked ability\'s returns, readable in this branch.', '\\$result.${1:field}')]
         : branch === 'failed' ? [completionEntry('$failure.reason', 'Why the invoked ability failed, readable in this branch.', '\\$failure.reason')] : [];
-    return [...branchItems, ...contextVariableItems, ...provided, ...details.filter(detail => !identityProperties.includes(detail.name)).map(detail => ({ label: `$identity.${detail.name}`, insertText: `\\$identity.${detail.name}`, detail: detail.type, documentation: 'Declared caller detail (ESM v81). Scalar details can be recorded in command event mappings, not used to decide access.' }))];
+    const declared = details.filter(detail => !identityProperties.includes(detail.name));
+    const composites = new Set((symbols.types ?? []).map(type => type.name));
+    const rowMembers = [...new Map((symbols.identityRowMembers ?? []).map(member => [`${member.rowType}.${member.name}`, member])).values()]
+        .filter(member => !composites.has(member.type));
+    const members = declared.flatMap(detail => rowMembers.filter(member => member.rowType === detail.rowType).map(member => ({ label: `$identity.${detail.name}.${member.name}`, insertText: `\\$identity.${detail.name}.${member.name}`, detail: `${member.type}${member.isOptional ? ' optional' : ''}`, documentation: 'Member of a query-sourced caller detail (ESM v91). Can be recorded in command event mappings, not used to decide access.' })));
+    return [...branchItems, ...contextVariableItems, ...provided, ...declared.map(detail => ({ label: `$identity.${detail.name}`, insertText: `\\$identity.${detail.name}`, detail: detail.type, documentation: 'Declared caller detail (ESM v81). Scalar details, or one member of a query-sourced detail (ESM v91), can be recorded in command event mappings, not used to decide access.' })), ...members];
 }
 
 export function calendarContextEntries(lines: string[], prefix = ''): CompletionEntry[] {
