@@ -295,7 +295,7 @@ Use context values in a `produces` mapping, a `capture` mapping, a `tag`, or a q
 
 Use `$identity.<path>` to read the caller directly: it is the same value as `$context.identity.<path>`, not a separate identity. Both spellings remain supported and print as written. The built-in properties are `id`, `name`, `userName`, `isAuthenticated`, `roles` and `claims`; everything after `claims.` is an opaque claim name. A bare `$identity` without a path is invalid.
 
-A top-level [identity block](identity.md) can also declare typed caller details reachable as `$identity.<detail>` (not `$context.identity.<detail>`). ESM v81 admits scalar details in command-produced event mappings. Authorization uses token values, and the runtime `Identity` built-ins are unchanged.
+A top-level [identity block](identity.md) can also declare typed caller details reachable as `$identity.<detail>` (not `$context.identity.<detail>`). ESM v81 admits scalar details in command-produced event mappings, and ESM v91 one [member of a query-sourced detail](identity.md#record-a-member-of-a-query-sourced-detail). Authorization uses token values, and the runtime `Identity` built-ins are unchanged.
 
 | Path | Value |
 | --- | --- |

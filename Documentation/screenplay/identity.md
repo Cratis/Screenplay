@@ -92,13 +92,52 @@ command input. A supplied entry takes precedence over the declared source; `Sema
 the detail is absent and does not fall back to the source. If the host omits the entry, the reference
 evaluator still reads claim sources from the caller and reports unsupported when a mapping reads a code
 or file source. The evaluator never runs the attached code itself. Supplying a query detail does not make
-its row or members mappable in v81. See [decision 0210](../../decisions/0210-host-resolved-identity-details.md).
+its whole row mappable; ESM v91 maps [one of its members](#record-a-member-of-a-query-sourced-detail). See
+[decision 0210](../../decisions/0210-host-resolved-identity-details.md).
 
 Authorization still uses token values. `PLAY1237` rejects a declared detail in a policy condition,
 a fixed row filter, an availability gate or a provide source, whether the path starts with `$identity`
 or `$context.identity`. Named policies and inherited gates follow the same rule. The `authorize` grammar
 only takes policy names and logical combinations; its input mappings take property names, not expressions. Reads in other executable positions, such
 as conditions, tags, query parameters or reactions, report `PLAY0268`.
+
+## Record a member of a query-sourced detail
+
+A command's event mapping can read one member of a detail sourced from a query, as
+`$identity.<detail>.<member>`:
+
+```screenplay
+identity
+  profile UserProfile from query ProfileByUserName by $identity.userName
+```
+
+```screenplay
+produces ProjectRegistered
+  for projectId
+  department = $identity.profile.department
+```
+
+The member is a property of the query's read model with a primitive or concept type that is not a collection.
+The path goes one member deep. The member's type must match the event property: a required member can fill a
+required or optional property, and an optional member needs an optional property. The whole row cannot be
+mapped, and members of claim, code or file details cannot be read. Commands are the only position: reactions
+and every other expression position refuse the path. A model that maps a member selects ESM v91.
+
+A query detail can always be absent, which does not stop a member from filling a required property. When the
+command runs, an anonymous caller, an absent row or an absent member leaves an optional event property out
+and refuses the command for a required one.
+
+The host supplies the row. The reference evaluator does not run the identity query: pass the whole row in
+`SemanticExecutionRequest.IdentityDetails` under the detail name, as a `SemanticCompositeValue` keyed by
+read-model property id, or `SemanticValue.Null` when there is no row. A command that maps a member of a
+detail the host did not supply is reported as unsupported. A supplied value that is neither `Null` nor a
+composite value refuses the command.
+
+The evaluator checks only that the row is a composite value. It does not check the row against the read
+model. A row that lacks a required member, or uses the wrong property ids, counts as if the member were
+absent: an optional event property is left out and a required one is refused. The host is responsible for
+supplying the row of the declared read model. See
+[decision 0222](../../decisions/0222-members-of-query-sourced-identity-details-esm-v91.md).
 
 ## Caller paths and names
 
@@ -116,7 +155,7 @@ position is refused there.
 
 | Position | Admitted caller values |
 | --- | --- |
-| Event mapping in a command or reaction, and an input of a command or ability a reaction `invokes` | `id`, `name`, `userName`. An event mapping in a command also takes a declared [scalar detail](#record-a-scalar-detail). |
+| Event mapping in a command or reaction, and an input of a command or ability a reaction `invokes` | `id`, `name`, `userName`. An event mapping in a command also takes a declared [scalar detail](#record-a-scalar-detail) or one [member of a query-sourced detail](#record-a-member-of-a-query-sourced-detail). |
 | [Policy state condition](policies.md#comparing-with-who-is-asking) | `id` (ESM v49) and `userName` (ESM v87), as the right operand of `==` or `!=`, in the `$identity` spelling only. |
 | [Query key `from`](queries.md#take-the-key-from-the-authenticated-caller) | `id`, `userName`. |
 | `by` of a detail sourced from a query | `id`, `name`, `userName`, `isAuthenticated`, `claims.<name>`. |
@@ -136,4 +175,5 @@ identity diagnostics.
 
 See [contexts](context.md) for existing caller built-ins and [diagnostics](diagnostics.md)
 for identity errors. ESM consumers, including Stage, StudioIssues and Screenplay.CritterStack,
-must either admit v81 or explicitly refuse it.
+must either admit v81 or explicitly refuse it. The same applies to v91 for a model that maps a member of a
+query-sourced detail.

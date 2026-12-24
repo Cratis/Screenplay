@@ -177,6 +177,21 @@ property. No marker records this, so consumers derive it from the condition. A c
 must refuse v88. A comparison with `null` in a production condition is refused below v88, and other
 positions do not gain one. Models without the test keep their previous version and canonical bytes.
 
+## Members of query-sourced identity details (v91)
+
+A model with a command event mapping that reads one member of a query-sourced
+[identity detail](identity.md#record-a-member-of-a-query-sourced-detail) selects
+[ESM v91](esm/esm-v91.schema.json). The mapping source is the `identityDetail` expression of v81 with one more
+member, `property`: the semantic id of a read-model property. `detail` still names the identity detail, and
+`type` is the member's type, not the detail's.
+
+Consumers must resolve the detail's row for the authenticated caller, once per request, and read that property
+from it. An anonymous caller, an absent row or an absent member leaves an optional event property out and
+rejects a required one. The reference evaluator checks only that a host-supplied row is a composite value: a row
+that lacks a required member, or uses the wrong property ids, counts as if the member were absent. A consumer
+that cannot resolve the row must refuse v91. Models that map no member keep their previous version and
+canonical bytes.
+
 ## Specification audit identity (v85)
 
 An explicit `given identity` selects [ESM v85](esm/esm-v85.schema.json). A
