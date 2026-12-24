@@ -59,7 +59,7 @@ internal sealed partial class LifecycleValidator
 
         foreach (var entry in state.Entering.Where(entry => entry.EntryKind is StateEntryKind.Send or StateEntryKind.Start))
         {
-            ValidateEntry(state, entry);
+            ValidateEntry(machine, state, entry);
         }
 
         var unguarded = new HashSet<string>(StringComparer.Ordinal);
@@ -77,7 +77,7 @@ internal sealed partial class LifecycleValidator
         }
     }
 
-    void ValidateEntry(StateSyntax state, StateEntrySyntax entry)
+    void ValidateEntry(StateMachineSyntax machine, StateSyntax state, StateEntrySyntax entry)
     {
         var known = entry.EntryKind == StateEntryKind.Send
             ? _names.Commands.Contains(entry.Target) || _names.Commands.Contains(Short(entry.Target))
@@ -86,6 +86,24 @@ internal sealed partial class LifecycleValidator
         {
             _context.Error(DiagnosticCodes.UnknownStateMachineReference, $"State '{state.Name}' enters {(entry.EntryKind == StateEntryKind.Send ? "command" : "workflow")} '{entry.Target}', which is not declared.", entry.Location);
         }
+        else if (entry.EntryKind == StateEntryKind.Start)
+        {
+            WarnOnStartWithoutTrigger(machine, state, entry);
+        }
+    }
+
+    void WarnOnStartWithoutTrigger(StateMachineSyntax machine, StateSyntax state, StateEntrySyntax entry)
+    {
+        var triggers = _application.Workflows.First(workflow => workflow.Name == entry.Target).Nodes.Where(node => node.NodeKind == WorkflowNodeKind.Trigger).ToArray();
+
+        // A workflow without any trigger is already reported on the workflow itself.
+        if (triggers.Length == 0 || triggers.Any(AcceptsStart)) return;
+
+        _context.Warning(DiagnosticCodes.WorkflowStartWithoutTrigger, $"State '{state.Name}' of '{machine.Name}' starts workflow '{entry.Target}', which has no trigger for that start - add 'trigger when {machine.Name} enters {state.Name}' or a manual trigger to the workflow.", entry.Location);
+
+        bool AcceptsStart(WorkflowNodeSyntax trigger) =>
+            trigger.TriggerKind == WorkflowTriggerKind.Manual ||
+            (trigger.TriggerKind == WorkflowTriggerKind.StateEntered && trigger.StateMachine == machine.Name && trigger.State == state.Name);
     }
 
     void ValidateTransition(StateMachineSyntax machine, StateSyntax state, HashSet<string> stateNames, StateTransitionSyntax transition)
