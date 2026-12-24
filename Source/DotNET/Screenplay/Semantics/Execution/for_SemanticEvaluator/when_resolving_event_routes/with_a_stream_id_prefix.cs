@@ -49,7 +49,7 @@ public class with_a_stream_id_prefix : given.event_route_models
         {
             EventSources = [Source with { Streams = [Stream with { StreamIdPrefix = prefix, StreamIdType = keyed ? Text : null }] }]
         };
-        var error = Catch.Exception(() => ExecutableSemanticModel.Create(LanguageVersion.V87, SemanticVersion.V87, application));
+        var error = Catch.Exception(() => ExecutableSemanticModel.Create(LanguageVersion.V89, SemanticVersion.V89, application));
         error.ShouldBeOfExactType<InvalidSemanticContract>();
         error.Message.ShouldEqual("A stream id prefix requires a stream key and nonempty Unicode NFC text without control characters.");
     }
@@ -63,7 +63,7 @@ public class with_a_stream_id_prefix : given.event_route_models
 
         var error = Catch.Exception(() => SemanticModelSerializer.Serialize(model));
         error.ShouldBeOfExactType<InvalidSemanticContract>();
-        error.Message.ShouldEqual("A stream id prefix requires ESM v87.");
+        error.Message.ShouldEqual("A stream id prefix requires ESM v89.");
     }
 
     static SemanticEventSource Prefixed(string prefix) => Source with { Streams = [Stream with { StreamIdPrefix = prefix }] };

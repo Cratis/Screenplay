@@ -12,10 +12,10 @@ public class when_serializing_stream_id_prefixes : Specification
     const string InvalidPrefix = "A stream id prefix requires a stream key and nonempty Unicode NFC text without control characters.";
 
     [Fact]
-    void should_bind_the_prefixed_model_at_v87()
+    void should_bind_the_prefixed_model_at_v89()
     {
-        var model = canonical_serialization_golden_vectors.CreateSemanticModelV87();
-        (model.LanguageVersion, model.SemanticVersion).ShouldEqual((LanguageVersion.V87, SemanticVersion.V87));
+        var model = canonical_serialization_golden_vectors.CreateSemanticModelV89();
+        (model.LanguageVersion, model.SemanticVersion).ShouldEqual((LanguageVersion.V89, SemanticVersion.V89));
     }
 
     [Fact]
@@ -44,9 +44,9 @@ public class when_serializing_stream_id_prefixes : Specification
     [InlineData("note:\t", true, InvalidPrefix)]
     [InlineData("e\u0301", true, "Canonical JSON field 'streamIdPrefix' must use Unicode NFC text.")]
     [InlineData("note:", false, InvalidPrefix)]
-    void should_refuse_an_invalid_prefix_in_v87(string prefix, bool keyed, string message)
+    void should_refuse_an_invalid_prefix_in_v89(string prefix, bool keyed, string message)
     {
-        var root = JsonNode.Parse(SemanticModelSerializer.Serialize(canonical_serialization_golden_vectors.CreateSemanticModelV87()))!;
+        var root = JsonNode.Parse(SemanticModelSerializer.Serialize(canonical_serialization_golden_vectors.CreateSemanticModelV89()))!;
         var stream = TextStream(root);
         stream["streamIdPrefix"] = prefix;
         if (!keyed) stream.Remove("streamIdType");

@@ -5284,4 +5284,8 @@ public static class DiagnosticCodes
 
     /// <summary>A scenario step without exactly one action.</summary>
     public const string ScenarioStepNeedsOneAction = "PLAY1273";
+
+    /// <summary>A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places.</summary>
+    [DiagnosticHint("Place the slot in the arrangement, or use a slot the arrangement places.")]
+    public const string SlotNeverPlaced = "PLAY1274";
 }

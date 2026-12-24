@@ -35,7 +35,7 @@ export function eventSourceDetails(source: AuthoredEventSource, stream?: Authore
         stream?.prefix == null ? '' : `Stream id stored as ${JSON.stringify(stream.prefix)} + key.`,
         (stream?.id ?? (!stream ? source.id : null)) ? 'Stored-name pin (rename-only metadata; not a semantic ID).' : '',
         eventSourceAvailability,
-        hasPrefix ? 'Stream id prefixes require ESM v87.' : ''].filter(Boolean).join('\n\n');
+        hasPrefix ? 'Stream id prefixes require ESM v89.' : ''].filter(Boolean).join('\n\n');
 }
 
 export function eventSourceReferenceAt(lines: string[], line: number, start: number, end: number, symbols?: DocumentSymbols) {

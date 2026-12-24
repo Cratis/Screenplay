@@ -51,7 +51,7 @@ function selectFixes(fixes: QuickFix[], line?: number, code?: string): QuickFix[
 }
 
 function entryFixes(context: RepairContext, entry: ActionSubjectEvidence): QuickFix[] {
-    if (entry.authored.subject != null || context.declarations.resolve(entry.command, entry.context.slice, slice => slice.commands) === null) return [];
+    if (entry.authored.subject != null || context.declarations.resolveInScope(entry.command, entry.context.scope, slice => slice.commands) === null) return [];
     if (!hasDiagnostic(context, entry, DiagnosticCodes.InferredActionSubject)) return [];
     const subject = entry.effective.subject ?? 'Screen';
     const explicit = candidate(context, entry, { subject, title: `Make inferred 'for ${subject.toLowerCase()}' explicit` });

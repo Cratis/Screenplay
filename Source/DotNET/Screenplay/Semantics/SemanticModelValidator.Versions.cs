@@ -41,7 +41,7 @@ internal static partial class SemanticModelValidator
         var concepts = application.Concepts.ToDictionary(concept => concept.Id, concept => concept.Primitive);
         return SlicesOf(application).SelectMany(slice => slice.Commands).Any(command =>
             command.Requirements.Select(requirement => requirement.Condition).Concat(command.Produces.Select(production => production.When).OfType<SemanticCondition>())
-                .SelectMany(Comparisons).Any(comparison => IsUuid(command, comparison.Left) || IsUuid(command, comparison.Right)));
+                .SelectMany(Comparisons).Any(comparison => !SemanticPresence.IsTest(comparison) && (IsUuid(command, comparison.Left) || IsUuid(command, comparison.Right))));
 
         bool IsUuid(SemanticCommand command, SemanticConditionOperand operand)
         {

@@ -366,6 +366,12 @@ policy IsCustomer
 policy OwnsInvoice
   require claim "customerId" matches subject
 
+// The profile records whose it is, so the policy compares that with who is asking.
+// A caller without a user name is refused, as is anyone when there is no profile.
+policy OwnsBillingProfile
+  reads CustomerProfileReadModel as profile by userName
+  require authenticated and profile.email == $identity.userName
+
 policy IsAuditor
   require role "Auditor" and claim "tenant" matches $context.tenant
 
@@ -1910,6 +1916,11 @@ module Invoicing
             for invoiceId
             overdueAt = $context.occurred
 
+        produces when status == "overdue" and note != null
+          InvoiceOverdueNoteRecorded
+            for invoiceId
+            note = note
+
         produces when status == "draft"
           InvoiceStatusChanged
             for invoiceId
@@ -1926,6 +1937,9 @@ module Invoicing
 
       event InvoiceMarkedOverdue
         overdueAt DateTime
+
+      event InvoiceOverdueNoteRecorded
+        note String
 
       event InvoiceStatusChanged
         status    InvoiceStatus
@@ -1965,6 +1979,30 @@ module Invoicing
         then readmodel InvoiceListReadModel
           invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
           status    = "sent"
+
+      specification MarkingAnInvoiceOverdueWithANote
+        given caller
+          authenticated
+          role "Accountant"
+        when ChangeInvoiceStatus
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          status    = "overdue"
+          note      = "Second reminder sent"
+        then InvoiceMarkedOverdue
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+        then InvoiceOverdueNoteRecorded
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
+          note = "Second reminder sent"
+
+      specification MarkingAnInvoiceOverdueWithoutANote
+        given caller
+          authenticated
+          role "Accountant"
+        when ChangeInvoiceStatus
+          invoiceId = "9c858901-8a57-4791-81fe-4c455b099bc9"
+          status    = "overdue"
+        then InvoiceMarkedOverdue
+          for "9c858901-8a57-4791-81fe-4c455b099bc9"
 
       specification RefusingToCancelThroughAStatusChange
         given caller
@@ -4525,6 +4563,11 @@ module Invoicing
       query GetMyBillingProfile => CustomerProfileReadModel optional
         by userName EmailAddress from $identity.userName
 
+      // A link can name the profile, so the policy decides whether the caller owns it.
+      query GetBillingProfile => CustomerProfileReadModel optional
+        by userName EmailAddress
+        authorize OwnsBillingProfile
+
       projection BillingProfiles => CustomerProfileReadModel
         from BillingContactUpdated key email
           userName = email
@@ -4545,6 +4588,43 @@ module Invoicing
         when query GetMyBillingProfile
         then result
           email = "alice@example.com"
+
+      specification OpeningMyOwnBillingProfile
+        given caller
+          authenticated
+          role "Customer"
+          userName "alice@example.com"
+        given readmodel CustomerProfileReadModel
+          userName = "alice@example.com"
+          email    = "alice@example.com"
+        when query GetBillingProfile
+          userName = "alice@example.com"
+        then result
+          email = "alice@example.com"
+
+      specification RejectingSomeoneElsesBillingProfile
+        given caller
+          authenticated
+          role "Customer"
+          userName "bob@example.com"
+        given readmodel CustomerProfileReadModel
+          userName = "alice@example.com"
+          email    = "alice@example.com"
+        when query GetBillingProfile
+          userName = "alice@example.com"
+        then denied
+
+      specification RejectingACallerWithoutAUserName
+        given caller
+          authenticated
+          role "Customer"
+          id "alice@example.com"
+        given readmodel CustomerProfileReadModel
+          userName = "alice@example.com"
+          email    = "alice@example.com"
+        when query GetBillingProfile
+          userName = "alice@example.com"
+        then denied
 
     // Another view with no events behind it - the credit bureau owns the facts.
     slice StateView CreditStatus

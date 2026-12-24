@@ -233,9 +233,12 @@ internal static class SemanticTypedContextCatalog
                 var result = new SemanticComputeResultDescriptor(1, outlets, [.. node.Returns.Select(field => new SemanticComputeReturn(field.Name, Model(field.Type)))]);
                 var earlier = workflow.Nodes.Where(value => value.Name != node.Name).SelectMany(value => value.Returns.Select(field =>
                     new SemanticTypedContextMember(Pascal(value.Name) + Pascal(field.Name), Model(field.Type), true, false, new(SemanticContextSourceKinds.NodeResult, null, $"{value.Name}/{field.Name}")))).ToArray();
-                var triggers = workflow.Nodes.Where(value => value.Kind == SemanticWorkflowNodeKind.Trigger && value.TriggerKind == SemanticWorkflowTriggerKind.Event)
-                    .Select(value => value.Event).Distinct().ToArray();
-                foreach (var id in triggers.Length == 0 ? [default] : triggers)
+                var triggers = workflow.Nodes.Where(value => value.Kind == SemanticWorkflowNodeKind.Trigger).ToArray();
+                var triggerEvents = triggers.Where(value => value.TriggerKind == SemanticWorkflowTriggerKind.Event).Select(value => value.Event).Distinct().ToArray();
+
+                // A run that no event started has no trigger payload, so it gets a context without one, also beside event triggers.
+                var runsWithoutEvent = triggerEvents.Length == 0 || triggers.Any(value => value.TriggerKind != SemanticWorkflowTriggerKind.Event);
+                foreach (var id in runsWithoutEvent ? [.. triggerEvents, default] : triggerEvents)
                 {
                     var fact = id == default ? null : events.Single(value => value.Id == id);
                     var members = new List<SemanticTypedContextMember>

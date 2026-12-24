@@ -154,6 +154,10 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 var next = source.IndexOf("    // Another view with no events behind it", profile, StringComparison.Ordinal);
                 source = source.Remove(profile, next - profile);
 
+                // So does the policy that decides who may open it, which only that slice uses.
+                var ownsProfile = source.IndexOf("policy OwnsBillingProfile\n", StringComparison.Ordinal);
+                source = source.Remove(ownsProfile, source.IndexOf("policy IsAuditor\n", ownsProfile, StringComparison.Ordinal) - ownsProfile);
+
                 // The time of day reminder (#1596) is covered by the current sample vectors.
                 var reminder = source.IndexOf("      specification RejectingAReminderBeforeTheWorkingDay\n", StringComparison.Ordinal);
                 var afterReminder = source.IndexOf("    // No screen: the row's 'Remind' hook", reminder, StringComparison.Ordinal);
@@ -163,6 +167,13 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace("          remindAt = remindAt\n", string.Empty, StringComparison.Ordinal)
                     .Replace("          remindAt = \"09:30\"\n", string.Empty, StringComparison.Ordinal)
                     .Replace("        remindAt Time optional\n", string.Empty, StringComparison.Ordinal);
+
+                // The presence test on an overdue note (#1622) is covered by the current sample vectors.
+                var noteSpecifications = source.IndexOf("      specification MarkingAnInvoiceOverdueWithANote\n", StringComparison.Ordinal);
+                var afterNoteSpecifications = source.IndexOf("      specification RefusingToCancelThroughAStatusChange\n", noteSpecifications, StringComparison.Ordinal);
+                source = source.Remove(noteSpecifications, afterNoteSpecifications - noteSpecifications)
+                    .Replace("        produces when status == \"overdue\" and note != null\n          InvoiceOverdueNoteRecorded\n            for invoiceId\n            note = note\n\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("      event InvoiceOverdueNoteRecorded\n        note String\n\n", string.Empty, StringComparison.Ordinal);
 
                 // The living balance handler is pinned in the v82 and current conformance vectors.
                 source = source.Replace("from PaymentRecorded key invoiceId update only", "from PaymentRecorded key invoiceId", StringComparison.Ordinal);

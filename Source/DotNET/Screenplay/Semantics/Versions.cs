@@ -359,8 +359,14 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v86: the Time of day primitive.</summary>
     public static readonly LanguageVersion V86 = new(86, 0);
 
-    /// <summary>ESM v87: stream id prefixes.</summary>
+    /// <summary>ESM v87: the caller's user name in policy state conditions.</summary>
     public static readonly LanguageVersion V87 = new(87, 0);
+
+    /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
+    public static readonly LanguageVersion V88 = new(88, 0);
+
+    /// <summary>ESM v89: stream id prefixes.</summary>
+    public static readonly LanguageVersion V89 = new(89, 0);
 
     /// <summary>
     /// Parses a canonical, supported language version.
@@ -744,8 +750,14 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v86: the Time of day primitive.</summary>
     public static readonly SemanticVersion V86 = new(86, 0);
 
-    /// <summary>ESM v87: stream id prefixes.</summary>
+    /// <summary>ESM v87: the caller's user name in policy state conditions.</summary>
     public static readonly SemanticVersion V87 = new(87, 0);
+
+    /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
+    public static readonly SemanticVersion V88 = new(88, 0);
+
+    /// <summary>ESM v89: stream id prefixes.</summary>
+    public static readonly SemanticVersion V89 = new(89, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1586,7 +1598,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV87Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV89Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1599,7 +1611,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV87Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV89Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

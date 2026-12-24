@@ -86,7 +86,7 @@ public sealed record ExecutableSemanticModel
     /// <returns>The validated model.</returns>
     public static ExecutableSemanticModel Create(LanguageVersion languageVersion, SemanticVersion semanticVersion, SemanticApplication application, int utcAssessmentYear)
     {
-        EsmSchemaV87Support.EnsureSupported(languageVersion, semanticVersion);
+        EsmSchemaV89Support.EnsureSupported(languageVersion, semanticVersion);
         SemanticModelValidator.Validate(application, semanticVersion, utcAssessmentYear);
         return CreateValidated(languageVersion, semanticVersion, application);
     }
@@ -135,6 +135,8 @@ internal static partial class SemanticModelValidator
         ValidateScreenDialogVersion,
         ValidateSpecificationIdentityVersion,
         ValidateTimeOfDayVersion,
+        ValidateCallerUserNameVersion,
+        ValidatePresenceTestVersion,
         ValidateStreamIdPrefixVersion,
         ValidateExpectedTagsVersion,
         ValidateProjectionParityVersion,

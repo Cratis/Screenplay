@@ -10,8 +10,12 @@ public sealed partial class SemanticModelBinder
 {
     private sealed partial class BindingContext
     {
-        static bool IsCallerId(ExpressionSyntax expression) =>
-            expression is IdentityExpressionSyntax identity && string.Equals(identity.Path, "id", StringComparison.Ordinal);
+        static SemanticConditionOperand? StateCallerOperand(ExpressionSyntax expression) => (expression as IdentityExpressionSyntax)?.Path switch
+        {
+            "id" => new(default, null) { CallerId = true },
+            "userName" => new(default, null) { CallerUserName = true },
+            _ => null
+        };
 
         static bool IsStateText(ValidationSubject subject) =>
             subject is { IsCollection: false, Primitive: SemanticPrimitiveType.Text } && subject.Values.IsDefaultOrEmpty;
@@ -47,7 +51,7 @@ public sealed partial class SemanticModelBinder
             var parts = comparison.Left.Split('.');
             if (comparison.LeftExpression is not null || parts.Length != 2 || !_policyReads.TryGetValue(parts[0], out var read))
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"State condition operand '{comparison.Left}' must be '<read alias>.<property>' of a read the policy declares; the caller's identifier is admitted on the right of a text comparison, and artifact operands are not yet admitted.", comparison.Location);
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"State condition operand '{comparison.Left}' must be '<read alias>.<property>' of a read the policy declares; the caller's identifier ($identity.id) and user name ($identity.userName) are admitted on the right of a text comparison, and artifact operands are not yet admitted.", comparison.Location);
                 return null;
             }
 
@@ -91,20 +95,20 @@ public sealed partial class SemanticModelBinder
                 return null;
             }
 
-            return IsCallerId(comparison.Right)
-                ? BindStateCallerIdComparison(comparison, subject, left)
+            return StateCallerOperand(comparison.Right) is { } caller
+                ? BindStateCallerComparison(comparison, subject, left, caller)
                 : BindStateConstantComparison(comparison, subject, left);
         }
 
-        SemanticStatePolicyCondition? BindStateCallerIdComparison(ComparisonConditionSyntax comparison, ValidationSubject subject, SemanticConditionOperand left)
+        SemanticStatePolicyCondition? BindStateCallerComparison(ComparisonConditionSyntax comparison, ValidationSubject subject, SemanticConditionOperand left, SemanticConditionOperand caller)
         {
             if (!IsStateEquality(comparison.Operator) || !IsStateText(subject))
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"State condition on '{comparison.Left}' compares with the caller's identifier, which needs a required text property and '==' or '!='.", comparison.Right.Location);
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"State condition on '{comparison.Left}' compares with the caller's identifier ($identity.id) or user name ($identity.userName), which needs a required text property and '==' or '!='.", comparison.Right.Location);
                 return null;
             }
 
-            return new(new SemanticComparison(left, StateScalarOperator(comparison.Operator), new(default, null) { CallerId = true }));
+            return new(new SemanticComparison(left, StateScalarOperator(comparison.Operator), caller));
         }
 
         SemanticStatePolicyCondition? BindStateConstantComparison(ComparisonConditionSyntax comparison, ValidationSubject subject, SemanticConditionOperand left)
@@ -117,7 +121,7 @@ public sealed partial class SemanticModelBinder
             };
             if (value is null or SemanticNullValue || OperandMismatch(value, SemanticValidationRuleKind.Equal, subject) is not null)
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"State condition on '{comparison.Left}' must compare with a constant of the property's scalar type or with $identity.id; other caller details, artifact and read operands are not yet admitted.", comparison.Right.Location);
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"State condition on '{comparison.Left}' must compare with a constant of the property's scalar type or with $identity.id or $identity.userName; other caller details, artifact and read operands are not yet admitted.", comparison.Right.Location);
                 return null;
             }
 

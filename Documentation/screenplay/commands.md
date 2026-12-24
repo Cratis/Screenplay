@@ -663,6 +663,7 @@ Every rule above parses, prints and round-trips. The executable semantic model (
 | `>`, `>=`, `<`, `<=` | a whole or decimal number | a number of the property's type |
 | `==`, `!=` | text, an enum member, a whole or decimal number, or a boolean | a literal of the property's type, or a bare member name of an enum concept |
 | `==`, `!=`, `>`, `>=`, `<`, `<=` (ESM v26) | a scalar Date or DateTime command property | a date literal of the same primitive; DateTime needs an offset or Z |
+| `== null`, `!= null` in `produces when` only (ESM v88) | a direct optional command property of any type | see [Test whether a property was supplied](#test-whether-a-property-was-supplied); not admitted in `require` or as a validation rule |
 | `==`, `!=` in `require` and `produces when` only (ESM v28) | a required scalar Uuid command property or protected read path | see [Uuid equality](#uuid-equality-in-command-conditions); not admitted as a validation rule |
 | `length ==` | text that is not an enum | a non-negative whole number |
 | `all >`, `all >=` | a collection of whole or decimal numbers | a number of the element type |
@@ -746,7 +747,7 @@ command RegisterInvoice
 
 The comparison is ordinal equality of the canonical spelling. Every Uuid reaching a condition is already canonical, so this is value equality; specification `then` matching, read-model keys, constraints and freshness are unchanged. When a protected read finds no instance, [protected read absence](#what-the-executable-model-admits) applies unchanged. Commands invoked by a reaction evaluate these conditions the same way.
 
-Command `require` conditions over command properties and constants are admitted in ESM v1: equality on scalar text, enumeration, number or Boolean; ordering on numbers only. ESM v26 adds the date comparisons above and ESM v28 adds the Uuid equality above. Both property operands must have compatible types. Under `command reads protected`, either operand may instead be a declared read's single-level property path. Requirements run after property validation and required-read presence checks and before production; a false requirement rejects with its message (or a default message). Concept `require` is not admitted: declare a concept validation rule instead.
+Command `require` conditions over command properties and constants are admitted in ESM v1: equality on scalar text, enumeration, number or Boolean; ordering on numbers only. ESM v26 adds the date comparisons above and ESM v28 adds the Uuid equality above. Both property operands must have compatible types and be required; the one exception is the [presence test](#test-whether-a-property-was-supplied) in `produces when`, which `require` does not admit. Under `command reads protected`, either operand may instead be a declared read's single-level property path. Requirements run after property validation and required-read presence checks and before production; a false requirement rejects with its message (or a default message). Concept `require` is not admitted: declare a concept validation rule instead.
 
 ## Authorization
 
@@ -825,7 +826,7 @@ module Stock
         movementId MovementId
 ```
 
-The mapping is admitted when all of these hold: both concepts are over the same primitive, neither is an enumeration, the source is not optional when the target is required, and the target concept declares no rule the source concept does not also declare, so the value is already proved. A personal-data or secret classification on the source must be repeated on the target. Anything else is still the type mismatch error. The check applies to every property mapping: `produces`, reaction productions and invocations, and projections. A model that needs the conversion selects language/semantic `29.0`; models using none keep their existing version and bytes.
+The mapping is admitted when all of these hold: both concepts are over the same primitive, neither is an enumeration, the source is not optional when the target is required (unless the production's condition [proves it present](#test-whether-a-property-was-supplied)), and the target concept declares no rule the source concept does not also declare, so the value is already proved. A personal-data or secret classification on the source must be repeated on the target. Anything else is still the type mismatch error. The check applies to every property mapping: `produces`, reaction productions and invocations, and projections. A model that needs the conversion selects language/semantic `29.0`; models using none keep their existing version and bytes.
 
 ### Mapping sources
 
@@ -920,6 +921,40 @@ produces when $env.WELCOME_EMAILS_ENABLED == "true"
 ```
 
 Multiple `produces when` blocks form mutually exclusive or overlapping branches — each condition is evaluated independently. When all conditions are false, execution accepts the command and appends no facts. ESM v1 also rejects arithmetic in mappings: Chronicle's projection language has no binary operators (Decision 0001).
+
+### Test whether a property was supplied
+
+From ESM v88, a command's `produces when` can test whether an optional command property was supplied. `note != null` holds when it was, and `note == null` when it was not.
+
+```screenplay
+command ChangeInvoiceStatus
+  invoiceId InvoiceId identifier
+  status String
+  note String optional
+
+  produces InvoiceStatusChanged
+    for invoiceId
+    status = status
+
+  produces when note != null
+    InvoiceNoteAdded
+      for invoiceId
+      note = note
+
+  produces when note == null
+    InvoiceNoteSkipped
+      for invoiceId
+```
+
+`InvoiceNoteAdded.note` can be required: inside `produces when note != null` the property is proven present, so a direct mapping such as `note = note` may fill it.
+
+- The left side is a direct optional property of the command. It can be of any type, including a collection or a composite. A nested path or a read path is not admitted.
+- The test never looks at the value. `""` and an empty list are supplied; only an omitted value is absent, and an omitted value and `null` are the same thing.
+- `and` keeps what either side proves, so `note != null and status == "sent"` proves `note`. `or` proves nothing, and neither does `note == null`.
+- The proof only lets a direct mapping in that production fill a required event property. It does not change the type rules of the mapping, and it does not apply to `for`, tags, the response, other productions or other comparisons: `note != null and note == "x"` stays refused.
+- Each `produces when` is evaluated on its own. There is no `else`.
+
+Testing a required property reports `PLAY0268`, because it is always present, and so does a presence test in `require`. The test is not admitted in reaction `where`, a policy condition, a lifecycle guard or any other condition, and `null` is refused with `>`, `<` and the text operators. Mapping an optional property to a required event property without the proof reports `PLAY0273` and suggests `produces when note != null`. Query row filters and row tones keep their own `null` comparisons. A model without a presence test keeps its earlier version. See [decision 0219](https://github.com/Cratis/Screenplay/blob/main/decisions/0219-presence-tests-in-production-conditions-esm-v88.md).
 
 ## The `handler` block
 

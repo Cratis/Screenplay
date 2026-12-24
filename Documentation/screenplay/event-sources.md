@@ -114,7 +114,7 @@ Two streams may declare the same prefix, because a route is identified by source
 
 **Changing a prefix changes stored identity.** Adding, changing or removing one on a stream with stored events means those events no longer match the ids the model produces. Use a new stored stream identity or an explicit data migration. [Model comparison](model-comparison.md) reports the change as contract breaking.
 
-A prefix selects ESM v87. Consumers must admit v87 or refuse the model, rather than store ids without the prefix.
+A prefix selects ESM v89. Consumers must admit v89 or refuse the model, rather than store ids without the prefix.
 
 ## Reference a stream from a command
 

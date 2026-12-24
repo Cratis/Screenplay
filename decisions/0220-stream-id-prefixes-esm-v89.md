@@ -1,6 +1,6 @@
 ---
-id: 0219
-title: A keyed stream may declare a stream id prefix, admitted by ESM v87
+id: 0220
+title: A keyed stream may declare a stream id prefix, admitted by ESM v89
 status: proposed
 stage: none
 class: contract
@@ -11,7 +11,7 @@ applies-to:
   - Source/DotNET/Screenplay/Semantics/SemanticEventRoutes.cs
 ---
 
-# 0219. A keyed stream may declare a stream id prefix, admitted by ESM v87
+# 0220. A keyed stream may declare a stream id prefix, admitted by ESM v89
 
 ## Context
 
@@ -25,7 +25,7 @@ applies-to:
 4. The complete stored id must be NFC. An id that is not is refused, never normalized.
 5. Decoding compares the prefix ordinally, removes it once and decodes the rest as the key.
 6. Adding, changing or removing a prefix is a contract-breaking change.
-7. An event stream's optional `streamIdPrefix` member selects ESM v87. Other models keep their version and bytes.
+7. An event stream's optional `streamIdPrefix` member selects ESM v89. Other models keep their version and bytes.
 
 Option A was chosen on 2026-12-22 under woksin's delegation of that date: "you can decide and answer all that have clear recommendations or answers or deciisojns".
 
@@ -44,11 +44,10 @@ A keyed stream stores the canonical key alone.
 
 ## Verification
 
-**Done when** both compilers accept and refuse the same prefix forms, reference execution stores and decodes prefixed ids, and the executable model binds the prefix as ESM v87.
+**Done when** both compilers accept and refuse the same prefix forms, reference execution stores and decodes prefixed ids, and the executable model binds the prefix as ESM v89.
 
 **Verify by** the prefixed rows of the shared stream id codec vectors, the conformance diagnostic vectors and the C# specifications.
 
 ## Consequences
 
-- Consumers must admit ESM v87 or refuse it visibly; ignoring the member would store ids without the prefix.
-- The version number is provisional until release; another change can claim it first.
+- Consumers must admit ESM v89 or refuse it visibly; ignoring the member would store ids without the prefix.

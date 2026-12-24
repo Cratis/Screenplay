@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 
 namespace Cratis.Screenplay.Semantics;
 
-/// <summary>Declares the version pairs of ESM schema v87, which admits stream id prefixes.</summary>
+/// <summary>Declares the version pairs of ESM schema v87, which admits the caller's user name in policy state conditions.</summary>
 public static class EsmSchemaV87Support
 {
     /// <summary>Gets the language versions the schema declares.</summary>
@@ -14,6 +14,7 @@ public static class EsmSchemaV87Support
     /// <summary>Gets the semantic versions the schema declares.</summary>
     public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV86Support.SemanticVersions, Semantic];
 
+    // The one place that states which version admits the caller's user name in a policy state condition.
     internal static LanguageVersion Language => LanguageVersion.V87;
 
     internal static SemanticVersion Semantic => SemanticVersion.V87;
@@ -42,8 +43,7 @@ public static class EsmSchemaV87Support
     }
 
     internal static (LanguageVersion Language, SemanticVersion Semantic)? SelectBoundVersions(SemanticApplication application) =>
-        UsesStreamIdPrefixes(application) ? (Language, Semantic) : EsmSchemaV86Support.SelectBoundVersions(application);
-
-    internal static bool UsesStreamIdPrefixes(SemanticApplication application) =>
-        application.EventSources.Any(source => source.Streams.Any(stream => stream.StreamIdPrefix is not null));
+        SemanticModelValidator.UsesCallerUserName(application)
+            ? (Language, Semantic)
+            : EsmSchemaV86Support.SelectBoundVersions(application);
 }

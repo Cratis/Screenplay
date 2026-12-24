@@ -170,7 +170,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
 
     static void ReportValidationFailures(BindingContext context, ImmutableArray<SemanticModelValidator.SemanticValidationFailure> failures)
     {
-        foreach (var failure in failures)
+        foreach (var failure in context.WithoutRepeatedGraphEveryFailures(failures))
         {
             context.Error(DiagnosticCodes.InvalidSemanticBinding, failure.Message, context.FailureLocation(failure));
         }

@@ -1051,6 +1051,9 @@
         "callerId": {
           "type": "boolean"
         },
+        "callerUserName": {
+          "type": "boolean"
+        },
         "member": {
           "type": "string"
         },
@@ -1317,9 +1320,6 @@
           "items": {
             "$ref": "#/$defs/StreamIdPart"
           }
-        },
-        "streamIdPrefix": {
-          "type": "string"
         }
       }
     },

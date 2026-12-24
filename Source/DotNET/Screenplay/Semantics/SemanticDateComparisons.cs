@@ -141,6 +141,7 @@ public static class SemanticDateComparisons
 
     static IEnumerable<SemanticConditionOperand> Operands(SemanticCondition condition) => condition switch
     {
+        SemanticComparison comparison when SemanticPresence.IsTest(comparison) => [],
         SemanticComparison comparison => [comparison.Left, comparison.Right],
         SemanticLogicalCondition logical => Operands(logical.Left).Concat(Operands(logical.Right)),
         _ => []

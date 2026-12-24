@@ -70,6 +70,17 @@ public class when_a_handler_iterates_a_collection : for_SemanticModelBinder.give
         result.Value!.Model.SemanticVersion.ShouldEqual(SemanticVersion.V60);
     }
 
+    [Theory]
+    [InlineData("foreach slots key slots.series", "foreach slots key slots.slot")]
+    [InlineData("slot = slots.slot", "slot = slots.series")]
+    void should_refuse_an_incompatible_item_type_at_its_line(string compatible, string mismatch)
+    {
+        var result = Bind(Source.Replace(compatible, mismatch, StringComparison.Ordinal));
+        var line = Array.FindIndex(Source.Split('\n'), text => text.Contains(compatible, StringComparison.Ordinal)) + 1;
+        result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Select(diagnostic => (diagnostic.Code, diagnostic.Location.Line)).ShouldEqual((DiagnosticCodes.InvalidSemanticBinding, line));
+    }
+
     [Fact]
     void should_refuse_iterating_something_that_is_not_a_list_of_a_composite_type()
     {

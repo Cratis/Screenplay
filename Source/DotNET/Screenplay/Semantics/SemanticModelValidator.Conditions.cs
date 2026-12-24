@@ -33,15 +33,24 @@ internal static partial class SemanticModelValidator
                 throw new InvalidSemanticContract("A Uuid condition constant must be a canonical lowercase hyphenated Uuid.");
         }
 
-        void ValidateCondition(SemanticCondition condition, Dictionary<SemanticId, SemanticProperty> properties, int depth = 0, bool allowCommandComparisons = false, bool allowArithmeticReads = false)
+        static void ValidatePresenceTest(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties)
+        {
+            if (!SemanticPresence.IsTest(comparison) || !properties.TryGetValue(comparison.Left.Property, out var property) || !property.Type.IsOptional)
+                throw new InvalidSemanticContract("A presence test compares a direct optional command property on the left with null, using == or !=.");
+        }
+
+        void ValidateCondition(SemanticCondition condition, Dictionary<SemanticId, SemanticProperty> properties, int depth = 0, bool allowCommandComparisons = false, bool allowArithmeticReads = false, bool allowPresence = false)
         {
             if (depth > 32) throw new InvalidSemanticContract("Condition nesting exceeds the portable limit of 32.");
             switch (condition)
             {
                 case SemanticLogicalCondition logical:
                     if (!Enum.IsDefined(logical.Operator)) throw new InvalidSemanticContract("Unknown logical condition operator.");
-                    ValidateCondition(logical.Left, properties, depth + 1, allowCommandComparisons, allowArithmeticReads);
-                    ValidateCondition(logical.Right, properties, depth + 1, allowCommandComparisons, allowArithmeticReads);
+                    ValidateCondition(logical.Left, properties, depth + 1, allowCommandComparisons, allowArithmeticReads, allowPresence);
+                    ValidateCondition(logical.Right, properties, depth + 1, allowCommandComparisons, allowArithmeticReads, allowPresence);
+                    break;
+                case SemanticComparison comparison when allowPresence && SemanticPresence.ComparesNull(comparison):
+                    ValidatePresenceTest(comparison, properties);
                     break;
                 case SemanticComparison comparison:
                     ValidateComparison(comparison, properties, allowCommandComparisons, allowArithmeticReads);
@@ -52,6 +61,8 @@ internal static partial class SemanticModelValidator
 
         void ValidateComparison(SemanticComparison comparison, Dictionary<SemanticId, SemanticProperty> properties, bool allowCommandComparisons, bool allowArithmeticReads = false)
         {
+            if (IsCallerOperand(comparison.Left) || IsCallerOperand(comparison.Right))
+                throw new InvalidSemanticContract("Caller operands are admitted only in policy state conditions.");
             if (!comparison.Left.Arithmetic.IsDefault || !comparison.Right.Arithmetic.IsDefault)
             {
                 ValidateArithmeticComparison(comparison, properties, allowCommandComparisons, allowArithmeticReads);

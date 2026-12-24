@@ -57,7 +57,7 @@ internal static partial class SemanticModelRead
                     parts = Array(ref reader, StreamIdPart, property);
                     Required(parts.Length >= 2, "composite stream identity declaration");
                     break;
-                case "streamIdPrefix" when schemaVersion >= LanguageVersion.V87.Major: prefix = String(ref reader, property); break;
+                case "streamIdPrefix" when schemaVersion >= LanguageVersion.V89.Major: prefix = String(ref reader, property); break;
                 default: throw Unknown(property, "event stream");
             }
         }
