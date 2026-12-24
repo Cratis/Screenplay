@@ -32,6 +32,11 @@ public sealed partial class SemanticModelBinder
                 Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Graph specification '{specification.Name}' states a command, query or outcome other than 'when append' and 'then graph'.", specification.Location);
             }
 
+            foreach (var state in specification.GivenReadModels ?? [])
+            {
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Graph specification '{specification.Name}' has a 'given readmodel' block, which a graph specification does not use. Give the events that build it instead.", state.Location);
+            }
+
             var thenQueries = specification.ThenQueries.Select(expectation => BindGraphQueryExpectation(slice, expectation))
                 .OfType<SemanticGraphQueryExpectation>().ToImmutableArray();
 
