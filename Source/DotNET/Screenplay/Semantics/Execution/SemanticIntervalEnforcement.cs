@@ -13,11 +13,15 @@ static class SemanticIntervalEnforcement
         SemanticExecutionPlan plan, SemanticConstraint constraint, SemanticFact candidate, ImmutableArray<SemanticFact> history)
     {
         var target = SemanticConstraintEnforcement.Target(constraint, candidate.EventContract)!;
+        if (Dates(plan, target, candidate).Contains(Reading.Empty)) throw Failure(plan, constraint, candidate);
+
         var core = ReadCore(plan, constraint, target, candidate);
         var scope = ReadScope(plan, constraint, target, candidate);
         var violated = false;
         foreach (var (fact, claimed) in ActiveClaims(constraint, candidate, history))
         {
+            if (ClaimsNothing(plan, claimed, fact)) continue;
+
             var otherScope = ReadScope(plan, constraint, claimed, fact);
             if (!SemanticConstraintEnforcement.SameValue(scope, otherScope, false)) continue;
 
@@ -45,13 +49,65 @@ static class SemanticIntervalEnforcement
         return claims.Values;
     }
 
+    // A recorded fact with an empty start or end, or an empty personal length, holds no period.
+    // A missing or unreadable value is an error, so the fact is then read as any other claim and refuses.
+    static bool ClaimsNothing(SemanticExecutionPlan plan, SemanticConstraintTarget target, SemanticFact fact)
+    {
+        ImmutableArray<Reading> readings =
+        [
+            .. Dates(plan, target, fact),
+            .. target.Interval!.Length?.Property is { } length ? [Length(plan, fact, length)] : ImmutableArray<Reading>.Empty,
+            .. target.Properties.Select(property => Scope(plan, fact, property))
+        ];
+        return readings.Contains(Reading.Empty) && !readings.Contains(Reading.Unreadable);
+    }
+
+    // Empty is null, an empty text or the first instant of the calendar, which is the default of both date types.
+    static ImmutableArray<Reading> Dates(SemanticExecutionPlan plan, SemanticConstraintTarget target, SemanticFact fact)
+    {
+        var interval = target.Interval!;
+        var date = IsDate(plan, interval, fact);
+        return interval.End is { } end ? [Read(interval.Start), Read(end)] : [Read(interval.Start)];
+
+        Reading Read(SemanticId property) => Value(fact, property) switch
+        {
+            SemanticNullValue or SemanticTextValue { Value.Length: 0 } => Reading.Empty,
+            var value when TryTimestamp(value, date, out var ticks) => ticks == 0 ? Reading.Empty : Reading.Readable,
+            _ => Reading.Unreadable
+        };
+    }
+
+    static Reading Length(SemanticExecutionPlan plan, SemanticFact fact, SemanticId property) => Value(fact, property) switch
+    {
+        SemanticNullValue or SemanticNumberValue { Value: 0 } when IsPersonal(plan, fact, property) => Reading.Empty,
+        SemanticNumberValue { Value: > 0 } number when decimal.Truncate(number.Value) == number.Value => Reading.Readable,
+        _ => Reading.Unreadable
+    };
+
+    static Reading Scope(SemanticExecutionPlan plan, SemanticFact fact, SemanticId property) =>
+        ValidScopeValue(Value(fact, property), SemanticDateComparisons.Primitive(plan.Model.Application, TypeOf(plan, fact, property)))
+            ? Reading.Readable
+            : Reading.Unreadable;
+
+    static bool IsPersonal(SemanticExecutionPlan plan, SemanticFact fact, SemanticId property)
+    {
+        var type = TypeOf(plan, fact, property);
+        return type.Kind == SemanticTypeReferenceKind.Concept &&
+            plan.Model.Application.Concepts.FirstOrDefault(concept => concept.Id == type.Target)?.Compliance?.Personal is not null;
+    }
+
+    static bool IsDate(SemanticExecutionPlan plan, SemanticConstraintInterval interval, SemanticFact fact) =>
+        SemanticDateComparisons.Primitive(plan.Model.Application, TypeOf(plan, fact, interval.Start)) == SemanticPrimitiveType.Date;
+
+    static SemanticTypeReference TypeOf(SemanticExecutionPlan plan, SemanticFact fact, SemanticId property) =>
+        plan.Events[fact.EventContract].Properties.First(candidate => candidate.Id == property).Type;
+
     static ImmutableArray<SemanticValue> ReadScope(SemanticExecutionPlan plan, SemanticConstraint constraint, SemanticConstraintTarget target, SemanticFact fact) =>
         [.. target.Properties.Select(id => ScopeValue(plan, constraint, fact, id))];
 
     static SemanticValue ScopeValue(SemanticExecutionPlan plan, SemanticConstraint constraint, SemanticFact fact, SemanticId id)
     {
-        var type = plan.Events[fact.EventContract].Properties.First(property => property.Id == id).Type;
-        var primitive = SemanticDateComparisons.Primitive(plan.Model.Application, type);
+        var primitive = SemanticDateComparisons.Primitive(plan.Model.Application, TypeOf(plan, fact, id));
         var value = Value(fact, id);
         if (!ValidScopeValue(value, primitive)) throw Failure(plan, constraint, fact);
         return constraint.IgnoreCasing && primitive == SemanticPrimitiveType.Text && value is SemanticTextValue normalized
@@ -72,9 +128,7 @@ static class SemanticIntervalEnforcement
     static Core ReadCore(SemanticExecutionPlan plan, SemanticConstraint constraint, SemanticConstraintTarget target, SemanticFact fact)
     {
         var interval = target.Interval!;
-        var @event = plan.Events[fact.EventContract];
-        var type = @event.Properties.First(property => property.Id == interval.Start).Type;
-        var date = SemanticDateComparisons.Primitive(plan.Model.Application, type) == SemanticPrimitiveType.Date;
+        var date = IsDate(plan, interval, fact);
         try
         {
             var start = Timestamp(Value(fact, interval.Start), date);
@@ -113,16 +167,23 @@ static class SemanticIntervalEnforcement
             ? number.Value
             : throw new OverflowException();
 
-    static long Timestamp(SemanticValue? value, bool date)
+    static long Timestamp(SemanticValue? value, bool date) =>
+        TryTimestamp(value, date, out var ticks) ? ticks : throw new OverflowException();
+
+    static bool TryTimestamp(SemanticValue? value, bool date, out long ticks)
     {
-        if (value is SemanticTextValue text)
+        ticks = 0;
+        if (value is not SemanticTextValue text) return false;
+        if (date)
         {
-            if (date && DateOnly.TryParseExact(text.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var calendar))
-                return calendar.DayNumber * TimeSpan.TicksPerDay;
-            if (!date && SemanticDateComparisons.TryParseInstant(text.Value, out var instant)) return instant.UtcTicks;
+            if (!DateOnly.TryParseExact(text.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var calendar)) return false;
+            ticks = calendar.DayNumber * TimeSpan.TicksPerDay;
+            return true;
         }
 
-        throw new OverflowException();
+        if (!SemanticDateComparisons.TryParseInstant(text.Value, out var instant)) return false;
+        ticks = instant.UtcTicks;
+        return true;
     }
 
     static SemanticValue? Value(SemanticFact fact, SemanticId property) =>
@@ -130,6 +191,13 @@ static class SemanticIntervalEnforcement
 
     static InvalidIntervalFact Failure(SemanticExecutionPlan plan, SemanticConstraint constraint, SemanticFact fact) =>
         new($"Constraint '{constraint.Name}' cannot read a valid interval from '{plan.Events[fact.EventContract].Name}'.");
+
+    enum Reading
+    {
+        Readable,
+        Empty,
+        Unreadable
+    }
 
     [StructLayout(LayoutKind.Auto)]
     readonly record struct Core(long Start, long End, long BufferedStart, long BufferedEnd);
