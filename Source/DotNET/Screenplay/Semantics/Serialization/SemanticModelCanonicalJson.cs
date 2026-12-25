@@ -610,6 +610,10 @@ public static partial class SemanticModelCanonicalJson
 
     static void WriteQuery(Utf8JsonWriter writer, SemanticKeyedQuery query, SemanticVersion version)
     {
+        // No ESM version carries this member yet (#1600). Writing the query without it would silently change what the query returns.
+        if (!query.ComputedFields.IsDefaultOrEmpty)
+            throw new InvalidSemanticContract($"Query '{query.Name}' has computed fields, which no supported executable model (ESM) version can carry yet (#1600).");
+
         writer.WriteStartObject();
         WriteId(writer, query.Id);
         CanonicalJson.WriteString(writer, "name", query.Name);

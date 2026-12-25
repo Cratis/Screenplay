@@ -192,7 +192,8 @@ public sealed partial class SemanticModelBinder
             var keyParts = BindQueryKeyParts(address, query, readModel);
             var tone = BindQueryTone(query, readModel);
             var where = BindQueryRowFilters(query, readModel);
-            if (!SemanticClockUsage.UsesQueryClock(tone, where, query))
+            var computedFields = BindQueryComputedFields(query, readModel);
+            if (!SemanticClockUsage.UsesQueryClock(tone, where, computedFields))
             {
                 WarnUnusedQueryCalendar(query);
                 calendar = null;
@@ -212,14 +213,15 @@ public sealed partial class SemanticModelBinder
                 Narrowing = narrowing,
                 Tones = tone,
                 Where = where,
-                Calendar = calendar
+                Calendar = calendar,
+                ComputedFields = computedFields
             };
         }
 
         void WarnUnusedQueryCalendar(QuerySyntax query)
         {
             if (query.Calendar is { } calendar)
-                _diagnostics.Add(Diagnostic.Warning(DiagnosticCodes.InvalidQueryCalendar, $"The calendar of query '{query.Name}' has no effect: only clock-based tones and fixed row filters read it.", calendar.Location));
+                _diagnostics.Add(Diagnostic.Warning(DiagnosticCodes.InvalidQueryCalendar, $"The calendar of query '{query.Name}' has no effect: only clock-based tones, fixed row filters and computed fields read it.", calendar.Location));
         }
 
         SemanticPolicyReference? BindNarrowing(QuerySyntax query, SemanticQueryCardinality cardinality, BoundReadModel readModel)

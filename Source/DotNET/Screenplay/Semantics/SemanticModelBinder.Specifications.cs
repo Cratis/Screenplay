@@ -737,6 +737,11 @@ public sealed partial class SemanticModelBinder
                 var severity = tone.ToneProperty(query.Id);
                 resultProperties = new(readModel.Properties, StringComparer.Ordinal) { [words.Name] = words, [severity.Name] = severity };
             }
+            foreach (var computed in query.ComputedFields.Select(field => field.ResultProperty(query.Id, readModel.Model)))
+            {
+                resultProperties ??= new(readModel.Properties, StringComparer.Ordinal);
+                resultProperties[computed.Name] = computed;
+            }
             return value.Results.Select(result => BindReadModelState(readModel, result.Properties, result.Location, inferredResultKey, resultProperties))
                 .OfType<SemanticSpecificationReadModel>().ToImmutableArray();
         }

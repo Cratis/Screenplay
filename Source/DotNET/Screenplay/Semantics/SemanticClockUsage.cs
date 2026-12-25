@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using Cratis.Screenplay.Syntax;
+using System.Collections.Immutable;
 
 namespace Cratis.Screenplay.Semantics;
 
@@ -25,9 +25,9 @@ internal static class SemanticClockUsage
             slice.Commands.SelectMany(command => command.Produces).Any(UsesMapping) ||
             slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(trigger => trigger.Produces).Any(UsesMapping));
 
-    internal static bool UsesQueryClock(SemanticQueryTone? tone, SemanticCondition? where, QuerySyntax? query = null) =>
+    internal static bool UsesQueryClock(SemanticQueryTone? tone, SemanticCondition? where, ImmutableArray<SemanticQueryComputedField> computedFields) =>
         tone?.UsesClock == true || (where is not null && SemanticQueryTone.UsesClockIn(where)) ||
-        query?.ComputedFields.Any(field => field.From == "today" || field.To == "today") == true;
+        (!computedFields.IsDefaultOrEmpty && computedFields.Any(field => field.UsesClock));
 
     internal static bool UsesCondition(SemanticCondition condition) => condition switch
     {

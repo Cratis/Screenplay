@@ -79,6 +79,7 @@ internal static partial class SemanticModelValidator
             var properties = query?.Tones is { } tone
                 ? readModel.Properties.Add(tone.WordsProperty(query.Id)).Add(tone.ToneProperty(query.Id))
                 : readModel.Properties;
+            if (query is not null) properties = properties.AddRange(query.ComputedFields.Select(field => field.ResultProperty(query.Id, readModel)));
             var keys = ReadModelKeyProperties(readModel);
             if (keys.Length > 1)
             {

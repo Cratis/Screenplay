@@ -563,6 +563,9 @@ public sealed record SemanticKeyedQuery(
 
     /// <summary>Gets the zone of the query's clock (ESM v72), using the same shape as a command calendar.</summary>
     public SemanticCommandCalendar? Calendar { get; init; }
+
+    /// <summary>Gets the whole-day differences computed for each result row, in declaration order.</summary>
+    public ImmutableArray<SemanticQueryComputedField> ComputedFields { get; init; } = [];
 }
 
 /// <summary>

@@ -249,7 +249,7 @@ public sealed class SemanticSpecificationRunner(ISemanticEvaluator evaluator) : 
         }
 
         var instant = SemanticScenario.GivenInstant(given);
-        var queries = request.Queries.Select(query => plan.Queries.GetValueOrDefault(query.Query) is { } contract && (contract.Tones is not null || contract.Where is not null)
+        var queries = request.Queries.Select(query => plan.Queries.GetValueOrDefault(query.Query) is { } contract && (contract.Tones is not null || contract.Where is not null || !contract.ComputedFields.IsEmpty)
             ? query with { QueryClock = instant }
             : query).ToImmutableArray();
         var zone = queries.Any(query => query.QueryClock is not null) ? expected.GivenTimeZone : null;

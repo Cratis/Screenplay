@@ -34,8 +34,8 @@ internal static partial class SemanticModelValidator
         {
             if (query.Calendar is not { } calendar) continue;
             ValidateCalendar(calendar, members, "query");
-            if (!SemanticClockUsage.UsesQueryClock(query.Tones, query.Where))
-                throw new InvalidSemanticContract("A query calendar requires clock-based tones or fixed row filters.");
+            if (!SemanticClockUsage.UsesQueryClock(query.Tones, query.Where, query.ComputedFields))
+                throw new InvalidSemanticContract("A query calendar requires clock-based tones, fixed row filters or computed fields.");
         }
     }
 

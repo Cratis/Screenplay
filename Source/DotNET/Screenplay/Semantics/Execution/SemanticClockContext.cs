@@ -13,6 +13,8 @@ internal sealed class SemanticClockContext(DateTimeOffset instant, TimeZoneInfo 
 
     internal TimeZoneInfo Zone { get; } = zone;
 
+    internal DateOnly LocalToday => LocalDate(Instant);
+
     internal SemanticPrimitiveType Primitive(SemanticClockOperand operand) =>
         operand.Kind == SemanticClockKind.Today || operand.DateOf ? SemanticPrimitiveType.Date : SemanticPrimitiveType.DateTime;
 

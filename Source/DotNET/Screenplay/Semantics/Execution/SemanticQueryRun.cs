@@ -82,12 +82,12 @@ sealed class SemanticQueryRun(
             results = narrowed.Rows;
         }
 
-        if (query.Where is not null || query.Tones is not null)
+        if (query.Where is not null || query.Tones is not null || !query.ComputedFields.IsEmpty)
         {
-            var usesClock = SemanticClockUsage.UsesQueryClock(query.Tones, query.Where);
+            var usesClock = SemanticClockUsage.UsesQueryClock(query.Tones, query.Where, query.ComputedFields);
             SemanticClockContext? clock = null;
             var instant = queryRequest.QueryClock ?? calendarContext.Occurred;
-            if (usesClock && query.Where is not null && instant is null)
+            if (usesClock && query.Where is { } rowFilter && instant is null && (query.ComputedFields.IsEmpty || SemanticQueryTone.UsesClockIn(rowFilter)))
                 return new SemanticRejected(original, SemanticRejectionCategory.Contract, null, "A query with a clock-based filter needs the execution instant.");
             if (usesClock && (clock = SemanticCalendar.ResolveQuery(plan.Model.Application, query, calendarContext with { Occurred = instant }, out var failure)) is null)
             {
@@ -100,6 +100,7 @@ sealed class SemanticQueryRun(
                     results = SemanticQueryToneEvaluation.KeepMatchingRows(where, plan, query.ReadModel, clock, results);
                 if (query.Tones is { } tone)
                     results = new SemanticQueryToneEvaluation(query, tone, plan, clock).Decorate(results);
+                results = new SemanticQueryComputedFieldEvaluation(query, plan.ReadModels[query.ReadModel], clock).Decorate(results);
             }
             catch (InvalidSemanticContract exception)
             {

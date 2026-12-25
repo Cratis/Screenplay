@@ -125,6 +125,7 @@ internal static partial class SemanticModelValidator
             ValidateEnum(query.Cardinality, SemanticQueryCardinality.Unknown, "query cardinality");
             ValidateEnum(query.Delivery, SemanticQueryDelivery.Unknown, "query delivery");
             ValidateQueryTone(query, readModel);
+            ValidateQueryComputedFields(query, readModel);
             ValidateQueryWhere(query, readModel);
             if (!query.KeyParts.IsEmpty)
             {

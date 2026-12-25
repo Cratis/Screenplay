@@ -34,7 +34,7 @@ internal static class SemanticCalendar
         failure = null;
         if (context.Occurred is not { } occurred)
         {
-            failure = "A query with a clock-based tone needs the execution instant.";
+            failure = "A query with a clock-based tone or computed field needs the execution instant.";
             return null;
         }
 
