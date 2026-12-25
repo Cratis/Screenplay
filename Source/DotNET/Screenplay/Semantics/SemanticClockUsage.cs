@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Screenplay.Syntax;
+
 namespace Cratis.Screenplay.Semantics;
 
 // Finds the application calendar and clock operands in a bound graph, so the staging seam can refuse them on write.
@@ -23,8 +25,9 @@ internal static class SemanticClockUsage
             slice.Commands.SelectMany(command => command.Produces).Any(UsesMapping) ||
             slice.Reactions.SelectMany(reaction => reaction.Triggers).SelectMany(trigger => trigger.Produces).Any(UsesMapping));
 
-    internal static bool UsesQueryClock(SemanticQueryTone? tone, SemanticCondition? where) =>
-        tone?.UsesClock == true || (where is not null && SemanticQueryTone.UsesClockIn(where));
+    internal static bool UsesQueryClock(SemanticQueryTone? tone, SemanticCondition? where, QuerySyntax? query = null) =>
+        tone?.UsesClock == true || (where is not null && SemanticQueryTone.UsesClockIn(where)) ||
+        query?.ComputedFields.Any(field => field.From == "today" || field.To == "today") == true;
 
     internal static bool UsesCondition(SemanticCondition condition) => condition switch
     {

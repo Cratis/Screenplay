@@ -56,15 +56,18 @@ internal sealed partial class WorkspaceReferenceBindings
         return new(names);
     }
 
-    internal static WorkspaceSyntaxEntry? ResolveQuery(string reference, WorkspaceSyntaxEntry use, WorkspaceSyntaxIndex index)
-    {
-        var queries = index.Entries.Where(entry => entry.Node is QuerySyntax)
-            .Select(entry => (Entry: entry, Declaration: new Declaration(((QuerySyntax)entry.Node).Name, Scope(entry, index)))).ToArray();
-        var resolved = ReferenceResolver.Resolve(reference, Scope(use, index), [.. queries.Select(query => query.Declaration)]).Resolved;
-        return resolved is null ? null : queries.Single(query => ReferenceEquals(query.Declaration, resolved)).Entry;
-    }
+    internal static WorkspaceSyntaxEntry? ResolveQuery(string reference, WorkspaceSyntaxEntry use, WorkspaceSyntaxIndex index) =>
+        Resolve<QuerySyntax>(reference, use, index, query => query.Name);
 
-    internal static string? Name(SyntaxNode node) => node is QueryToneSyntax tone ? tone.Field : node.GetType().GetProperty("Name")?.GetValue(node) as string;
+    internal static WorkspaceSyntaxEntry? ResolveScreen(string reference, WorkspaceSyntaxEntry use, WorkspaceSyntaxIndex index) =>
+        Resolve<ScreenSyntax>(reference, use, index, screen => screen.Name);
+
+    internal static string? Name(SyntaxNode node) => node switch
+    {
+        QueryToneSyntax tone => tone.Field,
+        QueryComputedFieldSyntax computed => computed.Field,
+        _ => node.GetType().GetProperty("Name")?.GetValue(node) as string
+    };
 
     internal static string Key(WorkspaceSyntaxEntry entry) => $"{entry.Handle.Document}:{entry.Handle.Path}";
 
@@ -81,6 +84,15 @@ internal sealed partial class WorkspaceReferenceBindings
         }
 
         RequireUniqueShortNames();
+    }
+
+    static WorkspaceSyntaxEntry? Resolve<TNode>(string reference, WorkspaceSyntaxEntry use, WorkspaceSyntaxIndex index, Func<TNode, string> name)
+        where TNode : SyntaxNode
+    {
+        var candidates = index.Entries.Where(entry => entry.Node is TNode)
+            .Select(entry => (Entry: entry, Declaration: new Declaration(name((TNode)entry.Node), Scope(entry, index)))).ToArray();
+        var resolved = ReferenceResolver.Resolve(reference, Scope(use, index), [.. candidates.Select(candidate => candidate.Declaration)]).Resolved;
+        return resolved is null ? null : candidates.Single(candidate => ReferenceEquals(candidate.Declaration, resolved)).Entry;
     }
 
     static bool IncludesDomain(WorkspaceReferenceDomain domain, bool includeStreamIdParts) =>

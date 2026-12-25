@@ -72,6 +72,7 @@ internal static class QueryRowFilterValidator
         var properties = row.ToLookup(property => property.Name, StringComparer.Ordinal);
         foreach (var comparison in query.RowFilters.SelectMany(filter => QueryToneValidator.Comparisons(filter.Condition)))
         {
+            if (QueryComputedFieldValidator.CheckUse(context, query.ComputedFields, comparison, "filter")) continue;
             var type = properties[comparison.Left].FirstOrDefault()?.Type;
             if (CheckComparison(comparison, type is null ? null : (type.IsCollection, QueryToneValidator.Primitive(type.Name, concepts, timeIsPrimitive))) is { } diagnostic)
                 context.Error(diagnostic.Code, diagnostic.Message, comparison.Location);

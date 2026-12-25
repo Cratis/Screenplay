@@ -1662,7 +1662,8 @@ ImplementationHint = "hint", StringLiteral, NL ;
 QueryDecl      = "query", Ident, "=>", [ "observable" ], TypeRef, NL,
                  [ INDENT,
                      { DescriptionDecl | ByClause | FilterClause | QueryRowFilter | ScopeDecl
-                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl | CommandCalendarDecl },
+                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl | QueryComputeDecl
+                     | CommandCalendarDecl },
                    DEDENT ] ;
 
 (* "observable" qualifies the return type as a live read - the query keeps
@@ -1691,6 +1692,11 @@ QueryToneDecl  = "tone", Ident, NL, INDENT, QueryToneCase, { QueryToneCase },
 QueryToneCase  = RowTone, LocalizableString, "when", Condition, NL ;
 RowTone        = "success" | "warning" | "danger" ;
 (* One block per query; a label may repeat only with the same tone. *)
+
+QueryComputeDecl = "compute", Ident, "=", "days", "from", QueryDate, "to", QueryDate, NL ;
+QueryDate      = "today" | Ident ;          (* Ident is a scalar Date field of the read model *)
+(* At least one side is a field. The form parses, validates and prints, but binding
+   reports PLAY0268 (#1600). *)
 
 (* "from" fills a parameter from the query context instead of the caller.     *)
 

@@ -77,6 +77,7 @@ internal static class QueryToneValidator
 
         foreach (var comparison in tone.Cases.SelectMany(@case => Comparisons(@case.Condition)))
         {
+            if (QueryComputedFieldValidator.CheckUse(context, query.ComputedFields, comparison, "tone")) continue;
             var type = properties[comparison.Left].FirstOrDefault()?.Type;
             CheckComparison(comparison, type, type is null ? null : Primitive(type.Name, concepts, timeIsPrimitive), context);
         }
