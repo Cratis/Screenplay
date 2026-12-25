@@ -86,6 +86,15 @@ internal sealed partial class WorkspaceReferenceBindings
         RequireUniqueShortNames();
     }
 
+    static WorkspaceSyntaxEntry? Resolve<TNode>(string reference, WorkspaceSyntaxEntry use, WorkspaceSyntaxIndex index, Func<TNode, string> name)
+        where TNode : SyntaxNode
+    {
+        var candidates = index.Entries.Where(entry => entry.Node is TNode)
+            .Select(entry => (Entry: entry, Declaration: new Declaration(name((TNode)entry.Node), Scope(entry, index)))).ToArray();
+        var resolved = ReferenceResolver.Resolve(reference, Scope(use, index), [.. candidates.Select(candidate => candidate.Declaration)]).Resolved;
+        return resolved is null ? null : candidates.Single(candidate => ReferenceEquals(candidate.Declaration, resolved)).Entry;
+    }
+
     static bool IncludesDomain(WorkspaceReferenceDomain domain, bool includeStreamIdParts) =>
         includeStreamIdParts || domain != WorkspaceReferenceDomain.EventStreamIdPart;
 
@@ -151,13 +160,4 @@ internal sealed partial class WorkspaceReferenceBindings
     bool IsCommandStreamProperty(WorkspaceSyntaxEntry entry) =>
         entry.Parent is { } parent && _index.Find(parent)?.Node is PropertySyntax property && string.Equals(property.Name, "stream", StringComparison.Ordinal) &&
         WorkspaceReferenceMembers.Parents(entry, _index).Any(ancestor => ancestor.Node is CommandSyntax);
-
-    static WorkspaceSyntaxEntry? Resolve<TNode>(string reference, WorkspaceSyntaxEntry use, WorkspaceSyntaxIndex index, Func<TNode, string> name)
-        where TNode : SyntaxNode
-    {
-        var candidates = index.Entries.Where(entry => entry.Node is TNode)
-            .Select(entry => (Entry: entry, Declaration: new Declaration(name((TNode)entry.Node), Scope(entry, index)))).ToArray();
-        var resolved = ReferenceResolver.Resolve(reference, Scope(use, index), [.. candidates.Select(candidate => candidate.Declaration)]).Resolved;
-        return resolved is null ? null : candidates.Single(candidate => ReferenceEquals(candidate.Declaration, resolved)).Entry;
-    }
 }
