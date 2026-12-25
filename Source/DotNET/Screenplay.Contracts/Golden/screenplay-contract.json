@@ -138368,6 +138368,17 @@
       "retired": false
     },
     {
+      "code": "PLAY1268",
+      "name": "InvalidQueryComputedField",
+      "severity": "error",
+      "severities": [
+        "error"
+      ],
+      "title": "A computed query field is malformed or not supported by the query.",
+      "reserved": false,
+      "retired": false
+    },
+    {
       "code": "PLAY1269",
       "name": "InvalidStreamIdPrefix",
       "severity": "error",
