@@ -54,6 +54,7 @@ internal static partial class QueryParser
         string? scope = null;
         NarrowSyntax? narrow = null;
         QueryToneSyntax? tone = null;
+        var computedFields = new List<QueryComputedFieldSyntax>();
         var sawTone = false;
         CommandCalendarSyntax? calendar = null;
         var sawCalendar = false;
@@ -130,6 +131,9 @@ internal static partial class QueryParser
                     sawCalendar = true;
                     context.SkipBlock(line.Indent);
                     break;
+                case "compute":
+                    if (QueryComputedFieldParser.Parse(context, line) is { } field) computedFields.Add(field);
+                    break;
                 case "tone":
                     if (sawTone) QueryToneParser.Duplicate(context, line);
                     else tone = QueryToneParser.Parse(context, line);
@@ -193,6 +197,7 @@ internal static partial class QueryParser
             Narrow = narrow,
             ByParts = byParts,
             Tones = tone is null ? [] : [tone],
+            ComputedFields = computedFields,
             RowFilters = rowFilters,
             Calendar = calendar,
             DirectiveLocations = directiveLocations,

@@ -214,6 +214,7 @@ public partial class ScreenplayPrinter
 
         WriteCalendar(writer, query.Calendar);
         foreach (var tone in query.Tones) WriteQueryTone(writer, tone);
+        foreach (var field in query.ComputedFields) writer.Line($"compute {field.Field} = days from {field.From} to {field.To}", field);
 
         // The shape of the answer comes before who may ask for it.
         if (query.Scope is not null)

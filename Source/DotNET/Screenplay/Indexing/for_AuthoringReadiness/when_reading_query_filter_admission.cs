@@ -24,4 +24,15 @@ public class when_reading_query_filter_admission : Specification
         var query = syntax.Modules.Single().Features.Single().Slices.Single().Queries.First();
         new AuthoringReadiness(syntax).SyntaxOnly(query).ShouldBeTrue();
     }
+
+    [Fact]
+    void should_name_computed_fields_as_unadmitted()
+    {
+        var source = query_filter_source.Source
+            .Replace("status String\n        category String\n", "status String\n        category String\n        opened Date\n", StringComparison.Ordinal)
+            .Replace("filter category String optional", "compute age = days from opened to today", StringComparison.Ordinal);
+        var syntax = new ScreenplayCompiler().Parse(source).Value!;
+        var query = syntax.Modules.Single().Features.Single().Slices.Single().Queries.First();
+        new AuthoringReadiness(syntax).ExecutionReadiness(query)!.ShouldContain("computed query fields (#1600)");
+    }
 }

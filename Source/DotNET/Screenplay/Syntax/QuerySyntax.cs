@@ -60,6 +60,9 @@ public record QuerySyntax(
     /// <summary>Gets the optional server-computed row status.</summary>
     public IEnumerable<QueryToneSyntax> Tones { get; init; } = [];
 
+    /// <summary>Gets the day differences returned as query result fields.</summary>
+    public IEnumerable<QueryComputedFieldSyntax> ComputedFields { get; init; } = [];
+
     /// <summary>
     /// Gets the named composite lookup parameters, mutually exclusive with <see cref="By"/>.
     /// </summary>

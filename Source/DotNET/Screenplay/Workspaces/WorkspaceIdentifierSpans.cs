@@ -87,6 +87,8 @@ internal static partial class WorkspaceIdentifierSpans
         (SpecificationReadModelSyntax or SpecificationAbsentReadModelSyntax, "name") => keyword == "given" || keyword == "then" || keyword == "and",
         (SpecificationQuerySyntax, "query") => keyword == "then" || keyword == "and",
         (ScreenNavigateSyntax, "screen") => keyword == "navigate" || keyword == "on",
+        (QueryComputedFieldSyntax, "from" or "to") => keyword == "compute",
+        (ScreenProvisionMappingSyntax, "path") => ProvisionMappingRegex().IsMatch(line),
         _ => null
     };
 
@@ -132,7 +134,9 @@ internal static partial class WorkspaceIdentifierSpans
         (ReadModelSyntax or GraphSyntax, "sink") => "sink",
         (DependsOnSyntax, "target") => "depends",
         (QueryToneSyntax, "field") => "tone",
+        (QueryComputedFieldSyntax, "field") => "compute",
         (ScreenColumnSyntax, "property") => "column",
+        (ScreenFieldSyntax, "property") => "field",
         (ScreenTableSearchSyntax, "query" or "parameter") => "search",
         (ScreenDataFilterSyntax, "argument") => "filter",
         (CommandStreamSyntax or SpecificationStreamSyntax, "eventSource" or "stream") => "stream",
@@ -215,6 +219,7 @@ internal static partial class WorkspaceIdentifierSpans
             (EventSyntax, "name") => EventHeaderRegex(),
             (ScreenSyntax, "name") => ScreenDeclarationRegex(),
             (UsesScreenSyntax, "screen") => ScreenAdoptionRegex(),
+            (ScreenProvisionMappingSyntax, "path") => ProvisionMappingRegex(),
             (OpenScreenDialogActionSyntax, "screen") => ScreenDialogActionReferenceRegex(),
             (ToolbarItemSyntax { Kind: ToolbarItemKind.ScreenDialog or ToolbarItemKind.Navigate }, "target") => ToolbarScreenReferenceRegex(),
             (PropertyChoiceSyntax, "property" or "query" or "show") => PropertyChoiceRegex(),
@@ -234,6 +239,9 @@ internal static partial class WorkspaceIdentifierSpans
 
     [GeneratedRegex(@"^uses\s+screen\s+(?<screen>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
     private static partial Regex ScreenAdoptionRegex();
+
+    [GeneratedRegex(@"^[A-Za-z_]\w*\s+from\s+(?<path>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
+    private static partial Regex ProvisionMappingRegex();
 
     [GeneratedRegex(@"^open\s+dialog\s+screen\s+(?<screen>[A-Za-z_]\w*(?:\.\w+)*)", RegexOptions.NonBacktracking)]
     private static partial Regex ScreenDialogActionReferenceRegex();

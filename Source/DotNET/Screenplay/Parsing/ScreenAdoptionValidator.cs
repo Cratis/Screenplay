@@ -297,6 +297,7 @@ internal static class ScreenAdoptionValidator
 
         var providingProperties = properties.ToList();
         providingProperties.AddRange(query.Tones.SelectMany(QueryToneValidator.Fields));
+        providingProperties.AddRange(query.ComputedFields.Select(field => QueryComputedFieldValidator.ResultProperty(field, properties)));
         foreach (var field in fields)
         {
             var mapping = provision.Mappings.FirstOrDefault(candidate => candidate.Field == field);

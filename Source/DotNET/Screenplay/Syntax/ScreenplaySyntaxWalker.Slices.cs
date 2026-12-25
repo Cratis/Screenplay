@@ -42,6 +42,7 @@ public abstract partial class ScreenplaySyntaxWalker
         }
 
         foreach (var tone in syntax.Tones) VisitQueryTone(tone);
+        foreach (var field in syntax.ComputedFields) VisitQueryComputedField(field);
 
         if (syntax.Narrow is not null)
         {
@@ -61,6 +62,10 @@ public abstract partial class ScreenplaySyntaxWalker
         VisitNode(syntax);
         VisitCondition(syntax.Condition);
     }
+
+    /// <summary>Visits a computed query field.</summary>
+    /// <param name="syntax">The computed field declaration.</param>
+    public virtual void VisitQueryComputedField(QueryComputedFieldSyntax syntax) => VisitNode(syntax);
 
     /// <summary>Visits a query tone and its cases.</summary>
     /// <param name="syntax">The tone declaration.</param>

@@ -43,11 +43,22 @@ internal sealed partial class WorkspacePropertyLinks
                     Add(entry, "condition", new(path, SourceMembers(entry, path), Incomplete: NestedSource(entry, path)));
                 }
             }
+            IndexComputedOperands(entry);
             IndexTypedReader(entry);
             IndexBinding(entry);
             IndexPicker(entry);
             IndexInvokedChoice(entry);
             IndexOpaque(entry);
+        }
+    }
+
+    // A computed field reads its two operands as Date properties; the keyword `today` is not a property.
+    void IndexComputedOperands(WorkspaceSyntaxEntry entry)
+    {
+        if (entry.Node is not QueryComputedFieldSyntax computed) return;
+        foreach (var operand in new[] { computed.From, computed.To }.Distinct().Where(operand => operand != "today"))
+        {
+            Add(entry, "condition", new(operand, SourceMembers(entry, operand)));
         }
     }
 
