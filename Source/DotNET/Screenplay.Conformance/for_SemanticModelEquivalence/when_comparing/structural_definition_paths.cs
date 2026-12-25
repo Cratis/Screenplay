@@ -43,10 +43,10 @@ public class structural_definition_paths : Specification
     [Fact]
     public void should_register_the_result_field_of_a_computed_query_field()
     {
-        using var document = JsonDocument.Parse($$"""{"application":{"queries":[{"id":"{{_first}}","name":"Tasks","computedFields":[{"field":"daysLate"}]}]} }""");
+        using var document = JsonDocument.Parse($$"""{"application":{"modules":[{"name":"M","features":[{"name":"F","slices":[{"name":"S","queries":[{"id":"{{_first}}","name":"Tasks","computedFields":[{"field":"daysLate"}]}]}]}]}]} }""");
         SemanticId.TryParse(_first, out var query).ShouldBeTrue();
         SemanticStructuralKeys.Assign(document.RootElement).TryResolve(SemanticQueryComputedField.ResultFieldId(query, "daysLate").ToString(), out var field).ShouldBeTrue();
-        field.ShouldEqual("/application/queries[Tasks]/computedFields/daysLate");
+        field.ShouldEqual("/application/modules[M]/features[F]/slices[S]/queries[Tasks]/computedFields/daysLate");
     }
 
     [Fact]
