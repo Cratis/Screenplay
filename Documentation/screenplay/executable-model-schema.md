@@ -155,6 +155,27 @@ Unicode NFC. Consumers must refuse v89 if they cannot apply the prefix, rather
 than store the key alone. Models without a prefix keep their previous version and
 canonical bytes.
 
+## Query day differences (v91)
+
+A model with a [computed query field](queries.md#days-between-two-dates-esm-v91) selects
+ESM v91. The query then carries `computedFields` as its last member:
+
+```json
+"computedFields": [
+  { "field": "daysLate", "from": { "property": "<semantic id>" }, "to": { "clock": "today" } }
+]
+```
+
+Each date has exactly one of `property`, a scalar `Date` property of the returned read
+model, and `clock`, whose only value is `today`. The value is `to` minus `from` in whole
+calendar days, as an integer, and null when either date is missing. `today` is the local
+date in the query's calendar, taken from the same instant as the query's filters and tones.
+
+The field belongs to the answer. It is never part of a stored read model, an event or a
+projection. A live query that reads `today` must answer again at each local date change.
+Consumers must refuse v91 if they cannot answer the field. Models without a computed
+field keep their previous version and canonical bytes.
+
 ## Time of day (v86)
 
 A model that uses the [`Time`](concepts.md#time-of-day) primitive selects ESM v86.

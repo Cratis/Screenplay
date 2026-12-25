@@ -5,7 +5,7 @@ description: The Cratis Screenplay AST authoring API supports typed syntax edits
 
 `QuerySyntax.tones` contains the optional `QueryToneSyntax`, with ordered `QueryToneCaseSyntax` nodes and an optional `otherwise`. A table uses an ordinary column to show the derived status field. See [row tone](queries.md#row-tone).
 
-`QuerySyntax.computedFields` contains ordered `QueryComputedFieldSyntax` nodes with `field`, `from` and `to`, where each operand is a read-model field name or `today`. Preserve them when replacing a query. This is a [syntax preview](queries.md#days-between-two-dates-preview): the executable semantic model refuses it with `PLAY0268`. A rename rewrites the columns, summary fields, provision mappings and specification results that read the field from its query. It refuses when another use, such as an action guard, a binding or inline code, may read the field.
+`QuerySyntax.computedFields` contains ordered `QueryComputedFieldSyntax` nodes with `field`, `from` and `to`, where each operand is a read-model field name or `today`. Preserve them when replacing a query. A model with a [computed field](queries.md#days-between-two-dates-esm-v91) selects ESM v91. A rename rewrites the columns, summary fields, provision mappings and specification results that read the field from its query. It refuses when another use, such as an action guard, a binding or inline code, may read the field.
 
 ## Projection-wide mappings
 

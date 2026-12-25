@@ -1695,8 +1695,7 @@ RowTone        = "success" | "warning" | "danger" ;
 
 QueryComputeDecl = "compute", Ident, "=", "days", "from", QueryDate, "to", QueryDate, NL ;
 QueryDate      = "today" | Ident ;          (* Ident is a scalar Date field of the read model *)
-(* At least one side is a field. The form parses, validates and prints, but binding
-   reports PLAY0268 (#1600). *)
+(* At least one side is a field. ESM v91. *)
 
 (* "from" fills a parameter from the query context instead of the caller.     *)
 

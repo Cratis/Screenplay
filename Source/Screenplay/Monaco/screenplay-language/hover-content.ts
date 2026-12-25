@@ -23,7 +23,7 @@ import { unmatchedJoinHover } from './sub-languages/projection/unmatched-joins';
 
 function contextualKeywordDoc(word: string, line: string, before: string, owner: string, startColumn: number): string | undefined {
     if (owner === 'query' && /^\s*compute\s+[a-z_]\w*\s*=\s*days\s+from\s/.test(line) && ['compute', 'days', 'today'].includes(word)) {
-        return 'Return the number of calendar days from a scalar Date field or `today` to another. At least one operand is a row field. `today` uses the query calendar. Authoring only (#1600).';
+        return 'Return the number of calendar days from a scalar Date field or `today` to another. At least one operand is a row field. `today` uses the query calendar. ESM v91.';
     }
     if (owner === 'projection' && isUpdateOnlyWord(word, line, startColumn)) return keywordDocs['update only'];
     if (word === 'platform' && !/^platform(?:\s|:|$)/.test(line)) return undefined;

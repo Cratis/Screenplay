@@ -228,12 +228,13 @@ Run specifications with `screenplay specs <folder>`. The [clock preview fixture]
 
 ## Queries
 
-A query can use clock operands in two places.
+A query can use clock operands in three places.
 
 - Row tones (ESM v63) compare a `Date` field with `today` and whole-day offsets.
 - Fixed row filters (ESM v71) compare a scalar field with a literal or a clock operand. `today` and `now` take offsets in whole days, and `now` also in hours and minutes. `date of`, value offsets and arithmetic are not admitted. A query key or screen action cannot hold a clock operand.
+- [Computed fields](queries.md#days-between-two-dates-esm-v91) (ESM v91) count the calendar days between a `Date` field and `today`, or between two `Date` fields. They take no offsets.
 
-A query calendar (ESM v72) sets the zone for both, so a list of overdue invoices follows the accountant's local date:
+A query calendar (ESM v72) sets the zone for all three, so a list of overdue invoices follows the accountant's local date:
 
 ```screenplay
 slice StateView Overdue
@@ -250,7 +251,7 @@ slice StateView Overdue
 - `calendar` changes the date `today` yields, not the instant `now` returns.
 - Without a query calendar the application zone applies, or UTC.
 - An observable query re-evaluates when the local date changes in the selected zone, not 24 hours after the last evaluation. The reference runner evaluates on query execution and does not schedule; the host owns that.
-- A malformed or duplicate `calendar` reports `PLAY1209`. A calendar with nothing to act on, because the query has no clock in its tones or filters or is backed by a `performer`, warns with `PLAY1209` and is dropped.
+- A malformed or duplicate `calendar` reports `PLAY1209`. A calendar with nothing to act on, because the query has no clock in its tones, filters or computed fields or is backed by a `performer`, warns with `PLAY1209` and is dropped.
 
 See [queries](queries.md#fixed-row-filters-esm-v71) for filter semantics.
 

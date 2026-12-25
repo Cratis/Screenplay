@@ -37,7 +37,7 @@ query <Name> => [observable] <ReturnType>[[]] [optional]
 | `description` | What the query is trying to accomplish, in prose. |
 | `by` | The identifying parameter — the query returns the instance it identifies. |
 | `filter` | A caller-supplied equality parameter narrowing the result set. Write `optional` after the type when the caller may omit the filter; otherwise it is required. |
-| `compute` | A number of days between two dates, worked out when the query is answered. A [syntax preview](#days-between-two-dates-preview). |
+| `compute` | A number of days between two dates, worked out when the query is answered. See [days between two dates](#days-between-two-dates-esm-v91). |
 | `from` | Fills the parameter from the query context instead of the caller. |
 | `authorize` | The [policies](policies.md) that must pass. |
 | `performer` | The code that performs the query — an external file, or an inline block. |
@@ -131,7 +131,7 @@ The host applies fixed filters after authorization, caller filters and narrowing
 
 ## Query calendars (ESM v72)
 
-Set the calendar on a query when its tones or fixed filters need to follow a particular local date rather than the application default. Use `calendar "Europe/Oslo"` for a fixed zone, or read a trusted zone:
+Set the calendar on a query when its tones, fixed filters or computed fields need to follow a particular local date rather than the application default. Use `calendar "Europe/Oslo"` for a fixed zone, or read a trusted zone:
 
 ```screenplay
 query ListOverdueInvoices => observable InvoiceListReadModel[]
@@ -141,20 +141,21 @@ query ListOverdueInvoices => observable InvoiceListReadModel[]
 
 The [Invoicing sample](../../Samples/Invoicing/invoicing.play) declares `accountantTimeZone time zone` in the application `context` block. You can also use the built-in `$context.timeZone`. The host supplies either member; it is not a caller filter. If that member is missing or invalid, the query rejects with `Contract`; it does not fall back to the scenario zone or application calendar. A literal calendar also takes precedence over the scenario and application zones.
 
-The same calendar and captured instant apply to tones and fixed filters for that evaluation. The zone determines `today`, not the `now` instant. Observable queries use the selected zone for local-date boundaries. Specifications set the instant with `given clock` and supply a context-backed calendar with `given time zone`.
+The same calendar and captured instant apply to tones, fixed filters and computed fields for that evaluation. The zone determines `today`, not the `now` instant. Observable queries use the selected zone for local-date boundaries. Specifications set the instant with `given clock` and supply a context-backed calendar with `given time zone`.
 
 Declare at most one calendar, with no indented block. Write `tone` and `filter` at the same indentation as `calendar`. A malformed or duplicate declaration reports `PLAY1209`; the executable binder warns with the same code and omits the calendar when the query has no applicable clock operand, including performer-backed queries. Unknown IANA zones and undeclared context members are errors (`PLAY0852`, `PLAY0853`). Models with an effective query calendar select ESM v72; the versions and bytes of other models are unchanged.
 
 ## Show how late something is
 
-A query can [declare a number of days](#days-between-two-dates-preview), but no executable model admits that form yet. For a model that has to run today, choose by what the reader needs on an unkeyed declarative collection query:
+Choose by what the reader needs. Filters and tones work on an unkeyed declarative collection query:
 
 | The reader needs | Use |
 | --- | --- |
 | Only overdue items | `filter dueDate < today` |
 | Only items more than a week late | `filter dueDate < today - 7 days` |
 | A status such as "Late" on each row | A [`tone`](#row-tone) |
-| Days between two dates that never change again, such as due and returned | A [reducer](readmodels.md#reducers) that stores the difference |
+| The number of days late, counted up to today | [`compute`](#days-between-two-dates-esm-v91) |
+| Days between two dates that never change again, such as due and returned, kept in the read model | A [reducer](readmodels.md#reducers) that stores the difference |
 
 This query lists late loans and marks the ones that are more than a week late:
 
@@ -168,9 +169,9 @@ query OverdueLoans => observable OutstandingLoan[]
 
 Query a read model that holds only open items, or add a filter that excludes closed ones. A returned loan keeps its due date and would otherwise stay in the list.
 
-Do not store a number calculated from today's date in a projection or reducer. It would be wrong the next day, and a replay could give another value. Do not append an event every day only to refresh the number either. Use a [scheduled reaction](reactions.md) when the business records something, such as a late fee.
+Do not store a number calculated from today's date in a projection or reducer. It would be wrong the next day, and a replay could give another value. Let the query [compute it](#days-between-two-dates-esm-v91) instead. Do not append an event every day only to refresh the number either. Use a [scheduled reaction](reactions.md) when the business records something, such as a late fee.
 
-## Days between two dates (preview)
+## Days between two dates (ESM v91)
 
 `compute` declares a number of days that the query works out when it is answered:
 
@@ -179,18 +180,21 @@ query OverdueLoans => observable OutstandingLoan[]
   compute daysLate = days from dueDate to today
 ```
 
-> This is a syntax preview. The form is parsed, validated and printed, but the executable semantic model refuses a model that uses it with `PLAY0268` ([#1600](https://github.com/Cratis/Screenplay/issues/1600)). Use a filter or tone from [Show how late something is](#show-how-late-something-is) in a model that has to run.
-
 - **Operands:** each date is `today` or a scalar `Date` field of the returned read model, and at least one is a field. `DateTime` fields and offsets such as `today - 7 days` are refused.
 - **Result:** the second date minus the first, in whole calendar days, as an `Int`. An item due yesterday gives 1, today gives 0 and tomorrow gives -1.
 - **Missing dates:** the result is empty when either date is empty, so the field is optional when either date is.
-- **Calendar:** `today` follows the [query calendar](#query-calendars-esm-v72).
+- **Calendar:** `today` follows the [query calendar](#query-calendars-esm-v72), and filters, tones and computed fields of one answer all read the same instant.
+- **Live queries:** an observable query that computes with `today` answers again when the local date changes, as well as when its data changes. With two stored dates, only a data change matters.
 - **Queries:** declarative collection queries, and keyed queries with an `optional` result. Queries that promise exactly one result, have a `performer` or read a graph are refused.
 - **Names:** a query can declare several fields. Each name differs from the read model's fields, the tone fields and the other computed fields.
 
 Show the field in a table column or summary field of a screen that reads the query. The field belongs to the query result and is never stored, so it cannot be used in `filter`, `tone` or another `compute`, and an action that uses it through `item.` reports the unknown-field warning. Filter on the date instead: more than a week late is `filter dueDate < today - 7 days`.
 
-A broken rule reports [`PLAY1268`](diagnostics.md).
+The number keeps growing for an item that is settled but still has its due date. Leave settled items out with a filter, or query a read model that holds only open ones.
+
+In a specification, fix the instant with [`given clock`](clocks-and-calendars.md) and state the field in the expected rows like any other field. A query over two stored dates needs no clock.
+
+A broken rule reports [`PLAY1268`](diagnostics.md). Models with a computed field select ESM v91; the versions and bytes of other models are unchanged.
 
 ## What the caller sees
 
