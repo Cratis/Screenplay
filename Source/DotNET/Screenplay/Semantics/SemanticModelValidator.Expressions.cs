@@ -92,12 +92,12 @@ internal static partial class SemanticModelValidator
         // The detail is always optional, so only the member's own type decides here; an absent detail is settled when the command runs.
         void ValidateIdentityMemberMapping(SemanticIdentityDetailExpression expression, SemanticIdentityDetail? detail, SemanticId member, SemanticTypeReference target)
         {
-            if (!_semanticVersion.IsAtLeast(EsmSchemaV91Support.Semantic) || detail is not { Source: SemanticQueryIdentitySource } ||
+            if (!_semanticVersion.IsAtLeast(EsmSchemaV90Support.Semantic) || detail is not { Source: SemanticQueryIdentitySource } ||
                 !_readModels.TryGetValue(detail.Type.Target, out var readModel) ||
                 readModel.Properties.FirstOrDefault(property => property.Id == member) is not { } property ||
                 property.Type != expression.Type || !IsIdentityMemberType(property.Type))
             {
-                throw new InvalidSemanticContract("An identity member mapping requires a primitive or concept member of a query-sourced identity detail and ESM v91.");
+                throw new InvalidSemanticContract("An identity member mapping requires a primitive or concept member of a query-sourced identity detail and ESM v90.");
             }
 
             RequireCompatible(property.Type, target, "identity detail member mapping");

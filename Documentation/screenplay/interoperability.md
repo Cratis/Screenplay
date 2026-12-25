@@ -354,7 +354,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 86.0 | The `Time` time-of-day primitive. | 86 | [0214](../../decisions/0214-time-of-day-primitive-esm-v86.md) | |
 | 87.0 | The caller's user name in a policy state condition (`"callerUserName"` on a condition operand, [schema](esm/esm-v87.schema.json)). | 87 | [0218](../../decisions/0218-caller-user-name-in-policy-state-conditions-esm-v87.md) | `full-esm-v87.json` |
 | 88.0 | Tests for whether an optional command property was supplied, in production conditions ([schema](esm/esm-v88.schema.json)). | 88 | [0219](../../decisions/0219-presence-tests-in-production-conditions-esm-v88.md) | `full-esm-v88.json` |
-| 91.0 | One member of a query-sourced identity detail in a command event mapping (`"property"` on an `identityDetail` expression, [schema](esm/esm-v91.schema.json)). | 91 | [0222](../../decisions/0222-members-of-query-sourced-identity-details-esm-v91.md) | `full-esm-v91.json` |
+| 90.0 | One member of a query-sourced identity detail in a command event mapping (`"property"` on an `identityDetail` expression, [schema](esm/esm-v90.schema.json)). | 90 | [0222](../../decisions/0222-members-of-query-sourced-identity-details-esm-v90.md) | `full-esm-v90.json` |
 
 `from Event key property update only` selects ESM v82. The canonical scoped transition adds `updateOnly: true`; ordinary transitions and models without this form keep their prior bytes and versions. A target must either preserve existing-row-only behavior without backfill, or explicitly refuse the form. Stage must refuse the Cratis target until Chronicle can run it without backfill.
 

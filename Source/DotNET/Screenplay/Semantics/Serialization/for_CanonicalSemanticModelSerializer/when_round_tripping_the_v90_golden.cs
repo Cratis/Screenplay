@@ -5,21 +5,21 @@ using Cratis.Screenplay.Semantics.Serialization.given;
 
 namespace Cratis.Screenplay.Semantics.Serialization.for_CanonicalSemanticModelSerializer;
 
-public class when_round_tripping_the_v91_golden : Specification
+public class when_round_tripping_the_v90_golden : Specification
 {
     byte[] _bytes;
     ExecutableSemanticModel _model;
 
     void Because()
     {
-        _bytes = canonical_serialization_golden_vectors.EsmV91Bytes;
+        _bytes = canonical_serialization_golden_vectors.EsmV90Bytes;
         _model = SemanticModelSerializer.Deserialize(_bytes);
     }
 
-    [Fact] void should_write_the_frozen_contract() => SemanticModelSerializer.Serialize(canonical_serialization_golden_vectors.CreateSemanticModelV91()).ShouldEqual(_bytes);
+    [Fact] void should_write_the_frozen_contract() => SemanticModelSerializer.Serialize(canonical_serialization_golden_vectors.CreateSemanticModelV90()).ShouldEqual(_bytes);
     [Fact] void should_round_trip() => SemanticModelSerializer.Serialize(_model).ShouldEqual(_bytes);
 
     [Fact]
-    void should_preserve_v91_bytes_for_readers_that_retain_unknown_members() =>
-        UnknownPreservingSemanticModelReader.Read(_bytes, new EsmAdmissionRange(91, 0, 0)).CopyBytes().ShouldEqual(_bytes);
+    void should_preserve_v90_bytes_for_readers_that_retain_unknown_members() =>
+        UnknownPreservingSemanticModelReader.Read(_bytes, new EsmAdmissionRange(90, 0, 0)).CopyBytes().ShouldEqual(_bytes);
 }

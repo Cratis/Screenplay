@@ -142,8 +142,8 @@ public static partial class SemanticModelCanonicalJson
             throw new InvalidSemanticContract("A policy state condition that compares with the caller's user name requires ESM v87.");
         if (!semanticVersion.IsAtLeast(EsmSchemaV88Support.Semantic) && SemanticModelValidator.UsesPresenceTests(application))
             throw new InvalidSemanticContract("A production condition that tests whether an optional command property was supplied requires ESM v88.");
-        if (!semanticVersion.IsAtLeast(EsmSchemaV91Support.Semantic) && SemanticModelValidator.UsesIdentityDetailMembers(application))
-            throw new InvalidSemanticContract("Mapping a member of an identity detail requires ESM v91.");
+        if (!semanticVersion.IsAtLeast(EsmSchemaV90Support.Semantic) && SemanticModelValidator.UsesIdentityDetailMembers(application))
+            throw new InvalidSemanticContract("Mapping a member of an identity detail requires ESM v90.");
         try
         {
             var buffer = new ArrayBufferWriter<byte>();

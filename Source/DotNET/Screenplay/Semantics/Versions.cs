@@ -365,8 +365,8 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
     public static readonly LanguageVersion V88 = new(88, 0);
 
-    /// <summary>ESM v91: one member of a query-sourced identity detail in event mappings.</summary>
-    public static readonly LanguageVersion V91 = new(91, 0);
+    /// <summary>ESM v90: one member of a query-sourced identity detail in event mappings.</summary>
+    public static readonly LanguageVersion V90 = new(90, 0);
 
     /// <summary>
     /// Parses a canonical, supported language version.
@@ -756,8 +756,8 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
     public static readonly SemanticVersion V88 = new(88, 0);
 
-    /// <summary>ESM v91: one member of a query-sourced identity detail in event mappings.</summary>
-    public static readonly SemanticVersion V91 = new(91, 0);
+    /// <summary>ESM v90: one member of a query-sourced identity detail in event mappings.</summary>
+    public static readonly SemanticVersion V90 = new(90, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1598,7 +1598,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV91Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV90Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1611,7 +1611,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV91Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV90Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

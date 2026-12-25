@@ -1,6 +1,6 @@
 ---
 id: 0222
-title: A command event mapping reads one member of a query-sourced identity detail in ESM v91
+title: A command event mapping reads one member of a query-sourced identity detail in ESM v90
 status: proposed
 stage: none
 class: contract
@@ -12,7 +12,7 @@ applies-to:
   - Documentation/screenplay/**
 ---
 
-# 0222. A command event mapping reads one member of a query-sourced identity detail in ESM v91
+# 0222. A command event mapping reads one member of a query-sourced identity detail in ESM v90
 
 ## Context
 
@@ -28,7 +28,7 @@ A detail sourced from a query is a read-model row. A command often has to record
 6. An absent detail is settled when the command runs. An anonymous caller, no row or no member leaves an optional event property out and rejects a required one.
 7. The host supplies the whole row. On `SemanticExecutionRequest.IdentityDetails` it is a composite value keyed by read-model property id, or `SemanticValue.Null` for no row. The reference evaluator does not run identity queries, and reports unsupported when a command maps a member of a detail the host did not supply.
 8. The reference evaluator checks only that the supplied row is a composite value. A row that lacks a required member, or uses the wrong property ids, counts as if the member were absent: an optional event property is left out and a required one is refused.
-9. Only a model with such a mapping selects ESM v91. Other models keep their version, bytes and revision.
+9. Only a model with such a mapping selects ESM v90. Other models keep their version, bytes and revision.
 
 Items 1 to 3 narrow the "Mapping only" rule of 0204, and item 7 replaces the statement in 0210 that a query-sourced detail cannot be mapped even when a host supplies it. The rest of both records stays.
 
@@ -46,11 +46,11 @@ The member path stays refused. An author records a value from a claim-sourced or
 
 ## Consequences
 
-- Consumers must admit v91, resolve the row once per request as the caller and read the property by id, or refuse the model.
+- Consumers must admit v90, resolve the row once per request as the caller and read the property by id, or refuse the model.
 - A host that supplies a malformed composite row gets the same outcome as for an absent member, so the mistake can pass silently for an optional property.
 
 ## Verification
 
-Done when: a command records a member of a query-sourced detail from a host-supplied row, an absent member is left out of an optional property and rejects a required one, the model selects ESM v91, and earlier goldens and schemas are byte-identical.
+Done when: a command records a member of a query-sourced detail from a host-supplied row, an absent member is left out of an optional property and rejects a required one, the model selects ESM v90, and earlier goldens and schemas are byte-identical.
 
 Verify by: the binding, execution and versioning specifications of the semantic model.

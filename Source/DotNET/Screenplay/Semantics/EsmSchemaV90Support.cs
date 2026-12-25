@@ -5,8 +5,8 @@ using System.Collections.Immutable;
 
 namespace Cratis.Screenplay.Semantics;
 
-/// <summary>Declares the version pairs of ESM schema v91, which admits one member of a query-sourced identity detail in event mappings.</summary>
-public static class EsmSchemaV91Support
+/// <summary>Declares the version pairs of ESM schema v90, which admits one member of a query-sourced identity detail in event mappings.</summary>
+public static class EsmSchemaV90Support
 {
     /// <summary>Gets the language versions the schema declares.</summary>
     public static ImmutableArray<LanguageVersion> LanguageVersions { get; } = [.. EsmSchemaV88Support.LanguageVersions, Language];
@@ -14,10 +14,10 @@ public static class EsmSchemaV91Support
     /// <summary>Gets the semantic versions the schema declares.</summary>
     public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV88Support.SemanticVersions, Semantic];
 
-    // The one place that states which version admits a member of an identity detail in an event mapping. Versions 89 and 90 are not declared.
-    internal static LanguageVersion Language => LanguageVersion.V91;
+    // The one place that states which version admits a member of an identity detail in an event mapping. Version 89 is not declared.
+    internal static LanguageVersion Language => LanguageVersion.V90;
 
-    internal static SemanticVersion Semantic => SemanticVersion.V91;
+    internal static SemanticVersion Semantic => SemanticVersion.V90;
 
     /// <summary>Gets whether the schema declares a pair of versions.</summary>
     /// <param name="languageVersion">The language version.</param>
@@ -39,7 +39,7 @@ public static class EsmSchemaV91Support
             return;
         }
 
-        throw new InvalidSemanticContract($"The ESM schema-v91 contract does not declare language version '{languageVersion}' and semantic version '{semanticVersion}'.");
+        throw new InvalidSemanticContract($"The ESM schema-v90 contract does not declare language version '{languageVersion}' and semantic version '{semanticVersion}'.");
     }
 
     internal static (LanguageVersion Language, SemanticVersion Semantic)? SelectBoundVersions(SemanticApplication application) =>

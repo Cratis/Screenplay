@@ -92,7 +92,7 @@ command input. A supplied entry takes precedence over the declared source; `Sema
 the detail is absent and does not fall back to the source. If the host omits the entry, the reference
 evaluator still reads claim sources from the caller and reports unsupported when a mapping reads a code
 or file source. The evaluator never runs the attached code itself. Supplying a query detail does not make
-its whole row mappable; ESM v91 maps [one of its members](#record-a-member-of-a-query-sourced-detail). See
+its whole row mappable; ESM v90 maps [one of its members](#record-a-member-of-a-query-sourced-detail). See
 [decision 0210](../../decisions/0210-host-resolved-identity-details.md).
 
 Authorization still uses token values. `PLAY1237` rejects a declared detail in a policy condition,
@@ -121,7 +121,7 @@ The member is a property of the query's read model with a primitive or concept t
 The path goes one member deep. The member's type must match the event property: a required member can fill a
 required or optional property, and an optional member needs an optional property. The whole row cannot be
 mapped, and members of claim, code or file details cannot be read. Commands are the only position: reactions
-and every other expression position refuse the path. A model that maps a member selects ESM v91.
+and every other expression position refuse the path. A model that maps a member selects ESM v90.
 
 A query detail can always be absent, which does not stop a member from filling a required property. When the
 command runs, an anonymous caller, an absent row or an absent member leaves an optional event property out
@@ -137,7 +137,7 @@ The evaluator checks only that the row is a composite value holding the mapped m
 model. A row that lacks a required member, or uses the wrong property ids, counts as if the member were
 absent: an optional event property is left out and a required one is refused. The host is responsible for
 supplying the row of the declared read model. See
-[decision 0222](../../decisions/0222-members-of-query-sourced-identity-details-esm-v91.md).
+[decision 0222](../../decisions/0222-members-of-query-sourced-identity-details-esm-v90.md).
 
 ## Caller paths and names
 
@@ -175,5 +175,5 @@ identity diagnostics.
 
 See [contexts](context.md) for existing caller built-ins and [diagnostics](diagnostics.md)
 for identity errors. ESM consumers, including Stage, StudioIssues and Screenplay.CritterStack,
-must either admit v81 or explicitly refuse it. The same applies to v91 for a model that maps a member of a
+must either admit v81 or explicitly refuse it. The same applies to v90 for a model that maps a member of a
 query-sourced detail.

@@ -30,7 +30,7 @@ internal static partial class SemanticModelValidator
             throw new InvalidSemanticContract("An identity detail attachment has no matching detail.");
     }
 
-    // ESM v91 construct: an event mapping that reads one member of a query-sourced identity detail.
+    // ESM v90 construct: an event mapping that reads one member of a query-sourced identity detail.
     internal static bool UsesIdentityDetailMembers(SemanticApplication application) =>
         application.Modules.SelectMany(module => module.Features).SelectMany(Slices).Any(slice =>
             slice.Commands.SelectMany(command => command.Produces).Any(UsesIdentityDetailMember) ||
@@ -46,9 +46,9 @@ internal static partial class SemanticModelValidator
         ValidateFeatureVersion(
             UsesIdentityDetailMembers(application),
             version,
-            EsmSchemaV91Support.Semantic,
-            "An ESM v91 model must map a member of an identity detail to an event property.",
-            "Mapping a member of an identity detail requires ESM v91.");
+            EsmSchemaV90Support.Semantic,
+            "An ESM v90 model must map a member of an identity detail to an event property.",
+            "Mapping a member of an identity detail requires ESM v90.");
 
     static void ValidateIdentityVersion(SemanticApplication application, SemanticVersion version)
     {

@@ -8,11 +8,11 @@ namespace Cratis.Screenplay.Semantics.Serialization.given;
 
 public static partial class canonical_serialization_golden_vectors
 {
-    /// <summary>Gets the canonical bytes of the v91 golden.</summary>
-    public static byte[] EsmV91Bytes => ReadResource("Cratis.Screenplay.Semantics.Serialization.Golden.full-esm-v91.json");
+    /// <summary>Gets the canonical bytes of the v90 golden.</summary>
+    public static byte[] EsmV90Bytes => ReadResource("Cratis.Screenplay.Semantics.Serialization.Golden.full-esm-v90.json");
 
-    /// <summary>Creates the v91 model with required, optional and concept members of a query-sourced detail beside a whole scalar detail.</summary>
-    public static ExecutableSemanticModel CreateSemanticModelV91() => query_filter_source.Compile(
+    /// <summary>Creates the v90 model with required, optional and concept members of a query-sourced detail beside a whole scalar detail.</summary>
+    public static ExecutableSemanticModel CreateSemanticModelV90() => query_filter_source.Compile(
         """
         concept EmailAddress : String pii
 

@@ -157,8 +157,8 @@ export function hoverContent(
                 const symbols = symbolsForBuffer(lines, application);
                 const detail = symbols.identityDetails?.find(detail => detail.name === name);
                 const member = symbols.identityRowMembers?.find(member => member.rowType === detail?.rowType && member.name === memberName);
-                if (detail && member) return `**$identity.${detail.name}.${member.name}** — ${member.type}. Member of a query-sourced caller detail (ESM v91). Readable in command event mappings, not in authorization.`;
-                if (detail) return `**$identity.${detail.name}** — ${detail.type}. Declared caller detail (ESM v81). Scalar details, or one member of a query-sourced detail (ESM v91), are readable in command event mappings, not in authorization.`;
+                if (detail && member) return `**$identity.${detail.name}.${member.name}** — ${member.type}. Member of a query-sourced caller detail (ESM v90). Readable in command event mappings, not in authorization.`;
+                if (detail) return `**$identity.${detail.name}** — ${detail.type}. Declared caller detail (ESM v81). Scalar details, or one member of a query-sourced detail (ESM v90), are readable in command event mappings, not in authorization.`;
             }
             const provided = providedValueHover(lines, lineIndex, variable);
             if (provided) return provided;
