@@ -99,19 +99,26 @@ public class when_checking_interval_claims
         BookUntil(plan, SemanticWorld.Create([emptied], []), type).Kind.ShouldEqual(SemanticExecutionOutcomeKind.Accepted);
 
         // Every other claim is still checked.
-        var rejected = Assert.IsType<SemanticRejected>(BookUntil(plan, SemanticWorld.Create([emptied, other], []), type));
-        rejected.Category.ShouldEqual(SemanticRejectionCategory.Constraint);
+        var world = SemanticWorld.Create([emptied, other], []);
+        ShouldBeRefused(BookUntil(plan, world, type), world, SemanticRejectionCategory.Constraint);
     }
 
-    [Theory]
-    [InlineData(true, SemanticExecutionOutcomeKind.Accepted)]
-    [InlineData(false, SemanticExecutionOutcomeKind.Rejected)]
-    void should_use_only_the_newest_claim_of_a_source_when_dates_are_empty(bool emptyIsNewest, SemanticExecutionOutcomeKind outcome)
+    [Fact]
+    void should_release_the_earlier_claim_of_a_source_whose_newest_dates_are_empty()
     {
         var plan = Plan(UntilSource("DateTime"));
         var booked = BookedUntil(plan, "DateTime", First);
-        var emptied = With(booked, plan, "startsAt", string.Empty);
-        BookUntil(plan, SemanticWorld.Create(emptyIsNewest ? [booked, emptied] : [emptied, booked], []), "DateTime").Kind.ShouldEqual(outcome);
+        var world = SemanticWorld.Create([booked, With(booked, plan, "startsAt", string.Empty)], []);
+        BookUntil(plan, world, "DateTime").Kind.ShouldEqual(SemanticExecutionOutcomeKind.Accepted);
+    }
+
+    [Fact]
+    void should_claim_again_when_a_source_with_empty_dates_books_real_dates()
+    {
+        var plan = Plan(UntilSource("DateTime"));
+        var booked = BookedUntil(plan, "DateTime", First);
+        var world = SemanticWorld.Create([With(booked, plan, "startsAt", string.Empty), booked], []);
+        ShouldBeRefused(BookUntil(plan, world, "DateTime"), world, SemanticRejectionCategory.Constraint);
     }
 
     [Theory]
@@ -121,8 +128,8 @@ public class when_checking_interval_claims
     {
         var plan = Plan(UntilSource("DateTime"));
         var unreadable = With(With(BookedUntil(plan, "DateTime", First), plan, "startsAt", startsAt), plan, "endsAt", endsAt);
-        var result = Assert.IsType<SemanticRejected>(BookUntil(plan, SemanticWorld.Create([unreadable], []), "DateTime"));
-        result.Category.ShouldEqual(SemanticRejectionCategory.Contract);
+        var world = SemanticWorld.Create([unreadable], []);
+        ShouldBeRefused(BookUntil(plan, world, "DateTime"), world, SemanticRejectionCategory.Contract);
     }
 
     [Fact]
@@ -134,24 +141,43 @@ public class when_checking_interval_claims
     }
 
     [Theory]
-    [InlineData(true, SemanticExecutionOutcomeKind.Accepted)]
-    [InlineData(false, SemanticExecutionOutcomeKind.Rejected)]
-    void should_ignore_a_recorded_claim_with_a_zero_length_only_when_it_is_personal(bool personal, SemanticExecutionOutcomeKind outcome)
+    [InlineData(0)]
+    [InlineData(null)]
+    void should_ignore_a_recorded_claim_with_an_empty_personal_length(int? length)
+    {
+        var plan = Plan(PersonalLengthSource(true));
+        Book(plan, WithLength(plan, length), 30, Start, "north").Kind.ShouldEqual(SemanticExecutionOutcomeKind.Accepted);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, -1)]
+    void should_refuse_a_recorded_claim_with_an_invalid_length(bool personal, int length)
     {
         var plan = Plan(PersonalLengthSource(personal));
-        var recorded = History(plan, null).Facts.Single();
-        var property = plan.Events.Values.Single().Properties.Single(candidate => candidate.Name == "duration").Id;
-        var emptied = recorded with { Values = [.. recorded.Values.Select(entry => entry.TargetProperty == property ? new(property, SemanticValue.Number(0)) : entry)] };
-        Book(plan, SemanticWorld.Create([emptied], []), 30, Start, "north").Kind.ShouldEqual(outcome);
-        Assert.IsType<SemanticRejected>(Book(plan, SemanticWorld.Empty, 0, Start, "north")).Category.ShouldEqual(SemanticRejectionCategory.Contract);
+        var world = WithLength(plan, length);
+        ShouldBeRefused(Book(plan, world, 30, Start, "north"), world, SemanticRejectionCategory.Contract);
+    }
+
+    [Fact]
+    void should_refuse_a_new_event_with_an_empty_personal_length() =>
+        ShouldBeRefused(Book(Plan(PersonalLengthSource(true)), SemanticWorld.Empty, 0, Start, "north"), SemanticWorld.Empty, SemanticRejectionCategory.Contract);
+
+    [Theory]
+    [InlineData("duration")]
+    [InlineData("resourceId")]
+    void should_refuse_a_recorded_claim_with_an_absent_value_even_when_its_start_is_empty(string omitted)
+    {
+        var plan = Plan();
+        var world = SemanticWorld.Create([With(History(plan, omitted).Facts.Single(), plan, "startsAt", null)], []);
+        ShouldBeRefused(Book(plan, world, 30, Start, "north"), world, SemanticRejectionCategory.Contract);
     }
 
     [Fact]
     void should_refuse_a_new_event_with_empty_dates()
     {
         const string Empty = "0001-01-01T00:00:00.0000000+00:00";
-        var result = Assert.IsType<SemanticRejected>(BookUntil(Plan(UntilSource("DateTime")), SemanticWorld.Empty, "DateTime", Empty, Empty));
-        result.Category.ShouldEqual(SemanticRejectionCategory.Contract);
+        ShouldBeRefused(BookUntil(Plan(UntilSource("DateTime")), SemanticWorld.Empty, "DateTime", Empty, Empty), SemanticWorld.Empty, SemanticRejectionCategory.Contract);
     }
 
     [Theory]
@@ -246,6 +272,21 @@ public class when_checking_interval_claims
         var @event = plan.Events.Values.Single();
         return SemanticWorld.Create([new(@event.Id, SemanticValue.Text(First),
             Values(@event.Properties.Where(property => property.Name != omitted), 30, Start, "north", First))], []);
+    }
+
+    static void ShouldBeRefused(SemanticExecutionResult result, SemanticWorld world, SemanticRejectionCategory category)
+    {
+        result.ShouldBeOfExactType<SemanticRejected>();
+        ((SemanticRejected)result).Category.ShouldEqual(category);
+        ReferenceEquals(result.World, world).ShouldBeTrue();
+    }
+
+    static SemanticWorld WithLength(SemanticExecutionPlan plan, int? length)
+    {
+        var recorded = History(plan, null).Facts.Single();
+        var property = plan.Events.Values.Single().Properties.Single(candidate => candidate.Name == "duration").Id;
+        var replacement = length is { } value ? SemanticValue.Number(value) : SemanticValue.Null;
+        return SemanticWorld.Create([recorded with { Values = [.. recorded.Values.Select(entry => entry.TargetProperty == property ? new(property, replacement) : entry)] }], []);
     }
 
     static string PersonalLengthSource(bool personal) =>
