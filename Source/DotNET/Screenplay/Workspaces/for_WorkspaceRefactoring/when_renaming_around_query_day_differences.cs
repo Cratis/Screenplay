@@ -138,6 +138,29 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
         Assert.Contains("may read it", Refusal(WithReminder(use), "overdueDays"), StringComparison.Ordinal);
     }
 
+    // A feature's outlet is outside every screen.
+    [Fact]
+    void should_refuse_a_computed_field_a_stat_reads()
+    {
+        const string source = """
+            layout Shell
+              category "Shell"
+              outlet stats of stats
+            module Billing
+              feature Invoices
+                outlet stats extends
+                  stat late title "Days late" value from GetInvoice.daysLate
+                slice StateView Invoices
+                  readmodel Invoice
+                    invoiceId String key
+                    dueDate Date
+                  query GetInvoice => Invoice optional
+                    by invoiceId String
+                    compute daysLate = days from dueDate to today
+            """;
+        Assert.Contains("may read it", Refusal(source, "overdueDays"), StringComparison.Ordinal);
+    }
+
     // The argument is an input of the command that happens to share the name.
     [Fact]
     void should_keep_a_command_argument_with_the_same_name()

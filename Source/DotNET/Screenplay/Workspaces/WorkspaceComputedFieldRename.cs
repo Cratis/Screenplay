@@ -126,12 +126,16 @@ internal static class WorkspaceComputedFieldRename
     }
 
     // Guards, action arguments, row clicks, bindings and expressions hold a field as text: a bare or dotted path in a
-    // screen, or an item path wherever a behavior or form is declared. Inline code may read it in any casing.
+    // screen, or an item path wherever a behavior or form is declared. Inline code may read it in any casing. A stat
+    // and a binding name what they read, also in an outlet or template outside every screen.
     static bool ReadsAsText(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry entry, string field)
     {
         var inScreen = InScreen(index, entry);
         if (entry.Node is CodeBlockSyntax code)
             return inScreen && Regex.IsMatch(code.Code, $@"\b{Regex.Escape(field)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        if (entry.Node is OutletStatSyntax stat) return stat.Field == field;
+        if (entry.Node is UiBindingSyntax) inScreen = true;
 
         return _textMembers.TryGetValue(entry.Node.GetType(), out var members) &&
             members.Select(member => member.GetValue(entry.Node)).OfType<string>().Any(text =>
