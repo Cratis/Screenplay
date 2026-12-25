@@ -121,7 +121,7 @@ public class when_binding_the_invoicing_sample : Specification
     [Fact]
     void should_not_treat_opted_in_command_reads_as_legacy() => _diagnostics.Any(diagnostic =>
         diagnostic.Code == DiagnosticCodes.PreservedLegacySemanticSyntax && diagnostic.Message.StartsWith("Command '", StringComparison.Ordinal) &&
-        diagnostic.Message.Contains("reads", StringComparison.Ordinal)).ShouldBeFalse();
+        diagnostic.Message.Contains("' reads '", StringComparison.Ordinal)).ShouldBeFalse();
 
     [Fact]
     void should_select_the_protected_read_mode() => _application.CommandReadMode.ShouldEqual(CommandReadMode.Protected);

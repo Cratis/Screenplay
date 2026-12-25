@@ -1480,11 +1480,11 @@ module Invoicing
             paymentTerms = paymentTerms
             dueDate      = dueDate
 
+        // Checks the append against the named events only. No executable model version
+        // includes this block (PLAY0271), so a model that has to run protects the decision
+        // with protected command reads or a constraint.
         concurrency
           eventSource
-          sourceType Invoice
-          streamType Invoicing
-          streamId Primary
           events InvoiceRegistered, InvoiceCancelled
 
       // A later revision of a contract is a new generation of the same event,
