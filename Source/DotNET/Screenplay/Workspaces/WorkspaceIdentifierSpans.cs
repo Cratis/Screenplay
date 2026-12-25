@@ -87,6 +87,7 @@ internal static partial class WorkspaceIdentifierSpans
         (SpecificationReadModelSyntax or SpecificationAbsentReadModelSyntax, "name") => keyword == "given" || keyword == "then" || keyword == "and",
         (SpecificationQuerySyntax, "query") => keyword == "then" || keyword == "and",
         (ScreenNavigateSyntax, "screen") => keyword == "navigate" || keyword == "on",
+        (QueryComputedFieldSyntax, "from" or "to") => keyword == "compute",
         _ => null
     };
 
@@ -132,7 +133,9 @@ internal static partial class WorkspaceIdentifierSpans
         (ReadModelSyntax or GraphSyntax, "sink") => "sink",
         (DependsOnSyntax, "target") => "depends",
         (QueryToneSyntax, "field") => "tone",
+        (QueryComputedFieldSyntax, "field") => "compute",
         (ScreenColumnSyntax, "property") => "column",
+        (ScreenFieldSyntax, "property") => "field",
         (ScreenTableSearchSyntax, "query" or "parameter") => "search",
         (ScreenDataFilterSyntax, "argument") => "filter",
         (CommandStreamSyntax or SpecificationStreamSyntax, "eventSource" or "stream") => "stream",

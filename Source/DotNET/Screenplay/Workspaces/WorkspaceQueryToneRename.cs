@@ -24,7 +24,7 @@ internal static class WorkspaceQueryToneRename
         foreach (var entry in index.Entries)
         {
             if (entry.Node is not ScreenColumnSyntax column || Replacement(tone, column.Property, request.NewName) is not { } renamed) continue;
-            if (ColumnsQuery(index, entry, tone) is { } query && query.Handle == owner.Handle) Replace(entry, "property", renamed);
+            if (ColumnsQuery(index, entry, query => query.Tones.Contains(tone)) is { } query && query.Handle == owner.Handle) Replace(entry, "property", renamed);
         }
 
         return [.. touched.Select(document => new ReplaceWorkspaceSyntaxDocument(document, WorkspaceSyntaxMutation.Syntax(roots[document])))];
@@ -36,6 +36,25 @@ internal static class WorkspaceQueryToneRename
         }
     }
 
+    internal static WorkspaceSyntaxEntry? ColumnsQuery(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry column, Func<QuerySyntax, bool> declares)
+    {
+        if (column.Parent is not { } parent || index.Find(parent) is not { } tableEntry || Target(tableEntry.Node) is not { } target) return null;
+        for (var ancestor = tableEntry; ancestor.Parent is { } root && index.Find(root) is { } context; ancestor = context)
+        {
+            var sources = index.Entries.Where(entry => entry.Parent == context.Handle && entry.Node is ScreenDataSyntax data && data.Type.Name == target).ToArray();
+            if (sources.Length == 0) continue;
+            return ResolveColumnsQuery(index, sources, declares);
+        }
+        return null;
+    }
+
+    internal static string? Target(SyntaxNode? node) => node switch
+    {
+        ScreenTableSyntax table => table.Target,
+        ScreenSummarySyntax summary => summary.Target,
+        _ => null
+    };
+
     static WorkspaceSyntaxEntry RequireOwner(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, QueryToneSyntax tone, WorkspaceRenameRequest request)
     {
         var owner = target.Parent is { } parent ? index.Find(parent) : null;
@@ -46,24 +65,12 @@ internal static class WorkspaceQueryToneRename
 
     static bool IsToneIdentifier(string name) => WorkspaceRefactoring.Identifier(name) && (name[0] == '_' || char.IsAsciiLetterLower(name[0]));
 
-    static WorkspaceSyntaxEntry? ColumnsQuery(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry column, QueryToneSyntax tone)
-    {
-        if (column.Parent is not { } parent || index.Find(parent) is not { Node: ScreenTableSyntax table } tableEntry) return null;
-        for (var ancestor = tableEntry; ancestor.Parent is { } root && index.Find(root) is { } context; ancestor = context)
-        {
-            var sources = index.Entries.Where(entry => entry.Parent == context.Handle && entry.Node is ScreenDataSyntax data && data.Type.Name == table.Target).ToArray();
-            if (sources.Length == 0) continue;
-            return ResolveColumnsQuery(index, sources, tone);
-        }
-        return null;
-    }
-
-    static WorkspaceSyntaxEntry? ResolveColumnsQuery(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry[] sources, QueryToneSyntax tone)
+    static WorkspaceSyntaxEntry? ResolveColumnsQuery(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry[] sources, Func<QuerySyntax, bool> declares)
     {
         var queries = sources.Select(source => WorkspaceReferenceBindings.ResolveQuery(((ScreenDataSyntax)source.Node).Query, source, index)).ToArray();
         if (queries.All(query => query is not null && query.Handle == queries[0]?.Handle)) return queries[0];
-        if (queries.Any(query => query?.Node is QuerySyntax declaration && declaration.Tones.Contains(tone)))
-            throw new InvalidWorkspaceAuthoring("Cannot prove the query for a status column with multiple data sources.");
+        if (queries.Any(query => query?.Node is QuerySyntax declaration && declares(declaration)))
+            throw new InvalidWorkspaceAuthoring("Cannot prove which query a screen field reads, because its screen has multiple data sources.");
         return null;
     }
 

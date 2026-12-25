@@ -1,0 +1,134 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using Cratis.Screenplay.Semantics;
+using Cratis.Screenplay.Syntax;
+
+namespace Cratis.Screenplay.Workspaces.for_WorkspaceRefactoring;
+
+public class when_renaming_around_query_day_differences : given.a_refactoring_workspace
+{
+    const string Source = """
+        module Billing
+          feature Invoices
+            slice StateView Invoices
+              readmodel Invoice
+                dueDate Date
+                issuedAt DateTime
+              query OverdueInvoices => Invoice[]
+                compute daysLate = days from dueDate to today
+              query UpcomingInvoices => Invoice[]
+                compute daysLate = days from today to dueDate
+              screen Overdue
+                data Invoice[] via query OverdueInvoices
+                table Invoice
+                  column daysLate
+              screen Upcoming
+                data Invoice[] via query UpcomingInvoices
+                table Invoice
+                  column daysLate
+              screen Detail
+                data Invoice[] via query OverdueInvoices
+                summary Invoice
+                  field daysLate label "Days late"
+              specification "Lists overdue invoices"
+                when query OverdueInvoices
+                then result
+                  daysLate = 2
+              specification "Lists upcoming invoices"
+                when query UpcomingInvoices
+                then result
+                  daysLate = 2
+        """;
+
+    void Establish() => Workspace = Billing(Source);
+
+    // Computed query fields are a preview construct (#1600): they compile, and the executable model refuses them with PLAY0268 only.
+    [Fact]
+    void should_admit_nothing_but_the_preview_refusal() =>
+        Assert.All(Workspace.Compilation.Diagnostics, diagnostic => Assert.Equal("PLAY0268", diagnostic.Code));
+
+    [Fact]
+    void should_rename_both_date_operands_and_keep_the_keyword_today()
+    {
+        var propertyHandle = WorkspaceSyntaxIndex.Create(Workspace).Entries.Single(entry => entry.Node is PropertySyntax property && string.Equals(property.Name, "dueDate", StringComparison.Ordinal)).Handle;
+        var result = Workspace.ProposeProperty(new()
+        {
+            ExpectedRevision = Workspace.Revision,
+            ExpectedCatalogRevision = Workspace.IdentityCatalog.Revision,
+            Target = propertyHandle,
+            ExpectedName = "dueDate",
+            Action = "rename",
+            NewName = "dueOn"
+        });
+        Assert.True(result.Accepted, string.Join('\n', result.Conflicts.Select(conflict => conflict.Message)));
+        var text = result.Workspace!.Documents.Single().Text;
+        Assert.Contains("compute daysLate = days from dueOn to today", text, StringComparison.Ordinal);
+        Assert.Contains("compute daysLate = days from today to dueOn", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    void should_rename_a_computed_field_with_every_use_and_list_the_same_lines()
+    {
+        var request = Rename<QueryComputedFieldSyntax>("daysLate", "overdueDays");
+        var report = Workspace.FindRenameOccurrences(new() { ExpectedRevision = Workspace.Revision, Target = request.Target });
+        var result = Workspace.ProposeRename(request);
+
+        Assert.True(report.Rename.Available, report.Rename.Reason);
+        Assert.True(result.Accepted, string.Join('\n', result.Conflicts.Select(conflict => conflict.Message)));
+
+        // The rename is owned by the query that declares the field, as a tone rename is: the other query's daysLate stays.
+        Assert.Equal([8, 14, 22, 26], report.Occurrences.Select(occurrence => occurrence.Line).Order());
+        var text = result.Workspace!.Documents.Single().Text;
+        Assert.Contains("compute daysLate = days from today to dueDate", text, StringComparison.Ordinal);
+        Assert.Equal(4, text.Split("overdueDays", StringSplitOptions.None).Length - 1);
+    }
+
+    // Two queries feed the summary, so the query it reads cannot be proven.
+    [Fact]
+    void should_refuse_when_the_query_of_a_use_cannot_be_proven()
+    {
+        var ambiguous = Source.Replace(
+            "    data Invoice[] via query OverdueInvoices\n        summary",
+            "    data Invoice[] via query OverdueInvoices\n        data Invoice[] via query UpcomingInvoices\n        summary",
+            StringComparison.Ordinal);
+        Assert.NotEqual(Source, ambiguous);
+        Assert.Contains("multiple data sources", Refusal(ambiguous, "overdueDays"), StringComparison.Ordinal);
+    }
+
+    // The reusable screen reads the field by name through the provision, so its own field would keep the old name.
+    [Fact]
+    void should_refuse_a_computed_field_a_reusable_screen_reads_by_name()
+    {
+        const string reusable = """
+            screen Shared
+              data Invoice[]
+              table Invoice
+                column daysLate
+            """;
+        var source = $"{reusable}\n{Source}\n      uses screen Shared\n        data Invoice via query OverdueInvoices";
+        Assert.Contains("may read it", Refusal(source, "overdueDays"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    void should_refuse_a_computed_field_named_like_a_read_model_field() =>
+        Assert.Contains("is already a read model field", Refusal(Source, "dueDate"), StringComparison.Ordinal);
+
+    static string Refusal(string source, string newName)
+    {
+        var workspace = Billing(source);
+        var result = workspace.ProposeRename(new()
+        {
+            ExpectedRevision = workspace.Revision,
+            ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
+            Target = WorkspaceSyntaxIndex.Create(workspace).Entries.First(entry => entry.Node is QueryComputedFieldSyntax).Handle,
+            ExpectedName = "daysLate",
+            NewName = newName
+        });
+        Assert.False(result.Accepted);
+        return result.Conflicts.Single().Message;
+    }
+
+    static ScreenplayWorkspace Billing(string source) =>
+        ScreenplayWorkspace.Create("Billing", [Document("billing", "billing.play", source)], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Billing")));
+}
