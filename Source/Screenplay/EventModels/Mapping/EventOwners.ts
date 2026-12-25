@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AuthoringProductionResolver, eventDeclarations, CommandSyntax, EventSyntax, FeatureSyntax, ModuleSyntax, SliceSyntax, SystemSyntax } from '@cratis/screenplay-compiler';
+import { AuthoringProductionResolver, eventDeclarations, CommandSyntax, EventSourceSyntax, EventSyntax, FeatureSyntax, ModuleSyntax, SliceSyntax, SystemSyntax } from '@cratis/screenplay-compiler';
 import { JsonSchemaObject } from '../Document/EventModelDocument';
 import { SchemaSynthesizer } from '../Schemas/SchemaSynthesizer';
 import { SliceScope } from './SliceScope';
@@ -25,7 +25,7 @@ export class EventOwners {
     readonly #commands = new Map<string, CommandSyntax>();
     readonly #queries = new Map<string, DeclaredQuery[]>();
 
-    constructor(modules: readonly ModuleSyntax[], readonly schemas: SchemaSynthesizer, readonly productions?: AuthoringProductionResolver, readonly systems: readonly SystemSyntax[] = []) {
+    constructor(modules: readonly ModuleSyntax[], readonly schemas: SchemaSynthesizer, readonly productions?: AuthoringProductionResolver, readonly systems: readonly SystemSyntax[] = [], readonly eventSources: readonly EventSourceSyntax[] = []) {
         for (const module of modules) {
             for (const feature of module.features) {
                 this.#register(SliceScope.module(module.name).feature(feature.name), feature, [module.name, feature.name]);
@@ -39,6 +39,12 @@ export class EventOwners {
 
     schemaFor(name: string): JsonSchemaObject {
         return this.#owned.get(name.toLowerCase())?.schema ?? {};
+    }
+
+    // The text in front of the key of a stream's id. A stream that is not declared exactly once has none to show.
+    streamIdPrefixOf(eventSource: string, stream: string): string | undefined {
+        const streams = this.eventSources.filter(source => source.name === eventSource).flatMap(source => source.streams).filter(declared => declared.name === stream);
+        return streams.length === 1 ? streams[0].prefix : undefined;
     }
 
     // The declaration of a command a slice does not declare itself, such as one an automation invokes.

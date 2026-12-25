@@ -22,6 +22,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "command-reads",
         "condition-arithmetic",
         "query-row-filters",
+        "query-computed-fields",
         "query-calendars",
         "interval-constraints",
         "read-message",
@@ -145,6 +146,9 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace("          cancelledBy = \"Ada Clerk\"\n", string.Empty, StringComparison.Ordinal)
                     .Replace("registeredBy   = $context.identity.name", "registeredBy   = $context.identity.id", StringComparison.Ordinal)
                     .Replace("cancelledBy  = $context.identity.name", "cancelledBy  = $context.identity.id", StringComparison.Ordinal);
+
+                // The stream id prefix (#1429) is covered by the current sample vectors.
+                source = source.Replace("    prefix \"invoice:\"\n", string.Empty, StringComparison.Ordinal);
 
                 // The caller-sourced profile has its own conformance vector.
                 var profile = source.IndexOf("    slice StateView CustomerProfile\n", StringComparison.Ordinal);

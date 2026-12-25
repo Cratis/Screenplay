@@ -155,6 +155,8 @@ Screenplay 6 lets a screen stand outside a slice (decision [0166](../../decision
 
 `QuerySyntax.Tones` adds query row status without changing query constructors or deconstruction. An empty collection is omitted from the syntax transport. `QueryToneSyntax` and `QueryToneCaseSyntax` are new kinds; visitors should retain their order.
 
+`QuerySyntax.ComputedFields` adds day differences in the same way: constructors and deconstruction are unchanged, an empty collection is omitted from the syntax transport, and `QueryComputedFieldSyntax` is a new kind whose authored order visitors should retain. A reader that predates the member must reject it rather than drop the field.
+
 `PropertySyntax.IsKey`, `QuerySyntax.ByParts`, `ReadsSyntax.ByParts`, `ReadsSyntax.Message`, `ProducesSyntax.Stream`, `ReactionSyntax.From` and `ReducerSyntax.From` are additive init-only properties. Constructors and Deconstruct signatures stay unchanged. Missing members default to false, empty collections or null. Writers omit those defaults. Preserve authored key-part and mapping order when rewriting nodes.
 
 A pending `HandlerSyntax.Implementation` may coexist with unconditional `CommandSyntax.Produces`. This selects ESM v23 without a new syntax node: the command's final optional `handler` member carries `requirementId` and `resultVersion: 1`, while ordered hints and Pending attachment state stay in the sidecar. Required event payload properties may be unmapped because `produces` is the result contract, not its implementation. Older ESM readers must refuse v23 rather than discard the described body. File/inline handlers bind only as a constrained attachment: the command needs an unconditional `produces` result contract and the body must be resolved, nonempty and language-tagged with a valid content hash and reference, no hints and no ambiguity; otherwise binding refuses with `PLAY0800`. This does not mean arbitrary handler bodies execute. commands without a described handler retain their prior bytes. See [Handler intent edits](ast-authoring.md#handler-intent-edits).
@@ -206,6 +208,14 @@ resolution against the assembled model, never by the parser. `CaptureEventsSourc
 ## Composite stream id members
 
 `EventStreamIdPartSyntax(Name, Type, Location)` is additive. `EventStreamSyntax.StreamIdParts` contains declarations in identity-bearing declaration order. `CommandStreamSyntax.StreamIdParts` and `SpecificationStreamSyntax.StreamIdParts` contain `PropertyMappingSyntax` in authored mapping order. These init-only collections default to empty, including old JSON omissions; existing positional constructors and scalar members are unchanged. A nonempty parts list is mutually exclusive with `StreamId`. Part names are not workspace references; part types are ordinary type references. The walker visits parts, their types and route mappings. Composite stream ids are admitted by ESM v8. Models using them select that version; models without sources or routes retain their existing ESM version and bytes.
+
+## Stream id prefix member
+
+`EventStreamSyntax.Prefix` is a nullable init-only property (`prefix?` in
+TypeScript), never a new positional parameter. Syntax JSON omits it when absent,
+so existing documents keep their bytes. It is a literal string, not a reference.
+Preserve it when rewriting a stream: it is part of stored identity. Using it
+selects ESM v89.
 
 ## Caller expression node
 

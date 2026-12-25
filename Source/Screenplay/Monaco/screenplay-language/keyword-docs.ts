@@ -10,6 +10,8 @@ export const handlerIntentDocs = {
     hint: 'One nonblank quoted implementation hint. Order and decoded text are retained; hints do not execute or confirm code.',
 };
 
+export const streamIdPrefixDoc = 'Prepend fixed, nonempty Unicode NFC text without control characters to the canonical key. Commands and specifications still provide only the key.';
+
 export const keywordDocs: Record<string, string> = {
     platform: '**platform standard** records the standard realization profile for Stage. It requires an explicit `agents` block with `tokens personal` and never widens the allowlist. `standard-oauth` is refused until OAuth agent tokens ship.',
     agents: '**agents** declares an explicit application allowlist for AI agents. Use `tokens personal`, qualified `command` / `query` targets, a non-empty `description` and `scope read` or `scope write` (commands require write). Existing module, feature and operation authorization still applies. Global scopes, approval directives (use the command-level `approve by` preview), ungated operations and unsupported query shapes are refused. Only keyed, single-result, non-observable queries are admitted. Authoring-only: executable-model binding reports PLAY0268 (#1165); no token issuance or authentication protocol is defined.',

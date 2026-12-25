@@ -331,7 +331,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
             RehearsalSyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or SpecificationSyntax or ProvideSyntax;
 
     static bool SupportsRename(SyntaxNode node) =>
-        node is ConceptSyntax or TypeSyntax or CommandSyntax or EventSyntax or ReadModelSyntax or QuerySyntax or QueryParameterSyntax { Matching: not null } or
+        node is ConceptSyntax or TypeSyntax or CommandSyntax or EventSyntax or ReadModelSyntax or QuerySyntax or QueryComputedFieldSyntax or QueryParameterSyntax { Matching: not null } or
             ModuleSyntax or FeatureSyntax or SliceSyntax or SpecificationExampleSyntax or SpecificationSyntax or ReactionSyntax or EventSourceSyntax or EventStreamSyntax or
             PersonaSyntax or AudienceSyntax or AvailabilitySyntax or RehearsalSyntax or SinkSyntax or SecretSyntax or SpecificationParameterSyntax or SpecificationCaseSyntax or EventStreamIdPartSyntax or ProvideSyntax;
 
@@ -665,6 +665,7 @@ internal sealed partial class WorkspaceRefactoring(ScreenplayWorkspace workspace
     {
         var selected = request.Target is null ? null : index.Find(request.Target);
         if (selected?.Node is QueryToneSyntax) return (new(WorkspaceQueryToneRename.Plan(workspace, index, selected, request), new([], [], [])), null);
+        if (selected?.Node is QueryComputedFieldSyntax) return (new(WorkspaceComputedFieldRename.Plan(workspace, index, selected, request), new([], [], [])), null);
         if (selected?.Node is SystemSyntax or AbilitySyntax) RefuseAbilityRename(index, selected);
         RejectSelectedScreenRename(index, selected);
         var propertyOwner = CompositePropertyOwner(index, selected);

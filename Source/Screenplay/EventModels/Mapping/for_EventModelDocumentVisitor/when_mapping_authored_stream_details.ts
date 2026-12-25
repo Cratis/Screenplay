@@ -28,6 +28,14 @@ describe('when mapping authored stream details', () => {
         expect(details).toContain('Authored stream: Account.Transactions');
         expect(details).not.toContain('Stream id:');
     });
+    it('should show the stream id prefix and the version that admits it', () => {
+        const prefixed = fixture.replace('    streamId Month\n', '    streamId Month\n    prefix "month:"\n');
+        expect(parse(prefixed).diagnostics).toEqual([]);
+        const details = board(prefixed).command!.logicDescription;
+        expect(details).toContain('Stream id: month\nStream id prefix: "month:"');
+        expect(details).toContain('Admitted by ESM v89');
+        expect(board(fixture).command!.logicDescription).not.toContain('Stream id prefix');
+    });
     it('should describe conflicting route candidates without selecting an effective route', () => {
         const duplicated = fixture.replace('        produces event Deposited', '        stream Account.Transactions\n          streamId = month\n        produces event Deposited');
         expect(board(duplicated).command?.logicDescription).toContain('Conflicting authored stream routes: no effective route selected');

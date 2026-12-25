@@ -365,6 +365,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
     public static readonly LanguageVersion V88 = new(88, 0);
 
+    /// <summary>ESM v89: stream id prefixes.</summary>
+    public static readonly LanguageVersion V89 = new(89, 0);
+
     /// <summary>ESM v90: one member of a query-sourced identity detail in event mappings.</summary>
     public static readonly LanguageVersion V90 = new(90, 0);
 
@@ -755,6 +758,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>ESM v88: presence tests on optional command properties in production conditions.</summary>
     public static readonly SemanticVersion V88 = new(88, 0);
+
+    /// <summary>ESM v89: stream id prefixes.</summary>
+    public static readonly SemanticVersion V89 = new(89, 0);
 
     /// <summary>ESM v90: one member of a query-sourced identity detail in event mappings.</summary>
     public static readonly SemanticVersion V90 = new(90, 0);

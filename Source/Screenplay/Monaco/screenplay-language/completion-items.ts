@@ -4,6 +4,7 @@
 import { parse } from '@cratis/screenplay-compiler';
 import type { DocumentSymbols } from './symbols';
 import { completionEntry } from './completion-entry';
+import { streamIdPrefixDoc } from './keyword-docs';
 import { documentationItem } from './documentation-item';
 import { abilityBranchAt } from './ability-branch-context';
 import { provideItems } from './provide-items';
@@ -14,6 +15,8 @@ import { availabilityDeclarationItems, availableItems } from './availability-ite
 import { eventContextPaths } from './event-context';
 import { identityProperties } from './language';
 import { exampleDeclarationItems } from './example-declaration-items';
+
+export const streamIdPrefixItem = completionEntry('prefix', streamIdPrefixDoc, 'prefix "${1:text}"');
 
 export const updateOnlyFromItems: CompletionEntry[] = [
     completionEntry('update only', 'Update only an existing row by payload key; never create or backfill. ESM v82.'),
@@ -319,6 +322,8 @@ export const handlerItems: CompletionEntry[] = [
 ];
 
 export const callerSourcedQueryKey: CompletionEntry = { label: 'by from caller', insertText: 'by ${1:reader} ${2:String} from \\$identity.${3|id,userName|}', documentation: 'Use an authenticated caller value for a String query key part (ESM v83).' };
+
+export const queryComputedFieldItem = completionEntry('compute', 'Return the number of calendar days from one Date to another. Use a row Date field or today. Authoring only (#1600).', 'compute ${1:daysLate} = days from ${2:due} to ${3:today}');
 
 export const queryItems: CompletionEntry[] = [
     completionEntry('calendar', 'Evaluate clock-based tones and fixed row filters in this IANA zone (ESM v72).', 'calendar "${1:Europe/Oslo}"'),

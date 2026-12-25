@@ -145,6 +145,16 @@ Navigation with `opens: "screen-dialog"` identifies the destination screen by se
 
 A renderer must open the target over the active screen without leaving it. `close dialog` dismisses only the innermost dialog and returns nothing. If a renderer cannot honor these semantics, it must refuse the model with a typed reason. Models without screen-dialog navigation keep their previous version and canonical bytes.
 
+## Stream id prefixes (v89)
+
+A model with a [stream id prefix](event-sources.md#stream-id-prefixes) selects
+[ESM v89](esm/esm-v89.schema.json). An event stream then carries the optional `streamIdPrefix` string as its
+last member. Command routes and specification routes keep their key values; the
+stored id is the prefix followed by the canonical key, and the whole id must be
+Unicode NFC. Consumers must refuse v89 if they cannot apply the prefix, rather
+than store the key alone. Models without a prefix keep their previous version and
+canonical bytes.
+
 ## Time of day (v86)
 
 A model that uses the [`Time`](concepts.md#time-of-day) primitive selects ESM v86.

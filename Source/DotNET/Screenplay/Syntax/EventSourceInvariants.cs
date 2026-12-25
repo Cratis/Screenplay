@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.RegularExpressions;
+using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax.Serialization;
 using Cratis.Screenplay.Syntax.Specifications;
 
@@ -52,6 +53,8 @@ internal static partial class EventSourceInvariants
                 Scalar(stream.StreamId);
                 if (stream.StreamIdParts is null) throw new InvalidSyntaxJson("Stream id parts must be a collection.");
                 if (stream.StreamId is not null && stream.StreamIdParts.Any()) throw new InvalidSyntaxJson("A stream cannot declare both scalar and composite stream ids.");
+                if (stream.Prefix is not null && ((stream.StreamId is null && !stream.StreamIdParts.Any()) || !SemanticStreamIdFormatter.IsValidPrefix(stream.Prefix)))
+                    throw new InvalidSyntaxJson("A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.");
                 foreach (var part in stream.StreamIdParts)
                 {
                     if (part is null) throw new InvalidSyntaxJson("Stream id parts cannot contain null.");

@@ -131,6 +131,7 @@ eventsource Payment
   identifier PaymentId
   stream Transactions
     streamId InvoiceId
+    prefix "invoice:"
   stream Audit
     streamId
       invoice InvoiceId

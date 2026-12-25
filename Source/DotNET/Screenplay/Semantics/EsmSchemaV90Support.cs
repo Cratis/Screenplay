@@ -9,12 +9,12 @@ namespace Cratis.Screenplay.Semantics;
 public static class EsmSchemaV90Support
 {
     /// <summary>Gets the language versions the schema declares.</summary>
-    public static ImmutableArray<LanguageVersion> LanguageVersions { get; } = [.. EsmSchemaV88Support.LanguageVersions, Language];
+    public static ImmutableArray<LanguageVersion> LanguageVersions { get; } = [.. EsmSchemaV89Support.LanguageVersions, Language];
 
     /// <summary>Gets the semantic versions the schema declares.</summary>
-    public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV88Support.SemanticVersions, Semantic];
+    public static ImmutableArray<SemanticVersion> SemanticVersions { get; } = [.. EsmSchemaV89Support.SemanticVersions, Semantic];
 
-    // The one place that states which version admits a member of an identity detail in an event mapping. Version 89 is not declared.
+    // The one place that states which version admits a member of an identity detail in an event mapping.
     internal static LanguageVersion Language => LanguageVersion.V90;
 
     internal static SemanticVersion Semantic => SemanticVersion.V90;
@@ -24,7 +24,7 @@ public static class EsmSchemaV90Support
     /// <param name="semanticVersion">The semantic version.</param>
     /// <returns><c>true</c> when the pair is declared.</returns>
     public static bool Supports(LanguageVersion languageVersion, SemanticVersion semanticVersion) =>
-        EsmSchemaV88Support.Supports(languageVersion, semanticVersion) ||
+        EsmSchemaV89Support.Supports(languageVersion, semanticVersion) ||
         (languageVersion == Language && semanticVersion == Semantic);
 
     /// <summary>Throws when the schema does not declare a pair of versions.</summary>
@@ -35,7 +35,7 @@ public static class EsmSchemaV90Support
         if (languageVersion == Language && semanticVersion == Semantic) return;
         if (languageVersion.Major < Language.Major && semanticVersion.Major < Semantic.Major)
         {
-            EsmSchemaV88Support.EnsureSupported(languageVersion, semanticVersion);
+            EsmSchemaV89Support.EnsureSupported(languageVersion, semanticVersion);
             return;
         }
 
@@ -45,5 +45,5 @@ public static class EsmSchemaV90Support
     internal static (LanguageVersion Language, SemanticVersion Semantic)? SelectBoundVersions(SemanticApplication application) =>
         SemanticModelValidator.UsesIdentityDetailMembers(application)
             ? (Language, Semantic)
-            : EsmSchemaV88Support.SelectBoundVersions(application);
+            : EsmSchemaV89Support.SelectBoundVersions(application);
 }

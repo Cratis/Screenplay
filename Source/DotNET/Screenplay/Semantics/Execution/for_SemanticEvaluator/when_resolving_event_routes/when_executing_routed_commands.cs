@@ -124,16 +124,18 @@ public class when_executing_routed_commands : given.event_route_models
             SemanticStreamIdFormatter.FailureMessage(StreamIdFormatFailure.OutOfRange));
     }
 
-    [Fact]
-    void should_apply_routes_to_invoked_commands_but_not_direct_reaction_productions()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("period:")]
+    void should_apply_routes_to_invoked_commands_but_not_direct_reaction_productions(string? prefix)
     {
-        var plan = ReactionPlan("2026-10");
+        var plan = ReactionPlan("2026-10", prefix);
         var loop = new SemanticReactionLoop(new SemanticEvaluator(), plan, SemanticWorld.Empty);
-        loop.Append(Fact(new("stored-project", "stored-ledger", "cause"), Before.Id), null).ShouldBeNull();
+        loop.Append(Fact(new("stored-project", "stored-ledger", prefix + "cause"), Before.Id), null).ShouldBeNull();
         loop.Settle().ShouldBeNull();
         loop.Facts.Length.ShouldEqual(3);
         loop.Facts[1].Route.ShouldBeNull();
-        loop.Facts[2].Route.ShouldEqual(new SemanticEventRoute("stored-project", "stored-ledger", "2026-10"));
+        loop.Facts[2].Route.ShouldEqual(new SemanticEventRoute("stored-project", "stored-ledger", prefix + "2026-10"));
     }
 
     [Fact]
@@ -151,7 +153,7 @@ public class when_executing_routed_commands : given.event_route_models
         result.World.Facts[1].Route.ShouldBeNull();
     }
 
-    static SemanticExecutionPlan ReactionPlan(string key)
+    static SemanticExecutionPlan ReactionPlan(string key, string? prefix = null)
     {
         var trigger = new SemanticReactionTrigger(SemanticReactionTriggerKind.Event)
         {
@@ -161,7 +163,7 @@ public class when_executing_routed_commands : given.event_route_models
         };
         var reaction = new SemanticReaction(SemanticId.Create(SemanticAddress.ForReaction(AutomationAddress, "Follow")), "Follow", [trigger]);
 
-        return Plan(reactions: [reaction]);
+        return Plan(source: Source with { Streams = [Stream with { StreamIdPrefix = prefix }] }, reactions: [reaction]);
     }
 
     static SemanticAccepted ExecuteScalar(SemanticTypeReference type, SemanticValue value) =>

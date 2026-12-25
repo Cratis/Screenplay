@@ -10,6 +10,7 @@ import type { QuerySyntax } from '../Syntax/Queries';
 import type { ScreenDataSyntax, ScreenTableSyntax } from '../Syntax/Screens';
 import type { ParserContext } from './ParserContext';
 import { viewProperties } from './GuardedActionInputs';
+import { rejectComputedFieldComparison } from './QueryComputedFieldValidator';
 import { isPerformedQuery } from './QueryParser';
 import type { RefusalDeclarations } from './RefusalDeclarations';
 import { isTimeOfDay } from './TimeOfDay';
@@ -40,6 +41,7 @@ export function validateQueryTone(query: QuerySyntax, model: ReadModelSyntax | u
         context.error(DiagnosticCodes.InvalidQueryTone, `Tone '${tone.field}' and its companion '${tone.field}Tone' cannot replace read model fields`, tone.location);
     }
     for (const comparison of tone.cases.flatMap(toneCase => [...comparisons(toneCase.condition)])) {
+        if (rejectComputedFieldComparison(context, query, comparison, 'tone')) continue;
         const type = model.properties.find(property => property.name === comparison.left)?.type;
         const diagnostic = invalidComparison(comparison, type, type === undefined ? undefined : primitiveOf(type.name));
         if (diagnostic !== undefined) context.error(diagnostic[0], diagnostic[1], comparison.location);

@@ -137,6 +137,7 @@ internal static partial class SemanticModelValidator
         ValidateTimeOfDayVersion,
         ValidateCallerUserNameVersion,
         ValidatePresenceTestVersion,
+        ValidateStreamIdPrefixVersion,
         ValidateIdentityDetailMemberVersion,
         ValidateExpectedTagsVersion,
         ValidateProjectionParityVersion,

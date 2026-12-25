@@ -36,7 +36,7 @@ internal sealed partial class WorkspaceRefactoring
 
     static WorkspaceOccurrenceTarget DescribeOccurrenceTarget(WorkspaceSyntaxEntry entry) => new(entry.Handle, entry.RenameName ?? string.Empty, entry.Kind, entry.Address);
 
-    static string IdentifierMember(WorkspaceSyntaxEntry entry) => entry.Node is QueryToneSyntax ? "field" : "name";
+    static string IdentifierMember(WorkspaceSyntaxEntry entry) => entry.Node is QueryToneSyntax or QueryComputedFieldSyntax ? "field" : "name";
 
     static bool ContainsColumn(WorkspaceSourceSpan span, OccurrencePosition position) =>
         span.Line == position.Line && span.Column <= position.Column && position.Column < span.Column + span.TextLength;

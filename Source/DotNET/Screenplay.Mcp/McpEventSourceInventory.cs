@@ -29,6 +29,14 @@ sealed class McpEventSourceInventory
 
     McpAuthoringReadiness Readiness => McpWorkspaceAnalysis.For(_workspace).Source.Index.Readiness;
 
+    internal static object WithStreamIdPrefix(object summary, object syntax)
+    {
+        if (syntax is not EventStreamSyntax { Prefix: { } prefix }) return summary;
+        var details = JsonSerializer.SerializeToNode(summary, McpJson.Options)!.AsObject();
+        details.Add("streamIdPrefix", prefix);
+        return details;
+    }
+
     internal string? Key(WorkspaceSyntaxEntry entry) => View.HasResolvedPlacement(entry) && Name(entry).Length > 0 ? JsonSerializer.Serialize(new
     {
         application = _workspace.IdentityCatalog.Application.ToString(),
@@ -43,31 +51,33 @@ sealed class McpEventSourceInventory
 
     internal bool AmbiguousOwner(WorkspaceSyntaxEntry entry) => Confidence(entry).State == "ambiguous";
 
-    internal object Summary(WorkspaceSyntaxEntry entry) => new
-    {
-        authoringKey = Key(entry),
-        keyKind = "logical-authoring-only",
-        semanticId = SemanticIdentity(entry),
-        kind = Kind(entry),
-        name = Name(entry),
-        scope = Scope(entry),
-        handle = McpAstHandles.Describe(entry.Handle),
-        entry.Location,
-        ownership = Ownership(entry),
-        confidenceReasons = Confidence(entry).Reasons,
-        placementResolved = View.HasResolvedPlacement(entry),
-        inventoryComplete = View.IsComplete,
-        readOnly = true,
-        identifier = (entry.Node as EventSourceSyntax)?.Identifier,
-        streamId = (entry.Node as EventStreamSyntax)?.StreamId,
-        streamIdParts = (entry.Node as EventStreamSyntax)?.StreamIdParts.Select(part => new { part.Name, part.Type }),
-        id = Inline(Pin(entry)),
-        description = Inline(Description(entry)),
-        metadata = Metadata(entry),
-        syntaxOnly = Readiness.SyntaxOnly(entry.Node),
-        executionAvailable = _workspace.Compilation.Success,
-        executionReadiness = Readiness.ExecutionReadiness(entry.Node)
-    };
+    internal object Summary(WorkspaceSyntaxEntry entry) => WithStreamIdPrefix(
+        new
+        {
+            authoringKey = Key(entry),
+            keyKind = "logical-authoring-only",
+            semanticId = SemanticIdentity(entry),
+            kind = Kind(entry),
+            name = Name(entry),
+            scope = Scope(entry),
+            handle = McpAstHandles.Describe(entry.Handle),
+            entry.Location,
+            ownership = Ownership(entry),
+            confidenceReasons = Confidence(entry).Reasons,
+            placementResolved = View.HasResolvedPlacement(entry),
+            inventoryComplete = View.IsComplete,
+            readOnly = true,
+            identifier = (entry.Node as EventSourceSyntax)?.Identifier,
+            streamId = (entry.Node as EventStreamSyntax)?.StreamId,
+            streamIdParts = (entry.Node as EventStreamSyntax)?.StreamIdParts.Select(part => new { part.Name, part.Type }),
+            id = Inline(Pin(entry)),
+            description = Inline(Description(entry)),
+            metadata = Metadata(entry),
+            syntaxOnly = Readiness.SyntaxOnly(entry.Node),
+            executionAvailable = _workspace.Compilation.Success,
+            executionReadiness = Readiness.ExecutionReadiness(entry.Node)
+        },
+        entry.Node);
 
     internal IEnumerable<object> Details(WorkspaceSyntaxEntry entry)
     {

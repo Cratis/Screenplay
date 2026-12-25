@@ -8,9 +8,10 @@ import { AvailableSyntax } from '../Syntax/Availability';
 import { CommandCalendarSyntax } from '../Syntax/Calendar';
 import { parseCalendarDeclaration, queryCalendarKeyword } from './CalendarDeclarationParser';
 import { addAvailabilityGate, isAvailabilityGate } from './AvailabilityParser';
-import { NarrowSyntax, QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
+import { NarrowSyntax, QueryComputedFieldSyntax, QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from '../Syntax/Queries';
 import { isRowPredicate, parseQueryRowFilter } from './QueryRowFilters';
 import type { QueryToneSyntax } from '../Syntax/QueryTones';
+import { parseQueryComputedField } from './QueryComputedFieldParser';
 import { parseQueryTone, rejectDuplicateQueryTone } from './QueryToneParser';
 import { pattern } from '../Text/patterns';
 import { combineAuthorize, parseAuthorize } from './AuthorizeParser';
@@ -60,6 +61,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
     let scope: string | null = null;
     let narrow: NarrowSyntax | undefined;
     let tone: QueryToneSyntax | undefined;
+    const computedFields: QueryComputedFieldSyntax[] = [];
     let sawTone = false;
     let calendar: CommandCalendarSyntax | null = null;
     let sawCalendar = false;
@@ -108,6 +110,9 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
             }
             sawCalendar = true;
             context.skipBlock(child.indent);
+        } else if (keyword === 'compute') {
+            const field = parseQueryComputedField(context, child);
+            if (field !== undefined) computedFields.push(field);
         } else if (keyword === 'tone') {
             if (sawTone) rejectDuplicateQueryTone(context, child);
             else tone = parseQueryTone(context, child);
@@ -165,6 +170,7 @@ export function parseQuery(context: ParserContext, line: SourceLine): QuerySynta
         ...(available.length > 0 ? { available } : {}),
         ...(narrow === undefined ? {} : { narrow }),
         ...(tone === undefined ? {} : { tones: [tone] }),
+        ...(computedFields.length === 0 ? {} : { computedFields }),
         location: locationOf(line),
     };
     if (performed) {

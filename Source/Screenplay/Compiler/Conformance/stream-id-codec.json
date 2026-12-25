@@ -57,6 +57,18 @@
     { "utf16": ["D800", "007C", "0062"], "kinds": ["String", "String"], "failure": "LoneSurrogate" },
     { "input": "9007199254740992|b", "kinds": ["Int", "String"], "failure": "OutOfRange" }
   ],
+  "prefixed": [
+    { "prefix": "saltEpd:", "kinds": ["String"], "keys": ["2026/27"], "stored": "saltEpd:2026/27", "decoded": ["2026/27"] },
+    { "prefix": "p|%", "kinds": ["String", "String"], "keys": ["a|b", "c"], "stored": "p|%a%7Cb|c", "decoded": ["a|b", "c"] },
+    { "prefix": "u:", "kinds": ["Uuid"], "keys": ["{3FA85F64-5717-4562-B3FC-2C963F66AFA6}"], "stored": "u:3fa85f64-5717-4562-b3fc-2c963f66afa6", "decoded": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"] },
+    { "prefix": "n:", "kinds": ["Int"], "keys": ["-42"], "stored": "n:-42", "decoded": ["-42"] },
+    { "prefix": "saltEpd:", "kinds": ["String"], "stored": "2026/27", "decodeFailure": "Prefix" },
+    { "prefix": "saltEpd:", "kinds": ["String"], "stored": "saltepd:2026/27", "decodeFailure": "Prefix" },
+    { "prefix": "saltEpd:", "kinds": ["String"], "stored": "saltEpd:", "decodeFailure": "Empty" },
+    { "prefix": "saltEpd:", "kinds": ["String"], "stored": "saltEpd:saltEpd:x", "decoded": ["saltEpd:x"] },
+    { "prefix": "e", "kinds": ["String"], "keys": ["\u0301x"], "stored": "e\u0301x", "formatFailure": "NotNfc", "decodeFailure": "NotNfc" },
+    { "prefix": "x:", "kinds": ["String", "String"], "keys": ["a", "|\u0301"], "stored": "x:a|%7C\u0301", "formatFailure": "NotNfc", "decodeFailure": "NotNfc" }
+  ],
   "messages": {
     "Empty": "A stream id text literal cannot be empty.",
     "NotNfc": "A stream id text literal must be Unicode NFC.",
@@ -66,6 +78,7 @@
     "MalformedUuid": "A stream id UUID must use N, D, B or P form.",
     "Arity": "A composite stream id must match the declared part count of at least two.",
     "Escape": "A composite stream id permits only %25 and %7C escapes.",
-    "Noncanonical": "A composite stream id part must use canonical scalar spelling."
+    "Noncanonical": "A composite stream id part must use canonical scalar spelling.",
+    "Prefix": "A stream id must start with the prefix its stream declares."
   }
 }

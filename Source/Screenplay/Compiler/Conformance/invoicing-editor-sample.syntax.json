@@ -597,6 +597,7 @@
           "description": null,
           "id": null,
           "name": "Transactions",
+          "prefix": "invoice:",
           "streamId": {
             "kind": "TypeRefSyntax",
             "isCollection": false,

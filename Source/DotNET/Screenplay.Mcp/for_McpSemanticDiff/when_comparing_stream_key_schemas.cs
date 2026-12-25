@@ -9,6 +9,28 @@ public class when_comparing_stream_key_schemas : given.a_semantic_comparison
 {
     const string Streams = "concept Period : Int\neventsource Account\n  stream Ledger\n    streamId\n      bucket String\n      period Period\n";
 
+    [Theory]
+    [InlineData("", "p:")]
+    [InlineData("p:", "q:")]
+    [InlineData("p:", "")]
+    void should_report_stream_prefix_changes_as_contract_breaking(string before, string after)
+    {
+        static string AppendPrefix(string prefix) => prefix.Length == 0 ? Streams : Streams + $"    prefix \"{prefix}\"\n";
+
+        CompareSnapshots(AppendPrefix(before), AppendPrefix(after));
+        Items("members").Single(item => item.GetProperty("kind").GetString() == "EventStream" && item.GetProperty("member").GetString() == "prefix")
+            .GetProperty("contractBreaking").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
+    void should_not_apply_the_stream_key_rule_to_generation_prefixes()
+    {
+        const string concept = "concept Ref : String\n  generate uuid prefix \"ref_\"\n";
+        CompareSnapshots(concept, concept.Replace("ref_", "new_", StringComparison.Ordinal));
+        Items("members").Single(item => item.GetProperty("kind").GetString() == "Concept" && item.GetProperty("member").GetString() == "generation")
+            .GetProperty("contractBreaking").ValueKind.ShouldEqual(JsonValueKind.Null);
+    }
+
     [Fact]
     void should_report_a_schema_order_change_as_potentially_destructive()
     {
