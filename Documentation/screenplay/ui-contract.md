@@ -139,17 +139,17 @@ A list region over a [toned query](queries.md#row-tone) carries `toneField`, the
 
 ## Screens in the executable model
 
-A screen with `title … from data` selects ESM v65. Its optional `titleFrom` holds the same property path, and `data` is the semantic query identity already present in that screen's data. Use the loaded, authorized item for both the heading and breadcrumb; do not fetch it again or use the value in the static screen catalog. Screens without this binding retain their existing versions and serialized shape.
+A screen with `title … from data` needs at least ESM v65. A model that already needs a later version, for example because it declares a role, keeps that version. Its optional `titleFrom` holds the same property path, and `data` is the semantic query identity already present in that screen's data. Use the loaded, authorized item for both the heading and breadcrumb; do not fetch it again or use the value in the static screen catalog. Screens without this binding retain their existing versions and serialized shape.
 
 A [free screen](screens.md#free-screens-declare-a-screen-first-let-a-slice-adopt-it) reaches the contract once per slice that
 adopts it: the contract screen names the adopting slice and carries the data that slice's provisions resolve, with the read model
 paths mapped back to the screen's fields. A free screen no slice adopts is design-only and is not part of the contract. In the
 executable model such a screen is held by the application, with the needs it leaves to its adopters, and each adopting slice holds
-its `adoptions`; that is ESM v56, selected only when a free screen is admitted. Admission refuses a need no slice provides, with
+its `adoptions`; that requires at least ESM v56, and only when a free screen is admitted. Admission refuses a need no slice provides, with
 a reason that names the screen and the shape.
 
 The neutral members of every screen can also live in the executable model
-itself, as ESM v42. Admission is on request, so a default compilation keeps its
+itself, as ESM v42 or later. Admission is on request, so a default compilation keeps its
 version, bytes and revision:
 
 ```bash
@@ -181,7 +181,7 @@ the layout regions as written. `UiContractBuilder.For(model)` reads the
 without the Scene layer; its neutral members equal the ones read from the
 sources.
 
-A source that fixes query arguments has a `data[].filters` array, in ordinal argument-name order. Each entry contains `argument` and a non-null scalar `value`, for example `{"argument":"archived","value":false}`. The caller passes those fixed values along with the existing `by` key and other supplied arguments; it does not override them with search input. Absent `filters` means no fixed arguments. ESM v66 stores the same values by semantic query-filter identity in query declaration order.
+A source that fixes query arguments has a `data[].filters` array, in ordinal argument-name order. Each entry contains `argument` and a non-null scalar `value`, for example `{"argument":"archived","value":false}`. The caller passes those fixed values along with the existing `by` key and other supplied arguments; it does not override them with search input. Absent `filters` means no fixed arguments. The executable model stores the same values by semantic query-filter identity in query declaration order. It needs at least ESM v66, and a model already at a later version keeps it.
 
 A reference the executable model does not hold refuses admission with a reason
 that names the screen and the reference; nothing is dropped. A model without

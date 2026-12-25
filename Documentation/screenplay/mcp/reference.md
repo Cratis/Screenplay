@@ -1058,7 +1058,7 @@ and `page` (`revision`, `totalBytes`, decoded-byte `offset`, `byteCount`,
 `bytesBase64`, `nextOffset`). `limit` is decoded bytes, 1–196608 (default 49152)
 for this view; other workspace views use 1–200 items (default 50).
 `expectedModelRevision` applies only to `executable-model`; `expectedAttachmentManifestRevision` applies only to `executable-model` and `implementation-requirements`. Other views ignore these arguments, and `implementation-requirements` ignores `expectedModelRevision`.
-`screens: true` admits the model's screens to the paged model as ESM v42 (see [UI contract](../ui-contract.md#screens-in-the-executable-model)); it applies only to `executable-model`, and pass it on every page so the pinned `modelRevision` stays the same. A screen reference the executable model does not hold refuses the call with `ScreensRefused` and the reasons.
+`screens: true` admits the model's screens to the paged model (see [UI contract](../ui-contract.md#screens-in-the-executable-model)). Admitted screens require at least ESM v42, or a later version when a screen needs one. Admission can raise the model's version but never lowers it, and a model without screens is unchanged. The argument applies only to `executable-model`. Pass it on every page so the pinned `modelRevision` stays the same. A screen reference the executable model does not hold refuses the call with `ScreensRefused` and the reasons.
 Decode each `bytesBase64` page and concatenate in offset order until `nextOffset`
 is null. For every subsequent page pass `expectedRevision`,
 `expectedModelRevision` and `expectedAttachmentManifestRevision` from the first
