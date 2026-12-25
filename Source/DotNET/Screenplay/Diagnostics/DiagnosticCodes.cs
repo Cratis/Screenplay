@@ -5269,6 +5269,9 @@ public static class DiagnosticCodes
     /// <summary>A screen or form lookup names neither a query argument nor a read-model key.</summary>
     public const string UnknownScreenLookupParameter = "PLAY1267";
 
+    /// <summary>A computed query field is malformed or not supported by the query.</summary>
+    public const string InvalidQueryComputedField = "PLAY1268";
+
     /// <summary>An invalid or misplaced scenario or step declaration.</summary>
     public const string InvalidScenarioDeclaration = "PLAY1270";
 

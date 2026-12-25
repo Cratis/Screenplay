@@ -315,6 +315,8 @@ export const handlerItems: CompletionEntry[] = [
 
 export const callerSourcedQueryKey: CompletionEntry = { label: 'by from caller', insertText: 'by ${1:reader} ${2:String} from \\$identity.${3|id,userName|}', documentation: 'Use an authenticated caller value for a String query key part (ESM v83).' };
 
+export const queryComputedFieldItem = completionEntry('compute', 'Return the number of calendar days from one Date to another. Use a row Date field or today. Authoring only (#1600).', 'compute ${1:daysLate} = days from ${2:due} to ${3:today}');
+
 export const queryItems: CompletionEntry[] = [
     completionEntry('calendar', 'Evaluate clock-based tones and fixed row filters in this IANA zone (ESM v72).', 'calendar "${1:Europe/Oslo}"'),
     completionEntry('calendar from', 'Evaluate the query clock in a trusted context zone (ESM v72). A missing member rejects the query.', 'calendar from \\$context.timeZone'),

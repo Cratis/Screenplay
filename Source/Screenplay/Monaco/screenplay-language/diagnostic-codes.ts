@@ -273,6 +273,7 @@ export const diagnosticCodes = {
     // See Documentation/screenplay/editor-diagnostics.md for the validation boundary.
     clockMappingTypeMismatch: 'PLAY1181',
     invalidQueryTone: 'PLAY1184',
+    invalidQueryComputedField: 'PLAY1268',
     invalidQueryCalendar: 'PLAY1209',
     invalidIntervalConstraint: 'PLAY1210',
     invalidIntervalConstraintType: 'PLAY1211',

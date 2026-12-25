@@ -11,6 +11,7 @@
         { "include": "#reaction-batches-preamble" },
         { "include": "#command-reads-preamble" },
         { "include": "#calendar-declarations" },
+        { "include": "#query-computed-field" },
         { "include": "#platform-declaration" },
         { "include": "#fenced-csharp" },
         { "include": "#fenced-java" },
@@ -50,6 +51,16 @@
         { "include": "#common" }
     ],
     "repository": {
+        "query-computed-field": {
+            "match": "^\\s*(compute)\\s+([a-z_]\\w*)\\s*(=)\\s*(days)\\s+(from)\\s+(?:(today)|([A-Za-z_]\\w*))\\s+(to)\\s+(?:(today)|([A-Za-z_]\\w*))\\b",
+            "captures": {
+                "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.other.screenplay" },
+                "3": { "name": "keyword.operator.assignment.screenplay" }, "4": { "name": "keyword.other.screenplay" },
+                "5": { "name": "keyword.other.screenplay" }, "6": { "name": "constant.language.screenplay" },
+                "7": { "name": "variable.other.screenplay" }, "8": { "name": "keyword.other.screenplay" },
+                "9": { "name": "constant.language.screenplay" }, "10": { "name": "variable.other.screenplay" }
+            }
+        },
         "scenario-block": {
             "begin": "^([ \\t]*)(scenario)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
             "beginCaptures": { "2": { "name": "keyword.other.screenplay" }, "3": { "name": "entity.name.type.screenplay" } },

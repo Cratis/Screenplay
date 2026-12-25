@@ -22,6 +22,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         "command-reads",
         "condition-arithmetic",
         "query-row-filters",
+        "query-computed-fields",
         "query-calendars",
         "interval-constraints",
         "read-message",

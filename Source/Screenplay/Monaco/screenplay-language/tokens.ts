@@ -179,6 +179,10 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^(\s*)(on)(\s+)([A-Z]\w*)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'type.identifier']],
             // An ability's scripted answer in a specification: `given Sys.Ability returns|answers <Outcome>|fails`.
             [/^(\s*)(given)(\s+)([A-Z]\w*\.[A-Z]\w*)(\s+)(returns|answers|fails)\b/, ['white', 'keyword', 'white', 'type.identifier', 'white', 'keyword']],
+            [/^(\s*)(compute)(\s+)([a-z_]\w*)(\s*)(=)(\s*)(days)(\s+)(from)(\s+)([A-Za-z_]\w*)(\s+)(to)(\s+)([A-Za-z_]\w*)\b/,
+                ['white', 'keyword', 'white', 'identifier', 'white', 'operator', 'white', 'keyword', 'white', 'keyword', 'white',
+                    { cases: { today: 'keyword', '@default': 'identifier' } }, 'white', 'keyword', 'white',
+                    { cases: { today: 'keyword', '@default': 'identifier' } }]],
             // A workflow compute node and an approval answered through an ability.
             [/^(\s*)(compute)(\s+)([A-Z]\w*)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'type.identifier']],
             [/^(\s*)(on)(\s+)([\w-]+)\b/, ['white', 'keyword', 'white', { token: 'keyword', next: '@interactionBody.$1' }]],
