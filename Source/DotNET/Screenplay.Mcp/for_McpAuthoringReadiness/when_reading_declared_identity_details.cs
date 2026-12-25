@@ -24,6 +24,42 @@ public class when_reading_declared_identity_details : Specification
 
     [Theory]
     [InlineData("office.name", false)]
+    [InlineData("office.floor", true)]
+    void should_follow_the_query_of_the_detail_when_read_models_share_a_name(string path, bool syntaxOnly)
+    {
+        var application = new ScreenplayCompiler().Parse($$"""
+            identity
+              office Office optional from query MyOffice by $identity.id
+
+            module M
+              feature F
+                slice StateChange S
+                  command Record
+                    produces Recorded
+                      value = $identity.{{path}}
+                  event Recorded
+                    value String
+                slice StateView V
+                  readmodel Office
+                    person String
+                    name String
+                  query MyOffice => Office optional
+                    by person String
+              feature G
+                slice StateView W
+                  readmodel Office
+                    person String
+                    floor String
+                  query OtherOffice => Office optional
+                    by person String
+            """).Value!;
+        var command = application.Modules.Single().Features.SelectMany(feature => feature.Slices).SelectMany(slice => slice.Commands).Single();
+
+        new McpAuthoringReadiness(application).SyntaxOnly(command).ShouldEqual(syntaxOnly);
+    }
+
+    [Theory]
+    [InlineData("office.name", false)]
     [InlineData("office", true)]
     [InlineData("office.tags", true)]
     [InlineData("office.address", true)]

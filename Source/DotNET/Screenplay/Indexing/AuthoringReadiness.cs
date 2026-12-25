@@ -96,21 +96,24 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
     // A scalar detail maps whole; a query-sourced detail maps only through one scalar member of its read model.
     static IEnumerable<string> MappableIdentityPaths(ApplicationSyntax application)
     {
+        var declarations = new ConsistencyDeclarations(application, ScreenplayValidator.ScopedSlices(application).ToArray());
         bool IsScalar(TypeRefSyntax type) => !type.IsCollection && application.Types?.Any(declared => declared.Name == type.Name) != true;
         foreach (var detail in application.Identity?.Details ?? [])
         {
-            if (detail.Source is not QueryIdentitySourceSyntax)
+            if (detail.Source is not QueryIdentitySourceSyntax source)
             {
                 if (IsScalar(detail.Type)) yield return detail.Name;
                 continue;
             }
 
-            var readModel = detail.Type.Name.Split('.')[^1];
-            foreach (var member in ScreenplayValidator.ScopedSlices(application)
-                .SelectMany(entry => entry.Slice.ReadModels ?? [])
-                .Where(declared => declared.Name == readModel)
-                .SelectMany(declared => declared.Properties)
-                .Where(property => IsScalar(property.Type)))
+            // Another slice can declare a read model of the same name, so follow the detail's own query.
+            if (declarations.Resolve(source.Query, new([]), slice => slice.Queries, query => query.Name) is not { } query ||
+                declarations.Resolve(query.Node.ReturnType.Name, query.Scope, slice => slice.ReadModels ?? [], model => model.Name) is not { } readModel)
+            {
+                continue;
+            }
+
+            foreach (var member in readModel.Node.Properties.Where(property => IsScalar(property.Type)))
             {
                 yield return $"{detail.Name}.{member.Name}";
             }

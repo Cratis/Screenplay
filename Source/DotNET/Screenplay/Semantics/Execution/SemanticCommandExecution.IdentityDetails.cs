@@ -73,6 +73,10 @@ internal sealed partial class SemanticCommandExecution
     {
         if (expression.Member is not { } member || value is SemanticNullValue) return null;
         if (value is not SemanticCompositeValue { Properties.IsDefault: false } row) return IdentityMappingFailure(expression, value);
+        var detail = plan.Model.Application.Identity!.Details.Single(detail => detail.Name == expression.Detail);
+        var declared = plan.ReadModels[detail.Type.Target].Properties;
+        if (row.Properties.Any(property => declared.All(known => known.Id != property.TargetProperty)))
+            return IdentityFailure($"The row supplied for identity detail '{detail.Name}' holds a property that its read model does not declare.");
         var matches = row.Properties.Where(property => property.TargetProperty == member).Take(2).ToArray();
         if (matches.Length > 1) return IdentityMappingFailure(expression, value);
         value = matches is [var match] ? match.Value ?? SemanticValue.Null : SemanticValue.Null;
@@ -92,11 +96,13 @@ internal sealed partial class SemanticCommandExecution
         var message = value is SemanticNullValue
             ? $"Identity detail '{path}' is absent for this caller."
             : $"Identity detail '{path}' is incompatible with the event property.";
-        return new SemanticRejected(world, SemanticRejectionCategory.Validation, null, message)
-        {
-            ValidationFailures = [new(message, SemanticValidationSeverity.Error)]
-        };
+        return IdentityFailure(message);
     }
+
+    SemanticRejected IdentityFailure(string message) => new(world, SemanticRejectionCategory.Validation, null, message)
+    {
+        ValidationFailures = [new(message, SemanticValidationSeverity.Error)]
+    };
 
     SemanticValue IdentityScalar(SemanticTypeReference type, string text)
     {

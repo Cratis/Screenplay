@@ -3,6 +3,7 @@
 
 import { propertyChoiceClause } from '@cratis/screenplay-compiler';
 import { actionSubjectHover } from './action-subject-authoring';
+import { identityMembers } from './completion-items';
 import { continuationResponseHover } from './continuation-responses';
 import { reactionReferenceAt } from './reaction-authoring';
 import { providedValueHover } from './provided-values';
@@ -159,7 +160,7 @@ export function hoverContent(
                 const [name, memberName] = variable.substring('$identity.'.length).split('.');
                 const symbols = symbolsForBuffer(lines, application);
                 const detail = symbols.identityDetails?.find(detail => detail.name === name);
-                const member = symbols.identityRowMembers?.find(member => member.rowType === detail?.rowType && member.name === memberName);
+                const member = detail && identityMembers(symbols, detail).find(member => member.name === memberName);
                 if (detail && member) return `**$identity.${detail.name}.${member.name}** — ${member.type}. Member of a query-sourced caller detail (ESM v90). Readable in command event mappings, not in authorization.`;
                 if (detail) return `**$identity.${detail.name}** — ${detail.type}. Declared caller detail (ESM v81). Scalar details, or one member of a query-sourced detail (ESM v90), are readable in command event mappings, not in authorization.`;
             }

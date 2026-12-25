@@ -131,12 +131,12 @@ The host supplies the row. The reference evaluator does not run the identity que
 `SemanticExecutionRequest.IdentityDetails` under the detail name, as a `SemanticCompositeValue` keyed by
 read-model property id, or `SemanticValue.Null` when there is no row. A command that maps a member of a
 detail the host did not supply is reported as unsupported. A supplied value that is neither `Null` nor a
-composite value refuses the command, and so does a row that holds the mapped member more than once.
+composite value refuses the command. So does a row that holds the mapped member more than once, or that
+holds a property the read model does not declare.
 
-The evaluator checks only that the row is a composite value holding the mapped member at most once. It does not check the row against the read
-model. A row that lacks a required member, or uses the wrong property ids, counts as if the member were
-absent: an optional event property is left out and a required one is refused. The host is responsible for
-supplying the row of the declared read model. See
+The evaluator does not require a complete row. A row without the mapped member counts as if the member were
+absent, also when the read model requires it: an optional event property is left out and a required one is
+refused. See
 [decision 0222](../../decisions/0222-members-of-query-sourced-identity-details-esm-v90.md).
 
 ## Caller paths and names

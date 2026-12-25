@@ -194,6 +194,8 @@ public partial class when_freezing_legacy_source_syntax_bytes
                     .Replace("claim \"groups\" = \"FinanceTeam\"", "claim \"department\" = \"Finance\"", StringComparison.Ordinal)
                     .Replace("            appliedByDepartment = $identity.department\n", string.Empty, StringComparison.Ordinal)
                     .Replace("          appliedByDepartment String optional\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("          billingEmail = $identity.billingProfile.email\n", string.Empty, StringComparison.Ordinal)
+                    .Replace("        billingEmail EmailAddress optional\n", string.Empty, StringComparison.Ordinal)
                     .Replace("            appliedByDepartment = \"Finance\"\n", string.Empty, StringComparison.Ordinal);
             }
             if (name == "operations")

@@ -148,6 +148,22 @@ public class when_evaluating_identity_details
         message.ShouldNotContain("secret");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    void should_reject_a_row_with_a_property_its_read_model_does_not_declare(bool withMember)
+    {
+        var unknown = new SemanticPropertyValue(SemanticId.Parse("sem1:43fb56a40dadc05adc86eb340a1241799683f9b3b1bd941493ff94ca875b7c49"), SemanticValue.Text("sensitive"));
+        var result = RunMember(
+            required: false,
+            name => new SemanticCompositeValue(withMember ? [new(name, SemanticValue.Text("Oslo")), unknown] : [unknown]));
+
+        ShouldRejectAbsentDetail(result);
+        var message = ((SemanticRejected)result).ValidationFailures.Single().Message;
+        message.ShouldContain("'office'");
+        message.ShouldNotContain("sensitive");
+    }
+
     static SemanticExecutionResult RunMember(bool required, Func<SemanticId, SemanticValue>? office, bool authenticated = true)
     {
         var model = query_filter_source.Compile($$"""

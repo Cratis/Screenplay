@@ -27,7 +27,7 @@ A detail sourced from a query is a read-model row. A command often has to record
 5. The model carries an `identityDetail` expression with the detail name, the member's semantic property id as `property`, and the member's type.
 6. An absent detail is settled when the command runs. An anonymous caller, no row or no member leaves an optional event property out and rejects a required one.
 7. The host supplies the whole row. On `SemanticExecutionRequest.IdentityDetails` it is a composite value keyed by read-model property id, or `SemanticValue.Null` for no row. The reference evaluator does not run identity queries, and reports unsupported when a command maps a member of a detail the host did not supply.
-8. The reference evaluator checks only that the supplied row is a composite value. A row that lacks a required member, or uses the wrong property ids, counts as if the member were absent: an optional event property is left out and a required one is refused.
+8. The reference evaluator refuses the command when the supplied row is not a composite value, holds the mapped member more than once, or holds a property that the detail's read model does not declare. A row without the mapped member counts as if the member were absent, also when the read model requires it: an optional event property is left out and a required one is refused.
 9. Only a model with such a mapping selects ESM v90. Other models keep their version, bytes and revision.
 
 Items 1 to 3 narrow the "Mapping only" rule of 0204, and item 7 replaces the statement in 0210 that a query-sourced detail cannot be mapped even when a host supplies it. The rest of both records stays.
@@ -38,7 +38,8 @@ Items 1 to 3 narrow the "Mapping only" rule of 0204, and item 7 replaces the sta
 - **Deeper paths and collection members.** No case needs them, and each needs further rules for absence and type.
 - **Refuse a required target because the detail is optional.** It would rule out recording a value that the command requires; rejecting at run time states the same requirement.
 - **Let the evaluator run the query.** Running it as the caller, under the query's authorization and against pre-command state, is the host's resolution duty under 0204.
-- **Validate the supplied row against the read model.** It is not done: the host is responsible for supplying the row of the declared read model.
+- **Accept a row with unknown property ids.** The mapped member would count as absent, so a host that keys the row wrongly would record events without the value and nobody would be told.
+- **Require every declared member in the supplied row.** It would refuse a command over a member it does not read. The host remains responsible for supplying the whole row.
 
 ## Default if unanswered
 
@@ -47,7 +48,7 @@ The member path stays refused. An author records a value from a claim-sourced or
 ## Consequences
 
 - Consumers must admit v90, resolve the row once per request as the caller and read the property by id, or refuse the model.
-- A host that supplies a malformed composite row gets the same outcome as for an absent member, so the mistake can pass silently for an optional property.
+- A host that supplies a row of another read model, or keys it wrongly, gets a refused command. One that leaves the mapped member out gets the same outcome as for an absent member, which passes silently for an optional property.
 
 ## Verification
 

@@ -520,6 +520,7 @@ onboarding
 
 // ESM v81 describes these additional caller details and their sources.
 // ApplyDiscount records the caller's department; access is decided by token claims.
+// RequestPaymentPlan records one member of the caller's billing profile (ESM v90).
 identity
   description "What billing knows about whoever is calling"
   department String optional from claim "department"
@@ -529,6 +530,7 @@ identity
     ```
   contactEmail EmailAddress optional
     file Identity/BillingContactEmail.cs
+  billingProfile CustomerProfileReadModel optional from query GetBillingProfile by $identity.userName
 
 // ------------------------------------------------------------
 // Triggers - signals the domain does not raise itself
@@ -4510,11 +4512,13 @@ module Invoicing
           installments = plan.installments
           firstDueDate = plan.firstDueDate
           requestedBy  = $identity.userName
+          billingEmail = $identity.billingProfile.email
 
       event PaymentPlanRequested
         installments Int
         firstDueDate Date
         requestedBy  String
+        billingEmail EmailAddress optional
 
       screen RequestPaymentPlanScreen
         template CommandDialog

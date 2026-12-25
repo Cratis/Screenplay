@@ -18,12 +18,18 @@ const lines = [
     '        tags String[]',
     '      query ProfileById => Profile optional',
     '        by id Uuid',
+    '    slice StateView T',
+    '      readmodel Profile',
+    '        id Uuid',
+    '        nickname String',
+    '      query OtherProfileById => Profile optional',
+    '        by id Uuid',
 ];
 
 describe('when completing identity detail members', () => {
     const labels = contextVariableEntries(symbolsForBuffer(lines), lines, 0).map(entry => entry.label);
 
-    it('should offer each single value member of a query sourced detail', () => {
+    it('should offer each single value member of the read model its query returns', () => {
         labels.filter(label => label.startsWith('$identity.profile.')).should.deep.equal(['$identity.profile.id', '$identity.profile.department']);
     });
 

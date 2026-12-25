@@ -158,7 +158,7 @@ balance or due/overdue invoice rows; the payment form loads the balance by that 
 `ExchangeRates`, `CreditStatus`, `VerifyingAnInvoice` and the overdue list on `InvoiceDashboard` are views no event builds: their
 queries' performers read the central bank feed, a credit bureau, an invoice registry and stored invoices.
 
-`RequestPaymentPlan` maps `requestedBy` from `$identity.userName`, the caller's user name. This is equivalent to `$context.identity.userName`; both spellings remain supported.
+`RequestPaymentPlan` maps `requestedBy` from `$identity.userName`, the caller's user name. This is equivalent to `$context.identity.userName`; both spellings remain supported. It also maps `billingEmail` from `$identity.billingProfile.email`, one member of the caller detail that `GetBillingProfile` supplies. A caller without a billing profile leaves the optional `billingEmail` out.
 
 `InvoiceDraftStarted.customerId` uses the trailing event-property `subject` role to name the customer instead of the invoice stream. This is report-only lineage metadata, with no executable model or provider output yet.
 
