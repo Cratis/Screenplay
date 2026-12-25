@@ -150,6 +150,12 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 // The stream id prefix (#1429) is covered by the current sample vectors.
                 source = source.Replace("    prefix \"invoice:\"\n", string.Empty, StringComparison.Ordinal);
 
+                // The living sample no longer names a source type or stream it does not declare (#1656); still parse and protect the names.
+                source = source.Replace(
+                    "          eventSource\n          events InvoiceRegistered, InvoiceCancelled\n",
+                    "          eventSource\n          sourceType Invoice\n          streamType Invoicing\n          streamId Primary\n          events InvoiceRegistered, InvoiceCancelled\n",
+                    StringComparison.Ordinal);
+
                 // The caller-sourced profile has its own conformance vector.
                 var profile = source.IndexOf("    slice StateView CustomerProfile\n", StringComparison.Ordinal);
                 var next = source.IndexOf("    // Another view with no events behind it", profile, StringComparison.Ordinal);

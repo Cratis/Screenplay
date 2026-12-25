@@ -40,7 +40,7 @@ public sealed partial class SemanticModelBinder
             {
                 Error(
                     DiagnosticCodes.PreservedLegacySemanticSyntax,
-                    $"Command '{command.Name}' concurrency metadata keeps its legacy meaning and cannot bind to ESM v1.",
+                    $"Command '{command.Name}' concurrency metadata cannot bind: no executable model version includes it. Without the block, Chronicle's default concurrency check applies on append. To protect a decision, use protected command reads or a constraint.",
                     command.Concurrency.Location);
             }
 
