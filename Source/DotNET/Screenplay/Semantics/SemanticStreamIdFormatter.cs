@@ -47,20 +47,6 @@ public static partial class SemanticStreamIdFormatter
         return true;
     }
 
-    internal static bool IsValidPrefix(string prefix) => !prefix.Any(char.IsControl) && TryFormatText(prefix, out _, out _);
-
-    internal static bool TryPrefixCompositePart(string prefix, bool first, string canonical, out StreamIdFormatFailure failure) =>
-        TryFormatText((first ? prefix : string.Empty) + EncodeComposite([canonical]), out _, out failure);
-
-    internal static bool TryStripPrefix(string stored, string prefix, out string key, out StreamIdFormatFailure failure)
-    {
-        key = string.Empty;
-        failure = StreamIdFormatFailure.Prefix;
-        if (!stored.StartsWith(prefix, StringComparison.Ordinal) || !TryFormatText(stored, out _, out failure)) return false;
-        key = stored[prefix.Length..];
-        return true;
-    }
-
     /// <summary>Accepts only authored N, D, B and P UUID forms.</summary>
     /// <param name="value">The authored UUID.</param>
     /// <param name="formatted">The lowercase D form, or null.</param>
@@ -194,6 +180,20 @@ public static partial class SemanticStreamIdFormatter
         StreamIdFormatFailure.Prefix => "A stream id must start with the prefix its stream declares.",
         _ => string.Empty
     };
+
+    internal static bool IsValidPrefix(string prefix) => !prefix.Any(char.IsControl) && TryFormatText(prefix, out _, out _);
+
+    internal static bool TryPrefixCompositePart(string prefix, bool first, string canonical, out StreamIdFormatFailure failure) =>
+        TryFormatText((first ? prefix : string.Empty) + EncodeComposite([canonical]), out _, out failure);
+
+    internal static bool TryStripPrefix(string stored, string prefix, out string key, out StreamIdFormatFailure failure)
+    {
+        key = string.Empty;
+        failure = StreamIdFormatFailure.Prefix;
+        if (!stored.StartsWith(prefix, StringComparison.Ordinal) || !TryFormatText(stored, out _, out failure)) return false;
+        key = stored[prefix.Length..];
+        return true;
+    }
 
     [GeneratedRegex(@"^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}|\([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\))\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex UuidRegex();

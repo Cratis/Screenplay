@@ -35,7 +35,7 @@ public class with_a_stream_id_prefix : given.event_route_models
         var specification = Specification() with { ThenEvents = [new(Event.Id, []) { Route = Fixture(SemanticValue.Text(key)) }] };
         var run = new SemanticSpecificationRunner().Run(Plan(source: Prefixed("saltEpd:"), specifications: [specification]), specification.Id);
         run.Passed.ShouldEqual(passes);
-        if (!passes) run.Failures.ShouldContain(failure => failure.Contains("route does not match", StringComparison.Ordinal));
+        if (!passes) run.Failures.ShouldContainOnly(["Fact at index 0 does not match the expected event contract and values."]);
     }
 
     [Theory]

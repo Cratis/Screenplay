@@ -114,12 +114,6 @@ internal static partial class EventSourceValidator
         return formatted;
     }
 
-    static bool SameRouteParts(IEnumerable<PropertyMappingSyntax> left, IEnumerable<PropertyMappingSyntax> right) =>
-        left.Count() == right.Count() && left.All(part => right.Any(other => SamePart(part, other)));
-
-    static bool SamePart(PropertyMappingSyntax part, PropertyMappingSyntax other) =>
-        part.Property == other.Property && SameExpression(part.Source, other.Source);
-
     internal static StreamIdFormatFailure CheckLiteral(ExpressionSyntax expression, TypeRefSyntax? type, ApplicationSyntax application, string? prefix, int? partIndex)
     {
         var key = FormatLiteral(expression, type, application, out var failure);
@@ -128,6 +122,12 @@ internal static partial class EventSourceValidator
         else SemanticStreamIdFormatter.TryPrefixCompositePart(prefix, partIndex == 0, key, out failure);
         return failure;
     }
+
+    static bool SameRouteParts(IEnumerable<PropertyMappingSyntax> left, IEnumerable<PropertyMappingSyntax> right) =>
+        left.Count() == right.Count() && left.All(part => right.Any(other => SamePart(part, other)));
+
+    static bool SamePart(PropertyMappingSyntax part, PropertyMappingSyntax other) =>
+        part.Property == other.Property && SameExpression(part.Source, other.Source);
 
     static bool IsNonScalar(TypeRefSyntax type, ApplicationSyntax application) =>
         type.IsOptional || type.IsCollection || (application.Types ?? []).Any(composite => composite.Name == type.Name);

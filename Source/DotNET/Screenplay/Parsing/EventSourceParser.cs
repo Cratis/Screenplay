@@ -238,7 +238,7 @@ internal static partial class EventSourceParser
     static string? ParsePrefix(ParserContext context, SourceLine line, string? previous, Dictionary<string, SourceLocation> locations)
     {
         var match = PrefixRegex().Match(line.Content);
-        var code = DiagnosticCodes.InvalidStreamIdPrefix;
+        const string code = DiagnosticCodes.InvalidStreamIdPrefix;
         if (!locations.TryAdd("prefix", line.Location) || !match.Success)
         {
             context.Error(code, "Declare at most one 'prefix \"<text>\"'.", line.Location);

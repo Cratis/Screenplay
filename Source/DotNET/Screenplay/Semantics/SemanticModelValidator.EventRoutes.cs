@@ -119,6 +119,7 @@ internal static partial class SemanticModelValidator
             _valueValidator.ValidateVariant(value);
             var stream = new SemanticEventStream(default, "literal", "literal") { StreamIdType = type, StreamIdPrefix = partIndex is null ? prefix : null };
             var source = new SemanticEventSource(default, "literal", "literal", []);
+
             // A composite delimiter separates parts without affecting NFC, but escaped part text can compose.
             if (!SemanticEventRouting.TryFormat(source, stream, value, [], _eventRoutesApplication.Concepts, out var route, out _) ||
                 (prefix is not null && partIndex is not null && !SemanticStreamIdFormatter.TryPrefixCompositePart(prefix, partIndex == 0, route!.StreamId!, out _)))
