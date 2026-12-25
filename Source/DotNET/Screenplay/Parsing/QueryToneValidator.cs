@@ -16,7 +16,7 @@ internal static class QueryToneValidator
         {
             foreach (var query in slice.Queries.Where(query => query.Tones.Any()))
             {
-                ValidateQuery(query, declarations.ViewProperties(query.ReturnType.Name, scope), concepts, context);
+                ValidateQuery(query, declarations.ViewProperties(query.ReturnType.Name, scope), concepts, declarations.IsPrimitive(PrimitiveNames.Time), context);
             }
         }
     }
@@ -55,7 +55,11 @@ internal static class QueryToneValidator
         _ => []
     };
 
-    static void ValidateQuery(QuerySyntax query, IEnumerable<PropertySyntax>? row, ILookup<string, ConceptSyntax> concepts, ParserContext context)
+    // A composite type or import named 'Time' is not the primitive, so it names no primitive here.
+    internal static string? Primitive(string type, ILookup<string, ConceptSyntax> concepts, bool timeIsPrimitive) =>
+        concepts[type].FirstOrDefault()?.Type ?? (type == PrimitiveNames.Time && !timeIsPrimitive ? null : type);
+
+    static void ValidateQuery(QuerySyntax query, IEnumerable<PropertySyntax>? row, ILookup<string, ConceptSyntax> concepts, bool timeIsPrimitive, ParserContext context)
     {
         var tone = query.Tones.Single();
         if (query.Performer is not null)
@@ -73,13 +77,14 @@ internal static class QueryToneValidator
 
         foreach (var comparison in tone.Cases.SelectMany(@case => Comparisons(@case.Condition)))
         {
-            CheckComparison(comparison, properties[comparison.Left].FirstOrDefault()?.Type, concepts, context);
+            if (QueryComputedFieldValidator.CheckUse(context, query.ComputedFields, comparison, "tone")) continue;
+            var type = properties[comparison.Left].FirstOrDefault()?.Type;
+            CheckComparison(comparison, type, type is null ? null : Primitive(type.Name, concepts, timeIsPrimitive), context);
         }
     }
 
-    static void CheckComparison(ComparisonConditionSyntax comparison, TypeRefSyntax? type, ILookup<string, ConceptSyntax> concepts, ParserContext context)
+    static void CheckComparison(ComparisonConditionSyntax comparison, TypeRefSyntax? type, string? primitive, ParserContext context)
     {
-        var primitive = type is null ? null : concepts[type.Name].FirstOrDefault()?.Type ?? type.Name;
         if (ValidateComparison(comparison, type, primitive, context) is { } message)
             context.Error(DiagnosticCodes.InvalidQueryTone, message, comparison.Location);
     }
@@ -99,6 +104,8 @@ internal static class QueryToneValidator
             return "Query tone condition expects a row field compared with a literal or 'today' using ==, !=, <, <=, > or >=";
         if (today && primitive != "Date")
             return $"Query tone comparison with 'today' requires a Date field, not '{comparison.Left}'";
+        if (primitive == PrimitiveNames.Time && right is LiteralExpressionSyntax { Value: not null } literal && !LiteralKinds.Fits(literal.Value, primitive))
+            return "A query tone compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'";
         if (right is LiteralExpressionSyntax { Value: null } && comparison.Operator != ComparisonOperator.Equal)
             return "A query tone can only test null with '=='";
         return null;

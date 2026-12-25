@@ -76,7 +76,7 @@ The TypeScript compiler does not compute these checks. Some cover a context not 
 | PLAY0788–PLAY0790, PLAY0792–PLAY0799 | Root templates and profile shells resolve against the blueprint catalog. |
 | PLAY0573 | C# synthesizes persona callers when it expands specifications and verifies them at binding. The TypeScript compiler checks persona references, not caller synthesis or policy satisfaction. |
 | PLAY0208–PLAY0216, PLAY0913 | Form declaration and field checks need form bodies, which the TypeScript parser treats as opaque. |
-| PLAY0201–PLAY0207, PLAY0229–PLAY0232, PLAY0244, PLAY0261–PLAY0263 | UI profile, theme and layout checks need declaration bodies the TypeScript parser does not read for these checks. |
+| PLAY0201–PLAY0207, PLAY0229–PLAY0232, PLAY0244, PLAY0261–PLAY0263, PLAY1274 | UI profile, theme and layout checks need declaration bodies the TypeScript parser does not read for these checks. |
 | PLAY0713 | Duplicate `sample data`, `active`, `shape ... maps to ...` or `bind ... to ...` directives inside a UI profile are checked only by the native profile parser. |
 | PLAY0702–PLAY0712, PLAY0714–PLAY0715 | Sample data checks need pack declarations the TypeScript parser treats as opaque. |
 | PLAY0124–PLAY0126, PLAY0169, PLAY0170, PLAY0183, PLAY0826–PLAY0832 | Authentication, onboarding and seed checks need declaration bodies the TypeScript parser treats as opaque. |
@@ -87,6 +87,7 @@ The TypeScript compiler does not compute these checks. Some cover a context not 
 | PLAY0269–PLAY0271, PLAY0274 | The semantic binder classifies deferred, report-only and preserved legacy syntax, and checks that semantic locations map to supplied source documents. |
 | PLAY0288–PLAY0289 | Native workspace operations report source normalization after printing and an empty authoring workspace. A buffer parse does neither. |
 | PLAY0350, PLAY0352–PLAY0357, PLAY0389 | Executable specification binding admits nulls and actionless specifications, resolves structured values and string keys, and checks authorized actions for a caller fixture. TypeScript can check the shared actionless-query shape but does not bind specifications. |
+| PLAY0268, PLAY0273 ([presence tests](commands.md#test-whether-a-property-was-supplied)) | The semantic binder decides where `== null` and `!= null` are admitted and which optional mappings the condition proves. The TypeScript checks do not report either. |
 | PLAY0589 | Native specification expansion rejects a table in the singular expansion API; TypeScript does not perform that expansion. |
 | PLAY0380, PLAY0445, PLAY0449 | These checks depend on executable projection lowering, validation of older executable models, or the event generations a model can execute. |
 | PLAY0390, PLAY0392–PLAY0393, PLAY1211–PLAY1212 | Semantic constraint binding checks event references, constraint identity, casing and the types and routes used by interval constraints. |

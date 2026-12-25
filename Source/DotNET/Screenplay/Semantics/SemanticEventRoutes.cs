@@ -63,7 +63,7 @@ public sealed record SemanticFixtureRoutePart(string Part, SemanticValue Value);
 /// </summary>
 /// <param name="SourceKind">The stored source name.</param>
 /// <param name="StreamKind">The stored stream name.</param>
-/// <param name="StreamId">The canonical encoded key, or null for an unkeyed stream.</param>
+/// <param name="StreamId">The complete stored stream id, including any declared prefix, or null for an unkeyed stream.</param>
 public sealed record SemanticEventRoute(string SourceKind, string StreamKind, string? StreamId);
 
 [SuppressMessage("Usage", "MA0182", Justification = "Shared seam for the event routes admission batch; production callers join after the inert skeleton.")]
@@ -159,10 +159,11 @@ static class SemanticEventRouting
             }
             encoded = SemanticStreamIdFormatter.EncodeComposite(formatted);
         }
-        else if (scalar is not null || !parts.IsDefaultOrEmpty)
+        else if (scalar is not null || !parts.IsDefaultOrEmpty || stream.StreamIdPrefix is not null)
         {
             return false;
         }
+        if (stream.StreamIdPrefix is { } prefix && !SemanticStreamIdFormatter.TryFormatText(prefix + encoded, out encoded, out failure)) return false;
         route = new(source.SourceKind, stream.StreamKind, encoded);
         failure = StreamIdFormatFailure.None;
 
@@ -178,6 +179,12 @@ static class SemanticEventRouting
     {
         parts = null;
         failure = StreamIdFormatFailure.Arity;
+        if (stream.StreamIdPrefix is { } prefix)
+        {
+            if (stream.StreamIdType is null && stream.StreamIdParts.IsDefaultOrEmpty) return false;
+            if (!SemanticStreamIdFormatter.TryStripPrefix(value, prefix, out value, out failure)) return false;
+            failure = StreamIdFormatFailure.Arity;
+        }
         if (stream.StreamIdType is { } type)
         {
             if (!stream.StreamIdParts.IsDefaultOrEmpty) return false;

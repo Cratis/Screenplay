@@ -19,6 +19,7 @@ import { CompletionEntry } from './completion-items';
 import { purposeItems } from './purpose-items';
 import { groupItems, rehearsalItems, rehearsalOverridesItems, roleItems } from './availability-items';
 import { readModelKeyCompletions } from './read-model-key-completions';
+import { admitsDayDifference, queryComputedFieldCompletions } from './query-computed-field-completions';
 import { commandReadCompletions } from './command-read-completions';
 import { designCompletions } from './design-completions';
 import { unmatchedJoinCompletion } from './sub-languages/projection/unmatched-joins';
@@ -207,7 +208,9 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
             if (isTemplate(where.headers.find(candidate => isTemplate(candidate)))) return scope.templateItems;
             return chain.includes('screen') ? items.screenItems : [];
         case 'query':
-            return /\bgraph\s+/.test(header ?? '') ? items.queryItems : [...items.queryItems, items.callerSourcedQueryKey];
+            return /\bgraph\s+/.test(header ?? '') ? items.queryItems : [
+                ...items.queryItems, items.callerSourcedQueryKey, ...(admitsDayDifference(header) ? [items.queryComputedFieldItem] : []),
+            ];
         case 'given':
             if (/^given identity$/.test(header ?? '')) return [
                 { label: 'subject', insertText: 'subject "${1:clerk-1}"', documentation: 'Set the subject in this synthetic audit identity.' },
@@ -231,6 +234,10 @@ export function completionEntriesFor(chain: string[], where: CompletionScope = {
         case 'every':
         case 'at':
             return chain.includes('reaction') ? items.reactionTriggerItems : [];
+        case 'scenario':
+            return chain[1] === 'feature' ? items.scenarioItems : [];
+        case 'step':
+            return chain[1] === 'scenario' && chain[2] === 'feature' ? items.scenarioStepItems : [];
         case 'specification':
             return items.specificationItems;
         case 'policy':
@@ -310,6 +317,8 @@ export function planCompletions(
 ): CompletionPlan {
     const fences = fenceMap(lines);
     if (fences[lineIndex] || withoutComment(textBefore).length < textBefore.length) return { kind: 'none' };
+    const computation = queryComputedFieldCompletions(lines, fences, lineIndex, textBefore, symbols);
+    if (computation !== undefined) return computation;
     const screenDialog = screenDialogCompletion(textBefore, nearestEnclosingLine(lines, fences, lineIndex, indentOf(textBefore)));
     if (screenDialog !== undefined) return screenDialog;
     if (/^\s*concept\s+[\p{L}\p{Mn}\p{Nd}\p{Pc}]+\s*:\s*\w+\s+(?:(?:pii|personal|secret)\s+)*\w*$/u.test(textBefore)) {
@@ -522,6 +531,13 @@ export function planCompletions(
         const names = new Set(qualifier === null ? queries.map(query => query.name) : queries.flatMap(query => query.matchingFilters ?? []));
         const documentation = qualifier === null ? 'Query that declares a matching filter.' : 'Matching filter set by the table search.';
         return { kind: 'entries', entries: [...names].map(name => ({ label: name, insertText: name, detail: qualifier === null ? 'query' : 'matching filter', documentation })) };
+    }
+    if (chain[0] === 'step' && chain[1] === 'scenario' && chain[2] === 'feature') {
+        if (/^\s*when\s+query\s+[\w.]*$/.test(textBefore)) return { kind: 'queries' };
+        const clause = textBefore.match(/^\s*(given|when|then)\s+\w*$/)?.[1];
+        if (clause === 'given') return { kind: 'entries', entries: items.specificationStepItems.given.filter(entry => entry.label === 'caller') };
+        if (clause === 'when') return { kind: 'entries', entries: items.specificationStepItems.when.filter(entry => entry.label !== 'redelivered') };
+        if (clause === 'then') return { kind: 'entries', entries: items.specificationStepItems.then };
     }
     if (chain[0] === 'specification') {
         if (/^\s*when\s+query\s+[\w.]*$/.test(textBefore)) return { kind: 'queries' };

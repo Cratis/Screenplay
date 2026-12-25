@@ -43,6 +43,7 @@ internal static partial class ScreenplayValidator
             .ToList();
         var names = DocumentNames.Of(application, slices);
 
+        ValidateConceptBases(application, context);
         ValidateDeclarations(application, slices, names, allowUnresolvedPersonaPolicies, context);
         ValidateSlices(application, slices, names, context);
         SlicePlacementValidator.Validate(slices, names, context);
@@ -180,6 +181,16 @@ internal static partial class ScreenplayValidator
         context.Warning(unknownCode, $"Unknown {kind} '{reference}' - nothing in scope declares it{NameSuggestions.Suffix(reference, declarations.Select(declaration => declaration.Name))}", location);
     }
 
+    // The parser admits every primitive name as a concept base; only the whole application knows whether it declares 'Time'.
+    static void ValidateConceptBases(ApplicationSyntax application, ParserContext context)
+    {
+        if (!PrimitiveNames.Claims(application)) return;
+        foreach (var concept in application.Concepts.Where(concept => concept.Type == PrimitiveNames.Time))
+        {
+            context.Error(DiagnosticCodes.UnknownPrimitiveType, $"Unknown primitive type '{concept.Type}' - this application declares 'Time' itself; expected {string.Join(", ", PrimitiveNames.Reserved)} or Enum", concept.Location);
+        }
+    }
+
     static ApplicationSyntax EffectiveApplication(ApplicationSyntax application, EffectiveSpecificationApplication expansion) =>
         expansion.Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Code != DiagnosticCodes.UnsynthesizablePersonaCaller)
             ? application
@@ -255,6 +266,7 @@ internal static partial class ScreenplayValidator
         ValidateScreenReferences(scopedSlices, references, context);
         ValidateFreeScreenReferences(scopedScreens, references, context);
         MatchingQueryFilterValidator.Validate(application.Concepts, scopedSlices, declarations, context);
+        QueryComputedFieldValidator.Validate(application, declarations, context);
         QueryToneValidator.Validate(application, declarations, context);
         QueryRowFilterValidator.Validate(application, declarations, context);
         ValidateTableSearches(scopedScreens, declarations, references.Queries, context);
@@ -288,6 +300,7 @@ internal static partial class ScreenplayValidator
         ValidateProfileLayouts(application, context);
         ProfileShellValidator.Validate(application, context);
         ValidateArrangements(application, context);
+        UnplacedSlotValidator.Validate(application, context);
         OutletValidator.Validate(application, context);
         ToolbarButtonValidator.Validate(application, context);
         HookValidator.Validate(application, context);

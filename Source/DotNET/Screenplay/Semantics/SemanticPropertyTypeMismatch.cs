@@ -19,7 +19,8 @@ static class SemanticPropertyTypeMismatch
         [SemanticPrimitiveType.DecimalNumber] = "12.5",
         [SemanticPrimitiveType.Boolean] = "true",
         [SemanticPrimitiveType.Date] = "2026-12-31",
-        [SemanticPrimitiveType.DateTime] = "2026-12-31T00:00:00.0000000Z"
+        [SemanticPrimitiveType.DateTime] = "2026-12-31T00:00:00.0000000Z",
+        [SemanticPrimitiveType.Time] = "09:30:00.0000000"
     };
 
     internal static bool IsWithheld(SemanticConcept? concept) => concept?.Compliance is { Personal: not null } or { Secret: not null };
@@ -35,10 +36,12 @@ static class SemanticPropertyTypeMismatch
             { Validations.IsEmpty: false } => string.Empty,
             _ => Example(primitive)
         };
-        var received = IsWithheld(concept) ? "a withheld value" : Preview(value);
+        var received = Received(value, concept);
         var description = location.Description;
         return new($"{char.ToUpperInvariant(description[0])}{description[1..]} expects {type}{guidance}; received {received}.") { Members = [location.Member!] };
     }
+
+    internal static string Received(SemanticValue value, SemanticConcept? concept) => IsWithheld(concept) ? "a withheld value" : Preview(value);
 
     static string AllowedValues(SemanticConcept concept)
     {

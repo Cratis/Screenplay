@@ -5268,4 +5268,31 @@ public static class DiagnosticCodes
 
     /// <summary>A screen or form lookup names neither a query argument nor a read-model key.</summary>
     public const string UnknownScreenLookupParameter = "PLAY1267";
+
+    /// <summary>A computed query field is malformed or not supported by the query.</summary>
+    public const string InvalidQueryComputedField = "PLAY1268";
+
+    /// <summary>A stream id prefix is malformed, repeated or declared on an unkeyed stream.</summary>
+    [DiagnosticHint("Declare one nonempty prefix \"<text>\" on a stream that has a streamId.")]
+    public const string InvalidStreamIdPrefix = "PLAY1269";
+
+    /// <summary>An invalid or misplaced scenario or step declaration.</summary>
+    public const string InvalidScenarioDeclaration = "PLAY1270";
+
+    /// <summary>A scenario or step name repeated within its owner.</summary>
+    public const string DuplicateScenarioName = "PLAY1271";
+
+    /// <summary>A scenario without any step.</summary>
+    public const string ScenarioNeedsStep = "PLAY1272";
+
+    /// <summary>A scenario step without exactly one action.</summary>
+    public const string ScenarioStepNeedsOneAction = "PLAY1273";
+
+    /// <summary>A screen template fits, or a screen fills, a slot that the arrangement of its layout or template never places.</summary>
+    [DiagnosticHint("Place the slot in the arrangement, or use a slot the arrangement places.")]
+    public const string SlotNeverPlaced = "PLAY1274";
+
+    /// <summary>A state starts a workflow that has no trigger for that start.</summary>
+    [DiagnosticHint("Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow.")]
+    public const string WorkflowStartWithoutTrigger = "PLAY1275";
 }

@@ -4,6 +4,8 @@
 - **Date:** 2026-12-11
 - **Issue:** #1226
 
+> **2026-12-25 — amended by #1653.** An event that is already recorded claims no period when its start or end is empty (null, an empty text or the default date `0001-01-01`, midnight UTC for a DateTime), or when a length of a `pii` type is null or zero. It still replaces its source's earlier claim. Absent and unreadable values, a zero length of any other type and a negative length still reject as `Contract`, also next to an empty value. A new event with empty dates or a length that is not positive always rejects as `Contract`. The original decision text is preserved.
+
 ## Decision
 
 Declare `no overlap <start> for <amount-or-property> <unit> on <Event> [per <scope-properties>]` or use `until <end>` in place of `for`. Rules under the same constraint compete. Each event source owns one claim: a new target event replaces its previous claim and a `released by` event removes it. The booking is the event source; use `per resourceId` to scope claims to a resource. Without `per`, the whole event sequence competes. `ignore casing` applies to String scope values.

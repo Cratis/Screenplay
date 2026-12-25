@@ -153,6 +153,7 @@ const omittedWhenEmpty: Record<string, readonly string[]> = {
     SpecificationEventSyntax: ['tags'],
     SliceSyntax: ['graphs', 'graphProjections', 'graphQueries'],
     GraphQuerySyntax: ['collects'],
+    QuerySyntax: ['computedFields'],
     InvokesSyntax: ['onRefused', 'branches'],
     OperationPhaseSyntax: ['invocations'],
     WorkflowNodeSyntax: ['mappings', 'returns'],

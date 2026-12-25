@@ -67,6 +67,15 @@ public sealed partial class SemanticModelBinder
                 UsesPublicEvents = true;
             }
 
+            if (node is ScenarioSyntax)
+            {
+                Diagnostics.Add(Diagnostic.Error(
+                    DiagnosticCodes.UnsupportedSemanticSyntax,
+                    "Scenarios are not admitted by any supported executable model version yet (#394).",
+                    node.Location,
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#394")));
+            }
+
             if (!SpecificationRoutesJoin && (node is SpecificationStreamSyntax or SpecificationNoStreamSyntax))
             {
                 Diagnostics.Add(Diagnostic.Error(
@@ -93,6 +102,15 @@ public sealed partial class SemanticModelBinder
                     "Command approval operations are not admitted by any supported executable model (ESM) version yet (Cratis/Screenplay#1166; blocked by Cratis/Arc#3717).",
                     approval.Location,
                     DiagnosticArguments.ForIssue("Cratis/Screenplay#1166")));
+            }
+
+            if (node is QueryComputedFieldSyntax)
+            {
+                Diagnostics.Add(Diagnostic.Error(
+                    DiagnosticCodes.UnsupportedSemanticSyntax,
+                    "Computed query fields are not admitted by any supported executable model (ESM) version yet (#1600).",
+                    node.Location,
+                    DiagnosticArguments.ForIssue("Cratis/Screenplay#1600")));
             }
 
             // A model that declares an ability admits its systems (ESM v50, #1250); operations stay syntax-only until their own admission.

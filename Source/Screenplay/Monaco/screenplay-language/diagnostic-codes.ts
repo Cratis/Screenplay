@@ -87,6 +87,7 @@ export const diagnosticCodes = {
     unknownStateMachineReference: 'PLAY0840',
     unknownConditionProperty: 'PLAY0841',
     ambiguousStateTransitions: 'PLAY0842',
+    workflowStartWithoutTrigger: 'PLAY1275',
     invalidWorkflowDeclaration: 'PLAY0843',
     workflowWithoutTrigger: 'PLAY0844',
     unreachableWorkflowNode: 'PLAY0845',
@@ -272,6 +273,7 @@ export const diagnosticCodes = {
     // See Documentation/screenplay/editor-diagnostics.md for the validation boundary.
     clockMappingTypeMismatch: 'PLAY1181',
     invalidQueryTone: 'PLAY1184',
+    invalidQueryComputedField: 'PLAY1268',
     invalidQueryCalendar: 'PLAY1209',
     invalidIntervalConstraint: 'PLAY1210',
     invalidIntervalConstraintType: 'PLAY1211',
@@ -299,6 +301,7 @@ export const diagnosticCodes = {
     undeclaredGroup: 'PLAY1236',
     identityDetailInAuthorization: 'PLAY1237',
     invalidIncludeUnmatchedJoins: 'PLAY1264',
+    invalidStreamIdPrefix: 'PLAY1269',
     invalidUpdateOnlyHandler: 'PLAY1238',
     updateOnlyOutsideProjectionRoot: 'PLAY1239',
     unsupportedCallerSourcedQueryPart: 'PLAY1240',
@@ -583,6 +586,10 @@ export const diagnosticCodes = {
     navigationParameterMissesScreenKey: 'PLAY1265',
     screenSelectionMissingKey: 'PLAY1266',
     unknownScreenLookupParameter: 'PLAY1267',
+    invalidScenarioDeclaration: 'PLAY1270',
+    duplicateScenarioName: 'PLAY1271',
+    scenarioNeedsStep: 'PLAY1272',
+    scenarioStepNeedsOneAction: 'PLAY1273',
 } as const;
 
 export type DiagnosticCode = (typeof diagnosticCodes)[keyof typeof diagnosticCodes];

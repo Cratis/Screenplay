@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from '../ScreenplayCompiler';
 import { toSyntaxJson as writeSyntaxJson } from '../Syntax/SyntaxJson';
 import { SyntaxNode } from '../Syntax/SyntaxNode';
-import { EventSourceSyntax } from '../Syntax/EventSources';
+import { EventSourceSyntax, EventStreamSyntax } from '../Syntax/EventSources';
 import { EventSourceCatalog } from '../Syntax/EventSourceCatalog';
 
 const toSyntaxJson = <Node extends SyntaxNode>(node: Node) => writeSyntaxJson(node);
@@ -27,6 +27,20 @@ describe('when serializing source-stream authoring invariants', () => {
     it.each(['String\n', 'String ', 'String\u0000', 'String optional'])('should refuse altered identifier type names %s', name => {
         expect(() => toSyntaxJson({ ...source, identifier: { ...source.identifier!, name } })).toThrow();
         expect(() => toSyntaxJson({ ...source.streams[0], streamId: { ...source.streams[0].streamId!, name } })).toThrow();
+    });
+    it.each([
+        ['no stream id', { streamId: null, prefix: 'p:' }],
+        ['a value that is not text', { prefix: 1 }],
+        ['empty text', { prefix: '' }],
+        ['a control character', { prefix: 'p\u0085' }],
+        ['text that is not NFC', { prefix: 'e\u0301' }],
+    ])('should refuse a stream id prefix with %s', (_, change) => {
+        const stream = { ...source.streams[0], ...change } as unknown as EventStreamSyntax;
+        expect(() => toSyntaxJson(stream)).toThrow('A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.');
+    });
+    it.each(['streamId String', 'streamId\n      first String\n      second String'])('should write a stream id prefix beside %s', key => {
+        const stream = parse(`eventsource Account\n  stream Transactions\n    ${key}\n    prefix "p:"`).value.eventSources![0].streams[0];
+        expect(toSyntaxJson(stream)).toMatchObject({ prefix: 'p:' });
     });
     it('should refuse null stream collections and elements', () => {
         for (const streams of [null, [null]]) expect(() => toSyntaxJson({ ...source, streams } as unknown as EventSourceSyntax)).toThrow();

@@ -11,6 +11,7 @@
         { "include": "#reaction-batches-preamble" },
         { "include": "#command-reads-preamble" },
         { "include": "#calendar-declarations" },
+        { "include": "#query-computed-field" },
         { "include": "#platform-declaration" },
         { "include": "#fenced-csharp" },
         { "include": "#fenced-java" },
@@ -27,6 +28,7 @@
         { "include": "#event-block" },
         { "include": "#command-block" },
         { "include": "#concept-block" },
+        { "include": "#event-source-block" },
         { "include": "#purpose-block" },
         { "include": "#context-block" },
         { "include": "#agents-block" },
@@ -36,6 +38,7 @@
         { "include": "#projection-block" },
         { "include": "#capture-block" },
         { "include": "#example-header" },
+        { "include": "#scenario-block" },
         { "include": "#specification-stream" },
         { "include": "#stream-id-parts" },
         { "include": "#declared-dependency" },
@@ -49,6 +52,31 @@
         { "include": "#common" }
     ],
     "repository": {
+        "query-computed-field": {
+            "match": "^\\s*(compute)\\s+([a-z_]\\w*)\\s*(=)\\s*(days)\\s+(from)\\s+(?:(today)|([A-Za-z_]\\w*))\\s+(to)\\s+(?:(today)|([A-Za-z_]\\w*))\\b",
+            "captures": {
+                "1": { "name": "keyword.other.screenplay" }, "2": { "name": "variable.other.screenplay" },
+                "3": { "name": "keyword.operator.assignment.screenplay" }, "4": { "name": "keyword.other.screenplay" },
+                "5": { "name": "keyword.other.screenplay" }, "6": { "name": "constant.language.screenplay" },
+                "7": { "name": "variable.other.screenplay" }, "8": { "name": "keyword.other.screenplay" },
+                "9": { "name": "constant.language.screenplay" }, "10": { "name": "variable.other.screenplay" }
+            }
+        },
+        "scenario-block": {
+            "begin": "^([ \\t]*)(scenario)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+            "beginCaptures": { "2": { "name": "keyword.other.screenplay" }, "3": { "name": "entity.name.type.screenplay" } },
+            "while": "^(?=\\1[ \\t]+\\S|[ \\t]*$)",
+            "patterns": [
+                {
+                    "match": "^\\s*(step)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+                    "captures": { "1": { "name": "keyword.other.screenplay" }, "2": { "name": "entity.name.type.screenplay" } }
+                },
+                { "include": "#description-block" },
+                { "include": "#specification-stream" },
+                { "include": "#keywords" },
+                { "include": "#common" }
+            ]
+        },
         "agents-block": {
             "begin": "^(agents)\\b(?=\\s*(?://.*)?$)",
             "beginCaptures": { "1": { "name": "keyword.control.screenplay" } },
@@ -251,6 +279,29 @@
             "beginCaptures": { "2": { "name": "keyword.other.screenplay" }, "3": { "name": "entity.name.type.screenplay" } },
             "while": "^(?=\\1[ \\t]+\\S|[ \\t]*$)",
             "patterns": [{ "include": "#specification-stream" }, { "include": "#keywords" }, { "include": "#common" }]
+        },
+        "event-source-block": {
+            "begin": "^([ \\t]*)(eventsource)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+            "beginCaptures": { "2": { "name": "keyword.control.screenplay" }, "3": { "name": "entity.name.type.screenplay" } },
+            "while": "^(?=\\1[ \\t]+\\S|[ \\t]*$)",
+            "patterns": [
+                { "include": "#event-stream-block" },
+                { "include": "#description-block" },
+                { "include": "#keywords" },
+                { "include": "#common" }
+            ]
+        },
+        "event-stream-block": {
+            "begin": "^([ \\t]*)(stream)\\s+([A-Za-z_]\\w*)(?=\\s*(?://.*)?$)",
+            "beginCaptures": { "2": { "name": "keyword.other.screenplay" }, "3": { "name": "entity.name.type.screenplay" } },
+            "while": "^(?=\\1[ \\t]+\\S|[ \\t]*$)",
+            "patterns": [
+                { "match": "^\\s*(prefix)(?=\\s+\")", "captures": { "1": { "name": "keyword.other.screenplay" } } },
+                { "include": "#stream-id-parts" },
+                { "include": "#description-block" },
+                { "include": "#keywords" },
+                { "include": "#common" }
+            ]
         },
         "stream-id-parts": {
             "begin": "^([ \\t]*)(streamId)(?=\\s*(?://.*)?$)",
@@ -1143,7 +1194,7 @@
                     "name": "support.class.slice-type.screenplay"
                 },
                 {
-                    "match": "\\b(Uuid|String|Int|Decimal|Bool|Date|DateTime|Enum)\\b",
+                    "match": "\\b(Uuid|String|Int|Decimal|Bool|Date|DateTime|Time|Enum)\\b",
                     "name": "support.type.primitive.screenplay"
                 },
                 {

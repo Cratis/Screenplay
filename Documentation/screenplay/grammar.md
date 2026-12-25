@@ -273,10 +273,16 @@ EventSourceDecl = "eventsource", Ident, NL,
                             | SourceIdentifierDecl | EventStreamDecl | "position", Integer, Integer, NL }, DEDENT ] ;
 SourceIdentifierDecl = "identifier", QualifiedName, NL ;
 EventStreamDecl = "stream", Ident, NL,
-                  [ INDENT, { EventDescriptionDecl | EventIdDecl | StreamIdentifierDecl | StreamIdPartsDecl }, DEDENT ] ;
+                  [ INDENT, { EventDescriptionDecl | EventIdDecl | StreamIdentifierDecl | StreamIdPartsDecl
+                            | StreamIdPrefixDecl }, DEDENT ] ;
 StreamIdentifierDecl = "streamId", QualifiedName, NL ;
 StreamIdPartsDecl = "streamId", NL, INDENT, StreamIdPart, StreamIdPart, { StreamIdPart }, DEDENT ;
 StreamIdPart = Ident, QualifiedName, NL ;
+StreamIdPrefixDecl = "prefix", StringLiteral, NL ;
+(* At most one, only on a stream with a streamId: nonempty Unicode NFC text
+   without control characters or child lines (PLAY1269). The stored id is the
+   prefix followed by the canonical key, and the whole id must be NFC. A prefix
+   selects ESM v89. *)
 (* Parts have exact unique names and nonoptional scalar stream-id types, with no
    modifiers or children. Scalar and composite key forms are mutually exclusive.
    Declaration order is identity-bearing; changing a stored schema needs a new
@@ -383,7 +389,9 @@ ConceptRule    = ( RuleOp | ConceptChecksum ), [ "severity", ValidationSeverity 
                    [ INDENT, RuleImplementation, DEDENT ] ;
 
 PrimitiveType  = "Uuid" | "String" | "Int" | "Decimal" | "Bool"
-               | "Date" | "DateTime" ;
+               | "Date" | "DateTime" | "Time" ;
+(* A locally declared concept, type or enum named Time takes the name from the primitive.
+   Time is written "HH:mm", "HH:mm:ss" or "HH:mm:ss.fffffff" and selects ESM v86. *)
 
 Attribute      = AttributeName | "@pii" | "@sensitive" ;
 AttributeName  = "pii" | "personal" | "secret" | "sensitive" ;
@@ -1086,6 +1094,7 @@ Feature        = "feature", Ident, NL,
                    | DependsOnDecl
                    | FileImport
                    | Feature
+                   | ScenarioDecl
                    | SliceDecl
                    | ScreenDecl                       (* a free screen, adopted by slices *)
                    | ExampleDecl
@@ -1469,6 +1478,9 @@ Value          = Number | StringLiteral | "today" | "true" | "false" | "null" | 
    where, read paths, context and today stay refused. DateTime compares UTC ticks.
    ESM v28 admits Uuid == and != (same concept when both sides are concepts, canonical
    literal) in command require and produces when; Uuid validation rules stay refused.
+   ESM v88 admits "==" and "!=" null on a direct optional command property in a
+   command's produces when only; "!=" lets that property fill a required event
+   property. "null" on the left and in every other command condition is refused.
    See Documentation/screenplay/commands.md for the rules the executable model admits.                                                  *)
 
 (* -------------------------------------------------------------- *)
@@ -1650,7 +1662,8 @@ ImplementationHint = "hint", StringLiteral, NL ;
 QueryDecl      = "query", Ident, "=>", [ "observable" ], TypeRef, NL,
                  [ INDENT,
                      { DescriptionDecl | ByClause | FilterClause | QueryRowFilter | ScopeDecl
-                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl | CommandCalendarDecl },
+                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl | QueryComputeDecl
+                     | CommandCalendarDecl },
                    DEDENT ] ;
 
 (* "observable" qualifies the return type as a live read - the query keeps
@@ -1679,6 +1692,11 @@ QueryToneDecl  = "tone", Ident, NL, INDENT, QueryToneCase, { QueryToneCase },
 QueryToneCase  = RowTone, LocalizableString, "when", Condition, NL ;
 RowTone        = "success" | "warning" | "danger" ;
 (* One block per query; a label may repeat only with the same tone. *)
+
+QueryComputeDecl = "compute", Ident, "=", "days", "from", QueryDate, "to", QueryDate, NL ;
+QueryDate      = "today" | Ident ;          (* Ident is a scalar Date field of the read model *)
+(* At least one side is a field. The form parses, validates and prints, but binding
+   reports PLAY0268 (#1600). *)
 
 (* "from" fills a parameter from the query context instead of the caller.     *)
 
@@ -1785,6 +1803,14 @@ ExampleDecl    = "example", Ident, ":", QualifiedName, NL,
    specifications in a standalone specification document. *)
 
 InlineFixtureAssignment = Path, "=", ConcreteValue ;
+
+ScenarioDecl  = "scenario", Ident, NL,
+                INDENT, [ DescriptionDecl ], { ScenarioSetup }, ScenarioStep, { ScenarioStep }, DEDENT ;
+ScenarioStep  = "step", Ident, NL,
+                INDENT, [ ScenarioCaller ], ScenarioAction, { SpecificationThen }, DEDENT ;
+ScenarioSetup = SpecificationGiven ;  (* only event, readmodel, caller, clock or capture *)
+ScenarioCaller = SpecificationGiven ; (* only caller or caller as *)
+ScenarioAction = SpecificationWhen ;   (* excludes when redelivered *)
 
 SpecificationDecl = "specification", Ident, NL,
                  INDENT, { DescriptionDecl | FileDirective | SpecificationParameter | SpecificationCase | SpecificationGiven | SpecificationWhen | SpecificationThen }, DEDENT ;

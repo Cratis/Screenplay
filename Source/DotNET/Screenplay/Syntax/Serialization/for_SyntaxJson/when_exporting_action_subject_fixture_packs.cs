@@ -25,6 +25,8 @@ public class when_exporting_action_subject_fixture_packs : Specification
     readonly Dictionary<string, JsonElement> _exports = [];
     ApplicationSyntax _raw;
     ApplicationSyntax _effective;
+    IEnumerable<Diagnostic> _compiledDiagnostics;
+    IEnumerable<Diagnostic> _resolvedDiagnostics;
     JsonElement _before;
     string _directory;
 
@@ -33,8 +35,9 @@ public class when_exporting_action_subject_fixture_packs : Specification
         _directory = Fixtures();
         var compiled = new ScreenplayCompiler().Compile(File.ReadAllText(Path.Combine(_directory, "source.play")));
         _raw = compiled.Value!;
+        _compiledDiagnostics = compiled.Diagnostics;
         _before = SyntaxJson.Serialize(_raw);
-        _exports["diagnostics"] = JsonSerializer.SerializeToElement(compiled.Diagnostics.Where(Relevant).Select(diagnostic => new
+        _exports["diagnostics"] = JsonSerializer.SerializeToElement(_compiledDiagnostics.Where(Relevant).Select(diagnostic => new
         {
             code = diagnostic.Code,
             severity = diagnostic.Severity.ToString().ToLowerInvariant(),
@@ -45,7 +48,10 @@ public class when_exporting_action_subject_fixture_packs : Specification
 
     void Because()
     {
-        _effective = ScreenActionSubjects.Resolve(_raw).Value!;
+        var resolved = ScreenActionSubjects.Resolve(_raw);
+        _effective = resolved.Value!;
+        _resolvedDiagnostics = resolved.Diagnostics;
+        var locations = Locations(_raw, NodePath.Root).ToArray();
         _exports["raw.syntax"] = SyntaxJson.Serialize(_raw);
         _exports["effective.syntax"] = SyntaxJson.Serialize(_effective);
         _exports["manifest"] = JsonSerializer.SerializeToElement(new
@@ -56,14 +62,15 @@ public class when_exporting_action_subject_fixture_packs : Specification
             effectiveSyntaxJson = "native.effective.syntax.json",
             diagnostics = "native.diagnostics.json",
             context = "native.context.json",
-            cases = _raw.Modules.First().Features.First().Slices.First().Screens.Select((screen, index) => new { name = screen.Name, focusPath = $"$.modules[0].features[0].slices[0].screens[{index}]" })
+            cases = locations.Where(entry => entry.Node is ScreenSyntax).OrderBy(entry => entry.Node.Location.Line)
+                .Select(entry => new { name = ((ScreenSyntax)entry.Node).Name, focusPath = entry.Path.Value })
         });
         _exports["context"] = JsonSerializer.SerializeToElement(new
         {
             source = "source.play",
             application = _before,
             subjects = Subjects(_before, NodePath.Root, new(null, null, [])).ToArray(),
-            locations = Locations(_raw, NodePath.Root).OrderBy(entry => entry.Path.Value, StringComparer.Ordinal).Select(entry => new
+            locations = locations.OrderBy(entry => entry.Path.Value, StringComparer.Ordinal).Select(entry => new
             {
                 path = entry.Path.Value,
                 kind = entry.Node.GetType().Name,
@@ -79,6 +86,13 @@ public class when_exporting_action_subject_fixture_packs : Specification
     [InlineData("QualifiedDeclarations", "item.rowId")]
     [InlineData("SlotScope", "item.rowId")]
     [InlineData("OutletScope", "item.itemId")]
+    [InlineData("ApplicationSubject", "item.itemId")]
+    [InlineData("ModuleSubject", "item.rowId")]
+    [InlineData("FeatureSubject", "item.itemId")]
+    [InlineData("NestedSubject", "item.rowId")]
+    [InlineData("NeedAlone", "item.itemId")]
+    [InlineData("AliasedNeed", "item.itemId")]
+    [InlineData("NestedNeed", "item.itemId")]
     void should_resolve_declared_identity_in_each_scope(string screen, string binding)
     {
         var action = Actions(screen).Single();
@@ -101,12 +115,94 @@ public class when_exporting_action_subject_fixture_packs : Specification
         action.Inputs.ShouldBeEmpty();
     }
 
-    IEnumerable<ScreenActionSyntax> Actions(string name)
+    [Fact]
+    void should_report_ambiguous_free_screen_input_once_at_the_authored_action()
+    {
+        var authored = Actions("AmbiguousFreeSubject", _raw).Single();
+        Actions("AmbiguousFreeSubject").Single().Inputs.ShouldBeEmpty();
+        var existing = Actions("AmbiguousKeys", _raw).Single();
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.AmbiguousActionInputBinding)
+                .Select(diagnostic => diagnostic.Location).OrderBy(location => location.Line)
+                .ShouldEqual([existing.Location, authored.Location]);
+        }
+    }
+
+    [Fact]
+    void should_report_one_unresolved_subject_when_a_need_and_query_are_equally_near()
+    {
+        var action = Actions("NeedBesideQuery").Single();
+        action.Inputs.ShouldBeEmpty();
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.Count(diagnostic => diagnostic.Location == action.Location && diagnostic.Code == DiagnosticCodes.UnresolvedActionSubject).ShouldEqual(1);
+        }
+    }
+
+    [Theory]
+    [InlineData("GuardedNeed", false)]
+    [InlineData("GuardedCollectionNeed", true)]
+    void should_apply_guarded_screen_cardinality_to_needs(string screen, bool collection)
+    {
+        var action = Actions<ScreenGuardedActionSyntax>(screen).Single();
+        action.Alternatives.Single().Arguments.Select(input => input.Binding).ShouldEqual(collection ? [] : ["item.itemId"]);
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.ShouldNotContain(diagnostic => diagnostic.Location == action.Location && diagnostic.Code == DiagnosticCodes.UnresolvedActionSubject);
+            diagnostics.Any(diagnostic => diagnostic.Location == action.Location && diagnostic.Code == DiagnosticCodes.UnsupportedActionSubjectContext).ShouldEqual(collection);
+        }
+    }
+
+    [Fact]
+    void should_preserve_explicit_bindings_without_assuming_fields_for_an_undeclared_shape()
+    {
+        var action = Actions("NeedWithoutShape").Single();
+        var binding = action.Inputs.Single();
+        binding.Name.ShouldEqual("name");
+        binding.Binding.ShouldEqual("item.externalLabel");
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.Where(diagnostic => diagnostic.Location == action.Location || diagnostic.Location == binding.Location)
+                .ShouldNotContain(diagnostic => Relevant(diagnostic) || diagnostic.Code == DiagnosticCodes.UnknownActionArgumentProperty);
+        }
+    }
+
+    [Fact]
+    void should_let_a_screen_read_need_fields_its_declared_shape_does_not_list()
+    {
+        const string screen = "NeedReadingUndeclaredFields";
+        var action = Actions(screen).Single();
+        var comparison = (ComparisonConditionSyntax)Actions<ScreenGuardedActionSyntax>(screen).Single().Alternatives.Single().Condition;
+        action.Inputs.Single(input => input.Name == "itemId").Binding.ShouldEqual("item.itemId");
+        action.Inputs.Single(input => input.Name == "name").Binding.ShouldEqual("item.externalLabel");
+        comparison.Left.ShouldEqual("item.externalState");
+        foreach (var diagnostics in new[] { _resolvedDiagnostics, _compiledDiagnostics })
+        {
+            diagnostics.ShouldNotContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownActionSubjectField && diagnostic.Location.Line >= action.Location.Line);
+        }
+    }
+
+    [Fact]
+    void should_not_fill_inputs_from_the_provision_or_report_the_adopted_screens_as_design_only()
+    {
+        Actions("NeedAlone").Single().Inputs.Select(input => input.Name).ShouldEqual(["itemId"]);
+        _compiledDiagnostics.ShouldNotContain(diagnostic => diagnostic.Code == DiagnosticCodes.UnknownScreen);
+        var adopted = new[] { "NestedSubject", "AmbiguousFreeSubject", "NeedAlone" }.Select(name => Screen(name, _raw).Location).ToArray();
+        _compiledDiagnostics.ShouldNotContain(diagnostic => diagnostic.Code == DiagnosticCodes.DesignOnlyScreen && adopted.Contains(diagnostic.Location));
+    }
+
+    IEnumerable<ScreenActionSyntax> Actions(string name, ApplicationSyntax? application = null) => Actions<ScreenActionSyntax>(name, application);
+
+    IEnumerable<T> Actions<T>(string name, ApplicationSyntax? application = null) where T : SyntaxNode
     {
         var walker = new for_ScreenplaySyntaxWalker.given.a_counting_walker();
-        walker.VisitScreen(_effective.Modules.First().Features.First().Slices.First().Screens.Single(screen => screen.Name == name));
-        return walker.Nodes.OfType<ScreenActionSyntax>();
+        walker.VisitScreen(Screen(name, application ?? _effective));
+        return walker.Nodes.OfType<T>();
     }
+
+    static ScreenSyntax Screen(string name, ApplicationSyntax application) =>
+        Locations(application, NodePath.Root).Select(entry => entry.Node).OfType<ScreenSyntax>().Single(screen => screen.Name == name);
 
     [Fact] void should_leave_authored_syntax_unchanged() => SyntaxJson.StructurallyEqual(_raw, SyntaxJson.Deserialize(_before)).ShouldBeTrue();
     [Fact] void should_be_idempotent() => SyntaxJson.StructurallyEqual(_effective, ScreenActionSubjects.Resolve(_effective).Value!).ShouldBeTrue();
@@ -171,7 +267,7 @@ public class when_exporting_action_subject_fixture_packs : Specification
         };
         if (value.TryGetProperty("directives", out var directives))
         {
-            var local = directives.EnumerateArray().Select((node, index) => (node, index)).Where(entry => entry.node.GetProperty("kind").GetString() == "ScreenDataSyntax").Select(entry => path.Member("directives").At(entry.index).Value).ToArray();
+            var local = directives.EnumerateArray().Select((node, index) => (node, index)).Where(entry => entry.node.GetProperty("kind").GetString() is "ScreenDataSyntax" or "ScreenNeedSyntax").Select(entry => path.Member("directives").At(entry.index).Value).ToArray();
             if (local.Length > 0) scope = scope with { Data = local };
         }
         var children = value.EnumerateObject().SelectMany(property => Subjects(property.Value, path.Member(property.Name), scope));

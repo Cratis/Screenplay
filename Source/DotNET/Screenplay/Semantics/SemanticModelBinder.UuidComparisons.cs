@@ -56,7 +56,7 @@ public sealed partial class SemanticModelBinder
             // Gate the whole comparison before checking the literal, so a refused comparison reports only PLAY0268.
             if (!admitted)
             {
-                Error(DiagnosticCodes.UnsupportedSemanticSyntax, "Uuid comparisons require == or != between required scalar Uuid command properties or protected read paths of the same concept, or a canonical Uuid literal, in require or produces when; ordering, optional operands, other concepts, text, context and reaction where are not admitted.", comparison.Location);
+                Error(DiagnosticCodes.UnsupportedSemanticSyntax, $"Uuid comparisons require == or != between required scalar Uuid command properties or protected read paths of the same concept, or a canonical Uuid literal, in require or produces when; ordering, optional operands, other concepts, text, context and reaction where are not admitted.{PresenceHint(position, property, other)}", comparison.Location);
                 return null;
             }
 

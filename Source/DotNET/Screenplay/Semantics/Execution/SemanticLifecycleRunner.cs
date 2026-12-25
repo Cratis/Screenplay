@@ -199,7 +199,7 @@ public static class SemanticLifecycleRunner
     {
         var failures = ImmutableArray.CreateBuilder<string>();
         if (specification.WhenAppended is null) return new(machine.Name, specification.Name, ["A state machine specification appends an event."]);
-        var facts = Facts(plan, specification, out var rejection);
+        var facts = SemanticSpecificationFacts.From(plan, specification.Given, specification.WhenAppended, out var rejection);
         if (rejection is not null) return new(machine.Name, specification.Name, [rejection]);
         var key = facts[^1].Destination;
         var (state, effects, problems, _, _) = DeriveState(plan, machine, facts, key);
@@ -235,13 +235,15 @@ public static class SemanticLifecycleRunner
     static ImmutableArray<string> RunWorkflow(SemanticExecutionPlan plan, SemanticWorkflow workflow, SemanticLifecycleSpecification specification, SemanticComputeBodyExecution computes, CancellationToken cancellationToken)
     {
         var failures = ImmutableArray.CreateBuilder<string>();
-        var facts = Facts(plan, specification, out var rejection);
+        var facts = SemanticSpecificationFacts.From(plan, specification.Given, specification.WhenAppended, out var rejection);
         if (rejection is not null) return [rejection];
         var key = specification.WhenAppended is not null ? facts[^1].Destination : specification.WhenStarted ?? SemanticValue.Null;
         var trigger = FindTrigger(plan, workflow, specification, facts);
         var (values, problem) = ModelValues(plan, workflow.Subject, facts, key);
-        var triggerValues = trigger?.TriggerKind == SemanticWorkflowTriggerKind.Event && !facts.IsEmpty ? new SemanticCompositeValue(facts[^1].Values) : null;
-        var run = new Run(workflow, specification, values) { Computes = computes, CancellationToken = cancellationToken, Key = facts.IsEmpty ? null : key, TriggerValues = triggerValues };
+        var triggerFact = trigger?.TriggerKind == SemanticWorkflowTriggerKind.Event && !facts.IsEmpty ? facts[^1] : null;
+        var triggerEvent = triggerFact is null ? null : plan.Events[triggerFact.EventContract];
+        var triggerValues = triggerFact is null ? null : new SemanticCompositeValue(triggerFact.Values);
+        var run = new Run(workflow, specification, values) { Computes = computes, CancellationToken = cancellationToken, Key = facts.IsEmpty ? null : key, TriggerValues = triggerValues, TriggerEvent = triggerEvent };
         if (problem is not null) failures.Add(problem);
         if (trigger is not null) run.Walk(trigger.Name);
         else run.Started = false;
@@ -305,26 +307,6 @@ public static class SemanticLifecycleRunner
         if (!expected.SequenceEqual(actual, StringComparer.Ordinal)) failures.Add($"Expected {what} [{string.Join(", ", expected)}], but got [{string.Join(", ", actual)}].");
     }
 
-    static ImmutableArray<SemanticFact> Facts(SemanticExecutionPlan plan, SemanticLifecycleSpecification specification, out string? rejection)
-    {
-        rejection = null;
-        try
-        {
-            return [.. specification.Given.Concat(specification.WhenAppended is null ? [] : [specification.WhenAppended])
-                .Select(value => new SemanticFact(value.EventContract, value.EventSource?.Value ?? SemanticValue.Null, value.Values)
-                {
-                    Context = value.EventSource is null ? null : new(value.EventSource),
-                    Route = plan.FormatFixtureRoute(value.Route)
-                })
-                .Select(fact => SemanticCaptureEvaluation.TakeEventSourceKey(plan, fact))];
-        }
-        catch (InvalidSemanticContract exception)
-        {
-            rejection = exception.Message;
-            return [];
-        }
-    }
-
     // The followed read model as it is after the facts, keyed by property identity; null when the facts build no instance of it.
     static (Dictionary<SemanticId, SemanticValue>? Values, string? Problem) ModelValues(SemanticExecutionPlan plan, SemanticId readModel, ImmutableArray<SemanticFact> facts, SemanticValue key)
     {
@@ -362,6 +344,8 @@ public static class SemanticLifecycleRunner
         public SemanticValue? Key { get; init; }
 
         public SemanticCompositeValue? TriggerValues { get; init; }
+
+        public SemanticEventContract? TriggerEvent { get; init; }
 
         public List<string> Problems { get; } = [];
 
@@ -453,7 +437,11 @@ public static class SemanticLifecycleRunner
                 TriggerValues,
                 _earlier.ToImmutableDictionary(StringComparer.Ordinal),
                 null,
-                null);
+                null)
+            {
+                TriggerEvent = TriggerEvent?.Id,
+                TriggerEventRevision = TriggerEvent?.Revision
+            };
             var result = Computes.Compute(workflow, node, context, CancellationToken);
             if (result.Diagnostic is not null)
             {

@@ -16,6 +16,7 @@ import { validateAvailability, validateAvailabilityInvocations } from '../Parsin
 import { validateDesignSystem } from '../Parsing/DesignSystemValidator';
 import { validateApplicationHandlers } from '../Parsing/CommandHandlerValidator';
 import { ParserContext } from '../Parsing/ParserContext';
+import { checkScenarioName } from '../Parsing/SpecificationParser';
 import { LineReader } from '../Parsing/LineReader';
 import { inheritBlueprintOutletFacts } from '../Parsing/BlueprintOutletFacts';
 import { Diagnostic } from '../Diagnostics/Diagnostic';
@@ -227,7 +228,12 @@ function mergeFeatures(features: readonly FeatureSyntax[], diagnostics: Diagnost
                 : combineAuthorization(parts.map(part => part.authorize), `feature '${parts[0].name}'`, diagnostics),
             dependsOn: groupDependencies(parts),
         }, parts, diagnostics);
+        const scenarios = parts.flatMap(part => part.scenarios ?? []);
+        const names = new Set<string>();
+        const context = { error: (code: string, message: string, location: SourceLocation) => diagnostics.push({ code, message, location, severity: 'error' }) };
+        scenarios.forEach(scenario => checkScenarioName(context, names, scenario.name, 'scenario', scenario.location));
         return mergeStructuralInteractions({ ...owner,
+            ...(scenarios.length === 0 ? {} : { scenarios }),
             features: mergeFeatures(parts.flatMap(part => part.features), diagnostics),
             slices: declaredInOneFile(parts.flatMap(part => part.slices), 'slice', diagnostics, `feature '${parts[0].name}'`),
         }, [owner]);

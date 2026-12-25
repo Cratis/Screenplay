@@ -83,7 +83,7 @@ public static partial class SpecificationExamples
             return compatible && source.IsCollection == target.IsCollection;
         }
 
-        bool ParameterTypeIsKnown(string name) => ConceptSyntax.PrimitiveTypes.Contains(name) || _application.Concepts.Any(concept => concept.Name == name) || (_application.Types ?? []).Any(type => type.Name == name);
+        bool ParameterTypeIsKnown(string name) => PrimitiveNames.In(_application).Contains(name) || _application.Concepts.Any(concept => concept.Name == name) || (_application.Types ?? []).Any(type => type.Name == name);
 
         bool ParameterTypesAreKnown(TypeRefSyntax source, TypeRefSyntax target) => ParameterTypeIsKnown(source.Name) && ParameterTypeIsKnown(target.Name);
 

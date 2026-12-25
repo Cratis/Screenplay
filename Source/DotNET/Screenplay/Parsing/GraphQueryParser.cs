@@ -62,6 +62,10 @@ internal static partial class GraphQueryParser
                 case "filter":
                     if (QueryParser.ParseParameter(context, line, "filter") is { } filter) filters.Add(filter);
                     break;
+                case "compute":
+                    context.Error(DiagnosticCodes.InvalidQueryComputedField, QueryComputedFieldParser.QueryShape, line.Location);
+                    context.SkipBlock(line.Indent);
+                    break;
                 case "authorize":
                     authorize = AuthorizeParser.Combine(authorize, AuthorizeParser.Parse(context, line), context);
                     break;

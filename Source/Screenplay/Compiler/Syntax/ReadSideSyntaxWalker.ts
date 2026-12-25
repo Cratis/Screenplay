@@ -10,7 +10,7 @@ import type {
     ChildrenSyntax, EventSpecSyntax, FromSyntax, JoinEventSyntax, KeySyntax, MappingSyntax, ProjectionBlockSyntax,
     ProjectionEntersOnSyntax, ProjectionSyntax, RemoveViaJoinSyntax, RemoveWithSyntax,
 } from './Projections';
-import type { QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from './Queries';
+import type { QueryComputedFieldSyntax, QueryParameterSyntax, QueryRowFilterSyntax, QuerySyntax } from './Queries';
 import type { QueryToneCaseSyntax, QueryToneSyntax } from './QueryTones';
 
 /** Walks captured data and the views and graphs built from events. */
@@ -102,6 +102,7 @@ export abstract class ReadSideSyntaxWalker extends ExecutionSyntaxWalker {
         if (syntax.calendar != null) this.visitCommandCalendar(syntax.calendar);
         if (syntax.authorize !== null) this.visitAuthorize(syntax.authorize);
         syntax.tones?.forEach(tone => this.visitQueryTone(tone));
+        syntax.computedFields?.forEach(field => this.visitQueryComputedField(field));
         if (syntax.narrow !== undefined) this.visitNode(syntax.narrow);
     }
 
@@ -115,6 +116,10 @@ export abstract class ReadSideSyntaxWalker extends ExecutionSyntaxWalker {
     visitQueryRowFilter(syntax: QueryRowFilterSyntax): void {
         this.visitNode(syntax);
         this.visitCondition(syntax.condition);
+    }
+
+    visitQueryComputedField(syntax: QueryComputedFieldSyntax): void {
+        this.visitNode(syntax);
     }
 
     visitQueryTone(syntax: QueryToneSyntax): void {

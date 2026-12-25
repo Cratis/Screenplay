@@ -30,4 +30,5 @@ public class and_a_command_value_is_null : given.a_semantic_binder
     void Because() => _result = Bind(Source);
 
     [Fact] void should_report_the_chronicle_null_rule() => _result.Diagnostics.Any(_ => _.Code == DiagnosticCodes.NullSpecificationFact).ShouldBeTrue();
+    [Fact] void should_suggest_omitting_the_property_and_testing_for_it() => _result.Diagnostics.Single(_ => _.Code == DiagnosticCodes.NullSpecificationFact).Message.ShouldContain("produces when <property> != null");
 }

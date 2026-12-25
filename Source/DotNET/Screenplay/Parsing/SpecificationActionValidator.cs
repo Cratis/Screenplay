@@ -14,7 +14,7 @@ namespace Cratis.Screenplay.Parsing;
 internal static class SpecificationActionValidator
 {
     /// <summary>
-    /// Validates every specification of the application.
+    /// Validates every specification and scenario of the application.
     /// </summary>
     /// <param name="application">The <see cref="ApplicationSyntax"/>.</param>
     /// <param name="declarations">The <see cref="ConsistencyDeclarations"/> of the application.</param>
@@ -27,22 +27,41 @@ internal static class SpecificationActionValidator
         {
             foreach (var specification in slice.Specifications)
             {
-                ValidateQueryAction(specification, scope, declarations, context);
-                if (specification.WhenTrigger is { } trigger)
-                {
-                    ValidateTrigger(trigger, triggers, context);
-                }
+                ValidateQueryAction(specification, scope, declarations, context, requiresOutcome: true);
+                ValidateTriggerAndCaptures(specification, triggers, captures, context);
+            }
+        }
 
-                foreach (var capture in specification.GivenCaptures.Append(specification.WhenCapture).OfType<SpecificationCaptureSyntax>()
-                    .Where(capture => !captures.Contains(capture.Capture)))
+        foreach (var (feature, scope) in application.Modules.SelectMany(module => ScreenplayValidator.AllFeaturesScoped(module.Features, [module.Name])))
+        {
+            foreach (var scenario in feature.Scenarios)
+            {
+                ValidateTriggerAndCaptures(scenario.Given, triggers, captures, context);
+                foreach (var step in scenario.Steps)
                 {
-                    context.Warning(DiagnosticCodes.UnknownSpecificationCapture, $"Unknown capture '{capture.Capture}' - declare it with 'capture {capture.Capture}' in a slice", capture.Location);
+                    // A scenario step may act without a checkpoint of its own.
+                    ValidateQueryAction(step.Body, scope, declarations, context, requiresOutcome: false);
+                    ValidateTriggerAndCaptures(step.Body, triggers, captures, context);
                 }
             }
         }
     }
 
-    static void ValidateQueryAction(SpecificationSyntax specification, DeclarationScope scope, ConsistencyDeclarations declarations, ParserContext context)
+    static void ValidateTriggerAndCaptures(SpecificationSyntax specification, Dictionary<string, TriggerSyntax> triggers, HashSet<string> captures, ParserContext context)
+    {
+        if (specification.WhenTrigger is { } trigger)
+        {
+            ValidateTrigger(trigger, triggers, context);
+        }
+
+        foreach (var capture in specification.GivenCaptures.Append(specification.WhenCapture).OfType<SpecificationCaptureSyntax>()
+            .Where(capture => !captures.Contains(capture.Capture)))
+        {
+            context.Warning(DiagnosticCodes.UnknownSpecificationCapture, $"Unknown capture '{capture.Capture}' - declare it with 'capture {capture.Capture}' in a slice", capture.Location);
+        }
+    }
+
+    static void ValidateQueryAction(SpecificationSyntax specification, DeclarationScope scope, ConsistencyDeclarations declarations, ParserContext context, bool requiresOutcome)
     {
         ValidateQueryRejection(specification, context);
         if (specification.WhenQuery is null)
@@ -56,7 +75,7 @@ internal static class SpecificationActionValidator
         }
 
         var performed = specification.WhenQuery;
-        if (!AssertsQueryOutcome(specification))
+        if (requiresOutcome && !AssertsQueryOutcome(specification))
         {
             context.Error(DiagnosticCodes.MismatchedSpecificationQueryResult, $"'when query {performed.Query}' asserts nothing - add 'then result', 'then no result' or 'then denied'", performed.Location);
         }

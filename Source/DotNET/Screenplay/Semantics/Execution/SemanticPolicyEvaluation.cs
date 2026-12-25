@@ -10,7 +10,7 @@ internal enum SemanticPolicyOutcome
     Unsupported
 }
 
-internal readonly record struct SemanticPolicyDecision(SemanticPolicyOutcome Outcome, string? Policy = null, string? Details = null);
+internal readonly record struct SemanticPolicyDecision(SemanticPolicyOutcome Outcome, string? Policy = null, string? Details = null, bool StateUnavailable = false);
 
 internal static class SemanticPolicyEvaluation
 {
@@ -27,8 +27,9 @@ internal static class SemanticPolicyEvaluation
         DateTimeOffset? occurred = null,
         bool hasPolicySubject = true,
         System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> readModels = default,
+        string? stateUnavailable = null,
         CancellationToken cancellationToken = default)
-        => Evaluate(authorization, plan.Model.Application, caller, artifact, subject, properties, runsAs, bodies, tenant, occurred, hasPolicySubject, readModels, cancellationToken);
+        => Evaluate(authorization, plan.Model.Application, caller, artifact, subject, properties, runsAs, bodies, tenant, occurred, hasPolicySubject, readModels, stateUnavailable, cancellationToken);
 
     internal static SemanticPolicyDecision Evaluate(
         SemanticAuthorization? authorization,
@@ -43,6 +44,7 @@ internal static class SemanticPolicyEvaluation
         DateTimeOffset? occurred = null,
         bool hasPolicySubject = true,
         System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> readModels = default,
+        string? stateUnavailable = null,
         CancellationToken cancellationToken = default)
     {
         if (authorization is null || IsAnonymous(authorization, application)) return new(SemanticPolicyOutcome.Allow);
@@ -59,13 +61,14 @@ internal static class SemanticPolicyEvaluation
             SemanticBodyIdentity.From(caller),
             tenant,
             occurred);
-        return EvaluateAuthorization(authorization, application, new(caller, runsAs is not null) { ReadModels = readModels.IsDefault ? [] : readModels }, artifact, subject, properties, bodies ?? SemanticPolicyBodyExecution.None, Context, cancellationToken);
+        return EvaluateAuthorization(authorization, application, new(caller, runsAs is not null) { ReadModels = readModels.IsDefault ? [] : readModels, StateUnavailable = stateUnavailable }, artifact, subject, properties, bodies ?? SemanticPolicyBodyExecution.None, Context, cancellationToken);
     }
 
     internal static bool AllowsCaller(SemanticPolicyCondition condition, SemanticCaller caller) =>
         AllowsCondition(condition, null, new(caller, false), new Dictionary<string, SemanticValue>(), null, []);
 
-    // Like a missing state read, a missing identifier makes the policy unavailable before Boolean composition.
+    // Like a missing state read, a missing identifier or user name makes the policy unavailable before Boolean composition.
+    // Each is required only by a condition that uses it, and neither stands in for the other.
     static bool AllowsCondition(
         SemanticPolicyCondition condition,
         SemanticApplication? application,
@@ -74,6 +77,7 @@ internal static class SemanticPolicyEvaluation
         SemanticValue? subject,
         IEnumerable<SemanticProperty> properties) =>
         (!string.IsNullOrEmpty(caller.Caller.Id) || !SemanticModelValidator.UsesCallerIdentity(condition)) &&
+        (!string.IsNullOrEmpty(caller.Caller.UserName) || !SemanticModelValidator.UsesCallerUserName(condition)) &&
         EvaluateCondition(condition, application, caller, artifact, subject, properties).IsTrue;
 
     static bool IsAnonymous(SemanticAuthorization authorization, SemanticApplication application) =>
@@ -103,6 +107,7 @@ internal static class SemanticPolicyEvaluation
             IReadOnlyDictionary<string, IReadOnlyDictionary<SemanticId, SemanticValue>>? state = null;
             if (!policy.Reads.IsDefaultOrEmpty)
             {
+                if (caller.StateUnavailable is not null) return new(SemanticPolicyOutcome.Unsupported, policy.Name, $"Policy '{policy.Name}' reads recorded state. {caller.StateUnavailable}", true);
                 state = ReadState(policy, reference, caller, artifact);
                 if (state is null) return new(SemanticPolicyOutcome.Deny, policy.Name, "No recorded state exists for the policy.");
             }
@@ -126,6 +131,16 @@ internal static class SemanticPolicyEvaluation
             return left;
         }
 
+        // State that cannot be read never decides by itself, but the other branch can: an allow settles 'or' and a deny settles 'and'.
+        // An opaque policy that was not evaluated wins over unread state, so that no later branch can decide past it.
+        if (left.StateUnavailable)
+        {
+            var other = EvaluateAuthorization(logical.Right, application, caller, artifact, subject, properties, bodies, context, cancellationToken);
+            var settles = logical.Operator == SemanticLogicalOperator.Or ? SemanticPolicyOutcome.Allow : SemanticPolicyOutcome.Deny;
+            var opaque = other.Outcome == SemanticPolicyOutcome.Unsupported && !other.StateUnavailable;
+            return other.Outcome == settles || opaque ? other : left;
+        }
+
         if (left.Outcome == SemanticPolicyOutcome.Unsupported) return left;
 
         return EvaluateAuthorization(logical.Right, application, caller, artifact, subject, properties, bodies, context, cancellationToken);
@@ -145,7 +160,7 @@ internal static class SemanticPolicyEvaluation
             SemanticRoleCondition role => new(caller.Caller.Roles.Contains(role.Role, StringComparer.Ordinal)),
             SemanticGroupCondition group => new(caller.Caller.Claims.Any(claim => group.Matches(claim.Type, claim.Value))),
             SemanticClaimCondition claim => MatchClaim(claim, application, caller, artifact, subject, properties),
-            SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCallerId(state.Condition, caller.Caller.Id), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
+            SemanticStatePolicyCondition state => new(caller.State is not null && SemanticConditionEvaluator.Evaluate(WithCaller(state.Condition, caller.Caller), new Dictionary<SemanticId, SemanticValue>(), null, caller.State)),
             SemanticLogicalPolicyCondition { Operator: SemanticLogicalOperator.And or SemanticLogicalOperator.Or } logical =>
                 EvaluateLogicalCondition(logical, application, caller, artifact, subject, properties),
             _ => throw new InvalidSemanticContract("Unknown policy condition node or operator.")
@@ -225,21 +240,30 @@ internal static class SemanticPolicyEvaluation
         return state;
     }
 
-    // The caller's identifier is resolved to a text value before the comparison. A caller with no identifier gives no value to compare, so the
-    // comparison is false rather than unknown: absence cannot grant access.
-    static SemanticCondition WithCallerId(SemanticCondition condition, string? id) => condition switch
+    // The caller's identifier and user name are resolved to text values before the comparison. AllowsCondition has already denied a caller
+    // without the one the condition uses, so absence cannot grant access.
+    static SemanticCondition WithCaller(SemanticCondition condition, SemanticCaller caller) => condition switch
     {
-        SemanticComparison comparison => comparison with { Left = CallerId(comparison.Left, id), Right = CallerId(comparison.Right, id) },
-        SemanticLogicalCondition logical => logical with { Left = WithCallerId(logical.Left, id), Right = WithCallerId(logical.Right, id) },
+        SemanticComparison comparison => comparison with { Left = CallerOperand(comparison.Left, caller), Right = CallerOperand(comparison.Right, caller) },
+        SemanticLogicalCondition logical => logical with { Left = WithCaller(logical.Left, caller), Right = WithCaller(logical.Right, caller) },
         _ => condition
     };
 
-    static SemanticConditionOperand CallerId(SemanticConditionOperand operand, string? id) =>
-        operand.CallerId ? new SemanticConditionOperand(default, id is null ? SemanticValue.Null : SemanticValue.Text(id)) : operand;
+    static SemanticConditionOperand CallerOperand(SemanticConditionOperand operand, SemanticCaller caller) => operand switch
+    {
+        { CallerId: true } => CallerValue(caller.Id),
+        { CallerUserName: true } => CallerValue(caller.UserName),
+        _ => operand
+    };
+
+    static SemanticConditionOperand CallerValue(string? value) => new(default, value is null ? SemanticValue.Null : SemanticValue.Text(value));
 
     sealed record Principal(SemanticCaller Caller, bool IsSystem)
     {
         public System.Collections.Immutable.ImmutableArray<SemanticReadModelInstance> ReadModels { get; init; } = [];
+
+        // Why no recorded state can be read, or null when ReadModels is the recorded state.
+        public string? StateUnavailable { get; init; }
 
         public IReadOnlyDictionary<string, IReadOnlyDictionary<SemanticId, SemanticValue>>? State { get; init; }
     }

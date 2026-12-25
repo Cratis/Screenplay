@@ -1,0 +1,33 @@
+concept DueDate : Date
+
+screen OpenInvoices
+  data InvoiceSummary[]
+  table InvoiceSummary
+    column number
+    column daysLate label "Days late"
+
+screen InvoiceDetail
+  data InvoiceSummary
+  summary InvoiceSummary
+    field daysLate label "Days late"
+
+module Billing
+  feature Invoices
+    slice StateView InvoiceViews
+      readmodel InvoiceSummary
+        number String key
+        issued Date
+        due DueDate optional
+      query ListOpenInvoices => observable InvoiceSummary[]
+        calendar "Europe/Oslo"
+        compute daysLate = days from due to today
+      query ListInvoices => InvoiceSummary[]
+        compute daysUntilDue = days from today to due
+        compute paymentWindow = days from issued to due
+      query GetInvoice => InvoiceSummary optional
+        by number String
+        compute daysLate = days from due to today
+      uses screen OpenInvoices
+        data InvoiceSummary via query ListOpenInvoices
+      uses screen InvoiceDetail
+        data InvoiceSummary via query GetInvoice

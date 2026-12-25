@@ -233,6 +233,9 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1262: {"hint": "Use 'platform standard'; OAuth agent tokens are not supported."},
     PLAY1263: {"hint": "Move the 'available' lines from the query to its slice, feature or module."},
     PLAY1264: {"hint": "Keep one 'include unmatched joins' line, in the 'all' block at the root of the projection."},
+    PLAY1269: {"hint": "Declare one nonempty prefix \"<text>\" on a stream that has a streamId."},
+    PLAY1274: {"hint": "Place the slot in the arrangement, or use a slot the arrangement places."},
+    PLAY1275: {"hint": "Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

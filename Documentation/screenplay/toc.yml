@@ -114,6 +114,8 @@
   href: captures/grammar.md
 - name: Specifications
   href: specifications.md
+- name: Scenarios
+  href: scenarios.md
 - name: Event seeding
   href: seeding.md
 - name: Constraints

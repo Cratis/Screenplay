@@ -281,6 +281,7 @@ jobs:
           PROJECTS: ${{ needs.shards.outputs.compatibility-projects }}
         run: |
           # One aggregate project builds every spec project in parallel and compiles shared libraries once.
+          # It restores them one at a time: parallel restores can write a shared library's assets file at once.
           aggregate="$RUNNER_TEMP/net10-specifications.proj"
           # shellcheck disable=SC2016
           {
@@ -289,7 +290,7 @@ jobs:
               echo "<Spec Include=\"$GITHUB_WORKSPACE/$project\" />"
             done < <(jq -r '.[]' <<< "$PROJECTS")
             echo '</ItemGroup>'
-            echo '<Target Name="RestoreAll"><MSBuild Projects="@(Spec)" Targets="Restore" Properties="$(Shared)" BuildInParallel="true" /></Target>'
+            echo '<Target Name="RestoreAll"><MSBuild Projects="@(Spec)" Targets="Restore" Properties="$(Shared)" BuildInParallel="false" /></Target>'
             echo '<Target Name="BuildAll"><MSBuild Projects="@(Spec)" Targets="Build" Properties="$(Shared);NoRestore=true" BuildInParallel="true" /></Target>'
             echo '</Project>'
           } > "$aggregate"

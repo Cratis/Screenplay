@@ -6,8 +6,8 @@ import { PropertySyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { ApplicationSyntax, SliceSyntax } from '../Syntax/Structure';
 import { uniqueByName } from './ResponseValidator';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
-const primitives = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime']);
 
 // The scoped declaration facts used by the C# refusal and redelivery consistency validators.
 export class RefusalDeclarations {
@@ -27,6 +27,7 @@ export class RefusalDeclarations {
         this.scopes = new Map(this.slices.map(entry => [entry.slice, entry.scope]));
         this.types = uniqueByName(application.types);
         this.concepts = uniqueByName(application.concepts);
+        const primitives = primitiveTypeNamesIn(application);
         this.knownTypes = new Set([...primitives, ...application.types.map(type => type.name), ...application.concepts.map(concept => concept.name)]);
         this.scalarTypes = new Set([...primitives, ...application.concepts.filter(concept => !application.types.some(type => type.name === concept.name)).map(concept => concept.name)]);
         this.events = new Map(this.slices.map(({ slice }) => {
@@ -36,6 +37,10 @@ export class RefusalDeclarations {
             }
             return [slice, [...latest.values()]];
         }));
+    }
+
+    shapeProperties(type: TypeRefSyntax): readonly PropertySyntax[] | null {
+        return this.application.shapes?.find(shape => shape.name === type.name)?.properties ?? null;
     }
 
     scopeOf(slice: SliceSyntax): readonly string[] {
@@ -72,6 +77,10 @@ export class RefusalDeclarations {
             if (imports.length === 1) matches = candidates(imports[0].qualifiedName);
         }
         return matches;
+    }
+
+    eventInScope(name: string, scope: readonly string[]) {
+        return this.resolveInScope(name, scope, this.eventsOf)?.node ?? null;
     }
 
     event(name: string, from: SliceSyntax) {

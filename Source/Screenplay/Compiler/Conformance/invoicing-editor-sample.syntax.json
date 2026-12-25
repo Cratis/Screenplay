@@ -597,6 +597,7 @@
           "description": null,
           "id": null,
           "name": "Transactions",
+          "prefix": "invoice:",
           "streamId": {
             "kind": "TypeRefSyntax",
             "isCollection": false,
@@ -6488,6 +6489,27 @@
                     },
                     {
                       "kind": "ProducesSyntax",
+                      "event": "InvoiceOverdueNoteRecorded",
+                      "for": {
+                        "kind": "PathExpressionSyntax",
+                        "path": "invoiceId"
+                      },
+                      "inlineEvent": null,
+                      "inlineOperation": null,
+                      "mappings": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "note",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "note"
+                          }
+                        }
+                      ],
+                      "tags": []
+                    },
+                    {
+                      "kind": "ProducesSyntax",
                       "event": "InvoiceStatusChanged",
                       "for": {
                         "kind": "PathExpressionSyntax",
@@ -6679,6 +6701,30 @@
                         "isCollection": false,
                         "isOptional": false,
                         "name": "DateTime"
+                      }
+                    }
+                  ],
+                  "tags": []
+                },
+                {
+                  "kind": "EventSyntax",
+                  "description": null,
+                  "documentation": null,
+                  "generation": 1,
+                  "hasGenerationMarker": false,
+                  "id": null,
+                  "name": "InvoiceOverdueNoteRecorded",
+                  "properties": [
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "note",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "String"
                       }
                     }
                   ],
@@ -6888,6 +6934,164 @@
                         "source": {
                           "kind": "LiteralExpressionSyntax",
                           "value": "Sent by email"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "MarkingAnInvoiceOverdueWithANote",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "InvoiceMarkedOverdue",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                      },
+                      "values": []
+                    },
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "InvoiceOverdueNoteRecorded",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                      },
+                      "values": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "note",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "Second reminder sent"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ChangeInvoiceStatus",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "invoiceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "status",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "overdue"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "note",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "Second reminder sent"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Accountant"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "MarkingAnInvoiceOverdueWithoutANote",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [
+                    {
+                      "kind": "SpecificationEventSyntax",
+                      "eventType": "InvoiceMarkedOverdue",
+                      "for": {
+                        "kind": "LiteralExpressionSyntax",
+                        "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                      },
+                      "values": []
+                    }
+                  ],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "ChangeInvoiceStatus",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "invoiceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "status",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "overdue"
                         }
                       }
                     ]
@@ -7833,6 +8037,14 @@
                             "kind": "PathExpressionSyntax",
                             "path": "billingContact.email"
                           }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "remindAt",
+                          "source": {
+                            "kind": "PathExpressionSyntax",
+                            "path": "remindAt"
+                          }
                         }
                       ],
                       "tags": []
@@ -7862,6 +8074,18 @@
                         "isOptional": false,
                         "name": "BillingContact"
                       }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "remindAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": false,
+                        "name": "Time"
+                      }
                     }
                   ],
                   "response": null,
@@ -7880,6 +8104,17 @@
                           "value": {
                             "kind": "PathExpressionSyntax",
                             "path": "email"
+                          }
+                        },
+                        {
+                          "kind": "ValidationRuleSyntax",
+                          "message": "Reminders are sent from 08:00",
+                          "property": "remindAt",
+                          "rule": "GreaterThanOrEqual",
+                          "severity": "Error",
+                          "value": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "08:00"
                           }
                         }
                       ]
@@ -7909,6 +8144,18 @@
                         "isCollection": false,
                         "isOptional": false,
                         "name": "EmailAddress"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "remindAt",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": true,
+                        "name": "Time"
                       }
                     }
                   ],
@@ -8016,6 +8263,14 @@
                             "kind": "LiteralExpressionSyntax",
                             "value": "grace@acme.test"
                           }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "remindAt",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "09:30"
+                          }
                         }
                       ]
                     }
@@ -8063,6 +8318,14 @@
                               }
                             }
                           ]
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "remindAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "09:30"
                         }
                       }
                     ]
@@ -8141,6 +8404,100 @@
                               }
                             }
                           ]
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "remindAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "09:30"
+                        }
+                      }
+                    ]
+                  },
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": null,
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "InvoiceManager"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [],
+                  "name": "RejectingAReminderBeforeTheWorkingDay",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [
+                    {
+                      "kind": "SpecificationErrorSyntax",
+                      "name": "Reminders are sent from 08:00"
+                    }
+                  ],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": {
+                    "kind": "SpecificationCommandSyntax",
+                    "commandType": "UpdateBillingContact",
+                    "for": null,
+                    "generatedValues": [],
+                    "values": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "invoiceId",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "9c858901-8a57-4791-81fe-4c455b099bc9"
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "billingContact",
+                        "source": {
+                          "kind": "ObjectExpressionSyntax",
+                          "members": [
+                            {
+                              "kind": "ObjectMemberSyntax",
+                              "name": "name",
+                              "value": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": "Grace Hopper"
+                              }
+                            },
+                            {
+                              "kind": "ObjectMemberSyntax",
+                              "name": "email",
+                              "value": {
+                                "kind": "LiteralExpressionSyntax",
+                                "value": "grace@acme.test"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "remindAt",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "07:30"
                         }
                       }
                     ]
@@ -21360,6 +21717,37 @@
                     "name": "CustomerProfileReadModel"
                   },
                   "scope": null
+                },
+                {
+                  "kind": "QuerySyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "OwnsBillingProfile"
+                    }
+                  },
+                  "by": {
+                    "kind": "QueryParameterSyntax",
+                    "name": "userName",
+                    "type": {
+                      "kind": "TypeRefSyntax",
+                      "isCollection": false,
+                      "isOptional": false,
+                      "name": "EmailAddress"
+                    }
+                  },
+                  "description": null,
+                  "filters": [],
+                  "isObservable": false,
+                  "name": "GetBillingProfile",
+                  "returnType": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": false,
+                    "isOptional": true,
+                    "name": "CustomerProfileReadModel"
+                  },
+                  "scope": null
                 }
               ],
               "reactions": [],
@@ -21502,6 +21890,238 @@
                     "kind": "SpecificationWhenQuerySyntax",
                     "arguments": [],
                     "query": "GetMyBillingProfile"
+                  },
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Customer"
+                    ],
+                    "userName": "alice@example.com"
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "CustomerProfileReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "userName",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "alice@example.com"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "email",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "alice@example.com"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "OpeningMyOwnBillingProfile",
+                  "thenCompensated": [],
+                  "thenDenied": null,
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [
+                    {
+                      "kind": "SpecificationQueryResultSyntax",
+                      "exactly": false,
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "email",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "alice@example.com"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "userName",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "alice@example.com"
+                        }
+                      }
+                    ],
+                    "query": "GetBillingProfile"
+                  },
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "roles": [
+                      "Customer"
+                    ],
+                    "userName": "bob@example.com"
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "CustomerProfileReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "userName",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "alice@example.com"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "email",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "alice@example.com"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "RejectingSomeoneElsesBillingProfile",
+                  "thenCompensated": [],
+                  "thenDenied": {
+                    "kind": "SpecificationDeniedSyntax"
+                  },
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "userName",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "alice@example.com"
+                        }
+                      }
+                    ],
+                    "query": "GetBillingProfile"
+                  },
+                  "whenTrigger": null
+                },
+                {
+                  "kind": "SpecificationSyntax",
+                  "given": [],
+                  "givenCaller": {
+                    "kind": "SpecificationCallerSyntax",
+                    "authenticated": true,
+                    "claims": [],
+                    "id": "alice@example.com",
+                    "roles": [
+                      "Customer"
+                    ]
+                  },
+                  "givenCaptures": [],
+                  "givenClock": null,
+                  "givenOperationFailures": [],
+                  "givenReadModels": [
+                    {
+                      "kind": "SpecificationReadModelSyntax",
+                      "exactly": false,
+                      "name": "CustomerProfileReadModel",
+                      "properties": [
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "userName",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "alice@example.com"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "email",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": "alice@example.com"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "name": "RejectingACallerWithoutAUserName",
+                  "thenCompensated": [],
+                  "thenDenied": {
+                    "kind": "SpecificationDeniedSyntax"
+                  },
+                  "thenErrors": [],
+                  "thenEvents": [],
+                  "thenEventsInAnyOrder": false,
+                  "thenNoResult": null,
+                  "thenOperations": [],
+                  "thenReadModels": [],
+                  "thenResults": [],
+                  "thenReturns": null,
+                  "when": null,
+                  "whenAppended": null,
+                  "whenCapture": null,
+                  "whenClock": null,
+                  "whenQuery": {
+                    "kind": "SpecificationWhenQuerySyntax",
+                    "arguments": [
+                      {
+                        "kind": "PropertyMappingSyntax",
+                        "property": "userName",
+                        "source": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "alice@example.com"
+                        }
+                      }
+                    ],
+                    "query": "GetBillingProfile"
                   },
                   "whenTrigger": null
                 }

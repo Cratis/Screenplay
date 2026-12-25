@@ -23,6 +23,13 @@ export interface QueryRowFilterSyntax extends SyntaxNode {
     readonly condition: ConditionSyntax;
 }
 
+export interface QueryComputedFieldSyntax extends SyntaxNode {
+    readonly kind: 'QueryComputedFieldSyntax';
+    readonly field: string;
+    readonly from: string;
+    readonly to: string;
+}
+
 export interface QuerySyntax extends SyntaxNode {
     readonly kind: 'QuerySyntax';
     // The 'available' gates, written only when present.
@@ -40,6 +47,7 @@ export interface QuerySyntax extends SyntaxNode {
     readonly authorize: AuthorizeSyntax | null;
     readonly narrow?: NarrowSyntax;
     readonly tones?: readonly QueryToneSyntax[];
+    readonly computedFields?: readonly QueryComputedFieldSyntax[];
 }
 
 // 'narrow <Policy>' on a collection query: only the rows the policy allows are returned.

@@ -33,7 +33,7 @@ import { ReactionSyntax } from './Reactions';
 import { ScreenSyntax } from './Screens';
 import type { ShapeSyntax, UsesScreenSyntax } from './Shapes';
 import type { OutletSyntax } from './Outlets';
-import { SpecificationExampleSyntax, SpecificationSyntax } from './Specifications';
+import { ScenarioSyntax, SpecificationExampleSyntax, SpecificationSyntax } from './Specifications';
 import { SyntaxNode } from './SyntaxNode';
 import { BehaviorSyntax } from './Interactions';
 import type { ContributionSyntax, DialogTemplateSyntax, LayoutSyntax, ScreenTemplateSyntax } from './Layouts';
@@ -117,6 +117,7 @@ export interface FeatureSyntax extends SyntaxNode {
     readonly authorize: AuthorizeSyntax | null;
     readonly features: readonly FeatureSyntax[];
     readonly slices: readonly SliceSyntax[];
+    readonly scenarios?: readonly ScenarioSyntax[];
     readonly outlets?: readonly OutletSyntax[];
     readonly fileImports: readonly FileImportSyntax[];
 

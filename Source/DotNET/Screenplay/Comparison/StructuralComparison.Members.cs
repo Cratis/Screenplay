@@ -29,7 +29,7 @@ internal static partial class StructuralComparison
                 : "unkeyed";
         }
 
-        if (Schema(previous[0]) != Schema(current[0])) return true;
+        if (previous[0].Prefix != current[0].Prefix || Schema(previous[0]) != Schema(current[0])) return true;
         var previousParts = previous[0].StreamIdParts.ToArray();
         var currentParts = current[0].StreamIdParts.ToArray();
         for (var index = 0; index < previousParts.Length; index++)

@@ -89,6 +89,10 @@ internal static partial class SliceParser
 
             switch (FirstSliceWord(line.Content))
             {
+                case "scenario":
+                case "step":
+                    SpecificationParser.RejectMisplacedScenario(context, line);
+                    break;
                 case "runs":
                     ReactionIdentityParser.Misplaced(context, line);
                     break;
