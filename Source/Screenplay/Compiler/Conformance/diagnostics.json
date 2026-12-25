@@ -7947,6 +7947,90 @@
             "diagnostics": ["PLAY1268@13"],
             "messages": ["A computed query field needs a declarative read-model collection query or a keyed query with an optional result"]
         },
+        {
+            "name": "query-computed-field-indented-body",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "          note"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@10"],
+            "messages": ["Expected 'compute <field> = days from <date> to <date>' without an indented body"]
+        },
+        {
+            "name": "query-computed-field-filter-right-side",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter amount == daysLate"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-filter-arithmetic",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter amount + daysLate > 3"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-filter-date-of",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter date of daysLate == today"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-filter-clock-offset",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        filter due < today + daysLate days"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@11"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'filter'"]
+        },
+        {
+            "name": "query-computed-field-tone-right-side",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        tone state", "          danger \"Late\" when amount > daysLate"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'tone'"]
+        },
+        {
+            "name": "query-computed-field-tone-clock-offset",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "        tone state", "          danger \"Late\" when due < today - daysLate days"],
+            "validate": true,
+            "diagnostics": ["PLAY1268@12"],
+            "messages": ["Computed query field 'daysLate' cannot be used in 'tone'"]
+        },
+        {
+            "name": "query-computed-field-unresolved-read-model",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      query Invoices => Missing[]", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
+        {
+            "name": "query-computed-field-optional-keyed-result",
+            "source": ["module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoice => InvoiceSummary optional", "        by number String", "        compute daysLate = days from due to today"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
+        {
+            "name": "query-computed-field-provides-required-days",
+            "source": ["shape LateInvoice", "  number String", "  daysLate Int", "screen LateInvoices", "  data LateInvoice[]", "  table LateInvoice", "    column number", "    column daysLate", "module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from due to today", "      uses screen LateInvoices", "        data LateInvoice via query Invoices"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
+        {
+            "name": "query-computed-field-cannot-provide-optional-days-as-required",
+            "source": ["shape LateInvoice", "  number String", "  daysLate Int", "screen LateInvoices", "  data LateInvoice[]", "  table LateInvoice", "    column number", "    column daysLate", "module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from paid to today", "      uses screen LateInvoices", "        data LateInvoice via query Invoices"],
+            "validate": true,
+            "diagnostics": ["PLAY1161@20"],
+            "messages": ["'daysLate' of read model 'InvoiceSummary' is Int optional, and shape 'LateInvoice' declares 'daysLate' as Int"]
+        },
+        {
+            "name": "query-computed-field-provides-optional-days",
+            "source": ["shape LateInvoice", "  number String", "  daysLate Int optional", "screen LateInvoices", "  data LateInvoice[]", "  table LateInvoice", "    column number", "    column daysLate", "module Billing", "  feature Invoices", "    slice StateView InvoiceViews", "      readmodel InvoiceSummary", "        number String key", "        due Date", "        paid Date optional", "        amount Int", "      query Invoices => InvoiceSummary[]", "        compute daysLate = days from paid to today", "      uses screen LateInvoices", "        data LateInvoice via query Invoices"],
+            "validate": true,
+            "diagnostics": [],
+            "messages": []
+        },
         {"name": "A Time field is filtered by a time of day", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"09:00\""], "diagnostics": [], "messages": [], "severities": [], "locations": []},
         {"name": "A concept can be based on Time", "validate": true, "source": ["concept OpeningTime : Time"], "diagnostics": [], "messages": [], "severities": [], "locations": []},
         {"name": "A Time filter refuses the end of day", "validate": true, "source": ["module Booking", "  feature Slots", "    slice StateView Openings", "      readmodel Slot", "        id Uuid key", "        opens Time", "      query Late => Slot[]", "        filter opens >= \"24:00\""], "diagnostics": ["PLAY1208@8"], "messages": ["A query filter compares a Time field with a time of day, 'HH:mm' to 'HH:mm:ss.fffffff'"], "severities": ["error"], "locations": [":8:9"]},
