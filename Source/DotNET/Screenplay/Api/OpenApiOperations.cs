@@ -97,10 +97,17 @@ static class OpenApiOperations
             {
                 ["allOf"] = new JsonArray(
                     reference,
-                    Object(operation.DerivedResultFields.Select(property => (ApiNames.Camel(property.Name), NullableText(), false))))
+                    Object(operation.DerivedResultFields.Select(property => (ApiNames.Camel(property.Name), DerivedType(property.Type), false))))
             };
         return operation.Cardinality == SemanticQueryCardinality.Many ? new JsonObject { ["type"] = "array", ["items"] = row } : row;
     }
+
+    static JsonObject DerivedType(SemanticTypeReference type) => type switch
+    {
+        { Primitive: SemanticPrimitiveType.WholeNumber, IsOptional: true } => new() { ["type"] = new JsonArray("integer", "null") },
+        { Primitive: SemanticPrimitiveType.WholeNumber } => OpenApiTypes.Primitive(SemanticPrimitiveType.WholeNumber),
+        _ => NullableText()
+    };
 
     static JsonObject NullableText() => new() { ["type"] = new JsonArray("string", "null") };
 

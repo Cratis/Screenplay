@@ -86,9 +86,24 @@ internal sealed class SemanticStructuralKeys
             Define(SemanticQueryTone.ResultFieldId(query, field).ToString(), $"{path}/tones/words");
             Define(SemanticQueryTone.ResultFieldId(query, field + "Tone").ToString(), $"{path}/tones/severity");
         }
+        if (owner == "queries") DefineComputedFields(element, path);
         foreach (var member in element.EnumerateObject())
         {
             VisitMember(member, $"{path}/{member.Name}", owner);
+        }
+    }
+
+    void DefineComputedFields(JsonElement element, string path)
+    {
+        if (!element.TryGetProperty("computedFields", out var fields) || fields.ValueKind != JsonValueKind.Array ||
+            !SemanticId.TryParse(SemanticSiblingSegments.StringProperty(element, "id"), out var query))
+        {
+            return;
+        }
+
+        foreach (var field in fields.EnumerateArray().Select(field => SemanticSiblingSegments.StringProperty(field, "field")).OfType<string>())
+        {
+            Define(SemanticQueryComputedField.ResultFieldId(query, field).ToString(), $"{path}/computedFields/{field}");
         }
     }
 
