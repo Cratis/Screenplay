@@ -9,6 +9,13 @@ namespace Cratis.Screenplay.Semantics.Execution;
 
 static class SemanticIntervalEnforcement
 {
+    enum Reading
+    {
+        Readable,
+        Empty,
+        Unreadable
+    }
+
     internal static bool ViolatesNonOverlappingInterval(
         SemanticExecutionPlan plan, SemanticConstraint constraint, SemanticFact candidate, ImmutableArray<SemanticFact> history)
     {
@@ -191,13 +198,6 @@ static class SemanticIntervalEnforcement
 
     static InvalidIntervalFact Failure(SemanticExecutionPlan plan, SemanticConstraint constraint, SemanticFact fact) =>
         new($"Constraint '{constraint.Name}' cannot read a valid interval from '{plan.Events[fact.EventContract].Name}'.");
-
-    enum Reading
-    {
-        Readable,
-        Empty,
-        Unreadable
-    }
 
     [StructLayout(LayoutKind.Auto)]
     readonly record struct Core(long Start, long End, long BufferedStart, long BufferedEnd);
