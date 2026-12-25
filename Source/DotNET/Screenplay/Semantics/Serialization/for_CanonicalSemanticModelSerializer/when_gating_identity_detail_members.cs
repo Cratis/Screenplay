@@ -62,7 +62,7 @@ public class when_gating_identity_detail_members : Specification
 
         json.ShouldContain($"\"property\":\"{_source.Member}\"");
         Expression(json, 90).ShouldEqual(_source);
-        foreach (var version in EsmSchemaV88Support.SemanticVersions.Where(version => version.IsAtLeast(SemanticVersion.V81)))
+        foreach (var version in EsmSchemaV89Support.SemanticVersions.Where(version => version.IsAtLeast(SemanticVersion.V81)))
         {
             ShouldBeRefused(() => Expression(json, version.Major));
         }
@@ -83,6 +83,24 @@ public class when_gating_identity_detail_members : Specification
         ShouldBeRefused(() => UnknownPreservingSemanticModelReader.Read(downgraded, new EsmAdmissionRange(major, 0, 0)));
         ShouldBeRefused(() => ExecutableSemanticModel.Create(new(major, 0), new(major, 0), _model.Application));
     }
+
+    [Fact]
+    void should_refuse_to_write_the_member_below_v90()
+    {
+        SemanticModelCanonicalJson.SerializeWithoutRevision(LanguageVersion.V90, SemanticVersion.V90, _model.Application).ShouldNotBeEmpty();
+        ShouldBeRefused(() => SemanticModelCanonicalJson.SerializeWithoutRevision(LanguageVersion.V89, SemanticVersion.V89, _model.Application));
+    }
+
+    [Fact]
+    void should_refuse_a_v90_model_without_a_member()
+    {
+        var department = _model.Application.Identity!.Details.Single(detail => detail.Name == "department");
+
+        Catch.Exception(() => Create(new(department.Name, department.Type))).Message.ShouldContain("must map a member of an identity detail");
+    }
+
+    [Fact]
+    void should_refuse_a_member_of_an_unknown_detail() => ShouldBeRefused(() => Create(_source with { Detail = "branch" }));
 
     [Fact]
     void should_refuse_a_source_that_does_not_match_the_declared_member()

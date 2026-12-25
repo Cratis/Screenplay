@@ -3,9 +3,12 @@
 
 import { describe, it } from 'vitest';
 import { contextVariableEntries } from '../completion-items';
+import { hoverContent } from '../hover-content';
 import { symbolsForBuffer } from '../symbols';
 
 const lines = [
+    'type Address',
+    '  city String',
     'identity',
     '  profile Profile from query ProfileById by $identity.id',
     '  nickname String from claim "nickname"',
@@ -16,6 +19,7 @@ const lines = [
     '        id Uuid',
     '        department String',
     '        tags String[]',
+    '        address Address',
     '      query ProfileById => Profile optional',
     '        by id Uuid',
     '    slice StateView T',
@@ -35,5 +39,16 @@ describe('when completing identity detail members', () => {
 
     it('should not offer members of a claim sourced detail', () => {
         labels.filter(label => label.startsWith('$identity.nickname.')).should.deep.equal([]);
+    });
+
+    it('should describe a member only when it has a single value', () => {
+        const hover = (member: string) => {
+            const mapping = `          value = $identity.profile.${member}`;
+            const end = mapping.length + 1;
+            return hoverContent([mapping], 0, member, end - member.length, end, symbolsForBuffer(lines))!;
+        };
+
+        hover('department').should.contain('**$identity.profile.department**');
+        hover('address').should.contain('**$identity.profile** ');
     });
 });

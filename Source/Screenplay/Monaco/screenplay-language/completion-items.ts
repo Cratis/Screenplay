@@ -59,7 +59,9 @@ export const identityItems: CompletionEntry[] = [
 ];
 
 export function identityMembers(symbols: DocumentSymbols, detail: NonNullable<DocumentSymbols['identityDetails']>[number]): NonNullable<DocumentSymbols['identityRowMembers']> {
-    const named = (symbols.identityRowMembers ?? []).filter(member => member.rowType === detail.rowType);
+    // The binder refuses a member with a composite type, so neither completion nor hover offers one.
+    const composites = new Set((symbols.types ?? []).map(type => type.name));
+    const named = (symbols.identityRowMembers ?? []).filter(member => member.rowType === detail.rowType && !composites.has(member.type));
     const own = named.filter(member => detail.query !== undefined && member.queries.includes(detail.query));
     return [...new Map((own.length ? own : named).map(member => [member.name, member])).values()];
 }
@@ -72,8 +74,7 @@ export function contextVariableEntries(symbols: DocumentSymbols, lines: string[]
         ? [completionEntry('$result.', 'A field of the invoked ability\'s returns, readable in this branch.', '\\$result.${1:field}')]
         : branch === 'failed' ? [completionEntry('$failure.reason', 'Why the invoked ability failed, readable in this branch.', '\\$failure.reason')] : [];
     const declared = details.filter(detail => !identityProperties.includes(detail.name));
-    const composites = new Set((symbols.types ?? []).map(type => type.name));
-    const members = declared.flatMap(detail => identityMembers(symbols, detail).filter(member => !composites.has(member.type)).map(member => ({ label: `$identity.${detail.name}.${member.name}`, insertText: `\\$identity.${detail.name}.${member.name}`, detail: `${member.type}${member.isOptional ? ' optional' : ''}`, documentation: 'Member of a query-sourced caller detail (ESM v90). Can be recorded in command event mappings, not used to decide access.' })));
+    const members = declared.flatMap(detail => identityMembers(symbols, detail).map(member => ({ label: `$identity.${detail.name}.${member.name}`, insertText: `\\$identity.${detail.name}.${member.name}`, detail: `${member.type}${member.isOptional ? ' optional' : ''}`, documentation: 'Member of a query-sourced caller detail (ESM v90). Can be recorded in command event mappings, not used to decide access.' })));
     return [...branchItems, ...contextVariableItems, ...provided, ...declared.map(detail => ({ label: `$identity.${detail.name}`, insertText: `\\$identity.${detail.name}`, detail: detail.type, documentation: 'Declared caller detail (ESM v81). Scalar details, or one member of a query-sourced detail (ESM v90), can be recorded in command event mappings, not used to decide access.' })), ...members];
 }
 
