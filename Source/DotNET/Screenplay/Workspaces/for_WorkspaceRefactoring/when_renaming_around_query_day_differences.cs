@@ -31,11 +31,11 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
                 data Invoice[] via query OverdueInvoices
                 summary Invoice
                   field daysLate label "Days late"
-              specification "Lists overdue invoices"
+              specification ListsOverdueInvoices
                 when query OverdueInvoices
                 then result
                   daysLate = 2
-              specification "Lists upcoming invoices"
+              specification ListsUpcomingInvoices
                 when query UpcomingInvoices
                 then result
                   daysLate = 2
@@ -110,6 +110,22 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
         Assert.Contains("may read it", Refusal(source, "overdueDays"), StringComparison.Ordinal);
     }
 
+    // A mapping names the query field explicitly, so the reusable screen keeps its own name for it.
+    [Fact]
+    void should_rename_the_field_a_provision_maps_from()
+    {
+        const string reusable = """
+            screen Shared
+              data Invoice[]
+              table Invoice
+                column late
+            """;
+        var workspace = Billing($"{reusable}\n{Source}\n      uses screen Shared\n        data Invoice via query OverdueInvoices\n          late from daysLate");
+        var result = workspace.ProposeRename(RenameDaysLate(workspace, "overdueDays"));
+        Assert.True(result.Accepted, string.Join('\n', result.Conflicts.Select(conflict => conflict.Message)));
+        Assert.Contains("late from overdueDays", result.Workspace!.Documents.Single().Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     void should_refuse_a_computed_field_named_like_a_read_model_field() =>
         Assert.Contains("is already a read model field", Refusal(Source, "dueDate"), StringComparison.Ordinal);
@@ -117,17 +133,19 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
     static string Refusal(string source, string newName)
     {
         var workspace = Billing(source);
-        var result = workspace.ProposeRename(new()
-        {
-            ExpectedRevision = workspace.Revision,
-            ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
-            Target = WorkspaceSyntaxIndex.Create(workspace).Entries.First(entry => entry.Node is QueryComputedFieldSyntax).Handle,
-            ExpectedName = "daysLate",
-            NewName = newName
-        });
+        var result = workspace.ProposeRename(RenameDaysLate(workspace, newName));
         Assert.False(result.Accepted);
         return result.Conflicts.Single().Message;
     }
+
+    static WorkspaceRenameRequest RenameDaysLate(ScreenplayWorkspace workspace, string newName) => new()
+    {
+        ExpectedRevision = workspace.Revision,
+        ExpectedCatalogRevision = workspace.IdentityCatalog.Revision,
+        Target = WorkspaceSyntaxIndex.Create(workspace).Entries.First(entry => entry.Node is QueryComputedFieldSyntax).Handle,
+        ExpectedName = "daysLate",
+        NewName = newName
+    };
 
     static ScreenplayWorkspace Billing(string source) =>
         ScreenplayWorkspace.Create("Billing", [Document("billing", "billing.play", source)], SemanticIdentityCatalog.Empty(ApplicationIdentity.Create("Billing")));
