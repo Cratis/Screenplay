@@ -93,7 +93,7 @@ module Declarations
 
 With `season = "2026/27"`, the event's stream id is `saltEpd:2026/27`. Writing `streamId = "saltEpd:" + season` in the route is refused with `PLAY0504`; on a `String`-backed key, the message suggests declaring the prefix on the stream.
 
-The prefix is quoted and escaped like an `id` pin, on a single line that may come before or after `streamId`. Both compilers report [`PLAY1269`](diagnostics.md#play1269) unless all of these hold:
+The prefix is quoted and escaped like an `id` pin, on a single line that may come before or after `streamId`. Both compilers report [`PLAY1269`](diagnostics.md) unless all of these hold:
 
 - the stream declares a scalar or composite `streamId`;
 - there is at most one `prefix` line, with exactly one quoted string and no child lines;

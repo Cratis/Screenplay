@@ -39,6 +39,21 @@ describe('when authoring stream id prefixes', () => {
         expect(parse(document).diagnostics.some(diagnostic => diagnostic.code === DiagnosticCodes.InvalidCommandStream)).toBe(refused);
     });
 
+    it('should refuse an empty command literal although the prefix makes the stored id nonempty', () => {
+        const document = source + 'streamId Season\n    prefix "p:"' + command.replace('= season', '= ""');
+        expect(parse(document).diagnostics.map(diagnostic => [diagnostic.code, diagnostic.message]))
+            .toEqual([[DiagnosticCodes.InvalidCommandStream, 'A stream id text literal cannot be empty.']]);
+    });
+
+    it('should report an undeclared key type and not the valid prefix beside it', () => {
+        expect(parse(source + 'streamId Missing\n    prefix "p:"').diagnostics.map(diagnostic => diagnostic.code)).toEqual([DiagnosticCodes.UnknownType]);
+    });
+
+    it('should report an invalid prefix once and not on the command literals that use it', () => {
+        const document = source + 'streamId Season\n    prefix "e\u0301"' + command.replace('= season', '= "x"');
+        expect(parse(document).diagnostics.map(diagnostic => diagnostic.code)).toEqual([DiagnosticCodes.InvalidStreamIdPrefix]);
+    });
+
     it.each([['', false], ['\n    prefix "e"', true]] as const)('should check the stored form of a specification literal (%s)', (prefix, refused) => {
         const specification = '\n        id String identifier\n        produces event Recorded\n          for id\n      specification History\n        when append Recorded\n          for "id"\n          stream Epd.Seasons\n            streamId = "\u0301x"\n        then Recorded';
         const document = source + 'streamId Season' + prefix + command + specification;
