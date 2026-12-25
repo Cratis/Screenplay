@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.Json;
+using Cratis.Screenplay.Semantics;
 
 namespace Cratis.Screenplay.Conformance.for_SemanticModelEquivalence.when_comparing;
 
@@ -37,6 +38,15 @@ public class structural_definition_paths : Specification
         first.ShouldEqual("/source/path[0]");
         keys.TryResolve(_fourth, out var second).ShouldBeTrue();
         second.ShouldEqual("/source/path[1]");
+    }
+
+    [Fact]
+    public void should_register_the_result_field_of_a_computed_query_field()
+    {
+        using var document = JsonDocument.Parse($$"""{"application":{"queries":[{"id":"{{_first}}","name":"Tasks","computedFields":[{"field":"daysLate"}]}]} }""");
+        SemanticId.TryParse(_first, out var query).ShouldBeTrue();
+        SemanticStructuralKeys.Assign(document.RootElement).TryResolve(SemanticQueryComputedField.ResultFieldId(query, "daysLate").ToString(), out var field).ShouldBeTrue();
+        field.ShouldEqual("/application/queries[Tasks]/computedFields/daysLate");
     }
 
     [Fact]
