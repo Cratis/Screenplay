@@ -73,7 +73,9 @@ internal sealed partial class SemanticCommandExecution
     {
         if (expression.Member is not { } member || value is SemanticNullValue) return null;
         if (value is not SemanticCompositeValue { Properties.IsDefault: false } row) return IdentityMappingFailure(expression, value);
-        value = row.Properties.FirstOrDefault(property => property.TargetProperty == member)?.Value ?? SemanticValue.Null;
+        var matches = row.Properties.Where(property => property.TargetProperty == member).Take(2).ToArray();
+        if (matches.Length > 1) return IdentityMappingFailure(expression, value);
+        value = matches is [var match] ? match.Value ?? SemanticValue.Null : SemanticValue.Null;
         return null;
     }
 

@@ -99,6 +99,52 @@ public class when_gating_identity_detail_members : Specification
         ShouldBeRefused(() => Create(new("office", tags.Type) { Member = tags.Id }));
     }
 
+    [Theory]
+    [InlineData(" pii", true)]
+    [InlineData("", false)]
+    void should_only_let_an_unprotected_property_take_a_member_without_personal_data(string protection, bool refused)
+    {
+        var model = query_filter_source.Compile($"""
+            concept EmailAddress : String{protection}
+
+            identity
+              office Office optional from query MyOffice by $identity.id
+
+            module Projects
+              feature Registration
+                slice StateChange RegisterProject
+                  command RegisterProject
+                    projectId Uuid identifier
+                    produces ProjectRegistered
+                      for projectId
+                      email = $identity.office.email
+                  event ProjectRegistered
+                    email EmailAddress
+                slice StateView FindOffice
+                  readmodel Office
+                    email EmailAddress
+                    person String
+                  query MyOffice => Office optional
+                    by person String
+            """).Model;
+        var module = model.Application.Modules.Single();
+        var feature = module.Features.Single();
+        var slice = feature.Slices.Single(candidate => !candidate.Events.IsEmpty);
+        var registered = slice.Events.Single();
+        var email = registered.Properties.Single();
+        var unprotected = email with { Type = SemanticTypeReference.ForPrimitive(SemanticPrimitiveType.Text) };
+        var changed = slice with { Events = [registered with { Properties = [unprotected] }] };
+        var application = model.Application with
+        {
+            Modules = [module with { Features = [feature with { Slices = feature.Slices.Replace(slice, changed) }] }]
+        };
+
+        var failure = Catch.Exception(() => ExecutableSemanticModel.Create(model.LanguageVersion, model.SemanticVersion, application));
+
+        if (refused) failure.ShouldBeOfExactType<InvalidSemanticContract>();
+        else failure.ShouldBeNull();
+    }
+
     static IEnumerable<SemanticSlice> Slices(SemanticApplication application) => application.Modules.Single().Features.Single().Slices;
 
     static void ShouldBeRefused(Action action) => Catch.Exception(action).ShouldBeOfExactType<InvalidSemanticContract>();

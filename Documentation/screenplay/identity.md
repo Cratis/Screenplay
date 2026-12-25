@@ -108,7 +108,7 @@ A command's event mapping can read one member of a detail sourced from a query, 
 
 ```screenplay
 identity
-  profile UserProfile from query ProfileByUserName by $identity.userName
+  profile UserProfile optional from query ProfileByUserName by $identity.userName
 ```
 
 ```screenplay
@@ -131,9 +131,9 @@ The host supplies the row. The reference evaluator does not run the identity que
 `SemanticExecutionRequest.IdentityDetails` under the detail name, as a `SemanticCompositeValue` keyed by
 read-model property id, or `SemanticValue.Null` when there is no row. A command that maps a member of a
 detail the host did not supply is reported as unsupported. A supplied value that is neither `Null` nor a
-composite value refuses the command.
+composite value refuses the command, and so does a row that holds the mapped member more than once.
 
-The evaluator checks only that the row is a composite value. It does not check the row against the read
+The evaluator checks only that the row is a composite value holding the mapped member at most once. It does not check the row against the read
 model. A row that lacks a required member, or uses the wrong property ids, counts as if the member were
 absent: an optional event property is left out and a required one is refused. The host is responsible for
 supplying the row of the declared read model. See

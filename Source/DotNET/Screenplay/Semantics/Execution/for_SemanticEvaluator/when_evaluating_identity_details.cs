@@ -135,6 +135,19 @@ public class when_evaluating_identity_details
         message.ShouldNotContain(Supplied);
     }
 
+    [Fact]
+    void should_reject_a_row_holding_the_member_twice_without_repeating_a_value()
+    {
+        var result = RunMember(
+            required: false,
+            name => new SemanticCompositeValue([new(name, SemanticValue.Text("first secret")), new(name, SemanticValue.Text("second secret"))]));
+
+        ShouldRejectAbsentDetail(result);
+        var message = ((SemanticRejected)result).ValidationFailures.Single().Message;
+        message.ShouldContain("office.name");
+        message.ShouldNotContain("secret");
+    }
+
     static SemanticExecutionResult RunMember(bool required, Func<SemanticId, SemanticValue>? office, bool authenticated = true)
     {
         var model = query_filter_source.Compile($$"""
