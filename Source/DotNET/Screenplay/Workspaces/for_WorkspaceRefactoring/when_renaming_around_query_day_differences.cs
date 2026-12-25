@@ -110,6 +110,23 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
         Assert.Contains("may read it", Refusal(source, "overdueDays"), StringComparison.Ordinal);
     }
 
+    // The alias names the need, so the shape behind it decides which fields the provision supplies.
+    [Fact]
+    void should_refuse_a_computed_field_the_shape_of_an_aliased_need_holds()
+    {
+        const string reusable = """
+            shape Reminder
+              daysLate Int32
+              dueDate Date
+            screen Shared
+              data Reminder[] as overdue
+              table overdue
+                column dueDate
+            """;
+        var source = $"{reusable}\n{Source}\n      uses screen Shared\n        data overdue via query OverdueInvoices";
+        Assert.Contains("may read it", Refusal(source, "overdueDays"), StringComparison.Ordinal);
+    }
+
     // A mapping names the query field explicitly, so the reusable screen keeps its own name for it.
     [Fact]
     void should_rename_the_field_a_provision_maps_from()

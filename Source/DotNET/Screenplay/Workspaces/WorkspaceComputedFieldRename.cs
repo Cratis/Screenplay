@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
 using Cratis.Screenplay.Syntax.Specifications;
@@ -100,13 +101,17 @@ internal static class WorkspaceComputedFieldRename
     {
         if (entry.Node is not ScreenProvisionSyntax provision || provision.Mappings.Any(mapping => mapping.Field == field)) return false;
         if (WorkspaceReferenceBindings.ResolveQuery(provision.Query, entry, index) is { } query && query.Handle != owner.Handle) return false;
-        return index.Entries.Any(candidate => candidate.Node switch
+
+        // An adopted screen or need that cannot be resolved may read the field.
+        if (Parent(index, entry) is not { Node: UsesScreenSyntax uses } adoption ||
+            WorkspaceReferenceBindings.ResolveScreen(uses.Screen, adoption, index) is not { Node: ScreenSyntax screen } ||
+            ScreenAdoptionValidator.Needs(screen).FirstOrDefault(candidate => candidate.Name == provision.Need) is not { } need)
         {
-            ShapeSyntax shape => shape.Name == provision.Need && shape.Properties.Any(property => property.Name == field),
-            ScreenColumnSyntax column => column.Property == field && WorkspaceQueryToneRename.Target(Parent(index, candidate)?.Node) == provision.Need,
-            ScreenFieldSyntax summary => summary.Property == field && WorkspaceQueryToneRename.Target(Parent(index, candidate)?.Node) == provision.Need,
-            _ => false
-        });
+            return true;
+        }
+
+        return ScreenAdoptionValidator.Reads(screen, need).Contains(field, StringComparer.Ordinal) ||
+            index.Entries.Any(candidate => candidate.Node is ShapeSyntax shape && shape.Name == need.Type.Name && shape.Properties.Any(property => property.Name == field));
     }
 
     static bool ReadsInScreenExpression(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry entry, string field)
