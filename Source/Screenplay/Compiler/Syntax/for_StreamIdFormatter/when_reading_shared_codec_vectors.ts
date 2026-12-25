@@ -45,6 +45,9 @@ describe('when reading shared stream id codec vectors', () => {
                 })();
         expect(decoded).toEqual({ parts: vector.decoded ?? null, failure: vector.decodeFailure ?? null });
     });
+    it('should store the canonical key unchanged when the stream declares no prefix', () => {
+        expect(tryPrefixStreamId(undefined, '2026/27')).toEqual({ value: '2026/27', failure: null });
+    });
     it('should share value-free messages and keep exact-mode decoding unbounded', () => {
         for (const failure of Object.values(StreamIdFormatFailure)) expect(streamIdFailureMessage(failure)).toBe(vectors.messages[failure]);
         expect(tryDecodeComposite('9007199254740993|b', ['Int', 'String'], false)).toEqual({ parts: ['9007199254740993', 'b'], failure: null });
