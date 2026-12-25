@@ -151,7 +151,7 @@ internal static partial class SemanticModelRead
 
         public void ReadEventSources(ref Utf8JsonReader reader, string property)
         {
-            EventSources = Array(ref reader, EventSourceDeclaration, property);
+            EventSources = Array(ref reader, (ref Utf8JsonReader item) => EventSourceDeclaration(ref item, SchemaVersion), property);
             Required(!EventSources.IsEmpty, "event sources");
         }
 

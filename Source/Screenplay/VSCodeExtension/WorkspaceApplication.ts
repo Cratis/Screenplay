@@ -216,6 +216,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.SpecificationStreamContradictsCommand,
     DiagnosticCodes.AmbiguousCommandStream,
     DiagnosticCodes.UnsupportedStreamIdType,
+    DiagnosticCodes.InvalidStreamIdPrefix,
     DiagnosticCodes.RedundantSourceStreamId,
     DiagnosticCodes.InvalidSystemDeclaration,
     DiagnosticCodes.InvalidOperationDeclaration,

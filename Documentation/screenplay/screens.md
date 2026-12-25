@@ -70,7 +70,7 @@ Screen `data ... via query ... by value` and `navigate ... by value` remain scal
 
 `filter <argument> = <literal>` supplies a fixed, non-null scalar to an existing caller-supplied query filter. Match the filter type; write enum members as quoted names. Multiple lines supply separate arguments, combined by the query with AND. They do not change the query declaration, the `by` key, or filters supplied by its `from` clauses. Omitting a line leaves that argument untouched.
 
-A key, unknown name, or `from`-sourced filter is rejected (PLAY1196); so is an incompatible or non-literal value (PLAY1197). Do not assign an argument twice or also set it with a `search sets` on the same screen (PLAY1198). A fixed filter is not a control, an inline `where`, or a new query predicate. The executable contract uses ESM v66; other admission rules still apply. Invoicing's `ListInvoices` keeps its tenant narrowing with `from $context.tenant`, which is outside executable admission (PLAY0268).
+A key, unknown name, or `from`-sourced filter is rejected (PLAY1196); so is an incompatible or non-literal value (PLAY1197). Do not assign an argument twice or also set it with a `search sets` on the same screen (PLAY1198). A fixed filter is not a control, an inline `where`, or a new query predicate. The executable contract needs at least ESM v66, and a model already at a later version keeps it; other admission rules still apply. Invoicing's `ListInvoices` keeps its tenant narrowing with `from $context.tenant`, which is outside executable admission (PLAY0268).
 
 ## Bind the screen title to its data
 
@@ -90,7 +90,7 @@ module Projects
 
 The heading and the breadcrumb use the returned project's `name`. `"Project"` (or a `$strings.<key>`) is required: it's the fallback until data loads, when there is no item or the value is empty, and wherever the screen is named without an item, such as in a navigation tree. Only the title used as the screen heading can bind, even if that title is in a section or template slot.
 
-After `from data`, name one of the screen's own single-item data sources and a property path on its read model. The query can return an optional item, but a list never picks a row for the title. Workspace property rename refuses rather than leaving an authored title binding stale. A missing or ambiguous screen data source is `PLAY1193`, an unknown property is `PLAY1194`, and a collection or another binding source is `PLAY1195`. The binding does not run a second query or bypass the query's access restrictions. See [the UI contract](ui-contract.md#screens-in-the-executable-model) for ESM v65.
+After `from data`, name one of the screen's own single-item data sources and a property path on its read model. The query can return an optional item, but a list never picks a row for the title. Workspace property rename refuses rather than leaving an authored title binding stale. A missing or ambiguous screen data source is `PLAY1193`, an unknown property is `PLAY1194`, and a collection or another binding source is `PLAY1195`. The binding does not run a second query or bypass the query's access restrictions. See [the UI contract](ui-contract.md#screens-in-the-executable-model) for the ESM version it needs.
 
 ## Gating an action or data element
 
@@ -546,7 +546,7 @@ The component takes the same `property` lines as a [package component](#package-
 
 `on <signal>` takes a camel-case name; `signal.<value>` reads a value the signal carries, as `item.<field>` reads the activated row. The component, its properties and its signal values are only checked once the extension's contract is restored (see [restore](extension-contracts.md#the-cache-vendoring-and-restore)); a contract that is not restored is reported where the system names the extension.
 
-Placing an extension component marks the screen as needing that extension. The [UI contract](ui-contract.md#extension-components) lists the extensions each screen needs, so a host can start the extension's backend before the first call from the browser. In the executable model, a screen that places an extension component is an ESM v52 screen.
+Placing an extension component marks the screen as needing that extension. The [UI contract](ui-contract.md#extension-components) lists the extensions each screen needs, so a host can start the extension's backend before the first call from the browser. In the executable model, a screen that places an extension component requires at least ESM v52.
 
 ## Navigation metadata
 

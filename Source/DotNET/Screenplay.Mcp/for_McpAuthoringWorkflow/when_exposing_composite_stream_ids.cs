@@ -27,6 +27,17 @@ public class when_exposing_composite_stream_ids : given.an_authoring_connection
     }
 
     [Fact]
+    void should_expose_the_prefix_only_for_a_stream_that_declares_one()
+    {
+        File.WriteAllText(Path.Combine(RootPath, "application.play"), $"{Source}    prefix \"s:\"\n  stream T\n    streamId String\n");
+        Initialize();
+        var streams = Page("event-streams", Open().GetProperty("revision").GetString()!).EnumerateArray().ToArray();
+        streams.Single(_ => _.GetProperty("name").GetString() == "S").GetProperty("streamIdPrefix").GetString().ShouldEqual("s:");
+        streams.Single(_ => _.GetProperty("name").GetString() == "T").TryGetProperty("streamIdPrefix", out var _).ShouldBeFalse();
+        Result("declaration-details", new { address = "A.S", kind = "EventStream" }).GetRawText().ShouldContain("\"streamIdPrefix\":\"s:\"");
+    }
+
+    [Fact]
     void should_add_a_part_through_the_typed_collection_and_retain_admission()
     {
         File.WriteAllText(Path.Combine(RootPath, "application.play"), Source);

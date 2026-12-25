@@ -26,6 +26,8 @@ export function responseTokens(lines: string[], symbols?: DocumentSymbols): { li
             if (stream.streamId) add(stream.streamId.location.line, stream.streamId.location.column, stream.streamId.name.length, 2);
             const header = stream.directiveLocations?.streamId;
             if (header) add(header.line, header.column, 8, 0);
+            const prefix = stream.directiveLocations?.prefix;
+            if (prefix) add(prefix.line, prefix.column, 6, 0);
             for (const part of stream.streamIdParts) {
                 add(part.location.line, part.location.column, part.name.length, 1);
                 add(part.type.location.line, part.type.location.column, part.type.name.length, 2);

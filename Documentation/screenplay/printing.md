@@ -61,7 +61,7 @@ The printer also writes the parentheses needed to preserve condition grouping. A
 
 ## Key and route ordering
 
-The printer retains trailing read-model `key` marks and writes query and reads `by` blocks in authored part order. A production prints `for`, then its `stream` and `streamId`, then tags and payload mappings. A reaction or reducer prints its `from` filter after description and documentation, before conditions, triggers or rules. These forms survive print/parse round trips.
+The printer writes a stream's `prefix` directly after its `streamId` line or block, quoted like an `id` pin. The printer retains trailing read-model `key` marks and writes query and reads `by` blocks in authored part order. A production prints `for`, then its `stream` and `streamId`, then tags and payload mappings. A reaction or reducer prints its `from` filter after description and documentation, before conditions, triggers or rules. These forms survive print/parse round trips.
 
 ## What printing does not keep
 

@@ -11,7 +11,7 @@ import { formatSpecificationStreamId } from './SpecificationRouteComparison';
 import { streamIdFailureMessage } from '../Syntax/StreamIdFormatter';
 import { ExpressionSyntax } from '../Syntax/Expressions';
 import { commandDestinationType } from './CommandDestinationTypes';
-import { formatStreamIdLiteral } from './EventSourceValidator';
+import { checkStreamIdLiteral } from './EventSourceValidator';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { PropertyMappingSyntax } from '../Syntax/Expressions';
 import { validateStreamIdParts } from './CompositeStreamIdValidator';
@@ -139,9 +139,9 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
                 }
                 const source = resolution.sources[0];
                 const stream = resolution.streams[0];
-                const validateLiteral = (mapping: PropertyMappingSyntax, target: TypeRefSyntax | null): void => {
+                const validateLiteral = (mapping: PropertyMappingSyntax, target: TypeRefSyntax | null, partIndex?: number): void => {
                     const value = mapping.source;
-                    const formatted = formatStreamIdLiteral(value, target, application);
+                    const formatted = checkStreamIdLiteral(value, target, application, stream.prefix, partIndex);
                     if (formatted?.failure != null) context.error(DiagnosticCodes.InvalidSpecificationStreamRoute, streamIdFailureMessage(formatted.failure), value.location);
                     else if (value.kind !== 'LiteralExpressionSyntax' || value.value === null || target !== null && !compatible(value, target))
                         context.error(DiagnosticCodes.InvalidSpecificationStreamRoute, "A specification stream id needs a nonempty concrete scalar literal compatible with the stream's declared type.", value.location);

@@ -75,6 +75,11 @@ public static partial class SemanticModelCanonicalJson
 
     internal static byte[] Serialize(ExecutableSemanticModel model)
     {
+        if (!model.SemanticVersion.IsAtLeast(EsmSchemaV89Support.Semantic) && EsmSchemaV89Support.UsesStreamIdPrefixes(model.Application))
+        {
+            throw new InvalidSemanticContract("A stream id prefix requires ESM v89.");
+        }
+
         SemanticModelValidator.Validate(model.Application, model.SemanticVersion);
         var expected = SemanticRevision.Compute(SerializeWithoutRevision(model.LanguageVersion, model.SemanticVersion, model.Application));
         if (model.Revision != expected)

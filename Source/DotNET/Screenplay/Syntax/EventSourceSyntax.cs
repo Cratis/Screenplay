@@ -53,6 +53,9 @@ public record EventStreamSyntax(string Name, SourceLocation Location) : SyntaxNo
     /// <summary>Gets the composite stream id parts in declaration order.</summary>
     public IEnumerable<EventStreamIdPartSyntax> StreamIdParts { get; init; } = [];
 
+    /// <summary>Gets the optional fixed prefix of every stored id on this stream.</summary>
+    public string? Prefix { get; init; }
+
     /// <summary>Gets the optional description.</summary>
     public string? Description { get; init; }
 

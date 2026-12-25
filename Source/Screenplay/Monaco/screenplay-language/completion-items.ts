@@ -4,6 +4,7 @@
 import { parse } from '@cratis/screenplay-compiler';
 import type { DocumentSymbols } from './symbols';
 import { completionEntry } from './completion-entry';
+import { streamIdPrefixDoc } from './keyword-docs';
 import { documentationItem } from './documentation-item';
 import { abilityBranchAt } from './ability-branch-context';
 import { provideItems } from './provide-items';
@@ -14,6 +15,8 @@ import { availabilityDeclarationItems, availableItems } from './availability-ite
 import { eventContextPaths } from './event-context';
 import { identityProperties } from './language';
 import { exampleDeclarationItems } from './example-declaration-items';
+
+export const streamIdPrefixItem = completionEntry('prefix', streamIdPrefixDoc, 'prefix "${1:text}"');
 
 export const updateOnlyFromItems: CompletionEntry[] = [
     completionEntry('update only', 'Update only an existing row by payload key; never create or backfill. ESM v82.'),

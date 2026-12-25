@@ -30,7 +30,7 @@ internal static partial class EventSourceValidator
         _ => false
     };
 
-    internal static void ValidateParts(EventStreamSyntax stream, IEnumerable<PropertyMappingSyntax> mappings, bool scalar, SourceLocation location, string code, ParserContext context, Action<PropertyMappingSyntax, TypeRefSyntax> validate)
+    internal static void ValidateParts(EventStreamSyntax stream, IEnumerable<PropertyMappingSyntax> mappings, bool scalar, SourceLocation location, string code, ParserContext context, Action<PropertyMappingSyntax, TypeRefSyntax, int> validate)
     {
         if (scalar)
         {
@@ -46,8 +46,10 @@ internal static partial class EventSourceValidator
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var mapping in mapped)
         {
-            var part = parts.FirstOrDefault(part => part.Name == mapping.Property);
-            ValidatePartMapping(part, mapping, names, (code, context, validate));
+            var index = Array.FindIndex(parts, part => part.Name == mapping.Property);
+            if (index < 0) context.Error(code, $"Unknown stream id part '{mapping.Property}'.", mapping.Location);
+            else if (!names.Add(mapping.Property)) context.Error(code, $"Stream id part '{mapping.Property}' is mapped more than once.", mapping.Location);
+            else validate(mapping, parts[index].Type, index);
         }
     }
 
@@ -112,19 +114,20 @@ internal static partial class EventSourceValidator
         return formatted;
     }
 
+    internal static StreamIdFormatFailure CheckLiteral(ExpressionSyntax expression, TypeRefSyntax? type, ApplicationSyntax application, string? prefix, int? partIndex)
+    {
+        var key = FormatLiteral(expression, type, application, out var failure);
+        if (key is null || prefix is null || !SemanticStreamIdFormatter.IsValidPrefix(prefix)) return failure;
+        if (partIndex is null) SemanticStreamIdFormatter.TryFormatText(prefix + key, out _, out failure);
+        else SemanticStreamIdFormatter.TryPrefixCompositePart(prefix, partIndex == 0, key, out failure);
+        return failure;
+    }
+
     static bool SameRouteParts(IEnumerable<PropertyMappingSyntax> left, IEnumerable<PropertyMappingSyntax> right) =>
         left.Count() == right.Count() && left.All(part => right.Any(other => SamePart(part, other)));
 
     static bool SamePart(PropertyMappingSyntax part, PropertyMappingSyntax other) =>
         part.Property == other.Property && SameExpression(part.Source, other.Source);
-
-    static void ValidatePartMapping(EventStreamIdPartSyntax? part, PropertyMappingSyntax mapping, HashSet<string> names, (string Code, ParserContext Context, Action<PropertyMappingSyntax, TypeRefSyntax> Validate) validation)
-    {
-        var (code, context, validate) = validation;
-        if (part is null) context.Error(code, $"Unknown stream id part '{mapping.Property}'.", mapping.Location);
-        else if (!names.Add(mapping.Property)) context.Error(code, $"Stream id part '{mapping.Property}' is mapped more than once.", mapping.Location);
-        else validate(mapping, part.Type);
-    }
 
     static bool IsNonScalar(TypeRefSyntax type, ApplicationSyntax application) =>
         type.IsOptional || type.IsCollection || (application.Types ?? []).Any(composite => composite.Name == type.Name);
@@ -177,6 +180,10 @@ internal static partial class EventSourceValidator
         }
         ValidateType(stream.StreamId, true, application, context);
         var parts = stream.StreamIdParts.ToArray();
+        if (stream.Prefix is not null && ((stream.StreamId is null && parts.Length == 0) || !SemanticStreamIdFormatter.IsValidPrefix(stream.Prefix)))
+        {
+            context.Error(DiagnosticCodes.InvalidStreamIdPrefix, "A stream id prefix requires a streamId and nonempty Unicode NFC text without control characters.", stream.DirectiveLocations.GetValueOrDefault("prefix", stream.Location));
+        }
         if (parts.Length == 0) return;
         if (parts.Length < 2) context.Error(DiagnosticCodes.InvalidEventSourceDeclaration, "A composite stream id requires at least two named parts.", stream.DirectiveLocations.GetValueOrDefault("streamId", stream.Location));
         foreach (var duplicate in parts.GroupBy(part => part.Name, StringComparer.Ordinal).SelectMany(group => group.Skip(1)))

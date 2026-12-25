@@ -5272,6 +5272,10 @@ public static class DiagnosticCodes
     /// <summary>A computed query field is malformed or not supported by the query.</summary>
     public const string InvalidQueryComputedField = "PLAY1268";
 
+    /// <summary>A stream id prefix is malformed, repeated or declared on an unkeyed stream.</summary>
+    [DiagnosticHint("Declare one nonempty prefix \"<text>\" on a stream that has a streamId.")]
+    public const string InvalidStreamIdPrefix = "PLAY1269";
+
     /// <summary>An invalid or misplaced scenario or step declaration.</summary>
     public const string InvalidScenarioDeclaration = "PLAY1270";
 

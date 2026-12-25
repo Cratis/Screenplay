@@ -56,5 +56,10 @@ public enum StreamIdFormatFailure
     /// <summary>
     /// A decoded component is not canonically spelled.
     /// </summary>
-    Noncanonical
+    Noncanonical,
+
+    /// <summary>
+    /// A stored id does not start with the declared prefix.
+    /// </summary>
+    Prefix
 }

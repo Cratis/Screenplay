@@ -31,7 +31,7 @@ export class EventModelDocumentVisitor implements ApplicationSyntaxVisitor<Event
         // Expand against the whole declaration inventory, but retain the authored order sidecar.
         const effective = withAdoptedScreens(expandSpecificationExamples(syntax));
         const resolving = this.whole === undefined || this.whole === syntax ? effective : withAdoptedScreens(expandSpecificationExamples(this.whole));
-        const owners = new EventOwners(resolving.modules, new SchemaSynthesizer(resolving), new AuthoringProductionResolver(resolving), resolving.systems ?? []);
+        const owners = new EventOwners(resolving.modules, new SchemaSynthesizer(resolving), new AuthoringProductionResolver(resolving), resolving.systems ?? [], resolving.eventSources ?? []);
         const modules = ordered(effective.modules, [], order).map((module, index) => toModule(module, index, owners, audience, order));
         return {
             id: guidFor(`event-model:${this.name}`),
