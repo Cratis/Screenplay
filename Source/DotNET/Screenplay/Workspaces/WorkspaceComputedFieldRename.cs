@@ -2,9 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using Cratis.Screenplay.Parsing;
 using Cratis.Screenplay.Semantics;
 using Cratis.Screenplay.Syntax;
+using Cratis.Screenplay.Syntax.Serialization;
 using Cratis.Screenplay.Syntax.Specifications;
 
 namespace Cratis.Screenplay.Workspaces;
@@ -16,6 +19,11 @@ namespace Cratis.Screenplay.Workspaces;
 /// </summary>
 internal static class WorkspaceComputedFieldRename
 {
+    // A declared name, such as a command argument, is not a read of the query's field.
+    static readonly Dictionary<Type, PropertyInfo[]> _textMembers = SyntaxKinds.All.ToDictionary(
+        descriptor => descriptor.Type,
+        descriptor => descriptor.Members.Where(member => member.Type == typeof(string) && member.Property.Name != "Name").Select(member => member.Property).ToArray());
+
     internal static ImmutableArray<ReplaceWorkspaceSyntaxDocument> Plan(ScreenplayWorkspace workspace, WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry target, WorkspaceRenameRequest request)
     {
         var field = (QueryComputedFieldSyntax)target.Node;
@@ -90,8 +98,11 @@ internal static class WorkspaceComputedFieldRename
 
     static void RequireNoUnprovenUse(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry owner, QueryComputedFieldSyntax field)
     {
-        var unproven = Uses(index, field.Field).Select(use => use.Entry).FirstOrDefault(use => Reads(index, use, owner, field) is null) ??
-            index.Entries.FirstOrDefault(entry => ReadsThroughProvision(index, entry, owner, field.Field) || ReadsInScreenExpression(index, entry, field.Field));
+        var uses = Uses(index, field.Field).Select(use => use.Entry).ToArray();
+        var known = uses.Select(use => use.Handle).ToHashSet();
+        var unproven = uses.FirstOrDefault(use => Reads(index, use, owner, field) is null) ??
+            index.Entries.FirstOrDefault(entry => !known.Contains(entry.Handle) &&
+                (ReadsThroughProvision(index, entry, owner, field.Field) || ReadsAsText(index, entry, field.Field)));
         if (unproven is not null)
             throw new InvalidWorkspaceAuthoring($"Cannot rename computed field '{field.Field}': line {unproven.Location.Line} may read it and is not rewritten by this rename. Rename the declaration and its uses together with explicit edits.");
     }
@@ -114,9 +125,21 @@ internal static class WorkspaceComputedFieldRename
             index.Entries.Any(candidate => candidate.Node is ShapeSyntax shape && shape.Name == need.Type.Name && shape.Properties.Any(property => property.Name == field));
     }
 
-    static bool ReadsInScreenExpression(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry entry, string field)
+    // Guards, action arguments, row clicks, bindings and expressions hold a field as text: a bare or dotted path in a
+    // screen, or an item path wherever a behavior or form is declared. Inline code may read it in any casing.
+    static bool ReadsAsText(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry entry, string field)
     {
-        if (entry.Node is not PathExpressionSyntax path || !path.Path.Split('.').Contains(field, StringComparer.Ordinal)) return false;
+        var inScreen = InScreen(index, entry);
+        if (entry.Node is CodeBlockSyntax code)
+            return inScreen && Regex.IsMatch(code.Code, $@"\b{Regex.Escape(field)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        return _textMembers.TryGetValue(entry.Node.GetType(), out var members) &&
+            members.Select(member => member.GetValue(entry.Node)).OfType<string>().Any(text =>
+                (inScreen || text.StartsWith("item.", StringComparison.Ordinal)) && text.Split('.').Contains(field, StringComparer.Ordinal));
+    }
+
+    static bool InScreen(WorkspaceSyntaxIndex index, WorkspaceSyntaxEntry entry)
+    {
         for (var current = Parent(index, entry); current is not null; current = Parent(index, current))
         {
             if (current.Node is ScreenSyntax) return true;

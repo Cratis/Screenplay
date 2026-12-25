@@ -127,6 +127,27 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
         Assert.Contains("may read it", Refusal(source, "overdueDays"), StringComparison.Ordinal);
     }
 
+    // These uses hold the field as text rather than as a rewritable reference.
+    [Theory]
+    [InlineData("          on row-click navigate to Detail by daysLate")]
+    [InlineData("        action \"Remind\"\n          when item.daysLate > 7 execute SendReminder\n            with daysLate from item.dueDate\n          otherwise hidden")]
+    [InlineData("        action \"Remind\"\n          when item.status == \"open\" execute SendReminder\n            with daysLate from item.daysLate\n          otherwise hidden")]
+    [InlineData("        ```html\n        <b>{{ row.DaysLate }}</b>\n        ```")]
+    void should_refuse_a_computed_field_a_screen_reads_as_text(string use)
+    {
+        Assert.Contains("may read it", Refusal(WithReminder(use), "overdueDays"), StringComparison.Ordinal);
+    }
+
+    // The argument is an input of the command that happens to share the name.
+    [Fact]
+    void should_keep_a_command_argument_with_the_same_name()
+    {
+        var workspace = Billing(WithReminder("        action \"Remind\"\n          when item.status == \"open\" execute SendReminder\n            with daysLate from item.dueDate\n          otherwise hidden"));
+        var result = workspace.ProposeRename(RenameDaysLate(workspace, "overdueDays"));
+        Assert.True(result.Accepted, string.Join('\n', result.Conflicts.Select(conflict => conflict.Message)));
+        Assert.Contains("with daysLate from item.dueDate", result.Workspace!.Documents.Single().Text, StringComparison.Ordinal);
+    }
+
     // A mapping names the query field explicitly, so the reusable screen keeps its own name for it.
     [Fact]
     void should_rename_the_field_a_provision_maps_from()
@@ -146,6 +167,17 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
     [Fact]
     void should_refuse_a_computed_field_named_like_a_read_model_field() =>
         Assert.Contains("is already a read model field", Refusal(Source, "dueDate"), StringComparison.Ordinal);
+
+    // The overdue screen with one more use, and the command a reminder action executes.
+    static string WithReminder(string use)
+    {
+        const string column = "          column daysLate\n      screen Upcoming";
+        Assert.Contains(column, Source, StringComparison.Ordinal);
+        var screens = Source
+            .Replace("        dueDate Date\n", "        dueDate Date\n        status String\n", StringComparison.Ordinal)
+            .Replace(column, $"          column daysLate\n{use}\n      screen Upcoming", StringComparison.Ordinal);
+        return $"{screens}\n    slice StateChange Reminding\n      command SendReminder\n        daysLate Date";
+    }
 
     static string Refusal(string source, string newName)
     {
