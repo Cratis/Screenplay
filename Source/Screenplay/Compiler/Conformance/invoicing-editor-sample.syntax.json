@@ -735,6 +735,24 @@
           "isOptional": true,
           "name": "EmailAddress"
         }
+      },
+      {
+        "kind": "IdentityDetailSyntax",
+        "name": "billingProfile",
+        "source": {
+          "kind": "QueryIdentitySourceSyntax",
+          "by": {
+            "kind": "IdentityExpressionSyntax",
+            "path": "userName"
+          },
+          "query": "GetBillingProfile"
+        },
+        "type": {
+          "kind": "TypeRefSyntax",
+          "isCollection": false,
+          "isOptional": true,
+          "name": "CustomerProfileReadModel"
+        }
       }
     ]
   },
@@ -21288,6 +21306,14 @@
                             "kind": "IdentityExpressionSyntax",
                             "path": "userName"
                           }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "billingEmail",
+                          "source": {
+                            "kind": "IdentityExpressionSyntax",
+                            "path": "billingProfile.email"
+                          }
                         }
                       ],
                       "tags": []
@@ -21399,6 +21425,18 @@
                         "isCollection": false,
                         "isOptional": false,
                         "name": "String"
+                      }
+                    },
+                    {
+                      "kind": "PropertySyntax",
+                      "isGenerated": false,
+                      "isIdentifier": false,
+                      "name": "billingEmail",
+                      "type": {
+                        "kind": "TypeRefSyntax",
+                        "isCollection": false,
+                        "isOptional": true,
+                        "name": "EmailAddress"
                       }
                     }
                   ],
