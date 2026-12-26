@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using Cratis.Screenplay.Semantics.Serialization;
 
 namespace Cratis.Screenplay.Semantics;
 
@@ -39,32 +40,41 @@ public static class ExecutableSemanticModelScope
     }
 
     // Most versions refuse a model that does not use the feature they introduced, and the scope can drop its only use.
-    // The retained graph can still require an earlier feature version, so use the first contract that admits it.
+    // Earlier versions omit some members without refusing them, so only one that writes the same application counts.
     static ExecutableSemanticModel? SelectAdmittingVersion(ExecutableSemanticModel model, SemanticApplication application)
     {
         if (SemanticModelValidator.Collect(application, model.SemanticVersion).IsEmpty) return null;
-        foreach (var semantic in EsmSchemaV91Support.SemanticVersions.Where(version => !version.IsAtLeast(model.SemanticVersion)))
+        var content = SemanticModelCanonicalJson.SerializeWithoutRevision(model.LanguageVersion, model.SemanticVersion, application);
+        var required = EsmSchemaV91Support.SelectBoundVersions(application)?.Semantic ?? SemanticVersion.V1;
+        foreach (var semantic in EsmSchemaV91Support.SemanticVersions.Where(version => version.IsAtLeast(required) && !version.IsAtLeast(model.SemanticVersion)))
         {
             var language = new LanguageVersion(semantic.Major, semantic.Minor);
-            if (!EsmSchemaV91Support.Supports(language, semantic) || !SemanticModelValidator.Collect(application, semantic).IsEmpty) continue;
-            if (TryCreate(language, semantic, application) is { } scoped) return scoped;
+            if (EsmSchemaV91Support.Supports(language, semantic) &&
+                SemanticModelValidator.Collect(application, semantic).IsEmpty &&
+                WritesSameApplication(language, semantic, application, content))
+            {
+                return ExecutableSemanticModel.CreateValidated(language, semantic, application);
+            }
         }
 
         return null;
     }
 
-    static ExecutableSemanticModel? TryCreate(LanguageVersion language, SemanticVersion semantic, SemanticApplication application)
+    static bool WritesSameApplication(LanguageVersion language, SemanticVersion semantic, SemanticApplication application, byte[] content)
     {
         try
         {
-            return ExecutableSemanticModel.CreateValidated(language, semantic, application);
+            return ApplicationIn(SemanticModelCanonicalJson.SerializeWithoutRevision(language, semantic, application)).SequenceEqual(ApplicationIn(content));
         }
         catch (InvalidSemanticContract)
         {
             // The writer alone refuses some features under the versions before them.
-            return null;
+            return false;
         }
     }
+
+    // Only the schema and version members precede the application in the canonical form.
+    static ReadOnlySpan<byte> ApplicationIn(byte[] document) => document.AsSpan(document.AsSpan().IndexOf("\"application\":"u8));
 
     static SemanticFeature SelectFeature(ImmutableArray<SemanticFeature> features, string[] parts, string scope)
     {
