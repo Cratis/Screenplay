@@ -1223,7 +1223,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
         })
     };
 
-    // The clock fixtures have their own ESM v37 vectors.
+    // The clock fixtures have their own ESM v37 vectors, and the computed query field its own v91 vectors.
     static ApplicationSyntax WithoutLibraryClock(ApplicationSyntax application) => application with
     {
         TimeZone = null,
@@ -1235,7 +1235,7 @@ public partial class when_freezing_legacy_source_syntax_bytes
                 {
                     Specifications = slice.Specifications.Where(specification => specification.Name != "RefusingALoanDueAtMidnightInOslo")
                         .Select(specification => specification with { GivenClock = null, GivenTimeZone = null })
-                } : slice)
+                } : slice with { Queries = slice.Queries.Where(query => !query.ComputedFields.Any()) })
             })
         })
     };
