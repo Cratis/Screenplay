@@ -1,1 +1,1 @@
-[{"Code":"PLAY0271","Message":"Command \u0027C\u0027 concurrency metadata keeps its legacy meaning and cannot bind to ESM v1."}]
+[{"Code":"PLAY0271","Message":"Command \u0027C\u0027 concurrency metadata cannot bind: no executable model version includes it. Without the block, Chronicle\u0027s default concurrency check applies on append. To protect a decision, use protected command reads or a constraint."}]

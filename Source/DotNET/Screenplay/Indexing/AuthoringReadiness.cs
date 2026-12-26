@@ -19,9 +19,7 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
     readonly Dictionary<SyntaxNode, SliceSyntax> _owners = Owners(application);
     readonly Dictionary<SyntaxNode, bool> _operations = new(ReferenceEqualityComparer.Instance);
     readonly HashSet<string> _identityDetails = (application.Identity?.Details ?? []).Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
-    readonly HashSet<string> _scalarIdentityDetails = (application.Identity?.Details ?? [])
-        .Where(detail => !detail.Type.IsCollection && detail.Source is not QueryIdentitySourceSyntax && application.Types?.Any(type => type.Name == detail.Type.Name) != true)
-        .Select(detail => detail.Name).ToHashSet(StringComparer.Ordinal);
+    readonly HashSet<string> _mappableIdentityPaths = MappableIdentityPaths(application).ToHashSet(StringComparer.Ordinal);
     readonly Dictionary<SyntaxNode, bool> _identityReads = new(ReferenceEqualityComparer.Instance);
     readonly ImmutableArray<Diagnostic> _complianceRefusals = SemanticModelBinder.ComplianceAdmissionDiagnostics(application);
     readonly Dictionary<SyntaxNode, bool> _complianceReadiness = new(ReferenceEqualityComparer.Instance);
@@ -94,6 +92,33 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
     }
 
     static IEnumerable<string> Feature(bool present, string feature) => present ? [feature] : [];
+
+    // A scalar detail maps whole; a query-sourced detail maps only through one scalar member of its read model.
+    static IEnumerable<string> MappableIdentityPaths(ApplicationSyntax application)
+    {
+        var declarations = new ConsistencyDeclarations(application, ScreenplayValidator.ScopedSlices(application).ToArray());
+        bool IsScalar(TypeRefSyntax type) => !type.IsCollection && application.Types?.Any(declared => declared.Name == type.Name) != true;
+        foreach (var detail in application.Identity?.Details ?? [])
+        {
+            if (detail.Source is not QueryIdentitySourceSyntax source)
+            {
+                if (IsScalar(detail.Type)) yield return detail.Name;
+                continue;
+            }
+
+            // Another slice can declare a read model of the same name, so follow the detail's own query.
+            if (declarations.Resolve(source.Query, new([]), slice => slice.Queries, query => query.Name) is not { } query ||
+                declarations.Resolve(query.Node.ReturnType.Name, query.Scope, slice => slice.ReadModels ?? [], model => model.Name) is not { } readModel)
+            {
+                continue;
+            }
+
+            foreach (var member in readModel.Node.Properties.Where(property => IsScalar(property.Type)))
+            {
+                yield return $"{detail.Name}.{member.Name}";
+            }
+        }
+    }
 
     static bool ClockRefused(SyntaxNode node)
     {
@@ -234,7 +259,7 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
     {
         if (_identityDetails.Count == 0) return false;
         if (_identityReads.TryGetValue(node, out var cached)) return cached;
-        var walker = new IdentityReadinessWalker(_identityDetails, _scalarIdentityDetails);
+        var walker = new IdentityReadinessWalker(_identityDetails, _mappableIdentityPaths);
         switch (node)
         {
             case ApplicationSyntax value: walker.VisitApplication(value); break;
@@ -329,9 +354,9 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
         }
     }
 
-    sealed class IdentityReadinessWalker(IReadOnlySet<string> details, IReadOnlySet<string> scalars) : ScreenplaySyntaxWalker
+    sealed class IdentityReadinessWalker(IReadOnlySet<string> details, IReadOnlySet<string> mappablePaths) : ScreenplaySyntaxWalker
     {
-        readonly HashSet<ExpressionSyntax> _recordedScalars = new(ReferenceEqualityComparer.Instance);
+        readonly HashSet<ExpressionSyntax> _recordedValues = new(ReferenceEqualityComparer.Instance);
 
         internal bool Unadmitted { get; private set; }
 
@@ -343,10 +368,10 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
         public override void VisitCommand(CommandSyntax syntax)
         {
             var values = syntax.Produces.SelectMany(production => production.Mappings).Select(mapping => mapping.Source)
-                .OfType<IdentityExpressionSyntax>().Where(expression => scalars.Contains(expression.Path)).ToArray();
-            _recordedScalars.UnionWith(values);
+                .OfType<IdentityExpressionSyntax>().Where(expression => mappablePaths.Contains(expression.Path)).ToArray();
+            _recordedValues.UnionWith(values);
             base.VisitCommand(syntax);
-            _recordedScalars.ExceptWith(values);
+            _recordedValues.ExceptWith(values);
         }
 
         public override void VisitComparisonCondition(ComparisonConditionSyntax syntax)
@@ -359,7 +384,7 @@ sealed class AuthoringReadiness(ApplicationSyntax application)
 
         public override void VisitIdentityExpression(IdentityExpressionSyntax syntax)
         {
-            if (!_recordedScalars.Contains(syntax) && details.Contains(syntax.Path.Split('.')[0])) Unadmitted = true;
+            if (!_recordedValues.Contains(syntax) && details.Contains(syntax.Path.Split('.')[0])) Unadmitted = true;
         }
     }
 }

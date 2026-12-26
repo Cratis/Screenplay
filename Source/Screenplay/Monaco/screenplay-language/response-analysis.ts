@@ -196,9 +196,9 @@ function parseAuthoringApplication(documents: readonly AuthoringDocument[], coll
     });
     const commandSlices = new Map(productions.slices.flatMap(({ slice }) => slice.commands.map(command => [command, slice] as const)));
     const resolveCommand = responseCommandResolver(productions.slices.flatMap(({ slice, scope }) => slice.commands.map(command => ({ command, scope }))), parsed.value.imports);
-    const identityDetails = (parsed.value.identity?.details ?? []).map(detail => ({ name: detail.name, type: `${detail.type.name}${detail.type.isCollection ? '[]' : ''}${detail.type.isOptional ? ' optional' : ''}`, line: detail.location.line - 1 }));
+    const identityDetails = (parsed.value.identity?.details ?? []).map(detail => ({ name: detail.name, type: `${detail.type.name}${detail.type.isCollection ? '[]' : ''}${detail.type.isOptional ? ' optional' : ''}`, line: detail.location.line - 1, ...(detail.source.kind === 'QueryIdentitySourceSyntax' ? { rowType: detail.type.name.split('.').pop()!, query: detail.source.query.split('.').pop()! } : {}) }));
     const calendarMembers = ['timeZone', ...(parsed.value.context?.members.map(member => member.name) ?? [])];
-    const readModels = productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, scope: scope.filter(segment => !syntheticScopes.has(segment)) })));
+    const readModels = productions.slices.flatMap(({ slice, scope }) => (slice.readModels ?? []).map(model => ({ model, queries: slice.queries.filter(query => query.returnType.name.split('.').pop() === model.name).map(query => query.name), scope: scope.filter(segment => !syntheticScopes.has(segment)) })));
     const choiceNames: ChoiceCompletionAnalysis['choiceNames'] = (kind, reference, scope) => {
         if (kind !== 'query') {
             const command = kind === 'command' ? resolveCommand(reference, scope) : toolbarChoiceCommand(productions.slices, reference);
@@ -384,7 +384,9 @@ function projectAnalysis(shared: SharedParse, path: string): Analysis {
         continuationResponses.set(use.location.line - 1, [...fields.values()]);
     }
     const calendarContext = { members: calendarMembers, reads: calendarReads };
-    return { identityDetails, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels, choiceNames, examples, personas: personaAnalysis(parsed.value, lines), dependencies };
+    const identityRowMembers = readModels.flatMap(({ model, queries }) => model.properties.filter(property => !property.type.isCollection)
+        .map(property => ({ rowType: model.name, queries, name: property.name, type: property.type.name, isOptional: property.type.isOptional })));
+    return { identityDetails, identityRowMembers, calendarContext, continuationResponses, commands, specifications, diagnostics, operationProductionLines, operations, eventSources, readModels, choiceNames, examples, personas: personaAnalysis(parsed.value, lines), dependencies };
 }
 
 function analyze(lines: string[], otherSources: readonly (string | AuthoringDocument)[], placement?: readonly string[], path = 'current.play', isPlacementResolved = true): Analysis {

@@ -40,7 +40,7 @@ public sealed partial class SemanticModelBinder
             {
                 Error(
                     DiagnosticCodes.PreservedLegacySemanticSyntax,
-                    $"Command '{command.Name}' concurrency metadata keeps its legacy meaning and cannot bind to ESM v1.",
+                    $"Command '{command.Name}' concurrency metadata cannot bind: no executable model version includes it. Without the block, Chronicle's default concurrency check applies on append. To protect a decision, use protected command reads or a constraint.",
                     command.Concurrency.Location);
             }
 
@@ -278,8 +278,10 @@ public sealed partial class SemanticModelBinder
 
         SemanticExpression? BindProducedIdentity(IdentityExpressionSyntax identity, SemanticTypeReference target)
         {
-            if (_boundIdentity?.Details.FirstOrDefault(detail => detail.Name == identity.Path) is not { } detail)
+            if (_boundIdentity?.Details.FirstOrDefault(detail => IsIdentityPath(detail, identity.Path)) is not { } detail)
                 return BindOccurrence(identity, target);
+
+            if (detail.Type.Kind == SemanticTypeReferenceKind.IdentityReadModel) return BindIdentityMember(identity, detail, target);
 
             if (detail.Type.IsCollection || detail.Type.Kind is not (SemanticTypeReferenceKind.Primitive or SemanticTypeReferenceKind.Concept))
             {

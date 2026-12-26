@@ -6,6 +6,7 @@ import { fenceMap, indentOf } from './document-context';
 import { eventAnalysisSource } from './event-analysis-source';
 import { CommandResponseSymbol, responseAnalysis } from './response-analysis';
 import { fileReferenceOn } from './file-references';
+import type { ResponseAnalysis } from './ResponseAnalysis';
 import { clauseKeywords } from './language';
 import { bmpWordCharacters } from './bmp-word-characters';
 import { AuthoringDocument } from './AuthoringDocument';
@@ -99,7 +100,8 @@ export interface ImportSymbol {
 }
 
 export interface DocumentSymbols {
-    identityDetails?: readonly { readonly name: string; readonly type: string; readonly line: number }[];
+    identityDetails?: ResponseAnalysis['identityDetails'];
+    identityRowMembers?: ResponseAnalysis['identityRowMembers'];
     authoringSources?: readonly string[];
     authoringPath?: string;
     authoringPlacement?: readonly string[];
@@ -212,6 +214,7 @@ export function scanDocument(lines: string[]): DocumentSymbols {
     const analysis = responseAnalysis(lines);
     const symbols: DocumentSymbols = {
         ...(analysis.identityDetails?.length ? { identityDetails: analysis.identityDetails } : {}),
+        ...(analysis.identityRowMembers?.length ? { identityRowMembers: analysis.identityRowMembers } : {}),
         authoringSources: [source],
         eventSources: analysis.eventSources.declarations,
         imports: [],
@@ -461,6 +464,7 @@ export function scanDocument(lines: string[]): DocumentSymbols {
 export function mergeSymbols(...documents: DocumentSymbols[]): DocumentSymbols {
     return {
         ...(documents.some(document => document.identityDetails?.length) ? { identityDetails: documents.flatMap(document => document.identityDetails ?? []) } : {}),
+        ...(documents.some(document => document.identityRowMembers?.length) ? { identityRowMembers: documents.flatMap(document => document.identityRowMembers ?? []) } : {}),
         authoringSources: documents.flatMap(document => document.authoringSources ?? []),
         ...(documents.some(document => document.authoringDocuments) ? { authoringDocuments: documents.flatMap(document => document.authoringDocuments ?? []) } : {}),
         eventSources: documents.flatMap(document => document.eventSources ?? []),

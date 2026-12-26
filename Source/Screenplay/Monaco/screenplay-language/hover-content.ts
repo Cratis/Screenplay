@@ -3,6 +3,7 @@
 
 import { propertyChoiceClause } from '@cratis/screenplay-compiler';
 import { actionSubjectHover } from './action-subject-authoring';
+import { identityMembers } from './completion-items';
 import { continuationResponseHover } from './continuation-responses';
 import { reactionReferenceAt } from './reaction-authoring';
 import { providedValueHover } from './provided-values';
@@ -156,9 +157,12 @@ export function hoverContent(
                 return branch !== undefined && descriptions[member] !== undefined ? `**${variable}** — ${descriptions[member]} Executable from ESM v19 in branch event mappings.` : null;
             }
             if (variable.startsWith('$identity.')) {
-                const name = variable.substring('$identity.'.length).split('.')[0];
-                const detail = symbolsForBuffer(lines, application).identityDetails?.find(detail => detail.name === name);
-                if (detail) return `**$identity.${detail.name}** — ${detail.type}. Declared caller detail (ESM v81). Scalar details are readable in command event mappings, not in authorization.`;
+                const [name, memberName] = variable.substring('$identity.'.length).split('.');
+                const symbols = symbolsForBuffer(lines, application);
+                const detail = symbols.identityDetails?.find(detail => detail.name === name);
+                const member = detail && identityMembers(symbols, detail).find(member => member.name === memberName);
+                if (detail && member) return `**$identity.${detail.name}.${member.name}** — ${member.type}. Member of a query-sourced caller detail (ESM v90). Readable in command event mappings, not in authorization.`;
+                if (detail) return `**$identity.${detail.name}** — ${detail.type}. Declared caller detail (ESM v81). Scalar details, or one member of a query-sourced detail (ESM v90), are readable in command event mappings, not in authorization.`;
             }
             const provided = providedValueHover(lines, lineIndex, variable);
             if (provided) return provided;

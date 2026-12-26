@@ -1530,7 +1530,7 @@ public static class DiagnosticCodes
     public const string ReportOnlySemanticSyntax = "PLAY0270";
 
     /// <summary>
-    /// Source syntax keeps its legacy meaning but cannot be strengthened into ESM v1 implicitly.
+    /// Command reads without 'command reads protected' and concurrency blocks cannot be part of an executable model.
     /// </summary>
     public const string PreservedLegacySemanticSyntax = "PLAY0271";
 

@@ -128485,7 +128485,7 @@
       "severities": [
         "error"
       ],
-      "title": "Source syntax keeps its legacy meaning but cannot be strengthened into ESM v1 implicitly.",
+      "title": "Command reads without \u0027command reads protected\u0027 and concurrency blocks cannot be part of an executable model.",
       "reserved": false,
       "retired": false
     },
