@@ -35,26 +35,35 @@ public static class ExecutableSemanticModelScope
         var features = parts.Length == 1 ? module.Features : [SelectFeature(module.Features, parts[1..], scope)];
         var application = model.Application with { Modules = [module with { Features = features }] };
 
-        if (model.SemanticVersion == SemanticVersion.V73 && !EsmSchemaV73Support.UsesIntervalConstraints(application))
-            return CreateWithoutFeature(application, EsmSchemaV72Support.SemanticVersions, "interval constraints");
-        if (model.SemanticVersion == SemanticVersion.V72 && !EsmSchemaV72Support.UsesQueryCalendars(application))
-            return CreateWithoutFeature(application, EsmSchemaV71Support.SemanticVersions, "query calendars");
-        if (model.SemanticVersion == SemanticVersion.V71 && !EsmSchemaV71Support.UsesRowFilters(application))
-            return CreateWithoutFeature(application, EsmSchemaV70Support.SemanticVersions, "query row filters");
-        return ExecutableSemanticModel.CreateValidated(model.LanguageVersion, model.SemanticVersion, application);
+        return SelectAdmittingVersion(model, application) ?? ExecutableSemanticModel.CreateValidated(model.LanguageVersion, model.SemanticVersion, application);
     }
 
-    static ExecutableSemanticModel CreateWithoutFeature(SemanticApplication application, ImmutableArray<SemanticVersion> versions, string feature)
+    // Most versions refuse a model that does not use the feature they introduced, and the scope can drop its only use.
+    // The retained graph can still require an earlier feature version, so use the first contract that admits it.
+    static ExecutableSemanticModel? SelectAdmittingVersion(ExecutableSemanticModel model, SemanticApplication application)
     {
-        // The retained graph can still require a previous feature version. Use the first contract that admits it.
-        foreach (var semantic in versions)
+        if (SemanticModelValidator.Collect(application, model.SemanticVersion).IsEmpty) return null;
+        foreach (var semantic in EsmSchemaV91Support.SemanticVersions.Where(version => !version.IsAtLeast(model.SemanticVersion)))
         {
             var language = new LanguageVersion(semantic.Major, semantic.Minor);
-            if (EsmSchemaV72Support.Supports(language, semantic) && SemanticModelValidator.Collect(application, semantic).IsEmpty)
-                return ExecutableSemanticModel.CreateValidated(language, semantic, application);
+            if (!EsmSchemaV91Support.Supports(language, semantic) || !SemanticModelValidator.Collect(application, semantic).IsEmpty) continue;
+            if (TryCreate(language, semantic, application) is { } scoped) return scoped;
         }
 
-        throw new InvalidSemanticModelScope($"The selected scope cannot be represented by a supported ESM version without {feature}.");
+        return null;
+    }
+
+    static ExecutableSemanticModel? TryCreate(LanguageVersion language, SemanticVersion semantic, SemanticApplication application)
+    {
+        try
+        {
+            return ExecutableSemanticModel.CreateValidated(language, semantic, application);
+        }
+        catch (InvalidSemanticContract)
+        {
+            // The writer alone refuses some features under the versions before them.
+            return null;
+        }
     }
 
     static SemanticFeature SelectFeature(ImmutableArray<SemanticFeature> features, string[] parts, string scope)
