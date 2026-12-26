@@ -42,9 +42,7 @@ public class when_returning_query_day_differences : Specification
     [Fact] void should_keep_the_day_differences_when_printed_and_reparsed() => SyntaxJson.StructurallyEqual(_application, _reparsed).ShouldBeTrue();
 
     [Fact]
-    void should_refuse_execution_at_each_computed_field_declaration() =>
-        _bindingDiagnostics.Where(diagnostic => diagnostic.Code == DiagnosticCodes.UnsupportedSemanticSyntax && diagnostic.Message.Contains("#1600", StringComparison.Ordinal))
-            .Select(diagnostic => diagnostic.Location.Line).ShouldEqual(SyntaxNodes.Under(_application).OfType<QueryComputedFieldSyntax>().Select(field => field.Location.Line));
+    void should_bind_without_refusing_a_computed_field() => _bindingDiagnostics.ShouldBeEmpty();
 
     static string Fixture([CallerFilePath] string path = "")
     {

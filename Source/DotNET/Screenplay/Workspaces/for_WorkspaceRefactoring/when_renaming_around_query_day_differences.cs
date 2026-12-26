@@ -43,10 +43,8 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
 
     void Establish() => Workspace = Billing(Source);
 
-    // Computed query fields are a preview construct (#1600): they compile, and the executable model refuses them with PLAY0268 only.
     [Fact]
-    void should_admit_nothing_but_the_preview_refusal() =>
-        Assert.All(Workspace.Compilation.Diagnostics, diagnostic => Assert.Equal("PLAY0268", diagnostic.Code));
+    void should_start_from_a_workspace_that_compiles() => Assert.Empty(Workspace.Compilation.Diagnostics);
 
     [Fact]
     void should_rename_both_date_operands_and_keep_the_keyword_today()
