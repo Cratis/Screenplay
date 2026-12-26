@@ -94,7 +94,10 @@ public abstract partial class ScreenplaySyntaxWalker
     public virtual void VisitAuthorize(AuthorizeSyntax syntax)
     {
         VisitNode(syntax);
-        foreach (var mapping in syntax.Mappings ?? []) VisitNode(mapping);
+        if (!syntax.References().Any(reference => reference.Mappings is not null))
+        {
+            foreach (var mapping in syntax.Mappings ?? []) VisitNode(mapping);
+        }
 
         VisitPolicyRequirement(syntax.Requirement);
     }
@@ -134,7 +137,11 @@ public abstract partial class ScreenplaySyntaxWalker
     /// Visits a <see cref="PolicyReferenceSyntax"/> node.
     /// </summary>
     /// <param name="syntax">The <see cref="PolicyReferenceSyntax"/> to visit.</param>
-    public virtual void VisitPolicyReference(PolicyReferenceSyntax syntax) => VisitNode(syntax);
+    public virtual void VisitPolicyReference(PolicyReferenceSyntax syntax)
+    {
+        VisitNode(syntax);
+        foreach (var mapping in syntax.Mappings ?? []) VisitNode(mapping);
+    }
 
     /// <summary>
     /// Visits a <see cref="ValidateSyntax"/> node by dispatching to the method for its kind.

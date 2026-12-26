@@ -88,8 +88,14 @@ internal static partial class AuthorizeParser
         if (!new ConditionDepthBudget(context, next.Location).AllowsDepth(depth)) return null;
 
         var combined = (first.Mappings ?? []).Concat(next.Mappings ?? []).ToList();
-        return new AuthorizeSyntax(new LogicalPolicyRequirementSyntax(first.Requirement, LogicalOperator.And, next.Requirement, first.Location), first.Location) { Mappings = combined.Count == 0 ? null : combined };
+        var requirement = new LogicalPolicyRequirementSyntax(OwnMappings(first), LogicalOperator.And, OwnMappings(next), first.Location);
+        return new AuthorizeSyntax(requirement, first.Location) { Mappings = combined.Count == 0 ? null : combined };
     }
+
+    static PolicyRequirementSyntax OwnMappings(AuthorizeSyntax gate) =>
+        gate.Requirement is PolicyReferenceSyntax { Mappings: null } reference && gate.Mappings is { } mappings && mappings.Any()
+            ? reference with { Mappings = mappings }
+            : gate.Requirement;
 
     /// <summary>
     /// Finds where an implicit conjunction sits between adjacent operands in one line of an authorize.

@@ -57,8 +57,11 @@ public sealed partial class ScreenplayPrinter
     static IEnumerable<SyntaxNode> ChildrenForComments(SyntaxNode node)
     {
         var descriptor = SyntaxKinds.All.Single(kind => kind.Type == node.GetType());
+        var hasOwnedMappings = node is AuthorizeSyntax gate && gate.References().Any(reference => reference.Mappings is not null);
         foreach (var member in descriptor.Members)
         {
+            if (hasOwnedMappings && member.Name == "mappings") continue;
+
             foreach (var child in ChildNodes(member.Property.GetValue(node)))
             {
                 yield return child;
