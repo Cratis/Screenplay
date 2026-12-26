@@ -44,6 +44,8 @@ internal sealed class SyntaxMember(PropertyInfo property, ParameterInfo? paramet
             if (Property.DeclaringType == typeof(Specifications.SpecificationSyntax) && Property.Name == nameof(Specifications.SpecificationSyntax.ThenNoEvents)) return false;
             if (CompositionDefaults.IsOptional(Property)) return false;
 
+            if (Property.DeclaringType == typeof(PolicyReferenceSyntax) && Property.Name == nameof(PolicyReferenceSyntax.Mappings)) return null;
+
             if (ElementType is not null)
             {
                 return Array.CreateInstance(ElementType, 0);

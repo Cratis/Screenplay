@@ -17,7 +17,7 @@ internal static partial class SyntaxJsonWriter
         foreach (var member in descriptor.Members)
         {
             var value = member.Property.GetValue(node);
-            if (!OmitMember(node, member, value))
+            if (!(node is PolicyReferenceSyntax && member.Name == "mappings" && value is null) && !OmitMember(node, member, value))
             {
                 result.Add(member.Name, WriteMember(member, value, $"{path}.{member.Name}", depth + 1));
             }

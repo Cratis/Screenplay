@@ -27,10 +27,16 @@ internal sealed partial class McpWorkspaces
         })
     };
 
-    // The policies that gate a performed query, as names into the application's policies: a consumer decides what each one means (a claim, a role, anonymous access).
+    // Each reference names an application policy and carries its input mappings, when specified.
     static object? DescribeQueryAuthorization(SemanticAuthorization? authorization) => authorization switch
     {
         null => null,
+        SemanticPolicyReference { Mappings.IsDefaultOrEmpty: false } reference => new
+        {
+            kind = "policy",
+            name = reference.Name,
+            mappings = reference.Mappings.Select(mapping => new { input = mapping.Input, property = mapping.Property })
+        },
         SemanticPolicyReference reference => new { kind = "policy", name = reference.Name },
         SemanticLogicalAuthorization logical => new { kind = logical.Operator.ToString(), left = DescribeQueryAuthorization(logical.Left), right = DescribeQueryAuthorization(logical.Right) },
         _ => new { kind = authorization.GetType().Name }

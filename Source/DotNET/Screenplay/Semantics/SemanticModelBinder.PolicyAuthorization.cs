@@ -45,7 +45,24 @@ public sealed partial class SemanticModelBinder
         SemanticAuthorization? BindAuthorization(AuthorizeSyntax? authorize, IEnumerable<SemanticProperty> artifactProperties, string? commandName, IEnumerable<string>? queryFilterNames)
         {
             if (authorize is null) return null;
-            var target = new AuthorizationTarget(artifactProperties.ToDictionary(property => property.Name, StringComparer.Ordinal), commandName, queryFilterNames, authorize.Mappings?.ToList() ?? []);
+            var references = authorize.References().ToArray();
+            var ownedMappings = references.Any(reference => reference.Mappings is not null);
+            var flatMappings = authorize.Mappings?.ToArray() ?? [];
+            if (ownedMappings && flatMappings.Length > 0 &&
+                !flatMappings.Select(mapping => (mapping.Input, mapping.Property)).SequenceEqual(
+                    references.SelectMany(reference => reference.Mappings ?? []).Select(mapping => (mapping.Input, mapping.Property))))
+            {
+                Error(DiagnosticCodes.InvalidSemanticBinding, "The gate's input mappings do not match the mappings on its policy references in order.", authorize.Location);
+                return null;
+            }
+
+            if (!ownedMappings && references.Length > 1 && flatMappings.GroupBy(mapping => mapping.Input, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } duplicate)
+            {
+                Error(DiagnosticCodes.InvalidSemanticBinding, $"Input '{duplicate.Key}' is mapped more than once without a policy reference for each mapping.", duplicate.Skip(1).First().Location);
+                return null;
+            }
+
+            var target = new AuthorizationTarget(artifactProperties.ToDictionary(property => property.Name, StringComparer.Ordinal), commandName, queryFilterNames, ownedMappings, flatMappings);
             return BindAuthorizationNode(authorize.Requirement, target);
         }
 
@@ -72,7 +89,7 @@ public sealed partial class SemanticModelBinder
             }
 
             VerifyPolicyPaths(policy, target, reference.Location);
-            var mappings = BindPolicyMappings(policy, target);
+            var mappings = BindPolicyMappings(policy, target, target.HasOwnedMappings ? reference.Mappings ?? [] : target.FlatMappings);
             VerifyPolicyReadKeys(policy, target.Properties, mappings, reference.Location);
             WarnAboutUnknownNegatedTargets(policy, target.Properties, target.CommandName, reference.Location);
 
@@ -106,10 +123,10 @@ public sealed partial class SemanticModelBinder
             }
         }
 
-        ImmutableArray<SemanticPolicyInputMapping> BindPolicyMappings(PolicySyntax policy, AuthorizationTarget target)
+        ImmutableArray<SemanticPolicyInputMapping> BindPolicyMappings(PolicySyntax policy, AuthorizationTarget target, IEnumerable<PolicyInputMappingSyntax> sourceMappings)
         {
             var mappings = ImmutableArray.CreateBuilder<SemanticPolicyInputMapping>();
-            foreach (var mapping in target.Mappings)
+            foreach (var mapping in sourceMappings)
             {
                 if (!DeclaresPolicyInput(policy, mapping.Input))
                 {
@@ -167,6 +184,7 @@ public sealed partial class SemanticModelBinder
             Dictionary<string, SemanticProperty> Properties,
             string? CommandName,
             IEnumerable<string>? QueryFilters,
-            List<PolicyInputMappingSyntax> Mappings);
+            bool HasOwnedMappings,
+            PolicyInputMappingSyntax[] FlatMappings);
     }
 }

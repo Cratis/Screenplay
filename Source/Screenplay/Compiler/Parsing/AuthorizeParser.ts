@@ -64,9 +64,16 @@ export function combineAuthorize(first: AuthorizeSyntax | null, next: AuthorizeS
     return {
         kind: 'AuthorizeSyntax',
         ...(combined.length === 0 ? {} : { mappings: combined }),
-        requirement: { kind: 'LogicalPolicyRequirementSyntax', left: first.requirement, operator: 'And', right: next.requirement, location: first.location },
+        requirement: { kind: 'LogicalPolicyRequirementSyntax', left: ownMappings(first), operator: 'And', right: ownMappings(next), location: first.location },
         location: first.location,
     };
+}
+
+function ownMappings(gate: AuthorizeSyntax): PolicyRequirementSyntax {
+    const { requirement, mappings } = gate;
+    return requirement.kind === 'PolicyReferenceSyntax' && requirement.mappings == null && mappings != null && mappings.length > 0
+        ? { ...requirement, mappings }
+        : requirement;
 }
 
 function requirementDepth(requirement: PolicyRequirementSyntax): number {

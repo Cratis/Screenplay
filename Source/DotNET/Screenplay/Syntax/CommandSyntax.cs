@@ -268,7 +268,8 @@ public record ReadsSyntax(string ReadModel, string? By, SourceLocation Location)
 public record AuthorizeSyntax(PolicyRequirementSyntax Requirement, SourceLocation Location) : SyntaxNode(Location)
 {
     /// <summary>
-    /// Gets the input mappings under a single-policy <c>authorize</c>, <see langword="null"/> when there are none.
+    /// Gets all input mappings under the combined <c>authorize</c> lines, in authored order.
+    /// This flat list is retained for compatibility; use the mappings on each policy reference for ownership.
     /// </summary>
     public IEnumerable<PolicyInputMappingSyntax>? Mappings { get; init; }
 
@@ -322,7 +323,13 @@ public record LogicalPolicyRequirementSyntax(
 /// </summary>
 /// <param name="Name">The name of the referenced policy.</param>
 /// <param name="Location">The <see cref="SourceLocation"/> where the node starts in the source text.</param>
-public record PolicyReferenceSyntax(string Name, SourceLocation Location) : PolicyRequirementSyntax(Location);
+public record PolicyReferenceSyntax(string Name, SourceLocation Location) : PolicyRequirementSyntax(Location)
+{
+    /// <summary>
+    /// Gets the input mappings written for this reference. When no reference has this member, the gate only carries its flat mappings.
+    /// </summary>
+    public IEnumerable<PolicyInputMappingSyntax>? Mappings { get; init; }
+}
 
 /// <summary>
 /// Represents the base of a <c>validate</c> declaration.

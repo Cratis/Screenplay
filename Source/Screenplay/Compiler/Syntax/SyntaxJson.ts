@@ -118,6 +118,7 @@ const omittedWhenNull: Record<string, readonly string[]> = {
     ConceptSyntax: ['description', 'valueNumbers', 'generation'],
     GenerationSyntax: ['file', 'code'],
     PolicySyntax: ['description'],
+    PolicyReferenceSyntax: ['mappings'],
     IntervalConstraintSyntax: ['bufferBefore', 'bufferAfter', 'description'],
     FileConstraintSyntax: ['bufferBefore', 'bufferAfter', 'description'],
     UniqueEventConstraintSyntax: ['bufferBefore', 'bufferAfter', 'description'],

@@ -88,7 +88,8 @@ internal static partial class AuthorizeParser
         if (!new ConditionDepthBudget(context, next.Location).AllowsDepth(depth)) return null;
 
         var combined = (first.Mappings ?? []).Concat(next.Mappings ?? []).ToList();
-        return new AuthorizeSyntax(new LogicalPolicyRequirementSyntax(first.Requirement, LogicalOperator.And, next.Requirement, first.Location), first.Location) { Mappings = combined.Count == 0 ? null : combined };
+        var requirement = new LogicalPolicyRequirementSyntax(OwnMappings(first), LogicalOperator.And, OwnMappings(next), first.Location);
+        return new AuthorizeSyntax(requirement, first.Location) { Mappings = combined.Count == 0 ? null : combined };
     }
 
     /// <summary>
@@ -119,6 +120,11 @@ internal static partial class AuthorizeParser
     /// <param name="content">The comment-free content of the following line.</param>
     /// <returns>True when the line is a continuation.</returns>
     internal static bool IsContinuation(string content) => ContinuationRegex().IsMatch(content);
+
+    static PolicyRequirementSyntax OwnMappings(AuthorizeSyntax gate) =>
+        gate.Requirement is PolicyReferenceSyntax { Mappings: null } reference && gate.Mappings is { } mappings && mappings.Any()
+            ? reference with { Mappings = mappings }
+            : gate.Requirement;
 
     static int RequirementDepth(PolicyRequirementSyntax requirement)
     {
