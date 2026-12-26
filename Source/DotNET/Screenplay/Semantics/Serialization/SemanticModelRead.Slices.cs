@@ -310,7 +310,10 @@ internal static partial class SemanticModelRead
             .Add("available", LanguageVersion.V53.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Available = Array(ref reader, AvailabilityRequirement, property))
             .Add("tones", LanguageVersion.V63.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Tones = Nested(ref reader, QueryTones, property))
             .Add("where", LanguageVersion.V71.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Where = Nested(ref reader, RowFilterCondition, property))
-            .Add("calendar", LanguageVersion.V72.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Calendar = Nested(ref reader, CommandCalendar, property));
+            .Add("calendar", LanguageVersion.V72.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.Calendar = Nested(ref reader, CommandCalendar, property))
+            .Add("computedFields", EsmSchemaV91Support.Language.Major, (ref Utf8JsonReader reader, QueryState state, string property) => state.ComputedFields = Array(ref reader, QueryComputedField, property));
+
+        public ImmutableArray<SemanticQueryComputedField> ComputedFields { get; set; } = [];
 
         public SemanticCommandCalendar? Calendar { get; set; }
 
@@ -342,7 +345,7 @@ internal static partial class SemanticModelRead
         {
             Required(HasIdentity && ReadModel.IsSet && Cardinality is not null && Delivery is not null, "query");
             Required((Argument is null) == (KeyProperty is null), "query");
-            return new(Id, Name!, Argument, ReadModel, KeyProperty, Cardinality!.Value, Delivery!.Value) { Authorization = Authorization, Filters = Filters, KeyParts = KeyParts, Narrowing = Narrowing, Available = Available, Tones = Tones, Where = Where, Calendar = Calendar };
+            return new(Id, Name!, Argument, ReadModel, KeyProperty, Cardinality!.Value, Delivery!.Value) { Authorization = Authorization, Filters = Filters, KeyParts = KeyParts, Narrowing = Narrowing, Available = Available, Tones = Tones, Where = Where, Calendar = Calendar, ComputedFields = ComputedFields };
         }
     }
 

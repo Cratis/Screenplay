@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 
 namespace Cratis.Screenplay.Semantics.given;
 
-// Source cannot carry 'compute' into an executable model yet, so these specifications add the fields to the bound graph.
+// The source leaves out 'compute', so specifications add fields to the bound graph, including ones the compiler refuses.
 public static class query_day_differences
 {
     public const string Source =

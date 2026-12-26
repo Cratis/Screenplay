@@ -63,6 +63,8 @@ internal enum EsmBaselineShape
     ReducerTransition,
     Query,
     QueryArgument,
+    QueryComputedField,
+    QueryDateOperand,
     QueryTones,
     QueryToneCase,
     QueryToneOtherwise,

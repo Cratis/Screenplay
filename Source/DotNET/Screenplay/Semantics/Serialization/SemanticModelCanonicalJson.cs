@@ -149,6 +149,8 @@ public static partial class SemanticModelCanonicalJson
             throw new InvalidSemanticContract("A production condition that tests whether an optional command property was supplied requires ESM v88.");
         if (!semanticVersion.IsAtLeast(EsmSchemaV90Support.Semantic) && SemanticModelValidator.UsesIdentityDetailMembers(application))
             throw new InvalidSemanticContract("Mapping a member of an identity detail requires ESM v90.");
+        if (!semanticVersion.IsAtLeast(EsmSchemaV91Support.Semantic) && EsmSchemaV91Support.UsesQueryComputedFields(application))
+            throw new InvalidSemanticContract("Computed query fields require ESM v91.");
         try
         {
             var buffer = new ArrayBufferWriter<byte>();
@@ -612,10 +614,6 @@ public static partial class SemanticModelCanonicalJson
 
     static void WriteQuery(Utf8JsonWriter writer, SemanticKeyedQuery query, SemanticVersion version)
     {
-        // No ESM version carries this member yet (#1600). Writing the query without it would silently change what the query returns.
-        if (!query.ComputedFields.IsDefaultOrEmpty)
-            throw new InvalidSemanticContract($"Query '{query.Name}' has computed fields, which no supported executable model (ESM) version can carry yet (#1600).");
-
         writer.WriteStartObject();
         WriteId(writer, query.Id);
         CanonicalJson.WriteString(writer, "name", query.Name);
@@ -654,6 +652,7 @@ public static partial class SemanticModelCanonicalJson
             WriteCondition(writer, where);
         }
         WriteCommandCalendar(writer, query.Calendar);
+        if (!query.ComputedFields.IsDefaultOrEmpty) WriteArray(writer, "computedFields", query.ComputedFields, WriteQueryComputedField);
         writer.WriteEndObject();
     }
 

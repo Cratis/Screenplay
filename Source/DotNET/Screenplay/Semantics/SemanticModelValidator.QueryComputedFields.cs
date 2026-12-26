@@ -5,6 +5,14 @@ namespace Cratis.Screenplay.Semantics;
 
 internal static partial class SemanticModelValidator
 {
+    static void ValidateQueryComputedFieldVersion(SemanticApplication application, SemanticVersion version) =>
+        ValidateFeatureVersion(
+            EsmSchemaV91Support.UsesQueryComputedFields(application),
+            version,
+            EsmSchemaV91Support.Semantic,
+            "An ESM v91 model must use a computed query field.",
+            "Computed query fields require ESM v91 or later.");
+
     private sealed partial class ValidationContext
     {
         void ValidateQueryComputedFields(SemanticKeyedQuery query, SemanticReadModel readModel)

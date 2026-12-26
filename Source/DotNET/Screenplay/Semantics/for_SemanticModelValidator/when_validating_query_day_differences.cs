@@ -121,5 +121,5 @@ public class when_validating_query_day_differences : Specification
 
     string Refusal(SemanticApplication application) => Assert.IsType<InvalidSemanticContract>(Validate(application)).Message;
 
-    Exception? Validate(SemanticApplication application) => Catch.Exception(() => SemanticModelValidator.Validate(application, _model.SemanticVersion));
+    Exception? Validate(SemanticApplication application) => Catch.Exception(() => SemanticModelValidator.Validate(application, SemanticVersion.V91));
 }
