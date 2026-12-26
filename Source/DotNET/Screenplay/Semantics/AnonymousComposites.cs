@@ -31,7 +31,7 @@ internal static class AnonymousComposites
 
         return operands.All(operand => operand is SemanticPolicyReference || !ReferencesAnonymous(operand, policies)) &&
             operands.Any(operand => !IsAnonymous(operand, policies)) &&
-            (!ReferencesAnonymous(authorization, policies) || MapsEachInputOnce(authorization));
+            (!ReferencesAnonymous(authorization, policies) || (IsResolved(authorization, policies) && MapsEachInputOnce(authorization)));
     }
 
     internal static bool IsAnonymous(SemanticAuthorization? authorization, ImmutableArray<SemanticPolicy> policies) =>
@@ -44,6 +44,10 @@ internal static class AnonymousComposites
         SemanticLogicalAuthorization logical => ReferencesAnonymous(logical.Left, policies) || ReferencesAnonymous(logical.Right, policies),
         _ => false
     };
+
+    // Nothing else refuses an unresolved name in a performed or graph query, so it must not pass as the deciding policy.
+    static bool IsResolved(SemanticAuthorization authorization, ImmutableArray<SemanticPolicy> policies) =>
+        References(authorization).All(reference => policies.Any(policy => policy.Name == reference.Name));
 
     // A composite naming an anonymous policy has at most one policy with input mappings, which maps each input once.
     static bool MapsEachInputOnce(SemanticAuthorization authorization)

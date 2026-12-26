@@ -3,7 +3,7 @@
 
 import { fenceMap, indentOf, nearestEnclosingLine, withoutComment } from './document-context';
 import { exampleValueFor } from './example-values';
-import { CommandSymbol, DocumentSymbols, PropertySymbol } from './symbols';
+import { authorizationContinuation, CommandSymbol, DocumentSymbols, PropertySymbol } from './symbols';
 
 // A multi-line suggestion shown as ghost text at the cursor. The text starts at the cursor and
 // continues on following lines with absolute indentation, so inserting it needs no further work.
@@ -82,17 +82,41 @@ function sliceCommand(lines: string[], fences: boolean[], headerIndex: number, s
     }
     if (sliceIndex < 0) return undefined;
     let name: string | undefined;
-    let authorized = false;
+    let commandIndex = -1;
     for (let index = sliceIndex + 1; index < lines.length; index++) {
         if (lines[index].trim().length === 0 || fences[index]) continue;
         if (indentOf(lines[index]) <= indentOf(lines[sliceIndex])) break;
         const command = lines[index].trim().match(/^command\s+(\w+)\s*$/);
-        if (command) { name = command[1]; authorized = false; continue; }
-        // A command gated only by an anonymous policy runs without a caller, so its specification needs none.
-        if (name && /^authorize\b/.test(lines[index].trim())) authorized = !anonymousPolicies(lines).has(lines[index].trim().replace(/^authorize\s+/, ''));
+        if (command) { name = command[1]; commandIndex = index; }
     }
     const symbol = symbols.commands.find(candidate => candidate.name === name);
-    return symbol ? { symbol, authorized } : undefined;
+    if (!symbol) return undefined;
+    const gates = authorizeGates(lines, fences, commandIndex);
+    // A command whose one gate is an anonymous policy runs without a caller, so its specification needs none.
+    const anonymous = gates.length === 1 && anonymousPolicies(lines).has(gates[0]);
+    return { symbol, authorized: gates.length > 0 && !anonymous };
+}
+
+// What each 'authorize' in a block requires, including the lines it continues on.
+function authorizeGates(lines: string[], fences: boolean[], headerIndex: number): string[] {
+    const gates: string[] = [];
+    let gateIndent: number | undefined;
+    for (let index = headerIndex + 1; index < lines.length; index++) {
+        const line = withoutComment(lines[index]).trim();
+        if (line.length === 0 || fences[index]) continue;
+        const indent = indentOf(lines[index]);
+        if (indent <= indentOf(lines[headerIndex])) break;
+        const gate = line.match(/^authorize\b\s*(.*)$/);
+        if (gate) {
+            gates.push(gate[1]);
+            gateIndent = indent;
+        } else if (gateIndent !== undefined && indent > gateIndent && authorizationContinuation.test(line)) {
+            gates[gates.length - 1] = `${gates[gates.length - 1]} ${line}`.trim();
+        } else {
+            gateIndent = undefined;
+        }
+    }
+    return gates;
 }
 
 function anonymousPolicies(lines: readonly string[]): Set<string> {

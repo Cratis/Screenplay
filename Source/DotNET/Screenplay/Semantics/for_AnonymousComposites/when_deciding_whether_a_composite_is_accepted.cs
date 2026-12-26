@@ -34,6 +34,8 @@ public class when_deciding_whether_a_composite_is_accepted : Specification
     [Fact] void should_refuse_anonymous_under_or_below_and() => Accepted(And(_anyone, Or(_anyone, _x))).ShouldBeFalse();
     [Fact] void should_refuse_anonymous_under_or_beside_another() => Accepted(And(_x, Or(_anyone, _y))).ShouldBeFalse();
     [Fact] void should_refuse_a_sound_and_under_or() => Accepted(Or(And(_anyone, _x), _y)).ShouldBeFalse();
+    [Fact] void should_refuse_anonymous_and_an_unresolved_policy() => Accepted(And(_anyone, new SemanticPolicyReference("Missing"))).ShouldBeFalse();
+    [Fact] void should_refuse_an_unresolved_policy_beside_a_resolved_one() => Accepted(And(And(_anyone, _x), new SemanticPolicyReference("Missing"))).ShouldBeFalse();
     [Fact] void should_refuse_a_composite_that_maps_one_input_to_two_properties() => Accepted(And(_anyone, Mapping("sourceId", "targetId"))).ShouldBeFalse();
     [Fact] void should_refuse_a_composite_that_repeats_a_mapped_policy() => Accepted(And(_anyone, And(Mapping("sourceId"), Mapping("sourceId")))).ShouldBeFalse();
     [Fact] void should_refuse_a_composite_with_two_mapped_policies() => Accepted(And(_anyone, And(Mapping("sourceId"), Mapping("sourceId") with { Name = "Y" }))).ShouldBeFalse();

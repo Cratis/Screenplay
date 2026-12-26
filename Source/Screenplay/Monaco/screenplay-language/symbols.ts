@@ -130,7 +130,7 @@ const readPattern = /^\s*reads\s+([A-Z]\w*)(?:\s+as\s+([a-z_]\w*))?(?:\s+by\s+([
 const commandReserved = ['authorize', 'produces', 'reads'];
 const commandLeaf = /^(?:description(?:\s|$)|approve\p{White_Space}+by\p{White_Space}+[A-Za-z_][\p{L}\p{Mn}\p{Nd}\p{Pc}]*$)/u;
 // AuthorizeParser's continuation pattern, including the compiler's Unicode word characters.
-const authorizationContinuation = /^(?:(?:or|and)\s+)?[A-Za-z_(][\p{L}\p{Mn}\p{Nd}\p{Pc}\s()]*$/u;
+export const authorizationContinuation = /^(?:(?:or|and)\s+)?[A-Za-z_(][\p{L}\p{Mn}\p{Nd}\p{Pc}\s()]*$/u;
 // Use the compiler's contextual inventory, not the global completion vocabulary.
 const eventReserved = eventBodyReservedWords;
 const inlineEventReserved = ['tag', 'for', 'generation', 'origin', 'namespace', 'sequence', 'correlation', 'causation', 'causedBy', 'occurred'];

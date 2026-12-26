@@ -12,6 +12,8 @@ public class when_an_anonymous_policy_is_joined_with_and : Specification
             new("Anyone", new SemanticAnonymousCondition()),
             new("SignedIn", new SemanticAuthenticatedCondition()),
             new("Staff", new SemanticRoleCondition("Staff")),
+            new("Admin", new SemanticRoleCondition("Admin")),
+            new("Opaque", new SemanticOpaquePolicyCondition("opaque")),
             new("Reading", new SemanticAnonymousCondition()) { Reads = [new("account", default, "accountId")] }
         ]
     };
@@ -25,8 +27,11 @@ public class when_an_anonymous_policy_is_joined_with_and : Specification
             SemanticLogicalOperator.And,
             anonymousLast ? anyone : decides);
 
-        return SemanticPolicyEvaluation.Evaluate(authorization, _application, caller, new Dictionary<string, SemanticValue>(), null, [], cancellationToken: TestContext.Current.CancellationToken).Outcome;
+        return Evaluate(authorization, caller);
     }
+
+    static SemanticPolicyOutcome Evaluate(SemanticAuthorization authorization, SemanticCaller? caller) =>
+        SemanticPolicyEvaluation.Evaluate(authorization, _application, caller, new Dictionary<string, SemanticValue>(), null, [], cancellationToken: TestContext.Current.CancellationToken).Outcome;
 
     [Theory]
     [InlineData("SignedIn", false, false, "", false)]
@@ -44,6 +49,22 @@ public class when_an_anonymous_policy_is_joined_with_and : Specification
     [InlineData(false)]
     [InlineData(true)]
     void should_deny_a_missing_caller(bool anonymousLast) => Outcome("SignedIn", anonymousLast, null).ShouldEqual(SemanticPolicyOutcome.Deny);
+
+    [Theory]
+    [InlineData("Other", false)]
+    [InlineData("Staff", true)]
+    [InlineData("Admin", true)]
+    void should_leave_the_decision_to_a_group_of_others(string role, bool allowed) => Evaluate(
+        new SemanticLogicalAuthorization(
+            new SemanticPolicyReference("Anyone"),
+            SemanticLogicalOperator.And,
+            new SemanticLogicalAuthorization(new SemanticPolicyReference("Staff"), SemanticLogicalOperator.Or, new SemanticPolicyReference("Admin"))),
+        new(true, [role], [])).ShouldEqual(allowed ? SemanticPolicyOutcome.Allow : SemanticPolicyOutcome.Deny);
+
+    [Fact]
+    void should_leave_an_opaque_policy_without_a_provider_unsupported() => Evaluate(
+        new SemanticLogicalAuthorization(new SemanticPolicyReference("Anyone"), SemanticLogicalOperator.And, new SemanticPolicyReference("Opaque")),
+        new(true, [], [])).ShouldEqual(SemanticPolicyOutcome.Unsupported);
 
     [Fact]
     void should_hold_the_anonymous_policy_without_reading_state() => SemanticPolicyEvaluation.Evaluate(

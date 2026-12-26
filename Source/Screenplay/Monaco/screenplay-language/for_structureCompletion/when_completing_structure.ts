@@ -69,6 +69,14 @@ describe('when completing the structure of a specification', () => {
         suggest(`policy Anyone\n    require anonymous\n${catalog}\n            command AddProduct\n                authorize Anyone\n                sku Sku\n            specification AddingAProduct\n                `)
             .should.match(/^when AddProduct/);
     });
+
+    it.each([
+        ['a later authorize line adds a policy', 'authorize Staff\n                authorize Anyone'],
+        ['the anonymous policy is continued on the next line', 'authorize Anyone\n                    and Staff'],
+    ])('should ask for a caller when %s', (_, gates) => {
+        suggest(`policy Anyone\n    require anonymous\npolicy Staff\n    require role "Staff"\n${catalog}\n            command AddProduct\n                ${gates}\n                sku Sku\n            specification AddingAProduct\n                `)
+            .should.match(/^given caller/);
+    });
 });
 
 describe('when completing the structure of a form', () => {

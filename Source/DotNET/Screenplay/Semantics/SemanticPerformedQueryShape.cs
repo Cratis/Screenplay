@@ -55,10 +55,12 @@ public sealed record SemanticPerformedQueryShape(
     /// Gets who may call the query, resolved exactly as <see cref="SemanticKeyedQuery.Authorization"/> resolves it for a bound query: the policies the module,
     /// the feature path and the query itself require, combined with and. Policy references are by name into <c>SemanticApplication.Policies</c>, so
     /// a policy that is anonymous access (<c language="csharp">require anonymous</c>, ESM v31) is recognizable there.
+    /// A gate is public only when it is one single reference to an anonymous policy; a combination that contains one is not public.
     /// </summary>
     /// <remarks>
-    /// <see langword="null"/> means that no policy applies to the query, as it does for an unrestricted bound query. An unresolved policy
-    /// reference is a binding error, so a shape that exists never hides one.
+    /// In a compilation that succeeded, <see langword="null"/> means that no policy applies to the query, as it does for an unrestricted bound
+    /// query. An unresolved policy reference is a binding error, and binding leaves out what it could not bind, so this can be <see langword="null"/>
+    /// or incomplete when it failed. Check that the compilation succeeded before relying on it.
     /// </remarks>
     public SemanticAuthorization? Authorization { get; init; }
 
