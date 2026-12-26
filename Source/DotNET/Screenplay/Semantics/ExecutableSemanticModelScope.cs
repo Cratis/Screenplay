@@ -40,7 +40,7 @@ public static class ExecutableSemanticModelScope
     }
 
     // Most versions refuse a model that does not use the feature they introduced, and the scope can drop its only use.
-    // Earlier versions omit some members without refusing them, so only one that writes the same application counts.
+    // Earlier versions omit some members without refusing them, so only one that reads back as the same application counts.
     static ExecutableSemanticModel? SelectAdmittingVersion(ExecutableSemanticModel model, SemanticApplication application)
     {
         if (SemanticModelValidator.Collect(application, model.SemanticVersion).IsEmpty) return null;
@@ -51,30 +51,35 @@ public static class ExecutableSemanticModelScope
             var language = new LanguageVersion(semantic.Major, semantic.Minor);
             if (EsmSchemaV91Support.Supports(language, semantic) &&
                 SemanticModelValidator.Collect(application, semantic).IsEmpty &&
-                WritesSameApplication(language, semantic, application, content))
+                TryCreate(language, semantic, application) is { } scoped &&
+                KeepsContent(scoped, model, content))
             {
-                return ExecutableSemanticModel.CreateValidated(language, semantic, application);
+                return scoped;
             }
         }
 
         return null;
     }
 
-    static bool WritesSameApplication(LanguageVersion language, SemanticVersion semantic, SemanticApplication application, byte[] content)
+    static ExecutableSemanticModel? TryCreate(LanguageVersion language, SemanticVersion semantic, SemanticApplication application)
     {
         try
         {
-            return ApplicationIn(SemanticModelCanonicalJson.SerializeWithoutRevision(language, semantic, application)).SequenceEqual(ApplicationIn(content));
+            return ExecutableSemanticModel.CreateValidated(language, semantic, application);
         }
         catch (InvalidSemanticContract)
         {
             // The writer alone refuses some features under the versions before them.
-            return false;
+            return null;
         }
     }
 
-    // Only the schema and version members precede the application in the canonical form.
-    static ReadOnlySpan<byte> ApplicationIn(byte[] document) => document.AsSpan(document.AsSpan().IndexOf("\"application\":"u8));
+    // Reading back restores defaults an earlier version leaves out, such as the UTC time zone, but not dropped content.
+    static bool KeepsContent(ExecutableSemanticModel scoped, ExecutableSemanticModel model, byte[] content)
+    {
+        var read = SemanticModelSerializer.Deserialize(SemanticModelSerializer.Serialize(scoped)).Application;
+        return SemanticModelCanonicalJson.SerializeWithoutRevision(model.LanguageVersion, model.SemanticVersion, read).SequenceEqual(content);
+    }
 
     static SemanticFeature SelectFeature(ImmutableArray<SemanticFeature> features, string[] parts, string scope)
     {
