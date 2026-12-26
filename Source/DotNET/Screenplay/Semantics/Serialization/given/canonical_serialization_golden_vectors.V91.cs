@@ -17,6 +17,12 @@ public static partial class canonical_serialization_golden_vectors
                 openedOn Date
                 dueOn Date
                 closedOn Date optional
+                updatedAt DateTime
+                opensAt Time
+                holidays Date[]
+              readmodel OtherTask
+                name String key
+                dueOn Date
               query ListTasks => observable TaskView[]
                 tone dueState
                   danger "Overdue" when dueOn < today

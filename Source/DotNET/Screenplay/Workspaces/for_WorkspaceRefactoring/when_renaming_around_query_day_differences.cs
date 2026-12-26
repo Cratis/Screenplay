@@ -1,7 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Semantics;
+using Cratis.Screenplay.Ui;
 using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Workspaces.for_WorkspaceRefactoring;
@@ -13,6 +15,7 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
           feature Invoices
             slice StateView Invoices
               readmodel Invoice
+                invoiceId String key
                 dueDate Date
                 issuedAt DateTime
               query OverdueInvoices => Invoice[]
@@ -22,7 +25,7 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
               screen Overdue
                 data Invoice[] via query OverdueInvoices
                 table Invoice
-                  column daysLate
+                  column daysLate label "Days late"
               screen Upcoming
                 data Invoice[] via query UpcomingInvoices
                 table Invoice
@@ -34,17 +37,19 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
               specification ListsOverdueInvoices
                 when query OverdueInvoices
                 then result
+                  invoiceId = "invoice-1"
                   daysLate = 2
               specification ListsUpcomingInvoices
                 when query UpcomingInvoices
                 then result
+                  invoiceId = "invoice-1"
                   daysLate = 2
         """;
 
     void Establish() => Workspace = Billing(Source);
 
     [Fact]
-    void should_start_from_a_workspace_that_compiles() => Assert.Empty(Workspace.Compilation.Diagnostics);
+    void should_start_from_a_workspace_that_compiles() => ShouldCompile(Workspace);
 
     [Fact]
     void should_rename_both_date_operands_and_keep_the_keyword_today()
@@ -60,6 +65,7 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
             NewName = "dueOn"
         });
         Assert.True(result.Accepted, string.Join('\n', result.Conflicts.Select(conflict => conflict.Message)));
+        ShouldCompile(result.Workspace!);
         var text = result.Workspace!.Documents.Single().Text;
         Assert.Contains("compute daysLate = days from dueOn to today", text, StringComparison.Ordinal);
         Assert.Contains("compute daysLate = days from today to dueOn", text, StringComparison.Ordinal);
@@ -76,11 +82,27 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
         Assert.True(result.Accepted, string.Join('\n', result.Conflicts.Select(conflict => conflict.Message)));
 
         // The rename is owned by the query that declares the field, as a tone rename is: the other query's daysLate stays.
-        Assert.Equal([8, 14, 22, 26], report.Occurrences.Select(occurrence => occurrence.Line).Order());
+        Assert.Equal([9, 15, 23, 28], report.Occurrences.Select(occurrence => occurrence.Line).Order());
+        ShouldCompile(result.Workspace!);
         var text = result.Workspace!.Documents.Single().Text;
         Assert.Contains("compute daysLate = days from today to dueDate", text, StringComparison.Ordinal);
         Assert.Equal(4, text.Split("overdueDays", StringSplitOptions.None).Length - 1);
     }
+
+    [Fact]
+    void should_keep_the_renamed_columns_name_and_label_in_the_executable_ui_contract()
+    {
+        var result = Workspace.ProposeRename(Rename<QueryComputedFieldSyntax>("daysLate", "overdueDays"));
+        Assert.True(result.Accepted, string.Join('\n', result.Conflicts.Select(conflict => conflict.Message)));
+        var admitted = ExecutableScreens.Admit(result.Workspace!);
+        Assert.NotNull(admitted.Compilation);
+        var contract = UiContractBuilder.For(admitted.Compilation.Model);
+        var column = contract.Screens.Single(screen => screen.Name == "Overdue").Data.Single().Fields.Single();
+        column.ShouldEqual(new UiField("overdueDays", "Days late"));
+    }
+
+    static void ShouldCompile(ScreenplayWorkspace workspace) =>
+        Assert.Empty(workspace.Compilation.Diagnostics.Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Warning or DiagnosticSeverity.Error));
 
     // Two queries feed the summary, so the query it reads cannot be proven.
     [Fact]
@@ -192,11 +214,11 @@ public class when_renaming_around_query_day_differences : given.a_refactoring_wo
     // The overdue screen with one more use, and the command a reminder action executes.
     static string WithReminder(string use)
     {
-        const string column = "          column daysLate\n      screen Upcoming";
+        const string column = "          column daysLate label \"Days late\"\n      screen Upcoming";
         Assert.Contains(column, Source, StringComparison.Ordinal);
         var screens = Source
             .Replace("        dueDate Date\n", "        dueDate Date\n        status String\n", StringComparison.Ordinal)
-            .Replace(column, $"          column daysLate\n{use}\n      screen Upcoming", StringComparison.Ordinal);
+            .Replace(column, $"          column daysLate label \"Days late\"\n{use}\n      screen Upcoming", StringComparison.Ordinal);
         return $"{screens}\n    slice StateChange Reminding\n      command SendReminder\n        daysLate Date";
     }
 

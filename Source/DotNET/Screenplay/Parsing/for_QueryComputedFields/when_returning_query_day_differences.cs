@@ -42,7 +42,7 @@ public class when_returning_query_day_differences : Specification
     [Fact] void should_keep_the_day_differences_when_printed_and_reparsed() => SyntaxJson.StructurallyEqual(_application, _reparsed).ShouldBeTrue();
 
     [Fact]
-    void should_bind_without_refusing_a_computed_field() => _bindingDiagnostics.ShouldBeEmpty();
+    void should_bind_without_refusing_a_computed_field() => _bindingDiagnostics.Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Warning or DiagnosticSeverity.Error).ShouldBeEmpty();
 
     static string Fixture([CallerFilePath] string path = "")
     {

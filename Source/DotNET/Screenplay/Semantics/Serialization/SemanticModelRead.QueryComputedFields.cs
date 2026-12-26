@@ -5,10 +5,12 @@ using System.Text.Json;
 
 namespace Cratis.Screenplay.Semantics.Serialization;
 
+#pragma warning disable IDE0350 // Explicit ref reader parameters keep version-aware parsing delegates clear.
 internal static partial class SemanticModelRead
 {
     static SemanticQueryComputedField QueryComputedField(ref Utf8JsonReader reader)
     {
+        Object(ref reader, "computed query field");
         var state = new QueryComputedFieldState();
         QueryComputedFieldState.Fields.Read(ref reader, state);
         Required(state.Field is not null && state.From is not null && state.To is not null, "computed query field");
@@ -31,9 +33,9 @@ internal static partial class SemanticModelRead
     sealed class QueryComputedFieldState() : ReadState(EsmSchemaV91Support.Language.Major)
     {
         public static readonly FieldTable<QueryComputedFieldState> Fields = new FieldTable<QueryComputedFieldState>("computed query field")
-            .Add("field", (ref reader, state, property) => state.Field = String(ref reader, property))
-            .Add("from", (ref reader, state, property) => state.From = Nested(ref reader, QueryDateOperand, property))
-            .Add("to", (ref reader, state, property) => state.To = Nested(ref reader, QueryDateOperand, property));
+            .Add("field", (ref Utf8JsonReader reader, QueryComputedFieldState state, string property) => state.Field = String(ref reader, property))
+            .Add("from", (ref Utf8JsonReader reader, QueryComputedFieldState state, string property) => state.From = Nested(ref reader, QueryDateOperand, property))
+            .Add("to", (ref Utf8JsonReader reader, QueryComputedFieldState state, string property) => state.To = Nested(ref reader, QueryDateOperand, property));
 
         public string? Field { get; set; }
 
@@ -45,11 +47,12 @@ internal static partial class SemanticModelRead
     sealed class QueryDateOperandState() : ReadState(EsmSchemaV91Support.Language.Major)
     {
         public static readonly FieldTable<QueryDateOperandState> Fields = new FieldTable<QueryDateOperandState>("computed query field date")
-            .Add("property", (ref reader, state, property) => state.Property = Identifier(ref reader, property))
-            .Add("clock", (ref reader, state, property) => state.Clock = String(ref reader, property));
+            .Add("property", (ref Utf8JsonReader reader, QueryDateOperandState state, string property) => state.Property = Identifier(ref reader, property))
+            .Add("clock", (ref Utf8JsonReader reader, QueryDateOperandState state, string property) => state.Clock = String(ref reader, property));
 
         public SemanticId? Property { get; set; }
 
         public string? Clock { get; set; }
     }
 }
+#pragma warning restore IDE0350
