@@ -11,7 +11,7 @@ import { formatSpecificationStreamId } from './SpecificationRouteComparison';
 import { streamIdFailureMessage } from '../Syntax/StreamIdFormatter';
 import { ExpressionSyntax } from '../Syntax/Expressions';
 import { commandDestinationType } from './CommandDestinationTypes';
-import { formatStreamIdLiteral } from './EventSourceValidator';
+import { checkStreamIdLiteral } from './EventSourceValidator';
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { PropertyMappingSyntax } from '../Syntax/Expressions';
 import { validateStreamIdParts } from './CompositeStreamIdValidator';
@@ -20,6 +20,7 @@ import { LineReader } from './LineReader';
 import { compatibleValue, uniqueByName } from './ResponseValidator';
 import { expandEffectiveSpecificationExamples, specificationExamples } from './SpecificationCommandExamples';
 import { SpecificationEventSyntax } from '../Syntax/Specifications';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
 interface Producer { event: EventSyntax; command: CommandSyntax | null; type: TypeRefSyntax | null; route?: CommandStreamSyntax | null }
 
@@ -64,8 +65,9 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
     const concepts = uniqueByName(application.concepts);
     const composites = uniqueByName(application.types);
     const properties = new Map([...composites].map(([name, type]) => [name, uniqueByName(type.properties)]));
-    const compatible = (value: Parameters<typeof compatibleValue>[0], type: TypeRefSyntax): boolean => compatibleValue(value, type, concepts, properties);
-    const known = new Set(['String', 'Uuid', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime', ...concepts.keys(), ...composites.keys()]);
+    const primitives = new Set(primitiveTypeNamesIn(application));
+    const compatible = (value: Parameters<typeof compatibleValue>[0], type: TypeRefSyntax): boolean => compatibleValue(value, type, concepts, properties, primitives);
+    const known = new Set([...primitives, ...concepts.keys(), ...composites.keys()]);
     const nominallyCompatible = (source: TypeRefSyntax, target: TypeRefSyntax): boolean | null => known.has(source.name) && known.has(target.name)
         ? source.name === target.name && source.isCollection === target.isCollection && (!source.isOptional || target.isOptional) : null;
     const formatStreamId = (expression: ExpressionSyntax | null | undefined, type: TypeRefSyntax): string | null => formatSpecificationStreamId(expression, type, application);
@@ -137,9 +139,9 @@ function validateRoutes(application: ApplicationSyntax, context: ParserContext):
                 }
                 const source = resolution.sources[0];
                 const stream = resolution.streams[0];
-                const validateLiteral = (mapping: PropertyMappingSyntax, target: TypeRefSyntax | null): void => {
+                const validateLiteral = (mapping: PropertyMappingSyntax, target: TypeRefSyntax | null, partIndex?: number): void => {
                     const value = mapping.source;
-                    const formatted = formatStreamIdLiteral(value, target, application);
+                    const formatted = checkStreamIdLiteral(value, target, application, stream.prefix, partIndex);
                     if (formatted?.failure != null) context.error(DiagnosticCodes.InvalidSpecificationStreamRoute, streamIdFailureMessage(formatted.failure), value.location);
                     else if (value.kind !== 'LiteralExpressionSyntax' || value.value === null || target !== null && !compatible(value, target))
                         context.error(DiagnosticCodes.InvalidSpecificationStreamRoute, "A specification stream id needs a nonempty concrete scalar literal compatible with the stream's declared type.", value.location);

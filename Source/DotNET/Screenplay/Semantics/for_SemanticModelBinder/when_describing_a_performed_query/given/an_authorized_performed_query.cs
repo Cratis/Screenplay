@@ -11,6 +11,8 @@ public class an_authorized_performed_query : for_SemanticModelBinder.given.a_sem
           require claim "role" matches "buyer"
         policy Anyone
           require authenticated
+        policy Auditors
+          require role "Auditor"
         module Purchasing
           authorize Buyers
           feature Overview
@@ -22,10 +24,10 @@ public class an_authorized_performed_query : for_SemanticModelBinder.given.a_sem
                 by figureId String
                 performer
                   file Queries/OpenFigures.cs
-              query PublicFigures => Figures[]
-                authorize Anyone
+              query AuditedFigures => Figures[]
+                authorize Auditors
                 performer
-                  file Queries/PublicFigures.cs
+                  file Queries/AuditedFigures.cs
               query FigureList => Figures[]
                 performer
                   file Queries/FigureList.cs

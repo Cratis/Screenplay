@@ -18,6 +18,8 @@ sealed class UiModelIndex
     readonly List<(string Path, SliceSyntax Slice)> _slices = [];
     readonly Dictionary<(string Slice, string Name), ApiOperation> _operations = [];
     readonly Dictionary<string, string> _sliceIds = new(StringComparer.Ordinal);
+    readonly ILookup<string, ConceptSyntax> _concepts;
+    readonly bool _timeIsClaimed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UiModelIndex"/> class.
@@ -28,6 +30,8 @@ sealed class UiModelIndex
     internal UiModelIndex(ApplicationSyntax syntax, ExecutableSemanticModel? model, ExtensionResolution? extensions = null)
     {
         Extensions = new(syntax, extensions);
+        _concepts = syntax.Concepts.ToLookup(concept => concept.Name, StringComparer.Ordinal);
+        _timeIsClaimed = PrimitiveNames.Claims(syntax);
         foreach (var module in syntax.Modules)
         {
             foreach (var feature in module.Features) AddFeature(feature, module.Name);
@@ -54,6 +58,15 @@ sealed class UiModelIndex
     /// <param name="slice">The dotted slice path.</param>
     /// <returns>The identity, or null without an executable model.</returns>
     internal string? SliceId(string slice) => _sliceIds.GetValueOrDefault(slice);
+
+    /// <summary>
+    /// Tells whether a declared type is a time of day, directly or through its concept.
+    /// </summary>
+    /// <param name="type">The declared type.</param>
+    /// <returns>True for a time of day.</returns>
+    internal bool IsTime(TypeRefSyntax type) => _concepts[type.Name].FirstOrDefault() is { } concept
+        ? concept.Type == PrimitiveNames.Time
+        : type.Name == PrimitiveNames.Time && !_timeIsClaimed;
 
     /// <summary>
     /// Finds a command by name, preferring the screen's own slice.

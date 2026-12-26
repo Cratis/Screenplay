@@ -6,11 +6,11 @@ import type { SourceLocation } from '../Diagnostics/SourceLocation';
 import type { BehaviorSyntax, InteractionBindingSyntax, OpenScreenDialogActionSyntax } from '../Syntax/Interactions';
 import type { ScreenDirectiveSyntax, ScreenToolbarSyntax } from '../Syntax/Screens';
 import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
-import type { ApplicationSyntax, FeatureSyntax, SliceSyntax } from '../Syntax/Structure';
+import type { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
 import type { SyntaxNode } from '../Syntax/SyntaxNode';
 import type { ParserContext } from './ParserContext';
-import type { RefusalDeclarations } from './RefusalDeclarations';
-import { referenceDirectives, resolveScreen, ScopedScreen } from './ScopedScreens';
+import { referenceDirectives, ScopedScreen } from './ScopedScreens';
+import { ScreenTargetKeys } from './ScreenTargetKeys';
 import { dialogNamedBehaviors, structuralDialogBindings } from './StructuralDialogBindings';
 
 interface DialogKey {
@@ -19,11 +19,10 @@ interface DialogKey {
     readonly scope: readonly string[];
 }
 
-const queriesOf = (slice: SliceSyntax) => slice.queries;
 const noParameters: ReadonlySet<string> = new Set();
 
-export function validateScreenDialogTargets(application: ApplicationSyntax, declarations: RefusalDeclarations, screens: readonly ScopedScreen[], context: ParserContext): void {
-    const validator = new DialogTargets(declarations, screens, context);
+export function validateScreenDialogTargets(application: ApplicationSyntax, targets: ScreenTargetKeys, screens: readonly ScopedScreen[], context: ParserContext): void {
+    const validator = new DialogTargets(targets, context);
     for (const behavior of dialogNamedBehaviors(application)) validator.behavior(behavior, [], new Set(behavior.parameters.map(parameter => parameter.name)));
     for (const layout of application.layouts ?? []) for (const behavior of layout.behaviors ?? []) validator.behavior(behavior, []);
     const features = (nodes: readonly FeatureSyntax[], parent: readonly string[]): void => {
@@ -52,7 +51,7 @@ export function validateScreenDialogTargets(application: ApplicationSyntax, decl
 }
 
 class DialogTargets {
-    constructor(private readonly declarations: RefusalDeclarations, private readonly screens: readonly ScopedScreen[], private readonly context: ParserContext) {}
+    constructor(private readonly targets: ScreenTargetKeys, private readonly context: ParserContext) {}
 
     behavior(behavior: BehaviorSyntax, scope: readonly string[], parameters = noParameters): void {
         const visitor = new Openers(this, scope, parameters);
@@ -102,7 +101,7 @@ class DialogTargets {
     }
 
     private validate(name: string, bindings: readonly { name: string; location: SourceLocation }[], scope: readonly string[], location: SourceLocation): void {
-        const entry = resolveScreen(name, scope, this.screens);
+        const entry = this.targets.resolve(name, scope);
         if (entry === undefined) {
             this.context.warning(DiagnosticCodes.UnknownDialogScreen, `Dialog target '${name}' does not resolve to exactly one screen - name or qualify the target screen`, location);
             return;
@@ -111,14 +110,16 @@ class DialogTargets {
             this.context.error(DiagnosticCodes.DialogScreenNotFitted, `Screen '${name}' does not fit dialog`, location);
         }
         const groups = new Map<string, DialogKey[]>();
-        for (const key of this.keys(entry)) {
-            const group = groups.get(key.name);
-            if (group === undefined) groups.set(key.name, [key]); else group.push(key);
+        for (const { name, query, scope } of this.targets.sources(entry)) {
+            if (name === null) continue;
+            const group = groups.get(name);
+            const key = { name, query, scope };
+            if (group === undefined) groups.set(name, [key]); else group.push(key);
         }
         for (const [key, sources] of groups) {
             if (sources.length < 2) continue;
             const queries = new Set(sources.flatMap(source => {
-                const query = this.declarations.resolveInScope(source.query, source.scope, queriesOf)?.node;
+                const query = this.targets.resolveQuery(source.query, source.scope)?.node;
                 return query?.by?.name === key ? [query] : [];
             }));
             if (queries.size > 1) {
@@ -136,20 +137,6 @@ class DialogTargets {
         }
     }
 
-    private *keys(entry: ScopedScreen): Generator<DialogKey> {
-        for (const directive of referenceDirectives(entry.screen.directives)) {
-            if (directive.kind === 'ScreenDataSyntax' && directive.by !== null) yield { name: directive.by, query: directive.query, scope: entry.scope };
-        }
-        if (entry.inSlice) return;
-        for (const { slice, scope } of this.declarations.slices) {
-            for (const adoption of slice.usedScreens ?? []) {
-                if (resolveScreen(adoption.screen, scope, this.screens)?.screen !== entry.screen) continue;
-                for (const provision of adoption.provisions) {
-                    if (provision.by !== null) yield { name: provision.by, query: provision.query, scope };
-                }
-            }
-        }
-    }
 }
 
 class Openers extends ScreenplaySyntaxWalker {

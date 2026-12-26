@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { CommandSyntax } from '../Syntax/Commands';
-import { ComparisonOperator, ConditionSyntax } from '../Syntax/Conditions';
+import { ComparisonConditionSyntax, ComparisonOperator, ConditionSyntax } from '../Syntax/Conditions';
 import { EventSyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { exactCompare, exactEqual } from '../Syntax/ExactMathFacts';
 import { ExpressionSyntax } from '../Syntax/Expressions';
@@ -63,9 +63,17 @@ export class SpecificationCommandValues {
         }
         const property = this.declarations.property(this.command.properties, condition.left);
         if (property === null || condition.leftExpression != null) return undefined;
-        const actual = this.commandValue(condition.left, property.type);
+        const actual = this.testsAbsence(condition, property.type) ? null : this.commandValue(condition.left, property.type);
         const expected = this.producedValue(condition.right, property.type);
         return actual === undefined || expected === undefined ? undefined : compare(condition.operator, actual, expected);
+    }
+
+    // Leaving an optional property out is what a comparison with null tests; to every other comparison it stays unknown.
+    // So does a nested path: its value is supplied inside the property that holds it.
+    private testsAbsence(comparison: ComparisonConditionSyntax, type: TypeRefSyntax): boolean {
+        return type.isOptional && !comparison.left.includes('.') &&
+            comparison.right.kind === 'LiteralExpressionSyntax' && comparison.right.value === null &&
+            !this.action.values.some(assignment => assignment.property === comparison.left);
     }
 
     private producedValue(expression: ExpressionSyntax, target: TypeRefSyntax): RedeliveryValue | undefined {

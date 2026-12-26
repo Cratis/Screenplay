@@ -43,7 +43,7 @@ public sealed partial class SemanticModelBinder
             SemanticValidationRuleKind.Unknown => "ESM v1 does not define this rule",
             SemanticValidationRuleKind.Checksum => subject.IsStringConcept ? null : "checksum requires a String concept",
             SemanticValidationRuleKind.NotEmpty => AllowsNotEmpty(subject) ? null : "not empty requires text or a collection",
-            _ when subject.IsDate => NoDateValue,
+            _ when subject.IsChronological => NoDateValue,
             _ => SubjectMismatch(kind, subject)
         };
 

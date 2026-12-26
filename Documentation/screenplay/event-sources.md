@@ -28,6 +28,7 @@ Do not use exactly `Default` as a stored source name or exactly `All` as a store
 | `stream Name` | No; repeatable | A source-owned stream declaration |
 | Stream `streamId Type` | No | Nonoptional scalar key type; omission of both key forms declares an unkeyed stream |
 | Stream `streamId` block | No | Two or more named scalar parts, in identity-bearing declaration order |
+| Stream `prefix "<text>"` | No | Fixed text stored in front of every id of a keyed stream; see [Stream id prefixes](#stream-id-prefixes) |
 | `description` | No | Quoted text or an existing text/Markdown description fence |
 | `id "OldName"` | No | Retains an old stored name during a deliberate rename |
 
@@ -63,6 +64,57 @@ Use a `streamId` block when one stream is keyed by several values, rather than i
 **Evolution rule:** changing the key schema of a stream with stored events requires a new stored stream identity (a new stream name or its own `id` pin), or an explicit validated migration. Adding, removing or reordering parts, changing a part type, or switching between scalar and composite can split or alias existing ids. Renaming a part preserves stored ids only when its position, type and every mapping keep their meaning. Part-name rename is not supported by the authoring tools.
 
 **Legacy hand-joined ids stay scalar.** An existing text id such as `"p-1:2026-10"` passes through unchanged. Screenplay never splits it or guesses parts; migration is explicit.
+
+## Stream id prefixes
+
+Add `prefix "<text>"` to a keyed stream when every stored id starts with the same text, for example to keep the ids an existing store already holds. The stored id is the prefix followed by the canonical key. Commands, production overrides, protected command reads, specifications and examples keep stating the typed key, so the prefix is written once:
+
+```screenplay
+concept CompanyId : Uuid
+concept Season : String
+
+eventsource Epd
+  identifier CompanyId
+  stream Seasons
+    streamId Season
+    prefix "saltEpd:"
+
+module Declarations
+  feature Seasons
+    slice StateChange OpenSeason
+      command OpenSeason
+        companyId CompanyId identifier
+        season Season
+        stream Epd.Seasons
+          streamId = season
+        produces event SeasonOpened
+          season Season = season
+```
+
+With `season = "2026/27"`, the event's stream id is `saltEpd:2026/27`. Writing `streamId = "saltEpd:" + season` in the route is refused with `PLAY0504`; on a `String`-backed key, the message suggests declaring the prefix on the stream.
+
+The prefix is quoted and escaped like an `id` pin, on a single line that may come before or after `streamId`. Both compilers report [`PLAY1269`](diagnostics.md) unless all of these hold:
+
+- the stream declares a scalar or composite `streamId`;
+- there is at most one `prefix` line, with exactly one quoted string and no child lines;
+- the text is not empty, is Unicode NFC and has no lone UTF-16 surrogates;
+- the text has no control characters, including tab and newline.
+
+Spaces, `|`, `%`, `:` and `/` are allowed and stored as written. The prefix is never escaped, not even in front of a composite key.
+
+### Encode and decode
+
+To encode, format the key as described in [Canonical stored encoding](#canonical-stored-encoding), then put the prefix in front of it. A composite stream with prefix `p|%` and parts `a|b` and `c` stores `p|%a%7Cb|c`.
+
+To decode, compare the start of the stored id with the prefix ordinally, remove the prefix once, then decode the rest as the key. An id that does not start with the prefix is refused. With prefix `saltEpd:`, the id `saltEpd:saltEpd:x` has the key `saltEpd:x`.
+
+The complete stored id must also be Unicode NFC. Two NFC strings can join into text that is not: prefix `e` and a key starting with the combining accent U+0301 would compose. Screenplay refuses such an id and never normalizes it. A route or specification literal reports the error of that position (`PLAY0504` in a command route). A value known only when the command runs rejects the command as `Contract`, with nothing appended.
+
+Two streams may declare the same prefix, because a route is identified by source, stream and id together.
+
+**Changing a prefix changes stored identity.** Adding, changing or removing one on a stream with stored events means those events no longer match the ids the model produces. Use a new stored stream identity or an explicit data migration. [Model comparison](model-comparison.md) reports the change as contract breaking.
+
+A prefix selects ESM v89. Consumers must admit v89 or refuse the model, rather than store ids without the prefix.
 
 ## Reference a stream from a command
 
@@ -135,7 +187,7 @@ Filters select ESM v10. The reference runner applies them to given history and n
 
 ## Canonical stored encoding
 
-Scalar ids use the portable scalar formatting rule without composite escaping. Composite ids use the following stored encoding in authoring validation and reference execution.
+A stream with a [prefix](#stream-id-prefixes) stores the prefix in front of the encoding described here. Scalar ids use the portable scalar formatting rule without composite escaping. Composite ids use the following stored encoding in authoring validation and reference execution.
 
 1. Format each part: nonempty, well-formed Unicode NFC text unchanged and ordinal (non-NFC text is refused, never normalized), UUID lowercase and hyphenated, integer invariant decimal with no fraction or exponent and `0`, never `-0`.
 2. Escape `%` as `%25`, then `|` as `%7C`. Only those two escapes are defined, with uppercase hex.

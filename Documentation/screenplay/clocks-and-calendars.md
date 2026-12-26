@@ -51,6 +51,7 @@ The server reads the clock once per evaluation. Nothing reads it again while the
 | A clock compared with another clock | No | `PLAY0268`. Compare against a command property |
 | `today` offset in hours or minutes | No | `PLAY0268`. Use `now` |
 | Optional operands in `require` or `produces when` | No | Declare the property required |
+| Any position with a [`Time`](concepts.md#time-of-day) operand or target | No | `PLAY0268`; `PLAY1181` for a clock mapping. There is no `time of now` |
 
 A clock is compared with a required scalar command property of the same primitive. `today` and `date of ...` are `Date`, and `now` is `DateTime`. There is no implicit conversion in either direction: to compare a `DateTime` property with a day, write `date of`.
 

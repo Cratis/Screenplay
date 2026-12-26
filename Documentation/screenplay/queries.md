@@ -18,6 +18,7 @@ query <Name> => [observable] <ReturnType>[[]] [optional]
   [description "<text>"]
   [by <paramName> <Type> [from <source>]]
   [filter <paramName> <Type> [optional] [from <source>] [matching <Condition>]]
+  [compute <field> = days from <date> to <date>]
   [scoped to <scope>]
   [authorize <PolicyName> [or <PolicyName>]*]
   [performer
@@ -36,6 +37,7 @@ query <Name> => [observable] <ReturnType>[[]] [optional]
 | `description` | What the query is trying to accomplish, in prose. |
 | `by` | The identifying parameter — the query returns the instance it identifies. |
 | `filter` | A caller-supplied equality parameter narrowing the result set. Write `optional` after the type when the caller may omit the filter; otherwise it is required. |
+| `compute` | A number of days between two dates, worked out when the query is answered. A [syntax preview](#days-between-two-dates-preview). |
 | `from` | Fills the parameter from the query context instead of the caller. |
 | `authorize` | The [policies](policies.md) that must pass. |
 | `performer` | The code that performs the query — an external file, or an inline block. |
@@ -121,6 +123,8 @@ query StaleOverdueInvoices => observable InvoiceListReadModel[]
 
 `==`, `!=`, `<`, `<=`, `>` and `>=` compare a scalar row field to a literal or a clock operand. Combine comparisons with `and`, `or` and parentheses; separate filter lines are ANDed. A missing or null field does not match an ordinary comparison; `field == null` explicitly matches absence.
 
+A fixed filter or tone compares a [`Time`](concepts.md#time-of-day) field with a quoted time of day; `today` and `now` do not apply to it.
+
 `today` is a `Date` in the selected calendar (UTC by default), with optional whole-day offsets. `now` is the evaluation instant, with optional fixed offsets in whole days (24 hours), hours or minutes. Compare `DateTime` fields with `now`, not `today`. `date of`, value offsets and arithmetic are not admitted in fixed filters. `now` remains unavailable in tones.
 
 The host applies fixed filters after authorization, caller filters and narrowing, but before tones, without changing row order. Capture one clock per evaluation and reevaluate observable results when data or the clock boundary can change membership; neither the browser nor a projection should decide membership. The reference runner evaluates on query execution. Specifications fix the instant with `given clock` and may override the zone with `given time zone`. For a trusted per-user zone, use a query calendar. Clock-triggered projection refresh is not part of this contract. Runtimes without v71 support must refuse the form; use a `performer` for host-owned filtering.
@@ -143,7 +147,7 @@ Declare at most one calendar, with no indented block. Write `tone` and `filter` 
 
 ## Show how late something is
 
-No declarative query can yet return a number of days calculated from `today`. On an unkeyed declarative collection query, choose by what the reader needs:
+A query can [declare a number of days](#days-between-two-dates-preview), but no executable model admits that form yet. For a model that has to run today, choose by what the reader needs on an unkeyed declarative collection query:
 
 | The reader needs | Use |
 | --- | --- |
@@ -165,6 +169,28 @@ query OverdueLoans => observable OutstandingLoan[]
 Query a read model that holds only open items, or add a filter that excludes closed ones. A returned loan keeps its due date and would otherwise stay in the list.
 
 Do not store a number calculated from today's date in a projection or reducer. It would be wrong the next day, and a replay could give another value. Do not append an event every day only to refresh the number either. Use a [scheduled reaction](reactions.md) when the business records something, such as a late fee.
+
+## Days between two dates (preview)
+
+`compute` declares a number of days that the query works out when it is answered:
+
+```screenplay
+query OverdueLoans => observable OutstandingLoan[]
+  compute daysLate = days from dueDate to today
+```
+
+> This is a syntax preview. The form is parsed, validated and printed, but the executable semantic model refuses a model that uses it with `PLAY0268` ([#1600](https://github.com/Cratis/Screenplay/issues/1600)). Use a filter or tone from [Show how late something is](#show-how-late-something-is) in a model that has to run.
+
+- **Operands:** each date is `today` or a scalar `Date` field of the returned read model, and at least one is a field. `DateTime` fields and offsets such as `today - 7 days` are refused.
+- **Result:** the second date minus the first, in whole calendar days, as an `Int`. An item due yesterday gives 1, today gives 0 and tomorrow gives -1.
+- **Missing dates:** the result is empty when either date is empty, so the field is optional when either date is.
+- **Calendar:** `today` follows the [query calendar](#query-calendars-esm-v72).
+- **Queries:** declarative collection queries, and keyed queries with an `optional` result. Queries that promise exactly one result, have a `performer` or read a graph are refused.
+- **Names:** a query can declare several fields. Each name differs from the read model's fields, the tone fields and the other computed fields.
+
+Show the field in a table column or summary field of a screen that reads the query. The field belongs to the query result and is never stored, so it cannot be used in `filter`, `tone` or another `compute`, and an action that uses it through `item.` reports the unknown-field warning. Filter on the date instead: more than a week late is `filter dueDate < today - 7 days`.
+
+A broken rule reports [`PLAY1268`](diagnostics.md).
 
 ## What the caller sees
 
@@ -375,6 +401,8 @@ module Blog
 ```
 
 A [graph projection](projections/graphs.md) builds the `FOLLOWS` and `WROTE` edges from follow and publish events. When the CLI or MCP runs specifications from `.play` source, `then denied` checks that the policy denies the query, not that the query returns no rows. Hosts pass the same query arguments to `SemanticGraphQueryAuthorization.Refusal` before running the graph query, so the policy can compare the caller's claim with `reader`.
+
+A policy that [reads recorded state](policies.md#policies-that-decide-from-recorded-state) works on a graph query too. Hosts pass the current read model instances to the `Refusal` overload that takes them; without instances such a policy is not evaluated, and the query is refused with a reason that says so, unless another branch of an `or` allows the caller. A graph specification builds that state from its `given` events and its `when append` event, through the projections of the model. `given graph` seeds only the graph, and a `given readmodel` block is refused (`PLAY0268`). When the events cannot be projected, or a reducer that no provider can run builds the read model, the specification fails and says that authorization was not evaluated.
 
 Starting with ESM v83, an exported graph specification carries `given caller` and `then denied`. The reference runner checks graph query authorization the same way from ESM and from `.play` source. Graph queries still take request parameters; they do not accept caller-sourced `by` parts.
 
@@ -628,6 +656,8 @@ The provider seam defines `PerformAsync` for Snapshot Many performers at context
 The code decides what a performer returns, so no declarative shape can be executed or specified. Binding does not refuse the application merely for having a performer. The query is listed as code the model needs (`QueryPerformer`), reported as `PLAY0270` information (`Query '<name>' is performed by code`), and left out of the executable model: it takes no part in the plan and no specification can assert it. A specification whose `then query` names a performer query is left out of the executable specifications with the same information; every other declaration and specification of the application keeps running with `screenplay specs`. Everything else about the query — its read model, the screen bound to it, its authorization — is unchanged.
 
 The `QueryPerformer` requirement carries the query's shape, so a host can render the query without running it: the read model it returns (name, semantic identity and address), its cardinality (`One`, `ZeroOrOne` or `Many`, as for any other query), whether it is observable (`Live`) or a snapshot, the requirement's `ResultVersion` (2 for an observable collection, otherwise 1), and its caller-supplied arguments — each `by` key and key part, then each filter, with its type and whether it is optional. A performer query with a `by` key, key part, or `filter` argument sourced from `$context` or `$identity` is refused with `PLAY0810`, naming the query and argument. Use caller-supplied arguments instead. Other arguments sourced with `from`, such as literals, remain omitted from the shape. The shape lives only on the requirement: it is not part of the executable model, so it changes neither the canonical model bytes nor its version.
+
+A query with a `performer` cannot declare its own [`available` gate](availability.md) (`PLAY1263`). Put `available` on the enclosing slice, or answer the query without a performer. Gates on the enclosing module, feature and slice are still supported.
 
 A read model a performer composes therefore sits next to projected read models without making the application `unbound`. Specify the declarative part (the events that feed it) as usual; the performer's own logic is realization metadata that a test of the real code covers.
 

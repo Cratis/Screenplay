@@ -113,7 +113,7 @@ public sealed partial class SemanticModelBinder
 
             foreach (var set in from.Mappings.Cast<SetMappingSyntax>())
             {
-                var source = set.Source is LiteralExpressionSyntax literal
+                var source = CanonicalTimeSource(set.Source, readModel.Properties[set.Property].Type) is LiteralExpressionSyntax literal
                     ? SemanticExpression.FromValue(BindLiteral(literal))
                     : SemanticExpression.Property(SemanticExpressionRootKind.Event, @event.Properties[((PathExpressionSyntax)set.Source).Path].Id);
                 mappings.Add(new(readModel.Properties[set.Property].Id, source));

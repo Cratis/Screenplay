@@ -70,7 +70,7 @@ internal static partial class StructuralComparison
             foreach (var member in left.Keys.Union(right.Keys).Where(member => left.GetValueOrDefault(member) != right.GetValueOrDefault(member)).Order(StringComparer.Ordinal))
             {
                 var outcome = address.Kind == SemanticKind.Specification && member.StartsWith("then", StringComparison.Ordinal);
-                Add(new(outcome ? "specifications" : "members", MemberChange(member, left.GetValueOrDefault(member), right.GetValueOrDefault(member), outcome), id, kind, previous, next, member, BeforeHash: Hash(left.GetValueOrDefault(member)), AfterHash: Hash(right.GetValueOrDefault(member)), ContractBreaking: (member == "streamId" || member == "streamIdParts") && StreamSchemaChanged(oldNodes, newNodes) ? true : null));
+                Add(new(outcome ? "specifications" : "members", MemberChange(member, left.GetValueOrDefault(member), right.GetValueOrDefault(member), outcome), id, kind, previous, next, member, BeforeHash: Hash(left.GetValueOrDefault(member)), AfterHash: Hash(right.GetValueOrDefault(member)), ContractBreaking: (member == "streamId" || member == "streamIdParts" || member == "prefix") && StreamSchemaChanged(oldNodes, newNodes) ? true : null));
             }
         }
 
@@ -103,7 +103,7 @@ internal static partial class StructuralComparison
             foreach (var member in left.Keys.Union(right.Keys).Where(member => left.GetValueOrDefault(member) != right.GetValueOrDefault(member)).Order(StringComparer.Ordinal))
             {
                 var outcome = kind == "Specification" && member.StartsWith("then", StringComparison.Ordinal);
-                changes.Add(new(outcome ? "specifications" : "members", MemberChange(member, left.GetValueOrDefault(member), right.GetValueOrDefault(member), outcome), null, kind, previous, next, member, BeforeHash: Hash(left.GetValueOrDefault(member)), AfterHash: Hash(right.GetValueOrDefault(member)), ContractBreaking: (member == "streamId" || member == "streamIdParts") && StreamSchemaChanged(old?.Select(value => value.Syntax) ?? [], current?.Select(value => value.Syntax) ?? []) ? true : null));
+                changes.Add(new(outcome ? "specifications" : "members", MemberChange(member, left.GetValueOrDefault(member), right.GetValueOrDefault(member), outcome), null, kind, previous, next, member, BeforeHash: Hash(left.GetValueOrDefault(member)), AfterHash: Hash(right.GetValueOrDefault(member)), ContractBreaking: (member == "streamId" || member == "streamIdParts" || member == "prefix") && StreamSchemaChanged(old?.Select(value => value.Syntax) ?? [], current?.Select(value => value.Syntax) ?? []) ? true : null));
             }
             if (changes.Count > start) changes.AddRange(before.AuthoringDependants(key, "before").Concat(after.AuthoringDependants(key, "after")));
         }

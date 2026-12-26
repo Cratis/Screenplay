@@ -1,5 +1,5 @@
 ---
-id: 0221
+id: 0225
 title: Combine an anonymous policy with other policies using `and`
 status: proposed
 stage: none
@@ -11,7 +11,7 @@ applies-to:
   - Documentation/screenplay/**
 ---
 
-# 0221. Combine an anonymous policy with other policies using `and`
+# 0225. Combine an anonymous policy with other policies using `and`
 
 ## Context
 
@@ -50,4 +50,4 @@ The combination stays refused.
 
 - Consumers admit the new version before they can use a combination, and must never emit `[AllowAnonymous]` for one.
 - Repeated `authorize` lines on one declaration combine with `and`, so `authorize Anyone` followed by `authorize Staff` is accepted and only staff get in.
-- A graph query's own `authorize` is not checked by `PLAY0806`, `PLAY0807` or the executable model. This record does not change that.
+- `PLAY0806` and `PLAY0807` also apply to graph query declarations. The executable model applies the same version gate to graph queries as to commands, ordinary queries and performed queries.

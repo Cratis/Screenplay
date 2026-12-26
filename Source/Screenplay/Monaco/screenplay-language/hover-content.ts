@@ -22,10 +22,13 @@ import { attributeDocs, contextVariableDocs, handlerIntentDocs, keywordDocs, spe
 import { unmatchedJoinHover } from './sub-languages/projection/unmatched-joins';
 
 function contextualKeywordDoc(word: string, line: string, before: string, owner: string, startColumn: number): string | undefined {
+    if (owner === 'query' && /^\s*compute\s+[a-z_]\w*\s*=\s*days\s+from\s/.test(line) && ['compute', 'days', 'today'].includes(word)) {
+        return 'Return the number of calendar days from a scalar Date field or `today` to another. At least one operand is a row field. `today` uses the query calendar. Authoring only (#1600).';
+    }
     if (owner === 'projection' && isUpdateOnlyWord(word, line, startColumn)) return keywordDocs['update only'];
     if (word === 'platform' && !/^platform(?:\s|:|$)/.test(line)) return undefined;
     const clockWord = ['today', 'now', 'date', 'of', 'clock', 'calendar', 'zone'].includes(word);
-    const property = before === '.' || /^\s*@?[a-z_]\w*\s+(?:String|Date|DateTime|Int|Bool)\b/.test(line);
+    const property = before === '.' || /^\s*@?[a-z_]\w*\s+(?:String|Date|DateTime|Time|Int|Bool)\b/.test(line);
     return clockWord && property ? undefined : keywordDocs[word];
 }
 
@@ -278,6 +281,14 @@ export function hoverContent(
 
     // Sub-language keywords take precedence inside their construct.
     const chain = enclosingChain(lines, fences, lineIndex, indentOf(line));
+    if (startColumn === indentOf(line) + 1) {
+        if (word === 'scenario' && chain[0] === 'feature' && /^scenario\s+[A-Za-z_]\w*$/.test(withoutComment(line).trim())) {
+            return '**scenario** — An ordered sequence across slices. Authoring preview; not executable yet.';
+        }
+        if (word === 'step' && chain[0] === 'scenario' && chain[1] === 'feature' && /^step\s+[A-Za-z_]\w*$/.test(withoutComment(line).trim())) {
+            return '**step** — An optional caller, one action and its checkpoints.';
+        }
+    }
     for (const construct of [line.trim().split(/\s+/)[0], ...chain]) {
         const subLanguage = getSubLanguage(construct ?? '');
         const doc = subLanguage?.hovers?.[word];
@@ -289,7 +300,8 @@ export function hoverContent(
     }
 
     const step = line.trim().match(/^(given|when|then)\s+(?:no\s+)?(\w+)/);
-    if (step && step[2] === word && chain[0] === 'specification' && specificationKeywordDocs[word]) {
+    const scenarioClause = (chain[0] === 'scenario' && chain[1] === 'feature') || (chain[0] === 'step' && chain[1] === 'scenario' && chain[2] === 'feature');
+    if (step && step[2] === word && (chain[0] === 'specification' || scenarioClause) && specificationKeywordDocs[word]) {
         return `**${word}** — ${specificationKeywordDocs[word]}`;
     }
 

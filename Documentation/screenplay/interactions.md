@@ -115,7 +115,7 @@ Use exactly the [guarded action condition grammar](screens.md#one-action-several
 
 The first matching branch runs once against the rendered item when the gesture occurs: no refetch first, no re-evaluation while the list runs. No match runs the fallback if present, otherwise nothing. No subject runs nothing, **including fallback**. Failure, denial or unavailable commands never fall through; commands still enforce their own rules. This differs from a labeled action's click-time refresh check because the interaction displays no choice beforehand.
 
-A table's click or double click uses the activated row; `select` uses the newly selected item; `change` uses the item that changed (see [Bind an item change to a command](#bind-an-item-change-to-a-command)). Clearing selection runs nothing. Other elements use the nearest enclosing container's single item or selected row, with the same sibling precedence as guarded actions. Named behaviors are checked at each `uses` site. A component's context binding or `selectedItem` does not supply a subject; unresolved or equally near data subjects produce PLAY0346.
+A table's click or double click uses the activated row; `select` uses the newly selected item; `change` uses the item that changed (see [Bind an item change to a command](#bind-an-item-change-to-a-command)). Clearing selection runs nothing. Other elements use the nearest enclosing container's single item or selected row, with the same sibling precedence as guarded actions. Named behaviors are checked at each `uses` site. A component's context binding or `selectedItem` does not supply a subject. A data need counts as data, as it does for [actions](action-subjects.md). Unresolved or equally near data subjects produce PLAY0346.
 
 `on submit` has no alternatives: `item` means populated data, not submitted form values. Event, interval and application triggers also have no alternatives. The one-line `on row-click navigate to … by …` stays unchanged.
 
@@ -198,6 +198,14 @@ on click
   open dialog InvoiceDetails
     with invoiceId from item.invoiceId
 ```
+
+To open a keyed page from a behavior, name the destination's key in the `with` line. For example, if `InvoiceDetails` reads its data `by invoiceId`, use `navigate to InvoiceDetails` with `with invoiceId from item.invoiceId` at an attachment that supplies the row. If no supplied name matches a known destination key, the compiler warns with `PLAY1265`.
+
+| Goal | Use |
+| --- | --- |
+| Act on a selected row | Declare an `action ... for item` to run a command for that row. |
+| Show the row beside the list | Use [`show ... by ... from ...selection`](screens.md#a-slot-that-shows-the-selection) in a template slot. |
+| Open the row's page | Navigate to the screen and pass the key its data reads. |
 
 A message operand may be a literal, a `$strings.` key, or the name of a parameter the attachment supplies — which is how one named behavior serves several call sites.
 

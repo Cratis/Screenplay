@@ -80,6 +80,7 @@ import { parseEventSource } from './EventSourceParser';
 import { parseExposure, parseInstance } from './CompositionParser';
 import { ExposureSyntax, InstanceContributionsSyntax } from '../Syntax/CompositionSyntax';
 import { parseExample } from './SpecificationExampleParser';
+import { rejectMisplacedScenario } from './SpecificationParser';
 import { parseUiProfile } from './UiProfileLegacyLayout';
 import { parseDefaultLocaleTag, readDefaultLocaleDeclaration, skipDefaultLocaleBody } from './DefaultLocaleParser';
 import { parseDesignSystem } from './DesignSystemParser';
@@ -87,6 +88,7 @@ import { parsePlatform, readPlatformDeclaration } from './PlatformParser';
 import { parseTheme } from './ThemeParser';
 import type { DesignProfileFacts, DesignSystemSyntax, ThemeSyntax } from '../Syntax/DesignSystemSyntax';
 import { locationOf, SourceLine, startOf } from './SourceLine';
+import { primitiveTypeNames } from './PrimitiveNames';
 
 const domainPattern = pattern('^domain\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)$');
 const timeZonePattern = pattern(`^time\\s+zone\\s+(configurable\\s+default\\s+)?"(${stringBodyPattern})"$`);
@@ -100,7 +102,7 @@ const personaGoalPattern = pattern(`^goal\\s+"(${stringBodyPattern})"$`);
 const stickyNotePattern = pattern('^sticky\\s+note\\s+on\\s+(personas|eventsources|givencontexts|seeddata)$');
 const stickyNoteColourPattern = pattern('^colour\\s+(yellow|pink|green|blue)$');
 const tabIndentPattern = /^[ ]*\t/;
-const primitiveTypes = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime'];
+const primitiveTypes = primitiveTypeNames;
 
 // Top-level, module and feature constructs the C# compiler knows that this compiler does not model. They
 // are skipped whole, not reported.
@@ -515,6 +517,7 @@ function parseModuleInPlacedFile(context: ParserContext, line: SourceLine, place
 }
 
 function reportUnexpectedTopLevel(context: ParserContext, line: SourceLine, placement: PlayPlacement): void {
+    if (rejectMisplacedScenario(context, line)) return;
     const word = firstWord(line.content);
     if (!isDocumentPlacement(placement)) {
         const expected = placement.length === 1 ? moduleBodyExpected : featureBodyExpected;

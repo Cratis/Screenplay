@@ -33,7 +33,8 @@ const model = fs.mkdtempSync(path.join(temporary, 'screenplay-repair-host-'));
 createRequire(import.meta.url)('../out/tests/prepareHostFixtures.cjs').prepareHostFixtures(model);
 fs.writeFileSync(path.join(evidence, 'workspace-location.json'), JSON.stringify({ model, testRoot, synthetic: true }));
 console.log(`Native ${caseName} synthetic workspace: ${model}; native host data: ${testRoot}; retained evidence: ${evidence}; independently approved NEW installed client lifetime`);
-const userData = path.join(testRoot, 'u');
+const createProfile = suffix => {
+const userData = path.join(testRoot, `u${suffix}`);
 fs.mkdirSync(path.join(userData, 'User'), { recursive: true });
 fs.writeFileSync(path.join(userData, 'User/settings.json'), JSON.stringify({
     'screenplay.repairs.enabled': true, 'screenplay.repairs.executable': server, 'screenplay.repairs.arguments': ['mcp'], 'screenplay.repairs.modelRoot': path.join(model, caseName === 'clean' ? 'clean-unknown' : caseName.startsWith('missed-') ? caseName : 'direct'),
@@ -44,35 +45,29 @@ fs.writeFileSync(path.join(userData, 'User/settings.json'), JSON.stringify({
     // from the workspaceContains startup search only; findFiles does not read search.exclude.
     'search.exclude': { '**/*.play': true },
 }));
-const extensions = path.join(testRoot, 'extensions');
+return { userData, extensions: path.join(testRoot, `extensions${suffix}`) };
+};
+let profile = createProfile('');
 let development = path.resolve('.');
 const vsix = process.env.SCREENPLAY_REPAIR_VSIX;
 if (vsix) {
     if (!path.isAbsolute(vsix) || !fs.existsSync(vsix)) throw new Error('SCREENPLAY_REPAIR_VSIX must identify the packaged VSIX.');
     const [cli, ...args] = resolveCliArgsFromVSCodeExecutablePath(executable, { reuseMachineInstall: true });
-    const installed = spawnSync(cli, [...args, '--install-extension', vsix, '--extensions-dir', extensions, '--user-data-dir', userData, '--force'], { stdio: 'inherit', timeout: 60_000, shell: process.platform === 'win32' });
-    // CI packages this workspace manifest into the VSIX. An install can finish
-    // before the CLI crashes, so verify the exact version in the same host dirs.
+    const runCli = ({ userData, extensions }, command, options) => spawnSync(cli, [...args, ...command, '--extensions-dir', extensions, '--user-data-dir', userData], { ...options, timeout: 60_000, shell: process.platform === 'win32' });
+    // CI packages this workspace manifest into the VSIX, so the exact version is known.
     const manifest = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    const expected = `${manifest.publisher}.${manifest.name}@${manifest.version}`;
-    let listed;
-    for (let attempt = 0; attempt < 3; attempt++) {
-        listed = spawnSync(cli, [...args, '--list-extensions', '--show-versions', '--extensions-dir', extensions, '--user-data-dir', userData], { encoding: 'utf8', timeout: 60_000, shell: process.platform === 'win32' });
-        const output = `${listed.stdout ?? ''}\n${listed.stderr ?? ''}`;
-        if (listed.status === 0 || !output.includes('FATAL ERROR: v8::ToLocalChecked Empty MaybeLocal') || attempt === 2) break;
-        console.warn(`Extension listing crashed with exit ${listed.status}; retrying verification (${attempt + 1}/2).`);
-    }
-    const listing = `${listed.stdout ?? ''}\n${listed.stderr ?? ''}`;
-    if (installed.error || listed.error || listed.status !== 0 || !(listed.stdout ?? '').split(/\r?\n/).some(line => line.trim() === expected)) {
-        throw new Error(`VSIX installation failed: ${installed.status}; expected ${expected}; verification exit: ${listed.status}; install error: ${installed.error?.message ?? 'none'}; verification error: ${listed.error?.message ?? 'none'}; extension listing:\n${listing}`);
-    }
-    if (installed.status !== 0) console.warn(`VSIX installation CLI exited ${installed.status}, but verified ${expected} is installed.`);
+    const { installVsix } = createRequire(import.meta.url)('../out/tests/installVsix.cjs');
+    profile = installVsix({
+        install: target => runCli(target, ['--install-extension', vsix, '--force'], { stdio: 'inherit' }),
+        list: target => runCli(target, ['--list-extensions', '--show-versions'], { encoding: 'utf8' }),
+    }, `${manifest.publisher}.${manifest.name}@${manifest.version}`, { first: profile, createClean: () => createProfile('2') }, message => console.warn(message));
     // Only a tiny test driver is developed. cratis.screenplay MUST resolve from
     // the installed VSIX, not a development-path override of production sources.
     development = path.join(testRoot, 'driver');
     fs.mkdirSync(development);
     fs.writeFileSync(path.join(development, 'package.json'), JSON.stringify({ name: 'screenplay-repair-test-driver', publisher: 'cratis-tests', version: '0.0.0', engines: { vscode: '^1.85.0' } }));
 }
+const { userData, extensions } = profile;
 let shutdownFailure;
 let suitesPassed = false;
 const teardownEvidence = path.join(evidence, 'pending-inspection-teardown.json');

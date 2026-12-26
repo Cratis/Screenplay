@@ -297,6 +297,7 @@ internal static class ScreenAdoptionValidator
 
         var providingProperties = properties.ToList();
         providingProperties.AddRange(query.Tones.SelectMany(QueryToneValidator.Fields));
+        providingProperties.AddRange(query.ComputedFields.Select(field => QueryComputedFieldValidator.ResultProperty(field, properties)));
         foreach (var field in fields)
         {
             var mapping = provision.Mappings.FirstOrDefault(candidate => candidate.Field == field);
@@ -339,7 +340,7 @@ internal static class ScreenAdoptionValidator
     static bool SameType(ApplicationSyntax application, TypeRefSyntax provided, TypeRefSyntax declared)
     {
         string Underlying(string name) => application.Concepts.FirstOrDefault(concept => concept.Name == name && !concept.IsEnum)?.Type ?? name;
-        var known = ConceptSyntax.PrimitiveTypes.Concat(application.Concepts.Select(concept => concept.Name)).Concat((application.Types ?? []).Select(type => type.Name)).ToHashSet(StringComparer.Ordinal);
+        var known = PrimitiveNames.In(application).Concat(application.Concepts.Select(concept => concept.Name)).Concat((application.Types ?? []).Select(type => type.Name)).ToHashSet(StringComparer.Ordinal);
         if (!known.Contains(provided.Name) || !known.Contains(declared.Name))
         {
             return true;

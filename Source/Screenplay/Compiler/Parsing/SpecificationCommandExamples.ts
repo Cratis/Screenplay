@@ -11,7 +11,7 @@ import { dependencySources, dependencySourcesOf } from '../Syntax/DependencySour
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import { EffectiveSpecification, EffectiveSpecificationStep, EffectiveSpecificationValue, EffectiveSpecificationApplication } from '../Syntax/EffectiveSpecification';
 import { PropertyMappingSyntax } from '../Syntax/Expressions';
-import { SpecificationCommandSyntax, SpecificationEventSyntax, SpecificationReadModelSyntax } from '../Syntax/Specifications';
+import { SpecificationCommandSyntax, SpecificationEventSyntax, SpecificationReadModelSyntax, SpecificationSyntax } from '../Syntax/Specifications';
 import { SpecificationExampleSyntax } from '../Syntax/SpecificationExampleSyntax';
 import { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
 
@@ -146,11 +146,25 @@ export function expandSpecificationExamples(application: ApplicationSyntax): App
 
 export function expandEffectiveSpecificationExamples(application: ApplicationSyntax): EffectiveSpecificationApplication {
     const effective = specificationExamples(application);
+    const scenarioBody = (body: SpecificationSyntax, scope: readonly string[]): SpecificationSyntax => ({
+        ...body,
+        given: body.given.map(step => effective.eventStep(step, 'given', scope).effective as SpecificationEventSyntax),
+        givenReadModels: body.givenReadModels.map(step => effective.readModel(step, scope)),
+        when: effective.command(body.when, scope),
+        whenAppended: body.whenAppended === null ? null : effective.eventStep(body.whenAppended, 'when append', scope).effective as SpecificationEventSyntax,
+        thenEvents: body.thenEvents.map(step => effective.eventStep(step, 'then', scope).effective as SpecificationEventSyntax),
+        thenReadModels: body.thenReadModels.map(step => effective.readModel(step, scope)),
+    });
     const specifications: EffectiveSpecification[] = [];
     const features = (nodes: readonly FeatureSyntax[], parent: readonly string[]): FeatureSyntax[] => nodes.map(feature => {
         const scope = [...parent, feature.name];
         return {
             ...feature,
+            ...(feature.scenarios === undefined ? {} : { scenarios: feature.scenarios.map(scenario => ({
+                ...scenario,
+                given: scenarioBody(scenario.given, scope),
+                steps: scenario.steps.map(step => ({ ...step, body: scenarioBody(step.body, scope) })),
+            })) }),
             features: features(feature.features, scope),
             slices: feature.slices.map(slice => {
                 const scope = [...parent, feature.name, slice.name];

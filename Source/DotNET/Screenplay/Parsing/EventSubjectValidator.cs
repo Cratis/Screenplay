@@ -63,7 +63,7 @@ internal static class EventSubjectValidator
             }
             if (concepts.Any(concept => concept.IsEnum) || (EventSourceValidator.Primitive(type, application) is not null && !EventSourceValidator.SupportsStreamIdentity(type, application)))
             {
-                context.Error(DiagnosticCodes.InvalidSubjectType, "Subjects support String, Uuid and their concepts, plus Int-backed concepts; bare Int, enums, Decimal, Bool, Date and DateTime are refused.", property.Location);
+                context.Error(DiagnosticCodes.InvalidSubjectType, "Subjects support String, Uuid and their concepts, plus Int-backed concepts; bare Int, enums, Decimal, Bool, Date, DateTime and Time are refused.", property.Location);
             }
 
             // Missing unimported shapes already receive the ordinary property unknown-type warning.

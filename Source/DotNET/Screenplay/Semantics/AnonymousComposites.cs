@@ -18,6 +18,7 @@ internal static class AnonymousComposites
     internal static bool AdmittedIn(SemanticVersion version) => false;
 
     internal static bool Uses(SemanticApplication application) =>
+        application.GraphQueries.Any(query => IsComposite(query.Authorization, application.Policies)) ||
         SemanticModelValidator.SlicesOf(application).Any(slice =>
             slice.Commands.Any(command => IsComposite(command.Authorization, application.Policies)) ||
             slice.Queries.Any(query => IsComposite(query.Authorization, application.Policies)) ||

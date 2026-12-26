@@ -4,6 +4,7 @@
 import { parse } from '@cratis/screenplay-compiler';
 import type { DocumentSymbols } from './symbols';
 import { completionEntry } from './completion-entry';
+import { streamIdPrefixDoc } from './keyword-docs';
 import { documentationItem } from './documentation-item';
 import { abilityBranchAt } from './ability-branch-context';
 import { provideItems } from './provide-items';
@@ -14,6 +15,8 @@ import { availabilityDeclarationItems, availableItems } from './availability-ite
 import { eventContextPaths } from './event-context';
 import { identityProperties } from './language';
 import { exampleDeclarationItems } from './example-declaration-items';
+
+export const streamIdPrefixItem = completionEntry('prefix', streamIdPrefixDoc, 'prefix "${1:text}"');
 
 export const updateOnlyFromItems: CompletionEntry[] = [
     completionEntry('update only', 'Update only an existing row by payload key; never create or backfill. ESM v82.'),
@@ -101,9 +104,9 @@ export const topLevelItems: CompletionEntry[] = [
     completionEntry('import', 'Imports a type from another module by its qualified name.', 'import ${1:Module}.${2:Type}'),
     completionEntry('import from', 'Imports a public event contract with a nonblank opaque origin, not a file path. An import has no local shape, so executable binding still refuses it with PLAY0268.', 'import ${1:Module}.${2:Event} from "${3:origin}"'),
     completionEntry('import "…"', 'Imports other `.play` files by path or glob, relative to this file\'s folder, as whole documents of the application.', 'import "${1:**/*.play}"'),
-    completionEntry('concept', 'Declares a formalized value type wrapping a primitive.', 'concept ${1:Name} : ${2|Uuid,String,Int,Decimal,Bool,Date,DateTime|}'),
+    completionEntry('concept', 'Declares a formalized value type wrapping a primitive.', 'concept ${1:Name} : ${2|Uuid,String,Int,Decimal,Bool,Date,DateTime,Time|}'),
     completionEntry('concept (enum)', 'Declares a positional enumeration. Reordering or inserting members changes their stored numbers.', 'concept ${1:Name} : Enum\n    ${2:value}'),
-    completionEntry('concept (pii with reason)', 'Declares a personal-data concept together with the reason it is personal data.', 'concept ${1:Name} : ${2|String,Uuid,Int,Decimal,Bool,Date,DateTime|} pii\n    pii reason "${3:why this value is personal data}"'),
+    completionEntry('concept (pii with reason)', 'Declares a personal-data concept together with the reason it is personal data.', 'concept ${1:Name} : ${2|String,Uuid,Int,Decimal,Bool,Date,DateTime,Time|} pii\n    pii reason "${3:why this value is personal data}"'),
     completionEntry('type', 'Declares a composite value type — a named shape built from several properties.', 'type ${1:Name}\n    ${2:property} ${3:Type}'),
     completionEntry('policy', 'Declares a named authorization rule for commands and queries.', 'policy ${1:Name}\n    require ${2:authenticated}'),
     completionEntry('role', 'Declares a role the application owns: what it means, the roles it `carries` and `operator only` when only the operator may assign it. Once any role is declared, a policy that requires an undeclared role is a warning.', 'role ${1:Name}\n    description "${2:what holding this role means}"'),
@@ -315,6 +318,8 @@ export const handlerItems: CompletionEntry[] = [
 
 export const callerSourcedQueryKey: CompletionEntry = { label: 'by from caller', insertText: 'by ${1:reader} ${2:String} from \\$identity.${3|id,userName|}', documentation: 'Use an authenticated caller value for a String query key part (ESM v83).' };
 
+export const queryComputedFieldItem = completionEntry('compute', 'Return the number of calendar days from one Date to another. Use a row Date field or today. Authoring only (#1600).', 'compute ${1:daysLate} = days from ${2:due} to ${3:today}');
+
 export const queryItems: CompletionEntry[] = [
     completionEntry('calendar', 'Evaluate clock-based tones and fixed row filters in this IANA zone (ESM v72).', 'calendar "${1:Europe/Oslo}"'),
     completionEntry('calendar from', 'Evaluate the query clock in a trusted context zone (ESM v72). A missing member rejects the query.', 'calendar from \\$context.timeZone'),
@@ -439,6 +444,16 @@ export const specificationItems: CompletionEntry[] = [
     completionEntry('given ability fails', 'Scripts a failed ability call for a reaction specification.', 'given ${1:System}.${2:Ability} fails "${3:reason}"'),
     completionEntry('then invokes', 'An invocation the slice\'s own reactions make, with the values it passes; unstated values are not compared. Once stated, every invocation must match in count and order. Executable from ESM v34.', 'then invokes ${1:Command}\n    ${2:property} = ${3:value}'),
 ];
+
+const sharedScenarioLabels = new Set(['description', 'given', 'given readmodel', 'given caller as', 'given clock', 'given capture']);
+
+export const scenarioItems = [
+    completionEntry('step', 'Adds one action and its checkpoints to the scenario.', 'step ${1:Name}\n    when ${2:Command}'),
+    ...specificationItems.filter(item => sharedScenarioLabels.has(item.label)),
+];
+
+export const scenarioStepItems = specificationItems.filter(({ label }) =>
+    label === 'given caller as' || label === 'when' || (label.startsWith('when ') && label !== 'when redelivered') || label === 'then' || label.startsWith('then '));
 
 // What follows a 'given', 'when' or 'then' already typed in a specification.
 export const specificationStepItems: Record<'given' | 'when' | 'then', CompletionEntry[]> = {

@@ -273,10 +273,16 @@ EventSourceDecl = "eventsource", Ident, NL,
                             | SourceIdentifierDecl | EventStreamDecl | "position", Integer, Integer, NL }, DEDENT ] ;
 SourceIdentifierDecl = "identifier", QualifiedName, NL ;
 EventStreamDecl = "stream", Ident, NL,
-                  [ INDENT, { EventDescriptionDecl | EventIdDecl | StreamIdentifierDecl | StreamIdPartsDecl }, DEDENT ] ;
+                  [ INDENT, { EventDescriptionDecl | EventIdDecl | StreamIdentifierDecl | StreamIdPartsDecl
+                            | StreamIdPrefixDecl }, DEDENT ] ;
 StreamIdentifierDecl = "streamId", QualifiedName, NL ;
 StreamIdPartsDecl = "streamId", NL, INDENT, StreamIdPart, StreamIdPart, { StreamIdPart }, DEDENT ;
 StreamIdPart = Ident, QualifiedName, NL ;
+StreamIdPrefixDecl = "prefix", StringLiteral, NL ;
+(* At most one, only on a stream with a streamId: nonempty Unicode NFC text
+   without control characters or child lines (PLAY1269). The stored id is the
+   prefix followed by the canonical key, and the whole id must be NFC. A prefix
+   selects ESM v89. *)
 (* Parts have exact unique names and nonoptional scalar stream-id types, with no
    modifiers or children. Scalar and composite key forms are mutually exclusive.
    Declaration order is identity-bearing; changing a stored schema needs a new
@@ -383,7 +389,9 @@ ConceptRule    = ( RuleOp | ConceptChecksum ), [ "severity", ValidationSeverity 
                    [ INDENT, RuleImplementation, DEDENT ] ;
 
 PrimitiveType  = "Uuid" | "String" | "Int" | "Decimal" | "Bool"
-               | "Date" | "DateTime" ;
+               | "Date" | "DateTime" | "Time" ;
+(* A locally declared concept, type or enum named Time takes the name from the primitive.
+   Time is written "HH:mm", "HH:mm:ss" or "HH:mm:ss.fffffff" and selects ESM v86. *)
 
 Attribute      = AttributeName | "@pii" | "@sensitive" ;
 AttributeName  = "pii" | "personal" | "secret" | "sensitive" ;
@@ -1086,6 +1094,7 @@ Feature        = "feature", Ident, NL,
                    | DependsOnDecl
                    | FileImport
                    | Feature
+                   | ScenarioDecl
                    | SliceDecl
                    | ScreenDecl                       (* a free screen, adopted by slices *)
                    | ExampleDecl
@@ -1469,6 +1478,9 @@ Value          = Number | StringLiteral | "today" | "true" | "false" | "null" | 
    where, read paths, context and today stay refused. DateTime compares UTC ticks.
    ESM v28 admits Uuid == and != (same concept when both sides are concepts, canonical
    literal) in command require and produces when; Uuid validation rules stay refused.
+   ESM v88 admits "==" and "!=" null on a direct optional command property in a
+   command's produces when only; "!=" lets that property fill a required event
+   property. "null" on the left and in every other command condition is refused.
    See Documentation/screenplay/commands.md for the rules the executable model admits.                                                  *)
 
 (* -------------------------------------------------------------- *)
@@ -1650,7 +1662,8 @@ ImplementationHint = "hint", StringLiteral, NL ;
 QueryDecl      = "query", Ident, "=>", [ "observable" ], TypeRef, NL,
                  [ INDENT,
                      { DescriptionDecl | ByClause | FilterClause | QueryRowFilter | ScopeDecl
-                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl | CommandCalendarDecl },
+                     | AvailableDecl | AuthorizeDecl | PerformerDecl | QueryToneDecl | QueryComputeDecl
+                     | CommandCalendarDecl },
                    DEDENT ] ;
 
 (* "observable" qualifies the return type as a live read - the query keeps
@@ -1679,6 +1692,11 @@ QueryToneDecl  = "tone", Ident, NL, INDENT, QueryToneCase, { QueryToneCase },
 QueryToneCase  = RowTone, LocalizableString, "when", Condition, NL ;
 RowTone        = "success" | "warning" | "danger" ;
 (* One block per query; a label may repeat only with the same tone. *)
+
+QueryComputeDecl = "compute", Ident, "=", "days", "from", QueryDate, "to", QueryDate, NL ;
+QueryDate      = "today" | Ident ;          (* Ident is a scalar Date field of the read model *)
+(* At least one side is a field. The form parses, validates and prints, but binding
+   reports PLAY0268 (#1600). *)
 
 (* "from" fills a parameter from the query context instead of the caller.     *)
 
@@ -1785,6 +1803,14 @@ ExampleDecl    = "example", Ident, ":", QualifiedName, NL,
    specifications in a standalone specification document. *)
 
 InlineFixtureAssignment = Path, "=", ConcreteValue ;
+
+ScenarioDecl  = "scenario", Ident, NL,
+                INDENT, [ DescriptionDecl ], { ScenarioSetup }, ScenarioStep, { ScenarioStep }, DEDENT ;
+ScenarioStep  = "step", Ident, NL,
+                INDENT, [ ScenarioCaller ], ScenarioAction, { SpecificationThen }, DEDENT ;
+ScenarioSetup = SpecificationGiven ;  (* only event, readmodel, caller, clock or capture *)
+ScenarioCaller = SpecificationGiven ; (* only caller or caller as *)
+ScenarioAction = SpecificationWhen ;   (* excludes when redelivered *)
 
 SpecificationDecl = "specification", Ident, NL,
                  INDENT, { DescriptionDecl | FileDirective | SpecificationParameter | SpecificationCase | SpecificationGiven | SpecificationWhen | SpecificationThen }, DEDENT ;
@@ -2357,7 +2383,7 @@ admitted by the executable semantic model (ESM) and which diagnostics apply.
 
 > [Event sources, source-owned streams and command stream routes](event-sources.md), specification routes and composite stream ids are admitted by executable semantic model (ESM) v8. Command mappings may read direct, required, non-collection, non-generated inputs or literals; property paths remain refused with `PLAY0268`, and attached file/inline handler routes require a constrained implementation attachment (`PLAY0800`). Pending command handler intents with unconditional `produces` select ESM v23: the body owns payload values and `produces` doubles as result contract v1 (`PLAY0695`). No productions and conditional productions refuse binding with `PLAY0696` and `PLAY0697`. Production route overrides and reaction/reducer observer filters select ESM v10. Flat composite read-model keys, complete caller-supplied optional single-instance queries by parts, and root projection/removal parts keys select ESM v27. Collection by-block queries, context-sourced parts and non-optional single-instance returns remain `PLAY0268`. New concurrency flags, occurrence time and constraint scopes remain unadmitted.
 
-> Caller-supplied equality `filter` parameters on collection queries are admitted by ESM v14. Names match scalar primitive/concept/enum read-model properties, with the same nominal type ignoring optionality. `T optional` permits omission; supplied null is refused. `by` and supplied filters combine with AND. Context-sourced and single-result filters, and explicit query scopes remain unadmitted (`PLAY0268`). A query a performer answers is opaque realization metadata (`PLAY0270`, informational): it is left out of executable queries and specifications rather than refused. Collection specification rows compare without regard to order. See [Queries](queries.md).
+> Caller-supplied equality `filter` parameters on collection queries are admitted by ESM v14. Names match scalar primitive/concept/enum read-model properties, with the same nominal type ignoring optionality. `T optional` permits omission; supplied null is refused. `by` and supplied filters combine with AND. Context-sourced and single-result filters, and explicit query scopes remain unadmitted (`PLAY0268`). A query a performer answers is opaque realization metadata (`PLAY0270`, informational): it is left out of executable queries and specifications. It cannot declare its own `available` gate (`PLAY1263`); put the gate on the enclosing slice or answer the query without a performer. Collection specification rows compare without regard to order. See [Queries](queries.md).
 
 Concept `generate` strategies uuid, uuidv7, ulid, typeid, nanoid and bytes are admitted by ESM v15. Unmodified Uuid `generate uuid` is the implicit default and selects no new version. Pattern (String), random (Int) and constrained `generate rule` are admitted at ESM v21; a named rule needs an unmarked String concept and exactly one file or tagged inline body, and binds as an implementation requirement. Sequence is reserved. Generation breadth is tracked in [#614](https://github.com/Cratis/Screenplay/issues/614). Rules on generated concepts select ESM V20 and report Proven, Refuted (`PLAY0688`) or Unproven (`PLAY0689`) consistency. Explicit generation with compliance markers remains refused. See [Generated values](generated-values.md).
 

@@ -22,7 +22,7 @@ internal static class ScreenDataFilters
                 var searchArguments = directives.OfType<ScreenTableSyntax>()
                     .Where(table => table.Search is { } search && declarations.Resolve(search.Query, scope, slice => slice.Queries, candidate => candidate.Name) == query)
                     .Select(table => table.Search!.Parameter).ToHashSet(StringComparer.Ordinal);
-                var binding = new QueryArguments(screen.Name, query.Value.Node, searchArguments);
+                var binding = new QueryArguments(screen.Name, query.Value.Node, searchArguments, declarations.IsPrimitive(PrimitiveNames.Time));
                 foreach (var filter in source.Filters) ValidateArgument(binding, filter, types, context);
             }
         }
@@ -30,7 +30,7 @@ internal static class ScreenDataFilters
 
     static void ValidateArgument(QueryArguments binding, ScreenDataFilterSyntax filter, ILookup<string, ConceptSyntax> types, ParserContext context)
     {
-        var (screen, query, assigned) = binding;
+        var (screen, query, assigned, _) = binding;
         var argument = filter.Argument;
         var parameter = query.Filters.FirstOrDefault(parameter => parameter.Name == argument);
         if (CallerFilterRefusal(query, argument, parameter) is { } reason)
@@ -40,7 +40,9 @@ internal static class ScreenDataFilters
         }
 
         var type = parameter!.Type;
-        if (!Fits(filter.Value, type, types[type.Name].FirstOrDefault()))
+        var concept = types[type.Name].FirstOrDefault();
+        var claimedTime = concept is null && type.Name == PrimitiveNames.Time && !binding.TimeIsPrimitive;
+        if (claimedTime || !Fits(filter.Value, type, concept))
         {
             context.Error(DiagnosticCodes.ScreenDataFilterValueMismatch, $"Filter '{argument}' of query '{query.Name}' needs a {type.Name} literal", filter.Location);
         }
@@ -69,11 +71,12 @@ internal static class ScreenDataFilters
         "Uuid" => FitsText(value, SemanticPrimitiveType.Uuid),
         "Date" => FitsText(value, SemanticPrimitiveType.Date),
         "DateTime" => FitsText(value, SemanticPrimitiveType.DateTime),
+        "Time" => value is string time && SemanticTimeOfDay.TryCanonical(time, out _),
         "Int" or "Decimal" => ScreenFilterLiteral.Number(value) is { } number && (primitive != "Int" || decimal.Truncate(number) == number),
         _ => ConceptSyntax.PrimitiveTypes.Contains(primitive) && LiteralKinds.Fits(value, primitive)
     };
 
     static bool FitsText(object value, SemanticPrimitiveType primitive) => value is string text && SemanticValueRules.ValidateText(text, primitive);
 
-    sealed record QueryArguments(string Screen, QuerySyntax Query, HashSet<string> Assigned);
+    sealed record QueryArguments(string Screen, QuerySyntax Query, HashSet<string> Assigned, bool TimeIsPrimitive);
 }

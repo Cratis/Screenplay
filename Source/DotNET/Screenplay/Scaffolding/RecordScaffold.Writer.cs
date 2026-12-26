@@ -222,6 +222,7 @@ public static partial class RecordScaffold
                 "Bool" => variant % 2 == 1 ? "true" : "false",
                 "Date" => $"\"2024-01-{variant:00}\"",
                 "DateTime" => $"\"2024-01-{variant:00}T00:00:00Z\"",
+                "Time" => $"\"09:{variant % 60:00}\"",
                 _ => $"\"{SampleGuid.Replace('1', (char)('1' + ((index + variant) % 8)))}\""
             };
         }

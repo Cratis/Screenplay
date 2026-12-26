@@ -42,7 +42,7 @@ internal static class syntax_examples
             SliceSyntax slice => slice with { Type = SliceType.Translate },
             ValidationRuleSyntax rule => rule with { Rule = ValidationRuleKind.Rule, Value = new PathExpressionSyntax("ExamplePredicate", rule.Location), Code = null },
             EventSourceSyntax source => source with { Identifier = source.Identifier is null ? null : source.Identifier with { IsCollection = false, IsOptional = false } },
-            EventStreamSyntax stream => stream with { StreamId = null, StreamIdParts = stream.StreamIdParts.Select(part => part with { Type = part.Type with { IsCollection = false, IsOptional = false } }) },
+            EventStreamSyntax stream => stream with { StreamId = null, Prefix = stream.StreamIdParts.Any() ? stream.Prefix : null, StreamIdParts = stream.StreamIdParts.Select(part => part with { Type = part.Type with { IsCollection = false, IsOptional = false } }) },
             EventStreamIdPartSyntax part => part with { Type = part.Type with { IsCollection = false, IsOptional = false } },
             SpecificationEventSyntax occurrence => occurrence with { NoStream = null },
             SpecificationExampleSyntax example => example with { NoStream = null },

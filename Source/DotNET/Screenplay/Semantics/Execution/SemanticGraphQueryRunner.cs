@@ -14,6 +14,7 @@ internal static class SemanticGraphQueryRunner
 
     internal static void Assert(
         SemanticGraphQueryAuthorization.Evaluator evaluator,
+        SemanticGraphPolicyState policyState,
         Dictionary<SemanticId, SemanticReadModel> readModels,
         SemanticGraphRunner.GraphSnapshot snapshot,
         SemanticGraphQueryExpectation expectation,
@@ -28,7 +29,7 @@ internal static class SemanticGraphQueryRunner
             return;
         }
 
-        if (specification is not null && !AssertAuthorization(evaluator, query, expectation, specification, failures)) return;
+        if (specification is not null && !AssertAuthorization(evaluator, policyState, query, expectation, specification, failures)) return;
 
         var readModel = readModels[query.ReadModel];
         var arguments = expectation.Arguments.ToDictionary(argument => argument.Property, argument => SemanticGraphRunner.Canonical(argument.Value), StringComparer.Ordinal);
@@ -113,13 +114,15 @@ internal static class SemanticGraphQueryRunner
     // The nodes reached from a root along a collect's edge, with the edge followed: ordered by the reached node's key, then the edge's identity.
     static bool AssertAuthorization(
         SemanticGraphQueryAuthorization.Evaluator evaluator,
+        SemanticGraphPolicyState policyState,
         SemanticGraphQuery query,
         SemanticGraphQueryExpectation expectation,
         SemanticGraphSpecification specification,
         ImmutableArray<string>.Builder failures)
     {
         var arguments = expectation.Arguments.ToDictionary(argument => argument.Property, argument => argument.Value, StringComparer.Ordinal);
-        var decision = evaluator.Evaluate(query, specification.GivenCaller, arguments);
+        var (recorded, unavailable) = policyState.For(query, specification);
+        var decision = evaluator.Evaluate(query, specification.GivenCaller, arguments, recorded, unavailable);
         if (decision.Outcome == SemanticPolicyOutcome.Unsupported)
         {
             failures.Add($"Graph query '{query.Name}' authorization was not evaluated. {SemanticGraphQueryAuthorization.UnsupportedReason(decision)}");

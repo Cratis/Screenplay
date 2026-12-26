@@ -177,8 +177,23 @@ public static partial class SemanticStreamIdFormatter
         StreamIdFormatFailure.Arity => "A composite stream id must match the declared part count of at least two.",
         StreamIdFormatFailure.Escape => "A composite stream id permits only %25 and %7C escapes.",
         StreamIdFormatFailure.Noncanonical => "A composite stream id part must use canonical scalar spelling.",
+        StreamIdFormatFailure.Prefix => "A stream id must start with the prefix its stream declares.",
         _ => string.Empty
     };
+
+    internal static bool IsValidPrefix(string prefix) => !prefix.Any(char.IsControl) && TryFormatText(prefix, out _, out _);
+
+    internal static bool TryPrefixCompositePart(string prefix, bool first, string canonical, out StreamIdFormatFailure failure) =>
+        TryFormatText((first ? prefix : string.Empty) + EncodeComposite([canonical]), out _, out failure);
+
+    internal static bool TryStripPrefix(string stored, string prefix, out string key, out StreamIdFormatFailure failure)
+    {
+        key = string.Empty;
+        failure = StreamIdFormatFailure.Prefix;
+        if (!stored.StartsWith(prefix, StringComparison.Ordinal) || !TryFormatText(stored, out _, out failure)) return false;
+        key = stored[prefix.Length..];
+        return true;
+    }
 
     [GeneratedRegex(@"^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}|\([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\))\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex UuidRegex();

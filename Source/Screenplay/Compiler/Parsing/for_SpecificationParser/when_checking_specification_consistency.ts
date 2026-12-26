@@ -192,3 +192,42 @@ describe('when considering other paths to an asserted event', () => {
         expect(findings(source, 'PLAY0285')).toEqual(['PLAY0285']);
     });
 });
+
+describe('when a specification leaves a command value out', () => {
+    const omitted = (condition: string) => `type Detail
+  text String optional
+module Recording
+  feature Entries
+    slice Automation Record
+      command AddNote
+        id String
+        title String
+        note String optional
+        detail Detail optional
+        produces when ${condition}
+          NoteRecorded
+            id = id
+      event NoteRecorded
+        id String
+      specification RecordsTheNote
+        when AddNote
+          id = "one"
+        then NoteRecorded
+          id = "one"`;
+
+    it.each([
+        ['note != null', true],
+        ['note == null', false],
+        ['note != null and id == "one"', true],
+        ['note != null and title == "text"', true],
+        ['note != null or id == "one"', false],
+        ['note != null or id == "two"', true],
+        ['note != null or title == "text"', false],
+        ['note == "text"', false],
+        ['note != "text"', false],
+        ['title != null', false],
+        ['detail.text != null', false],
+    ])('decides whether %s can hold', (condition, unreachable) => {
+        expect(findings(omitted(condition), 'PLAY0285')).toEqual(unreachable ? ['PLAY0285'] : []);
+    });
+});

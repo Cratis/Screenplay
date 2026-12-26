@@ -159,6 +159,16 @@ public class when_listing_rename_occurrences
         }
     }
 
+    [Fact]
+    public void should_rename_a_command_reference_inside_a_scenario()
+    {
+        var workspace = Workspace(Orders.Replace("    slice StateChange Write", "    scenario Ordering\n      step Start\n        when Place\n    slice StateChange Write", StringComparison.Ordinal));
+        var target = WorkspaceSyntaxIndex.Create(workspace).Entries.Single(entry => entry.Kind == "CommandSyntax" && entry.RenameName == "Place");
+        var report = workspace.FindRenameOccurrences(new() { ExpectedRevision = workspace.Revision, Target = target.Handle });
+        Assert.Contains(report.Occurrences, occurrence => occurrence.Line == 5);
+        AssertExactPatches(workspace, "CommandSyntax", "Place", "Submit");
+    }
+
     [Theory]
     [InlineData("Orders", "Orders")]
     [InlineData("Place", "Place")]

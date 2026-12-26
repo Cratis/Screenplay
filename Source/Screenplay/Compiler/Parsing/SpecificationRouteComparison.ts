@@ -8,13 +8,14 @@ import { formatStreamIdLiteral } from './EventSourceValidator';
 import { ExpressionSyntax } from '../Syntax/Expressions';
 import { SpecificationStreamSyntax, SpecificationNoStreamSyntax } from '../Syntax/Specifications';
 import { ApplicationSyntax } from '../Syntax/Structure';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 import { compatibleValue, uniqueByName } from './ResponseValidator';
 
 export function formatSpecificationStreamId(expression: ExpressionSyntax | null | undefined, type: TypeRefSyntax, application: ApplicationSyntax): string | null {
     const concepts = uniqueByName(application.concepts);
     const composites = uniqueByName(application.types);
     const properties = new Map([...composites].map(([name, type]) => [name, uniqueByName(type.properties)]));
-    if (expression?.kind !== 'LiteralExpressionSyntax' || !compatibleValue(expression, type, concepts, properties)) return null;
+    if (expression?.kind !== 'LiteralExpressionSyntax' || !compatibleValue(expression, type, concepts, properties, new Set(primitiveTypeNamesIn(application)))) return null;
     const primitive = concepts.get(type.name)?.type ?? type.name;
     return ['String', 'Uuid', 'Int'].includes(primitive) ? formatStreamIdLiteral(expression, type, application)?.value ?? null : null;
 }

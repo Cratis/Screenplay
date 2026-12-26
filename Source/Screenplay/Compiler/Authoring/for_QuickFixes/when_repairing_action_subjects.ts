@@ -38,6 +38,22 @@ describe('when repairing action subjects', () => {
         expect(parse(edited).diagnostics.some(diagnostic => ['PLAY0818', 'PLAY0819'].includes(diagnostic.code))).toBe(false);
         expect(fixes(edited, 'PLAY0818')).toEqual([]);
     });
+    it('should make the screen subject explicit without adding row bindings for a free screen need', () => {
+        const freeScreen = source.slice(0, source.indexOf('      screen List')) + `shape RetryShape
+  itemId ItemId
+screen Shared
+  data RetryShape[]
+  action Work.Items.List.Retry
+`;
+        expect(parse(freeScreen).diagnostics.map(diagnostic => diagnostic.code)).not.toContain('PLAY0346');
+        const repairs = fixes(freeScreen, 'PLAY0818');
+        expect(repairs).toHaveLength(1);
+        expect(fixes(freeScreen)).toEqual([]);
+        const edited = parse(applyQuickFixEdits(freeScreen, repairs[0].edits)!);
+        const action = edited.value.screens?.[0].directives.find(directive => directive.kind === 'ScreenActionSyntax');
+        expect(action?.subject).toBe('Screen');
+        expect(action?.inputs ?? []).toEqual([]);
+    });
     it('should suppress legacy intent that the effective key fallback cannot represent', () => {
         expect(fixes(source).map(fix => fix.title)).toEqual(["Use 'for item' (item-bound action)", "Use 'for screen' (no selection binding)"]);
     });

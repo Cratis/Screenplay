@@ -23,7 +23,7 @@ The optional `file` line points to the repository-relative implementation file. 
 
 A type declares at least one property. Events, commands and read models use the same property order: name, type, then `optional` when the value may be absent. Write a collection as `InvoiceLine[] optional` when the collection itself may be absent; this does not make its items optional.
 
-`optional` is case-sensitive and only acts as a modifier after a type. You can still name a property `optional` (`optional String`), name a type `optional` (`value optional`), or refer to that type optionally (`value optional optional`). A command identifier must remain required and scalar. Screen data bindings, behavior parameters and concept bases do not accept optionality. Optional reads are reserved for future support; they do not yet describe absence behavior.
+`optional` is case-sensitive and only acts as a modifier after a type. You can still name a property `optional` (`optional String`), name a type `optional` (`value optional`), or refer to that type optionally (`value optional optional`). A command identifier must remain required and scalar. Screen data bindings, behavior parameters and concept bases do not accept optionality. Optional reads are reserved for future support; they do not yet describe absence behavior. A command's `produces when` can [test whether an optional property was supplied](commands.md#test-whether-a-property-was-supplied).
 
 ### Compatibility note
 

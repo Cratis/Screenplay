@@ -21,7 +21,8 @@ internal static class GraphValidator
             context.Error(DiagnosticCodes.DuplicateGraphElement, $"Duplicate graph '{duplicate.Name}' - a graph is declared once", duplicate.Location);
         }
 
-        var concepts = application.Concepts.Select(concept => concept.Name).Concat(application.Imports.Select(import => import.Name)).ToHashSet(StringComparer.Ordinal);
+        var concepts = application.Concepts.Select(concept => concept.Name).Concat(application.Imports.Select(import => import.Name))
+            .Concat(PrimitiveNames.In(application)).ToHashSet(StringComparer.Ordinal);
         foreach (var graph in graphs)
         {
             ValidateDeclaration(graph, concepts, context);
@@ -101,7 +102,7 @@ internal static class GraphValidator
 
     static void ValidateTypes(IEnumerable<PropertySyntax> properties, HashSet<string> concepts, ParserContext context)
     {
-        foreach (var property in properties.Where(property => !ConceptSyntax.PrimitiveTypes.Contains(property.Type.Name) && !concepts.Contains(property.Type.Name)))
+        foreach (var property in properties.Where(property => !concepts.Contains(property.Type.Name)))
         {
             context.Error(
                 DiagnosticCodes.InvalidGraphPropertyType,

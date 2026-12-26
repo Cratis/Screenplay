@@ -54,7 +54,7 @@
           "type": "object", "additionalProperties": false, "required": ["kind", "primitive"],
           "properties": {
             "kind": { "const": "primitive" },
-            "primitive": { "enum": ["Uuid", "Text", "WholeNumber", "DecimalNumber", "Boolean", "Date", "DateTime"] },
+            "primitive": { "enum": ["Uuid", "Text", "WholeNumber", "DecimalNumber", "Boolean", "Date", "DateTime", "Time"] },
             "compliance": { "$ref": "#/$defs/compliance" }
           }
         },

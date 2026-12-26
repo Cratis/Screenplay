@@ -10,8 +10,8 @@ import { GraphEdgeBlockSyntax, GraphHandlerSyntax, GraphNodeBlockSyntax, GraphPr
 import { ApplicationSyntax } from '../Syntax/Structure';
 import { validateGraphQuery } from './GraphQueryValidator';
 import { ParserContext } from './ParserContext';
+import { primitiveTypeNamesIn } from './PrimitiveNames';
 
-const primitives = ['Uuid', 'String', 'Int', 'Decimal', 'Bool', 'Date', 'DateTime'];
 
 // Checks graph declarations, the graph projections that build them and the specification steps that assert
 // them against the whole document, as the C# graph validator does.
@@ -21,7 +21,7 @@ export function validateGraphs(application: ApplicationSyntax, context: ParserCo
     for (const duplicate of duplicatesOf(graphs, graph => graph.name)) {
         context.error(DiagnosticCodes.DuplicateGraphElement, `Duplicate graph '${duplicate.name}' - a graph is declared once`, duplicate.location);
     }
-    const concepts = new Set([...application.concepts.map(concept => concept.name), ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!)]);
+    const concepts = new Set([...primitiveTypeNamesIn(application), ...application.concepts.map(concept => concept.name), ...application.imports.map(imported => imported.qualifiedName.split('.').at(-1)!)]);
     graphs.forEach(graph => validateDeclaration(graph, concepts, context));
     const byName = new Map<string, GraphSyntax>();
     for (const graph of graphs) if (!byName.has(graph.name)) byName.set(graph.name, graph);
@@ -83,7 +83,7 @@ function validateDeclaration(graph: GraphSyntax, concepts: Set<string>, context:
 }
 
 function validateTypes(properties: readonly PropertySyntax[], concepts: Set<string>, context: ParserContext): void {
-    for (const property of properties.filter(property => !primitives.includes(property.type.name) && !concepts.has(property.type.name))) {
+    for (const property of properties.filter(property => !concepts.has(property.type.name))) {
         context.error(DiagnosticCodes.InvalidGraphPropertyType,
             `Graph property '${property.name}' has type '${property.type.name}', which is not a primitive or a concept over one - a graph property holds a primitive or an array of primitives`, property.type.location);
     }

@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { StateMachineSyntax, StateSyntax } from '../Syntax/Lifecycles';
+import { StateEntrySyntax, StateMachineSyntax, StateSyntax } from '../Syntax/Lifecycles';
 import { firstByName, knowsShortOrFullName, LifecycleNames, reachableFrom } from './LifecycleValidation';
 import { ParserContext } from './ParserContext';
 
@@ -41,18 +41,31 @@ function validateState(graph: StateGraph, state: StateSyntax, names: LifecycleNa
     if (!state.isFinal && state.transitions.length === 0) {
         context.warning(DiagnosticCodes.StateWithNoWayOut, `State '${state.name}' of '${machine.name}' is not final and has no transition out.`, state.location);
     }
-    validateEntries(state, names, context);
+    validateEntries(machine, state, names, context);
     validateTransitions(graph, state, names, context);
 }
 
-function validateEntries(state: StateSyntax, names: LifecycleNames, context: ParserContext): void {
+function validateEntries(machine: StateMachineSyntax, state: StateSyntax, names: LifecycleNames, context: ParserContext): void {
     for (const entry of state.entering) {
         if (entry.entryKind === 'Send' && !knowsShortOrFullName(names.commands, entry.target)) {
             context.error(DiagnosticCodes.UnknownStateMachineReference, `State '${state.name}' enters command '${entry.target}', which is not declared.`, entry.location);
         }
-        if (entry.entryKind === 'Start' && !names.application.workflows?.some(workflow => workflow.name === entry.target)) {
-            context.error(DiagnosticCodes.UnknownStateMachineReference, `State '${state.name}' enters workflow '${entry.target}', which is not declared.`, entry.location);
-        }
+        if (entry.entryKind === 'Start') validateStart(machine, state, entry, names, context);
+    }
+}
+
+function validateStart(machine: StateMachineSyntax, state: StateSyntax, entry: StateEntrySyntax, names: LifecycleNames, context: ParserContext): void {
+    const workflow = names.application.workflows?.find(candidate => candidate.name === entry.target);
+    if (!workflow) {
+        context.error(DiagnosticCodes.UnknownStateMachineReference, `State '${state.name}' enters workflow '${entry.target}', which is not declared.`, entry.location);
+        return;
+    }
+    const triggers = workflow.nodes.filter(node => node.nodeKind === 'Trigger');
+    const accepted = triggers.some(trigger => trigger.triggerKind === 'Manual' ||
+        (trigger.triggerKind === 'StateEntered' && trigger.stateMachine === machine.name && trigger.state === state.name));
+    // A workflow without any trigger is already reported on the workflow itself.
+    if (triggers.length > 0 && !accepted) {
+        context.warning(DiagnosticCodes.WorkflowStartWithoutTrigger, `State '${state.name}' of '${machine.name}' starts workflow '${entry.target}', which has no trigger for that start - add 'trigger when ${machine.name} enters ${state.name}' or a manual trigger to the workflow.`, entry.location);
     }
 }
 

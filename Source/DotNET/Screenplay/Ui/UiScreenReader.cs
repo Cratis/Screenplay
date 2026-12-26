@@ -62,13 +62,21 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
             : fields;
     }
 
-    static UiDataFilter[]? DataFilters(ScreenDataSyntax data)
+    UiDataFilter[]? DataFilters(ScreenDataSyntax data, QuerySyntax? query)
     {
         var filters = data.Filters.OrderBy(filter => filter.Argument, StringComparer.Ordinal)
-            .Select(filter => ScreenFilterLiteral.Bind(filter.Value) is { } value ? new UiDataFilter(filter.Argument, ScreenFilterLiteral.ToJson(value)) : null)
+            .Select(filter => ScreenFilterLiteral.Bind(filter.Value) is { } value
+                ? new UiDataFilter(filter.Argument, ScreenFilterLiteral.ToJson(Canonical(value, query?.Filters.FirstOrDefault(parameter => parameter.Name == filter.Argument))))
+                : null)
             .OfType<UiDataFilter>().ToArray();
         return filters.Length == 0 ? null : filters;
     }
+
+    // A short time of day takes the canonical spelling the executable model requires.
+    SemanticValue Canonical(SemanticValue value, QueryParameterSyntax? parameter) =>
+        parameter is not null && value is SemanticTextValue text && index.IsTime(parameter.Type) && SemanticTimeOfDay.TryCanonical(text.Value, out var time)
+            ? SemanticValue.Text(time)
+            : value;
 
     UiScreenTitleBinding? TitleBinding(ScreenSyntax screen)
     {
@@ -180,7 +188,7 @@ internal sealed partial class UiScreenReader(UiModelIndex index, string slice, U
         _data.Add(new(found?.Query.Name ?? data.Query, readModel, found?.Query.ReturnType.IsCollection ?? data.Type.IsCollection, [])
         {
             By = data.By,
-            Filters = DataFilters(data),
+            Filters = DataFilters(data, found?.Query),
             Available = [.. data.Available],
             QueryId = operation?.Id.ToString(),
             Route = operation?.Route,

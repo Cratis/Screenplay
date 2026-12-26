@@ -23,7 +23,7 @@ internal sealed partial class OperationValidator(ConsistencyDeclarations declara
             _context.Error(DiagnosticCodes.InvalidSystemDeclaration, $"System '{duplicate.Name}' is declared more than once.", duplicate.Location);
         }
 
-        var knownTypes = ConceptSyntax.PrimitiveTypes.Concat(application.Concepts.Select(node => node.Name)).Concat((application.Types ?? []).Select(node => node.Name))
+        var knownTypes = PrimitiveNames.In(application).Concat(application.Concepts.Select(node => node.Name)).Concat((application.Types ?? []).Select(node => node.Name))
             .Concat(application.Imports.Select(node => node.Name)).ToHashSet(StringComparer.Ordinal);
         foreach (var system in application.Systems)
         {

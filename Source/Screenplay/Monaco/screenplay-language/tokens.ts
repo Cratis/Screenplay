@@ -28,7 +28,7 @@ const clockRules: MonarchTokenRules = [
 // Maps a Screenplay inline code tag to the Monaco language id used for embedded highlighting.
 // Declaration registration must not globally reserve existing property names.
 // Ambiguous standalone operation headers are supplied by typed semantic tokens.
-const contextualConstructs = new Set(['operation', 'system', 'ability', 'eventsource', 'purpose', 'context', 'runs', 'time', 'statemachine', 'workflow', 'agents', 'platform', 'extension', 'setting', 'activation']);
+const contextualConstructs = new Set(['operation', 'system', 'ability', 'eventsource', 'purpose', 'context', 'runs', 'time', 'statemachine', 'workflow', 'agents', 'platform', 'extension', 'setting', 'activation', 'scenario', 'step']);
 
 const embeddedLanguages: Record<string, string> = {
     csharp: 'csharp',
@@ -71,9 +71,12 @@ export const commonTokenRules: MonarchTokenRules = [
 
 export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMonarchLanguage {
     const tokenizer: Record<string, MonarchTokenRules> = {
+        // Monarch starts in the first declared state.
         root: [
             [new RegExp(`^(\\s*)(example)(\\s+)([A-Z][${bmpWordCharacters}]*)(\\s*)(:)(\\s*)([A-Z][${bmpWordCharacters}.]*)(?=\\s*(?://.*)?$)`),
                 ['white', 'keyword', 'white', 'type.identifier', 'white', 'operator', 'white', 'type.identifier']],
+            [/^(\s*)(scenario)(\s+)([A-Za-z_]\w*)(?=\s*(?:\/\/.*)?$)/,
+                ['white', 'keyword', 'white', { token: 'type.identifier', next: '@scenarioBody.$1' }]],
             ...clockRules,
             [/^(\s*)(choose)(\s+)([a-z_]\w*)(\s+)(from)(\s+)(query)(\s+)([\w.]+)(\s+)(show)(\s+)([a-z_]\w*)\b/,
                 ['white', 'keyword', 'white', 'identifier', 'white', 'keyword', 'white', 'keyword', 'white', 'type.identifier', 'white', 'keyword', 'white', 'identifier']],
@@ -95,6 +98,7 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^(reaction)(\s+)(batches)(\s+)(atomic)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'keyword', 'white', 'keyword']],
             [/^(numbers)([ \t]+)(exact)(?=[ \t]*(?:(?:\/\/|#).*)?$)/, ['keyword', 'white', 'keyword']],
             [/^(eventsource)(\s+)([A-Za-z_]\w*)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'type.identifier']],
+            [/^([ \t]+)(prefix)(?=[ \t]+")/, ['white', 'keyword']],
             [/^(system)(\s+)([A-Z]\w*)(?=\s*(?:\/\/.*)?$)/, ['keyword', 'white', 'type.identifier']],
             // An ability sits under a system. Its effect class is a keyword; 'answers later' is contextual, so an input called answers keeps its name.
             [/^(\s*)(ability)(\s+)([A-Z]\w*)(\s+)(safe|idempotent|once)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'type.identifier', 'white', 'keyword']],
@@ -176,6 +180,10 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
             [/^(\s*)(on)(\s+)([A-Z]\w*)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'type.identifier']],
             // An ability's scripted answer in a specification: `given Sys.Ability returns|answers <Outcome>|fails`.
             [/^(\s*)(given)(\s+)([A-Z]\w*\.[A-Z]\w*)(\s+)(returns|answers|fails)\b/, ['white', 'keyword', 'white', 'type.identifier', 'white', 'keyword']],
+            [/^(\s*)(compute)(\s+)([a-z_]\w*)(\s*)(=)(\s*)(days)(\s+)(from)(\s+)([A-Za-z_]\w*)(\s+)(to)(\s+)([A-Za-z_]\w*)\b/,
+                ['white', 'keyword', 'white', 'identifier', 'white', 'operator', 'white', 'keyword', 'white', 'keyword', 'white',
+                    { cases: { today: 'keyword', '@default': 'identifier' } }, 'white', 'keyword', 'white',
+                    { cases: { today: 'keyword', '@default': 'identifier' } }]],
             // A workflow compute node and an approval answered through an ability.
             [/^(\s*)(compute)(\s+)([A-Z]\w*)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'type.identifier']],
             [/^(\s*)(on)(\s+)([\w-]+)\b/, ['white', 'keyword', 'white', { token: 'keyword', next: '@interactionBody.$1' }]],
@@ -237,6 +245,12 @@ export function createTokensProvider(subLanguages: SubLanguage[]): languages.IMo
                 },
             ],
             { include: '@common' },
+        ],
+
+        scenarioBody: [
+            [/^(?!$S2[ \t]+|\s*$)/, { token: '@rematch', next: '@pop' }],
+            [/^(\s*)(step)(\s+)([A-Za-z_]\w*)(?=\s*(?:\/\/.*)?$)/, ['white', 'keyword', 'white', 'type.identifier']],
+            { include: '@root' },
         ],
 
         guardedActionCondition: [

@@ -54,7 +54,16 @@ internal static partial class SemanticModelValidator
             "Graph handlers that iterate an event collection require ESM v41.");
     }
 
-    static void ValidateGraphVersion(SemanticApplication application, SemanticVersion version)
+    static void ValidateGraphVersions(SemanticApplication application, SemanticVersion version, ValidationContext context)
+    {
+        ValidateGraphVersion(application, version, context);
+        ValidateGraphQueryVersion(application, version);
+        ValidateGraphForEachVersion(application, version);
+        ValidateGraphCollectVersion(application, version);
+        ValidateGraphProjectionDeclaringSlices(application, version);
+    }
+
+    static void ValidateGraphVersion(SemanticApplication application, SemanticVersion version, ValidationContext context)
     {
         ValidateFeatureVersion(
             UsesGraphs(application),
@@ -63,17 +72,16 @@ internal static partial class SemanticModelValidator
             "An ESM v38 model must declare a graph.",
             "Graphs, graph projections and graph specifications require ESM v38.");
         if (!version.IsAtLeast(SemanticVersion.V38)) return;
-        ValidateGraphGraph(application);
+        ValidateGraphGraph(application, context);
     }
 
-    static void ValidateGraphGraph(SemanticApplication application)
+    static void ValidateGraphGraph(SemanticApplication application, ValidationContext context)
     {
         RejectGraphDuplicates(application.Graphs.Select(_ => _.Name), "graph");
         RejectGraphDuplicates(application.GraphProjections.Select(_ => _.Name), "graph projection");
         var graphs = application.Graphs.ToDictionary(graph => graph.Name, StringComparer.Ordinal);
         foreach (var graph in application.Graphs) ValidateGraph(graph);
-        var events = SlicesOf(application).SelectMany(slice => slice.Events).Select(@event => @event.Id).ToHashSet();
-        foreach (var projection in application.GraphProjections) ValidateGraphProjection(projection, graphs, events);
+        foreach (var projection in application.GraphProjections) context.ValidateGraphProjection(projection, graphs);
         foreach (var specification in application.GraphSpecifications)
         {
             ValidateGraphSpecification(specification, graphs);

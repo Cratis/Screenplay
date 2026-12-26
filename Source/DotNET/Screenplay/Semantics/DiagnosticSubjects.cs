@@ -27,6 +27,7 @@ sealed class DiagnosticSubjects(bool includeImports = false) : ScreenplaySyntaxW
     readonly Dictionary<(string? Path, int Line), DiagnosticArgument> _lines = [];
     readonly List<string> _scope = [];
     DiagnosticArgument? _owner;
+    bool _inScenario;
 
     /// <inheritdoc/>
     public override void VisitNode(SyntaxNode node)
@@ -130,7 +131,22 @@ sealed class DiagnosticSubjects(bool includeImports = false) : ScreenplaySyntaxW
     public override void VisitCapture(CaptureSyntax syntax) => Scoped(syntax, "capture", syntax.Name, false, () => base.VisitCapture(syntax));
 
     /// <inheritdoc/>
-    public override void VisitSpecification(SpecificationSyntax syntax) => Scoped(syntax, "specification", syntax.Name, false, () => base.VisitSpecification(syntax));
+    /// <remarks>
+    /// A scenario holds its setup and steps in specification nodes. They are not declarations, so the scenario owns them.
+    /// </remarks>
+    public override void VisitSpecification(SpecificationSyntax syntax)
+    {
+        if (_inScenario) base.VisitSpecification(syntax);
+        else Scoped(syntax, "specification", syntax.Name, false, () => base.VisitSpecification(syntax));
+    }
+
+    /// <inheritdoc/>
+    public override void VisitScenario(ScenarioSyntax syntax)
+    {
+        _inScenario = true;
+        Scoped(syntax, "scenario", syntax.Name, false, () => base.VisitScenario(syntax));
+        _inScenario = false;
+    }
 
     /// <inheritdoc/>
     public override void VisitSpecificationExample(SpecificationExampleSyntax syntax) => Scoped(syntax, "example", syntax.Name, false, () => base.VisitSpecificationExample(syntax));

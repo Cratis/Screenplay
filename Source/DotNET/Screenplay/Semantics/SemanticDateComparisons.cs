@@ -16,7 +16,7 @@ public static class SemanticDateComparisons
     /// </summary>
     /// <param name="application">The contract-validated application declaring the concepts.</param>
     /// <param name="command">The command whose requirements, conditional productions and validation rules are inspected.</param>
-    /// <returns>The participating property identities and their Date or DateTime primitive types.</returns>
+    /// <returns>The participating property identities and their Date, DateTime or Time primitive types.</returns>
     public static IReadOnlyDictionary<SemanticId, SemanticPrimitiveType> Participants(SemanticApplication application, SemanticCommand command)
     {
         var conditions = command.Requirements.Select(requirement => requirement.Condition)
@@ -24,7 +24,7 @@ public static class SemanticDateComparisons
         var ids = conditions.SelectMany(Operands).Where(operand => operand.Read is null && operand.Property.IsSet).Select(operand => operand.Property)
             .Concat(command.Validations.Where(rule => SemanticDateComparison.IsComparison(rule.Kind)).Select(rule => rule.Property)).ToHashSet();
 
-        return command.Properties.Where(property => ids.Contains(property.Id) && SemanticDateComparison.IsDate(Primitive(application, property.Type)))
+        return command.Properties.Where(property => ids.Contains(property.Id) && SemanticDateComparison.IsChronological(Primitive(application, property.Type)))
             .ToDictionary(property => property.Id, property => Primitive(application, property.Type));
     }
 
@@ -42,13 +42,13 @@ public static class SemanticDateComparisons
         out instant);
 
     /// <summary>
-    /// Compares calendar dates or UTC instants at tick precision without applying a comparison operator.
+    /// Compares calendar dates, UTC instants or times of day at tick precision without applying a comparison operator.
     /// </summary>
-    /// <param name="left">The left text value containing a calendar date or an explicitly offset instant.</param>
-    /// <param name="right">The right text value containing a calendar date or an explicitly offset instant.</param>
-    /// <param name="primitive">The declared Date or DateTime primitive shared by both operands.</param>
+    /// <param name="left">The left text value containing a calendar date, an explicitly offset instant or a canonical time of day.</param>
+    /// <param name="right">The right text value containing a calendar date, an explicitly offset instant or a canonical time of day.</param>
+    /// <param name="primitive">The declared Date, DateTime or Time primitive shared by both operands.</param>
     /// <returns>A negative value, zero or a positive value when the left value is earlier than, equal to or later than the right value.</returns>
-    /// <exception cref="InvalidSemanticContract">An operand is not text, cannot be parsed as the declared date primitive, or the primitive is not Date or DateTime.</exception>
+    /// <exception cref="InvalidSemanticContract">An operand is not text, cannot be parsed as the declared date primitive, or the primitive is not Date, DateTime or Time.</exception>
     public static int Compare(SemanticValue left, SemanticValue right, SemanticPrimitiveType primitive)
     {
         if (left is not SemanticTextValue first || right is not SemanticTextValue second)
@@ -62,11 +62,15 @@ public static class SemanticDateComparisons
         if (primitive == SemanticPrimitiveType.DateTime && TryParseInstant(first.Value, out var firstInstant) && TryParseInstant(second.Value, out var secondInstant))
             return firstInstant.UtcTicks.CompareTo(secondInstant.UtcTicks);
 
+        // Canonical times are fixed width, so their ordinal order is the order of the day.
+        if (primitive == SemanticPrimitiveType.Time && SemanticTimeOfDay.IsCanonical(first.Value) && SemanticTimeOfDay.IsCanonical(second.Value))
+            return string.CompareOrdinal(first.Value, second.Value);
+
         throw new InvalidSemanticContract("A date comparison requires valid dates or explicitly offset instants.");
     }
 
     /// <summary>
-    /// Checks a command validation rule chronologically for Date and DateTime comparisons, or delegates other rules to the value-rule check.
+    /// Checks a command validation rule chronologically for Date, DateTime and Time comparisons, or delegates other rules to the value-rule check.
     /// </summary>
     /// <param name="rule">The contract-validated command rule.</param>
     /// <param name="value">The value, or <see cref="SemanticValue.Null"/> for absence, which satisfies date comparisons.</param>
@@ -74,7 +78,7 @@ public static class SemanticDateComparisons
     /// <returns>The rule outcome with its authored message or the reference evaluator's default message.</returns>
     /// <exception cref="InvalidSemanticContract">The value or operand is incompatible with the rule.</exception>
     public static SemanticRuleCheck Check(SemanticValidationRule rule, SemanticValue value, SemanticPrimitiveType primitive) =>
-        SemanticDateComparison.IsDate(primitive) && SemanticDateComparison.IsComparison(rule.Kind)
+        SemanticDateComparison.IsChronological(primitive) && SemanticDateComparison.IsComparison(rule.Kind)
             ? new SemanticRuleCheck(
                 Satisfies(rule, value, primitive) ? SemanticRuleStatus.Satisfied : SemanticRuleStatus.Failed,
                 rule,
@@ -82,7 +86,7 @@ public static class SemanticDateComparisons
             : SemanticValidationRules.Check(rule, value);
 
     /// <summary>
-    /// Checks supplied DateTime comparison inputs before any command rule or condition runs.
+    /// Checks supplied DateTime comparison inputs before any command rule or condition runs, along with canonical Time inputs.
     /// </summary>
     /// <param name="application">The contract-validated application declaring the concepts.</param>
     /// <param name="command">The command whose participating properties are checked in declaration order.</param>
@@ -93,10 +97,19 @@ public static class SemanticDateComparisons
         var dateTypes = Participants(application, command);
         var inputs = values.ToArray();
         var invalid = command.Properties.FirstOrDefault(property =>
-            dateTypes.GetValueOrDefault(property.Id) == SemanticPrimitiveType.DateTime &&
-            inputs.FirstOrDefault(value => value?.TargetProperty == property.Id)?.Value is SemanticTextValue text && !TryParseInstant(text.Value, out _));
+            inputs.FirstOrDefault(value => value?.TargetProperty == property.Id)?.Value is SemanticTextValue text &&
+            dateTypes.GetValueOrDefault(property.Id) switch
+            {
+                SemanticPrimitiveType.DateTime => !TryParseInstant(text.Value, out _),
+                SemanticPrimitiveType.Time => !SemanticTimeOfDay.IsCanonical(text.Value),
+                _ => false
+            });
+        if (invalid is null) return null;
 
-        return invalid is null ? null : new SemanticValidationFailure($"DateTime command property '{invalid.Name}' requires an explicit offset or Z.", SemanticValidationSeverity.Error)
+        var message = dateTypes[invalid.Id] == SemanticPrimitiveType.Time
+            ? $"Time command property '{invalid.Name}' requires the 'HH:mm:ss.fffffff' spelling."
+            : $"DateTime command property '{invalid.Name}' requires an explicit offset or Z.";
+        return new SemanticValidationFailure(message, SemanticValidationSeverity.Error)
         {
             Members = [invalid.Name]
         };
@@ -128,6 +141,7 @@ public static class SemanticDateComparisons
 
     static IEnumerable<SemanticConditionOperand> Operands(SemanticCondition condition) => condition switch
     {
+        SemanticComparison comparison when SemanticPresence.IsTest(comparison) => [],
         SemanticComparison comparison => [comparison.Left, comparison.Right],
         SemanticLogicalCondition logical => Operands(logical.Left).Concat(Operands(logical.Right)),
         _ => []

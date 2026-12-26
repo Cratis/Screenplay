@@ -37,6 +37,11 @@ public sealed record SemanticEventStream(SemanticId Id, string Name, string Stre
     /// Gets composite key parts in declaration order, or an empty collection.
     /// </summary>
     public ImmutableArray<SemanticStreamIdPart> StreamIdParts { get; init; } = [];
+
+    /// <summary>
+    /// Gets the fixed text prepended to the canonical key, or null for an unprefixed stream.
+    /// </summary>
+    public string? StreamIdPrefix { get; init; }
 }
 
 /// <summary>

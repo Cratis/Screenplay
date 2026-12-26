@@ -60,13 +60,17 @@ issues the command and discovers its command-bound form. An action's `navigate t
 **after success**, never a route to that command's own input screen. For example, the action on
 `RegisterInvoiceScreen` can return to `InvoiceList` after registration.
 
+In `data ... via query ... by <param>`, `<param>` names both the incoming value and the query argument that receives it.
+Use the query's `by` or `filter` parameter, or the read model's key property. `PLAY1267`
+warns when the compiler can resolve the query and its declared single key but the name matches neither.
+
 Screen `data ... via query ... by value` and `navigate ... by value` remain scalar lookups. They cannot supply a composite read-model key to a single-instance query. The compiler reports `PLAY0661`; no automatic screen repair is offered. Collection queries may filter by a subset. See [Read-model keys](readmodels.md#keys).
 
 ### Pass a fixed query filter
 
 `filter <argument> = <literal>` supplies a fixed, non-null scalar to an existing caller-supplied query filter. Match the filter type; write enum members as quoted names. Multiple lines supply separate arguments, combined by the query with AND. They do not change the query declaration, the `by` key, or filters supplied by its `from` clauses. Omitting a line leaves that argument untouched.
 
-A key, unknown name, or `from`-sourced filter is rejected (PLAY1196); so is an incompatible or non-literal value (PLAY1197). Do not assign an argument twice or also set it with a `search sets` on the same screen (PLAY1198). A fixed filter is not a control, an inline `where`, or a new query predicate. The executable contract uses ESM v66; other admission rules still apply. Invoicing's `ListInvoices` keeps its tenant narrowing with `from $context.tenant`, which is outside executable admission (PLAY0268).
+A key, unknown name, or `from`-sourced filter is rejected (PLAY1196); so is an incompatible or non-literal value (PLAY1197). Do not assign an argument twice or also set it with a `search sets` on the same screen (PLAY1198). A fixed filter is not a control, an inline `where`, or a new query predicate. The executable contract needs at least ESM v66, and a model already at a later version keeps it; other admission rules still apply. Invoicing's `ListInvoices` keeps its tenant narrowing with `from $context.tenant`, which is outside executable admission (PLAY0268).
 
 ## Bind the screen title to its data
 
@@ -86,7 +90,7 @@ module Projects
 
 The heading and the breadcrumb use the returned project's `name`. `"Project"` (or a `$strings.<key>`) is required: it's the fallback until data loads, when there is no item or the value is empty, and wherever the screen is named without an item, such as in a navigation tree. Only the title used as the screen heading can bind, even if that title is in a section or template slot.
 
-After `from data`, name one of the screen's own single-item data sources and a property path on its read model. The query can return an optional item, but a list never picks a row for the title. Workspace property rename refuses rather than leaving an authored title binding stale. A missing or ambiguous screen data source is `PLAY1193`, an unknown property is `PLAY1194`, and a collection or another binding source is `PLAY1195`. The binding does not run a second query or bypass the query's access restrictions. See [the UI contract](ui-contract.md#screens-in-the-executable-model) for ESM v65.
+After `from data`, name one of the screen's own single-item data sources and a property path on its read model. The query can return an optional item, but a list never picks a row for the title. Workspace property rename refuses rather than leaving an authored title binding stale. A missing or ambiguous screen data source is `PLAY1193`, an unknown property is `PLAY1194`, and a collection or another binding source is `PLAY1195`. The binding does not run a second query or bypass the query's access restrictions. See [the UI contract](ui-contract.md#screens-in-the-executable-model) for the ESM version it needs.
 
 ## Gating an action or data element
 
@@ -423,6 +427,10 @@ A malformed `fits` line - an unknown place, one listed twice, a second `fits` li
 
 `show <Screen> by <param> from <element>.selection`, in a template slot, shows another screen for the row a table or component on this screen has selected. With a routed slot (`detail pane routed by sku`), the selection is in the address, so a shared link opens the same row. The line must stand in a template slot, name a screen the document declares and a table or component on this screen, and key the shown screen by a parameter its data is keyed by (`PLAY0914`).
 
+For a table selection, that same parameter must also be a field on the selected row. `PLAY1266`
+warns when the table has a known row type without that field. Add the field to the row type or key the shown
+screen by a field the row has.
+
 ### Text bound to nothing
 
 A component with no `context`, no `property`, no `exposes`, no slot content and no behavior can only show sample text. On a screen that shows data - a State View slice's screen, or any screen with a `data` line, a table or a summary - it warns (`PLAY0912`). Bind it, or give it static text with `property <path> = "..."`. A form's screen with no data is not checked, because a component there is an input or decoration, and neither is a component a slot shows the selection of (`show <Screen> by <param> from <component>.selection`).
@@ -538,7 +546,7 @@ The component takes the same `property` lines as a [package component](#package-
 
 `on <signal>` takes a camel-case name; `signal.<value>` reads a value the signal carries, as `item.<field>` reads the activated row. The component, its properties and its signal values are only checked once the extension's contract is restored (see [restore](extension-contracts.md#the-cache-vendoring-and-restore)); a contract that is not restored is reported where the system names the extension.
 
-Placing an extension component marks the screen as needing that extension. The [UI contract](ui-contract.md#extension-components) lists the extensions each screen needs, so a host can start the extension's backend before the first call from the browser. In the executable model, a screen that places an extension component is an ESM v52 screen.
+Placing an extension component marks the screen as needing that extension. The [UI contract](ui-contract.md#extension-components) lists the extensions each screen needs, so a host can start the extension's backend before the first call from the browser. In the executable model, a screen that places an extension component requires at least ESM v52.
 
 ## Navigation metadata
 
@@ -579,6 +587,8 @@ screen InvoiceDashboard
           on row-click navigate to InvoiceDetails by invoiceId
 ````
 
+Use the destination screen's data key after `by`. In the example, `InvoiceDetails` reads its data `by invoiceId`, and the selected row supplies that value. When a navigation supplies parameters but none matches a known key on the destination, the compiler warns with `PLAY1265`. For a detail pane that stays beside the list, use [a slot that shows the selection](#a-slot-that-shows-the-selection) instead.
+
 ## Free screens: declare a screen first, let a slice adopt it
 
 A screen does not have to live in the slice that serves it. A designer can draw the invoice list before any slice exists,
@@ -587,9 +597,10 @@ level of a document, in a module or in a feature, and say what data it needs wit
 
 ```screenplay
 shape Invoice
-  number InvoiceNumber
-  amount Decimal
-  dueDate Date optional
+  invoiceId InvoiceId
+  number    InvoiceNumber
+  amount    Decimal
+  dueDate   Date optional
 
 screen InvoiceList
   title "Invoices"
@@ -597,7 +608,7 @@ screen InvoiceList
   table Invoice
     column number label "Number"
     column amount
-    on row-click navigate to InvoiceDetails by number
+    on row-click navigate to InvoiceDetails by invoiceId
 ```
 
 `data Invoice[]` with no `via query` is a **need**: data the screen reads and an adopting slice provides. A slice adopts the
@@ -608,9 +619,10 @@ module Invoicing
   feature Paying
     slice StateView ListInvoices
       readmodel InvoiceRow
+        invoiceId     InvoiceId
         invoiceNumber InvoiceNumber
-        amount Decimal
-        dueDate Date optional
+        amount        Decimal
+        dueDate       Date optional
       query ListInvoices => InvoiceRow[]
       uses screen InvoiceList
         data Invoice via query ListInvoices

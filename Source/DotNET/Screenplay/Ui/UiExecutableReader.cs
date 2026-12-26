@@ -18,7 +18,8 @@ sealed class UiExecutableReader
         [SemanticPrimitiveType.DecimalNumber] = "Decimal",
         [SemanticPrimitiveType.Boolean] = "Bool",
         [SemanticPrimitiveType.Date] = "Date",
-        [SemanticPrimitiveType.DateTime] = "DateTime"
+        [SemanticPrimitiveType.DateTime] = "DateTime",
+        [SemanticPrimitiveType.Time] = "Time"
     };
 
     readonly ExecutableSemanticModel _model;

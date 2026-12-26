@@ -6,7 +6,7 @@ import type { LifecycleSpecificationSyntax } from './Lifecycles';
 import type { RecordSpecificationReturnSyntax, ScalarSpecificationReturnSyntax, SpecificationReturnSyntax } from './Responses';
 import type { SpecificationRedeliverySyntax } from './SpecificationRedeliverySyntax';
 import type {
-    SpecificationAbilityAnswerSyntax, SpecificationCaptureSyntax, SpecificationClockSyntax, SpecificationCommandSyntax,
+    ScenarioStepSyntax, ScenarioSyntax, SpecificationAbilityAnswerSyntax, SpecificationCaptureSyntax, SpecificationClockSyntax, SpecificationCommandSyntax,
     SpecificationCompensatedSyntax, SpecificationErrorSyntax, SpecificationEventSyntax, SpecificationExampleSyntax,
     SpecificationGeneratedValueSyntax, SpecificationInvocationSyntax, SpecificationNoStreamSyntax, SpecificationNoTagsSyntax,
     SpecificationOperationFailureSyntax, SpecificationOperationSyntax, SpecificationQueryResultSyntax, SpecificationQuerySyntax,
@@ -17,6 +17,17 @@ import { ValueSyntaxWalker } from './ValueSyntaxWalker';
 
 /** Walks specification fixtures, actions and assertions. */
 export abstract class SpecificationSyntaxWalker extends ValueSyntaxWalker {
+    visitScenario(syntax: ScenarioSyntax): void {
+        this.visitNode(syntax);
+        this.visitSpecification(syntax.given);
+        syntax.steps.forEach(step => this.visitScenarioStep(step));
+    }
+
+    visitScenarioStep(syntax: ScenarioStepSyntax): void {
+        this.visitNode(syntax);
+        this.visitSpecification(syntax.body);
+    }
+
     visitSpecification(syntax: SpecificationSyntax): void {
         this.visitNode(syntax);
         this.walkSpecificationSetup(syntax);

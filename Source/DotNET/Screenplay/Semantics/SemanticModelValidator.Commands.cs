@@ -222,7 +222,7 @@ internal static partial class SemanticModelValidator
 
             var sources = Properties(command.Properties);
             ValidateTags(produced.Tags);
-            if (produced.When is not null) ValidateCondition(produced.When, Properties(command.Properties), allowCommandComparisons: true);
+            if (produced.When is not null) ValidateCondition(produced.When, Properties(command.Properties), allowCommandComparisons: true, allowPresence: _semanticVersion.IsAtLeast(EsmSchemaV88Support.Semantic));
             if (produced.Condition is not null)
             {
                 var conditionType = ResolveExpression(produced.Condition, SemanticExpressionRootKind.Command, sources);
@@ -231,7 +231,9 @@ internal static partial class SemanticModelValidator
 
             ValidateEventDestination(produced, command, sources, possibleEvent);
 
-            WithDecisionReadPaths(() => ValidateMappings(produced.Mappings, Properties(eventContract.Properties), SemanticExpressionRootKind.Command, sources, allowClock: !possibleEvent, allowIdentityDetail: !possibleEvent));
+            // Only a direct mapping may rely on what the condition proves; the destination above keeps the declared types.
+            var mappingSources = SemanticPresence.Narrow(sources, produced.When);
+            WithDecisionReadPaths(() => ValidateMappings(produced.Mappings, Properties(eventContract.Properties), SemanticExpressionRootKind.Command, mappingSources, allowClock: !possibleEvent, allowIdentityDetail: !possibleEvent));
             var mapped = produced.Mappings.Select(_ => _.TargetProperty).ToHashSet();
             if (command.Handler is null && eventContract.Properties.Any(_ => !_.Type.IsOptional && !mapped.Contains(_.Id)))
             {

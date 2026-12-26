@@ -6,7 +6,7 @@ import { PropertyMappingSyntax } from '../Syntax/Expressions';
 import { ReadsSyntax } from '../Syntax/ReadsSyntax';
 import { stringBodyPattern, unescapeString } from '../Text/StringLiteral';
 import { dotNetWhitespace, nativePattern, pattern } from '../Text/patterns';
-import { captureReads } from './DependencySourceParser';
+import { captureReads, isReservedReadsAlias } from './DependencySourceParser';
 import { parseQualifiedRoute } from './EventSourceParser';
 import { parseMappingSource } from './ExpressionParser';
 import { firstWord } from './LineText';
@@ -17,6 +17,8 @@ const messageTextPattern = pattern(`^(?:"(${stringBodyPattern})"|(\\$strings\\.\
 const partPattern = pattern('^([a-z_]\\w*)\\s*=\\s*(.+)$');
 
 const optionalReads = nativePattern(`^reads${dotNetWhitespace}+[A-Z]\\w*${dotNetWhitespace}+optional(?:${dotNetWhitespace}|$)`);
+
+const capitalizedAlias = nativePattern(`^reads${dotNetWhitespace}+[A-Z]\\w*${dotNetWhitespace}+as${dotNetWhitespace}+([A-Z]\\w*)(?:${dotNetWhitespace}+by${dotNetWhitespace}+[a-z_]\\w*)?(?:${dotNetWhitespace}+message(?:${dotNetWhitespace}[^\\n]*)?)?$`);
 
 export function parseReads(context: ParserContext, line: SourceLine, canRefuse = false): ReadsSyntax | undefined {
     const clause: { text?: string; reservedAlias?: string } = {};
@@ -72,8 +74,16 @@ function reportInvalidCommandRead(context: ParserContext, line: SourceLine, rese
         context.error(DiagnosticCodes.OptionalReadsNotSupported, 'Optional reads are not yet supported (see #308).', locationOf(line));
         return;
     }
-    const expected = reservedAlias === undefined ? "expected 'reads <ReadModel> [as <alias>] [by <value>]'" : `'${reservedAlias}' cannot be used as a reads alias`;
+    const expected = reservedAlias === undefined ? expectedRead(line.content) : `'${reservedAlias}' cannot be used as a reads alias`;
     context.error(DiagnosticCodes.InvalidReadsDeclaration, `Invalid reads declaration '${line.content}' - ${expected}`, locationOf(line));
+}
+
+function expectedRead(content: string): string {
+    const written = capitalizedAlias.exec(content)?.[1];
+    if (written === undefined) return "expected 'reads <ReadModel> [as <alias>] [by <value>]'";
+
+    const alias = written[0].toLowerCase() + written.substring(1);
+    return `the alias '${written}' must start with a lowercase letter${isReservedReadsAlias(alias) ? '' : `; write '${alias}'`}`;
 }
 
 function parseReadScope(context: ParserContext, line: SourceLine, previous: Pick<ReadsSyntax, 'stream' | 'allStreams'> | undefined): Pick<ReadsSyntax, 'stream' | 'allStreams'> {

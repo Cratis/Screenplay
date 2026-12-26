@@ -27,6 +27,7 @@ statemachine <Name>
 - Exactly one state is `initial`. Any number are `final`, and a final state has no transitions.
 - `on <Event> [when <condition>] -> <State>` is a transition. The condition is the [condition grammar](commands.md) of `produces when`, over the properties of the followed read model, as the read model is after the event. A condition over an optional property is refused when the model is bound: optional properties have no portable comparison.
 - `entering invokes <Command>` and `entering starts <Workflow>` say what entering the state does. A deployed application can run entry effects again on redelivery or when the machine activates again, so receivers must be safe to repeat.
+- The workflow a state starts needs a trigger for that start: `trigger when <StateMachine> enters <State>` for that state or, without one, a `manual` trigger. A trigger on an event, a schedule or another state does not count.
 
 The following lifecycle is an excerpt: `OrderProgress`, its events, `NotifyCustomer` and `FulfilOrder` must be declared elsewhere in the application. Read it alongside the [fulfilment workflow](workflows.md#syntax), which uses the same order subject.
 
@@ -121,6 +122,7 @@ Here, `ParcelReturned` has an empty reason, so it does not move the paid order t
 | `PLAY0840` | An event, read model, command or workflow is not declared. |
 | `PLAY0841` | A condition reads a property the followed read model does not have. |
 | `PLAY0842` | Two unguarded transitions on one event leave the same state. |
+| `PLAY1275` | A state starts a workflow that has no trigger for that start (warning). |
 
 See [Workflows](workflows.md) for the process a state can start, and decision [0124](https://github.com/Cratis/Screenplay/blob/main/decisions/0124-state-machines-and-workflows-esm-v36.md) for the full contract.
 

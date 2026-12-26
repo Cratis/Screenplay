@@ -196,6 +196,11 @@ internal static partial class ScreenplayParser
 
     static void ReportUnexpectedTopLevel(ParserContext context, SourceLine line, PlayPlacement placement)
     {
+        if (SpecificationParser.RejectMisplacedScenario(context, line))
+        {
+            return;
+        }
+
         var word = LineText.FirstWord(line.Content);
         if (!placement.IsDocument)
         {

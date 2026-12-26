@@ -9,13 +9,20 @@ internal sealed partial class ActionSubjectResolver
 {
     internal Dictionary<SyntaxNode, (SyntaxNode Effective, SyntaxNode? Legacy)> Repairs { get; } = [];
 
-    void Remember(SyntaxNode authored, SyntaxNode effective, IReadOnlyList<ScreenDataSyntax> subjects, DeclarationScope scope)
+    void Remember(SyntaxNode authored, SyntaxNode effective, IReadOnlyList<ActionSubjectData> subjects, DeclarationScope scope)
     {
+        // Legacy row-name matching had no data source for a need.
+        if (subjects is not [{ Type.IsCollection: true, QueryData: not null }])
+        {
+            Repairs[authored] = (effective, null);
+            return;
+        }
+
         var command = authored is ScreenActionSyntax action ? action.Command : ((ToolbarItemSyntax)authored).Target;
         var original = authored is ScreenActionSyntax plain ? plain.Inputs.ToArray() : [.. ((ToolbarItemSyntax)authored).Parameters.Select(parameter => new InteractionArgumentSyntax(parameter.Name, parameter.Binding.Path, parameter.Location))];
         var properties = Properties(subjects, scope);
         var legacy = new List<InteractionArgumentSyntax>(original);
-        var safe = subjects.Count == 1 && subjects[0].Type.IsCollection;
+        var safe = true;
         foreach (var input in CommandInputs(command, scope).Where(input => !input.IsGenerated && !original.Any(argument => argument.Name == input.Name)))
         {
             var matches = properties.Where(property => string.Equals(property.Name, input.Name, StringComparison.OrdinalIgnoreCase)).ToArray();

@@ -98,6 +98,11 @@ internal static class AnonymousGateValidator
                 {
                     ValidatePath(query.Name, [.. path, query.Authorize], query.Location, anonymous, context);
                 }
+
+                foreach (var query in slice.GraphQueries)
+                {
+                    ValidatePath(query.Name, [.. path, query.Authorize], query.Location, anonymous, context);
+                }
             }
 
             ValidateFeatures(feature.Features, path, anonymous, context);
@@ -143,6 +148,11 @@ internal static class AnonymousGateValidator
                 }
 
                 foreach (var query in slice.Queries.Where(query => query.Authorize is not null))
+                {
+                    yield return query.Authorize!;
+                }
+
+                foreach (var query in slice.GraphQueries.Where(query => query.Authorize is not null))
                 {
                     yield return query.Authorize!;
                 }

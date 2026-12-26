@@ -79,6 +79,7 @@ public sealed partial class ScreenplayPrinter
                     foreach (var part in stream.StreamIdParts) writer.FieldLine(part.Name, ScreenplaySyntaxText.TypeRef(part.Type), part);
                 }
             }
+            if (stream.Prefix is not null) writer.DirectiveLine($"prefix {StringLiteral.Quote(stream.Prefix)}", stream, "prefix");
         }
     }
 

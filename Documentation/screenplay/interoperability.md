@@ -351,6 +351,10 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 83.0 | Caller-sourced query keys and portable graph authorization fixtures ([schema](esm/esm-v83.schema.json)). | 83 | [0206](../../decisions/0206-caller-sourced-query-keys-esm-v83.md) | `full-esm-v83.json` |
 | 84.0 | Screens opened as dialogs with typed open-time parameters ([schema](esm/esm-v84.schema.json)). | 84 | [0207](../../decisions/0207-screens-opened-as-dialogs-esm-v84.md) |
 | 85.0 | Explicit specification audit identity fixtures ([schema](esm/esm-v85.schema.json)). | 85 | [0125](../../decisions/0125-explicit-synthetic-caller-identity-fixtures.md) | `full-esm-v85.json` |
+| 86.0 | The `Time` time-of-day primitive. | 86 | [0214](../../decisions/0214-time-of-day-primitive-esm-v86.md) | |
+| 87.0 | The caller's user name in a policy state condition (`"callerUserName"` on a condition operand, [schema](esm/esm-v87.schema.json)). | 87 | [0218](../../decisions/0218-caller-user-name-in-policy-state-conditions-esm-v87.md) | `full-esm-v87.json` |
+| 88.0 | Tests for whether an optional command property was supplied, in production conditions ([schema](esm/esm-v88.schema.json)). | 88 | [0219](../../decisions/0219-presence-tests-in-production-conditions-esm-v88.md) | `full-esm-v88.json` |
+| 89.0 | Stream id prefixes: `streamIdPrefix` on an event stream ([schema](esm/esm-v89.schema.json)). | 89 | [0220](../../decisions/0220-stream-id-prefixes-esm-v89.md) | `full-esm-v89.json` |
 
 `from Event key property update only` selects ESM v82. The canonical scoped transition adds `updateOnly: true`; ordinary transitions and models without this form keep their prior bytes and versions. A target must either preserve existing-row-only behavior without backfill, or explicitly refuse the form. Stage must refuse the Cratis target until Chronicle can run it without backfill.
 

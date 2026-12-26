@@ -65,7 +65,7 @@ public record ConceptSyntax(
     /// <summary>
     /// Gets the well known primitive type names a concept can be based on.
     /// </summary>
-    public static readonly IEnumerable<string> PrimitiveTypes = ["Uuid", "String", "Int", "Decimal", "Bool", "Date", "DateTime"];
+    public static readonly IEnumerable<string> PrimitiveTypes = ["Uuid", "String", "Int", "Decimal", "Bool", "Date", "DateTime", "Time"];
 
     /// <summary>
     /// Gets a value indicating whether the concept is an enumeration.

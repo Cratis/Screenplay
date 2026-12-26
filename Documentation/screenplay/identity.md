@@ -109,6 +109,22 @@ unique. Undeclared `$identity` properties produce the `PLAY0155` warning.
 
 A `scoped to` scope is an opaque name, not a reference to an identity detail.
 
+### Where each caller value is admitted
+
+The executable model admits different caller values in different positions. Everything not listed for a
+position is refused there.
+
+| Position | Admitted caller values |
+| --- | --- |
+| Event mapping in a command or reaction, and an input of a command or ability a reaction `invokes` | `id`, `name`, `userName`. An event mapping in a command also takes a declared [scalar detail](#record-a-scalar-detail). |
+| [Policy state condition](policies.md#comparing-with-who-is-asking) | `id` (ESM v49) and `userName` (ESM v87), as the right operand of `==` or `!=`, in the `$identity` spelling only. |
+| [Query key `from`](queries.md#take-the-key-from-the-authenticated-caller) | `id`, `userName`. |
+| `by` of a detail sourced from a query | `id`, `name`, `userName`, `isAuthenticated`, `claims.<name>`. |
+| `available when` condition, `provide` source | Any `$context.identity` value except a declared detail. The model carries the path and the host resolves it. |
+
+Policies read claims with `claim`, roles with `role` and the authentication state with `authenticated`, not
+through `$identity`. Conditions in commands and tags take no caller values.
+
 ## Tooling and compatibility
 
 `ApplicationSyntax.Identity` is an additive init-only property. The walker visits the block, each detail,

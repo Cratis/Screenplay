@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { ApplicationIndex } from './ApplicationIndex';
 import {
     CompletionEntry,
+    CompletionPlan,
     eventSourceCompletions,
     exampleCompletions,
     contextVariableEntries,
@@ -54,7 +55,7 @@ const providerFor = (index: ApplicationIndex): vscode.CompletionItemProvider => 
         const application = file?.application.symbolsExcept(file.path);
         const symbols = symbolsForBuffer(lines, application);
         const responseEntries = exampleCompletions(lines, position.line, textBefore, symbols) ?? eventSourceCompletions(lines, position.line, textBefore, symbols) ?? operationCompletions(lines, position.line, textBefore, symbols) ?? responseCompletions(lines, position.line, textBefore, symbols);
-        const plan = responseEntries === null ? planCompletions(lines, position.line, textBefore, symbols) : { kind: 'entries' as const, entries: responseEntries };
+        const plan: CompletionPlan = responseEntries === null ? planCompletions(lines, position.line, textBefore, symbols) : { kind: 'entries' as const, entries: responseEntries };
         if (plan.kind === 'none') return [];
         const eventNames = () => {
             const inlineNames = new Set(symbols.events.filter(event => event.inline).map(event => event.name));
@@ -132,7 +133,18 @@ const providerFor = (index: ApplicationIndex): vscode.CompletionItemProvider => 
                     ),
                 ];
             case 'entries':
-                return plan.entries.map(snippetItem);
+                return plan.entries.map(entry => {
+                    const item = snippetItem(entry);
+                    if (plan.replaceLength !== undefined) {
+                        item.range = new vscode.Range(
+                            position.line,
+                            position.character - plan.replaceLength,
+                            position.line,
+                            position.character + (plan.replaceAfterLength ?? 0),
+                        );
+                    }
+                    return item;
+                });
         }
     },
 });

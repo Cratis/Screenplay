@@ -25,4 +25,16 @@ public sealed record SemanticComputeContext(
     SemanticCompositeValue? Trigger,
     ImmutableDictionary<string, ImmutableArray<SemanticAbilityFieldValue>> Earlier,
     string? Tenant,
-    DateTimeOffset? Occurred);
+    DateTimeOffset? Occurred)
+{
+    /// <summary>
+    /// Gets the identity of the event that started the run, or null when no event trigger started it.
+    /// </summary>
+    /// <remarks>It equals <see cref="SemanticTypedContextDescriptor.OperationId"/> of the typed context that describes the run.</remarks>
+    public SemanticId? TriggerEvent { get; init; }
+
+    /// <summary>
+    /// Gets the revision of <see cref="TriggerEvent"/>, or null when no event trigger started the run.
+    /// </summary>
+    public EventContractRevision? TriggerEventRevision { get; init; }
+}

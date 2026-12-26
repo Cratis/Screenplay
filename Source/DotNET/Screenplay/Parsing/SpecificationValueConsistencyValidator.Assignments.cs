@@ -12,7 +12,7 @@ internal static partial class SpecificationValueConsistencyValidator
     {
         public void Validate(ExpressionSyntax expression, TypeRefSyntax type, string path)
         {
-            var assignment = new AssignmentType(type, declarations.TypeProperties(type.Name), declarations.Enumeration(type));
+            var assignment = new AssignmentType(type, declarations.TypeProperties(type.Name), declarations.Enumeration(type), declarations.IsPrimitive(type.Name));
             switch (expression)
             {
                 case LiteralExpressionSyntax { Value: null } when type.IsOptional:
@@ -112,8 +112,8 @@ internal static partial class SpecificationValueConsistencyValidator
             context.Error(DiagnosticCodes.IncompatibleStructuredValue, $"Value for '{path}' must be {expected}", expression.Location);
     }
 
-    readonly record struct AssignmentType(TypeRefSyntax Type, IEnumerable<PropertySyntax>? Properties, ConceptSyntax? Enumeration)
+    readonly record struct AssignmentType(TypeRefSyntax Type, IEnumerable<PropertySyntax>? Properties, ConceptSyntax? Enumeration, bool IsPrimitive)
     {
-        public bool IsKnownScalar => Enumeration is not null || ConceptSyntax.PrimitiveTypes.Contains(Type.Name);
+        public bool IsKnownScalar => Enumeration is not null || IsPrimitive;
     }
 }

@@ -1,0 +1,70 @@
+module Catalog
+  screen template SplitView
+    category Lists
+    list
+    detail
+
+  form EditProduct for Edit
+    populate via query FindProduct by productCode
+
+  feature Products
+    slice StateChange Editing
+      command Edit
+        sku String
+
+    slice StateView Browsing
+      readmodel ProductRow
+        number String
+      readmodel ProductDetails
+        sku String key
+      readmodel Parts
+        family String key
+        member String key
+      readmodel Implicit
+        title String
+      query Browse => ProductRow[]
+      query FindProduct => ProductDetails optional
+        by sku String
+      query Search => ProductDetails[]
+        filter prefix String
+      query ImplicitLookup => Implicit optional
+      query PerformedLookup => ProductDetails[]
+        performer
+          file query.cs
+      query PartByKey => Parts optional
+        by
+          family String
+          member String
+      screen ProductList
+        data ProductRow[] via query Browse
+        template SplitView
+          list
+            table ProductRow
+              column number
+          detail
+            show Details by sku from ProductRow.selection
+      screen Details
+        data ProductDetails via query FindProduct by sku
+      screen MistypedLookup
+        data ProductDetails via query FindProduct by productCode
+      screen FilteredLookup
+        data ProductDetails[] via query Search by prefix
+      screen KeyedLookup
+        data ProductDetails[] via query Search by sku
+      screen ImplicitKey
+        data Implicit via query ImplicitLookup by externalId
+      screen Performed
+        data ProductDetails[] via query PerformedLookup by externalId
+      screen NoTableData
+        template SplitView
+          list
+            table ProductRow
+              column number
+          detail
+            show Details by sku from ProductRow.selection
+      screen ComponentSelection
+        template SplitView
+          list
+            component Cratis.Blade.Table products
+          detail
+            show Details by sku from products.selection

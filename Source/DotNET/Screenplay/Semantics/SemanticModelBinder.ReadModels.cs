@@ -94,6 +94,13 @@ public sealed partial class SemanticModelBinder
 
         SemanticKeyedQuery? BindQuery(SemanticAddress slice, QuerySyntax query)
         {
+            if (AvailabilityValidator.PerformedQueryGateDiagnostic(query) is { } invalidGate)
+            {
+                _opaqueQueries.Add(query);
+                AddError(invalidGate);
+                return null;
+            }
+
             if (QueryRowFilterValidator.ShapeDiagnostic(query) is { } invalidFilter)
             {
                 AddError(invalidFilter);
@@ -185,7 +192,7 @@ public sealed partial class SemanticModelBinder
             var keyParts = BindQueryKeyParts(address, query, readModel);
             var tone = BindQueryTone(query, readModel);
             var where = BindQueryRowFilters(query, readModel);
-            if (!SemanticClockUsage.UsesQueryClock(tone, where))
+            if (!SemanticClockUsage.UsesQueryClock(tone, where, query))
             {
                 WarnUnusedQueryCalendar(query);
                 calendar = null;

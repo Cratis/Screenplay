@@ -3,7 +3,7 @@
 
 import type { editor, languages } from 'monaco-editor';
 import { typeReferenceSymbol, typeReferenceText } from './TypeReferenceSymbol';
-import { Monaco, primitiveTypes } from './language';
+import { Monaco, primitiveTypesFor } from './language';
 import { DocumentSymbols, knownEventNames, knownTriggerNames, symbolsForBuffer } from './symbols';
 import { responseCompletions } from './response-completions';
 import { exampleCompletions } from './example-authoring';
@@ -179,14 +179,14 @@ export function createCompletionProvider(monaco: Monaco, options: CompletionOpti
                                     `type (${type.properties.length} properties)`,
                                 ),
                             ),
-                            ...primitiveTypes.map((primitive) =>
+                            ...primitiveTypesFor(symbols).map((primitive) =>
                                 symbolItem(primitive, kinds.Struct, 'primitive'),
                             ),
                         ],
                     };
                 case 'entries':
                     return { suggestions: plan.entries.map(entry => snippet(entry, plan.replaceLength === undefined ? range : new monaco.Range(
-                        position.lineNumber, position.column - plan.replaceLength, position.lineNumber, word.endColumn
+                        position.lineNumber, position.column - plan.replaceLength, position.lineNumber, word.endColumn + (plan.replaceAfterLength ?? 0)
                     ))) };
             }
         },

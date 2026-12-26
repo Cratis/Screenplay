@@ -159,3 +159,88 @@ module Imported
       readmodel Row
         rowId ItemId key
       query Rows => Row[]
+  screen ModuleSubject
+    data Row[] via query Rows
+    action Retry for item
+
+screen ApplicationSubject
+  data Work.Items.List.NamedRow[] via query Work.Items.List.NamedRows
+  action Work.Items.List.Retry for item
+
+module FreeSubjects
+  feature Reusable
+    screen FeatureSubject
+      data Work.Items.List.NamedRow[] via query Work.Items.List.NamedRows
+      action Retry for item
+    feature Nested
+      screen NestedSubject
+        data Work.Items.List.Row[] via query Work.Items.List.Rows
+        action Review for item
+      screen AmbiguousFreeSubject
+        data Work.Items.List.AmbiguousRow[] via query Work.Items.List.AmbiguousRows
+        action Review for item
+      slice StateChange Commands
+        command Review
+          itemId ItemId identifier
+    slice StateView Adopter
+      command Retry
+        itemId ItemId identifier
+      command Review
+        itemId TenantId identifier
+      uses screen NestedSubject
+      uses screen AmbiguousFreeSubject
+    slice StateView AnotherAdopter
+      uses screen AmbiguousFreeSubject
+
+shape NeededRow
+  itemId ItemId
+  ready Bool
+
+module NeedSubjects
+  feature Needs
+    screen NeedAlone
+      data NeededRow[]
+      action Work.Items.List.Retry for item
+    screen AliasedNeed
+      data NeededRow[] as invoices
+      data Work.Items.List.Row[] via query Work.Items.List.Rows
+      table invoices
+        column itemId
+      action Work.Items.List.Retry for item
+    screen NeedBesideQuery
+      data NeededRow[] as invoices
+      data Work.Items.List.Row[] via query Work.Items.List.Rows
+      action Work.Items.List.Retry for item
+    screen NestedNeed
+      data Work.Items.List.Row[] via query Work.Items.List.Rows
+      section Details
+        data NeededRow[]
+        action Work.Items.List.Retry for item
+    screen GuardedNeed
+      data NeededRow
+      action "Retry" for screen
+        when item.ready == true execute Work.Items.List.Retry
+    slice StateView Provider
+      readmodel ProvisionRow
+        itemId ItemId key
+        name String
+        ready Bool
+      readmodel UndeclaredNeed
+        itemId ItemId key
+      query ProvisionRows => ProvisionRow[]
+      uses screen NeedAlone
+        data NeededRow via query ProvisionRows
+      screen GuardedCollectionNeed
+        data NeededRow[]
+        action "Retry" for screen
+          when item.ready == true execute Work.Items.List.Retry
+      screen NeedWithoutShape
+        data UndeclaredNeed[]
+        action Work.Items.List.Retry for item
+          with name from item.externalLabel
+      screen NeedReadingUndeclaredFields
+        data NeededRow[]
+        action Work.Items.List.Retry for item
+          with name from item.externalLabel
+        action "Retry open" for item
+          when item.externalState == "open" execute Work.Items.List.Retry
