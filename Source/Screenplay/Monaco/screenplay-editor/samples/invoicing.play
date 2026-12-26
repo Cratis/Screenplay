@@ -2300,6 +2300,7 @@ module Invoicing
         calendar from $context.accountantTimeZone
         filter dueDate < today
         filter status != "paid"
+        compute daysLate = days from dueDate to today
         authorize CanManageInvoice
 
       query ListDormantInvoices => observable InvoiceListReadModel[]
@@ -2412,6 +2413,7 @@ module Invoicing
         when query ListOverdueInvoices
         then result
           invoiceId = "018f0000-0000-7000-8000-000000000001"
+          daysLate  = 1
 
       specification IncludeInvoicesAtTheDormancyCutoff
         given clock "2026-11-14T23:30:00Z"

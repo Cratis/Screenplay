@@ -467,6 +467,13 @@ module Lending
         scoped to identity
         authorize IsMember
 
+      query OverdueLoans => observable Loan[]
+        description "Books still on loan after their due date"
+        filter status == "onLoan"
+        filter dueDate < today
+        compute daysLate = days from dueDate to today
+        authorize IsLibrarian
+
       projection Loans => Loan
         from BookBorrowed
           bookId   = $eventSourceId

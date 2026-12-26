@@ -158,7 +158,7 @@ canonical bytes.
 ## Query day differences (v91)
 
 A model with a [computed query field](queries.md#days-between-two-dates-esm-v91) selects
-ESM v91. The query then carries `computedFields` as its last member:
+[ESM v91](esm/esm-v91.schema.json). The query then carries `computedFields` as its last member:
 
 ```json
 "computedFields": [

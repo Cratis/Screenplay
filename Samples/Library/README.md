@@ -27,6 +27,7 @@ Library/
   happens after the command runs, not before input is collected.
 - **A command that decides against state.** `BorrowBook` `reads` the catalog entry and refuses a book that is
   already on loan with a `require` rule.
+- **Days late on current loans.** `OverdueLoans` gives librarians `daysLate` for books still on loan after their due date, without storing that count.
 - **A rule against the calendar.** `BorrowBook` compares `dueDate` with `today`; its specifications pin
   `given clock` and `given time zone`, because each library configures its own zone.
   These specifications are not executable yet: legacy `reads` reports `PLAY0271` and `book.available`
