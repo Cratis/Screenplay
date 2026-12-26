@@ -2730,6 +2730,62 @@
                     "name": "Loan"
                   },
                   "scope": "identity"
+                },
+                {
+                  "kind": "QuerySyntax",
+                  "authorize": {
+                    "kind": "AuthorizeSyntax",
+                    "requirement": {
+                      "kind": "PolicyReferenceSyntax",
+                      "name": "IsLibrarian"
+                    }
+                  },
+                  "by": null,
+                  "computedFields": [
+                    {
+                      "kind": "QueryComputedFieldSyntax",
+                      "field": "daysLate",
+                      "from": "dueDate",
+                      "to": "today"
+                    }
+                  ],
+                  "description": "Books still on loan after their due date",
+                  "filters": [],
+                  "isObservable": true,
+                  "name": "OverdueLoans",
+                  "returnType": {
+                    "kind": "TypeRefSyntax",
+                    "isCollection": true,
+                    "isOptional": false,
+                    "name": "Loan"
+                  },
+                  "rowFilters": [
+                    {
+                      "kind": "QueryRowFilterSyntax",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "status",
+                        "operator": "Equal",
+                        "right": {
+                          "kind": "LiteralExpressionSyntax",
+                          "value": "onLoan"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "QueryRowFilterSyntax",
+                      "condition": {
+                        "kind": "ComparisonConditionSyntax",
+                        "left": "dueDate",
+                        "operator": "LessThan",
+                        "right": {
+                          "kind": "PathExpressionSyntax",
+                          "path": "today"
+                        }
+                      }
+                    }
+                  ],
+                  "scope": null
                 }
               ],
               "reactions": [],

@@ -9006,6 +9006,14 @@
                     "contextMember": "accountantTimeZone",
                     "id": null
                   },
+                  "computedFields": [
+                    {
+                      "kind": "QueryComputedFieldSyntax",
+                      "field": "daysLate",
+                      "from": "dueDate",
+                      "to": "today"
+                    }
+                  ],
                   "description": "Invoices past their due date that have not been paid",
                   "filters": [],
                   "isObservable": true,
@@ -10074,6 +10082,14 @@
                           "source": {
                             "kind": "LiteralExpressionSyntax",
                             "value": "018f0000-0000-7000-8000-000000000001"
+                          }
+                        },
+                        {
+                          "kind": "PropertyMappingSyntax",
+                          "property": "daysLate",
+                          "source": {
+                            "kind": "LiteralExpressionSyntax",
+                            "value": 1
                           }
                         }
                       ]
