@@ -92,11 +92,6 @@ internal static partial class AuthorizeParser
         return new AuthorizeSyntax(requirement, first.Location) { Mappings = combined.Count == 0 ? null : combined };
     }
 
-    static PolicyRequirementSyntax OwnMappings(AuthorizeSyntax gate) =>
-        gate.Requirement is PolicyReferenceSyntax { Mappings: null } reference && gate.Mappings is { } mappings && mappings.Any()
-            ? reference with { Mappings = mappings }
-            : gate.Requirement;
-
     /// <summary>
     /// Finds where an implicit conjunction sits between adjacent operands in one line of an authorize.
     /// </summary>
@@ -125,6 +120,11 @@ internal static partial class AuthorizeParser
     /// <param name="content">The comment-free content of the following line.</param>
     /// <returns>True when the line is a continuation.</returns>
     internal static bool IsContinuation(string content) => ContinuationRegex().IsMatch(content);
+
+    static PolicyRequirementSyntax OwnMappings(AuthorizeSyntax gate) =>
+        gate.Requirement is PolicyReferenceSyntax { Mappings: null } reference && gate.Mappings is { } mappings && mappings.Any()
+            ? reference with { Mappings = mappings }
+            : gate.Requirement;
 
     static int RequirementDepth(PolicyRequirementSyntax requirement)
     {

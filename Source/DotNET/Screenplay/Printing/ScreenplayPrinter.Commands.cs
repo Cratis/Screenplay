@@ -115,6 +115,32 @@ public partial class ScreenplayPrinter
         static string Words(QueryToneCaseSyntax @case) => $"{@case.Tone.ToString().ToLowerInvariant()} {StringLiteral.Quote(@case.Label)}";
     }
 
+    static IEnumerable<PolicyRequirementSyntax> AuthorizationLines(PolicyRequirementSyntax requirement)
+    {
+        if (requirement is not LogicalPolicyRequirementSyntax logical || !HasOwnedMappings(logical)) return [requirement];
+        if (logical.Operator != LogicalOperator.And) throw new UnsupportedSyntaxForPrinting("authorize input mappings", logical.Operator.ToString());
+        return AuthorizationLines(logical.Left).Concat(AuthorizationLines(logical.Right));
+    }
+
+    static bool HasOwnedMappings(PolicyRequirementSyntax requirement) => requirement switch
+    {
+        PolicyReferenceSyntax { Mappings: not null } => true,
+        LogicalPolicyRequirementSyntax logical => HasOwnedMappings(logical.Left) || HasOwnedMappings(logical.Right),
+        _ => false
+    };
+
+    static void WriteAuthorizeLine(ScreenplayWriter writer, PolicyRequirementSyntax requirement, IEnumerable<PolicyInputMappingSyntax>? mappings, SyntaxNode anchor)
+    {
+        writer.Line($"authorize {ScreenplaySyntaxText.PolicyRequirement(requirement)}", anchor);
+        if (mappings is null) return;
+
+        using var indent = writer.Indent();
+        foreach (var mapping in mappings)
+        {
+            writer.AssignmentLine(mapping.Input, mapping.Property, mapping);
+        }
+    }
+
     void WriteCommand(ScreenplayWriter writer, CommandSyntax command)
     {
         EventSourceInvariants.Validate(command);
@@ -313,32 +339,6 @@ public partial class ScreenplayPrinter
         {
             WriteAuthorizeLine(writer, requirement, (requirement as PolicyReferenceSyntax)?.Mappings, first ? authorize : requirement);
             first = false;
-        }
-    }
-
-    static IEnumerable<PolicyRequirementSyntax> AuthorizationLines(PolicyRequirementSyntax requirement)
-    {
-        if (requirement is not LogicalPolicyRequirementSyntax logical || !HasOwnedMappings(logical)) return [requirement];
-        if (logical.Operator != LogicalOperator.And) throw new UnsupportedSyntaxForPrinting("authorize input mappings", logical.Operator.ToString());
-        return AuthorizationLines(logical.Left).Concat(AuthorizationLines(logical.Right));
-    }
-
-    static bool HasOwnedMappings(PolicyRequirementSyntax requirement) => requirement switch
-    {
-        PolicyReferenceSyntax { Mappings: not null } => true,
-        LogicalPolicyRequirementSyntax logical => HasOwnedMappings(logical.Left) || HasOwnedMappings(logical.Right),
-        _ => false
-    };
-
-    static void WriteAuthorizeLine(ScreenplayWriter writer, PolicyRequirementSyntax requirement, IEnumerable<PolicyInputMappingSyntax>? mappings, SyntaxNode anchor)
-    {
-        writer.Line($"authorize {ScreenplaySyntaxText.PolicyRequirement(requirement)}", anchor);
-        if (mappings is null) return;
-
-        using var indent = writer.Indent();
-        foreach (var mapping in mappings)
-        {
-            writer.AssignmentLine(mapping.Input, mapping.Property, mapping);
         }
     }
 
