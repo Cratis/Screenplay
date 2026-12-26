@@ -24,7 +24,7 @@ import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import { SourceLocation } from '../Diagnostics/SourceLocation';
 import { authorizationWasRefused, combineAuthorize } from '../Parsing/AuthorizeParser';
 import { CompilationResult } from '../ScreenplayCompiler';
-import { AuthorizeSyntax, PersonaSyntax, PolicyRequirementSyntax, UserSyntax } from '../Syntax/Authorization';
+import { AuthorizeSyntax, PersonaSyntax, PolicyInputMappingSyntax, PolicyRequirementSyntax, UserSyntax } from '../Syntax/Authorization';
 import { ConceptSyntax, TypeSyntax } from '../Syntax/Declarations';
 import { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/Structure';
 import { invalidSourceOptions, isAuthoredDocument, legacySourceOptions, SourceOptions, validatedSourceOptions } from '../Syntax/SourceOptions';
@@ -262,6 +262,7 @@ function combineAuthorization(declarations: readonly (AuthorizeSyntax | null)[],
     const kept: AuthorizeSyntax[] = [];
     for (const authorization of declarations.filter(declaration => declaration !== null)) {
         const first = kept.find(earlier => earlier.location.path !== authorization.location.path
+            && sameMappings(earlier.mappings, authorization.mappings)
             && sameRequirement(earlier.requirement, authorization.requirement));
         if (first !== undefined) {
             diagnostics.push(warning(DiagnosticCodes.DuplicateAuthorizationAcrossFiles,
@@ -285,7 +286,7 @@ function sameRequirement(first: PolicyRequirementSyntax, second: PolicyRequireme
     while (pending.length > 0) {
         const pair = pending.pop()!;
         if (pair.first.kind === 'PolicyReferenceSyntax' && pair.second.kind === 'PolicyReferenceSyntax') {
-            if (pair.first.name !== pair.second.name) return false;
+            if (pair.first.name !== pair.second.name || !sameMappings(pair.first.mappings, pair.second.mappings)) return false;
         } else if (pair.first.kind === 'LogicalPolicyRequirementSyntax' && pair.second.kind === 'LogicalPolicyRequirementSyntax') {
             if (pair.first.operator !== pair.second.operator) return false;
             pending.push({ first: pair.first.left, second: pair.second.left }, { first: pair.first.right, second: pair.second.right });
@@ -294,6 +295,12 @@ function sameRequirement(first: PolicyRequirementSyntax, second: PolicyRequireme
         }
     }
     return true;
+}
+
+function sameMappings(first?: readonly PolicyInputMappingSyntax[] | null, second?: readonly PolicyInputMappingSyntax[] | null): boolean {
+    const left = first ?? [];
+    const right = second ?? [];
+    return left.length === right.length && left.every((mapping, index) => mapping.input === right[index].input && mapping.property === right[index].property);
 }
 
 function firstOfEach<T>(items: readonly T[], key: (item: T) => string): T[] {

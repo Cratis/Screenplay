@@ -26,11 +26,11 @@ A detail sourced from a query is a read-model row. A command often has to record
 4. The member's type must match the event property: a required member may fill a required or an optional property, an optional member only an optional one. The detail being optional does not stop a required member from filling a required property.
 5. The model carries an `identityDetail` expression with the detail name, the member's semantic property id as `property`, and the member's type.
 6. An absent detail is settled when the command runs. An anonymous caller, no row or no member leaves an optional event property out and rejects a required one.
-7. The host supplies the whole row. On `SemanticExecutionRequest.IdentityDetails` it is a composite value keyed by read-model property id, or `SemanticValue.Null` for no row. The reference evaluator does not run identity queries, and reports unsupported when a command maps a member of a detail the host did not supply.
+7. The host supplies the whole row. On `SemanticExecutionRequest.IdentityDetails` it is a composite value keyed by read-model property id, or `SemanticValue.Null` for no row. The host resolves the row as 0204 requires: as the caller, under the query's authorization and against pre-command state. The reference evaluator does not run identity queries, and reports unsupported when a command maps a member of a detail the host did not supply.
 8. The reference evaluator refuses the command when the supplied row is not a composite value, holds the mapped member more than once, or holds a property that the detail's read model does not declare. A row without the mapped member counts as if the member were absent, also when the read model requires it: an optional event property is left out and a required one is refused.
 9. Only a model with such a mapping selects ESM v90. Other models keep their version, bytes and revision.
 
-Items 1 to 3 narrow the "Mapping only" rule of 0204, and item 7 replaces the statement in 0210 that a query-sourced detail cannot be mapped even when a host supplies it. The rest of both records stays.
+Items 1 to 3 narrow the "Mapping only" rule of 0204. Item 4 replaces its rule that an optional detail cannot be mapped to a required target, only for a required member of a query-sourced detail; whole scalar details keep the rule. Item 7 replaces the statement in 0210 that a query-sourced detail cannot be mapped even when a host supplies it. The rest of both records stays.
 
 ## Options considered
 
@@ -48,7 +48,8 @@ The member path stays refused. An author records a value from a claim-sourced or
 ## Consequences
 
 - Consumers must admit v90, resolve the row once per request as the caller and read the property by id, or refuse the model.
-- A host that supplies a row of another read model, or keys it wrongly, gets a refused command. One that leaves the mapped member out gets the same outcome as for an absent member, which passes silently for an optional property.
+- The evaluator checks property ids, not where the row came from. A row with an id that the detail's read model does not declare gets a refused command. A host that leaves the mapped member out gets the same outcome as for an absent member, which passes silently for an optional property.
+- The recorded value is a copy that stays in the event. Permission to read the query does not decide who may read the event later. The property's own concept decides whether the value is treated as personal data, and later changes to the row do not change the event.
 
 ## Verification
 
