@@ -16,6 +16,18 @@ public class when_an_anonymous_policy_is_joined_with_and : Specification
         ]
     };
 
+    static SemanticPolicyOutcome Outcome(string other, bool anonymousLast, SemanticCaller? caller)
+    {
+        SemanticPolicyReference anyone = new("Anyone");
+        SemanticPolicyReference decides = new(other);
+        var authorization = new SemanticLogicalAuthorization(
+            anonymousLast ? decides : anyone,
+            SemanticLogicalOperator.And,
+            anonymousLast ? anyone : decides);
+
+        return SemanticPolicyEvaluation.Evaluate(authorization, _application, caller, new Dictionary<string, SemanticValue>(), null, [], cancellationToken: TestContext.Current.CancellationToken).Outcome;
+    }
+
     [Theory]
     [InlineData("SignedIn", false, false, "", false)]
     [InlineData("SignedIn", true, false, "", false)]
@@ -42,16 +54,4 @@ public class when_an_anonymous_policy_is_joined_with_and : Specification
         null,
         [],
         cancellationToken: TestContext.Current.CancellationToken).Outcome.ShouldEqual(SemanticPolicyOutcome.Allow);
-
-    static SemanticPolicyOutcome Outcome(string other, bool anonymousLast, SemanticCaller? caller)
-    {
-        SemanticPolicyReference anyone = new("Anyone");
-        SemanticPolicyReference decides = new(other);
-        var authorization = new SemanticLogicalAuthorization(
-            anonymousLast ? decides : anyone,
-            SemanticLogicalOperator.And,
-            anonymousLast ? anyone : decides);
-
-        return SemanticPolicyEvaluation.Evaluate(authorization, _application, caller, new Dictionary<string, SemanticValue>(), null, [], cancellationToken: TestContext.Current.CancellationToken).Outcome;
-    }
 }

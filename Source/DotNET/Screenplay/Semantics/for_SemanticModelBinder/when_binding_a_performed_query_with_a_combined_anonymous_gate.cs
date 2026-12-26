@@ -30,6 +30,7 @@ public class when_binding_a_performed_query_with_a_combined_anonymous_gate : giv
 
     ExecutableSemanticModel _model;
     SemanticApplication _combined;
+    CompilationResult<SemanticCompilation> _sourceBinding;
 
     void Establish()
     {
@@ -47,13 +48,13 @@ public class when_binding_a_performed_query_with_a_combined_anonymous_gate : giv
         };
     }
 
+    void Because() => _sourceBinding = Bind(Source.Replace("authorize Anyone", "authorize Anyone and Staff", StringComparison.Ordinal));
+
     [Fact]
     void should_refuse_it_when_binding_source()
     {
-        var result = Bind(Source.Replace("authorize Anyone", "authorize Anyone and Staff", StringComparison.Ordinal));
-
-        result.Success.ShouldBeFalse();
-        result.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.InvalidSemanticBinding);
+        _sourceBinding.Success.ShouldBeFalse();
+        _sourceBinding.Diagnostics.Select(diagnostic => diagnostic.Code).ShouldContain(DiagnosticCodes.InvalidSemanticBinding);
     }
 
     [Fact] void should_count_it_as_a_composite() => AnonymousComposites.Uses(_combined).ShouldBeTrue();
