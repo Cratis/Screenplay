@@ -76,16 +76,27 @@ public class when_normalizing_every_corpus_vector : Specification
             .SelectMany(group => group.Order(StringComparer.Ordinal).Zip(group.OrderDescending(StringComparer.Ordinal)))
             .ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
 
-        // Query tones derive virtual field identities from the query identity rather than serializing them.
+        // Query result fields derive virtual identities from the query identity rather than serializing them.
         foreach (var node in Descendants(root).OfType<JsonObject>())
         {
-            if (node["tones"] is not JsonObject tone || node["id"]?.GetValue<string>() is not { } id) continue;
+            if ((node["tones"] is not JsonObject && node["computedFields"] is not JsonArray) || node["id"]?.GetValue<string>() is not { } id) continue;
             var query = SemanticId.Parse(id);
             var replacement = SemanticId.Parse(replacements[id]);
-            var name = tone["field"]!.GetValue<string>();
-            foreach (var field in new[] { name, name + "Tone" })
+            if (node["tones"] is JsonObject tone)
             {
-                replacements.Add(SemanticQueryTone.ResultFieldId(query, field).ToString(), SemanticQueryTone.ResultFieldId(replacement, field).ToString());
+                var name = tone["field"]!.GetValue<string>();
+                foreach (var field in new[] { name, name + "Tone" })
+                {
+                    replacements.Add(SemanticQueryTone.ResultFieldId(query, field).ToString(), SemanticQueryTone.ResultFieldId(replacement, field).ToString());
+                }
+            }
+            if (node["computedFields"] is JsonArray computed)
+            {
+                foreach (var field in computed)
+                {
+                    var name = field!["field"]!.GetValue<string>();
+                    replacements.Add(SemanticQueryComputedField.ResultFieldId(query, name).ToString(), SemanticQueryComputedField.ResultFieldId(replacement, name).ToString());
+                }
             }
         }
         return Replace(bytes, replacements);

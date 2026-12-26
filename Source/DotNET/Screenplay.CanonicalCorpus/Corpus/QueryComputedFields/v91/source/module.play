@@ -1,0 +1,59 @@
+module Work
+  feature Tasks
+    slice StateView TaskDates
+      readmodel Task
+        name String key
+        openedOn Date
+        dueOn Date
+        closedOn Date optional
+      query OverdueTasks => observable Task[]
+        calendar "Europe/Oslo"
+        filter dueOn < today
+        tone dueState
+          danger "Overdue" when dueOn < today
+        compute daysLate = days from dueOn to today
+      query CompletionTimes => Task[]
+        compute elapsedDays = days from openedOn to closedOn
+      query GetTask => Task optional
+        by name String
+        compute daysLate = days from dueOn to today
+      specification OverdueAtLocalMidnight
+        given clock "2026-11-14T23:30:00Z"
+        given time zone "UTC"
+        given readmodel Task
+          name = "boundary"
+          openedOn = "2026-11-07"
+          dueOn = "2026-11-14"
+        when query OverdueTasks
+        then result
+          name = "boundary"
+          dueState = "Overdue"
+          dueStateTone = "danger"
+          daysLate = 1
+      specification MissingClosingDate
+        given readmodel Task
+          name = "open"
+          openedOn = "2026-11-07"
+          dueOn = "2026-11-14"
+        when query CompletionTimes
+        then result
+          name = "open"
+          elapsedDays = null
+      specification NotYetDue
+        given clock "2026-11-14T12:00:00Z"
+        given time zone "UTC"
+        given readmodel Task
+          name = "future"
+          openedOn = "2026-11-07"
+          dueOn = "2026-11-16"
+        when query GetTask
+          name = "future"
+        then result
+          name = "future"
+          daysLate = -2
+      specification MissingTask
+        given clock "2026-11-14T12:00:00Z"
+        given time zone "UTC"
+        when query GetTask
+          name = "missing"
+        then no result
