@@ -30,9 +30,19 @@ internal sealed class ScreenDialogTargetValidator(
 
     internal void ValidateToolbar(ScreenToolbarSyntax toolbar, DeclarationScope scope)
     {
-        foreach (var item in toolbar.Items.Where(item => item.Kind == ToolbarItemKind.ScreenDialog))
+        foreach (var item in toolbar.Items)
         {
+            if (item.Kind == ToolbarItemKind.Dialog) WarnIgnoredParameters(item);
+            if (item.Kind != ToolbarItemKind.ScreenDialog) continue;
             Validate(item.Target, item.Parameters.Select(parameter => (parameter.Name, parameter.Location)), scope, item.Location);
+        }
+    }
+
+    void WarnIgnoredParameters(ToolbarItemSyntax item)
+    {
+        foreach (var parameter in item.Parameters)
+        {
+            context.Warning(DiagnosticCodes.DialogTemplateParameterIgnored, $"Parameter '{parameter.Name}' is ignored - dialog template '{item.Target}' has nothing that receives it", parameter.Location);
         }
     }
 

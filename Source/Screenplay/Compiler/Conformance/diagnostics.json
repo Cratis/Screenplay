@@ -7678,6 +7678,15 @@
       "messages": ["Dialog target 'Missing' does not resolve to exactly one screen - name or qualify the target screen", "Screen 'Preview' does not fit dialog", "Screen 'Preview' is not keyed by 'wrong'", "Opening screen 'Preview' as a dialog requires a binding for 'id'", "Screen 'Preview' does not fit dialog", "Screen dialog parameter 'id' is bound more than once"]
     },
     {
+      "name": "A dialog template ignores the parameters of the toolbar item that opens it",
+      "validate": true,
+      "source": ["module M", "  dialog template EditInvoice", "    body", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query All => Row[]", "      screen Browse", "        data Row[] via query All", "        toolbar row", "          item edit dialog EditInvoice", "            parameter id from item.id", "            parameter other from item.id", "          item create dialog EditInvoice"],
+      "diagnostics": ["PLAY1276@13", "PLAY1276@14"],
+      "severities": ["warning", "warning"],
+      "locations": [":13:13", ":14:13"],
+      "messages": ["Parameter 'id' is ignored - dialog template 'EditInvoice' has nothing that receives it", "Parameter 'other' is ignored - dialog template 'EditInvoice' has nothing that receives it"]
+    },
+    {
       "name": "An adopted dialog detects keys that name different queries",
       "validate": true,
       "source": ["shape Entry", "  id Uuid", "screen Preview", "  fits dialog", "  data Entry as first", "  data Entry as second", "module M", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query Find => Row optional", "        by id Uuid", "      query FindAgain => Row optional", "        by id Uuid", "      uses screen Preview", "        data first via query Find by id", "        data second via query FindAgain by id", "      screen Browse", "        on click", "          open dialog screen Preview", "            with id from item.id"],

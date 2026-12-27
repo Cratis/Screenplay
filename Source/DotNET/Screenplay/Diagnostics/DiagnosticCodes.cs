@@ -5295,4 +5295,8 @@ public static class DiagnosticCodes
     /// <summary>A state starts a workflow that has no trigger for that start.</summary>
     [DiagnosticHint("Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow.")]
     public const string WorkflowStartWithoutTrigger = "PLAY1275";
+
+    /// <summary>A toolbar item passes a parameter to a dialog template, which has nothing that receives it.</summary>
+    [DiagnosticHint("Remove the parameter. To pass a key, open a screen with 'item <name> dialog screen <Screen>'.")]
+    public const string DialogTemplateParameterIgnored = "PLAY1276";
 }

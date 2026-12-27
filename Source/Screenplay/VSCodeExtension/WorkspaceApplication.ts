@@ -107,6 +107,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.DialogScreenNotFitted,
     DiagnosticCodes.UnknownDialogScreenParameter,
     DiagnosticCodes.MissingDialogScreenParameter,
+    DiagnosticCodes.DialogTemplateParameterIgnored,
     DiagnosticCodes.GuardedActionWithoutAlternatives,
     DiagnosticCodes.MisplacedActionOtherwise,
     DiagnosticCodes.UnsupportedActionConditionOperand,

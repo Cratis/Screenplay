@@ -232,6 +232,8 @@ toolbar invoiceActions
 
 Supply one `parameter <key> from <binding>` for each key named by the target screen’s `data ... by` or adoption provision. Each key must identify one query argument. If two different queries on the target use the same key name, the native compiler reports `PLAY1244` at the opener. A target with a `fits` list must include `dialog`; a target without `fits` can open as a dialog. Use `item <name> dialog <DialogTemplate>` for a dialog template, not a screen.
 
+Do not give a dialog template a `parameter`. A template declares slots and has no query argument that receives a value, so the parameter is ignored and the compiler warns with [`PLAY1276`](diagnostics.md#play1276). To pass a key, open a screen with `dialog screen`.
+
 ## Toolbar buttons
 
 A `button` invokes a State Change slice. The slice names the command and the screen that opens over the page, so the button needs no command of its own - this is Scene's `ToolbarButton`. A button linked to a slice is a *hook*; see [Placement](#placement) for where it opens the slice and how it runs one without a form.
