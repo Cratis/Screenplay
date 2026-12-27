@@ -232,7 +232,7 @@ toolbar invoiceActions
 
 Supply one `parameter <key> from <binding>` for each key named by the target screen’s `data ... by` or adoption provision. Each key must identify one query argument. If two different queries on the target use the same key name, the native compiler reports `PLAY1244` at the opener. A target with a `fits` list must include `dialog`; a target without `fits` can open as a dialog. Use `item <name> dialog <DialogTemplate>` for a dialog template, not a screen.
 
-Do not give a dialog template a `parameter`. A template declares slots and has no query argument that receives a value, so the parameter is ignored and the compiler warns with `PLAY1276`. To pass a key, open a screen with `dialog screen`.
+Do not give a dialog template a `parameter`. A template declares slots, not keys, so nothing in the model can use the value. The [UI contract](ui-contract.md) leaves it out, and the compiler warns with `PLAY1276`. A renderer that reads the source may still pass the value on, but do not rely on it. To pass a key, open a screen with `dialog screen`.
 
 ## Toolbar buttons
 

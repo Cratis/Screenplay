@@ -7678,13 +7678,13 @@
       "messages": ["Dialog target 'Missing' does not resolve to exactly one screen - name or qualify the target screen", "Screen 'Preview' does not fit dialog", "Screen 'Preview' is not keyed by 'wrong'", "Opening screen 'Preview' as a dialog requires a binding for 'id'", "Screen 'Preview' does not fit dialog", "Screen dialog parameter 'id' is bound more than once"]
     },
     {
-      "name": "A dialog template ignores the parameters of the toolbar item that opens it",
+      "name": "The UI contract leaves out parameters a toolbar item passes to a dialog template",
       "validate": true,
       "source": ["module M", "  dialog template EditInvoice", "    category Dialog", "    body", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query All => Row[]", "      screen Browse", "        data Row[] via query All", "        toolbar row", "          item edit dialog EditInvoice", "            parameter id from item.id", "            parameter other from item.id", "          item create dialog EditInvoice"],
       "diagnostics": ["PLAY1276@14", "PLAY1276@15"],
       "severities": ["warning", "warning"],
       "locations": [":14:13", ":15:13"],
-      "messages": ["Parameter 'id' is ignored - dialog template 'EditInvoice' has nothing that receives it", "Parameter 'other' is ignored - dialog template 'EditInvoice' has nothing that receives it"]
+      "messages": ["Parameter 'id' is left out of the UI contract - dialog template 'EditInvoice' declares no key that receives it", "Parameter 'other' is left out of the UI contract - dialog template 'EditInvoice' declares no key that receives it"]
     },
     {
       "name": "An adopted dialog detects keys that name different queries",

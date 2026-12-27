@@ -98,7 +98,7 @@ class DialogTargets {
         for (const item of toolbar.items) {
             if (item.syntaxKind === 'Dialog') {
                 for (const parameter of item.parameters) {
-                    this.context.warning(DiagnosticCodes.DialogTemplateParameterIgnored, `Parameter '${parameter.name}' is ignored - dialog template '${item.target}' has nothing that receives it`, parameter.location);
+                    this.context.warning(DiagnosticCodes.DialogTemplateParameterNotExported, `Parameter '${parameter.name}' is left out of the UI contract - dialog template '${item.target}' declares no key that receives it`, parameter.location);
                 }
             }
             if (item.syntaxKind === 'ScreenDialog') this.validate(item.target, item.parameters, scope, item.location);

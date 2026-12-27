@@ -32,17 +32,17 @@ internal sealed class ScreenDialogTargetValidator(
     {
         foreach (var item in toolbar.Items)
         {
-            if (item.Kind == ToolbarItemKind.Dialog) WarnIgnoredParameters(item);
+            if (item.Kind == ToolbarItemKind.Dialog) WarnUnexportedParameters(item);
             if (item.Kind != ToolbarItemKind.ScreenDialog) continue;
             Validate(item.Target, item.Parameters.Select(parameter => (parameter.Name, parameter.Location)), scope, item.Location);
         }
     }
 
-    void WarnIgnoredParameters(ToolbarItemSyntax item)
+    void WarnUnexportedParameters(ToolbarItemSyntax item)
     {
         foreach (var parameter in item.Parameters)
         {
-            context.Warning(DiagnosticCodes.DialogTemplateParameterIgnored, $"Parameter '{parameter.Name}' is ignored - dialog template '{item.Target}' has nothing that receives it", parameter.Location);
+            context.Warning(DiagnosticCodes.DialogTemplateParameterNotExported, $"Parameter '{parameter.Name}' is left out of the UI contract - dialog template '{item.Target}' declares no key that receives it", parameter.Location);
         }
     }
 
