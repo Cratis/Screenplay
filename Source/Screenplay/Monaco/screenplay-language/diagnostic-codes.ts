@@ -449,6 +449,7 @@ export const diagnosticCodes = {
     tabIndentation: 'PLAY0006',
     unknownPrimitiveType: 'PLAY0008',
     mismatchedSpecificationQueryResult: 'PLAY0465',
+    unknownSpecificationQueryArgument: 'PLAY0468',
     unknownSliceType: 'PLAY0028',
     duplicateCommandIdentifier: 'PLAY0036',
     unknownContextPath: 'PLAY0153',

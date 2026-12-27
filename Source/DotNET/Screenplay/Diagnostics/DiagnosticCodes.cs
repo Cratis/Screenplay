@@ -2287,6 +2287,7 @@ public static class DiagnosticCodes
     /// A specification query argument is unknown or repeated, or a required by or filter argument is missing.
     /// </summary>
     [DiagnosticArgumentDefinitions("query:text?;The query reference when known at the reporting site.", "argument:text;The unknown, repeated or missing argument name.")]
+    [DiagnosticHint("Give each required 'by' and 'filter' parameter of the query one value under its declared name, and leave out names the query does not declare and values it takes from the caller.")]
     public const string UnknownSpecificationQueryArgument = "PLAY0468";
 
     /// <summary>

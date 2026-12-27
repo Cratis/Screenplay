@@ -130178,7 +130178,8 @@
           "optional": false,
           "meaning": "The unknown, repeated or missing argument name."
         }
-      ]
+      ],
+      "hint": "Give each required \u0027by\u0027 and \u0027filter\u0027 parameter of the query one value under its declared name, and leave out names the query does not declare and values it takes from the caller."
     },
     {
       "code": "PLAY0469",

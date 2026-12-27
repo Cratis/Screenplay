@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { validateInteractionReferences } from './Parsing/InteractionReferenceValidator';
+import { validateInteractionReferences, validateScreenCommandReferences } from './Parsing/InteractionReferenceValidator';
 import { RegisteredTriggerShapes, validateReactionTriggers } from './Parsing/ReactionTriggerValidator';
 import { validateRedundantImports } from './Parsing/ReferenceNames';
 import { validateStorylines } from './Parsing/StorylineValidator';
@@ -75,6 +75,7 @@ import { validateReadModelMemberTypes } from './Parsing/ReadModelMemberTypeValid
 import { validateReactionRefusals } from './Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from './Parsing/SpecificationRedeliveryValidator';
 import { validateGuardedActions } from './Parsing/GuardedActionValidator';
+import { validateSpecificationQueryActions } from './Parsing/SpecificationQueryValidator';
 import { validatePersonaCallers } from './Parsing/PersonaCallerValidator';
 import { validatePurposes } from './Parsing/PurposeValidator';
 import { parseApplication } from './Parsing/ScreenplayParser';
@@ -200,9 +201,11 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateGraphs(value, context);
     validateSinks(value, context);
     validateSpecificationConsistency(declarations, shapes, context, true);
+    validateSpecificationQueryActions(declarations, context);
     validateReactionRefusals(value, context);
     validateSpecificationRedelivery(value, context);
     const screens = scopedScreens(value, declarations.slices);
+    validateScreenCommandReferences(screens, declarations.slices, context);
     validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(value, context);
     validateInteractionReferences(value, declarations.slices, context);

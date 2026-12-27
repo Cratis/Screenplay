@@ -106,6 +106,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY0459: {"hint": "Import the file at the top level of a document, or remove the module declaration from it."},
     PLAY0460: {"hint": "Move the rejected declaration to a file or scope that accepts it, such as a feature for a 'slice' or the application root for an application-only directive."},
     PLAY0465: {"hint": "Pair 'when query' with 'then result', 'then no result', 'then denied' or one 'then error'; for a query error assert exactly one query and one 'then error', with no other action or outcome."},
+    PLAY0468: {"hint": "Give each required 'by' and 'filter' parameter of the query one value under its declared name, and leave out names the query does not declare and values it takes from the caller."},
     PLAY0470: {"hint": "Give every event production in the command that lacks a destination an explicit 'for <property>' naming its required scalar command property."},
     PLAY0472: {"hint": "If pinning the stored name, use one 'id' with a valid event-name identifier, keep the effective name the same across generations, and ensure no other event uses it."},
     PLAY0473: {"hint": "Rename the inline event so no declared or imported event has the same name."},

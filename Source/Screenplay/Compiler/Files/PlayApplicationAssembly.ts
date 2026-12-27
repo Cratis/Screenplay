@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { validateInteractionReferences } from '../Parsing/InteractionReferenceValidator';
+import { validateInteractionReferences, validateScreenCommandReferences } from '../Parsing/InteractionReferenceValidator';
 import { RegisteredTriggerShapes, validateReactionTriggers } from '../Parsing/ReactionTriggerValidator';
 import { validateRedundantImports } from '../Parsing/ReferenceNames';
 import { validateStorylines } from '../Parsing/StorylineValidator';
@@ -54,6 +54,7 @@ import { validateReactionRefusals } from '../Parsing/ReactionRefusalValidator';
 import { validateSpecificationRedelivery } from '../Parsing/SpecificationRedeliveryValidator';
 import { effectiveStructuralInteractions } from '../Parsing/StructuralInteractionSites';
 import { validateGuardedActions } from '../Parsing/GuardedActionValidator';
+import { validateSpecificationQueryActions } from '../Parsing/SpecificationQueryValidator';
 import { validatePersonaCallers } from '../Parsing/PersonaCallerValidator';
 import { validatePurposes } from '../Parsing/PurposeValidator';
 import { splitLines } from '../Parsing/SourceLineSplitter';
@@ -185,9 +186,11 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateGraphs(merged.value, context);
     validateSinks(merged.value, context);
     validateSpecificationConsistency(declarations, shapes, context, deferImportedExampleTypes);
+    validateSpecificationQueryActions(declarations, context);
     validateReactionRefusals(merged.value, context);
     validateSpecificationRedelivery(merged.value, context);
     const screens = scopedScreens(merged.value, declarations.slices);
+    validateScreenCommandReferences(screens, declarations.slices, context);
     validateScreenAdoptions(declarations, screens, context);
     validateGuardedActions(merged.value, context);
     validateInteractionReferences(merged.value, declarations.slices, context);

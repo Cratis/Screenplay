@@ -3,11 +3,11 @@
 
 import { describe, it } from 'vitest';
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
-import { a_parsed_document } from './given/a_parsed_document';
+import { parseForAuthoring } from '../ScreenplayCompiler';
 
-const parse = (...steps: string[]) => a_parsed_document('module Billing', '  feature Invoices', '    slice StateView Lookup', '      specification MalformedNumber', ...steps.map(step => `        ${step}`));
+const parse = (...steps: string[]) => parseForAuthoring(['module Billing', '  feature Invoices', '    slice StateView Lookup', '      specification MalformedNumber', ...steps.map(step => `        ${step}`)].join('\n'));
 
-describe('when parsing query rejection specifications', () => {
+describe('when validating query rejection specifications', () => {
     it('should preserve a when query and its error without evaluating argument rules', () => {
         const result = parse('when query GetInvoice', '  number = "A"', 'then error "Invoice number is too short"');
         result.diagnostics.should.be.empty;
