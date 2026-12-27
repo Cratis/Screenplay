@@ -48,7 +48,8 @@ internal sealed partial class McpWorkspaces
     static object ReadExecutableModelView(ScreenplayWorkspace workspace, JsonElement arguments, string view)
     {
         var model = workspace.Compilation.Success ? workspace.Compilation.Value!.Model : null;
-        if (model is not null && McpJson.Boolean(arguments, "screens"))
+        var screens = model is not null && McpJson.Boolean(arguments, "screens");
+        if (screens)
         {
             var admitted = ExecutableScreens.Admit(workspace);
             if (!admitted.Success) throw new McpFailure($"ScreensRefused: {string.Join(' ', admitted.Refusals)}");
@@ -76,7 +77,7 @@ internal sealed partial class McpWorkspaces
 
         CheckContinuation(arguments, "expectedModelRevision", model.Revision.ToString());
         var bytes = SemanticModelSerializer.Serialize(model);
-        return McpJson.ToolResult(new
+        var result = new
         {
             workspace = McpWorkspaceTransport.Describe(workspace),
             view,
@@ -91,7 +92,8 @@ internal sealed partial class McpWorkspaces
             attachmentManifestRevision = manifestRevision,
             totalBytes = bytes.Length,
             page = McpPaging.Bytes(bytes, arguments, workspace.Revision.ToString())
-        });
+        };
+        return McpJson.ToolResult(screens ? WithUndescribedBehaviors(result, workspace, arguments) : result);
     }
 
     static object ReadEventSourceView(ScreenplayWorkspace workspace, JsonElement arguments, string view)

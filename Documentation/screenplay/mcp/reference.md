@@ -1091,6 +1091,14 @@ screen, exactly what `UiContractJson.Write(UiContractBuilder.For(workspace))` an
 executable model it is still available, with `modelRevision: null` and no
 identities or routes inside.
 
+`ui-contract` and `executable-model` with `screens: true` report
+[behavior the export leaves out](../ui-contract.md#behavior-the-export-leaves-out).
+Every byte page has `undescribedBehaviorCount`. The first page also has
+`undescribedBehaviors`, an array with the owner kind and path, behavior name
+(if named), trigger, command and screen targets, and source location. The array
+is empty when nothing is reported. These fields are outside `page` and do not
+change the bytes it contains.
+
 A screen that places an extension component (`component <System>.<Component>`)
 carries it in the Scene layer with what the restored contract says about it, and
 lists the extensions it needs in `extensions`, so a host can activate their
