@@ -232,9 +232,33 @@ Use the table to identify the ESM contract selected by a construct before decidi
 | 45.0 | Text and membership operators in policy state conditions (`"operator":"contains"` and `"startsWith"`) | 45 | [0152](https://github.com/Cratis/Screenplay/blob/main/decisions/0152-text-and-membership-conditions-esm-v45.md) | `full-esm-v45.json` | `EsmGoldenVectors.Get(45)` |
 | 75.0 | Stream-scoped and reducer protected command reads and passive per-stream read models | 75 | [0195](https://github.com/Cratis/Screenplay/blob/main/decisions/0195-admit-stream-scoped-and-reducer-protected-command-reads.md) | `full-esm-v75.json` | `ProtectedStreamReadsCorpus.Source` |
 
+### Record read-model property order (v94)
+
+Source compilation does not record declaration order by default. To record it, pass
+`SemanticCompilationOptions` with `RecordReadModelPropertyOrder` set to `true` to
+`SemanticModelCompiler.Compile`, `SemanticModelCompiler.CompileAdmissible` or
+`ScreenplayWorkspace.Create`. `SemanticCompilation.Options` and `ScreenplayWorkspace.Options`
+report the requested options. Workspace edits and transactions keep them.
+
+An opted-in compilation selects ESM v94 (or the later version required by another feature)
+when at least one read model has properties. Every read model with properties then carries its
+full declaration order, even when it matches semantic id order. A model without any read-model
+properties does not change versions. Outside 37.1, no `propertyOrder` means the order was not
+recorded, not that the author declared the properties in id order.
+
+The member itself does not affect evaluation. A model that moves to v94 follows v94 evaluation
+rules. When a model leaves v1, replayed facts need an occurrence context, and an allocated event
+source needs its declared identity type in the request. The host supplies both.
+
+Recording the order or changing a recorded order changes the semantic revision. Compile with the
+same options on both sides of a revision check. When the option is off, versions, bytes and
+revisions remain unchanged.
+
+### Legacy binder option (37.1)
+
 Read-model declaration order is optional, ignorable metadata. The historical `Bind` overload and default `SemanticBindingOptions` preserve existing versions, bytes and revisions. `PreserveReadModelPropertyOrder: true` selects language/semantic `37.1` only when metadata is emitted and removing it leaves a valid 37.0 model reading the application calendar or a clock. Otherwise the binder returns `PropertyOrderMetadataRefusal` with no executable value. A model with no read models emits no metadata and retains its version.
 
-A read model writes optional `propertyOrder` after `properties`: a permutation of all its property semantic identities, in declaration order, including the key. Omitted metadata leaves historical bytes unchanged; malformed permutations and metadata outside 37.1 are refused. `schemaVersion` remains 37. Canonical wire bytes and revision remain identical when an old unknown-preserving reader treats the member as opaque and the new reader promotes it to typed metadata. The published Screenplay 5.5.0 reader is exercised against this golden as a 37.0 reader; it retains the full bytes and revision while projecting the complete older contract, including composite keys, lifecycles and the application calendar.
+A read model writes optional `propertyOrder` after `properties`: a permutation of all its property semantic identities, in declaration order, including the key. Omitted metadata leaves historical bytes unchanged; malformed permutations are refused. Versions before v94 other than 37.1 refuse this member. `schemaVersion` remains 37. Canonical wire bytes and revision remain identical when an old unknown-preserving reader treats the member as opaque and the new reader promotes it to typed metadata. The published Screenplay 5.5.0 reader is exercised against this golden as a 37.0 reader; it retains the full bytes and revision while projecting the complete older contract, including composite keys, lifecycles and the application calendar.
 
 `EsmGoldenVectors.Versions` and `Get(int)` continue to describe only .0 vectors; `Get(36)` and `Get(37)` remain the frozen 36.0 and 37.0 goldens. Discover nonzero minors through `MinorVersions` and `GetMinor(SemanticVersion.V37_1)`. Regeneration accepts `SCREENPLAY_REGENERATE_GOLDEN=37.1` for the current minor; all earlier goldens, including 37.0, remain frozen.
 
@@ -357,6 +381,7 @@ A policy condition using unary `not` also selects v7 under 0027. Its canonical v
 | 89.0 | Stream id prefixes: `streamIdPrefix` on an event stream ([schema](esm/esm-v89.schema.json)). | 89 | [0220](../../decisions/0220-stream-id-prefixes-esm-v89.md) | `full-esm-v89.json` |
 | 90.0 | One member of a query-sourced identity detail in a command event mapping (`"property"` on an `identityDetail` expression, [schema](esm/esm-v90.schema.json)). | 90 | [0222](../../decisions/0222-members-of-query-sourced-identity-details-esm-v90.md) | `full-esm-v90.json` |
 | 91.0 | Computed query day differences (`computedFields` on a query, [schema](esm/esm-v91.schema.json)). | 91 | [0221](../../decisions/0221-computed-query-day-differences.md) | `full-esm-v91.json` |
+| 94.0 | Opt-in declared read-model property order (`propertyOrder` on every read model with properties). | 94 | [0225](../../decisions/0225-record-read-model-property-order.md) | Pending publication |
 
 `from Event key property update only` selects ESM v82. The canonical scoped transition adds `updateOnly: true`; ordinary transitions and models without this form keep their prior bytes and versions. A target must either preserve existing-row-only behavior without backfill, or explicitly refuse the form. Stage must refuse the Cratis target until Chronicle can run it without backfill.
 

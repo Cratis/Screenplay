@@ -210,3 +210,4 @@
 | [0220](0220-stream-id-prefixes-esm-v89.md) | A keyed stream may declare a stream id prefix, admitted by ESM v89 | proposed | none | — | Cratis/Screenplay#1429 |
 | [0221](0221-computed-query-day-differences.md) | A query can return the number of days between two dates | proposed | none | — | Cratis/Screenplay#1600 |
 | [0222](0222-members-of-query-sourced-identity-details-esm-v90.md) | A command event mapping reads one member of a query-sourced identity detail in ESM v90 | proposed | none | — | Cratis/Screenplay#1610 |
+| [0225](0225-record-read-model-property-order.md) | Record read-model property order on request, and always completely | proposed | none | — | Cratis/Screenplay#1617 |

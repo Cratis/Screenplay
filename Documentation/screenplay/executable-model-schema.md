@@ -231,3 +231,24 @@ specification appends an optional `givenIdentity` object containing `subject`,
 `name` and `userName` in that order. Fields omitted in source are empty strings
 in the object. Without the fixture, `givenIdentity` is omitted and the model
 retains its previous version and bytes. `givenCaller` remains independent.
+
+## Declared read-model property order (v94)
+
+Pass `SemanticCompilationOptions` with `RecordReadModelPropertyOrder` set to `true` to
+`SemanticModelCompiler.Compile`, `SemanticModelCompiler.CompileAdmissible` or
+`ScreenplayWorkspace.Create` to record the order. If the model has no read-model properties,
+this option has no effect on the wire version. With the option off, versions, revisions and
+bytes stay unchanged.
+
+A read model writes `propertyOrder` after `properties` and before `stream`, if present.
+The array contains every semantic property id of that read model exactly once, including its
+key, in source declaration order. From v94, either every read model with properties carries
+this member or none do. The member is valid even when its order matches the id order of the
+canonical `properties` array. An absent member means the order was not recorded, except in
+37.1, where absence means declaration order matches id order and writing that order is refused.
+Earlier versions other than 37.1 refuse this member.
+
+The member contributes to the canonical bytes and revision but does not affect evaluation.
+A model that moves to v94 follows v94 evaluation rules. When a model leaves v1, replayed facts
+need an occurrence context, and an allocated event source needs its declared identity type in
+the request. The host supplies both.
