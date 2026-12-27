@@ -7,7 +7,10 @@ using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Semantics;
 
-sealed class AdmissibleCompilation(IScreenplayCompiler compiler, ISemanticModelBinder binder)
+sealed class AdmissibleCompilation(
+    IScreenplayCompiler compiler,
+    Func<string, ApplicationSyntax, SemanticDocumentSet, AdmissibleIdentityRetentions, SemanticCompilationOptions, CompilationResult<SemanticCompilation>> bind,
+    SemanticCompilationOptions options)
 {
     internal AdmissibleCompilationResult Compile(string applicationName, SemanticDocumentSet documents)
     {
@@ -65,9 +68,7 @@ sealed class AdmissibleCompilation(IScreenplayCompiler compiler, ISemanticModelB
 
     CompilationResult<SemanticCompilation> Bind(string applicationName, CompilationResult<ApplicationSyntax> parsed, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions)
     {
-        var bound = binder is SemanticModelBinder semanticBinder
-            ? semanticBinder.Bind(applicationName, parsed.Value!, documents, retentions)
-            : binder.Bind(applicationName, parsed.Value!, documents);
+        var bound = bind(applicationName, parsed.Value!, documents, retentions, options);
         IReadOnlyList<Diagnostic> diagnostics = [.. parsed.Diagnostics, .. bound.Diagnostics];
         return (bound.Success ? new CompilationResult<SemanticCompilation>(bound.Value, diagnostics) : CompilationResult<SemanticCompilation>.Failed(diagnostics)) with
         {

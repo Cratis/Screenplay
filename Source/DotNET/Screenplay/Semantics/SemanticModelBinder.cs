@@ -39,17 +39,18 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
     public CompilationResult<SemanticCompilation> Bind(
         string applicationName,
         ApplicationSyntax syntax,
-        SemanticDocumentSet documents) => Bind(applicationName, syntax, documents, AdmissibleIdentityRetentions.None);
+        SemanticDocumentSet documents) => Bind(applicationName, syntax, documents, AdmissibleIdentityRetentions.None, SemanticCompilationOptions.Default);
 
     internal CompilationResult<SemanticCompilation> Bind(
         string applicationName,
         ApplicationSyntax syntax,
         SemanticDocumentSet documents,
-        AdmissibleIdentityRetentions retentions)
+        AdmissibleIdentityRetentions retentions,
+        SemanticCompilationOptions options)
     {
         var resolution = ExtensionContractResolver.Current.Resolve(syntax, documents.Documents.Select(document => document.DisplayPath));
         var effective = resolution.Apply(syntax);
-        var result = BindCore(applicationName, effective, documents, retentions);
+        var result = BindCore(applicationName, effective, documents, retentions, options);
         var extensionDiagnostics = resolution.Diagnostics.AddRange(new ExtensionUseSites(resolution).Check(syntax)).AddRange(resolution.CheckSettings(syntax));
         var diagnostics = DiagnosticSubjects.Attach(syntax, [.. extensionDiagnostics, .. result.Diagnostics]);
         var partial = extensionDiagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) ? null : result.SpecificationRefusedValue;
@@ -144,7 +145,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         return admission.Count > 0 ? CompilationResult<SemanticCompilation>.Failed(admission) : null;
     }
 
-    static CompilationResult<SemanticCompilation> CompileBoundApplication(BindingContext context, ApplicationSyntax syntax, SemanticDocumentSet documents)
+    static CompilationResult<SemanticCompilation> CompileBoundApplication(BindingContext context, ApplicationSyntax syntax, SemanticDocumentSet documents, SemanticCompilationOptions options)
     {
         var application = context.BindApplication();
         application = application with { Agents = context.BindAgents(application) };
@@ -152,6 +153,11 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         if (context.HasStructuralErrors)
         {
             return FailedBinding(context, failureDescriptors);
+        }
+
+        if (options.RecordReadModelPropertyOrder)
+        {
+            application = SemanticReadModelPropertyOrder.Record(application);
         }
 
         var prepared = ApplyRequiredVersions(context, application, failureDescriptors);
@@ -164,7 +170,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
 
         SemanticModelValidator.ValidateIdentityAttachments(prepared.Application, documents.IdentityCatalog.Application, context.ImplementationRequirements);
         var model = ExecutableSemanticModel.CreateValidated(languageVersion, semanticVersion, prepared.Application);
-        var compilation = AssembleCompilation(context, syntax, documents, model);
+        var compilation = AssembleCompilation(context, syntax, documents, model).WithOptions(options);
         return context.CompleteCompilation(compilation, prepared.Descriptors, failureDescriptors);
     }
 
@@ -197,7 +203,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             .WithSystemConfigurations(context.SystemConfigurations, context.Secrets);
     }
 
-    CompilationResult<SemanticCompilation> BindCore(string applicationName, ApplicationSyntax syntax, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions)
+    CompilationResult<SemanticCompilation> BindCore(string applicationName, ApplicationSyntax syntax, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions, SemanticCompilationOptions options)
     {
         if (RefuseUnsupportedSyntax(syntax) is { } refusal)
         {
@@ -210,10 +216,10 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
             return CompilationResult<SemanticCompilation>.Failed(expansion.Diagnostics);
         }
 
-        return BindExpandedApplication(applicationName, expansion, documents, retentions);
+        return BindExpandedApplication(applicationName, expansion, documents, retentions, options);
     }
 
-    CompilationResult<SemanticCompilation> BindExpandedApplication(string applicationName, EffectiveSpecificationApplication expansion, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions)
+    CompilationResult<SemanticCompilation> BindExpandedApplication(string applicationName, EffectiveSpecificationApplication expansion, SemanticDocumentSet documents, AdmissibleIdentityRetentions retentions, SemanticCompilationOptions options)
     {
         var syntax = expansion.Application;
         var steps = new Dictionary<SyntaxNode, EffectiveSpecificationStep>(ReferenceEqualityComparer.Instance);
@@ -225,7 +231,7 @@ public sealed partial class SemanticModelBinder : ISemanticModelBinder
         var context = new BindingContext(applicationName, syntax, documents, steps, expansion, _utcAssessmentYear ?? DateTimeOffset.UtcNow.Year) { Retentions = retentions };
         try
         {
-            return CompileBoundApplication(context, syntax, documents);
+            return CompileBoundApplication(context, syntax, documents, options);
         }
         catch (InvalidSemanticContract exception)
         {

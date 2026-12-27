@@ -22,7 +22,8 @@ public sealed class ScreenplayWorkspace
         CompilationResult<SemanticCompilation> compilation,
         WorkspaceRevision revision,
         ImmutableDictionary<string, string> attachmentContents,
-        ImmutableArray<Diagnostic> attachmentDiagnostics)
+        ImmutableArray<Diagnostic> attachmentDiagnostics,
+        SemanticCompilationOptions options)
     {
         ApplicationName = applicationName;
         Documents = documents;
@@ -31,6 +32,7 @@ public sealed class ScreenplayWorkspace
         Revision = revision;
         AttachmentContents = attachmentContents;
         AttachmentDiagnostics = attachmentDiagnostics;
+        Options = options;
     }
 
     /// <summary>
@@ -52,6 +54,9 @@ public sealed class ScreenplayWorkspace
     /// Gets the current derived semantic compilation, including diagnostics when the authored source is not bindable.
     /// </summary>
     public CompilationResult<SemanticCompilation> Compilation { get; }
+
+    /// <summary>Gets the options used for derived semantic compilations of this workspace.</summary>
+    public SemanticCompilationOptions Options { get; }
 
     /// <summary>
     /// Gets the deterministic revision of exact documents and identity assignments.
@@ -76,7 +81,20 @@ public sealed class ScreenplayWorkspace
         string applicationName,
         ImmutableArray<WorkspaceDocument> documents,
         SemanticIdentityCatalog identityCatalog) =>
-        CreateCore(applicationName, null, documents, identityCatalog);
+        Create(applicationName, documents, identityCatalog, SemanticCompilationOptions.Default);
+
+    /// <summary>Creates a workspace with the requested semantic compilation options.</summary>
+    /// <param name="applicationName">The application name supplied to semantic compilation.</param>
+    /// <param name="documents">The complete exact document set.</param>
+    /// <param name="identityCatalog">The authoritative identity catalog.</param>
+    /// <param name="options">The options retained for workspace semantic compilation.</param>
+    /// <returns>The admitted workspace and its derived compilation.</returns>
+    public static ScreenplayWorkspace Create(
+        string applicationName,
+        ImmutableArray<WorkspaceDocument> documents,
+        SemanticIdentityCatalog identityCatalog,
+        SemanticCompilationOptions options) =>
+        CreateCore(applicationName, null, documents, identityCatalog, options: options);
 
     /// <summary>
     /// Creates an immutable workspace with an application identity independent from its friendly semantic name.
@@ -92,7 +110,22 @@ public sealed class ScreenplayWorkspace
         string applicationName,
         ImmutableArray<WorkspaceDocument> documents,
         SemanticIdentityCatalog identityCatalog) =>
-        CreateCore(applicationName, applicationIdentity, documents, identityCatalog);
+        Create(applicationIdentity, applicationName, documents, identityCatalog, SemanticCompilationOptions.Default);
+
+    /// <summary>Creates a workspace with an independent application identity and the requested semantic compilation options.</summary>
+    /// <param name="applicationIdentity">The stable application identity.</param>
+    /// <param name="applicationName">The application name supplied to semantic compilation.</param>
+    /// <param name="documents">The complete exact document set.</param>
+    /// <param name="identityCatalog">The authoritative identity catalog.</param>
+    /// <param name="options">The options retained for workspace semantic compilation.</param>
+    /// <returns>The admitted workspace and its derived compilation.</returns>
+    public static ScreenplayWorkspace Create(
+        ApplicationIdentity applicationIdentity,
+        string applicationName,
+        ImmutableArray<WorkspaceDocument> documents,
+        SemanticIdentityCatalog identityCatalog,
+        SemanticCompilationOptions options) =>
+        CreateCore(applicationName, applicationIdentity, documents, identityCatalog, options: options);
 
     /// <summary>Creates a workspace with already loaded host attachment inputs without a second compilation.</summary>
     /// <param name="applicationIdentity">The stable application identity.</param>
@@ -109,7 +142,26 @@ public sealed class ScreenplayWorkspace
         SemanticIdentityCatalog identityCatalog,
         ImmutableDictionary<string, string> contents,
         ImmutableArray<Diagnostic> diagnostics) =>
-        CreateCore(applicationName, applicationIdentity, documents, identityCatalog, SemanticDocumentSet.NormalizeAttachments(contents), diagnostics);
+        Create(applicationIdentity, applicationName, documents, identityCatalog, contents, diagnostics, SemanticCompilationOptions.Default);
+
+    /// <summary>Creates a workspace with host attachment inputs and the requested semantic compilation options.</summary>
+    /// <param name="applicationIdentity">The stable application identity.</param>
+    /// <param name="applicationName">The application name supplied to semantic compilation.</param>
+    /// <param name="documents">The complete exact document set.</param>
+    /// <param name="identityCatalog">The authoritative identity catalog.</param>
+    /// <param name="contents">Host-supplied attachment contents.</param>
+    /// <param name="diagnostics">Attachment loading warnings.</param>
+    /// <param name="options">The options retained for workspace semantic compilation.</param>
+    /// <returns>The admitted workspace and its derived compilation.</returns>
+    public static ScreenplayWorkspace Create(
+        ApplicationIdentity applicationIdentity,
+        string applicationName,
+        ImmutableArray<WorkspaceDocument> documents,
+        SemanticIdentityCatalog identityCatalog,
+        ImmutableDictionary<string, string> contents,
+        ImmutableArray<Diagnostic> diagnostics,
+        SemanticCompilationOptions options) =>
+        CreateCore(applicationName, applicationIdentity, documents, identityCatalog, SemanticDocumentSet.NormalizeAttachments(contents), diagnostics, options: options);
 
     /// <summary>
     /// Creates an empty authoring workspace for bootstrapping a new application's first typed documents.
@@ -181,8 +233,8 @@ public sealed class ScreenplayWorkspace
                 IdentityCatalog.EventContracts);
             var rebound = admitted.Select(document => WorkspaceDocument.Create(
                 catalog.ResolveDocument(document.StableKey), document.StableKey, document.Path, document.Bytes.AsSpan())).ToImmutableArray();
-            catalog = VerifyRehome(ApplicationName, rebound, catalog, scope);
-            var workspace = CreateCore(ApplicationName, catalog.Application, rebound, catalog);
+            catalog = VerifyRehome(ApplicationName, rebound, catalog, scope, Options);
+            var workspace = CreateCore(ApplicationName, catalog.Application, rebound, catalog, options: Options);
             RequireRehomeCompilation(workspace.Compilation);
             return workspace;
         }
@@ -202,8 +254,8 @@ public sealed class ScreenplayWorkspace
     public ScreenplayWorkspace WithAttachmentContents(ImmutableDictionary<string, string> contents, ImmutableArray<Diagnostic> diagnostics)
     {
         var normalized = SemanticDocumentSet.NormalizeAttachments(contents);
-        var compilation = Documents.IsEmpty ? EmptyCompilation() : Compile(ApplicationName, Documents, IdentityCatalog, normalized, diagnostics);
-        return CreateValidated(ApplicationName, Documents, IdentityCatalog, compilation, normalized, diagnostics);
+        var compilation = Documents.IsEmpty ? EmptyCompilation() : Compile(ApplicationName, Documents, IdentityCatalog, normalized, diagnostics, Options);
+        return CreateValidated(ApplicationName, Documents, IdentityCatalog, compilation, normalized, diagnostics, Options);
     }
 
     /// <summary>
@@ -276,7 +328,8 @@ public sealed class ScreenplayWorkspace
         SemanticIdentityCatalog identityCatalog,
         CompilationResult<SemanticCompilation> compilation,
         ImmutableDictionary<string, string>? attachmentContents = null,
-        ImmutableArray<Diagnostic> attachmentDiagnostics = default) =>
+        ImmutableArray<Diagnostic> attachmentDiagnostics = default,
+        SemanticCompilationOptions? options = null) =>
         new(
             applicationName,
             documents,
@@ -284,7 +337,8 @@ public sealed class ScreenplayWorkspace
             compilation,
             WorkspaceCanonicalRevision.Compute(applicationName, documents, identityCatalog),
             attachmentContents ?? ImmutableDictionary.Create<string, string>(StringComparer.Ordinal),
-            attachmentDiagnostics.IsDefault ? [] : attachmentDiagnostics);
+            attachmentDiagnostics.IsDefault ? [] : attachmentDiagnostics,
+            options ?? compilation.Value?.Options ?? SemanticCompilationOptions.Default);
 
     internal static ImmutableArray<WorkspaceDocument> AdmitDocuments(ImmutableArray<WorkspaceDocument> documents)
     {
@@ -377,13 +431,13 @@ public sealed class ScreenplayWorkspace
         }
     }
 
-    static SemanticIdentityCatalog VerifyRehome(string applicationName, ImmutableArray<WorkspaceDocument> documents, SemanticIdentityCatalog catalog, RehomeScope scope)
+    static SemanticIdentityCatalog VerifyRehome(string applicationName, ImmutableArray<WorkspaceDocument> documents, SemanticIdentityCatalog catalog, RehomeScope scope, SemanticCompilationOptions options)
     {
-        var discovery = Compile(applicationName, documents, catalog);
+        var discovery = Compile(applicationName, documents, catalog, options: options);
         if (!discovery.Success)
         {
             // A stale assignment refuses before returning an index. Discover independently to report removed addresses.
-            discovery = Compile(applicationName, documents, SemanticIdentityCatalog.Create(catalog.Application, catalog.Documents, [], []));
+            discovery = Compile(applicationName, documents, SemanticIdentityCatalog.Create(catalog.Application, catalog.Documents, [], []), options: options);
         }
 
         RequireRehomeCompilation(discovery);
@@ -433,7 +487,8 @@ public sealed class ScreenplayWorkspace
         ImmutableArray<WorkspaceDocument> documents,
         SemanticIdentityCatalog identityCatalog,
         ImmutableDictionary<string, string>? attachmentContents = null,
-        ImmutableArray<Diagnostic> attachmentDiagnostics = default)
+        ImmutableArray<Diagnostic> attachmentDiagnostics = default,
+        SemanticCompilationOptions? options = null)
     {
         try
         {
@@ -445,20 +500,21 @@ public sealed class ScreenplayWorkspace
                 throw new InvalidScreenplayWorkspace($"The workspace {subject} and identity catalog describe different applications.");
             }
 
+            ArgumentNullException.ThrowIfNull(options);
             var ordered = AdmitDocuments(documents);
-            var compilation = Compile(normalizedName, ordered, identityCatalog, attachmentContents, attachmentDiagnostics);
+            var compilation = Compile(normalizedName, ordered, identityCatalog, attachmentContents, attachmentDiagnostics, options);
             if (compilation.Success)
             {
                 identityCatalog = MaterializeCatalog(ordered, identityCatalog, compilation.Value!);
-                compilation = Compile(normalizedName, ordered, identityCatalog, attachmentContents, attachmentDiagnostics);
+                compilation = Compile(normalizedName, ordered, identityCatalog, attachmentContents, attachmentDiagnostics, options);
             }
             else
             {
-                var source = CreateValidated(normalizedName, ordered, identityCatalog, compilation, attachmentContents, attachmentDiagnostics);
+                var source = CreateValidated(normalizedName, ordered, identityCatalog, compilation, attachmentContents, attachmentDiagnostics, options);
                 identityCatalog = new WorkspaceContainerIdentities(WorkspaceSyntaxIndex.Create(source)).Materialize(identityCatalog);
             }
 
-            return CreateValidated(normalizedName, ordered, identityCatalog, compilation, attachmentContents, attachmentDiagnostics);
+            return CreateValidated(normalizedName, ordered, identityCatalog, compilation, attachmentContents, attachmentDiagnostics, options);
         }
         catch (InvalidScreenplayWorkspace)
         {
@@ -475,9 +531,10 @@ public sealed class ScreenplayWorkspace
         ImmutableArray<WorkspaceDocument> documents,
         SemanticIdentityCatalog identityCatalog,
         ImmutableDictionary<string, string>? attachmentContents = null,
-        ImmutableArray<Diagnostic> attachmentDiagnostics = default)
+        ImmutableArray<Diagnostic> attachmentDiagnostics = default,
+        SemanticCompilationOptions? options = null)
     {
-        var result = new SemanticModelCompiler().Compile(applicationName, CreateDocumentSet(documents, identityCatalog, attachmentContents));
+        var result = new SemanticModelCompiler().Compile(applicationName, CreateDocumentSet(documents, identityCatalog, attachmentContents), options ?? SemanticCompilationOptions.Default);
         return attachmentDiagnostics.IsDefaultOrEmpty ? result : result with { Diagnostics = [.. result.Diagnostics, .. attachmentDiagnostics] };
     }
 

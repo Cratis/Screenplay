@@ -24,6 +24,9 @@ public sealed class SemanticCompilation
     /// </summary>
     public ExecutableSemanticModel Model { get; }
 
+    /// <summary>Gets the options requested when compiling the source.</summary>
+    public SemanticCompilationOptions Options { get; private init; } = SemanticCompilationOptions.Default;
+
     /// <summary>
     /// Gets the logical source document set and authoritative identity catalog.
     /// </summary>
@@ -157,6 +160,9 @@ public sealed class SemanticCompilation
         return copy;
     }
 
+    internal SemanticCompilation WithOptions(SemanticCompilationOptions options) =>
+        Options == options ? this : Copy(options: options);
+
     internal SemanticCompilation WithEnvironment(EnvironmentRequirements environment) => Copy(environment: environment);
 
     internal SemanticCompilation WithPassiveReadModels(ImmutableHashSet<SemanticId> passiveReadModels) => Copy(passiveReadModels: passiveReadModels);
@@ -173,7 +179,7 @@ public sealed class SemanticCompilation
     /// <param name="other"></param>
     internal SemanticCompilation WithSidecarsOf(SemanticCompilation other)
     {
-        var copy = Copy(other.SpecificationOrigins, other.Environment, other.PassiveReadModels, other.Sinks, other.ReadModelSinks, other.GraphSinks, other.SystemConfigurations, other.Secrets);
+        var copy = Copy(other.SpecificationOrigins, other.Environment, other.PassiveReadModels, other.Sinks, other.ReadModelSinks, other.GraphSinks, other.SystemConfigurations, other.Secrets, other.Options);
         copy.RefusedSpecifications = other.RefusedSpecifications;
         return copy;
     }
@@ -216,9 +222,11 @@ public sealed class SemanticCompilation
         ImmutableDictionary<SemanticId, string>? readModelSinks = null,
         ImmutableDictionary<string, string>? graphSinks = null,
         ImmutableArray<SemanticSystemConfiguration>? systemConfigurations = null,
-        ImmutableArray<SemanticSecretDeclaration>? secrets = null) =>
+        ImmutableArray<SemanticSecretDeclaration>? secrets = null,
+        SemanticCompilationOptions? options = null) =>
         new(Model, Documents, SourceMap)
         {
+            Options = options ?? Options,
             SpecificationOrigins = origins ?? SpecificationOrigins,
             RefusedSpecifications = RefusedSpecifications,
             Environment = environment ?? Environment,

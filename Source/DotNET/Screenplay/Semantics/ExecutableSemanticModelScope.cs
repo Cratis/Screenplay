@@ -48,12 +48,12 @@ public static class ExecutableSemanticModelScope
         var content = SemanticModelCanonicalJson.SerializeWithoutRevision(model.LanguageVersion, model.SemanticVersion, application);
 
         // A model from before the version its features bind to today never carried what that version adds.
-        var bound = EsmSchemaV91Support.SelectBoundVersions(application)?.Semantic ?? SemanticVersion.V1;
+        var bound = EsmSchemaV94Support.SelectBoundVersions(application)?.Semantic ?? SemanticVersion.V1;
         var required = model.SemanticVersion.IsAtLeast(bound) ? bound : SemanticVersion.V1;
-        foreach (var semantic in EsmSchemaV91Support.SemanticVersions.Where(version => version.IsAtLeast(required) && !version.IsAtLeast(model.SemanticVersion)))
+        foreach (var semantic in EsmSchemaV94Support.SemanticVersions.Where(version => version.IsAtLeast(required) && !version.IsAtLeast(model.SemanticVersion)))
         {
             var language = new LanguageVersion(semantic.Major, semantic.Minor);
-            if (EsmSchemaV91Support.Supports(language, semantic) &&
+            if (EsmSchemaV94Support.Supports(language, semantic) &&
                 SemanticModelValidator.Collect(application, semantic).IsEmpty &&
                 TryCreate(model, language, semantic, application, content) is { } scoped)
             {

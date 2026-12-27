@@ -162,7 +162,8 @@ internal sealed partial class WorkspaceTransaction(ScreenplayWorkspace workspace
             documents,
             catalog,
             compilation,
-            _workspace.AttachmentContents);
+            _workspace.AttachmentContents,
+            options: _workspace.Options);
         if (mapping is not null && ProducedEventMappingPatch.Verify(mapping, _workspace, candidate) is { } mappingConflict)
         {
             return WorkspaceTransactionOperations.Failure(mappingConflict);
@@ -176,7 +177,8 @@ internal sealed partial class WorkspaceTransaction(ScreenplayWorkspace workspace
         SemanticIdentityCatalog identityCatalog) =>
         new SemanticModelCompiler().Compile(
             _workspace.ApplicationName,
-            ScreenplayWorkspace.CreateDocumentSet(documents, identityCatalog, _workspace.AttachmentContents));
+            ScreenplayWorkspace.CreateDocumentSet(documents, identityCatalog, _workspace.AttachmentContents),
+            _workspace.Options);
 
     WorkspaceTransactionResult Success(
         ScreenplayWorkspace candidate,

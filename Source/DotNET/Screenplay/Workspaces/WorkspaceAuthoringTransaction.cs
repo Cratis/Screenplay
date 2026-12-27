@@ -378,7 +378,7 @@ sealed class WorkspaceAuthoringTransaction(
         };
         var compilation = ordered.IsEmpty
             ? ScreenplayWorkspace.EmptyCompilation()
-            : new SemanticModelCompiler().Compile(workspace.ApplicationName, ScreenplayWorkspace.CreateDocumentSet(ordered, catalog, attachments.Contents));
+            : new SemanticModelCompiler().Compile(workspace.ApplicationName, ScreenplayWorkspace.CreateDocumentSet(ordered, catalog, attachments.Contents), workspace.Options);
         compilation = compilation with { Diagnostics = [.. compilation.Diagnostics, .. attachments.Diagnostics] };
         if (request.Validation == WorkspaceAuthoringValidation.Executable && !compilation.Success)
         {
@@ -388,7 +388,7 @@ sealed class WorkspaceAuthoringTransaction(
             };
         }
 
-        var candidate = ScreenplayWorkspace.CreateValidated(workspace.ApplicationName, ordered, catalog, compilation, attachments.Contents, attachments.Diagnostics);
+        var candidate = ScreenplayWorkspace.CreateValidated(workspace.ApplicationName, ordered, catalog, compilation, attachments.Contents, attachments.Diagnostics, workspace.Options);
         var migrations = IdentifierMigrations(proposal.Index, proposal.AstEdits, referenceRenames);
 
         // A logical move uses planner-owned object lineage, not address/ordinal guesses. The planner

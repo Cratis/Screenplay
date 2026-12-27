@@ -13,16 +13,23 @@ internal static class SemanticReadModelPropertyOrder
         return declared.SequenceEqual(Canonical(properties)) ? [] : [.. declared];
     }
 
-    internal static SemanticApplication Apply(SemanticApplication application) => application with
-    {
-        Modules = [.. application.Modules.Select(module => module with { Features = [.. module.Features.Select(Apply)] })]
-    };
+    internal static SemanticApplication Apply(SemanticApplication application) => Apply(application, FromDeclaration);
+
+    internal static SemanticApplication Record(SemanticApplication application) => Apply(application, properties => [.. properties.Select(property => property.Id)]);
 
     internal static bool IsUsed(SemanticApplication application) => Models(application).Any(model => !model.PropertyOrder.IsDefaultOrEmpty);
 
     internal static void ValidateVersion(SemanticApplication application, SemanticVersion version, int utcAssessmentYear)
     {
-        if (IsUsed(application) && version != SemanticVersion.V37_1)
+        if (version.IsAtLeast(EsmSchemaV94Support.Semantic))
+        {
+            var models = Models(application).Where(model => !model.Properties.IsEmpty).ToArray();
+            if (models.Any(model => !model.PropertyOrder.IsEmpty) && models.Any(model => model.PropertyOrder.IsEmpty))
+            {
+                throw new InvalidSemanticContract("Read-model property order must be recorded for every read model with properties or none.");
+            }
+        }
+        else if (IsUsed(application) && version != SemanticVersion.V37_1)
         {
             throw new InvalidSemanticContract("Read-model property order requires ESM v37.1.");
         }
@@ -32,7 +39,7 @@ internal static class SemanticReadModelPropertyOrder
         }
     }
 
-    internal static void Validate(SemanticReadModel model)
+    internal static void Validate(SemanticReadModel model, SemanticVersion version)
     {
         if (model.PropertyOrder.IsDefault) throw new InvalidSemanticContract("Read-model property order cannot be default.");
         if (model.PropertyOrder.IsEmpty) return;
@@ -41,15 +48,20 @@ internal static class SemanticReadModelPropertyOrder
         {
             throw new InvalidSemanticContract("Read-model property order must contain every property identity exactly once.");
         }
-        if (model.PropertyOrder.SequenceEqual(canonical)) throw new InvalidSemanticContract("Read-model property order must be omitted when it is canonical identity order.");
+        if (!version.IsAtLeast(EsmSchemaV94Support.Semantic) && model.PropertyOrder.SequenceEqual(canonical)) throw new InvalidSemanticContract("Read-model property order must be omitted when it is canonical identity order.");
     }
 
-    static SemanticFeature Apply(SemanticFeature feature) => feature with
+    static SemanticApplication Apply(SemanticApplication application, Func<ImmutableArray<SemanticProperty>, ImmutableArray<SemanticId>> order) => application with
     {
-        Features = [.. feature.Features.Select(Apply)],
+        Modules = [.. application.Modules.Select(module => module with { Features = [.. module.Features.Select(feature => Apply(feature, order))] })]
+    };
+
+    static SemanticFeature Apply(SemanticFeature feature, Func<ImmutableArray<SemanticProperty>, ImmutableArray<SemanticId>> order) => feature with
+    {
+        Features = [.. feature.Features.Select(child => Apply(child, order))],
         Slices = [.. feature.Slices.Select(slice => slice with
         {
-            ReadModels = [.. slice.ReadModels.Select(model => model with { PropertyOrder = FromDeclaration(model.Properties) })]
+            ReadModels = [.. slice.ReadModels.Select(model => model with { PropertyOrder = order(model.Properties) })]
         })]
     };
 

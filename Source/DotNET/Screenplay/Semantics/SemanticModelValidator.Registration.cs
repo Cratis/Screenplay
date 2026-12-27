@@ -190,7 +190,7 @@ internal static partial class SemanticModelValidator
         {
             Register(readModel.Id, readModel.Name, "read model");
             RegisterProperties(readModel.Properties, $"read model '{readModel.Name}'");
-            SemanticReadModelPropertyOrder.Validate(readModel);
+            SemanticReadModelPropertyOrder.Validate(readModel, _semanticVersion);
             _readModels.Add(readModel.Id, readModel);
         }
 

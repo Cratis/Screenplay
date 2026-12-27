@@ -374,6 +374,9 @@ public readonly record struct LanguageVersion(uint Major, uint Minor) : ISpanFor
     /// <summary>ESM v91: day differences computed for query results.</summary>
     public static readonly LanguageVersion V91 = new(91, 0);
 
+    /// <summary>Gets the version that admits recorded read-model property order.</summary>
+    public static readonly LanguageVersion V94 = new(94, 0);
+
     /// <summary>
     /// Parses a canonical, supported language version.
     /// </summary>
@@ -770,6 +773,9 @@ public readonly record struct SemanticVersion(uint Major, uint Minor) : ISpanFor
 
     /// <summary>ESM v91: day differences computed for query results.</summary>
     public static readonly SemanticVersion V91 = new(91, 0);
+
+    /// <summary>Gets the version that admits recorded read-model property order.</summary>
+    public static readonly SemanticVersion V94 = new(94, 0);
 
     /// <summary>
     /// Gets whether this version admits everything another version admits - each version builds on the ones before it.
@@ -1610,7 +1616,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV91Support.LanguageVersions.Contains(version))
+        if (success && !EsmSchemaV94Support.LanguageVersions.Contains(version))
         {
             version = default;
             return false;
@@ -1623,7 +1629,7 @@ static class VersionParser
     {
         var success = TryParseParts(value, out var major, out var minor);
         version = success ? new(major, minor) : default;
-        if (success && !EsmSchemaV91Support.SemanticVersions.Contains(version))
+        if (success && !EsmSchemaV94Support.SemanticVersions.Contains(version))
         {
             version = default;
             return false;

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay.Files;
+using Cratis.Screenplay.Syntax;
 
 namespace Cratis.Screenplay.Semantics;
 
@@ -22,11 +23,33 @@ public sealed class SemanticModelCompiler(IScreenplayCompiler compiler, ISemanti
 
     /// <inheritdoc/>
     public AdmissibleCompilationResult CompileAdmissible(string applicationName, SemanticDocumentSet documents) =>
-        new AdmissibleCompilation(compiler, binder).Compile(applicationName, documents);
+        CompileAdmissible(applicationName, documents, SemanticCompilationOptions.Default);
+
+    /// <summary>Compiles the executable subset using the requested compilation options.</summary>
+    /// <param name="applicationName">The stable display name of the application.</param>
+    /// <param name="documents">The source documents and authoritative identity catalog.</param>
+    /// <param name="options">The options to apply to each binding attempt.</param>
+    /// <returns>The compilation and its exclusions; source errors and unattributable failures remain errors.</returns>
+    /// <exception cref="NotSupportedException">Recording property order requires the built-in semantic binder.</exception>
+    public AdmissibleCompilationResult CompileAdmissible(string applicationName, SemanticDocumentSet documents, SemanticCompilationOptions options)
+    {
+        RequireSupportedOptions(options);
+        return new AdmissibleCompilation(compiler, Bind, options).Compile(applicationName, documents);
+    }
 
     /// <inheritdoc/>
-    public CompilationResult<SemanticCompilation> Compile(string applicationName, SemanticDocumentSet documents)
+    public CompilationResult<SemanticCompilation> Compile(string applicationName, SemanticDocumentSet documents) =>
+        Compile(applicationName, documents, SemanticCompilationOptions.Default);
+
+    /// <summary>Parses and binds the application using the requested compilation options.</summary>
+    /// <param name="applicationName">The stable display name of the application.</param>
+    /// <param name="documents">The source documents and authoritative identity catalog.</param>
+    /// <param name="options">The options to apply to semantic binding.</param>
+    /// <returns>The semantic compilation, or typed parser or binder diagnostics.</returns>
+    /// <exception cref="NotSupportedException">Recording property order requires the built-in semantic binder.</exception>
+    public CompilationResult<SemanticCompilation> Compile(string applicationName, SemanticDocumentSet documents, SemanticCompilationOptions options)
     {
+        RequireSupportedOptions(options);
         var texts = documents.Documents.ToDictionary(document => document.DisplayPath, document => document.Text, StringComparer.Ordinal);
         var (_, syntax) = PlayApplicationAssembly.Compile(compiler, texts.Keys, new InMemoryPlayDocumentSource(texts));
         if (!syntax.Success)
@@ -34,7 +57,7 @@ public sealed class SemanticModelCompiler(IScreenplayCompiler compiler, ISemanti
             return CompilationResult<SemanticCompilation>.Failed(syntax.Diagnostics);
         }
 
-        var bound = binder.Bind(applicationName, syntax.Value!, documents);
+        var bound = Bind(applicationName, syntax.Value!, documents, AdmissibleIdentityRetentions.None, options);
         var diagnostics = syntax.Diagnostics.Concat(bound.Diagnostics).ToArray();
         return bound.Success
             ? new CompilationResult<SemanticCompilation>(bound.Value, diagnostics) { ImplementationRequirements = bound.ImplementationRequirements, TypedContextDescriptors = bound.TypedContextDescriptors }
@@ -46,4 +69,23 @@ public sealed class SemanticModelCompiler(IScreenplayCompiler compiler, ISemanti
                 SpecificationRefusedTypedContextDescriptors = bound.SpecificationRefusedTypedContextDescriptors
             };
     }
+
+    void RequireSupportedOptions(SemanticCompilationOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.RecordReadModelPropertyOrder && binder is not SemanticModelBinder)
+        {
+            throw new NotSupportedException("Recording read-model property order requires the built-in semantic binder.");
+        }
+    }
+
+    CompilationResult<SemanticCompilation> Bind(
+        string applicationName,
+        ApplicationSyntax syntax,
+        SemanticDocumentSet documents,
+        AdmissibleIdentityRetentions retentions,
+        SemanticCompilationOptions options) =>
+        binder is SemanticModelBinder semanticBinder
+            ? semanticBinder.Bind(applicationName, syntax, documents, retentions, options)
+            : binder.Bind(applicationName, syntax, documents);
 }

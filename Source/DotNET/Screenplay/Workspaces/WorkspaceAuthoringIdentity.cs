@@ -22,7 +22,12 @@ static class WorkspaceAuthoringIdentity
         var provisionalCatalog = SemanticIdentityCatalog.Create(workspace.IdentityCatalog.Application, documentAssignments, [], []);
         var provisional = documents.IsEmpty
             ? ScreenplayWorkspace.EmptyCompilation()
-            : new SemanticModelBinder().Bind(workspace.ApplicationName, syntax, ScreenplayWorkspace.CreateDocumentSet(documents, provisionalCatalog, workspace.AttachmentContents));
+            : new SemanticModelBinder().Bind(
+                workspace.ApplicationName,
+                syntax,
+                ScreenplayWorkspace.CreateDocumentSet(documents, provisionalCatalog, workspace.AttachmentContents),
+                AdmissibleIdentityRetentions.None,
+                workspace.Options);
 
         ImmutableArray<SemanticAddress> addresses;
         ImmutableArray<SemanticAddress> events;
@@ -84,7 +89,7 @@ static class WorkspaceAuthoringIdentity
 
         if (!provisional.Success && !documents.IsEmpty)
         {
-            var candidate = ScreenplayWorkspace.CreateValidated(workspace.ApplicationName, documents, catalog, provisional);
+            var candidate = ScreenplayWorkspace.CreateValidated(workspace.ApplicationName, documents, catalog, provisional, options: workspace.Options);
             catalog = new WorkspaceContainerIdentities(WorkspaceSyntaxIndex.Create(candidate)).Materialize(catalog);
         }
 
