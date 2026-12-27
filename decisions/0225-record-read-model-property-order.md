@@ -38,7 +38,8 @@ Three existing rules limit the solution:
 5. ESM 37.1 is unchanged. It still refuses an order equal to id order, so in a 37.1 document a reader falls back to id order for a read model without `propertyOrder`. The binder option that creates 37.1 keeps its behavior and its bytes.
 6. `propertyOrder` itself does not affect evaluation. A model that moves to v94 follows v94 evaluation rules, just as it would for any newer feature. This can change the result of the model's own specifications, without a source change:
    - Leaving v1: replayed facts need an occurrence context, and an allocated event source needs its declared identity type in the request. The host supplies both.
-   - Coming from a version before v6: a specification whose events reach a reducer is unsupported unless the host runs reducer bodies. Before v6 such a specification passes without running the reducer, as long as it does not assert the reducer's read model.
+   - Coming from a version before v6: a specification whose action appends an event that reaches a reducer is unsupported unless the host runs reducer bodies. Before v6 such a specification passes without running the reducer, as long as it does not assert the reducer's read model.
+   - Also from a version before v6: after `when append`, the `then` events no longer include the appended event itself. A specification that restates it fails until that `then` is removed.
    - Coming from a version before v83: a graph specification that reads an authorized graph query is checked against its caller. Without `given caller` the read is denied.
 
    Recording order adds no diagnostic and no legacy evaluation mode. The order is part of the canonical bytes, so changing it changes the semantic revision of a model that records it.

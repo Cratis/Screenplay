@@ -252,8 +252,10 @@ rules, as with any newer feature. Specifications in the model can then give anot
 
 - **From v1:** replayed facts need an occurrence context, and an allocated event source needs its
   declared identity type in the request. The host supplies both.
-- **From a version before v6:** a specification whose events reach a reducer is unsupported unless
-  the host runs reducer bodies. Earlier versions do not run the reducer, so the specification can
+- **From a version before v6, with `when append`:** `then` events no longer include the appended
+  event itself. A specification that restates it fails; remove that `then`.
+- **From a version before v6, with a reducer:** a specification whose action appends an event that
+  reaches a reducer is unsupported unless the host runs reducer bodies. Earlier versions do not run the reducer, so the specification can
   pass when it does not assert the reducer's read model.
 - **From a version before v83:** a graph specification that reads an authorized graph query is
   checked against its caller. Add `given caller`, or the read is denied.
