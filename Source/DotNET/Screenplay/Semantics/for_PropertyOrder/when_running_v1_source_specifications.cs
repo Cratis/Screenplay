@@ -58,7 +58,9 @@ public class when_running_v1_source_specifications : Specification
         var without = Run(legacy);
         var recorded = Run(ordered);
         without["RefuseAnEmptyNameBeforeAllocating"].Passed.ShouldBeTrue();
-        without["WithoutAnAllocatedSource"].Execution.ShouldBeOfExactType<SemanticUnsupported>().Capability.ShouldEqual(SemanticExecutionCapability.IdentityAllocation);
+        var unsupported = without["WithoutAnAllocatedSource"].Execution as SemanticUnsupported;
+        unsupported.ShouldNotBeNull();
+        unsupported!.Capability.ShouldEqual(SemanticExecutionCapability.IdentityAllocation);
         without["RecordOnAnExplicitSource"].Passed.ShouldBeTrue();
         foreach (var (name, result) in without)
         {
