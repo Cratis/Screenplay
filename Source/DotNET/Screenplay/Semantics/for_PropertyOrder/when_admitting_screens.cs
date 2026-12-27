@@ -32,7 +32,7 @@ public class when_admitting_screens : a_lending_model_with_screens
         var expected = property_order_source.Slices(_ordered.Model).SelectMany(slice => slice.ReadModels).ToDictionary(model => model.Id);
         foreach (var readModel in property_order_source.Slices(read).SelectMany(slice => slice.ReadModels))
         {
-            readModel.PropertyOrder.ShouldEqual(expected[readModel.Id].PropertyOrder);
+            readModel.PropertyOrder.ToArray().ShouldEqual(expected[readModel.Id].PropertyOrder.ToArray());
         }
     }
 }

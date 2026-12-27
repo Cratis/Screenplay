@@ -65,7 +65,7 @@ public class when_running_v1_source_specifications : Specification
         foreach (var (name, result) in without)
         {
             recorded[name].Passed.ShouldEqual(result.Passed);
-            recorded[name].Failures.ShouldEqual(result.Failures);
+            recorded[name].Failures.ToArray().ShouldEqual(result.Failures.ToArray());
             recorded[name].Execution.GetType().ShouldEqual(result.Execution.GetType());
         }
     }
