@@ -36,16 +36,11 @@ public class and_reporting_undescribed_behaviors : when_exporting_the_executable
         behavior.GetProperty("commands").EnumerateArray().Single().GetString().ShouldEqual("RegisterProject");
 
         var offset = first.GetProperty("page").GetProperty("nextOffset").GetInt32();
-        var next = Content("read-workspace", new
-        {
-            expectedRevision = revision,
-            view,
-            screens,
-            offset,
-            limit = 64,
-            expectedModelRevision = first.GetProperty("modelRevision").GetString(),
-            expectedAttachmentManifestRevision = screens ? first.GetProperty("attachmentManifestRevision").GetString() : null
-        });
+        var expectedModelRevision = first.GetProperty("modelRevision").GetString();
+        object continuation = screens
+            ? new { expectedRevision = revision, view, screens, offset, limit = 64, expectedModelRevision, expectedAttachmentManifestRevision = first.GetProperty("attachmentManifestRevision").GetString() }
+            : new { expectedRevision = revision, view, offset, limit = 64, expectedModelRevision };
+        var next = Content("read-workspace", continuation);
         next.GetProperty("undescribedBehaviorCount").GetInt32().ShouldEqual(1);
         next.TryGetProperty("undescribedBehaviors", out _).ShouldBeFalse();
     }
