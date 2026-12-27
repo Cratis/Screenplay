@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
+import { nameSuggestionSuffix } from '../Diagnostics/NameSuggestions';
 import type { SourceLocation } from '../Diagnostics/SourceLocation';
 import { eventDeclarations } from '../Syntax/EventDeclarations';
 import type { BehaviorSyntax, InteractionActionSyntax, InteractionBindingSyntax, InteractionTriggerSyntax, UsesBehaviorSyntax } from '../Syntax/Interactions';
@@ -9,6 +10,7 @@ import type { ScreenComponentSyntax, ScreenDirectiveSyntax } from '../Syntax/Scr
 import type { ApplicationSyntax, FeatureSyntax, ModuleSyntax } from '../Syntax/Structure';
 import { ParserContext } from './ParserContext';
 import type { RefusalDeclarations } from './RefusalDeclarations';
+import type { ScopedScreen } from './ScopedScreens';
 import { namedInteractionBehaviors, structuralInteractionAttachments } from './StructuralInteractionAttachments';
 
 type Scope = readonly string[];
@@ -22,6 +24,43 @@ const unknownReferenceCodes = {
 
 export function validateInteractionReferences(application: ApplicationSyntax, slices: RefusalDeclarations['slices'], context: ParserContext): void {
     new InteractionReferenceValidator(application, slices, context).validate();
+}
+
+export function validateScreenCommandReferences(screens: readonly ScopedScreen[], slices: RefusalDeclarations['slices'], context: ParserContext): void {
+    const commands = commandIndex(slices);
+    const report = (name: string, location: SourceLocation, scope: Scope): void => {
+        const matches = matchingScopes(name, scope, commands);
+        if (matches.length === 0) {
+            context.warning(DiagnosticCodes.UnknownCommand, `Unknown command '${name}' - nothing in scope declares it${nameSuggestionSuffix(name, commands.keys())}`, location);
+        }
+        reportAmbiguity('command', name, location, matches, context);
+    };
+    for (const { screen, scope } of [...screens.filter(entry => entry.inSlice), ...screens.filter(entry => !entry.inSlice)]) {
+        for (const directive of screenReferenceDirectives(screen.directives)) {
+            if (directive.kind === 'ScreenActionSyntax') report(directive.command, directive.location, scope);
+            if (directive.kind !== 'ScreenGuardedActionSyntax') continue;
+            for (const alternative of directive.alternatives) report(alternative.command, alternative.location, scope);
+            if (directive.otherwise?.command != null) report(directive.otherwise.command, directive.otherwise.location, scope);
+        }
+    }
+}
+
+function* screenReferenceDirectives(directives: readonly ScreenDirectiveSyntax[]): Generator<ScreenDirectiveSyntax> {
+    for (const directive of directives) {
+        yield directive;
+        if (directive.kind === 'ScreenSectionSyntax' || directive.kind === 'ScreenSlotSyntax') yield* screenReferenceDirectives(directive.directives);
+        if (directive.kind === 'ScreenTemplateReferenceSyntax') yield* screenReferenceDirectives(directive.slots);
+    }
+}
+
+function commandIndex(slices: RefusalDeclarations['slices']): ReadonlyMap<string, Scope[]> {
+    return index(slices.flatMap(({ slice, scope }) => slice.commands.map(({ name }) => ({ name, scope }))));
+}
+
+function reportAmbiguity(kind: ReferenceKind, name: string, location: SourceLocation, matches: readonly Scope[], context: ParserContext): void {
+    if (matches.length < 2) return;
+    const where = matches.map(match => match.join('.')).join(', ');
+    context.warning(DiagnosticCodes.AmbiguousReference, `Ambiguous ${kind} '${name}' - it matches ${matches.length} declarations equally well (${where}); qualify it to say which`, location);
 }
 
 function* featuresIn(features: readonly FeatureSyntax[], parent: Scope): Generator<{ feature: FeatureSyntax; scope: Scope }> {
@@ -80,7 +119,7 @@ class InteractionReferenceValidator {
     constructor(readonly application: ApplicationSyntax, readonly slices: RefusalDeclarations['slices'], readonly context: ParserContext) {
         this.#behaviors = new Map(namedInteractionBehaviors(application).map(behavior => [behavior.name, behavior]));
         this.#declarations = {
-            command: index(slices.flatMap(({ slice, scope }) => slice.commands.map(({ name }) => ({ name, scope })))),
+            command: commandIndex(slices),
             screen: index(screenDeclarations(application, slices)),
             query: index(slices.flatMap(({ slice, scope }) => slice.queries.map(({ name }) => ({ name, scope })))),
         };
@@ -226,9 +265,6 @@ class InteractionReferenceValidator {
         if (parameters.has(name)) return;
         const matches = matchingScopes(name, scope, this.#declarations[kind]);
         if (matches.length === 0) this.context.warning(unknownReferenceCodes[kind], `Unknown ${kind} '${name}' - nothing in scope declares it`, location);
-        if (matches.length > 1) {
-            const where = matches.map(match => match.join('.')).join(', ');
-            this.context.warning(DiagnosticCodes.AmbiguousReference, `Ambiguous ${kind} '${name}' - it matches ${matches.length} declarations equally well (${where}); qualify it to say which`, location);
-        }
+        reportAmbiguity(kind, name, location, matches, this.context);
     }
 }
