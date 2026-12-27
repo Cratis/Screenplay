@@ -120,6 +120,7 @@ const surfacedCodes = new Set<string>([
     DiagnosticCodes.UnmatchedRedeliveredOccurrence,
     DiagnosticCodes.InvalidNoEventsExpectation,
     DiagnosticCodes.MismatchedSpecificationQueryResult,
+    DiagnosticCodes.UnknownSpecificationQueryArgument,
     DiagnosticCodes.UnknownActionSubjectField,
     DiagnosticCodes.UnresolvedActionSubject,
     DiagnosticCodes.UnreachableActionAlternative,
