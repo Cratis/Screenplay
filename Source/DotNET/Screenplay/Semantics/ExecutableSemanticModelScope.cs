@@ -36,6 +36,7 @@ public static class ExecutableSemanticModelScope
         var features = parts.Length == 1 ? module.Features : [SelectFeature(module.Features, parts[1..], scope)];
         var application = model.Application with { Modules = [module with { Features = features }] };
 
+        // An excerpt can refer to declarations outside it, which no version admits; the serializer refuses to write it then.
         return SelectAdmittingVersion(model, application) ?? ExecutableSemanticModel.CreateValidated(model.LanguageVersion, model.SemanticVersion, application);
     }
 
@@ -45,14 +46,16 @@ public static class ExecutableSemanticModelScope
     {
         if (SemanticModelValidator.Collect(application, model.SemanticVersion).IsEmpty) return null;
         var content = SemanticModelCanonicalJson.SerializeWithoutRevision(model.LanguageVersion, model.SemanticVersion, application);
-        var required = EsmSchemaV91Support.SelectBoundVersions(application)?.Semantic ?? SemanticVersion.V1;
+
+        // A model from before the version its features bind to today never carried what that version adds.
+        var bound = EsmSchemaV91Support.SelectBoundVersions(application)?.Semantic ?? SemanticVersion.V1;
+        var required = model.SemanticVersion.IsAtLeast(bound) ? bound : SemanticVersion.V1;
         foreach (var semantic in EsmSchemaV91Support.SemanticVersions.Where(version => version.IsAtLeast(required) && !version.IsAtLeast(model.SemanticVersion)))
         {
             var language = new LanguageVersion(semantic.Major, semantic.Minor);
             if (EsmSchemaV91Support.Supports(language, semantic) &&
                 SemanticModelValidator.Collect(application, semantic).IsEmpty &&
-                TryCreate(language, semantic, application) is { } scoped &&
-                KeepsContent(scoped, model, content))
+                TryCreate(model, language, semantic, application, content) is { } scoped)
             {
                 return scoped;
             }
@@ -61,15 +64,16 @@ public static class ExecutableSemanticModelScope
         return null;
     }
 
-    static ExecutableSemanticModel? TryCreate(LanguageVersion language, SemanticVersion semantic, SemanticApplication application)
+    static ExecutableSemanticModel? TryCreate(ExecutableSemanticModel model, LanguageVersion language, SemanticVersion semantic, SemanticApplication application, byte[] content)
     {
         try
         {
-            return ExecutableSemanticModel.CreateValidated(language, semantic, application);
+            var scoped = ExecutableSemanticModel.CreateValidated(language, semantic, application);
+            return KeepsContent(scoped, model, content) ? scoped : null;
         }
         catch (InvalidSemanticContract)
         {
-            // The writer alone refuses some features under the versions before them.
+            // The writer or the strict reader alone refuses some features under the versions before them.
             return null;
         }
     }
