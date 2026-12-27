@@ -238,7 +238,8 @@ Source compilation does not record declaration order by default. To record it, p
 `SemanticCompilationOptions` with `RecordReadModelPropertyOrder` set to `true` to
 `SemanticModelCompiler.Compile`, `SemanticModelCompiler.CompileAdmissible` or
 `ScreenplayWorkspace.Create`. `SemanticCompilation.Options` and `ScreenplayWorkspace.Options`
-report the requested options. Workspace edits and transactions keep them.
+report the requested options. Workspace edits and transactions keep them. A serialized or
+reopened workspace does not store them and compiles with the defaults.
 
 An opted-in compilation selects ESM v94 (or the later version required by another feature)
 when at least one read model has properties. Every read model with properties then carries its
@@ -247,8 +248,15 @@ properties does not change versions. Outside 37.1, no `propertyOrder` means the 
 recorded, not that the author declared the properties in id order.
 
 The member itself does not affect evaluation. A model that moves to v94 follows v94 evaluation
-rules. When a model leaves v1, replayed facts need an occurrence context, and an allocated event
-source needs its declared identity type in the request. The host supplies both.
+rules, as with any newer feature. Specifications in the model can then give another result:
+
+- **From v1:** replayed facts need an occurrence context, and an allocated event source needs its
+  declared identity type in the request. The host supplies both.
+- **From a version before v6:** a specification whose events reach a reducer is unsupported unless
+  the host runs reducer bodies. Earlier versions do not run the reducer, so the specification can
+  pass when it does not assert the reducer's read model.
+- **From a version before v83:** a graph specification that reads an authorized graph query is
+  checked against its caller. Add `given caller`, or the read is denied.
 
 Recording the order or changing a recorded order changes the semantic revision. Compile with the
 same options on both sides of a revision check. When the option is off, versions, bytes and

@@ -249,6 +249,5 @@ canonical `properties` array. An absent member means the order was not recorded,
 Earlier versions other than 37.1 refuse this member.
 
 The member contributes to the canonical bytes and revision but does not affect evaluation.
-A model that moves to v94 follows v94 evaluation rules. When a model leaves v1, replayed facts
-need an occurrence context, and an allocated event source needs its declared identity type in
-the request. The host supplies both.
+A model that moves to v94 follows v94 evaluation rules, which can change the result of its own
+specifications. See [Record read-model property order](interoperability.md#record-read-model-property-order-v94).

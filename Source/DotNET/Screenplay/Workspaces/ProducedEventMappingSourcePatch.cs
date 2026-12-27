@@ -126,7 +126,8 @@ static class ProducedEventMappingSourcePatch
         // Printing is proof only. The candidate retains the authored bytes and the original document partition.
         var canonical = new SemanticModelCompiler().Compile(
             candidate.ApplicationName,
-            SemanticDocumentSet.Create(documents.ToImmutable(), candidate.IdentityCatalog, candidate.AttachmentContents));
+            SemanticDocumentSet.Create(documents.ToImmutable(), candidate.IdentityCatalog, candidate.AttachmentContents),
+            candidate.Options);
         if (!canonical.Success || !ProducedEventMappingPatch.Equivalent(candidate.Compilation.Value!.Model, canonical.Value!.Model))
         {
             return Unsupported("Canonical print/recompile does not preserve the complete candidate semantics.");

@@ -31,12 +31,17 @@ Three existing rules limit the solution:
 1. Declared read-model property order is recorded only when the caller asks the compiler for it. The default is off.
    - `SemanticModelCompiler.Compile`, `SemanticModelCompiler.CompileAdmissible` and `ScreenplayWorkspace.Create` each get an overload that takes the compilation options. Existing signatures and interfaces keep their behavior.
    - `SemanticCompilation` and `ScreenplayWorkspace` expose the requested options read-only, also when no order was written.
-   - Workspace edits and recompilation keep the options.
+   - Workspace edits and recompilation keep the options. A serialized or reopened workspace does not store them and compiles with the defaults.
 2. When requested, every read model with properties records its complete order, also when it equals id order. A model with at least one recorded order selects ESM v94 or later.
 3. From v94, recording is all or nothing within a model. Models that mix read models with and without an order are refused; a missing order is never invented. If one read model has `propertyOrder`, every read model with properties has it. Each order names every property id of its read model exactly once.
 4. **Absence means "not recorded".** It does not mean that the declared order equals id order. This holds for every version except 37.1.
 5. ESM 37.1 is unchanged. It still refuses an order equal to id order, so in a 37.1 document a reader falls back to id order for a read model without `propertyOrder`. The binder option that creates 37.1 keeps its behavior and its bytes.
-6. `propertyOrder` itself does not affect evaluation. A model that moves to v94 follows v94 evaluation rules, just as it would for any newer feature. When a model leaves v1, replayed facts need an occurrence context, and an allocated event source needs its declared identity type in the request. The host supplies both. Recording order does not add a diagnostic or a legacy replay mode. The order is part of the canonical bytes, so changing it changes the semantic revision of a model that records it.
+6. `propertyOrder` itself does not affect evaluation. A model that moves to v94 follows v94 evaluation rules, just as it would for any newer feature. This can change the result of the model's own specifications, without a source change:
+   - Leaving v1: replayed facts need an occurrence context, and an allocated event source needs its declared identity type in the request. The host supplies both.
+   - Coming from a version before v6: a specification whose events reach a reducer is unsupported unless the host runs reducer bodies. Before v6 such a specification passes without running the reducer, as long as it does not assert the reducer's read model.
+   - Coming from a version before v83: a graph specification that reads an authorized graph query is checked against its caller. Without `given caller` the read is denied.
+
+   Recording order adds no diagnostic and no legacy evaluation mode. The order is part of the canonical bytes, so changing it changes the semantic revision of a model that records it.
 7. Only read models are covered. Composite types, commands and events are not.
 
 ## Options considered
@@ -46,6 +51,7 @@ Three existing rules limit the solution:
 - **Write it only when it differs from id order.** Rejected for two reasons. Ids are hashes, so most read models with several properties differ, and most existing models would still move. A model that does not differ would stay at its old version and look the same as one that never recorded its order.
 - **On request, but only when it differs.** Rejected: a caller that asked for the order could not tell whether it was recorded.
 - **Extend 37.1 or add another minor.** Rejected: 37.1 is published, and 0118 allows no new minor on an older major.
+- **Keep the evaluation rules of the version the model would otherwise select.** Rejected: a v94 document would need a second version for evaluation, and the older rules let a specification pass without running the reducer it reaches.
 - **Carry the order beside the model.** Rejected: two models with the same revision could produce different code, and the order would be lost in JSON.
 
 ## Default if unanswered
