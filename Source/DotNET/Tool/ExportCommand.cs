@@ -110,7 +110,7 @@ static class ExportCommand
             if (scope is not null) model = ExecutableSemanticModelScope.Select(model, scope);
             var bytes = format == "openapi" ? OpenApiDocument.Write(ApiDescription.For(model)) : SemanticModelSerializer.Serialize(model);
             Write(bytes, arguments.Option(CliCommandCatalog.Output), output);
-            if (screens) WarnAboutUndescribedBehaviors(workspace, scope, error);
+            if (screens) WarnAboutUndescribedBehaviors(workspace, scope, true, error);
             return 0;
         }
         catch (InvalidSemanticModelScope exception)
@@ -167,26 +167,19 @@ static class ExportCommand
         }
 
         Write(UiContractJson.Write(contract), path, output);
-        WarnAboutUndescribedBehaviors(workspace, scope, error);
+        WarnAboutUndescribedBehaviors(workspace, scope, false, error);
         return 0;
     }
 
-    static void WarnAboutUndescribedBehaviors(ScreenplayWorkspace workspace, string? scope, TextWriter error)
+    static void WarnAboutUndescribedBehaviors(ScreenplayWorkspace workspace, string? scope, bool holdsEveryAdoptedScreen, TextWriter error)
     {
-        foreach (var entry in UndescribedBehaviors.For(workspace))
+        foreach (var entry in scope is null ? UndescribedBehaviors.For(workspace) : UndescribedBehaviors.For(workspace, scope, holdsEveryAdoptedScreen))
         {
-            if (scope is not null && !AppliesToScope(entry, scope)) continue;
-
             var attachment = entry.Behavior is null ? $"on {entry.Trigger}" : $"uses '{entry.Behavior}', which";
             var targets = string.Join(" and ", DescribeTargets(entry));
             error.WriteLine($"warning: {entry.OwnerKind} '{entry.OwnerPath}' {attachment} {targets}; the exported screens do not describe it.");
         }
     }
-
-    static bool AppliesToScope(UndescribedBehavior entry, string scope) =>
-        entry.OwnerKind == "layout" || PathIncludes(scope, entry.OwnerPath) || PathIncludes(entry.OwnerPath, scope);
-
-    static bool PathIncludes(string parent, string path) => path == parent || path.StartsWith($"{parent}.", StringComparison.Ordinal);
 
     static IEnumerable<string> DescribeTargets(UndescribedBehavior entry)
     {

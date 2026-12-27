@@ -17,12 +17,41 @@ internal static class UndescribedBehaviors
 {
     internal static ImmutableArray<UndescribedBehavior> For(ScreenplayWorkspace workspace) => For(UiContractBuilder.MergedSyntax(workspace));
 
+    /// <summary>
+    /// Collects the behavior left out of an export of one module, feature or slice.
+    /// </summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="scope">The scope as <c>Module[.Feature...][.Slice]</c>.</param>
+    /// <param name="holdsEveryAdoptedScreen">Whether the export holds the free screens that slices outside the scope adopt, as a scoped executable model does.</param>
+    /// <returns>The behavior attached inside the scope, to what encloses it and to what its screens can share.</returns>
+    internal static ImmutableArray<UndescribedBehavior> For(ScreenplayWorkspace workspace, string scope, bool holdsEveryAdoptedScreen)
+    {
+        var application = UiContractBuilder.MergedSyntax(workspace);
+        var shared = UiContractBuilder.Adoptions(application, new UiModelIndex(application, null))
+            .Where(adoption => holdsEveryAdoptedScreen || Includes(scope, adoption.Slice))
+            .Select(adoption => string.Join('.', [.. adoption.Free.Scope.Segments, adoption.Free.Screen.Name]))
+            .Concat(application.Modules.Where(module => Includes(module.Name, scope)).SelectMany(SharedByScreens))
+            .ToHashSet(StringComparer.Ordinal);
+
+        return [.. For(application).Where(entry =>
+            entry.OwnerKind == "layout" || Includes(scope, entry.OwnerPath) || Includes(entry.OwnerPath, scope) || shared.Any(path => Includes(path, entry.OwnerPath)))];
+    }
+
     internal static ImmutableArray<UndescribedBehavior> For(ApplicationSyntax application)
     {
         var collector = new Collector(application.Behaviors);
         collector.VisitApplication(application);
         return collector.Entries;
     }
+
+    // Forms and templates are declared on the module, and any screen in it can use them.
+    static IEnumerable<string> SharedByScreens(ModuleSyntax module) =>
+        (module.Forms ?? []).Select(form => form.Name)
+            .Concat(module.ScreenTemplates.Select(template => template.Name))
+            .Concat((module.DialogTemplates ?? []).Select(template => template.Name))
+            .Select(name => $"{module.Name}.{name}");
+
+    static bool Includes(string parent, string path) => path == parent || path.StartsWith($"{parent}.", StringComparison.Ordinal);
 
     sealed class Collector(IEnumerable<BehaviorSyntax> behaviors) : ScreenplaySyntaxWalker
     {

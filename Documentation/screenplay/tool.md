@@ -580,7 +580,9 @@ screenplay export path/to/screenplays --format ui --output screens.json
 
 `--format ui` and `--screens` warn on standard error about [behavior the export leaves out](ui-contract.md#behavior-the-export-leaves-out).
 The warnings do not change the JSON or exit code. With `--scope`, warnings come
-from the selected scope and its enclosing owners. Layout warnings always apply.
+from the selected scope, the module and features around it, the forms and templates of its module, every layout,
+and the free screens the export holds. `--format ui` holds the free screens that slices in the scope adopt;
+`--screens` holds every adopted free screen.
 
 | Exit code | Meaning |
 |---|---|

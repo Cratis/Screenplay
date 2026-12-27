@@ -76,7 +76,11 @@ public static class UiContractBuilder
 
     // A free screen enters the contract once per slice that adopts it: the adopting slice, and the data its provisions resolve.
     // A free screen no slice adopts is design-only and has no slice to serve it, so it is not part of the contract.
-    internal static IEnumerable<UiScreen> Adopted(ApplicationSyntax syntax, UiModelIndex index)
+    internal static IEnumerable<UiScreen> Adopted(ApplicationSyntax syntax, UiModelIndex index) =>
+        Adoptions(syntax, index).Select(adoption =>
+            new UiScreenReader(index, adoption.Slice, adoption.Used, string.Join('.', adoption.Free.Scope.Segments)).Read(adoption.Free.Screen));
+
+    internal static IEnumerable<(string Slice, UsesScreenSyntax Used, ScopedScreen Free)> Adoptions(ApplicationSyntax syntax, UiModelIndex index)
     {
         var scoped = ScreenplayValidator.ScopedScreens(syntax).ToList();
         var pool = scoped.ConvertAll(entry => new Declaration(entry.Screen.Name, entry.Scope));
@@ -91,8 +95,7 @@ public static class UiContractBuilder
                     continue;
                 }
 
-                var free = scoped[pool.IndexOf(resolved)];
-                yield return new UiScreenReader(index, path, used, string.Join('.', free.Scope.Segments)).Read(free.Screen);
+                yield return (path, used, scoped[pool.IndexOf(resolved)]);
             }
         }
     }
