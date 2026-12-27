@@ -45,4 +45,11 @@ public class and_reading_every_page : when_exporting_the_executable_model.given.
     [Fact] void should_page_the_library_ui_contract() => _ui.ShouldEqual(UiContractJson.Write(UiContractBuilder.For(Workspace())));
     [Fact] void should_name_the_ui_contract_version() => _uiFirst.GetProperty("format").GetString().ShouldEqual(UiContract.Version);
     [Fact] void should_count_the_bytes() => _apiFirst.GetProperty("totalBytes").GetInt32().ShouldEqual(_api.Length);
+
+    [Fact]
+    void should_report_an_empty_list_when_no_behaviors_are_left_out()
+    {
+        _uiFirst.GetProperty("undescribedBehaviorCount").GetInt32().ShouldEqual(0);
+        _uiFirst.GetProperty("undescribedBehaviors").GetArrayLength().ShouldEqual(0);
+    }
 }

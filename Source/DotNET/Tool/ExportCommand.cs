@@ -93,7 +93,8 @@ static class ExportCommand
                 return 1;
             }
 
-            if (arguments.Flag(CliCommandCatalog.Screens))
+            var screens = arguments.Flag(CliCommandCatalog.Screens);
+            if (screens)
             {
                 var admitted = ExecutableScreens.Admit(workspace);
                 if (!admitted.Success)
@@ -109,6 +110,7 @@ static class ExportCommand
             if (scope is not null) model = ExecutableSemanticModelScope.Select(model, scope);
             var bytes = format == "openapi" ? OpenApiDocument.Write(ApiDescription.For(model)) : SemanticModelSerializer.Serialize(model);
             Write(bytes, arguments.Option(CliCommandCatalog.Output), output);
+            if (screens) WarnAboutUndescribedBehaviors(workspace, scope, error);
             return 0;
         }
         catch (InvalidSemanticModelScope exception)
@@ -165,7 +167,31 @@ static class ExportCommand
         }
 
         Write(UiContractJson.Write(contract), path, output);
+        WarnAboutUndescribedBehaviors(workspace, scope, error);
         return 0;
+    }
+
+    static void WarnAboutUndescribedBehaviors(ScreenplayWorkspace workspace, string? scope, TextWriter error)
+    {
+        foreach (var entry in UndescribedBehaviors.For(workspace))
+        {
+            if (scope is not null && !AppliesToScope(entry, scope)) continue;
+
+            var attachment = entry.Behavior is null ? $"on {entry.Trigger}" : $"uses '{entry.Behavior}'";
+            var targets = string.Join(" and ", DescribeTargets(entry));
+            error.WriteLine($"warning: {entry.OwnerKind} '{entry.OwnerPath}' {attachment}, which {targets}; the exported screens do not describe it.");
+        }
+    }
+
+    static bool AppliesToScope(UndescribedBehavior entry, string scope) =>
+        entry.OwnerKind == "layout" || PathIncludes(scope, entry.OwnerPath) || PathIncludes(entry.OwnerPath, scope);
+
+    static bool PathIncludes(string parent, string path) => path == parent || path.StartsWith($"{parent}.", StringComparison.Ordinal);
+
+    static IEnumerable<string> DescribeTargets(UndescribedBehavior entry)
+    {
+        if (!entry.Commands.IsEmpty) yield return $"runs {string.Join(", ", entry.Commands)}";
+        if (!entry.Screens.IsEmpty) yield return $"navigates to {string.Join(", ", entry.Screens)}";
     }
 
     // A file gets the exact canonical bytes; an identical file is left untouched for incremental builds.

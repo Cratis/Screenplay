@@ -578,6 +578,10 @@ screenplay export path/to/screenplays --format ui --output screens.json
 
 `--format openapi` writes the [OpenAPI 3.1 description](api-description.md) of every command and query: route, method, request and response shapes, authorization and observable queries. It needs the executable model, like `esm`, and `--scope` narrows it the same way. `--format ui` writes the [UI contract](ui-contract.md) of every screen: data, actions, navigation, layout and the optional Scene layer. It needs only the sources; when the model has no executable model the contract carries no identities or routes, and standard error says so while the exit code stays `0`. With `--scope`, the UI contract keeps the screens of that module, feature or slice.
 
+`--format ui` and `--screens` warn on standard error about [behavior the export leaves out](ui-contract.md#behavior-the-export-leaves-out).
+The warnings do not change the JSON or exit code. With `--scope`, warnings come
+from the selected scope and its enclosing owners. Layout warnings always apply.
+
 | Exit code | Meaning |
 |---|---|
 | `0` | The model or capability manifest was written |
