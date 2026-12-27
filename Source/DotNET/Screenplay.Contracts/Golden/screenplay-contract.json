@@ -138460,15 +138460,15 @@
     },
     {
       "code": "PLAY1276",
-      "name": "DialogTemplateParameterIgnored",
+      "name": "DialogTemplateParameterNotExported",
       "severity": "warning",
       "severities": [
         "warning"
       ],
-      "title": "A toolbar item passes a parameter to a dialog template, which has nothing that receives it.",
+      "title": "A toolbar item passes a parameter to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.",
       "reserved": false,
       "retired": false,
-      "hint": "Remove the parameter. To pass a key, open a screen with \u0027item \u003Cname\u003E dialog screen \u003CScreen\u003E\u0027."
+      "hint": "To pass a key, open a screen with \u0027item \u003Cname\u003E dialog screen \u003CScreen\u003E\u0027. Otherwise remove the parameter."
     }
   ],
   "mcpTools": [
