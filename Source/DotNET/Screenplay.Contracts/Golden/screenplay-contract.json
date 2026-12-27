@@ -138457,6 +138457,18 @@
       "reserved": false,
       "retired": false,
       "hint": "Add \u0027trigger when \u003CStateMachine\u003E enters \u003CState\u003E\u0027 or a manual trigger to the workflow."
+    },
+    {
+      "code": "PLAY1276",
+      "name": "DialogTemplateParameterIgnored",
+      "severity": "warning",
+      "severities": [
+        "warning"
+      ],
+      "title": "A toolbar item passes a parameter to a dialog template, which has nothing that receives it.",
+      "reserved": false,
+      "retired": false,
+      "hint": "Remove the parameter. To pass a key, open a screen with \u0027item \u003Cname\u003E dialog screen \u003CScreen\u003E\u0027."
     }
   ],
   "mcpTools": [

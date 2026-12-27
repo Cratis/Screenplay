@@ -7680,10 +7680,10 @@
     {
       "name": "A dialog template ignores the parameters of the toolbar item that opens it",
       "validate": true,
-      "source": ["module M", "  dialog template EditInvoice", "    body", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query All => Row[]", "      screen Browse", "        data Row[] via query All", "        toolbar row", "          item edit dialog EditInvoice", "            parameter id from item.id", "            parameter other from item.id", "          item create dialog EditInvoice"],
-      "diagnostics": ["PLAY1276@13", "PLAY1276@14"],
+      "source": ["module M", "  dialog template EditInvoice", "    category Dialog", "    body", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "      query All => Row[]", "      screen Browse", "        data Row[] via query All", "        toolbar row", "          item edit dialog EditInvoice", "            parameter id from item.id", "            parameter other from item.id", "          item create dialog EditInvoice"],
+      "diagnostics": ["PLAY1276@14", "PLAY1276@15"],
       "severities": ["warning", "warning"],
-      "locations": [":13:13", ":14:13"],
+      "locations": [":14:13", ":15:13"],
       "messages": ["Parameter 'id' is ignored - dialog template 'EditInvoice' has nothing that receives it", "Parameter 'other' is ignored - dialog template 'EditInvoice' has nothing that receives it"]
     },
     {
