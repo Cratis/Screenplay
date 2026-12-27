@@ -53,7 +53,7 @@ public class when_exporting_behaviors_the_ui_contract_leaves_out : given.a_rende
         document.RootElement.ValueKind.ShouldEqual(JsonValueKind.Object);
         Output.ToString().ShouldNotContain("warning:");
         Error.ToString().ShouldEqual(
-            $"warning: module 'Projects' on enter, which navigates to Projects; the exported screens do not describe it.{Environment.NewLine}" +
+            $"warning: module 'Projects' on enter navigates to Projects; the exported screens do not describe it.{Environment.NewLine}" +
             $"warning: screen 'Projects.Registration.List.Projects' uses 'RunCommand', which runs RegisterProject; the exported screens do not describe it.{Environment.NewLine}");
     }
 }

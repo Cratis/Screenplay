@@ -177,9 +177,9 @@ static class ExportCommand
         {
             if (scope is not null && !AppliesToScope(entry, scope)) continue;
 
-            var attachment = entry.Behavior is null ? $"on {entry.Trigger}" : $"uses '{entry.Behavior}'";
+            var attachment = entry.Behavior is null ? $"on {entry.Trigger}" : $"uses '{entry.Behavior}', which";
             var targets = string.Join(" and ", DescribeTargets(entry));
-            error.WriteLine($"warning: {entry.OwnerKind} '{entry.OwnerPath}' {attachment}, which {targets}; the exported screens do not describe it.");
+            error.WriteLine($"warning: {entry.OwnerKind} '{entry.OwnerPath}' {attachment} {targets}; the exported screens do not describe it.");
         }
     }
 
