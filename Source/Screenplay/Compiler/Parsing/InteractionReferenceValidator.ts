@@ -48,8 +48,8 @@ export function validateScreenCommandReferences(screens: readonly ScopedScreen[]
 function* screenReferenceDirectives(directives: readonly ScreenDirectiveSyntax[]): Generator<ScreenDirectiveSyntax> {
     for (const directive of directives) {
         yield directive;
-        if (directive.kind === 'ScreenSectionSyntax' || directive.kind === 'ScreenSlotSyntax') yield* screenReferenceDirectives(directive.directives);
-        if (directive.kind === 'ScreenTemplateReferenceSyntax') yield* screenReferenceDirectives(directive.slots);
+        if (directive.kind === 'ScreenSectionSyntax') yield* screenReferenceDirectives(directive.directives);
+        if (directive.kind === 'ScreenTemplateReferenceSyntax') yield* screenReferenceDirectives(directive.slots.flatMap(slot => slot.directives));
     }
 }
 
