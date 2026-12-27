@@ -60,11 +60,14 @@ filenames. CI checks portable schemas, runs `mcpb validate`, packs with `mcpb pa
 unpacks both packages and exercises MCP initialization, tools, resources and a
 representative application read against the real binary.
 
-`build.py` gives each `mcpb validate` and `mcpb pack` call 600 seconds
+`build.py` gives each `mcpb validate` and `mcpb pack` call 300 seconds
 (`--mcpb-timeout SECONDS` changes it). A call that has not exited by then is
-stopped together with every process it started, and packaging fails: an archive
-`mcpb` reported writing is not trusted and is removed, so no plugin ZIP, checksum,
-smoke test or upload follows. A non-zero exit fails the same way.
+stopped together with every process it started, and an archive `mcpb` reported
+writing is not trusted and is removed. A stopped `mcpb pack` is started over once,
+with a warning in the build log, because `mcpb` 2.1.2 sometimes hangs while it
+exits. If the second attempt also hangs, or if `mcpb validate` hangs, packaging
+fails: no plugin ZIP, checksum, smoke test or upload follows. A non-zero exit fails
+the same way and is never retried.
 
 The vendored `Packaging/Schemas` files are Agent Plugins **1.0.0** schemas from
 [agent-plugins.org](https://agent-plugins.org). Update them deliberately alongside

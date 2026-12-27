@@ -1,5 +1,7 @@
 # Copyright (c) Cratis. All rights reserved.
 # Licensed under the MIT license. See LICENSE file in the project root for full license information.
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -86,14 +88,36 @@ class PackingStops(unittest.TestCase):
                                 Path(command[3]).write_bytes(b"partial archive")
                             raise failure
 
-                    with mock.patch.object(build.shutil, "which", return_value="mcpb"), mock.patch.object(build, "run_bounded", run):
+                    with mock.patch.object(build.shutil, "which", return_value="mcpb"), mock.patch.object(build, "run_bounded", run), \
+                            contextlib.redirect_stdout(io.StringIO()):
                         with self.assertRaises(type(failure)):
                             build.pack(publish, root / "packages", "4.55.0", "osx-arm64", mcpb_timeout=7)
                     self.assertTrue(all(timeout == 7 for _, timeout in calls))
                     self.assertEqual(calls[-1][0], failing_step)
+                    packs = [step for step, _ in calls if step == "pack"]
+                    retried = failing_step == "pack" and isinstance(failure, PackagingToolTimedOut)
+                    self.assertEqual(len(packs), 2 if retried else int(failing_step == "pack"))
                     self.assertEqual(list((root / "packages").glob("*.mcpb")), [])
                     self.assertEqual(list((root / "packages").glob("*.zip")), [])
                     self.assertEqual(list((root / "packages").glob("*.sha256")), [])
+
+    def test_a_stuck_pack_starts_over_without_the_first_archive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bundle = Path(folder) / "screenplay.mcpb"
+            found = []
+
+            def run(command, timeout, label):
+                found.append(bundle.exists())
+                bundle.write_bytes(b"first" if len(found) == 1 else b"second")
+                if len(found) == 1:
+                    raise PackagingToolTimedOut("stuck")
+
+            output = io.StringIO()
+            with mock.patch.object(build, "run_bounded", run), contextlib.redirect_stdout(output):
+                build.pack_bundle("mcpb", Path(folder), bundle, 7)
+            self.assertIn("::warning", output.getvalue())
+            self.assertEqual(found, [False, False])
+            self.assertEqual(bundle.read_bytes(), b"second")
 
 
 if __name__ == "__main__":

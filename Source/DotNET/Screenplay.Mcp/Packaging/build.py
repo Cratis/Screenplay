@@ -9,13 +9,15 @@ import shutil
 import zipfile
 from pathlib import Path
 import jsonschema
-from bounded import run_bounded
+from bounded import PackagingToolTimedOut, run_bounded
 
 RIDS = {"osx-arm64": "darwin", "osx-x64": "darwin", "win-x64": "win32", "linux-x64": "linux", "linux-arm64": "linux"}
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 # Each mcpb call normally finishes in well under a minute; a call that outlives this is stuck.
-MCPB_TIMEOUT_SECONDS = 600
+MCPB_TIMEOUT_SECONDS = 300
+# mcpb 2.1.2 sometimes hangs in process exit after it has printed the finished archive, on every platform.
+MCPB_PACK_ATTEMPTS = 2
 
 
 def write_json(path, value):
@@ -76,6 +78,20 @@ def prepare(publish, output, version, rid):
     return executable
 
 
+def pack_bundle(mcpb, source, bundle, timeout):
+    """Pack source into bundle, starting over once when mcpb does not exit; a non-zero exit is never retried."""
+    for attempt in range(1, MCPB_PACK_ATTEMPTS + 1):
+        try:
+            run_bounded([mcpb, "pack", str(source), str(bundle)], timeout, "mcpb pack")
+            return
+        except BaseException as error:
+            # Whatever a failed or stopped pack left behind is not a release artifact.
+            bundle.unlink(missing_ok=True)
+            if not isinstance(error, PackagingToolTimedOut) or attempt == MCPB_PACK_ATTEMPTS:
+                raise
+            print(f"::warning title=mcpb pack::{error}. Its archive was deleted; packing again.", flush=True)
+
+
 def pack(publish, output, version, rid, mcpb_timeout=MCPB_TIMEOUT_SECONDS):
     prepare(publish, output, version, rid)
     for name in ("plugin", "mcp"):
@@ -88,12 +104,7 @@ def pack(publish, output, version, rid, mcpb_timeout=MCPB_TIMEOUT_SECONDS):
         raise ValueError("Install @anthropic-ai/mcpb@2.1.2 before packaging")
     run_bounded([mcpb, "validate", str(output / "mcpb")], mcpb_timeout, "mcpb validate")
     bundle = output / f"screenplay-{version}-{rid}.mcpb"
-    try:
-        run_bounded([mcpb, "pack", str(output / "mcpb"), str(bundle)], mcpb_timeout, "mcpb pack")
-    except BaseException:
-        # Whatever a failed or stopped pack left behind is not a release artifact.
-        bundle.unlink(missing_ok=True)
-        raise
+    pack_bundle(mcpb, output / "mcpb", bundle, mcpb_timeout)
     plugin = output / f"screenplay-{version}-{rid}-plugin.zip"
     with zipfile.ZipFile(plugin, "w", zipfile.ZIP_DEFLATED) as archive:
         for file in sorted((output / "plugin").rglob("*")):
