@@ -189,6 +189,24 @@ an executable model has nothing to admit screens to. See the ESM
 [interoperability](interoperability.md#claimed-unreleased-version) notes for the
 exact members.
 
-Behavior wiring beyond navigation and command execution (refreshing a query,
-setting state, notifications, dialogs opened from a template) is not in
-`screenplay-ui/1`; read it from the screen's source.
+## Behavior the export leaves out
+
+The contract describes command execution, `navigate to`, and `open dialog screen`
+from inline behaviors on exported screens and their contents. It does not expand
+named behavior attachments (`uses`).
+
+| Owner | Inline behavior | `uses` |
+| --- | --- | --- |
+| Screen, slot, section, table, component, screen contribution | Described | Reported |
+| Form, layout, module, feature | Reported | Reported |
+| Screen template, dialog template, a template's own `content` | Reported | Reported |
+
+The export reports an omitted binding only if it runs a command or names a
+screen to navigate to or open. It reports the targets supplied at the `uses`
+site and includes a form's one-line `on submit navigate to`. A free screen
+that no slice adopts is not in the UI contract. Its `uses` attachments can still be
+reported, but its inline behaviors are not.
+
+A behavior that only refreshes a query, sets state, shows a notification, or
+opens a dialog template is not described or reported. Read that wiring from
+the source. The reports do not change the UI contract or executable model.

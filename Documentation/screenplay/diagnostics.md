@@ -2350,6 +2350,7 @@ The roles an application declares, see [Roles](roles.md).
 | `PLAY1244` | Error | <a id="play1244"></a>A screen-dialog binding names an unknown target key or binds the same key more than once, or the target uses the same key name for arguments of different queries. |
 | `PLAY1245` | Error | A screen-dialog opener does not bind a required target key. |
 | `PLAY1246` | Error | <a id="play1246"></a>`on result` is not valid on a screen-dialog opener, which returns nothing. |
+| `PLAY1276` | Warning | <a id="play1276"></a>A toolbar item passes a `parameter` to a dialog template. A template declares no key that receives the value, and the UI contract leaves it out. To pass a key, open a screen with `item <name> dialog screen <Screen>`; otherwise remove the parameter. |
 | `PLAY1247` | Error | <a id="play1247"></a>A `given identity` block requires at least one field. |
 | `PLAY1248` | Error | <a id="play1248"></a>A specification has more than one `given identity` block. |
 | `PLAY1249` | Error | <a id="play1249"></a>An audit identity field is repeated. |

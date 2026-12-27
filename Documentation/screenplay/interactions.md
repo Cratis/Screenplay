@@ -291,6 +291,7 @@ behavior ConfirmDestructive
 ```
 
 Use [contributions](contributions.md) to collect content in shared slots; use behavior attachments to describe responses to gestures and signals.
+See [Behavior the export leaves out](ui-contract.md#behavior-the-export-leaves-out) for which attachments the screen export describes or reports.
 
 In a [folder of files](folders.md), a module's or a feature's attachments may be written in any file that names it, and they accumulate the same way. An attachment identical to one another file already makes is ignored with a warning rather than run twice; expansion writes them back into the owner's own file.
 

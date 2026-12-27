@@ -53,7 +53,7 @@ static class NavigationCompleteness
         ScreenSyntax? _screen;
         bool _visitingForm;
         BehaviorSyntax? _instantiated;
-        IReadOnlyDictionary<string, string> _arguments = new Dictionary<string, string>(StringComparer.Ordinal);
+        BehaviorArguments? _arguments;
         DeclarationScope? _argumentScope;
 
         internal HashSet<ScreenSyntax> Roots { get; } = new(ReferenceEqualityComparer.Instance);
@@ -186,7 +186,7 @@ static class NavigationCompleteness
             var previousArguments = _arguments;
             var previousArgumentScope = _argumentScope;
             _instantiated = behavior;
-            _arguments = syntax.Arguments.ToDictionary(argument => argument.Name, argument => argument.Value, StringComparer.Ordinal);
+            _arguments = new(behavior, syntax);
             _argumentScope = _scope;
             _scope = new([]);
             VisitBehavior(behavior);
@@ -208,10 +208,10 @@ static class NavigationCompleteness
                 _ => null
             };
             var scope = _scope;
-            if (target is not null && _instantiated?.Parameters.Any(parameter => parameter.Name == target) == true)
+            if (target is not null && _arguments is not null)
             {
-                target = _arguments.GetValueOrDefault(target);
-                scope = _argumentScope ?? scope;
+                target = _arguments.Target(target, out var isParameter);
+                scope = (isParameter ? _argumentScope : null) ?? scope;
             }
             if (target is not null)
             {
