@@ -5297,8 +5297,8 @@ public static class DiagnosticCodes
     [DiagnosticHint("Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow.")]
     public const string WorkflowStartWithoutTrigger = "PLAY1275";
 
-    /// <summary>A toolbar item passes a parameter to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.</summary>
-    [DiagnosticHint("To pass a key, open a screen with 'item <name> dialog screen <Screen>'. Otherwise remove the parameter.")]
+    /// <summary>A value is passed to a dialog template, which declares no key that receives it, so the UI contract leaves the value out.</summary>
+    [DiagnosticHint("To pass a key, open a screen with 'open dialog screen <Screen>' or 'item <name> dialog screen <Screen>'. Otherwise remove the argument or parameter.")]
     public const string DialogTemplateParameterNotExported = "PLAY1276";
 
     /// <summary>A read model's identifier is inferred only because its lists are looked up by its other '*Id' properties.</summary>

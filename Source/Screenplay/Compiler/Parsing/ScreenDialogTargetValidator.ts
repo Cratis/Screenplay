@@ -3,7 +3,7 @@
 
 import { DiagnosticCodes } from '../Diagnostics/DiagnosticCodes';
 import type { SourceLocation } from '../Diagnostics/SourceLocation';
-import type { BehaviorSyntax, InteractionBindingSyntax, OpenScreenDialogActionSyntax } from '../Syntax/Interactions';
+import type { BehaviorSyntax, InteractionBindingSyntax, OpenDialogActionSyntax, OpenScreenDialogActionSyntax } from '../Syntax/Interactions';
 import type { ScreenDirectiveSyntax, ScreenToolbarSyntax } from '../Syntax/Screens';
 import { ScreenplaySyntaxWalker } from '../Syntax/ScreenplaySyntaxWalker';
 import type { ApplicationSyntax, FeatureSyntax } from '../Syntax/Structure';
@@ -94,14 +94,20 @@ class DialogTargets {
         this.validate(action.screen, action.arguments, scope, action.location);
     }
 
+    openTemplate(action: OpenDialogActionSyntax): void {
+        this.warnUnexportedParameters(action.dialogTemplate, action.arguments);
+    }
+
     toolbar(toolbar: ScreenToolbarSyntax, scope: readonly string[]): void {
         for (const item of toolbar.items) {
-            if (item.syntaxKind === 'Dialog') {
-                for (const parameter of item.parameters) {
-                    this.context.warning(DiagnosticCodes.DialogTemplateParameterNotExported, `Parameter '${parameter.name}' is left out of the UI contract - dialog template '${item.target}' declares no key that receives it`, parameter.location);
-                }
-            }
+            if (item.syntaxKind === 'Dialog') this.warnUnexportedParameters(item.target, item.parameters);
             if (item.syntaxKind === 'ScreenDialog') this.validate(item.target, item.parameters, scope, item.location);
+        }
+    }
+
+    private warnUnexportedParameters(template: string, parameters: readonly { name: string; location: SourceLocation }[]): void {
+        for (const parameter of parameters) {
+            this.context.warning(DiagnosticCodes.DialogTemplateParameterNotExported, `Parameter '${parameter.name}' is left out of the UI contract - dialog template '${template}' declares no key that receives it`, parameter.location);
         }
     }
 
@@ -149,6 +155,10 @@ class Openers extends ScreenplaySyntaxWalker {
 
     override visitNode(node: SyntaxNode): void {
         if (node.kind === 'ScreenToolbarSyntax') this.targets.toolbar(node as ScreenToolbarSyntax, this.scope);
+    }
+
+    override visitOpenDialogAction(action: OpenDialogActionSyntax): void {
+        this.targets.openTemplate(action);
     }
 
     override visitOpenScreenDialogAction(action: OpenScreenDialogActionSyntax): void {

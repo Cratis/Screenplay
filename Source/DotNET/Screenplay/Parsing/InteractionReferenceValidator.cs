@@ -245,6 +245,9 @@ internal sealed class InteractionReferenceValidator(ApplicationSyntax applicatio
 
     void ValidateOperands(InteractionActionSyntax action, DeclarationScope scope, IReadOnlySet<string> parameters)
     {
+        // A dialog template takes no value, whether or not a behavior parameter names it.
+        if (action is OpenDialogActionSyntax opened) screenDialogs.ValidateOpenTemplate(opened);
+
         switch (action)
         {
             case ExecuteCommandActionSyntax execute when !parameters.Contains(execute.Command):

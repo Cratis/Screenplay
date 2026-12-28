@@ -3854,7 +3854,7 @@
             "name": "arguments belong to refresh navigation and dialog actions not their enclosing execute",
             "source": ["behavior B", "  parameter Q", "  parameter Dialog", "  on submit", "    execute C", "      on success", "        refresh Q", "          with receipt from $form.receipt", "        open dialog Dialog", "          with receipt from $form.receipt", "          on result", "            close dialog", "              with receipt from $result.receipt", "        navigate to Entry", "          with receipt from $form.receipt", "concept Id : Uuid", "module M", "  feature F", "    slice StateChange S", "      command C", "        receipt Id generated", "      screen Entry"],
             "validate": true,
-            "diagnostics": []
+            "diagnostics": ["PLAY1276@10"]
         },
         {
             "name": "behavior parameters shadow commands even when declared after bindings",
@@ -7709,6 +7709,15 @@
       "severities": ["warning", "warning"],
       "locations": [":14:13", ":15:13"],
       "messages": ["Parameter 'id' is left out of the UI contract - dialog template 'EditInvoice' declares no key that receives it", "Parameter 'other' is left out of the UI contract - dialog template 'EditInvoice' declares no key that receives it"]
+    },
+    {
+      "name": "The open dialog action reports each argument given to a dialog template once",
+      "validate": true,
+      "source": ["behavior Shared", "  on click", "    open dialog Editor", "      with shared from item.id", "module M", "  dialog template Editor", "    category Dialog", "    body", "  feature F", "    slice StateView S", "      readmodel Row", "        id Uuid key", "        status String", "      query Find => Row optional", "        by id Uuid", "      screen Preview", "        fits dialog", "        data Row via query Find by id", "        uses Shared", "      screen Browse", "        data Row via query Find by id", "        uses Shared", "        on click", "          open dialog Editor", "            with plain from item.id", "            on result", "              open dialog Editor", "                with nested from item.id", "        on double click", "          when item.status == \"draft\"", "            open dialog Editor", "              with branched from item.id", "          otherwise", "            open dialog Editor", "        on select", "          open dialog screen Preview", "            with id from item.id", "  screen Free", "    data Row via query M.F.S.Find by id", "    on click", "      open dialog Editor", "        with free from item.id"],
+      "diagnostics": ["PLAY1164@38", "PLAY1276@4", "PLAY1276@25", "PLAY1276@28", "PLAY1276@32", "PLAY1276@42"],
+      "severities": ["information", "warning", "warning", "warning", "warning", "warning"],
+      "locations": [":38:3", ":4:7", ":25:13", ":28:17", ":32:15", ":42:9"],
+      "messages": ["Screen 'Free' is not adopted by any slice - it is design-only until a slice adds 'uses screen Free'", "Parameter 'shared' is left out of the UI contract - dialog template 'Editor' declares no key that receives it", "Parameter 'plain' is left out of the UI contract - dialog template 'Editor' declares no key that receives it", "Parameter 'nested' is left out of the UI contract - dialog template 'Editor' declares no key that receives it", "Parameter 'branched' is left out of the UI contract - dialog template 'Editor' declares no key that receives it", "Parameter 'free' is left out of the UI contract - dialog template 'Editor' declares no key that receives it"]
     },
     {
       "name": "An adopted dialog detects keys that name different queries",
