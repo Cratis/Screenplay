@@ -147,7 +147,7 @@ A read model then chooses the sink with `sink Customers`, like any other sink.
 
 An HTTP target is a verb and a route relative to the service, with a `{key}` placeholder that the read model's key replaces: `PUT /customers/{key}`. An `upsert` is `PUT`, `POST` or `PATCH`, a `remove` is `DELETE` or `POST` and a `read` is `GET`. Under an HTTP operation, `header <Name> "<value>"` adds a header, and `body none` sends no body; every other operation sends the read model as its body.
 
-A gRPC target is a unary method, `package.Service/Method`. Under it, `key <field>` names the request field that carries the key, which `read` and `remove` need, and `body <field>` names the request field that carries the read model; without it the read model is the request message.
+A gRPC target is a unary method, `package.Service/Method`. Under it, `key <field>` names the request field that carries the key, which every gRPC operation needs, `upsert` included (Chronicle requires a key field on every operation), and `body <field>` names the request field that carries the read model; without it the read model is the request message.
 
 ### The sink
 

@@ -37,7 +37,7 @@ public class when_carrying_external_services : for_SemanticModelBinder.given.a_s
 
     [Fact] void should_carry_the_route_and_headers_of_an_http_operation()
     {
-        var operation = _external.Value!.ExternalServices.Single().Operations.First();
+        var operation = _external.Value!.ExternalServices.Single().Operations[0];
         operation.Method.ShouldEqual("PUT");
         operation.Route.ShouldEqual("/customers/{key}");
         operation.Headers["X-Tenant"].ShouldEqual("acme");
@@ -46,7 +46,7 @@ public class when_carrying_external_services : for_SemanticModelBinder.given.a_s
 
     [Fact] void should_carry_the_fields_of_a_grpc_operation()
     {
-        var operation = _grpc.Value!.ExternalServices.Single().Operations.First();
+        var operation = _grpc.Value!.ExternalServices.Single().Operations[0];
         operation.Method.ShouldEqual("ledger.Accounts/Put");
         operation.KeyField.ShouldEqual("accountId");
         operation.BodyField.ShouldEqual("account");

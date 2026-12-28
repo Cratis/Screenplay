@@ -34,6 +34,10 @@ public class when_validating_external_services : Specification
         Codes(external_service_documents.GrpcService.Replace("  operation GetAccount read ledger.Accounts/Get\n    key accountId\n", "  operation GetAccount read ledger.Accounts/Get\n", StringComparison.Ordinal) + external_service_documents.GrpcSink + external_service_documents.Module.Replace("sink Customers", "sink Accounts", StringComparison.Ordinal))
             .ShouldContain(DiagnosticCodes.InvalidExternalService);
 
+    [Fact] void should_refuse_a_grpc_upsert_without_a_key_field() =>
+        Codes(external_service_documents.GrpcService.Replace("  operation PutAccount upsert ledger.Accounts/Put\n    key accountId\n", "  operation PutAccount upsert ledger.Accounts/Put\n", StringComparison.Ordinal) + external_service_documents.GrpcSink + external_service_documents.Module.Replace("sink Customers", "sink Accounts", StringComparison.Ordinal))
+            .ShouldContain(DiagnosticCodes.InvalidExternalService);
+
     [Fact] void should_refuse_a_sink_without_a_read_operation() =>
         Codes(Replace("    read GetCustomer\n", string.Empty)).ShouldContain(DiagnosticCodes.InvalidExternalSink);
 

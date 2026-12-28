@@ -187,7 +187,7 @@ function validateOperations(service: ServiceSyntax, context: ParserContext): voi
             if (operation.role === 'Read' && operation.method !== 'GET') context.error(DiagnosticCodes.InvalidExternalService, `Read operation '${operation.name}' of service '${service.name}' must use GET`, operation.location);
             if (operation.role === 'Remove' && operation.method !== 'DELETE' && operation.method !== 'POST') context.error(DiagnosticCodes.InvalidExternalService, `Remove operation '${operation.name}' of service '${service.name}' must use DELETE or POST`, operation.location);
             if (operation.role === 'Upsert' && (operation.method === 'GET' || operation.method === 'DELETE')) context.error(DiagnosticCodes.InvalidExternalService, `Upsert operation '${operation.name}' of service '${service.name}' must use PUT, POST or PATCH`, operation.location);
-        } else if (operation.role !== 'Upsert' && operation.keyField === null) {
+        } else if (operation.keyField === null) {
             context.error(DiagnosticCodes.InvalidExternalService, `${operation.role} operation '${operation.name}' of gRPC service '${service.name}' must name its request field with 'key <field>'`, operation.location);
         }
     }

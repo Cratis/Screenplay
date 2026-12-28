@@ -94,7 +94,8 @@ describe('when parsing external services', () => {
     });
 
     it.each([['service'], ['service Api'], ['service Api rest'], ['service 1Api http'], ['service Api http\n  allow reads'], ['service Api http\n  operation Put upsert PUT customers'],
-        ['service Api grpc\n  operation Put upsert PUT /customers/{key}'], ['service Api http\n  operation Put upsert PUT /customers/{key}\n    key id']])('should report a malformed service (%s)', source => {
+        ['service Api grpc\n  operation Put upsert PUT /customers/{key}'], ['service Api http\n  operation Put upsert PUT /customers/{key}\n    key id'],
+        ['service Api grpc\n  operation Put upsert pkg.Rows/Put'], ['service Api grpc\n  operation Put upsert pkg.Rows/Put\n    body row']])('should report a malformed service (%s)', source => {
         codes(source).should.include('PLAY1277');
     });
 

@@ -104,7 +104,7 @@ internal static class ExternalServiceValidator
                     context.Error(DiagnosticCodes.InvalidExternalService, $"Upsert operation '{operation.Name}' of service '{service.Name}' must use PUT, POST or PATCH", operation.Location);
                 }
             }
-            else if (operation.Role != ServiceOperationRole.Upsert && operation.KeyField is null)
+            else if (operation.KeyField is null)
             {
                 context.Error(DiagnosticCodes.InvalidExternalService, $"{operation.Role} operation '{operation.Name}' of gRPC service '{service.Name}' must name its request field with 'key <field>'", operation.Location);
             }

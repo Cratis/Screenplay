@@ -254,7 +254,7 @@ describe('when validating a document with a problem of every coded kind', () => 
         issues.push(...interactions.flatMap(lines => validateLines(lines, { compilerDiagnostics: parse(lines.join('\n')).diagnostics })));
         // External services: the compiler reads every service against the sinks that name it.
         const services = ['concept Email : String pii', 'service Api http', '  operation Put upsert PUT customers', '  operation put remove DELETE /rows/{key}', 'service api http', 'service Unused http', '  allow writes',
-            'service Ledger grpc', '  allow writes', '  operation Put upsert ledger.Accounts/Put', '  operation Get read ledger.Accounts/Get', '  operation Del remove ledger.Accounts/Delete', '    key id',
+            'service Ledger grpc', '  allow writes', '  operation Put upsert ledger.Accounts/Put', '    key id', '  operation Get read ledger.Accounts/Get', '  operation Del remove ledger.Accounts/Delete', '    key id',
             'sink Store for readmodels', '  external Api', '    upsert', 'sink Missing for readmodels', '  external Nowhere', '    upsert Put', '    read Get', '    replay none',
             'sink Wrong for readmodels', '  external Ledger', '    upsert Get', '    read Del', '    replay allowed', 'sink Graphs for graphs', '  external Ledger', '    upsert Put', '    read Get', '    replay none',
             'sink NoWrites for readmodels', '  external Ledger', '    upsert Put', '    read Get', '    replay none', '    remove Missing',

@@ -1925,7 +1925,7 @@ A sink can store read models in an external HTTP or gRPC service; see [External 
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `PLAY1277` | Error | <a id="play1277"></a>A `service` declaration, one of its lines or one of its operations is malformed for its protocol: a header that is not `service <Name> http\|grpc`, a line other than `allow writes` and `operation`, an HTTP route without `{key}`, a `read` that is not a `GET`, a `remove` that is not `DELETE` or `POST`, an `upsert` that is a `GET` or `DELETE`, or a gRPC `read` or `remove` without `key <field>`. |
+| `PLAY1277` | Error | <a id="play1277"></a>A `service` declaration, one of its lines or one of its operations is malformed for its protocol: a header that is not `service <Name> http\|grpc`, a line other than `allow writes` and `operation`, an HTTP route without `{key}`, a `read` that is not a `GET`, a `remove` that is not `DELETE` or `POST`, an `upsert` that is a `GET` or `DELETE`, or a gRPC operation of any role, `upsert` included, without `key <field>`. |
 | `PLAY1278` | Error | <a id="play1278"></a>Two services share a name, or a service declares two operations with the same name. Service names are unique application-wide and operation names are unique within their service, compared ignoring case. |
 | `PLAY1279` | Error | <a id="play1279"></a>The `external` block of a sink is malformed, or leaves out the `upsert` operation, the `read` operation or `replay allowed` / `replay none`. The external service is the storage, so previous state is read back from it. |
 | `PLAY1280` | Error | <a id="play1280"></a>A sink names an external service the application does not declare. |
