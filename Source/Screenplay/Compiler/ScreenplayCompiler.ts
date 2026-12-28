@@ -21,6 +21,7 @@ import { validateTableSearches } from './Parsing/TableSearchValidator';
 import { validateScreenDataFilters } from './Parsing/ScreenDataFilters';
 import { scopedScreens } from './Parsing/ScopedScreens';
 import { validateScreenAdoptions } from './Parsing/ScreenAdoptionValidator';
+import { validateDialogTemplateValues } from './Parsing/DialogTemplateValueValidator';
 import { validateScreenDialogTargets } from './Parsing/ScreenDialogTargetValidator';
 import { ScreenTargetKeys } from './Parsing/ScreenTargetKeys';
 import { ReadModelKeyShapes } from './Parsing/ReadModelKeyShapes';
@@ -213,6 +214,7 @@ function validateApplicationContracts(value: ApplicationSyntax, context: ParserC
     validateInteractionReferences(value, declarations.slices, context);
     const targetKeys = new ScreenTargetKeys(declarations, screens);
     validateScreenDialogTargets(value, targetKeys, screens, context);
+    validateDialogTemplateValues(value, context);
     validateNavigationTargets(value, targetKeys, new ReadModelKeyShapes(declarations, shapes), context);
     validateScreenBindings(declarations, shapes, targetKeys, context);
     validateScreenLookups(value, { screens, shapes, targets: targetKeys }, context);

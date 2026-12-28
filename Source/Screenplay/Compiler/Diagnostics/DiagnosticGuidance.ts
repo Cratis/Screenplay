@@ -237,7 +237,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1269: {"hint": "Declare one nonempty prefix \"<text>\" on a stream that has a streamId."},
     PLAY1274: {"hint": "Place the slot in the arrangement, or use a slot the arrangement places."},
     PLAY1275: {"hint": "Add 'trigger when <StateMachine> enters <State>' or a manual trigger to the workflow."},
-    PLAY1276: {"hint": "To pass a key, open a screen with 'item <name> dialog screen <Screen>'. Otherwise remove the parameter."},
+    PLAY1276: {"hint": "To pass a key, open a screen with 'open dialog screen <Screen>' or 'item <name> dialog screen <Screen>'. Otherwise remove the argument or parameter."},
     PLAY1277: {"hint": "Write 'service <Name> http|grpc' with 'allow writes' and 'operation <Name> upsert|remove|read <target>' lines; an HTTP route holds {key}, a gRPC operation names its 'key' field."},
     PLAY1278: {"hint": "Rename one of them; service names are unique application-wide and operation names are unique within their service, ignoring case."},
     PLAY1279: {"hint": "Name 'upsert <Operation>', 'read <Operation>' and 'replay allowed|none' under 'external <Service>'; add 'remove <Operation>' to allow removals."},
@@ -250,6 +250,7 @@ export const diagnosticGuidance: Readonly<Record<string, DiagnosticGuidance>> = 
     PLAY1286: {"hint": "Add 'remove <Operation>' to the sink's external block and declare the operation on the service, or stop removing instances."},
     PLAY1287: {"hint": "The compiler compares the computed state with the read-back state and parks a partition whose causation chain repeats the same service and key; check the capture still ends the loop."},
     PLAY1288: {"hint": "Name the service in a sink's 'external' block or remove the declaration."},
+    PLAY1289: {"hint": "Mark the property that identifies the read model with 'key'."},
 };
 
 export const indentedRequirementMessage: DiagnosticGuidance = { example: 'require quantity > 0\n  message "Quantity must be positive"' };

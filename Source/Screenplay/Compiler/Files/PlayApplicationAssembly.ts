@@ -30,6 +30,7 @@ import { validateTableSearches } from '../Parsing/TableSearchValidator';
 import { validateScreenDataFilters } from '../Parsing/ScreenDataFilters';
 import { scopedScreens } from '../Parsing/ScopedScreens';
 import { validateScreenAdoptions } from '../Parsing/ScreenAdoptionValidator';
+import { validateDialogTemplateValues } from '../Parsing/DialogTemplateValueValidator';
 import { validateScreenDialogTargets } from '../Parsing/ScreenDialogTargetValidator';
 import { ScreenTargetKeys } from '../Parsing/ScreenTargetKeys';
 import { ReadModelKeyShapes } from '../Parsing/ReadModelKeyShapes';
@@ -198,6 +199,7 @@ function parsePlacedDocumentsWithSyntax(documents: readonly PlacedPlayDocument[]
     validateInteractionReferences(merged.value, declarations.slices, context);
     const targetKeys = new ScreenTargetKeys(declarations, screens);
     validateScreenDialogTargets(merged.value, targetKeys, screens, context);
+    validateDialogTemplateValues(merged.value, context);
     validateNavigationTargets(merged.value, targetKeys, new ReadModelKeyShapes(declarations, shapes), context);
     validateScreenBindings(declarations, shapes, targetKeys, context);
     validateScreenLookups(merged.value, { screens, shapes, targets: targetKeys }, context);

@@ -313,7 +313,10 @@ public partial class when_freezing_legacy_source_syntax_bytes
 
                     // The samples now spell the caller as $identity, which has its own parser and printer specs;
                     // project it back to the $context.identity node it means so the pre-root bytes stay frozen.
-                    .Replace(/*lang=json,strict*/ "{\"kind\":\"IdentityExpressionSyntax\",\"path\":\"userName\"}", /*lang=json,strict*/ "{\"kind\":\"ContextExpressionSyntax\",\"path\":\"identity.userName\"}", StringComparison.Ordinal);
+                    .Replace(/*lang=json,strict*/ "{\"kind\":\"IdentityExpressionSyntax\",\"path\":\"userName\"}", /*lang=json,strict*/ "{\"kind\":\"ContextExpressionSyntax\",\"path\":\"identity.userName\"}", StringComparison.Ordinal)
+
+                    // The samples no longer pass a value to a dialog template (PLAY1276); project the argument back so the frozen bytes hold.
+                    .Replace("{\"kind\":\"OpenDialogActionSyntax\",\"arguments\":[],\"dialogTemplate\":\"CommandDialog\"", "{\"kind\":\"OpenDialogActionSyntax\",\"arguments\":[{\"kind\":\"InteractionArgumentSyntax\",\"binding\":\"item.invoiceId\",\"name\":\"invoiceId\"}],\"dialogTemplate\":\"CommandDialog\"", StringComparison.Ordinal);
             }
 
             // The samples demonstrate clock value offsets (#1228), which have their own conformance vector; the frozen bytes predate them.

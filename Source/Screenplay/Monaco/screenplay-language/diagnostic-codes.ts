@@ -324,6 +324,7 @@ export const diagnosticCodes = {
     externalSinkRemovalRefused: 'PLAY1286',
     serviceCapturedAndWritten: 'PLAY1287',
     unusedExternalService: 'PLAY1288',
+    doubtfulReadModelIdentifier: 'PLAY1289',
     tonedTableWithoutStatusColumn: 'PLAY1185',
     titleBindingSourceNotScreenData: 'PLAY1193',
     titleBindingUnknownProperty: 'PLAY1194',

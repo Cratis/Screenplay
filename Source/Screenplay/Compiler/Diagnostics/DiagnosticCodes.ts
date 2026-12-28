@@ -993,4 +993,5 @@ export const DiagnosticCodes = {
     ExternalSinkRemovalRefused: 'PLAY1286',
     ServiceCapturedAndWritten: 'PLAY1287',
     UnusedExternalService: 'PLAY1288',
+    DoubtfulReadModelIdentifier: 'PLAY1289',
 } as const;

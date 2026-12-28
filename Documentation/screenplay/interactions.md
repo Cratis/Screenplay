@@ -15,7 +15,7 @@ screen InvoiceList
   table Invoices
     column invoiceId
     on double click
-      open dialog InvoiceDetails
+      open dialog screen InvoiceDetails
         with invoiceId from item.invoiceId
 ```
 
@@ -105,7 +105,7 @@ table Invoices
   column status
   on double click
     when item.status == "draft"
-      open dialog InvoiceDetails
+      open dialog screen InvoiceDetails
         with invoiceId from item.invoiceId
     otherwise
       notify info "Only draft invoices can be edited"
@@ -195,9 +195,11 @@ Arguments are passed with `with <name> from <binding>`:
 
 ```screenplay
 on click
-  open dialog InvoiceDetails
+  open dialog screen InvoiceDetails
     with invoiceId from item.invoiceId
 ```
+
+`open dialog <DialogTemplate>` takes no `with`: a template declares no key that receives the value, so the compiler warns with `PLAY1276`. To pass a key, open a screen with `open dialog screen`.
 
 To open a keyed page from a behavior, name the destination's key in the `with` line. For example, if `InvoiceDetails` reads its data `by invoiceId`, use `navigate to InvoiceDetails` with `with invoiceId from item.invoiceId` at an attachment that supplies the row. If no supplied name matches a known destination key, the compiler warns with `PLAY1265`.
 
@@ -282,7 +284,7 @@ module Invoicing
 
 In a form body, `on submit navigate to <Screen>` keeps its existing one-line meaning. Any other `on` is a behavior attached to the form.
 
-Attachments accumulate. If both a template and an element attach a behavior, both run; the element's attachment does not replace the template's. They run outermost first unless a behavior declares its own `order`:
+Attachments accumulate. If both a template and an element attach a behavior, both run; the element's attachment does not replace the template's. All behaviors that reach the element run in one sequence, by ascending `order`, no matter which owner attached them. A behavior without an `order` has order 0. Behaviors with the same order run outermost first, then in source order:
 
 ```screenplay
 behavior ConfirmDestructive

@@ -287,6 +287,7 @@ internal static partial class ScreenplayValidator
         var screenDialogs = new ScreenDialogTargetValidator(scopedScreens, targetKeys, context);
         new InteractionReferenceValidator(application, references, context, screenDialogs).Validate(scopedSlices);
         screenDialogs.ValidateFreeScreens();
+        DialogTemplateValueValidator.Validate(application, context);
         new NavigationTargetValidator(targetKeys, declarations, context).VisitApplication(application);
         ValidateFormReferences(application, commandsByDeclaration, references, context);
         ValidateContributions(application, knownScreenDeclarations, context);

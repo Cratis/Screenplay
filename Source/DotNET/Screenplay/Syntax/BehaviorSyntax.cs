@@ -102,7 +102,7 @@ public enum NotificationLevel
 /// <param name="Bindings">The trigger to action bindings.</param>
 /// <param name="Location">The <see cref="SourceLocation"/> of the declaration.</param>
 /// <param name="Description">The optional description.</param>
-/// <param name="Order">The optional order, deciding where this behavior runs among the others attached to the same thing.</param>
+/// <param name="Order">The optional order. It is compared across every behavior that reaches the same element, whoever attached it; without one, the order is 0.</param>
 /// <remarks>
 /// A named behavior is declared at the top level and attached with <c>uses</c>. An inline <c>on</c> block is
 /// the same construct with no name, attached to whatever it was written on. One record, one walker method,

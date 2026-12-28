@@ -13,7 +13,7 @@ const sharedCodes = new Set([
     'PLAY0313', 'PLAY0314', 'PLAY0315', 'PLAY0316', 'PLAY0317', 'PLAY0318', 'PLAY0321', 'PLAY0323', 'PLAY0325',
     'PLAY0330', 'PLAY0331', 'PLAY0332', 'PLAY0333', 'PLAY0334', 'PLAY0335', 'PLAY0336', 'PLAY0337', 'PLAY0338', 'PLAY0339',
     'PLAY1151', 'PLAY1152', 'PLAY1153', 'PLAY1154', 'PLAY1155', 'PLAY1156', 'PLAY1157', 'PLAY1158', 'PLAY1159', 'PLAY1160', 'PLAY1161',
-    'PLAY1162', 'PLAY1163', 'PLAY1164', 'PLAY1242', 'PLAY1243', 'PLAY1244', 'PLAY1245', 'PLAY1276',
+    'PLAY1162', 'PLAY1163', 'PLAY1164', 'PLAY1242', 'PLAY1243', 'PLAY1244', 'PLAY1245', 'PLAY1276', 'PLAY1289',
 ]);
 // The standalone workspace does not register host triggers.
 const cases = (vectors as { cases: { name: string; source: string[]; diagnostics: string[]; validate?: boolean; files?: Record<string, string[]>; roots?: string[]; sourceFamily?: string }[] }).cases

@@ -18,6 +18,18 @@ internal sealed class SemanticComputeBodyExecution(ISemanticBodyExecutionProvide
         _ => None
     };
 
+    /// <summary>Starts a run with its own provider when the evaluator creates providers from a factory.</summary>
+    /// <param name="evaluator">The evaluator the host supplied.</param>
+    /// <param name="application">The application whose bodies run.</param>
+    /// <param name="cancellationToken">The run cancellation.</param>
+    /// <returns>The run to dispose, or null when the evaluator has no factory.</returns>
+    internal static SemanticBodyExecutionRun? BeginRun(ISemanticEvaluator? evaluator, SemanticApplication application, CancellationToken cancellationToken) => evaluator switch
+    {
+        SemanticEvaluator semantic => semantic.BeginBodyRun(application, cancellationToken),
+        SemanticCancellationEvaluator scoped => BeginRun(scoped.Evaluator, application, cancellationToken),
+        _ => null
+    };
+
     internal SemanticComputeBodyResult Compute(SemanticWorkflow workflow, SemanticWorkflowNode node, SemanticComputeContext context, CancellationToken cancellationToken)
     {
         var body = bodies?.FindBody(node.RequirementId, SemanticImplementationRole.WorkflowCompute);

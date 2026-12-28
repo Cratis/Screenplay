@@ -1,10 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { EventSyntax, ReadModelSyntax, TypeRefSyntax } from '../Syntax/Declarations';
+import { EventSyntax, TypeRefSyntax } from '../Syntax/Declarations';
 import { KeySyntax, ProjectionSyntax } from '../Syntax/Projections';
-import { QuerySyntax } from '../Syntax/Queries';
 import { SliceSyntax } from '../Syntax/Structure';
+import { identifierNames } from './ReadModelIdentity';
 import { RefusalDeclarations } from './RefusalDeclarations';
 
 export function projectedEventSourceIdentity(event: EventSyntax, declarations: RefusalDeclarations): TypeRefSyntax | undefined {
@@ -39,29 +39,4 @@ function identityType(projection: ProjectionSyntax, owner: SliceSyntax, declarat
     if (declaration === null) return undefined;
     const names = identifierNames(declaration.node, declaration.slice);
     return names.length === 1 ? declaration.node.properties.find(property => property.name === names[0])?.type : undefined;
-}
-
-function identifierNames(model: ReadModelSyntax, owner: SliceSyntax): readonly string[] {
-    const explicit = model.properties.filter(property => property.isKey).map(property => property.name);
-    if (explicit.length > 0) return explicit;
-    const queries = owner.queries.filter(query => query.returnType.name.split('.').at(-1) === model.name);
-    const identifiers = queryIdentifiers(queries, false);
-    if (identifiers.length > 0) return identifiers;
-    return queries.some(isAdmittedListQuery) ? conventionalIdentifiers(model, queries) : [];
-}
-
-function queryIdentifiers(queries: readonly QuerySyntax[], collection: boolean): readonly string[] {
-    return [...new Set(queries.filter(query => query.by !== null)
-        .filter(query => query.returnType.isCollection === collection).map(query => query.by!.name))];
-}
-
-function isAdmittedListQuery(query: QuerySyntax): boolean {
-    return query.returnType.isCollection && query.by?.source == null && query.filters.every(filter => filter.source === null) && query.scope == null;
-}
-
-function conventionalIdentifiers(model: ReadModelSyntax, queries: readonly QuerySyntax[]): readonly string[] {
-    const collectionKeys = new Set(queryIdentifiers(queries, true));
-    const conventional = [...new Set(model.properties.map(property => property.name).filter(name => name.endsWith('Id')))];
-    const outsideCollectionKeys = conventional.filter(name => !collectionKeys.has(name));
-    return outsideCollectionKeys.length === 1 ? outsideCollectionKeys : conventional;
 }
