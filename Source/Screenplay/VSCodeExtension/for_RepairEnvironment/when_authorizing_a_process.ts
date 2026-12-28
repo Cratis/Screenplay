@@ -95,6 +95,10 @@ describe('when the executable is reachable through a workspace folder', () => {
             expect(authorize(recased)).toThrow('outside every workspace folder');
         });
     }
+    if (process.platform === 'win32') it('should accept a parent step from the folder to a sibling', () => {
+        executable(path.join(tools, 'server'));
+        expect(authorize(`${root}\\..\\${path.basename(tools)}\\server`)()).toEqual({});
+    });
     it('should ignore another workspace folder that is unavailable', () => {
         host.folders.push({ uri: { scheme: 'file', fsPath: path.join(tools, 'disconnected') } });
         expect(authorize(executable(path.join(tools, 'server')))()).toEqual({});

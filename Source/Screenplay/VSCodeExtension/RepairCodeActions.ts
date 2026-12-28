@@ -48,15 +48,16 @@ export function userRepairConfiguration(): RepairLaunch {
 }
 
 /**
- * A branch switch can replace a binary in the checkout before anyone reviews it. Each component is resolved as written:
- * normalizing first would misread '..' after a link, and comparing text would miss casing and links that lead outside.
+ * A branch switch can replace a binary in the checkout before anyone reviews it. Each component is resolved the way
+ * the operating system opens it, because comparing text would miss casing, links that lead outside and '..' after a link.
  */
 function reachedThroughWorkspace(executable: string, folders: readonly vscode.WorkspaceFolder[]): boolean {
     const physicalFolders = folders.map(folder => {
         try { return physicalPath(folder.uri.fsPath); }
         catch { return path.resolve(folder.uri.fsPath); } // A disconnected drive cannot hold the executable that was just found.
     });
-    for (let current = executable; ; current = path.dirname(current)) {
+    // Windows itself collapses '..' before it follows links; POSIX follows the link first.
+    for (let current = process.platform === 'win32' ? path.resolve(executable) : executable; ; current = path.dirname(current)) {
         const physical = fs.realpathSync.native(current);
         if (physicalFolders.some(folder => contains(folder, physical))) return true;
         if (current === path.dirname(current)) return false;
