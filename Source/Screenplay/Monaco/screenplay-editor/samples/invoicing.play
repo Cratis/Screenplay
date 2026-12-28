@@ -2552,7 +2552,6 @@ module Invoicing
               on double click
                 when item.status == "draft"
                   open dialog CommandDialog
-                    with invoiceId from item.invoiceId
                     on result
                       refresh ListInvoices
                 otherwise

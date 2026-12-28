@@ -1136,7 +1136,7 @@ no open workspace. Its `structuredContent` identifies
 The [narrow response schema](https://github.com/Cratis/Screenplay/blob/main/Documentation/screenplay/mcp/repair-capabilities-v1.schema.json) covers capabilities,
 evidence metadata and the failure discriminator, not every MCP feature.
 
-`PLAY1276` has no repair capability. Removing the parameter or opening a screen instead is the author's choice.
+`PLAY1276` has no repair capability. Removing the parameter or argument, or opening a screen instead is the author's choice.
 
 `PLAY1264` has no repair capability. Moving or removing `include unmatched joins` requires a decision about which instances should receive the mappings.
 

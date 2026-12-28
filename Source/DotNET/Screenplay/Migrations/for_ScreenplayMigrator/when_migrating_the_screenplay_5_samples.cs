@@ -24,6 +24,7 @@ public class when_migrating_the_screenplay_5_samples : Specification
     static bool IsDeprecatedLifecycleVerb(Diagnostic diagnostic) => diagnostic.Code == DiagnosticCodes.LegacyInlineCodeFence && (diagnostic.Message.Contains("invokes", StringComparison.Ordinal) || diagnostic.Message.Contains("'entering start'", StringComparison.Ordinal));
 
     // The Screenplay 5 samples set accent, corners and font on the profile; Screenplay 6.x deprecates those (PLAY0929) and the migration is not asked to move them into a theme.
+    // Those samples also pass a value to a dialog template (PLAY1276), which takes none; removing it is the author's choice, not a migration.
     void Because()
     {
         var migrator = new ScreenplayMigrator();
@@ -44,7 +45,7 @@ public class when_migrating_the_screenplay_5_samples : Specification
             _reports[name] = report;
             foreach (var file in report.Files)
             {
-                foreach (var diagnostic in file.Diagnostics.Where(diagnostic => diagnostic.Code != DiagnosticCodes.DeprecatedAppearanceMember && !IsDeprecatedLifecycleVerb(diagnostic)))
+                foreach (var diagnostic in file.Diagnostics.Where(diagnostic => diagnostic.Code != DiagnosticCodes.DeprecatedAppearanceMember && diagnostic.Code != DiagnosticCodes.DialogTemplateParameterNotExported && !IsDeprecatedLifecycleVerb(diagnostic)))
                 {
                     if (diagnostic is { Code: DiagnosticCodes.HostLanguageExpression, Severity: DiagnosticSeverity.Warning })
                     {

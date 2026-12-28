@@ -48,7 +48,6 @@ public class when_printing_a_screen_with_attached_interaction : given.a_printer
                   column invoiceId
                   on double click
                     open dialog InvoiceDetails
-                      with invoiceId from item.invoiceId
                       on result
                         refresh Invoices
         """;
