@@ -199,7 +199,7 @@ on click
     with invoiceId from item.invoiceId
 ```
 
-`open dialog <DialogTemplate>` takes no `with`: a template declares no key that receives the value, so the compiler warns with [`PLAY1276`](diagnostics.md#play1276). To pass a key, open a screen with `open dialog screen`.
+`open dialog <DialogTemplate>` takes no `with`: a template declares no key that receives the value, so the compiler warns with `PLAY1276`. To pass a key, open a screen with `open dialog screen`.
 
 To open a keyed page from a behavior, name the destination's key in the `with` line. For example, if `InvoiceDetails` reads its data `by invoiceId`, use `navigate to InvoiceDetails` with `with invoiceId from item.invoiceId` at an attachment that supplies the row. If no supplied name matches a known destination key, the compiler warns with `PLAY1265`.
 
